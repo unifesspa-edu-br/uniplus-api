@@ -73,18 +73,24 @@ public sealed class DadosEditalTests
     {
         // Meia-noite em Belém é 03:00 UTC do MESMO dia; mas um certame cuja inscrição abre às 22h
         // de Belém já é o dia seguinte em UTC. É esse o caso que separa as duas leituras.
-        DadosEdital dados = DadosEdital.Criar(
-            "001/2026",
-            InstanteEmBelem.Em(2026, 3, 10, 22, 0, 0),
-            InstanteEmBelem.Em(2026, 3, 31, 23, 59, 59),
-            Guid.CreateVersion7()).Value!;
+        DateTimeOffset inicio = InstanteEmBelem.Em(2026, 3, 10, 22, 0, 0);
 
         // O mesmo instante, em UTC, cai em 11/03.
-        dados.PeriodoInscricaoInicio.UtcDateTime.Day.Should().Be(11);
+        inicio.UtcDateTime.Day.Should().Be(11);
 
         TimeZoneInfo belem = TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId);
 
-        dados.DiaDeReferenciaLegal(belem).Should().Be(new DateOnly(2026, 3, 10));
+        DadosEdital.DiaDeReferenciaLegal(inicio, belem).Should().Be(new DateOnly(2026, 3, 10));
+    }
+
+    [Fact(DisplayName = "Um fuso diferente muda o dia de referência legal na virada do dia")]
+    public void DiaDeReferenciaLegal_FusoDiferente_MudaODiaNaVirada()
+    {
+        DateTimeOffset inicio = new(2026, 3, 11, 1, 0, 0, TimeSpan.Zero);
+        TimeZoneInfo belem = TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId);
+
+        DadosEdital.DiaDeReferenciaLegal(inicio, belem).Should().Be(new DateOnly(2026, 3, 10));
+        DadosEdital.DiaDeReferenciaLegal(inicio, TimeZoneInfo.Utc).Should().Be(new DateOnly(2026, 3, 11));
     }
 
     [Theory(DisplayName = "O número do edital em branco é ausência de número")]

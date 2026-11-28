@@ -84,14 +84,14 @@ internal sealed class CenarioDeRecusaNoCongelamento
     [
         DefeitoDoCongelamento.Documento, DefeitoDoCongelamento.TipoDeAto, DefeitoDoCongelamento.ProtecaoPendente,
         DefeitoDoCongelamento.UnidadeExcluida, DefeitoDoCongelamento.Cronograma, DefeitoDoCongelamento.Motivos,
-        DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.Anexos, DefeitoDoCongelamento.ConformidadeLegal,
+        DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.ConformidadeLegal, DefeitoDoCongelamento.Anexos,
     ];
 
     private static readonly DefeitoDoCongelamento[] DefeitosDaRetificacao =
     [
         DefeitoDoCongelamento.Documento, DefeitoDoCongelamento.TipoDeAto,
         DefeitoDoCongelamento.ProtecaoPendente, DefeitoDoCongelamento.VersoesPublicadasIlegiveis, DefeitoDoCongelamento.UnidadeExcluida,
-        DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.Anexos, DefeitoDoCongelamento.ConformidadeLegal,
+        DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.ConformidadeLegal, DefeitoDoCongelamento.Anexos,
     ];
 
     private static readonly HashSet<DefeitoDoCongelamento> QueRecusamSozinhos =
@@ -150,11 +150,11 @@ internal sealed class CenarioDeRecusaNoCongelamento
 
     /// <summary>
     /// O primeiro defeito impede que o segundo apareça na resposta: recusa sozinho, ou é do documento ou do tipo do ato e o segundo
-    /// é da configuração. O documento e o tipo do ato não impedem um ao outro.
+    /// é da configuração. O documento e o tipo do ato não impedem um ao outro, nem os anexos do pedido.
     /// </summary>
     public static bool ImpedeOSegundo(DefeitoDoCongelamento primeiro, DefeitoDoCongelamento segundo) =>
         QueRecusamSozinhos.Contains(primeiro)
-        || (QueImpedemAConfiguracao.Contains(primeiro) && !QueImpedemAConfiguracao.Contains(segundo));
+        || (QueImpedemAConfiguracao.Contains(primeiro) && !QueImpedemAConfiguracao.Contains(segundo) && segundo != DefeitoDoCongelamento.Anexos);
 
     public CenarioDeRecusaNoCongelamento Com(DefeitoDoCongelamento defeito)
     {

@@ -162,7 +162,7 @@ public sealed class PublicarProcessoSeletivoRecusasEndpointTests
     /// por toda a classe via CascadingFixture (afeta até os testes que esperam 204, como
     /// Publicar_FluxoCompleto_DispatchaCascadingMessages).
     /// </summary>
-    private static Task<int> DesativarRegraAsync(UniPlusDbContext db, Guid regraId) =>
+    internal static Task<int> DesativarRegraAsync(UniPlusDbContext db, Guid regraId) =>
         db.Database.ExecuteSqlAsync($"UPDATE selecao.obrigatoriedades_legais SET is_deleted = true WHERE id = {regraId}");
 
     /// <summary>

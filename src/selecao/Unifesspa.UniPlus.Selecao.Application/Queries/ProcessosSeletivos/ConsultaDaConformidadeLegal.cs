@@ -180,6 +180,6 @@ public sealed class ConsultaDaConformidadeLegal(
             throw new InvalidOperationException(fuso.Error!.Message);
         }
 
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, fuso.Value!).DateTime);
+        return DadosEdital.DiaDeReferenciaLegal(instante, fuso.Value!);
     }
 }
