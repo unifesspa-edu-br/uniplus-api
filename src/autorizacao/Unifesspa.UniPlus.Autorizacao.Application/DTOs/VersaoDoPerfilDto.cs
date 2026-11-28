@@ -13,10 +13,10 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <param name="Protocolo">Número do processo ou protocolo do documento instituidor.</param>
 /// <param name="TamanhoDoDocumento">Tamanho do PDF, em bytes: de 1 byte a 10 MB.</param>
 public sealed record DadosDaVersaoRequest(
-    string? Nome,
-    string? Descricao,
-    IReadOnlyList<string>? Permissoes,
-    string? Protocolo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Descricao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] IReadOnlyList<string>? Permissoes,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Protocolo,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
     long? TamanhoDoDocumento);
@@ -30,15 +30,15 @@ public sealed record DadosDaVersaoRequest(
 /// <param name="MotivoDaRemocao">Motivo da remoção, de até 500 caracteres; obrigatório quando a proposta retira permissão.</param>
 /// <param name="CategoriaDaRemocao">Categoria da remoção, entre as previstas.</param>
 public sealed record ProporVersaoRequest(
-    string? Nome,
-    string? Descricao,
-    IReadOnlyList<string>? Permissoes,
-    string? Protocolo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Descricao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] IReadOnlyList<string>? Permissoes,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Protocolo,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
     long? TamanhoDoDocumento,
-    string? MotivoDaRemocao,
-    string? CategoriaDaRemocao);
+    string? MotivoDaRemocao = null,
+    string? CategoriaDaRemocao = null);
 
 /// <summary>
 /// O que a proposta de versão produziu: o envio do documento quando ela criou uma versão pendente ou, quando só retirou
@@ -55,7 +55,8 @@ public sealed record EnviarDocumentoDaVersaoRequest(
     long? TamanhoDoDocumento);
 
 /// <summary>Corpo da confirmação do envio do documento da versão.</summary>
-public sealed record ConfirmarDocumentoDaVersaoRequest(string? Etag);
+public sealed record ConfirmarDocumentoDaVersaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Etag);
 
 /// <summary>Resposta que entrega a URL de PUT assinada do documento de uma versão.</summary>
 /// <param name="UrlDeEnvio">URL de PUT assinada; credencial de acesso, de validade curta.</param>

@@ -43,20 +43,26 @@ public sealed record TentativaDeInstalacaoDto(
 /// </summary>
 /// <param name="Email">E-mail institucional do gestor, obrigatório: a revogação da concessão o pede de volta.</param>
 /// <param name="Nome">Nome de exibição do gestor, opcional; a trilha o mostra.</param>
-public sealed record IdentidadeInformadaDto(string? Emissor, string? ContaId, string? Email = null, string? Nome = null);
+public sealed record IdentidadeInformadaDto(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Emissor,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? ContaId,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Email,
+    string? Nome = null);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/instalacao</c>.</summary>
 public sealed record IniciarInstalacaoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Informe exatamente dois gestores distintos.")]
     IReadOnlyList<IdentidadeInformadaDto?>? Gestores,
-    string? NumeroDoDocumento,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? NumeroDoDocumento,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
     long? TamanhoDoPdf);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/instalacao/{id}/documento/confirmacao</c>.</summary>
-public sealed record ConfirmarDocumentoDaInstalacaoRequest(string? Etag);
+public sealed record ConfirmarDocumentoDaInstalacaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Etag);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/instalacao/confirmacao</c>.</summary>
-public sealed record ConfirmarInstalacaoRequest(string? Codigo);
+public sealed record ConfirmarInstalacaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Codigo);

@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>Revisão periódica dos acessos na listagem, com a contagem do que falta decidir.</summary>
 /// <param name="Situacao"><c>EM_ANDAMENTO</c> ou <c>CONCLUIDA</c>, derivada dos itens a cada leitura.</param>
@@ -48,4 +51,5 @@ public sealed record ItemDaRevisaoDto(
 
 /// <summary>Corpo do <c>POST /api/autorizacao/revisoes/{id}/itens/{item}/revogacao</c>.</summary>
 /// <param name="Motivo">Obrigatório; fica na trilha da concessão.</param>
-public sealed record RevogarItemDaRevisaoRequest(string? Motivo);
+public sealed record RevogarItemDaRevisaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo);

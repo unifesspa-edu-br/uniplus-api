@@ -66,16 +66,22 @@ public sealed record DecisaoDaMigracaoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? ConcessaoId,
-    string? Decisao);
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Decisao);
 
 /// <summary>O envio de decisões da gestão de acessos: uma decisão por concessão e a confirmação de que recusar revoga.</summary>
-public sealed record EnviarDecisoesDaRevisaoRequest(IReadOnlyList<DecisaoDaMigracaoRequest>? Decisoes, bool ConfirmacaoDeExclusao);
+public sealed record EnviarDecisoesDaRevisaoRequest(bool ConfirmacaoDeExclusao, IReadOnlyList<DecisaoDaMigracaoRequest>? Decisoes = null);
 
 /// <summary>A decisão sobre a concessão retida.</summary>
-public sealed record DecidirRetidaRequest(string? Decisao, bool ConfirmacaoDeExclusao);
+public sealed record DecidirRetidaRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Decisao,
+    bool ConfirmacaoDeExclusao);
 
 /// <summary>A remessa da proteção de dados: de uma concessão a várias.</summary>
-public sealed record DecidirEtapaDaProtecaoRequest(IReadOnlyList<DecisaoDaMigracaoRequest>? Decisoes, bool ConfirmacaoDeExclusao);
+public sealed record DecidirEtapaDaProtecaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] IReadOnlyList<DecisaoDaMigracaoRequest>? Decisoes,
+    bool ConfirmacaoDeExclusao);
 
 /// <summary>O encerramento manual da revisão, com motivo e a confirmação de que quem não migrou perde o acesso.</summary>
-public sealed record EncerrarRevisaoRequest(string? Motivo, bool ConfirmacaoDeExclusao);
+public sealed record EncerrarRevisaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo,
+    bool ConfirmacaoDeExclusao);

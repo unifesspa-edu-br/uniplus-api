@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>Como a permissão mudou no catálogo: a classe e o escopo, de e para.</summary>
@@ -56,7 +59,12 @@ public sealed record ReclassificacaoDto(
     IReadOnlyList<ConcessaoSuspensaDto> Concessoes);
 
 /// <summary>Decide uma etapa para as concessões da lista ou, com <c>Todas</c>, para as que a aguardam.</summary>
-public sealed record DecidirReclassificacaoRequest(string? Etapa, string? Resultado, IReadOnlyList<Guid>? Concessoes, bool Todas, string? Motivo);
+public sealed record DecidirReclassificacaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Etapa,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Resultado,
+    bool Todas,
+    IReadOnlyList<Guid>? Concessoes = null,
+    string? Motivo = null);
 
 /// <summary>O que a decisão fez: as concessões decididas, as que ganharam a base nova e as que o lote deixou de fora.</summary>
 public sealed record DecisaoDaReclassificacaoDto(

@@ -116,12 +116,12 @@ public sealed record LeituraDoAnexoDto(Uri Url, DateTimeOffset ExpiraEm);
 /// Divergente da vigente, a resposta é conflito e a reapresentação usa chave de idempotência nova.
 /// </param>
 public sealed record CriarPedidoDeConcessaoRequest(
-    string? BeneficiarioEmail,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? PerfilId,
-    Guid? UnidadeId,
-    string? Justificativa,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Justificativa,
+    string? BeneficiarioEmail = null,
+    Guid? UnidadeId = null,
     DateTimeOffset? ValidaAteSugerida = null,
     bool AnexaraDocumento = false,
     Guid? TermoVersaoApresentadaId = null);
@@ -140,7 +140,8 @@ public sealed record EnviarAnexoDoPedidoRequest(
     long? TamanhoDoPdf);
 
 /// <summary>Corpo da confirmação do anexo.</summary>
-public sealed record ConfirmarAnexoDoPedidoRequest(string? Etag);
+public sealed record ConfirmarAnexoDoPedidoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Etag);
 
 /// <summary>Corpo opcional do <c>POST /api/autorizacao/pedidos-de-concessao/{id}/aprovacoes</c>.</summary>
 /// <param name="ValidaAte">
@@ -150,4 +151,5 @@ public sealed record ConfirmarAnexoDoPedidoRequest(string? Etag);
 public sealed record AprovarPedidoDeConcessaoRequest(DateTimeOffset? ValidaAte = null);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/pedidos-de-concessao/{id}/recusa</c>.</summary>
-public sealed record RecusarPedidoDeConcessaoRequest(string? Motivo);
+public sealed record RecusarPedidoDeConcessaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo);

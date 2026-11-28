@@ -63,13 +63,18 @@ public sealed record AtoDoDesfechoDto(DateTimeOffset Em, IdentidadeDto Por);
 public sealed record SolicitarProvidenciaRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
-    Guid? ConcessaoId, string? Tipo, string? Fundamento);
+    Guid? ConcessaoId,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Tipo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Fundamento);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/providencias/{id}/resposta</c>.</summary>
 /// <param name="Motivo">Obrigatório, até 500 caracteres.</param>
-public sealed record ResponderProvidenciaRequest(string? Motivo);
+public sealed record ResponderProvidenciaRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/providencias/{id}/atendimento</c>, que revoga a concessão.</summary>
 /// <param name="Motivo">Obrigatório, até 500 caracteres; vira o motivo da revogação na trilha da concessão.</param>
 /// <param name="ConfirmacaoEmail">Obrigatório: o e-mail do beneficiário, conferido sem diferenciar maiúsculas nem espaços nas pontas.</param>
-public sealed record AtenderProvidenciaRequest(string? Motivo, string? ConfirmacaoEmail);
+public sealed record AtenderProvidenciaRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? ConfirmacaoEmail);
