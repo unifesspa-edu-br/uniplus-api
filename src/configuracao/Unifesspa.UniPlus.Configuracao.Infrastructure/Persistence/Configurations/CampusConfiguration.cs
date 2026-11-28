@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configuratio
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Configurations;
@@ -66,7 +67,7 @@ internal sealed class CampusConfiguration : IEntityTypeConfiguration<Campus>
         builder.HasIndex(c => c.Sigla)
             .IsUnique()
             .HasFilter("is_deleted = false")
-            .HasDatabaseName("ux_campus_sigla_ativos");
+            .HasDatabaseName(RestricoesDoBanco.CampusSiglaAtivos);
 
         // Índice de relatório/filtro pela cidade (ADR-0090).
         builder.HasIndex(c => c.CidadeCodigoIbge)

@@ -10,19 +10,9 @@ using Unifesspa.UniPlus.Kernel.Domain.Enderecos;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <remarks>
-/// Ordem de checagens, todas antes de qualquer I/O que não seja estritamente
-/// necessário: campo + endereço (sem tocar o repositório) → existência do
-/// Campus → unicidade de sigla → mutação. Antes da ADR-0125, o validator
-/// FluentValidation rodava como middleware antes do handler, então um payload
-/// mal formado nunca chegava a <c>ObterPorIdAsync</c> — a validação sempre
-/// vencia sobre "não encontrado". Para preservar essa propriedade sem o
-/// validator, campo e endereço são validados com <see cref="Campus.ValidarAtualizacao"/>
-/// (estático, sem instância) antes de buscar o agregado; só um comando já
-/// confirmado válido chega a consultar a existência ou a unicidade. Como o
-/// Campus chega rastreado pelo EF (via <c>ObterPorIdAsync</c>) e o Wolverine
-/// roda <c>SaveChangesAsync</c> depois do handler retornar mesmo quando o
-/// <see cref="Result"/> é falha, a mutação (<see cref="Campus.Atualizar"/>) só
-/// acontece por último, depois de confirmar também a unicidade.
+/// Ordem das conferências: campos e endereço (sem repositório) → existência do campus →
+/// unicidade da sigla → alteração → gravação. A corrida entre duas gravações da mesma sigla
+/// é fechada pelo índice único do banco e devolve a mesma recusa da consulta prévia.
 /// </remarks>
 public static class AtualizarCampusCommandHandler
 {
@@ -34,76 +24,99 @@ public static class AtualizarCampusCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        return await ConferirEAtualizarAsync(command, repository, unitOfWork, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        DateTimeOffset agora = timeProvider.GetUtcNow();
+        Result validacao = Validar(command, agora);
+
+        return validacao.IsFailure
+            ? validacao
+            : await AtualizarAsync(command, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result> ConferirEAtualizarAsync(
-        AtualizarCampusCommand command, ICampusRepository repository, IUnitOfWork unitOfWork, DateTimeOffset agora, CancellationToken cancellationToken)
+    // Sem consultar o repositório: um comando mal formado nunca chega a "não encontrado".
+    private static Result Validar(AtualizarCampusCommand command, DateTimeOffset agora)
     {
-        Result campos = ConferirCampos(command, agora);
-        Campus? campus = campos.IsSuccess ? await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false) : null;
-
-        return campos.IsFailure ? campos
-            : campus is null ? Result.Failure(new DomainError(CampusErrorCodes.NaoEncontrado, "Campus não encontrado."))
-            : await AtualizarAsync(command, campus, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
-    }
-
-    // Resolvido sem "existente" — a essa altura ainda não se sabe se o Campus
-    // existe. O erro de formato/coerência do endereço não depende de
-    // "existente" (só a escolha de instância entre novo/preservado depende,
-    // e essa otimização é refeita depois, já com o agregado em mãos).
-    private static Result ConferirCampos(AtualizarCampusCommand command, DateTimeOffset agora)
-    {
-        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? enderecoValidado) =
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, existente: null, agora);
 
-        Result validacaoCampos = Campus.ValidarAtualizacao(
+        Result campos = Campus.ValidarAtualizacao(
             command.Sigla, command.Nome, command.CidadeCodigoIbge, command.CidadeNome, command.CidadeUf,
-            enderecoErros.Count == 0 ? enderecoValidado : null, command.CodigoEmec);
+            enderecoErros.Count == 0 ? endereco : null, command.CodigoEmec);
 
-        return enderecoErros.Count > 0 || validacaoCampos.IsFailure
-            ? Result.ValidationFailure([.. validacaoCampos.Errors, .. enderecoErros])
-            : Result.Success();
+        return enderecoErros.Count == 0
+            ? campos
+            : Result.ValidationFailure([.. campos.Errors, .. enderecoErros]);
     }
 
-    // Unicidade consultada com a sigla já normalizada (mesma transformação que Atualizar aplicaria), sem mutar o agregado
-    // rastreado ainda — só consulta o repositório quando a sigla de fato muda.
     private static async Task<Result> AtualizarAsync(
-        AtualizarCampusCommand command, Campus campus, ICampusRepository repository, IUnitOfWork unitOfWork, DateTimeOffset agora, CancellationToken cancellationToken)
+        AtualizarCampusCommand command,
+        ICampusRepository repository,
+        IUnitOfWork unitOfWork,
+        DateTimeOffset agora,
+        CancellationToken cancellationToken)
     {
-        string siglaNormalizada = command.Sigla!.Trim().ToUpperInvariant();
-        if (!string.Equals(campus.Sigla, siglaNormalizada, StringComparison.OrdinalIgnoreCase)
-            && await repository.SiglaExisteEntreLivosAsync(siglaNormalizada, command.Id, cancellationToken).ConfigureAwait(false))
+        Campus? campus = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+        if (campus is null)
         {
-            return Result.Failure(new DomainError(
-                CampusErrorCodes.SiglaJaExiste,
-                $"Já existe um Campus vivo com a sigla '{siglaNormalizada}'."));
+            return Result.Failure(new DomainError(CampusErrorCodes.NaoEncontrado, "Campus não encontrado."));
+        }
+
+        return await GravarAsync(command, campus, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
+    }
+
+    // O Wolverine grava o que estiver rastreado mesmo quando o handler devolve falha; por isso
+    // o agregado só é alterado depois de confirmar a unicidade da sigla.
+    private static async Task<Result> GravarAsync(
+        AtualizarCampusCommand command,
+        Campus campus,
+        ICampusRepository repository,
+        IUnitOfWork unitOfWork,
+        DateTimeOffset agora,
+        CancellationToken cancellationToken)
+    {
+        if (await SiglaEmUsoAsync(command, campus, repository, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.ValidationFailure([GravacaoDoCampus.SiglaJaExiste()]);
         }
 
         Aplicar(command, campus, agora);
-        await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
 
-        return Result.Success();
+        return await GravacaoDoCampus.SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false) is { } recusa
+            ? Result.ValidationFailure([recusa])
+            : Result.Success();
     }
 
-    // Só muta o agregado rastreado pelo EF depois de confirmar campos e unicidade — Atualizar valida de novo
-    // internamente (sem I/O, barato) com os mesmos argumentos já confirmados, então sempre terá sucesso aqui.
-    // Só recarimba a proveniência/frescura do display cache quando o trio de cidade efetivamente muda (decidido com os
-    // valores antigos, antes de mutar), e preserva o carimbo do endereço quando o conteúdo dele não muda.
+    // Consulta com a sigla já normalizada, como Atualizar a gravará, e só quando ela muda.
+    private static async Task<bool> SiglaEmUsoAsync(
+        AtualizarCampusCommand command, Campus campus, ICampusRepository repository, CancellationToken cancellationToken)
+    {
+        string siglaNormalizada = command.Sigla!.Trim().ToUpperInvariant();
+
+        return !string.Equals(campus.Sigla, siglaNormalizada, StringComparison.OrdinalIgnoreCase)
+            && await repository.SiglaExisteEntreLivosAsync(siglaNormalizada, command.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    // A origem e o instante da cidade só são recarimbados quando a cidade muda; a comparação
+    // usa os valores antigos, por isso vem antes de Atualizar alterar o agregado.
     private static void Aplicar(AtualizarCampusCommand command, Campus campus, DateTimeOffset agora)
     {
         bool cidadeMudou = CidadeReferenciaMudou(command, campus);
-        (_, ReferenciaEnderecoGeo? endereco) = EnderecoGeoInputMapping.Resolver(command.Endereco, campus.Endereco, agora);
+        (_, ReferenciaEnderecoGeo? endereco) =
+            EnderecoGeoInputMapping.Resolver(command.Endereco, campus.Endereco, agora);
 
         campus.Atualizar(
-            command.Sigla, command.Nome, command.CidadeCodigoIbge, command.CidadeNome, command.CidadeUf,
-            cidadeMudou ? ReferenciaCidadeGeo.OrigemGeoApi : campus.CidadeOrigem, cidadeMudou ? agora : campus.CidadeDisplayAtualizadoEm,
-            endereco, command.CodigoEmec);
+            command.Sigla,
+            command.Nome,
+            command.CidadeCodigoIbge,
+            command.CidadeNome,
+            command.CidadeUf,
+            cidadeMudou ? ReferenciaCidadeGeo.OrigemGeoApi : campus.CidadeOrigem,
+            cidadeMudou ? agora : campus.CidadeDisplayAtualizadoEm,
+            endereco,
+            command.CodigoEmec);
     }
 
-    // Null-safe (?.Trim()) de propósito: um comando com cidade nula/ausente ainda
-    // precisa chegar a campus.Atualizar para virar a violação "obrigatório" do
-    // domínio — não pode estourar NullReferenceException aqui antes disso.
+    // Null-safe de propósito: cidade nula ainda precisa chegar a Atualizar para virar a
+    // violação "obrigatório" do domínio, sem estourar NullReferenceException aqui.
     private static bool CidadeReferenciaMudou(AtualizarCampusCommand command, Campus campus) =>
         !string.Equals(command.CidadeCodigoIbge?.Trim(), campus.CidadeCodigoIbge, StringComparison.Ordinal)
         || !string.Equals(command.CidadeNome?.Trim(), campus.CidadeNome, StringComparison.Ordinal)

@@ -42,38 +42,44 @@ public static class CriarCampusCommandHandler
             : await GravarAsync(montado.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    // Não retorna cedo quando o endereço falha: Campus.Criar precisa rodar de
-    // qualquer forma (com endereco: null quando inválido — ValidarCoerencia trata
-    // "sem endereço" como coerente por definição) para que sigla/nome/cidade
-    // também sejam avaliados e entrem no mesmo lote de errors[]. Sem isso, um
-    // payload com CEP malformado E sigla vazia só reportaria o erro de endereço.
+    // Campus.Criar roda mesmo quando o endereço falha (com endereco: null, que o domínio
+    // trata como coerente) para que sigla, nome e cidade entrem no mesmo errors[].
     private static Result<Campus> Montar(CriarCampusCommand command, DateTimeOffset agora)
     {
         (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, existente: null, agora);
 
-        Result<Campus> campus = Campus.Criar(
-            command.Sigla, command.Nome, command.CidadeCodigoIbge, command.CidadeNome, command.CidadeUf,
-            ReferenciaCidadeGeo.OrigemGeoApi, agora, enderecoErros.Count == 0 ? endereco : null, command.CodigoEmec);
+        Result<Campus> campus = CriarAgregado(command, agora, enderecoErros.Count == 0 ? endereco : null);
 
         return enderecoErros.Count == 0
             ? campus
             : Result<Campus>.ValidationFailure([.. campus.Errors, .. enderecoErros]);
     }
 
+    private static Result<Campus> CriarAgregado(CriarCampusCommand command, DateTimeOffset agora, ReferenciaEnderecoGeo? endereco) =>
+        Campus.Criar(
+            command.Sigla,
+            command.Nome,
+            command.CidadeCodigoIbge,
+            command.CidadeNome,
+            command.CidadeUf,
+            ReferenciaCidadeGeo.OrigemGeoApi,
+            agora,
+            endereco,
+            command.CodigoEmec);
+
     private static async Task<Result<Guid>> GravarAsync(
         Campus campus, ICampusRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         if (await repository.SiglaExisteEntreLivosAsync(campus.Sigla, null, cancellationToken).ConfigureAwait(false))
         {
-            return Result<Guid>.Failure(new DomainError(
-                CampusErrorCodes.SiglaJaExiste,
-                $"Já existe um Campus vivo com a sigla '{campus.Sigla}'."));
+            return Result<Guid>.ValidationFailure([GravacaoDoCampus.SiglaJaExiste()]);
         }
 
         await repository.AdicionarAsync(campus, cancellationToken).ConfigureAwait(false);
-        await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
 
-        return Result<Guid>.Success(campus.Id);
+        return await GravacaoDoCampus.SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false) is { } recusa
+            ? Result<Guid>.ValidationFailure([recusa])
+            : Result<Guid>.Success(campus.Id);
     }
 }
