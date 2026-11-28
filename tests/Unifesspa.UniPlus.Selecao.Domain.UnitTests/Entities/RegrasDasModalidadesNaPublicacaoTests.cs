@@ -20,6 +20,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fatos.ApoioDasModalidadesOfertadas;
+
 /// <summary>
 /// As regras de aplicabilidade congeladas na publicação de um processo com inscrição própria: cada
 /// uma cita só o que a inscrição pergunta ou o processo deriva, lida como vale na oferta, e tem a
@@ -118,8 +120,8 @@ public sealed class RegrasDasModalidadesNaPublicacaoTests
         }
 
         recusa!.Code.Should().Be(ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaFatoNaoColetado);
-        recusa.Message.Should().Contain("modalidade X", "a recusa nomeia a modalidade");
-        recusa.Message.Should().Contain($"'{CampoDeMembro}'", "a recusa nomeia o campo que a inscrição não pergunta");
+        recusa.Message.Should().Contain("modalidade X — Modalidade X", "a recusa nomeia a modalidade por código e nome");
+        recusa.Message.Should().Contain($"'{NomeDoCampoDeMembro}'", "a recusa nomeia pelo nome do catálogo o campo que a inscrição não pergunta");
         recusa.Message.Should().NotContain(AgregadoDoGrupo, "o agregado não é campo que o operador ponha no formulário");
     }
 
@@ -221,11 +223,13 @@ public sealed class RegrasDasModalidadesNaPublicacaoTests
 
     private const string AgregadoDoGrupo = "ALGUM_INTEGRANTE_SOLICITA";
     private const string CampoDeMembro = "MEMBRO_PEDE";
+    private const string NomeDoCampoDeMembro = "Integrante pede o benefício";
 
     /// <summary>O catálogo com o agregado sobre grupo cujo fato de membro é <see cref="CampoDeMembro"/>.</summary>
     private static readonly FatosDeModalidade ComOAgregado = new(
         FatosDeModalidadeDeTeste.DoCatalogo.Codigos,
-        new Dictionary<string, string>(StringComparer.Ordinal) { [AgregadoDoGrupo] = CampoDeMembro });
+        new Dictionary<string, string>(StringComparer.Ordinal) { [AgregadoDoGrupo] = CampoDeMembro },
+        new Dictionary<string, string>(StringComparer.Ordinal) { [CampoDeMembro] = NomeDoCampoDeMembro });
 
     private static GrupoColetado GrupoComOCampoDeMembro(PapelDoFormularioDeTeste papel) =>
         GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 2)
@@ -235,34 +239,6 @@ public sealed class RegrasDasModalidadesNaPublicacaoTests
 
     private static ItemConformidade Item(ProcessoSeletivo processo, string codigo) =>
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo)).Single(i => i.Codigo == codigo);
-
-    private static void Ofertar(ProcessoSeletivo processo, params ModalidadeSelecionada[] modalidades) =>
-        processo.DefinirDistribuicaoVagas(
-            [ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
-                new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10 * modalidades.Length, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades },
-                new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
-
-    private static ModalidadeSelecionada Modalidade(string codigo, NaturezaLegalModalidade natureza, PredicadoDnf regra) =>
-        ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, natureza, natureza == NaturezaLegalModalidade.Ampla ? ComposicaoVagasModalidade.RestanteDasVagasOfertadas : ComposicaoVagasModalidade.SuplementarAoTotal) with
-        {
-            RegraRemanejamento = natureza switch
-            {
-                NaturezaLegalModalidade.CotaReservada => RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento,
-                NaturezaLegalModalidade.AcaoAfirmativa => RegraRemanejamentoModalidade.DestinoUnico,
-                _ => null,
-            },
-            RemanejamentoDestino = natureza == NaturezaLegalModalidade.AcaoAfirmativa ? "AC" : null,
-            RegraDeAplicabilidade = regra,
-            BaseLegal = "base legal"
-        }, 10).Value!;
-
-    private static FatoColetado Booleano(string fato, int ordem) =>
-        FatoColetadoDeTeste.Coletando(fato, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).ComClassificacao("SENSIVEL").Construir();
-
-    private static PredicadoDnf Exige(params (string Fato, bool Valor)[] atomos) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([.. atomos.Select(static a => (0, CondicaoDnf.Criar(
-            a.Fato, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!))]).Value!;
 
     private static List<FatoColetado> CamposDaOrigemEscolar(bool perguntaAOrigemEscolar)
     {

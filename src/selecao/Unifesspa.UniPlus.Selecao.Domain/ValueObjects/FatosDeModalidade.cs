@@ -16,10 +16,16 @@ public sealed class FatosDeModalidade
 {
     private readonly HashSet<string> _codigos;
 
-    public FatosDeModalidade(IEnumerable<string> codigos, IReadOnlyDictionary<string, string> membroPorAgregado)
+    private readonly Dictionary<string, string> _nomes;
+
+    public FatosDeModalidade(
+        IEnumerable<string> codigos,
+        IReadOnlyDictionary<string, string> membroPorAgregado,
+        IReadOnlyDictionary<string, string>? nomesPorCodigo = null)
     {
         ArgumentNullException.ThrowIfNull(codigos);
         ArgumentNullException.ThrowIfNull(membroPorAgregado);
+        _nomes = new Dictionary<string, string>(nomesPorCodigo ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         _codigos = new HashSet<string>(codigos, StringComparer.Ordinal);
         MembroPorAgregado = new Dictionary<string, string>(membroPorAgregado, StringComparer.Ordinal);
     }
@@ -30,4 +36,8 @@ public sealed class FatosDeModalidade
     public IReadOnlyDictionary<string, string> MembroPorAgregado { get; }
 
     public bool Contem(string fato) => _codigos.Contains(fato);
+
+    /// <summary>O nome que o catálogo dá ao dado, para a mensagem ao operador; nulo quando o catálogo não o traz.</summary>
+    public string? NomeDoDado(string codigo) =>
+        _nomes.TryGetValue(codigo, out string? nome) && !string.IsNullOrWhiteSpace(nome) ? nome : null;
 }

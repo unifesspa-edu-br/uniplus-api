@@ -186,7 +186,8 @@ internal static class VocabularioDeFatos
         FatoCandidatoView[] fatos = [.. catalogo];
         return new FatosDeModalidade(
             fatos.Where(static f => f.FonteValoresValor == FonteValoresFato.Modalidade).Select(static f => f.Codigo),
-            MembroPorAgregado(fatos));
+            MembroPorAgregado(fatos),
+            fatos.DistinctBy(static f => f.Codigo, StringComparer.Ordinal).ToDictionary(static f => f.Codigo, static f => f.Nome, StringComparer.Ordinal));
     }
 
     /// <summary>A fase canônica em que o catálogo situa cada fato, base da fase efetiva do fato no processo.</summary>
