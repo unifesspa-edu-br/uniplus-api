@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261128075756_Inicial")]
+    [Migration("20261128182240_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -11252,17 +11252,25 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasComment("Identificador do ato, decidido pela Seleção e igual ao do registro do ato em Publicações.");
 
                     b.Property<string>("Assinante")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("assinante");
+                        .HasColumnName("assinante")
+                        .HasComment("Quem assina o ato.");
 
                     b.Property<Guid?>("AtoCorrigidoId")
                         .HasColumnType("uuid")
-                        .HasColumnName("ato_corrigido_id");
+                        .HasColumnName("ato_corrigido_id")
+                        .HasComment("Ato que este corrige, quando é errata ou retificação. Por valor, sem chave estrangeira, porque o ato é de Publicações.");
+
+                    b.Property<int?>("CicloDoItem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_do_item")
+                        .HasComment("Número do ciclo do item do edital que esta publicação original abre, a partir de 1. Existe só na publicação original do item; correções não têm ciclo. A cada nova retificação que exige novo resultado do item, o ciclo seguinte é gravado com a publicação que ele substitui.");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -11271,17 +11279,20 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<DateOnly>("DataDoAto")
                         .HasColumnType("date")
-                        .HasColumnName("data_do_ato");
+                        .HasColumnName("data_do_ato")
+                        .HasComment("Data que o documento declara; não conta para prazo, vigência nem escolha do tipo de ato.");
 
                     b.Property<Guid>("DocumentoPrincipalId")
                         .HasColumnType("uuid")
-                        .HasColumnName("documento_principal_id");
+                        .HasColumnName("documento_principal_id")
+                        .HasComment("Documento a publicar, já confirmado, que é o principal do ato.");
 
                     b.Property<string>("IdentificadorLegivelDoProcesso")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("identificador_legivel_do_processo");
+                        .HasColumnName("identificador_legivel_do_processo")
+                        .HasComment("Identificador legível do processo copiado da versão divulgada, usado na chave do documento no acervo.");
 
                     b.Property<string>("IdentificadorNoEnderecoWebDaUnidadeAdministradora")
                         .IsRequired()
@@ -11293,53 +11304,68 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("ItemDoEdital")
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)")
-                        .HasColumnName("item_do_edital");
+                        .HasColumnName("item_do_edital")
+                        .HasComment("Item de fase ou de etapa que o ato cumpre, identificado pelo lugar, pelo tipo de ato e pelo papel, que valem em qualquer versão do edital. Sem chave estrangeira: o item vive no documento congelado da versão.");
 
                     b.Property<string>("MotivoDaCorrecao")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
-                        .HasColumnName("motivo_da_correcao");
+                        .HasColumnName("motivo_da_correcao")
+                        .HasComment("Motivo da correção; presente se e somente se o ato corrige outro.");
 
                     b.Property<string>("Numero")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
-                        .HasColumnName("numero");
+                        .HasColumnName("numero")
+                        .HasComment("Número do ato, quando o tipo o tem.");
 
                     b.Property<long>("OrdemDeRegistro")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
-                        .HasColumnName("ordem_de_registro");
+                        .HasColumnName("ordem_de_registro")
+                        .HasComment("Ordem em que os atos foram registrados, dada pelo banco; desempata atos do mesmo processo gravados no mesmo instante.");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("OrdemDeRegistro"));
 
                     b.Property<DateTimeOffset?>("PoliticaDeDivulgacaoConfirmadaEm")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("politica_de_divulgacao_confirmada_em");
+                        .HasColumnName("politica_de_divulgacao_confirmada_em")
+                        .HasComment("Data e hora em que o usuário confirmou que o documento segue a política de divulgação do certame; vazio quando a confirmação não foi pedida.");
 
                     b.Property<string>("PoliticaDeDivulgacaoConfirmadaPorContaId")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("politica_de_divulgacao_confirmada_por_conta_id");
+                        .HasColumnName("politica_de_divulgacao_confirmada_por_conta_id")
+                        .HasComment("Conta do usuário que confirmou a política de divulgação; vazio quando a confirmação não foi pedida.");
 
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
-                        .HasColumnName("processo_seletivo_id");
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo que publicou o ato.");
+
+                    b.Property<Guid?>("PublicacaoSubstituidaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacao_substituida_id")
+                        .HasComment("Publicação original do ciclo anterior do mesmo item que esta substitui. Presente se e somente se o ciclo é maior que 1. Por valor, sem chave estrangeira.");
 
                     b.Property<DateTimeOffset>("PublicadoEm")
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("publicado_em");
+                        .HasColumnName("publicado_em")
+                        .HasComment("Data e hora da divulgação do ato, lidas uma só vez do relógio no momento da publicação.");
 
                     b.Property<string>("TipoCodigo")
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
-                        .HasColumnName("tipo_codigo");
+                        .HasColumnName("tipo_codigo")
+                        .HasComment("Código do tipo do ato no catálogo de Publicações.");
 
                     b.Property<string>("TipoNome")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("tipo_nome");
+                        .HasColumnName("tipo_nome")
+                        .HasComment("Nome do tipo do ato, como o catálogo o declarava na publicação.");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -11361,7 +11387,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_atos_do_processo_ordem_de_registro");
 
-                    b.HasIndex("ProcessoSeletivoId", "ItemDoEdital")
+                    b.HasIndex("ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
                         .IsUnique()
                         .HasDatabaseName("ux_atos_do_processo_item_original")
                         .HasFilter("item_do_edital IS NOT NULL AND ato_corrigido_id IS NULL");
@@ -11370,7 +11396,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsDescending(false, true, true)
                         .HasDatabaseName("ix_atos_do_processo_processo_recentes");
 
-                    b.ToTable("atos_do_processo", "selecao");
+                    b.ToTable("atos_do_processo", "selecao", t =>
+                        {
+                            t.HasComment("Atos que o processo seletivo publicou (edital, retificação, avisos, resultados), com os documentos vinculados, o item do edital cumprido, o ciclo desse item e a cadeia de correção.");
+
+                            t.HasCheckConstraint("ck_atos_do_processo_ciclo_minimo", "ciclo_do_item IS NULL OR ciclo_do_item >= 1");
+
+                            t.HasCheckConstraint("ck_atos_do_processo_ciclo_so_na_original", "(item_do_edital IS NOT NULL AND ato_corrigido_id IS NULL) = (ciclo_do_item IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_atos_do_processo_substituida", "(publicacao_substituida_id IS NOT NULL) = (COALESCE(ciclo_do_item, 0) > 1)");
+                        });
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
@@ -17281,6 +17316,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("solicitante_conta_id");
 
                             b1.Property<string>("Email")
+                                .IsRequired()
                                 .HasMaxLength(254)
                                 .HasColumnType("character varying(254)")
                                 .HasColumnName("solicitante_email");

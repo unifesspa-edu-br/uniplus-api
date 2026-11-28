@@ -2246,30 +2246,35 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 schema: "selecao",
                 columns: table => new
                 {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    processo_seletivo_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    ordem_de_registro = table.Column<long>(type: "bigint", nullable: false)
+                    id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do ato, decidido pela Seleção e igual ao do registro do ato em Publicações."),
+                    processo_seletivo_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Processo seletivo que publicou o ato."),
+                    ordem_de_registro = table.Column<long>(type: "bigint", nullable: false, comment: "Ordem em que os atos foram registrados, dada pelo banco; desempata atos do mesmo processo gravados no mesmo instante.")
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
-                    tipo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false),
-                    tipo_nome = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    numero = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true),
-                    data_do_ato = table.Column<DateOnly>(type: "date", nullable: false),
-                    publicado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    assinante = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    tipo_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false, comment: "Código do tipo do ato no catálogo de Publicações."),
+                    tipo_nome = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Nome do tipo do ato, como o catálogo o declarava na publicação."),
+                    numero = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Número do ato, quando o tipo o tem."),
+                    data_do_ato = table.Column<DateOnly>(type: "date", nullable: false, comment: "Data que o documento declara; não conta para prazo, vigência nem escolha do tipo de ato."),
+                    publicado_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora da divulgação do ato, lidas uma só vez do relógio no momento da publicação."),
+                    assinante = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Quem assina o ato."),
                     identificador_no_endereco_web_da_unidade_administradora = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, comment: "Identificador no endereço web da unidade administradora copiado da versão divulgada, usado na chave do documento no acervo."),
-                    identificador_legivel_do_processo = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    item_do_edital = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: true),
-                    documento_principal_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    ato_corrigido_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    motivo_da_correcao = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
-                    politica_de_divulgacao_confirmada_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    politica_de_divulgacao_confirmada_por_conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
+                    identificador_legivel_do_processo = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Identificador legível do processo copiado da versão divulgada, usado na chave do documento no acervo."),
+                    item_do_edital = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: true, comment: "Item de fase ou de etapa que o ato cumpre, identificado pelo lugar, pelo tipo de ato e pelo papel, que valem em qualquer versão do edital. Sem chave estrangeira: o item vive no documento congelado da versão."),
+                    ciclo_do_item = table.Column<int>(type: "integer", nullable: true, comment: "Número do ciclo do item do edital que esta publicação original abre, a partir de 1. Existe só na publicação original do item; correções não têm ciclo. A cada nova retificação que exige novo resultado do item, o ciclo seguinte é gravado com a publicação que ele substitui."),
+                    publicacao_substituida_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Publicação original do ciclo anterior do mesmo item que esta substitui. Presente se e somente se o ciclo é maior que 1. Por valor, sem chave estrangeira."),
+                    documento_principal_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Documento a publicar, já confirmado, que é o principal do ato."),
+                    ato_corrigido_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Ato que este corrige, quando é errata ou retificação. Por valor, sem chave estrangeira, porque o ato é de Publicações."),
+                    motivo_da_correcao = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true, comment: "Motivo da correção; presente se e somente se o ato corrige outro."),
+                    politica_de_divulgacao_confirmada_em = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora em que o usuário confirmou que o documento segue a política de divulgação do certame; vazio quando a confirmação não foi pedida."),
+                    politica_de_divulgacao_confirmada_por_conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true, comment: "Conta do usuário que confirmou a política de divulgação; vazio quando a confirmação não foi pedida."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_atos_do_processo", x => x.id);
+                    table.CheckConstraint("ck_atos_do_processo_ciclo_minimo", "ciclo_do_item IS NULL OR ciclo_do_item >= 1");
+                    table.CheckConstraint("ck_atos_do_processo_ciclo_so_na_original", "(item_do_edital IS NOT NULL AND ato_corrigido_id IS NULL) = (ciclo_do_item IS NOT NULL)");
+                    table.CheckConstraint("ck_atos_do_processo_substituida", "(publicacao_substituida_id IS NOT NULL) = (COALESCE(ciclo_do_item, 0) > 1)");
                     table.ForeignKey(
                         name: "fk_atos_do_processo_documento_a_publicar_principal",
                         column: x => x.documento_principal_id,
@@ -2284,7 +2289,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         principalTable: "processos_seletivos",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
-                });
+                },
+                comment: "Atos que o processo seletivo publicou (edital, retificação, avisos, resultados), com os documentos vinculados, o item do edital cumprido, o ciclo desse item e a cadeia de correção.");
 
             migrationBuilder.CreateTable(
                 name: "cadastros_de_reserva",
@@ -5278,7 +5284,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     solicitante_emissor = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     solicitante_conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     solicitante_nome = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
-                    solicitante_email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
+                    solicitante_email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
                     beneficiario_email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
                     beneficiario_emissor = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
                     beneficiario_conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
@@ -6048,7 +6054,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 name: "ux_atos_do_processo_item_original",
                 schema: "selecao",
                 table: "atos_do_processo",
-                columns: new[] { "processo_seletivo_id", "item_do_edital" },
+                columns: new[] { "processo_seletivo_id", "item_do_edital", "ciclo_do_item" },
                 unique: true,
                 filter: "item_do_edital IS NOT NULL AND ato_corrigido_id IS NULL");
 
