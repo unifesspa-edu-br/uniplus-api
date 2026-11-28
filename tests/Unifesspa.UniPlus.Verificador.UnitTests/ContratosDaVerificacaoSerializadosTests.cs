@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Unifesspa.UniPlus.Verificador.Contratos;
+using Unifesspa.UniPlus.Verificador.Hosting;
 
 using Wolverine.Runtime;
 using Wolverine.Runtime.Serialization;
@@ -56,12 +57,12 @@ public sealed class ContratosDaVerificacaoSerializadosTests
             $"resultado/Verificado/{formato}",
             (object)new ResultadoDaVerificacaoDeArquivo(ArquivoId, VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, "ab12", 2048, formato));
 
-    private static string Corpo(IMessageSerializer serializador, object mensagem) =>
+    internal static string Corpo(IMessageSerializer serializador, object mensagem) =>
         Encoding.UTF8.GetString(serializador.WriteMessage(mensagem));
 
-    private static IMessageSerializer SerializadorDaComposicaoCompleta()
+    internal static IMessageSerializer SerializadorDaComposicaoCompleta()
     {
-        using IHost host = PontoDeEntradaDoVerificador.ConstruirSemIniciar(PontoDeEntradaDoVerificador.ConfiguracaoMinima);
+        using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
 
         return host.Services.GetRequiredService<IWolverineRuntime>().Options.DefaultSerializer;
     }

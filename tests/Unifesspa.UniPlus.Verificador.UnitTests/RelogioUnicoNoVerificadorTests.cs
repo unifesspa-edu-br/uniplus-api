@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Unifesspa.UniPlus.Kernel.Tempo;
+using Unifesspa.UniPlus.Verificador.Hosting;
 
 /// <summary>
 /// O instante que o verificador mede sai de um relógio só: o do sistema, em microssegundos, o mesmo da API. Um segundo
@@ -16,7 +17,7 @@ public sealed class RelogioUnicoNoVerificadorTests
     [Fact(DisplayName = "A composição completa do verificador tem um único relógio, o do sistema em microssegundos")]
     public void ComposicaoCompleta_TemUmUnicoRelogioDoSistemaEmMicrossegundos()
     {
-        using IHost host = PontoDeEntradaDoVerificador.ConstruirSemIniciar(PontoDeEntradaDoVerificador.ConfiguracaoMinima);
+        using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
 
         IEnumerable<TimeProvider> relogios = host.Services.GetServices<TimeProvider>();
 

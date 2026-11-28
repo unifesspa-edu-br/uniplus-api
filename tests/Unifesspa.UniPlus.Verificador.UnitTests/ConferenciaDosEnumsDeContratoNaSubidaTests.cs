@@ -57,7 +57,7 @@ public sealed class ConferenciaDosEnumsDeContratoNaSubidaTests
     [Fact(DisplayName = "A composição completa do verificador registra uma só conferência dos enums de contrato")]
     public void ComposicaoCompleta_RegistraUmaSoConferenciaDosEnums()
     {
-        using IHost host = PontoDeEntradaDoVerificador.ConstruirSemIniciar(PontoDeEntradaDoVerificador.ConfiguracaoMinima);
+        using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
 
         host.Services.GetServices<IHostedService>().OfType<ConferenciaDosEnumsDeContratoNaSubida>().Should().ContainSingle();
     }
@@ -65,7 +65,7 @@ public sealed class ConferenciaDosEnumsDeContratoNaSubidaTests
     [Fact(DisplayName = "A conferência registrada na composição completa do verificador não encontra defeito no catálogo real")]
     public async Task ComposicaoCompleta_ConferenciaRegistrada_NaoLancaNoCatalogoReal()
     {
-        using IHost host = PontoDeEntradaDoVerificador.ConstruirSemIniciar(PontoDeEntradaDoVerificador.ConfiguracaoMinima);
+        using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
         ConferenciaDosEnumsDeContratoNaSubida conferencia = host.Services.GetServices<IHostedService>().OfType<ConferenciaDosEnumsDeContratoNaSubida>().Single();
 
         Func<Task> iniciando = () => conferencia.StartingAsync(CancellationToken.None);
