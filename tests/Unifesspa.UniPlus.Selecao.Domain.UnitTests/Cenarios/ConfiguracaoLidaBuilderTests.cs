@@ -26,7 +26,7 @@ public sealed class ConfiguracaoLidaBuilderTests
 
         lida.Cronograma.CronogramaFases.Should().Equal(Processo.CronogramaFases);
         lida.Avaliacao.Etapas.Should().Equal(Processo.Etapas);
-        lida.Identidade.IdentificadorLegivel.Should().Be(Processo.IdentificadorLegivel);
+        lida.Identidade.IdentificadorLegivel.Should().Be(Processo.Identidade.IdentificadorLegivel);
         Causas(lida).Should().BeEmpty();
     }
 

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using DTOs;
 
@@ -51,15 +52,17 @@ public static class ListarProcessosSeletivosQueryHandler
         return new ListarProcessosSeletivosResult(items, anterior, proximo);
     }
 
-    private static ProcessoSeletivoResumoDto Project(ProcessoSeletivo processo) => new(
-        processo.Id,
-        processo.Nome,
-        new TipoProcessoSnapshotDto(
-            processo.TipoProcessoOrigemId,
-            processo.TipoProcesso.Codigo,
-            processo.TipoProcesso.Nome),
-        CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao),
-        processo.CreatedAt);
+    private static ProcessoSeletivoResumoDto Project(ProcessoSeletivo processo)
+    {
+        IdentidadeDoProcessoConferida identidade = processo.Identidade.Conferida();
+
+        return new(
+            processo.Id,
+            identidade.Nome,
+            new TipoProcessoSnapshotDto(identidade.TipoProcesso.OrigemId, identidade.TipoProcesso.Codigo, identidade.TipoProcesso.Nome),
+            CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao),
+            processo.CreatedAt);
+    }
 
     /// <summary>
     /// As unidades das concessões da pessoa em que o ponto de decisão permite configurar. As concessões só indicam onde

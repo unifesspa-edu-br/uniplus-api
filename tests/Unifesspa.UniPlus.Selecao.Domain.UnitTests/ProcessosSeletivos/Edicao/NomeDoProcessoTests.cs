@@ -15,7 +15,7 @@ public sealed class NomeDoProcessoTests
     public void Criar_NomeDentroDoLimite_Aceita(int comprimento)
     {
         ProcessoSeletivo processo = Criar(new string('a', comprimento));
-        processo.Nome.Should().HaveLength(comprimento);
+        processo.Identidade.Nome.Should().HaveLength(comprimento);
     }
 
     [Theory]

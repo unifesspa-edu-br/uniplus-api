@@ -109,7 +109,9 @@ public sealed class GravacaoDaVersaoCongelada(
     }
 
     private static DomainError? ConflitoDoIdentificadorLegivel(string? constraint) =>
+        EhIndiceDoIdentificadorLegivel(constraint) ? IdentificadorLegivelDeclarado.EmUso() : null;
+
+    private static bool EhIndiceDoIdentificadorLegivel(string? constraint) =>
         string.Equals(constraint, IndiceDoIdentificadorLegivelDivulgado, StringComparison.Ordinal)
-            ? IdentificadorLegivelDeclarado.EmUso()
-            : null;
+        || string.Equals(constraint, IdentificadorLegivelDeclarado.IndiceDoProcesso, StringComparison.Ordinal);
 }

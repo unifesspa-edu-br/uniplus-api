@@ -221,6 +221,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ResolucaoDosModelosCitados>();
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
         services.AddScoped<DiagnosticoDoRascunho>();
+        services.AddScoped<ConfiguracaoDoRascunhoAPublicar>();
+        services.AddScoped<NascimentoDoProcessoPublicado>();
         AddExportacaoDoRascunho(services);
     }
 
@@ -232,6 +234,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDasVersoesDeTermoCitadas>();
         services.AddScoped<LeituraDosCadastrosDoCatalogoCitados>();
         services.AddScoped<LeituraDosCadastrosDosMotivosCitados>();
+        services.AddScoped<LeituraDosModelosCitados>();
         services.AddScoped<LeituraDosCadastrosCitados>();
     }
 
@@ -284,6 +287,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDaVersaoPublicadaDoPainel>();
         services.AddScoped<LeituraDosCadastrosDoPainel>();
         services.AddScoped<AvaliacaoDaConformidade>();
+        services.AddScoped<ConsultaDaConformidadeLegal>();
     }
 
     // A conferência dos campos e das referências de uma obrigatoriedade legal guarda só as portas por construtor, e

@@ -126,9 +126,10 @@ internal sealed class CenarioDoRascunho
             CadastrosDasVagas,
             new(Motivos),
             new(Relogio, new ResolvedorFusoDeTeste())),
+        new LeituraDosModelosCitados(Modelos),
         Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
 
-    public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial, Resolucao);
+    public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial);
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
@@ -185,13 +186,17 @@ internal sealed class CenarioDoRascunho
     }
 
     /// <summary>O que o salvamento faz com o documento: confere antes de gravar e diagnostica o rascunho gravado, na revisão 1 da unidade do CEPS.</summary>
-    public async Task<IReadOnlyList<FieldError>> DiagnosticarOSalvamentoAsync(string documento)
-    {
-        RascunhoDeProcessoSeletivo rascunho = ExisteUmRascunhoNaRevisao1(Ceps, documento);
-        Result<DocumentoConferidoAntesDeGravar> conferido = await Diagnostico.ConferirAntesDeGravarAsync(
-            DocumentoDoRascunho.Criar(documento, null).Value!, CancellationToken.None);
+    public async Task<IReadOnlyList<FieldError>> DiagnosticarOSalvamentoAsync(string documento) =>
+        await DiagnosticarOSalvamentoAsync(ExisteUmRascunhoNaRevisao1(Ceps, documento));
 
-        return await Diagnostico.DiagnosticarAsync(rascunho, conferido.Value!, CancellationToken.None);
+    /// <summary>O mesmo salvamento, sobre o rascunho já criado, cujo identificador é o dono dos modelos citados.</summary>
+    public async Task<IReadOnlyList<FieldError>> DiagnosticarOSalvamentoAsync(RascunhoDeProcessoSeletivo rascunho)
+    {
+        ArgumentNullException.ThrowIfNull(rascunho);
+        Result<DocumentoConferidoAntesDeGravar> conferido = await Diagnostico.ConferirAntesDeGravarAsync(
+            rascunho.Id, DocumentoDoRascunho.Criar(rascunho.Documento, null).Value!, CancellationToken.None);
+
+        return DiagnosticoDoRascunho.Diagnosticar(rascunho, conferido.Value!);
     }
 
     public CenarioDoRascunho PodeConfigurarEm(UnidadeView unidade)

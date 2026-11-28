@@ -25799,6 +25799,17 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.nome_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O processo ficou sem nome, ou com o nome só em branco, e o nome é obrigatório para publicar."
+      ],
+      "comoResolver": [
+        "Informe o nome do processo na identificação da configuração e publique de novo.",
+        "O painel de conformidade aponta a pendência antes da publicação, no item\n`nome_do_processo_nao_declarado`."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao_das_notas",
       "requisitos": [
         "UNI-REQ-0339",

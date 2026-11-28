@@ -25,11 +25,12 @@ internal static class ConferenciaDoModeloNoProcesso
                 AplicacaoDeModeloErrorCodes.ModeloInativo, $"O modelo '{modelo.Codigo}' está desativado e não se aplica a processo novo."));
         }
 
-        if (modelo.TipoProcessoCodigo is { } tipo && !string.Equals(tipo, processo.TipoProcesso.Codigo, StringComparison.Ordinal))
+        string codigoDoTipoDoProcesso = processo.Identidade.Conferida().TipoProcesso.Codigo;
+        if (modelo.TipoProcessoCodigo is { } tipo && !string.Equals(tipo, codigoDoTipoDoProcesso, StringComparison.Ordinal))
         {
             yield return new("modeloId", new DomainError(
                 AplicacaoDeModeloErrorCodes.TipoDeProcessoDiferente,
-                $"O modelo '{modelo.Codigo}' é do tipo de processo '{tipo}', e este processo é '{processo.TipoProcesso.Codigo}'."));
+                $"O modelo '{modelo.Codigo}' é do tipo de processo '{tipo}', e este processo é '{codigoDoTipoDoProcesso}'."));
         }
     }
 

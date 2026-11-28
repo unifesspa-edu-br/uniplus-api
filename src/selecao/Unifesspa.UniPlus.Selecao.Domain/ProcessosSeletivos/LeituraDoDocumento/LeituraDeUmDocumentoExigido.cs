@@ -7,9 +7,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Lê uma exigência pelas fábricas do domínio e acumula todas as recusas independentes, na ordem em que orientam: a chave, as citações
-/// (fase, etapa e tipo de documento), o formulário, a forma da exigência, as condições, as bases legais e os requisitos. A fábrica só é
+/// (fase, etapa e tipo de documento), o formulário, a forma da exigência, as condições, as bases legais e os requisitos, com o modelo de documento. A fábrica só é
 /// chamada quando nada foi recusado nem cortado, porque ela exige a fase e o tipo já resolvidos. Os dados que o documento comprova são os que
-/// o autor declarou, e a conferência de o processo os coletar é anterior ao congelamento. O modelo de documento não é lido.
+/// o autor declarou, e a conferência de o processo os coletar é anterior ao congelamento.
 /// </summary>
 internal static class LeituraDeUmDocumentoExigido
 {
@@ -19,7 +19,7 @@ internal static class LeituraDeUmDocumentoExigido
     {
         Result<ChaveLocal> chave = ChaveLocal.Criar(exigencia.Chave);
         CitacoesDaExigencia citacoes = LeituraDasCitacoesDaExigencia.Ler(exigencia, cadastros, fases, etapas);
-        PartesDaExigencia partes = LerPartes(exigencia, fases);
+        PartesDaExigencia partes = LerPartes(exigencia, cadastros, fases);
         FieldError[] recusas = [.. chave.Errors.Select(static recusa => recusa.NoCaminhoDoItem("chave")), .. citacoes.Recusas, .. partes.Recusas];
 
         return recusas.Length == 0 && citacoes.Completas && partes.Completas
@@ -27,12 +27,12 @@ internal static class LeituraDeUmDocumentoExigido
             : new(null, exigencia.PosicaoNoDocumento, exigencia.Chave, recusas);
     }
 
-    private static PartesDaExigencia LerPartes(ExigenciaNoDocumento exigencia, FasesLidas fases)
+    private static PartesDaExigencia LerPartes(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases)
     {
         Result<CodigoDoFormulario> formulario = CodigoDoFormulario.Criar(exigencia.FormularioCodigo);
         ParteLida<IReadOnlyList<CondicaoGatilho>> condicoes = LeituraDasCondicoesDaExigencia.Ler(exigencia.Condicoes);
         ParteLida<IReadOnlyList<DocumentoExigidoBaseLegal>> bases = LeituraDasBasesLegais.DoDocumento(exigencia.BasesLegais);
-        ParteLida<RequisitosDoDocumento> requisitos = LeituraDosRequisitosDaExigencia.Ler(exigencia, fases);
+        ParteLida<RequisitosDoDocumento> requisitos = LeituraDosRequisitosDaExigencia.Ler(exigencia, cadastros, fases);
         FieldError[] recusas =
         [
             .. formulario.Errors.Select(static recusa => recusa.NoCaminhoDoItem(CampoDoFormulario)),

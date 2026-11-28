@@ -85,18 +85,18 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
 
     private static void ProjetarEdital(JsonObject payload, EntradaCanonicalizacao entrada)
     {
-        ProcessoSeletivo processo = entrada.Processo;
-        payload["tipoProcesso"] = SerializarTipoProcesso(processo);
+        IdentidadeDoProcessoConferida identidade = entrada.Processo.Identidade.Conferida();
+        payload["tipoProcesso"] = SerializarTipoProcesso(identidade.TipoProcesso);
         payload["periodo"] = SerializarPeriodo(entrada.Dados);
         payload["hashesEdital"] = SerializacaoDoEdital.SerializarHashesEdital(entrada.Dados, entrada.HashDocumento);
-        payload["identificadorLegivel"] = processo.IdentificadorLegivel?.Valor;
-        payload["nome"] = HashCanonicalComputer.NormalizeNfc(processo.Nome);
+        payload["identificadorLegivel"] = identidade.IdentificadorLegivel.Valor;
+        payload["nome"] = HashCanonicalComputer.NormalizeNfc(identidade.Nome);
         payload["dadosCitadosSemPergunta"] = SerializacaoDoEdital.SerializarApresentacaoDosPressupostos(entrada.DadosDeCatalogo.ApresentacaoDosPressupostos);
         payload["tiposDeAto"] = SerializacaoDoEdital.SerializarTiposDeAto(entrada.DadosDeCatalogo.TiposDeAtoCongelados);
-        payload["localidade"] = SerializacaoDoEdital.SerializarLocalidade(processo, entrada.FusoHorario);
-        payload["algoritmoContagemPrazo"] = SerializacaoDoEdital.SerializarAlgoritmoContagemPrazo(processo);
+        payload["localidade"] = SerializacaoDoEdital.SerializarLocalidade(entrada.Processo, entrada.FusoHorario);
+        payload["algoritmoContagemPrazo"] = SerializacaoDoEdital.SerializarAlgoritmoContagemPrazo(entrada.Processo);
         payload["calendarioDiasUteis"] = SerializacaoDoEdital.SerializarCalendarioDiasUteis(entrada.DadosDeCatalogo.CalendarioDiasUteis);
-        payload["identidadesUnidade"] = SerializacaoDoEdital.SerializarIdentidadesUnidade(processo);
+        payload["identidadesUnidade"] = SerializacaoDoEdital.SerializarIdentidadesUnidade(entrada.Processo.UnidadeAdministradoraOrigemId, identidade.UnidadeAdministradora);
     }
 
     private static void ProjetarRetificacao(JsonObject payload, RetificacaoDoEdital? retificacao)
@@ -162,11 +162,11 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["dadosCalculados"] = SerializacaoDosFatos.SerializarFatosDerivados(entrada.DadosDeCatalogo.FatosDerivadosCongelados);
     }
 
-    private static JsonObject SerializarTipoProcesso(ProcessoSeletivo processo) => new()
+    private static JsonObject SerializarTipoProcesso(TipoProcessoSnapshot tipo) => new()
     {
-        ["origemId"] = processo.TipoProcessoOrigemId,
-        ["codigo"] = HashCanonicalComputer.NormalizeNfc(processo.TipoProcesso.Codigo),
-        ["nome"] = HashCanonicalComputer.NormalizeNfc(processo.TipoProcesso.Nome),
+        ["origemId"] = tipo.OrigemId,
+        ["codigo"] = HashCanonicalComputer.NormalizeNfc(tipo.Codigo),
+        ["nome"] = HashCanonicalComputer.NormalizeNfc(tipo.Nome),
     };
 
     private static JsonObject SerializarPeriodo(DadosEdital dados) => new()

@@ -46,13 +46,14 @@ public sealed class ConferenciaDeConformidadeLegal(
     /// </remarks>
     internal async Task<Result<ResultadoConformidade>> AvaliarAsync(
         ProcessoSeletivo processo,
+        string tipoProcessoCodigo,
         DateOnly dataReferencia,
         FatosDeModalidade fatosDeModalidade,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(processo);
 
-        IReadOnlyList<ObrigatoriedadeLegal> regrasVigentes = await RegrasVigentesAsync(processo, dataReferencia, cancellationToken)
+        IReadOnlyList<ObrigatoriedadeLegal> regrasVigentes = await RegrasVigentesAsync(tipoProcessoCodigo, dataReferencia, cancellationToken)
             .ConfigureAwait(false);
         Result<ConferenciaDeReferenciasDasRegras.RelatorioDeReferencias> referencias = await ConferirAsReferenciasAsync(regrasVigentes, cancellationToken)
             .ConfigureAwait(false);
@@ -60,7 +61,7 @@ public sealed class ConferenciaDeConformidadeLegal(
         return referencias.IsFailure
             ? Result<ResultadoConformidade>.Failure(referencias.Error!)
             : SomenteAprovadas(AvaliadorConformidadeLegal.Avaliar(
-                processo, processo.TipoProcesso.Codigo, regrasVigentes, referencias.Value!.Identidades, fatosDeModalidade));
+                processo, tipoProcessoCodigo, regrasVigentes, referencias.Value!.Identidades, fatosDeModalidade));
     }
 
     /// <summary>
@@ -75,18 +76,19 @@ public sealed class ConferenciaDeConformidadeLegal(
     /// </remarks>
     internal async Task<ConformidadeLegalLevantada> LevantarAsync(
         ProcessoSeletivo processo,
+        string tipoProcessoCodigo,
         DateOnly dataReferencia,
         FatosDeModalidade fatosDeModalidade,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(processo);
 
-        IReadOnlyList<ObrigatoriedadeLegal> regrasVigentes = await RegrasVigentesAsync(processo, dataReferencia, cancellationToken)
+        IReadOnlyList<ObrigatoriedadeLegal> regrasVigentes = await RegrasVigentesAsync(tipoProcessoCodigo, dataReferencia, cancellationToken)
             .ConfigureAwait(false);
         ConferenciaDeReferenciasDasRegras.RelatorioDeReferencias referencias = await ReferenciasLevantadasAsync(regrasVigentes, cancellationToken)
             .ConfigureAwait(false);
         ResultadoConformidade resultado = AvaliadorConformidadeLegal.Avaliar(
-            processo, processo.TipoProcesso.Codigo, regrasVigentes, referencias.Identidades, fatosDeModalidade);
+            processo, tipoProcessoCodigo, regrasVigentes, referencias.Identidades, fatosDeModalidade);
 
         return new ConformidadeLegalLevantada(resultado, referencias.RegrasInavaliaveis);
     }
@@ -97,9 +99,9 @@ public sealed class ConferenciaDeConformidadeLegal(
             regrasVigentes, modalidadeReader, tipoDocumentoReader, tipoEtapaReader, tipoDeficienciaReader, regraCatalogoReader, cancellationToken);
 
     private Task<IReadOnlyList<ObrigatoriedadeLegal>> RegrasVigentesAsync(
-        ProcessoSeletivo processo, DateOnly dataReferencia, CancellationToken cancellationToken) =>
+        string tipoProcessoCodigo, DateOnly dataReferencia, CancellationToken cancellationToken) =>
         obrigatoriedadeLegalRepository.ObterVigentesParaTipoProcessoAsync(
-            processo.TipoProcesso.Codigo, dataReferencia, cancellationToken);
+            tipoProcessoCodigo, dataReferencia, cancellationToken);
 
     // Antes de avaliar: uma regra que referencia cadastro inexistente é aprovada por vacuidade pelo avaliador, que é
     // domínio puro e não consulta cadastro. Publicar sob ela seria publicar sob obrigação que ninguém pode cumprir.

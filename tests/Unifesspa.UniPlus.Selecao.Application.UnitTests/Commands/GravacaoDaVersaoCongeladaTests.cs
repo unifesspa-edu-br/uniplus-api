@@ -69,6 +69,18 @@ public sealed class GravacaoDaVersaoCongeladaTests
         eventos.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O identificador legível já usado por outro processo recusa a publicação com a recusa nomeada e sem eventos")]
+    public async Task IdentificadorLegivelDeOutroProcesso_RecusaSemEventos()
+    {
+        Preparo preparo = await Preparo.NovoAsync();
+        preparo.FalharNoFlushCom(ExcecaoDeBancoDeTeste.ViolacaoDeUnicidade("ux_processos_seletivos_identificador_legivel"));
+
+        (Result resposta, IEnumerable<object> eventos) = await preparo.GravarAsync();
+
+        resposta.Error!.Code.Should().Be("ProcessoSeletivo.IdentificadorLegivelEmUso");
+        eventos.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "O ato gravado tem a identidade da versão, o processo e o documento do edital")]
     public async Task Sucesso_OAtoGravadoReferenciaAVersao()
     {

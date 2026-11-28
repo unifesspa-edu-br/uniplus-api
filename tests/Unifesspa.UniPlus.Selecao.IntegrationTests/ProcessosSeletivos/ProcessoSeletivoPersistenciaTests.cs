@@ -67,9 +67,9 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
 
         recarregados.Should().HaveCount(2);
         recarregados.Should().OnlyContain(processo =>
-            processo.TipoProcesso.OrigemId == TiposDeProcessoDeTeste.Sisu.OrigemId
-            && processo.TipoProcesso.Codigo == "SISU"
-            && processo.TipoProcesso.Nome == "SiSU");
+            processo.Identidade.TipoProcesso!.OrigemId == TiposDeProcessoDeTeste.Sisu.OrigemId
+            && processo.Identidade.TipoProcesso!.Codigo == "SISU"
+            && processo.Identidade.TipoProcesso!.Nome == "SiSU");
     }
 
     [Fact(DisplayName = "Persiste e recarrega a Unidade administradora sem perda, inclusive a cidade (CA-05)")]
@@ -85,7 +85,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
 
         recarregado.Should().NotBeNull();
         recarregado!.UnidadeAdministradoraOrigemId.Should().Be(unidadeId);
-        ConferirAUnidadeDoCepsEmMaraba(recarregado.UnidadeAdministradora);
+        ConferirAUnidadeDoCepsEmMaraba(recarregado.Identidade.UnidadeAdministradora!);
     }
 
     [Fact(DisplayName = "CHECK ck_processos_seletivos_unidade_administradora_cidade_completa rejeita UPDATE cru com trio de cidade parcial")]
@@ -345,9 +345,8 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
     private static void ConferirOProcessoEAsEtapasDaFundacao(ProcessoSeletivo recarregado)
     {
         recarregado.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
-        recarregado.TipoProcesso.OrigemId.Should().Be(TiposDeProcessoDeTeste.Sisu.OrigemId);
-        recarregado.TipoProcessoOrigemId.Should().Be(TiposDeProcessoDeTeste.Sisu.OrigemId);
-        recarregado.TipoProcesso.Codigo.Should().Be("SISU");
+        recarregado.Identidade.TipoProcesso!.OrigemId.Should().Be(TiposDeProcessoDeTeste.Sisu.OrigemId);
+        recarregado.Identidade.TipoProcesso!.Codigo.Should().Be("SISU");
         recarregado.Etapas.Should().HaveCount(2);
         recarregado.Declaracao().Avaliacao.CalcularDivisorMedia().Should().Be(5m);
         recarregado.Etapas.Single(e => e.Ordem == 1).Should().Match<EtapaProcesso>(

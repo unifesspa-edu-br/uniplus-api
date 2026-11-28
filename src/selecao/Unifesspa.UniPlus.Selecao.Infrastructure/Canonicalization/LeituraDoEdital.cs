@@ -156,7 +156,7 @@ internal static class LeituraDoEdital
     /// A identidade da Unidade administradora: lida e validada para fechar a gramática, mas
     /// <b>não é propagada</b> — mesmo raciocínio de <c>origemCandidatos</c> em
     /// <see cref="LeituraDoCronograma.LerCronogramaFases"/>. É atributo de raiz do agregado
-    /// (<c>ProcessoSeletivo.UnidadeAdministradoraOrigemId</c>/<c>UnidadeAdministradora</c>), imutável
+    /// (<c>ProcessoSeletivo.UnidadeAdministradoraOrigemId</c>/<c>Identidade.UnidadeAdministradora</c>), imutável
     /// após a criação: nenhum <c>Definir*</c> a altera e não há operação de re-bind.
     /// </summary>
     /// <remarks>

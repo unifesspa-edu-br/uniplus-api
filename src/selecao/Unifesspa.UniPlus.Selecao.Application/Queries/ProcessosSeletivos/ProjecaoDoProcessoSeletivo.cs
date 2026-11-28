@@ -20,9 +20,13 @@ using Unifesspa.UniPlus.Regras.Leituras;
 /// </summary>
 internal static class ProjecaoDoProcessoSeletivo
 {
-    internal static ProcessoSeletivoDto Projetar(ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) => new(
-        processo.Id, processo.Nome, processo.IdentificadorLegivel?.Valor, ProjetarTipoDoProcesso(processo), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao), CodigoComRotulo<OrigemCandidatos>.De(processo.OrigemCandidatos),
-        ProjetarUnidadeAdministradora(processo), ProjetarLocalidade(processo),
+    internal static ProcessoSeletivoDto Projetar(ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        Projetar(processo, processo.Identidade.Conferida(), quantidades);
+
+    private static ProcessoSeletivoDto Projetar(
+        ProcessoSeletivo processo, IdentidadeDoProcessoConferida identidade, QuantidadesDosDadosCitados quantidades) => new(
+        processo.Id, identidade.Nome, identidade.IdentificadorLegivel.Valor, ProjetarTipoDoProcesso(identidade.TipoProcesso), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao), CodigoComRotulo<OrigemCandidatos>.De(identidade.OrigemCandidatos),
+        ProjetarUnidadeAdministradora(processo.UnidadeAdministradoraOrigemId, identidade.UnidadeAdministradora), ProjetarLocalidade(processo),
         ProjecaoDaEtapaDoProcesso.ProjetarEtapas(processo),
         ProjecaoDasVagas.ProjetarAtendimento(processo.AtendimentoEspecializado), ProjecaoDasVagas.ProjetarDistribuicoes(processo, quantidades),
         ProjecaoDasVagas.ProjetarFada(processo.Fada), processo.AplicaFada,
@@ -41,9 +45,13 @@ internal static class ProjecaoDoProcessoSeletivo
     /// Só a identificação do processo, com a localidade informada: o que quem não configura recebe. A montagem é por inclusão:
     /// campo novo do contrato nasce vazio aqui até alguém decidir expô-lo. Não depende do catálogo nem do envelope.
     /// </summary>
-    internal static ProcessoSeletivoDto ProjetarIdentificacao(ProcessoSeletivo processo, LocalidadeRegenteDto localidade) => new(
-        processo.Id, processo.Nome, IdentificadorLegivel: null, ProjetarTipoDoProcesso(processo), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao),
-        CodigoComRotulo<OrigemCandidatos>.De(processo.OrigemCandidatos), ProjetarUnidadeAdministradora(processo), localidade,
+    internal static ProcessoSeletivoDto ProjetarIdentificacao(ProcessoSeletivo processo, LocalidadeRegenteDto localidade) =>
+        ProjetarIdentificacao(processo, processo.Identidade.Conferida(), localidade);
+
+    private static ProcessoSeletivoDto ProjetarIdentificacao(
+        ProcessoSeletivo processo, IdentidadeDoProcessoConferida identidade, LocalidadeRegenteDto localidade) => new(
+        processo.Id, identidade.Nome, IdentificadorLegivel: null, ProjetarTipoDoProcesso(identidade.TipoProcesso), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao),
+        CodigoComRotulo<OrigemCandidatos>.De(identidade.OrigemCandidatos), ProjetarUnidadeAdministradora(processo.UnidadeAdministradoraOrigemId, identidade.UnidadeAdministradora), localidade,
         Etapas: [], AtendimentoEspecializado: null, DistribuicaoVagas: [], Fada: null, AplicaFada: null, OpcoesDeCurso: null,
         ProvaPresencial: null, ImportacaoDoResultado: null, CadastroDeReserva: [], ManifestacaoDeInteresse: null, Cascata: null,
         CriteriosDesempate: [], Classificacao: null, CronogramaFases: [], DocumentosExigidos: [], RegrasDeComprovacao: [],
@@ -81,15 +89,15 @@ internal static class ProjecaoDoProcessoSeletivo
             c.PessoasDaReservaPorVaga,
             c.Participacao is { } participacao ? CodigoComRotulo<ParticipacaoDaReserva>.De(participacao) : null))];
 
-    private static UnidadeAdministradoraSnapshotDto ProjetarUnidadeAdministradora(ProcessoSeletivo processo) => new(
-        processo.UnidadeAdministradoraOrigemId,
-        processo.UnidadeAdministradora.Sigla,
-        processo.UnidadeAdministradora.IdentificadorNoEnderecoWeb,
-        processo.UnidadeAdministradora.Nome,
-        processo.UnidadeAdministradora.Tipo,
-        processo.UnidadeAdministradora.CidadeCodigoIbge,
-        processo.UnidadeAdministradora.CidadeNome,
-        processo.UnidadeAdministradora.CidadeUf);
+    private static UnidadeAdministradoraSnapshotDto ProjetarUnidadeAdministradora(Guid origemId, UnidadeAdministradoraSnapshot unidade) => new(
+        origemId,
+        unidade.Sigla,
+        unidade.IdentificadorNoEnderecoWeb,
+        unidade.Nome,
+        unidade.Tipo,
+        unidade.CidadeCodigoIbge,
+        unidade.CidadeNome,
+        unidade.CidadeUf);
 
     private static ConfiguracaoDivulgacaoDto? ProjetarDivulgacao(ConfiguracaoDivulgacao? configuracao) =>
         configuracao is null ? null : new ConfiguracaoDivulgacaoDto(configuracao.CamposPublicos, configuracao.Justificativa);
@@ -102,9 +110,14 @@ internal static class ProjecaoDoProcessoSeletivo
                 configuracao.Valor,
                 [.. configuracao.Fundamentos.Select(static f => CodigoComRotulo<FundamentoIsencao>.De(f))]);
 
-    private static TipoProcessoSnapshotDto ProjetarTipoDoProcesso(ProcessoSeletivo processo) =>
-        new(processo.TipoProcessoOrigemId, processo.TipoProcesso.Codigo, processo.TipoProcesso.Nome);
+    private static TipoProcessoSnapshotDto ProjetarTipoDoProcesso(TipoProcessoSnapshot tipo) =>
+        new(tipo.OrigemId, tipo.Codigo, tipo.Nome);
 
-    private static LocalidadeRegenteDto ProjetarLocalidade(ProcessoSeletivo processo) =>
-        new(processo.Localidade.CodigoIbge, processo.Localidade.Nome, processo.Localidade.Uf);
+    private static LocalidadeRegenteDto ProjetarLocalidade(ProcessoSeletivo processo)
+    {
+        LocalidadeRegente localidade = processo.Localidade
+            ?? throw new InvalidOperationException("O processo gravado sempre tem a localidade que rege a contagem dos prazos.");
+
+        return new(localidade.CodigoIbge, localidade.Nome, localidade.Uf);
+    }
 }

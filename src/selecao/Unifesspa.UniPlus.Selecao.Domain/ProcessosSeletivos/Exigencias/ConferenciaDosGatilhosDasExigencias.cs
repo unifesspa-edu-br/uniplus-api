@@ -45,7 +45,7 @@ public static class ConferenciaDosGatilhosDasExigencias
     private static DomainError? RecusaDaVersaoPublicada(ConhecimentoDosFatos conhecimento, string dado, PontoDeUso ponto) =>
         conhecimento.NaoGarantidoNasVersoesPublicadas(dado, ponto.Formulario?.Codigo) is null
             ? null
-            : new DomainError(
+            : conhecimento.Publicadas.Falha ?? new DomainError(
                 RetificacaoErrorCodes.FatoAusenteDeVersaoPublicada,
                 "O dado citado na condição de aplicação da exigência vem de outro formulário, que não o coletou em todas as versões publicadas do edital: quem preencheu esse formulário numa versão anterior não o informou.");
 

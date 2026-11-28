@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResult
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que a declaração da importação do resultado exige (UNI-REQ-0144): o processo com inscrição pelo sistema não a
@@ -29,6 +31,21 @@ public static class ConferenciaDaImportacaoDoResultado
         return processo.InscricaoPeloSistema
             ? [EmInscricaoPeloSistema()]
             : [.. RecusaDaPrimeiraFaseForaDoCronograma(primeiraFaseDepoisDaImportacaoId, cronograma)];
+    }
+
+    /// <summary>
+    /// A conferência da configuração declarada. A primeira fase se confere contra as fases do cronograma, e a fase que a leitura do
+    /// documento recusou já tem a causa dela: com ela recusada, a primeira fase não é conferida e a importação não ganha uma causa que diga o contrário.
+    /// </summary>
+    internal static IReadOnlyList<FieldError> Conferir(ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+
+        IReadOnlyList<FieldError> recusas = Conferir(ProcessoDosFormularios.De(configuracao), configuracao.ImportacaoDoResultado, configuracao.Cronograma.CronogramaFases);
+
+        return configuracao.Origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases)
+            ? [.. recusas.Where(static recusa => recusa.Field != CampoDaPrimeiraFase)]
+            : recusas;
     }
 
     public static IReadOnlyList<FieldError> Conferir(

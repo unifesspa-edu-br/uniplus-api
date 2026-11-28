@@ -381,10 +381,10 @@ internal sealed class ServicosDoCongelamentoDeTeste
             new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), PublicacaoDeTeste.NovoAto()));
 
     public AvaliacaoDaConformidade Avaliacao() => new(
-        new LeituraDaVersaoPublicadaDoPainel(Repositorio, Codecs),
+        new LeituraDaVersaoPublicadaDoPainel(Repositorio, Codecs, new LeituraDasVersoesPublicadas(Repositorio, Codecs)),
         new LeituraDosCadastrosDoPainel(
-            Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MotivosEscolhidos, MunicipiosNoGeo()),
-        Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
+            Repositorio, Contextos(), Corretores(), TiposDeAtoUnicos(), new LeituraDasPrecedenciasDosCadastros(Precedencias), MunicipiosNoGeo()),
+        MotivosEscolhidos, Catalogos(), Microsoft.Extensions.Options.Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
 
     public Task<Result<ConformidadeProcessoSeletivoDto>> ConformidadeAsync(ObterConformidadeProcessoSeletivoQuery consulta) =>
         ObterConformidadeProcessoSeletivoQueryHandler.Handle(consulta, Repositorio, Avaliacao(), CancellationToken.None);

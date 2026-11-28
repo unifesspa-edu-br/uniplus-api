@@ -99,6 +99,7 @@ public static class ProcessoSeletivoErrorCodes
     public const string LocalidadeAusente = "ProcessoSeletivo.LocalidadeAusente";
     public const string AlgoritmoContagemPrazoNaoEncontrado = "ProcessoSeletivo.AlgoritmoContagemPrazoNaoEncontrado";
 
+    public const string NomeAusente = "ProcessoSeletivo.NomeAusente";
     public const string TipoProcessoAusente = "ProcessoSeletivo.TipoProcessoAusente";
     public const string UnidadeAdministradoraAusente = "ProcessoSeletivo.UnidadeAdministradoraAusente";
     public const string OrigemCandidatosAusente = "ProcessoSeletivo.OrigemCandidatosAusente";

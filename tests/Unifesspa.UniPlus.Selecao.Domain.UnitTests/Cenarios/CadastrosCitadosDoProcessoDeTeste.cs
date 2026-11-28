@@ -31,7 +31,7 @@ internal static class CadastrosCitadosDoProcessoDeTeste
         new(LidoEm, MotivosDoCatalogo(motivosEscolhidos))
         {
             Unidades = Unidades(processo, declarada),
-            TiposDeProcesso = new Dictionary<string, TipoProcessoSnapshot> { [processo.TipoProcesso!.Codigo] = processo.TipoProcesso },
+            TiposDeProcesso = new Dictionary<string, TipoProcessoSnapshot> { [processo.Identidade.TipoProcesso!.Codigo] = processo.Identidade.TipoProcesso },
             FasesCanonicas = declarada.Cronograma.CronogramaFases.DistinctBy(static fase => fase.Codigo).ToDictionary(static fase => fase.Codigo, FaseCanonica),
             TiposDeBanca = TiposDeBanca(declarada),
             TiposDeEtapa = declarada.Avaliacao.Etapas.DistinctBy(static etapa => etapa.TipoEtapa.Codigo).ToDictionary(static etapa => etapa.TipoEtapa.Codigo, static etapa => etapa.TipoEtapa),
@@ -64,7 +64,7 @@ internal static class CadastrosCitadosDoProcessoDeTeste
     {
         Dictionary<string, UnidadeCitada> unidades = new(StringComparer.Ordinal)
         {
-            [processo.UnidadeAdministradora!.Codigo] = new(processo.UnidadeAdministradoraOrigemId, processo.UnidadeAdministradora),
+            [processo.Identidade.UnidadeAdministradora!.Codigo] = new(processo.UnidadeAdministradoraOrigemId, processo.Identidade.UnidadeAdministradora),
         };
         foreach (UnidadeResponsavelSnapshot responsavel in declarada.Cronograma.CronogramaFases.Select(static fase => fase.UnidadeResponsavel).OfType<UnidadeResponsavelSnapshot>())
         {

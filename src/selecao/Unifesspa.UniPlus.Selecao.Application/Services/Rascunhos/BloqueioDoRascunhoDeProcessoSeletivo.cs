@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -18,8 +19,16 @@ public sealed class BloqueioDoRascunhoDeProcessoSeletivo(
     IProcessoSeletivoRepository processos,
     IVerificadorDeAcesso verificador)
 {
+    public Task<Result<RascunhoDeProcessoSeletivo>> BloquearEConferirAsync(
+        Guid id, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken) =>
+        BloquearEConferirAsync(id, precondicao, PermissaoSelecao.ProcessosConfigurar, cancellationToken);
+
+    /// <summary>
+    /// Como <see cref="BloquearEConferirAsync(Guid, PrecondicaoIfMatch, CancellationToken)"/>, reconferindo sob o bloqueio
+    /// <paramref name="permissao"/> na unidade atual do rascunho: a publicação exige a de publicar, e salvar e excluir, a de configurar.
+    /// </summary>
     public async Task<Result<RascunhoDeProcessoSeletivo>> BloquearEConferirAsync(
-        Guid id, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
+        Guid id, PrecondicaoIfMatch precondicao, PermissaoSelecao permissao, CancellationToken cancellationToken)
     {
         Result exigida = RascunhoDeProcessoSeletivo.ExigirPrecondicao(precondicao);
         if (exigida.IsFailure)
@@ -30,15 +39,15 @@ public sealed class BloqueioDoRascunhoDeProcessoSeletivo(
         RascunhoDeProcessoSeletivo? rascunho = await rascunhos.ObterParaMutacaoAsync(id, cancellationToken).ConfigureAwait(false);
         return rascunho is null
             ? Result<RascunhoDeProcessoSeletivo>.Failure(await RecusaDaLinhaAusenteAsync(id, cancellationToken).ConfigureAwait(false))
-            : await ConferirAcessoERevisaoAsync(rascunho, precondicao, cancellationToken).ConfigureAwait(false);
+            : await ConferirAcessoERevisaoAsync(rascunho, precondicao, permissao, cancellationToken).ConfigureAwait(false);
     }
 
     // O acesso vem antes da revisão: quem não alcança a unidade atual não aprende nada da linha, nem pelo 412.
     private async Task<Result<RascunhoDeProcessoSeletivo>> ConferirAcessoERevisaoAsync(
-        RascunhoDeProcessoSeletivo rascunho, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
+        RascunhoDeProcessoSeletivo rascunho, PrecondicaoIfMatch precondicao, PermissaoSelecao permissao, CancellationToken cancellationToken)
     {
         Result acesso = await AcessoAoProcesso
-            .ExigirConfigurarNaUnidadeAtualAsync(verificador, rascunho.UnidadeAdministradoraOrigemId, rascunho.Id, cancellationToken)
+            .ExigirNaUnidadeAtualAsync(verificador, permissao, rascunho.UnidadeAdministradoraOrigemId, rascunho.Id, cancellationToken)
             .ConfigureAwait(false);
 
         return acesso.IsFailure

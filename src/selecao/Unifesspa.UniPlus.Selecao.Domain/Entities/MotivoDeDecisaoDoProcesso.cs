@@ -75,6 +75,24 @@ public sealed class MotivoDeDecisaoDoProcesso : EntityBase, IAuditableEntity
     }
 
     /// <summary>
+    /// A mesma escolha, em outra linha, para o processo que acaba de nascer: a leitura do documento monta a escolha antes de o processo
+    /// existir, e só a publicação sabe a que processo ela pertence.
+    /// </summary>
+    public MotivoDeDecisaoDoProcesso ParaOProcesso(Guid processoSeletivoId) => new()
+    {
+        ProcessoSeletivoId = processoSeletivoId,
+        MotivoDeDecisaoOrigemId = MotivoDeDecisaoOrigemId,
+        Tipo = Tipo,
+        Codigo = Codigo,
+        Descricao = Descricao,
+        Subclassificacao = Subclassificacao,
+        Sentido = Sentido,
+        Lugar = Lugar,
+        Vigencia = Vigencia,
+        JustificativaDaInclusao = JustificativaDaInclusao,
+    };
+
+    /// <summary>
     /// Se a escolha ainda não consta de edital publicado, estando <paramref name="numeroDaVersaoEmPreparo"/> em preparo: a
     /// que entra nessa versão ou depois dela ainda não consta; a que entrou antes já consta.
     /// </summary>

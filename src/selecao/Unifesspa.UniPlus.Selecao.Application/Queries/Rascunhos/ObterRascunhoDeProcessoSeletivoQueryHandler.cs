@@ -31,7 +31,7 @@ public static class ObterRascunhoDeProcessoSeletivoQueryHandler
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(exportacao);
 
-        Result<RascunhoDeProcessoSeletivo> lido = await LerAcessivelAsync(query.Id, rascunhos, verificador, cancellationToken).ConfigureAwait(false);
+        Result<RascunhoDeProcessoSeletivo> lido = await LeituraDoRascunhoAcessivel.LerAsync(query.Id, rascunhos, verificador, cancellationToken).ConfigureAwait(false);
         if (lido.IsFailure)
         {
             return Result<RascunhoExportadoDto>.Failure(lido.Error!);
@@ -39,23 +39,5 @@ public static class ObterRascunhoDeProcessoSeletivoQueryHandler
 
         JsonObject documento = await exportacao.ExportarAsync(lido.Value!, cancellationToken).ConfigureAwait(false);
         return Result<RascunhoExportadoDto>.Success(new RascunhoExportadoDto(documento, lido.Value!.ETag));
-    }
-
-    private static async Task<Result<RascunhoDeProcessoSeletivo>> LerAcessivelAsync(
-        Guid id, IRascunhoDeProcessoSeletivoRepository rascunhos, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
-    {
-        RascunhoDeProcessoSeletivo? rascunho = await rascunhos.ObterAsync(id, cancellationToken).ConfigureAwait(false);
-        if (rascunho is null)
-        {
-            return Result<RascunhoDeProcessoSeletivo>.Failure(AcessoAoProcesso.NaoEncontrado());
-        }
-
-        Result acesso = await AcessoAoProcesso
-            .ExigirConfigurarNaUnidadeAtualAsync(verificador, rascunho.UnidadeAdministradoraOrigemId, id, cancellationToken)
-            .ConfigureAwait(false);
-
-        return acesso.IsFailure
-            ? Result<RascunhoDeProcessoSeletivo>.Failure(acesso.Error!)
-            : Result<RascunhoDeProcessoSeletivo>.Success(rascunho);
     }
 }

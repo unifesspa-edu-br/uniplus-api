@@ -43,7 +43,7 @@ public sealed record ConhecimentoDosFatos(
     {
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return Da(configuracao, cadastros.CatalogoDosFatos) with { Publicadas = cadastros.FatosDasVersoesPublicadas };
+        return Da(configuracao, cadastros.CatalogoDosFatos) with { Publicadas = cadastros.Historico };
     }
 
     /// <summary>Os relatórios da importação do resultado; vazio até existir o catálogo de leiautes: o fato que só o arquivo importado traz fica fora do processo.</summary>
@@ -52,8 +52,8 @@ public sealed record ConhecimentoDosFatos(
     /// <summary>Onde cada parte da configuração está no documento recebido; a identidade quando a configuração vem da raiz.</summary>
     public OrigemNoDocumento Origem { get; init; } = OrigemNoDocumento.Identidade;
 
-    /// <summary>O que as versões publicadas coletaram; nulo antes da primeira publicação, quando toda resposta é garantida.</summary>
-    public FatosDasVersoesPublicadas? Publicadas { get; init; }
+    /// <summary>A leitura das versões publicadas, inclusive a falha que impede conferir as respostas.</summary>
+    public HistoricoDasVersoesPublicadas Publicadas { get; init; } = HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao;
 
     /// <summary>Se o fato é conhecido no ponto, para a regra de formulário: a fase do catálogo vale pela vez do envio.</summary>
     public ConhecimentoDoFatoNoPonto NoPonto(string fato, PontoDeUso ponto)
@@ -95,7 +95,7 @@ public sealed record ConhecimentoDosFatos(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fato);
 
-        return Publicadas is null ? null : NaoGarantido(Publicadas, fato, formularioDeQuemCita, []);
+        return NaoGarantido(Publicadas, fato, formularioDeQuemCita, []);
     }
 
     IReadOnlyCollection<FaseCronograma> IOrigensDoFato.Cronograma => Cronograma;
@@ -206,7 +206,7 @@ public sealed record ConhecimentoDosFatos(
     }
 
     private (string Fato, CodigoDoFormulario Produtor)? NaoGarantido(
-        FatosDasVersoesPublicadas publicadas, string fato, CodigoDoFormulario? formularioDeQuemCita, HashSet<string> emAvaliacao)
+        HistoricoDasVersoesPublicadas publicadas, string fato, CodigoDoFormulario? formularioDeQuemCita, HashSet<string> emAvaliacao)
     {
         CodigoDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(fato)).Select(static coleta => coleta.Formulario.Codigo)];
         if (produtores.Length > 0)

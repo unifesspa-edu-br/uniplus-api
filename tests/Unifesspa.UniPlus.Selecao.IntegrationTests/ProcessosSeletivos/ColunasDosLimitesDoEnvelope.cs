@@ -9,7 +9,7 @@ internal static class ColunasDosLimitesDoEnvelope
 {
     internal static readonly (string Nome, Type Entidade, string Propriedade)[] Comprimentos =
     [
-        (nameof(LimitesDoEnvelope.NomeDoProcesso), typeof(ProcessoSeletivo), nameof(ProcessoSeletivo.Nome)),
+        (nameof(LimitesDoEnvelope.NomeDoProcesso), typeof(ProcessoSeletivo), $"{nameof(ProcessoSeletivo.Identidade)}.{nameof(IdentidadeDoProcessoDeclarada.Nome)}"),
         (nameof(LimitesDoEnvelope.EtapaNome), typeof(EtapaProcesso), nameof(EtapaProcesso.Nome)),
         (nameof(LimitesDoEnvelope.ModalidadeCodigo), typeof(ModalidadeSelecionada), nameof(ModalidadeSelecionada.Codigo)),
         (nameof(LimitesDoEnvelope.ModalidadeNome), typeof(ModalidadeSelecionada), nameof(ModalidadeSelecionada.Nome)),

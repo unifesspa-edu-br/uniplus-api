@@ -130,7 +130,7 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         ProcessoSeletivo processo = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos
             .AsNoTracking().SingleAsync(p => p.Id == processoId);
-        return processo.UnidadeAdministradora!.Nome;
+        return processo.Identidade.UnidadeAdministradora!.Nome;
     }
 
     private Task<HttpResponseMessage> ObterAsync(Guid inscricaoId, int numero) =>

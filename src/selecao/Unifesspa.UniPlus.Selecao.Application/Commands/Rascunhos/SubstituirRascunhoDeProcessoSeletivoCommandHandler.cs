@@ -60,7 +60,7 @@ public static class SubstituirRascunhoDeProcessoSeletivoCommandHandler
         }
 
         UnidadeView? nova = await unidades.ResolverAsync(preparado.Value!.CodigoDaUnidade, cancellationToken).ConfigureAwait(false);
-        Result<DocumentoConferidoAntesDeGravar> conferido = await diagnostico.ConferirAntesDeGravarAsync(preparado.Value.Documento, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoConferidoAntesDeGravar> conferido = await diagnostico.ConferirAntesDeGravarAsync(command.Id, preparado.Value.Documento, cancellationToken).ConfigureAwait(false);
         return conferido.IsFailure
             ? Result<SubstituicaoPreparada>.Failure(conferido.Error!)
             : await BloquearAsync(command, bloqueio, (preparado.Value.Documento, nova), conferido.Value!, cancellationToken).ConfigureAwait(false);
@@ -105,7 +105,7 @@ public static class SubstituirRascunhoDeProcessoSeletivoCommandHandler
         }
 
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<FieldError> diagnosticos = await diagnostico.DiagnosticarAsync(rascunho, preparada.Conferido, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> diagnosticos = DiagnosticoDoRascunho.Diagnosticar(rascunho, preparada.Conferido);
         return Result<RascunhoSalvoDto>.Success(RascunhoSalvoDto.DoRascunho(rascunho, diagnosticos));
     }
 

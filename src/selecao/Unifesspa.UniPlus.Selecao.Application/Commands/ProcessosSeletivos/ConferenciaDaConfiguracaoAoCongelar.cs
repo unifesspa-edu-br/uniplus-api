@@ -67,10 +67,11 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         Result<LeiturasDoCongelamento> lidos = await LerOsCadastrosAsync(processo, ato, origem, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure)
         {
-            return Result<ConfiguracaoConferida>.ValidationFailure(NoDocumento(lidos.Errors, processo.Declaracao(), origem));
+            return Result<ConfiguracaoConferida>.ValidationFailure(NoDocumento(lidos.Errors, origem.DeclaracaoConferida(processo), origem));
         }
 
-        Result<ConfiguracaoAptaACongelar> daConfiguracao = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), lidos.Value!.Cadastros);
+        Result<ConfiguracaoAptaACongelar> daConfiguracao =
+            ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Value!.Cadastros);
         OperacaoConferida daOperacao = await operacao
             .ConferirAsync(processo, edital, ato, origem, lidos.Value, cancellationToken)
             .ConfigureAwait(false);
@@ -151,7 +152,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         OrigemDoCongelamento origem,
         LeiturasDoCongelamento lidos)
     {
-        ConfiguracaoDeclarada declaracao = processo.Declaracao();
+        ConfiguracaoDeclarada declaracao = origem.DeclaracaoConferida(processo);
         IReadOnlyList<FieldError> causas =
         [
             .. NoDocumento([.. lidos.CausasDaAprovacao, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),

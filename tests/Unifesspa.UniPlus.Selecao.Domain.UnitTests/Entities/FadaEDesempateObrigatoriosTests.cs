@@ -72,7 +72,7 @@ public sealed class FadaEDesempateObrigatoriosTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(comDesempate: false);
 
-        processo.OrigemCandidatos.Should().Be(OrigemCandidatos.InscricaoPropria);
+        processo.Identidade.OrigemCandidatos.Should().Be(OrigemCandidatos.InscricaoPropria);
         Vermelhos(processo).Should().Equal("criterios_desempate_ausentes");
         Vermelhos(processo).Should().NotContain("fada_nao_declarado");
     }
@@ -82,7 +82,7 @@ public sealed class FadaEDesempateObrigatoriosTests
     {
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
 
-        processo.OrigemCandidatos.Should().Be(OrigemCandidatos.ImportacaoExterna);
+        processo.Identidade.OrigemCandidatos.Should().Be(OrigemCandidatos.ImportacaoExterna);
         processo.CriteriosDesempate.Should().BeEmpty();
         Vermelhos(processo).Should().NotContain("criterios_desempate_ausentes");
     }

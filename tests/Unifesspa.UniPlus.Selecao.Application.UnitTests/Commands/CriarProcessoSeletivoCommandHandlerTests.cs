@@ -35,7 +35,7 @@ public sealed class CriarProcessoSeletivoCommandHandlerTests
         resultado.IsSuccess.Should().BeTrue();
         _cenario.Persistido.Should().NotBeNull();
         resultado.Value.Should().Be(_cenario.Persistido!.Id);
-        _cenario.Persistido.Nome.Should().Be("PS 2026 — SiSU");
+        _cenario.Persistido.Identidade.Nome.Should().Be("PS 2026 — SiSU");
         _cenario.Persistido.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
         await _cenario.Repository.Received(1).AdicionarAsync(Arg.Any<ProcessoSeletivo>(), Arg.Any<CancellationToken>());
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -46,7 +46,7 @@ public sealed class CriarProcessoSeletivoCommandHandlerTests
     {
         await CriarAsync(new CriacaoDoProcessoSeletivoBuilder(UnidadeId).Construir());
 
-        _cenario.Persistido!.UnidadeAdministradora.Should().BeEquivalentTo(new
+        _cenario.Persistido!.Identidade.UnidadeAdministradora.Should().BeEquivalentTo(new
         {
             Codigo = "CEPS",
             Sigla = "CEPS",
@@ -65,9 +65,9 @@ public sealed class CriarProcessoSeletivoCommandHandlerTests
     {
         await CriarAsync(new CriacaoDoProcessoSeletivoBuilder(UnidadeId).Construir());
 
-        _cenario.Persistido!.TipoProcessoOrigemId.Should().Be(CenarioDaCriacaoDoProcesso.TipoSisu.Id);
-        _cenario.Persistido.TipoProcesso.Codigo.Should().Be("SISU");
-        _cenario.Persistido.TipoProcesso.Nome.Should().Be("SiSU");
+        _cenario.Persistido!.Identidade.TipoProcesso!.OrigemId.Should().Be(CenarioDaCriacaoDoProcesso.TipoSisu.Id);
+        _cenario.Persistido.Identidade.TipoProcesso!.Codigo.Should().Be("SISU");
+        _cenario.Persistido.Identidade.TipoProcesso!.Nome.Should().Be("SiSU");
     }
 
     [Fact(DisplayName = "Handle recusa quando a Unidade administradora não é encontrada e não persiste nada (CA-02)")]
@@ -166,8 +166,8 @@ public sealed class CriarProcessoSeletivoCommandHandlerTests
         Result<Guid> result = await CriarAsync(command);
 
         result.IsSuccess.Should().BeTrue();
-        _cenario.Persistido!.Localidade.CodigoIbge.Should().Be("1501402");
-        _cenario.Persistido.UnidadeAdministradora.CidadeCodigoIbge.Should().Be("1504208", "o snapshot da unidade guarda a cidade dela, independente da localidade regente");
+        _cenario.Persistido!.Localidade!.CodigoIbge.Should().Be("1501402");
+        _cenario.Persistido.Identidade.UnidadeAdministradora!.CidadeCodigoIbge.Should().Be("1504208", "o snapshot da unidade guarda a cidade dela, independente da localidade regente");
     }
 
     [Fact(DisplayName = "Trio de localidade incoerente é recusado pela causa que o Kernel nomeia")]
@@ -189,7 +189,7 @@ public sealed class CriarProcessoSeletivoCommandHandlerTests
         Result<Guid> result = await CriarAsync(command);
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        _cenario.Persistido!.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026");
+        _cenario.Persistido!.Identidade.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026");
     }
 
     [Theory(DisplayName = "Criação sem identificador legível é recusada com o erro nomeado, no campo do identificador, e nada é persistido")]

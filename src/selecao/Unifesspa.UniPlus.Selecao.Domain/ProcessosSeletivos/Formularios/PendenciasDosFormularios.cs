@@ -27,16 +27,16 @@ public static class PendenciasDosFormularios
     /// numa versão anterior o informou, e os outros formulários e as versões seguintes contam com ele (UNI-REQ-0144).
     /// Sem versão publicada, nada foi coletado ainda.
     /// </summary>
-    internal static DomainError? PendenciaDeFatoJaColetadoRemovido(ConfiguracaoDeclarada configuracao, FatosDasVersoesPublicadas? publicadas)
+    internal static DomainError? PendenciaDeFatoJaColetadoRemovido(ConfiguracaoDeclarada configuracao, HistoricoDasVersoesPublicadas historico)
     {
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
-        return publicadas?.PrimeiroDaInscricaoQueDeixaDeSerColetado(
+        return historico.Falha ?? (historico.Fatos?.PrimeiroDaInscricaoQueDeixaDeSerColetado(
             configuracao.Coleta.Itens.Where(f => f.FormularioId is { } id && daInscricao.Contains(id)),
             configuracao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && daInscricao.Contains(id))) is { } retirado
             ? new DomainError(
                 RetificacaoErrorCodes.FatoJaColetadoRemovido,
                 $"O fato '{retirado}' já é coletado pelos formulários da inscrição do edital publicado: a retificação não o retira deles nem o passa de item para campo de grupo, ou de um grupo para outro.")
-            : null;
+            : null);
     }
 
     /// <summary>

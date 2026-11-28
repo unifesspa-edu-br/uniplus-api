@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 /// <summary>
 /// Onde cada parte da configuração declarada está no documento recebido. A declaração entrega cada lista na ordem canônica
 /// (<see cref="Ordenacao.OrdemDaConfiguracao"/>), e quem lê o documento o recebe na ordem do autor: esta origem
@@ -42,6 +45,22 @@ public sealed record OrigemNoDocumento
             .Where(parte => parte.Caminho.StartsWith(prefixo, StringComparison.Ordinal))
             .Select(parte => parte.Caminho[prefixo.Length..])
             .ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// A mesma origem com mais uma parte recusada na identificação, depois das que a leitura recusou: quem confere o documento contra
+    /// o que só ele conhece (como a unidade a que o rascunho pertence) recusa o campo sem repetir o texto escrito.
+    /// </summary>
+    /// <param name="campo">O campo da identificação, no nome que a identidade lhe dá (<see cref="IdentidadeDoProcessoDeclarada.CampoDaUnidadeAdministradora"/>).</param>
+    /// <param name="causa">A causa da recusa.</param>
+    public OrigemNoDocumento ComParteRecusadaNaIdentificacao(string campo, DomainError causa)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(campo);
+        ArgumentNullException.ThrowIfNull(causa);
+
+        ParteRecusada parte = new(campo, null, 0, new FieldError(PonteiroNoDocumento.Converter(campo, Identidade), causa));
+
+        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte]);
     }
 
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>

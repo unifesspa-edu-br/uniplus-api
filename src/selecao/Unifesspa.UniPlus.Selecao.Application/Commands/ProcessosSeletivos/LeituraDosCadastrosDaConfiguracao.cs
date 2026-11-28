@@ -41,7 +41,7 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
             .ConfigureAwait(false);
         ContextoDeContagemDePrazos contexto = await contextos.LerAsync(cancellationToken).ConfigureAwait(false);
         RegrasCitadasNaConfiguracao regrasCitadas = await leituraDasRegras.LerAsync(processo, cancellationToken).ConfigureAwait(false);
-        MotivosEscolhidos escolhidos = await LerOsMotivosEscolhidosAsync(processo.Id, origem.NumeroDaVersaoQueNasce, cancellationToken).ConfigureAwait(false);
+        MotivosEscolhidos escolhidos = await origem.EscolhaDeMotivosAsync(motivos, processo.Id, cancellationToken).ConfigureAwait(false);
 
         PrecedenciasDosCadastros lidas = await precedencias
             .LerAsync(origem.FasesDaVersaoPublicada(), processo.CronogramaFases, cancellationToken)
@@ -53,7 +53,7 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
     private CadastrosDaConfiguracao Montar(ContextoDeContagemDePrazos contexto, CatalogoERecopia vivo,
         TiposDeAtoUnicosPorObjeto tipos, RegrasCitadasNaConfiguracao regras, MotivosEscolhidos escolhidos, PrecedenciasDosCadastros precedencias) =>
         new(contexto, vivo.Catalogo.FatosDeModalidade, tipos, regras.Corretores, vivo.Recopiado.Protecao.Exigencias,
-            escolhidos, vivo.Recopiado.Publicadas)
+            escolhidos, HistoricoDasVersoesPublicadas.Lido(vivo.Recopiado.Publicadas))
         {
             Regras = regras.Regras,
             NomesDasFases = vivo.Catalogo.NomesDasFases,
@@ -62,7 +62,4 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
             Precedencias = precedencias,
             CatalogoDosFatos = CatalogoDosFatosCitadosDoVivo.De(vivo.Catalogo.Fatos),
         };
-
-    private async Task<MotivosEscolhidos> LerOsMotivosEscolhidosAsync(Guid processoId, int numeroDaVersaoQueNasce, CancellationToken cancellationToken) =>
-        new(await motivos.ListarEscolhaAtualComOrigemAsync(processoId, cancellationToken).ConfigureAwait(false), numeroDaVersaoQueNasce);
 }

@@ -65,6 +65,14 @@ internal sealed class ConfiguracaoLidaBuilder
         return this;
     }
 
+    internal ConfiguracaoLidaBuilder SemNome()
+    {
+        _identidade = new IdentidadeDoProcessoDeclarada(
+            null, _identidade.OrigemCandidatos, _identidade.IdentificadorLegivel, _identidade.TipoProcesso, _identidade.UnidadeAdministradora);
+
+        return this;
+    }
+
     internal ConfiguracaoLidaBuilder SemIdentificador()
     {
         _identidade = new IdentidadeDoProcessoDeclarada(

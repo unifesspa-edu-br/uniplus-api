@@ -44,12 +44,12 @@ public sealed class EnvelopeLidoCascataEUnidadeTests
         ApoioDoEnvelopeCodec.Envelope(congelado)["identidadesUnidade"]!["administradora"]!["origemId"]!.GetValue<Guid>()
             .Should().Be(processo.UnidadeAdministradoraOrigemId);
         ApoioDoEnvelopeCodec.Envelope(congelado)["identidadesUnidade"]!["administradora"]!["sigla"]!.GetValue<string>()
-            .Should().Be(processo.UnidadeAdministradora.Sigla);
+            .Should().Be(processo.Identidade.UnidadeAdministradora!.Sigla);
 
         EnvelopeReidratado lido = FidelidadeDoEnvelopeDeTeste.Conferir(processo,
             ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, congelado.Bytes), congelado);
         ProcessoSeletivo candidata = ProcessoDoGrafoLidoDeTeste.Criar(processo, lido.Configuracao);
         candidata.UnidadeAdministradoraOrigemId.Should().Be(processo.UnidadeAdministradoraOrigemId);
-        candidata.UnidadeAdministradora.Sigla.Should().Be(processo.UnidadeAdministradora.Sigla);
+        candidata.Identidade.UnidadeAdministradora!.Sigla.Should().Be(processo.Identidade.UnidadeAdministradora!.Sigla);
     }
 }

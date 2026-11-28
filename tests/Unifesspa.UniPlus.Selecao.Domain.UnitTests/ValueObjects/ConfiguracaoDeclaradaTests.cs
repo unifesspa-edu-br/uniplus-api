@@ -23,7 +23,7 @@ public sealed class ConfiguracaoDeclaradaTests
 
         ConfiguracaoDeclarada declarada = processo.Declaracao();
 
-        declarada.Identidade.OrigemCandidatos.Should().Be(processo.OrigemCandidatos);
+        declarada.Identidade.OrigemCandidatos.Should().Be(processo.Identidade.OrigemCandidatos);
         declarada.Avaliacao.Etapas.Should().BeEquivalentTo(processo.Etapas);
     }
 

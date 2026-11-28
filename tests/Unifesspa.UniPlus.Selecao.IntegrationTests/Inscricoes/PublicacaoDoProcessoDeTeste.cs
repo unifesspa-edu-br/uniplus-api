@@ -114,7 +114,7 @@ internal static class PublicacaoDoProcessoDeTeste
             CertameDivulgado.Criar(
                 processo.Id, versao.NumeroVersao, versao.AtoCriadorId, hash64, versaoProjecao: "1",
                 new FacetasDoCertameDivulgado(
-                    processo.IdentificadorLegivel!.Value.Valor, processo.Nome, dados.Numero, ["AC"],
+                    processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, dados.Numero, ["AC"],
                     dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim),
                 """{"nome":"documento"}""", TimeProvider.System.GetUtcNow()),
             CancellationToken.None);

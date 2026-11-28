@@ -44,7 +44,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
             mocks.Repository, mocks.UnitOfWork, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        processo.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026");
+        processo.Identidade.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026");
         await mocks.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -52,7 +52,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
     public async Task Handle_FormatoInvalido_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        IdentificadorLegivel? original = processo.IdentificadorLegivel;
+        IdentificadorLegivel? original = processo.Identidade.IdentificadorLegivel;
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result result = await DefinirIdentificadorLegivelCommandHandler.Handle(
@@ -60,7 +60,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
             mocks.Repository, mocks.UnitOfWork, CancellationToken.None);
 
         result.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentificadorLegivelFormatoInvalido);
-        processo.IdentificadorLegivel.Should().Be(original);
+        processo.Identidade.IdentificadorLegivel.Should().Be(original);
         await mocks.Repository.DidNotReceiveWithAnyArgs().IdentificadorLegivelEmUsoAsync(default, default, default);
     }
 
@@ -149,7 +149,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
     public async Task Handle_Ausente_Recusa(string? identificador)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        IdentificadorLegivel? original = processo.IdentificadorLegivel;
+        IdentificadorLegivel? original = processo.Identidade.IdentificadorLegivel;
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result result = await DefinirIdentificadorLegivelCommandHandler.Handle(
@@ -157,7 +157,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
             mocks.Repository, mocks.UnitOfWork, CancellationToken.None);
 
         result.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentificadorLegivelAusente);
-        processo.IdentificadorLegivel.Should().Be(original);
+        processo.Identidade.IdentificadorLegivel.Should().Be(original);
         await mocks.Repository.DidNotReceiveWithAnyArgs().IdentificadorLegivelEmUsoAsync(default, default, default);
         await mocks.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }

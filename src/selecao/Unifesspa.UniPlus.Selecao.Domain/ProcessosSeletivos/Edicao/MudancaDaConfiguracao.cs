@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que uma edição muda nas coleções do processo. Coleção sem troca informada não muda. A raiz aplica
@@ -31,4 +32,33 @@ internal sealed record MudancaDaConfiguracao
     internal Troca<ConfiguracaoDistribuicaoVagas> DistribuicaoVagas { get; init; }
 
     internal Troca<CriterioDesempate> CriteriosDesempate { get; init; }
+
+    /// <summary>A mudança que leva um processo sem coleções à configuração declarada: cada coleção entra inteira.</summary>
+    internal static MudancaDaConfiguracao Adotando(ConfiguracaoDeclarada declarada)
+    {
+        ArgumentNullException.ThrowIfNull(declarada);
+
+        return AdotandoAColeta(declarada.Coleta) with
+        {
+            Etapas = Entrando(declarada.Avaliacao.Etapas),
+            CronogramaFases = Entrando(declarada.Cronograma.CronogramaFases),
+            DocumentosExigidos = Entrando(declarada.Exigencias.DocumentosExigidos),
+            RegrasDeComprovacao = Entrando(declarada.Exigencias.RegrasDeComprovacao),
+            DistribuicaoVagas = Entrando(declarada.Vagas.DistribuicaoVagas),
+            CriteriosDesempate = Entrando(declarada.Avaliacao.CriteriosDesempate),
+        };
+    }
+
+    private static MudancaDaConfiguracao AdotandoAColeta(ColetaDeclarada coleta) => new()
+    {
+        Campos = Entrando(coleta.Campos),
+        GruposColetados = Entrando(coleta.GruposColetados),
+        Formularios = Entrando(coleta.Formularios),
+        TermosExigidos = Entrando(coleta.TermosExigidos),
+        OpcoesDeclaradas = Entrando(coleta.OpcoesDeclaradas),
+        RegrasDerivacao = Entrando(coleta.RegrasDerivacao),
+    };
+
+    private static Troca<T> Entrando<T>(IEnumerable<T> entram)
+        where T : class, IParteDoProcesso => Troca.Acrescentando(entram);
 }

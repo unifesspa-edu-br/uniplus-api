@@ -1,0 +1,169 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
+
+/// <summary>
+/// A primeira publicação que parte do rascunho: o instante já vem lido, a declaração conferida é a do documento, com a posição
+/// enviada de cada parte, e os motivos escolhidos vêm do documento, sem consultar o que está gravado para o processo.
+/// </summary>
+public sealed class PrimeiraPublicacaoDoRascunhoTests
+{
+    private const string DocumentoComAPrimeiraFaseRecusada = """
+        {
+          "identificacao": { "nome": "Processo de Teste", "unidadeAdministradoraCodigo": "CEPS" },
+          "cronograma": { "fases": [
+            { "chave": "sem_tipo", "tipoFaseCodigo": "TIPO_INEXISTENTE", "unidadeResponsavelCodigo": "CEPS" },
+            { "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO", "unidadeResponsavelCodigo": "CEPS" },
+            { "chave": "recurso", "tipoFaseCodigo": "RECURSO", "unidadeResponsavelCodigo": "CEPS" }
+          ] }
+        }
+        """;
+
+    private static readonly DateTimeOffset InstanteLido = new(2026, 11, 28, 9, 30, 0, TimeSpan.Zero);
+
+    [Fact(DisplayName = "O instante é o que o comando já leu: o relógio não é consultado de novo")]
+    public void LerOInstante_DevolveOInstanteRecebidoSemConsultarORelogio()
+    {
+        TimeProvider relogio = Substitute.For<TimeProvider>();
+        LeituraDoInstanteDoComando instantes = new(relogio, new ResolvedorFusoDeTeste());
+        InstanteDoComando lido = new(InstanteLido, new DateOnly(2026, 11, 28));
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(lido, OrigemNoDocumento.Identidade, []);
+
+        Result<InstanteDoComando> instante = origem.LerOInstante(instantes);
+
+        instante.Value.Should().Be(lido);
+        relogio.DidNotReceive().GetUtcNow();
+    }
+
+    [Fact(DisplayName = "A publicação do rascunho tem a mesma versão, o mesmo estado e o mesmo momento da publicação de abertura")]
+    public void PublicacaoDoRascunho_MantemOQueEDaAbertura()
+    {
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, []);
+
+        origem.NumeroDaVersaoQueNasce.Should().Be(VersaoConfiguracao.NumeroDaAbertura);
+        origem.DescricaoDaOperacao.Should().Be(new PrimeiraPublicacao().DescricaoDaOperacao);
+        origem.Retificacao.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "A declaração conferida da publicação gravada é a do processo, sem origem de documento")]
+    public void DeclaracaoConferida_DaPublicacaoGravada_EADoProcesso()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+
+        ConfiguracaoDeclarada conferida = new PrimeiraPublicacao().DeclaracaoConferida(processo);
+
+        conferida.Origem.Should().BeSameAs(OrigemNoDocumento.Identidade);
+    }
+
+    [Fact(DisplayName = "A declaração conferida do rascunho é a do processo com a posição enviada de cada fase")]
+    public async Task DeclaracaoConferida_DoRascunho_TemAPosicaoEnviada()
+    {
+        (ProcessoSeletivo processo, ConfiguracaoLida lida) = await ProcessoDoDocumentoAsync();
+        OrigemDoCongelamento origem = OrigemDoRascunho(lida);
+
+        ConfiguracaoDeclarada conferida = origem.DeclaracaoConferida(processo);
+
+        conferida.Origem.Should().BeSameAs(lida.Configuracao.Origem);
+        processo.Declaracao().Origem.Should().BeSameAs(OrigemNoDocumento.Identidade);
+        Enumerable.Range(0, 2).Select(posicao => conferida.Origem.PosicaoDeOrigem("fases", posicao)).Should().Equal(1, 2);
+    }
+
+    [Fact(DisplayName = "A conferência da primeira publicação aponta a posição que a fase tem no documento enviado")]
+    public async Task Conferencia_ApontaAPosicaoEnviada()
+    {
+        (ProcessoSeletivo processo, ConfiguracaoLida lida) = await ProcessoDoDocumentoAsync();
+        OrigemDoCongelamento origem = OrigemDoRascunho(lida);
+
+        Result<ConfiguracaoConferida> conferida = await ConferirAsync(processo, origem);
+
+        conferida.IsFailure.Should().BeTrue();
+        string?[] campos = [.. conferida.Errors.Select(static causa => causa.Field)];
+        campos.Should().Contain(campo => campo!.StartsWith("/cronograma/fases/1", StringComparison.Ordinal));
+        campos.Should().NotContain(campo => campo!.StartsWith("/cronograma/fases/0", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "Os motivos escolhidos vêm do documento e a conferência não consulta os gravados para o processo")]
+    public async Task Motivos_VemDoDocumento_SemConsultarOGravado()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, []);
+
+        MotivosEscolhidos escolhidos = await origem.EscolhaDeMotivosAsync(servicos.MotivosEscolhidos, processo.Id, CancellationToken.None);
+
+        escolhidos.QueCompoemAVersao(LugaresDaDecisao.Da(processo.Declaracao())).Should().BeEmpty();
+        await servicos.MotivosEscolhidos.DidNotReceiveWithAnyArgs().ListarEscolhaAtualComOrigemAsync(default, default);
+    }
+
+    [Fact(DisplayName = "A publicação gravada continua lendo os motivos escolhidos gravados para o processo")]
+    public async Task Motivos_DaPublicacaoGravada_VemDoGravado()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+
+        MotivosEscolhidos escolhidos = await new PrimeiraPublicacao().EscolhaDeMotivosAsync(servicos.MotivosEscolhidos, processo.Id, CancellationToken.None);
+
+        escolhidos.QueCompoemAVersao(LugaresDaDecisao.Da(processo.Declaracao())).Should().NotBeEmpty();
+        await servicos.MotivosEscolhidos.Received(1).ListarEscolhaAtualComOrigemAsync(processo.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "A conferência do rascunho lê os motivos escolhidos do documento e não consulta os gravados")]
+    public async Task Conferencia_NaoConsultaOsMotivosGravados()
+    {
+        (ProcessoSeletivo processo, ConfiguracaoLida lida) = await ProcessoDoDocumentoAsync();
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+
+        await ConferirAsync(processo, OrigemDoRascunho(lida), servicos);
+
+        await servicos.MotivosEscolhidos.DidNotReceiveWithAnyArgs().ListarEscolhaAtualComOrigemAsync(default, default);
+    }
+
+    private static PrimeiraPublicacaoDoRascunho OrigemDoRascunho(ConfiguracaoLida lida) =>
+        new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), lida.Configuracao.Origem, lida.MotivosEscolhidos);
+
+    private static async Task<(ProcessoSeletivo Processo, ConfiguracaoLida Lida)> ProcessoDoDocumentoAsync()
+    {
+        CenarioDoRascunho cenario = new();
+        cenario.FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
+
+        Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(
+            JsonNode.Parse(DocumentoComAPrimeiraFaseRecusada)!.AsObject(), Guid.CreateVersion7(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
+        lida.IsSuccess.Should().BeTrue(lida.Error?.Message);
+
+        return (ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), CenarioDoRascunho.Ceps.Id, lida.Value!.Configuracao), lida.Value);
+    }
+
+    private static async Task<Result<ConfiguracaoConferida>> ConferirAsync(
+        ProcessoSeletivo processo, OrigemDoCongelamento origem, ServicosDoCongelamentoDeTeste? servicos = null)
+    {
+        servicos ??= ServicosDoCongelamentoDeTeste.Para(processo);
+        EditalDeclarado edital = new(null, null, null, Guid.CreateVersion7(), null);
+        Result<AtoEDocumentoConferidos> ato = await servicos.AtoEDocumento().ConferirAsync(processo.Id, edital, NovoAto(), origem, CancellationToken.None);
+        ato.IsSuccess.Should().BeTrue(ato.Error?.Message);
+
+        return await servicos.Conferencia().ConferirAsync(processo, edital, ato.Value!, origem, CancellationToken.None);
+    }
+
+    private static FaseCanonicaView Fase(string codigo) =>
+        new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");
+}

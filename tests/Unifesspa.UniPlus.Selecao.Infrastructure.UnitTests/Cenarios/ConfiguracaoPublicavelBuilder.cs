@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class ConfiguracaoPublicavelBuilder
@@ -11,9 +12,10 @@ internal static class ConfiguracaoPublicavelBuilder
     internal static EntradaCanonicalizacao Criar(EntradaCanonicalizacao entrada, string nome)
     {
         ProcessoSeletivo original = entrada.Processo;
+        IdentidadeDoProcessoConferida identidade = original.Identidade.Conferida();
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
-            nome, original.TipoProcesso, original.OrigemCandidatos, original.UnidadeAdministradoraOrigemId,
-            original.UnidadeAdministradora, original.Localidade, original.IdentificadorLegivel!.Value);
+            nome, identidade.TipoProcesso, identidade.OrigemCandidatos, original.UnidadeAdministradoraOrigemId,
+            identidade.UnidadeAdministradora, original.Localidade!, identidade.IdentificadorLegivel);
         processo.DefinirEtapas([.. original.Etapas]).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([.. original.CronogramaFases], []).IsSuccess.Should().BeTrue();
         processo.DefinirAtendimentoEspecializado(original.AtendimentoEspecializado!).IsSuccess.Should().BeTrue();

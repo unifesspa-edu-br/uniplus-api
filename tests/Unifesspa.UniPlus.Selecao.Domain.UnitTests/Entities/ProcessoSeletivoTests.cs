@@ -23,8 +23,8 @@ public sealed class ProcessoSeletivoTests
         ProcessoSeletivo processo = NovoProcesso();
 
         processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
-        processo.Nome.Should().Be("PS 2026 — SiSU");
-        processo.TipoProcesso.Should().Be(TiposDeProcessoDeTeste.Sisu);
+        processo.Identidade.Nome.Should().Be("PS 2026 — SiSU");
+        processo.Identidade.TipoProcesso.Should().Be(TiposDeProcessoDeTeste.Sisu);
         processo.Etapas.Should().BeEmpty();
         processo.AtendimentoEspecializado.Should().BeNull();
     }
@@ -63,7 +63,26 @@ public sealed class ProcessoSeletivoTests
             "PS 2026", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, unidadeId, snapshot, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
         processo.UnidadeAdministradoraOrigemId.Should().Be(unidadeId);
-        processo.UnidadeAdministradora.Should().BeSameAs(snapshot);
+        processo.Identidade.UnidadeAdministradora.Should().BeSameAs(snapshot);
+    }
+
+    [Fact(DisplayName = "Criar guarda a identidade completa, com o nome sem espaços nas pontas, e a unidade dona fora dela")]
+    public void CriarProcesso_GuardaAIdentidadeCompleta()
+    {
+        Guid unidadeId = Guid.NewGuid();
+        UnidadeAdministradoraSnapshot unidade = UnidadeAdministradoraCeps();
+        IdentificadorLegivel identificador = IdentificadoresDeTeste.Novo();
+
+        ProcessoSeletivo processo = ProcessoSeletivo.Criar(
+            "  PS 2026  ", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, unidadeId, unidade, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificador);
+
+        IdentidadeDoProcessoConferida identidade = processo.Identidade.Conferida();
+        identidade.Nome.Should().Be("PS 2026");
+        identidade.TipoProcesso.Should().Be(TiposDeProcessoDeTeste.Sisu);
+        identidade.OrigemCandidatos.Should().Be(OrigemCandidatos.ImportacaoExterna);
+        identidade.IdentificadorLegivel.Should().Be(identificador);
+        identidade.UnidadeAdministradora.Should().BeSameAs(unidade);
+        processo.UnidadeAdministradoraOrigemId.Should().Be(unidadeId);
     }
 
     [Fact(DisplayName = "Etapa classificatoria ou ambas com peso compõe o divisor da media (CA-02)")]

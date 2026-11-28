@@ -46,6 +46,10 @@ public static class DimensaoConformidade
     /// </summary>
     public const string ContagemDePrazos = "contagem_de_prazos";
 
+    public const string Divulgacao = "divulgacao";
+    public const string CadastroDeReserva = "cadastro_de_reserva";
+    public const string ManifestacaoDeInteresse = "manifestacao_de_interesse";
+
     private static readonly Dictionary<string, string> BlocosDoDocumento = new(StringComparer.Ordinal)
     {
         [Identificacao] = "identificacao",
@@ -63,7 +67,57 @@ public static class DimensaoConformidade
         [Fada] = "fada",
         [ProvaPresencial] = "provaPresencial",
         [ImportacaoDoResultado] = "importacao",
+        [Divulgacao] = "divulgacao",
+        [CadastroDeReserva] = "cadastroDeReserva",
+        [ManifestacaoDeInteresse] = "manifestacaoDeInteresse",
     };
+
+    private static readonly Dictionary<string, string> DimensoesDosBlocos = new(StringComparer.Ordinal)
+    {
+        ["divulgacao"] = Divulgacao,
+        ["cadastroDeReserva"] = CadastroDeReserva,
+        ["manifestacaoDeInteresse"] = ManifestacaoDeInteresse,
+        ["importacao"] = ImportacaoDoResultado,
+        ["taxaDeInscricao"] = TaxaInscricao,
+        ["ordemDeRemanejamento"] = CascataRemanejamento,
+        ["atendimento"] = AtendimentoEspecializado,
+        ["fada"] = Fada,
+        ["provaPresencial"] = ProvaPresencial,
+        ["opcoesDeCurso"] = DistribuicaoVagas,
+        ["distribuicaoVagas"] = DistribuicaoVagas,
+        ["formularios"] = ColetaDeFatos,
+        ["coleta"] = ColetaDeFatos,
+        ["motivosDeDecisao"] = Cronograma,
+        ["classificacao"] = Classificacao,
+        ["cronograma"] = Cronograma,
+        ["etapas"] = Etapas,
+        ["documentosExigidos"] = ExigenciasDocumentais,
+    };
+
+    private static readonly string[] CamposDaContagemDePrazos =
+    [
+        "/identificacao/localidadeCodigoIbge",
+        "/identificacao/algoritmoContagemPrazo",
+    ];
+
+    /// <summary>
+    /// A dimensão da parte que a leitura recusou, pelo bloco raiz do ponteiro do documento. Em <c>identificacao</c> decide
+    /// o campo: a localidade e a convenção de contagem pertencem à contagem de prazos.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">O ponteiro não aponta um bloco conhecido do documento.</exception>
+    public static string DoBlocoDoDocumento(string? ponteiro)
+    {
+        string bloco = (ponteiro ?? string.Empty).TrimStart('/').Split('/', 2)[0];
+
+        if (string.Equals(bloco, "identificacao", StringComparison.Ordinal))
+        {
+            return CamposDaContagemDePrazos.Any(campo => ponteiro!.StartsWith(campo, StringComparison.Ordinal)) ? ContagemDePrazos : Identificacao;
+        }
+
+        return DimensoesDosBlocos.TryGetValue(bloco, out string? dimensao)
+            ? dimensao
+            : throw new ArgumentOutOfRangeException(nameof(ponteiro), ponteiro, "Bloco do documento desconhecido.");
+    }
 
     /// <summary>O bloco do documento de configuração em que a pendência da dimensão se corrige.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A dimensão não é uma das conhecidas.</exception>

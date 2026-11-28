@@ -24,7 +24,7 @@ public sealed class CadastrosDaConfiguracao
         CorretoresDasEtapas corretores,
         ProtecaoVigenteDasExigencias protecao,
         MotivosEscolhidos motivosEscolhidos,
-        FatosDasVersoesPublicadas? fatosDasVersoesPublicadas = null)
+        HistoricoDasVersoesPublicadas? historico = null)
     {
         ArgumentNullException.ThrowIfNull(contagemDePrazos);
         ArgumentNullException.ThrowIfNull(fatosDeModalidade);
@@ -39,7 +39,7 @@ public sealed class CadastrosDaConfiguracao
         Corretores = corretores;
         Protecao = protecao;
         MotivosEscolhidos = motivosEscolhidos;
-        FatosDasVersoesPublicadas = fatosDasVersoesPublicadas;
+        Historico = historico ?? HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao;
     }
 
     /// <summary>O calendário vigente e o fuso institucional.</summary>
@@ -88,6 +88,6 @@ public sealed class CadastrosDaConfiguracao
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 
-    /// <summary>O que os formulários coletaram nas versões publicadas; nulo antes da primeira publicação.</summary>
-    public FatosDasVersoesPublicadas? FatosDasVersoesPublicadas { get; }
+    /// <summary>A leitura do que os formulários coletaram nas versões publicadas.</summary>
+    public HistoricoDasVersoesPublicadas Historico { get; }
 }

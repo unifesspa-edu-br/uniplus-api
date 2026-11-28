@@ -160,8 +160,8 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
         await using UniPlusDbContext readContext = _fixture.CreateDbContext();
         ObrigatoriedadeLegalRepository obrigatoriedadeLegalRepository = new(readContext);
         IReadOnlyList<ObrigatoriedadeLegal> vigentes = await obrigatoriedadeLegalRepository
-            .ObterVigentesParaTipoProcessoAsync(processo.TipoProcesso.ToString(), DataDeCorte, CancellationToken.None);
-        ResultadoConformidade conformidade = AvaliadorConformidadeLegal.Avaliar(processo, processo.TipoProcesso.ToString(), vigentes, IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo);
+            .ObterVigentesParaTipoProcessoAsync(processo.Identidade.Conferida().TipoProcesso.ToString(), DataDeCorte, CancellationToken.None);
+        ResultadoConformidade conformidade = AvaliadorConformidadeLegal.Avaliar(processo, processo.Identidade.Conferida().TipoProcesso.ToString(), vigentes, IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo);
         conformidade.Regras.Should().OnlyContain(static r => r.Aprovada, "pré-condição do teste — o processo satisfaz a regra semeada");
 
         return conformidade;
@@ -251,9 +251,9 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
 
         ProcessoSeletivo processoVivo = (await processoRepository.ObterComConfiguracaoAsync(processoId, CancellationToken.None))!;
         IReadOnlyList<ObrigatoriedadeLegal> vigentesAgora = await freshRepository
-            .ObterVigentesParaTipoProcessoAsync(processoVivo.TipoProcesso.ToString(), DataDeCorte, CancellationToken.None);
+            .ObterVigentesParaTipoProcessoAsync(processoVivo.Identidade.Conferida().TipoProcesso.ToString(), DataDeCorte, CancellationToken.None);
         ResultadoConformidade recomputado = AvaliadorConformidadeLegal.Avaliar(
-            processoVivo, processoVivo.TipoProcesso.ToString(), vigentesAgora, IdentidadesDe(processoVivo), FatosDeModalidadeDeTeste.DoCatalogo);
+            processoVivo, processoVivo.Identidade.Conferida().TipoProcesso.ToString(), vigentesAgora, IdentidadesDe(processoVivo), FatosDeModalidadeDeTeste.DoCatalogo);
 
         return [.. recomputado.Regras.Select(r => (r.RegraId, r.Hash)).OrderBy(t => t.Item1)];
     }

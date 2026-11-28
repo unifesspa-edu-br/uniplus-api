@@ -43,23 +43,23 @@ public sealed class ProcessoSeletivoIdentificadorLegivelTests
         IdentificadorLegivel outro = Identificador("psiq-2026");
 
         processo.DefinirIdentificadorLegivel(outro).IsSuccess.Should().BeTrue();
-        processo.IdentificadorLegivel.Should().Be(outro);
+        processo.Identidade.IdentificadorLegivel.Should().Be(outro);
 
         processo.DefinirIdentificadorLegivel(Identificador("psiq-2026b")).IsSuccess.Should().BeTrue();
-        processo.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026b");
+        processo.Identidade.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026b");
 
         Action remover = () => processo.DefinirIdentificadorLegivel(default);
         remover.Should().Throw<ArgumentException>();
-        processo.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026b");
+        processo.Identidade.IdentificadorLegivel!.Value.Valor.Should().Be("psiq-2026b");
     }
 
     [Fact(DisplayName = "O checklist de conformidade aponta o identificador ausente, e só ele")]
     public void Conformidade_SemIdentificador_ApontaOItem()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ConfiguracaoDeclarada semIdentificador = ConfiguracaoLidaBuilder.Do(processo).SemIdentificador().Montar();
 
-        IReadOnlyList<ItemConformidade> itens = ChecklistDeConformidade.AvaliarConformidade(
-            ConfiguracaoLidaBuilder.Do(processo).SemIdentificador().Montar(), CadastrosDeTeste.Para(processo));
+        IReadOnlyList<ItemConformidade> itens = ChecklistDeConformidade.AvaliarConformidade(semIdentificador, CadastrosDeTeste.Para(processo));
 
         itens.Where(static i => !i.Ok).Select(static i => i.Codigo)
             .Should().Equal("identificador_legivel_nao_declarado");
@@ -67,16 +67,44 @@ public sealed class ProcessoSeletivoIdentificadorLegivelTests
             .Should().Be(DimensaoConformidade.Identificacao);
     }
 
+    [Fact(DisplayName = "A declaração tirada antes da troca do identificador continua com o identificador antigo")]
+    public void Troca_NaoAlteraADeclaracaoJaTirada()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        IdentificadorLegivel original = processo.Identidade.Conferida().IdentificadorLegivel;
+        IdentidadeDoProcessoDeclarada tiradaAntes = processo.Declaracao().Identidade;
+
+        processo.DefinirIdentificadorLegivel(Identificador("psiq-2026")).IsSuccess.Should().BeTrue();
+
+        tiradaAntes.IdentificadorLegivel.Should().Be(original);
+        processo.Identidade.IdentificadorLegivel.Should().Be(Identificador("psiq-2026"));
+    }
+
+    [Fact(DisplayName = "A troca do identificador conserva o resto da identidade, em instâncias novas do tipo e da unidade")]
+    public void Troca_ConservaOResto()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        IdentidadeDoProcessoConferida antes = processo.Identidade.Conferida();
+
+        processo.DefinirIdentificadorLegivel(Identificador("psiq-2026")).IsSuccess.Should().BeTrue();
+
+        IdentidadeDoProcessoConferida depois = processo.Identidade.Conferida();
+        (depois.Nome, depois.OrigemCandidatos, depois.TipoProcesso, depois.UnidadeAdministradora)
+            .Should().Be((antes.Nome, antes.OrigemCandidatos, antes.TipoProcesso, antes.UnidadeAdministradora));
+        depois.TipoProcesso.Should().NotBeSameAs(antes.TipoProcesso);
+        depois.UnidadeAdministradora.Should().NotBeSameAs(antes.UnidadeAdministradora);
+    }
+
     [Fact(DisplayName = "Processo publicado recusa a troca do identificador pela guarda de edição")]
     public void Publicado_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        IdentificadorLegivel original = processo.IdentificadorLegivel!.Value;
+        IdentificadorLegivel original = processo.Identidade.IdentificadorLegivel!.Value;
         Publicar(processo).IsSuccess.Should().BeTrue();
 
         processo.DefinirIdentificadorLegivel(Identificador("psiq-2026"))
             .Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
-        processo.IdentificadorLegivel.Should().Be(original);
+        processo.Identidade.IdentificadorLegivel.Should().Be(original);
     }
 
     private static IdentificadorLegivel Identificador(string valor) => IdentificadorLegivel.Criar(valor).Value;

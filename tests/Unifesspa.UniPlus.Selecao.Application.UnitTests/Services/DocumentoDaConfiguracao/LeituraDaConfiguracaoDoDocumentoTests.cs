@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -46,6 +47,8 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
     private readonly ICategoriaDocumentoReader _categorias = Substitute.For<ICategoriaDocumentoReader>();
     private readonly ITipoEtapaReader _tiposDeEtapa = Substitute.For<ITipoEtapaReader>();
     private readonly ITipoDocumentoReader _tiposDeDocumento = Substitute.For<ITipoDocumentoReader>();
+    private readonly IModeloDeDocumentoRepository _modelos = Substitute.For<IModeloDeDocumentoRepository>();
+    private readonly Guid _dono = Guid.CreateVersion7();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
     private readonly LeituraDaConfiguracaoDoDocumento _leitura;
 
@@ -79,6 +82,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
             CadastrosDasVagasSemDados(),
             new(Substitute.For<IMotivoDeDecisaoRepository>()),
             new(_relogio, new ResolvedorFusoDeTeste())),
+        new(_modelos),
         Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = 100 }));
 
     private static LeituraDosCadastrosDasVagasCitados CadastrosDasVagasSemDados() => new(
@@ -96,7 +100,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
     private static FaseCanonicaView Fase(string codigo) => new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");
 
     private Task<Result<ConfiguracaoLida>> Ler(string documento = Documento) =>
-        _leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
+        _leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), _dono, VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
 
     [Fact(DisplayName = "O documento lido entrega a identificação, a localidade e as fases adotadas, uma por fase do documento")]
     public async Task Documento_EntregaIdentificacaoLocalidadeEFases()
@@ -109,6 +113,18 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
         lidos.Value.Configuracao.Identidade.UnidadeAdministradora!.Codigo.Should().Be("CEPS");
         lidos.Value.Configuracao.Cronograma.Localidade!.CodigoIbge.Should().Be("1504208");
         lidos.Value.Configuracao.Cronograma.CronogramaFases.Should().HaveCount(3);
+    }
+
+    [Fact(DisplayName = "Com o instante já lido pelo comando, a leitura vale esse instante e não consulta o relógio")]
+    public async Task ComInstanteJaLido_NaoConsultaORelogio()
+    {
+        InstanteDoComando instante = new(new DateTimeOffset(2026, 12, 1, 15, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 1));
+
+        Result<ConfiguracaoLida> lidos = await _leitura.LerAsync(
+            JsonNode.Parse(Documento)!.AsObject(), _dono, VersaoConfiguracao.NumeroDaAbertura, instante, CancellationToken.None);
+
+        lidos.IsSuccess.Should().BeTrue();
+        _relogio.DidNotReceive().GetUtcNow();
     }
 
     [Fact(DisplayName = "A unidade que é administradora e responsável de fases, e a fase canônica citada por duas fases, são lidas uma vez")]

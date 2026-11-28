@@ -21,14 +21,21 @@ internal sealed record VersaoPublicadaNoPainel(
     CongeladoNaVersaoVigente? CongeladoNaVersao,
     DomainError? Falha,
     int NumeroDaVersaoQueNasce,
-    IReadOnlyCollection<FaseCronograma>? Fases);
+    IReadOnlyCollection<FaseCronograma>? Fases,
+    HistoricoDasVersoesPublicadas Historico)
+{
+    /// <summary>O painel de quem ainda não tem versão publicada: nada congelado, nenhuma falha, e a versão que nasce é a de abertura.</summary>
+    internal static VersaoPublicadaNoPainel Nenhuma =>
+        new(new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal), null, null, VersaoConfiguracao.NumeroDaAbertura, null, HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao);
+}
 
 /// <summary>
 /// Lê a versão publicada vigente como o painel a mostra: o que ela congelou e as fases do cronograma dela.
 /// </summary>
 public sealed class LeituraDaVersaoPublicadaDoPainel(
     IProcessoSeletivoRepository processoSeletivoRepository,
-    IRegistroCodecsEnvelope registroCodecs)
+    IRegistroCodecsEnvelope registroCodecs,
+    LeituraDasVersoesPublicadas historico)
 {
     // Como a retificação, o checklist trata o tipo que a versão vigente já congelou pela classificação congelada; só o
     // processo ainda não publicado, ou o tipo novo, lê o catálogo de hoje. Uma versão que o codec não lê é recusada pela
@@ -38,11 +45,15 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
     {
         VersaoConfiguracao? versaoAtual = await processoSeletivoRepository.ObterVersaoAtualAsync(processoId, cancellationToken).ConfigureAwait(false);
 
-        return versaoAtual is null ? SemVersaoPublicada() : Reidratar(versaoAtual);
-    }
+        if (versaoAtual is null)
+        {
+            return VersaoPublicadaNoPainel.Nenhuma;
+        }
 
-    private static VersaoPublicadaNoPainel SemVersaoPublicada() =>
-        new(new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal), null, null, VersaoConfiguracao.NumeroDaAbertura, null);
+        VersaoPublicadaNoPainel publicada = Reidratar(versaoAtual);
+        Result<FatosDasVersoesPublicadas?> fatos = await historico.LerAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return publicada with { Historico = fatos.IsFailure ? HistoricoDasVersoesPublicadas.Ilegivel(fatos.Error!) : HistoricoDasVersoesPublicadas.Lido(fatos.Value) };
+    }
 
     private VersaoPublicadaNoPainel Reidratar(VersaoConfiguracao versaoAtual)
     {
@@ -54,6 +65,7 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
             ProtecaoVigenteDasExigenciasDoProcesso.DoEnvelope(envelope),
             congelados.Error,
             VersaoConfiguracao.NumeroDaSucessora(versaoAtual.NumeroVersao),
-            envelope.IsSuccess ? envelope.Value!.Configuracao.Cronograma.CronogramaFases : null);
+            envelope.IsSuccess ? envelope.Value!.Configuracao.Cronograma.CronogramaFases : null,
+            HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao);
     }
 }

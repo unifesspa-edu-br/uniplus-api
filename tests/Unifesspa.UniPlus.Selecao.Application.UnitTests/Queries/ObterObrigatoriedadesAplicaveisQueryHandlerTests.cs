@@ -38,12 +38,12 @@ public sealed class ObterObrigatoriedadesAplicaveisQueryHandlerTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         IObrigatoriedadeLegalRepository regras = Substitute.For<IObrigatoriedadeLegalRepository>();
-        regras.ObterVigentesParaTipoProcessoAsync(processo.TipoProcesso.Codigo, default, default)
-            .Returns([NovaRegra(processo.TipoProcesso.Codigo, "PSIQ"), NovaRegra(TodosOsTiposDeProcesso.Codigo, "UNIVERSAL")]);
+        regras.ObterVigentesParaTipoProcessoAsync(processo.Identidade.Conferida().TipoProcesso.Codigo, default, default)
+            .Returns([NovaRegra(processo.Identidade.Conferida().TipoProcesso.Codigo, "PSIQ"), NovaRegra(TodosOsTiposDeProcesso.Codigo, "UNIVERSAL")]);
 
         IReadOnlyList<ObrigatoriedadeLegalDto> resultado = await Consultar(processo.Id, default, RepositorioDoProcesso(processo), regras);
 
-        resultado.Single(regra => regra.RegraCodigo == "PSIQ").TipoProcesso.Rotulo.Should().Be(processo.TipoProcesso.Nome);
+        resultado.Single(regra => regra.RegraCodigo == "PSIQ").TipoProcesso.Rotulo.Should().Be(processo.Identidade.Conferida().TipoProcesso.Nome);
         resultado.Single(regra => regra.RegraCodigo == "UNIVERSAL").TipoProcesso.Rotulo.Should().Be(TodosOsTiposDeProcesso.Rotulo);
     }
 

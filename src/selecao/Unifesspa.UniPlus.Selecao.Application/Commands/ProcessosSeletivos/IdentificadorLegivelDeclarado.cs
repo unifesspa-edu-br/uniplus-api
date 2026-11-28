@@ -14,6 +14,8 @@ internal static class IdentificadorLegivelDeclarado
 {
     internal const string Campo = "identificadorLegivel";
 
+    internal const string IndiceDoProcesso = "ux_processos_seletivos_identificador_legivel";
+
     internal static Result<IdentificadorLegivel> Conferir(string? valor)
     {
         if (string.IsNullOrWhiteSpace(valor))

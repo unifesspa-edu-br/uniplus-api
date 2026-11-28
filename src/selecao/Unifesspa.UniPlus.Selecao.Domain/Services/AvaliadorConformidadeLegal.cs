@@ -36,7 +36,7 @@ using Desfecho = (bool Aprovada, string? Motivo, string? Aviso);
 /// silenciosamente ignorada.
 /// </remarks>
 /// <remarks>
-/// Nenhum ramo compara <see cref="ProcessoSeletivo.TipoProcesso"/> nem qualquer
+/// Nenhum ramo compara <see cref="IdentidadeDoProcessoDeclarada.TipoProcesso"/> nem qualquer
 /// rótulo institucional — a flexibilidade entre tipos de processo vem
 /// inteiramente de quais regras o cadastro tem vigentes para
 /// <paramref name="tipoProcessoCodigoAvaliado"/>, nunca de um <c>if</c>

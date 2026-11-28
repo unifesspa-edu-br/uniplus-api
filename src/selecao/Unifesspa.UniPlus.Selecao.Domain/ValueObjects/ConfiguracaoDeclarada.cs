@@ -67,6 +67,22 @@ public sealed class ConfiguracaoDeclarada
     /// </summary>
     public OrigemNoDocumento Origem { get; internal init; } = OrigemNoDocumento.Identidade;
 
+    /// <summary>A mesma configuração com a origem dada: a posição enviada de cada parte e as partes que a leitura do documento recusou.</summary>
+    public ConfiguracaoDeclarada ComOrigemDoDocumento(OrigemNoDocumento origem)
+    {
+        ArgumentNullException.ThrowIfNull(origem);
+
+        return new(Identidade, Cronograma, Avaliacao, Vagas, Exigencias, Coleta, DivulgacaoETaxa)
+        {
+            ProvaPresencial = ProvaPresencial,
+            ImportacaoDoResultado = ImportacaoDoResultado,
+            CadastroDeReserva = CadastroDeReserva,
+            ManifestacaoDeInteresse = ManifestacaoDeInteresse,
+            MotivosDeDecisao = MotivosDeDecisao,
+            Origem = origem,
+        };
+    }
+
     /// <summary>As derivações configuradas e as que a oferta de vagas define.</summary>
     public IReadOnlyList<ConfiguracaoDerivacaoFato> DerivacoesEfetivas() =>
         DerivacoesDaOferta.Efetivas(Coleta.RegrasDerivacao, Vagas.DistribuicaoVagas);

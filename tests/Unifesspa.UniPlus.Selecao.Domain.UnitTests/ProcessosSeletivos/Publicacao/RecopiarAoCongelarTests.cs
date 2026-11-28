@@ -38,7 +38,7 @@ public sealed class RecopiarAoCongelarTests
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: FaseDeInscricao());
         UnidadeResponsavelSnapshot unidade = new(UnidadesDeTeste.Ceps.OrigemId, "CODIGO_NOVO", "CEPS", "Centro de Processos Seletivos");
 
-        processo.RecopiarUnidadesDasFases(new Dictionary<Guid, UnidadeResponsavelSnapshot> { [unidade.OrigemId] = unidade });
+        processo.RecopiarAoCongelar(new(new Dictionary<string, CopiaDoItemNoCatalogo>(), new HashSet<string>(), new Dictionary<Guid, UnidadeResponsavelSnapshot> { [unidade.OrigemId] = unidade }, new ProtecaoVigenteDasExigencias(new Dictionary<string, Unifesspa.UniPlus.Kernel.Domain.Enums.ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum));
 
         processo.CronogramaFases.Single().UnidadeResponsavel!.Codigo.Should().Be("CODIGO_NOVO");
     }

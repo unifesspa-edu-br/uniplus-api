@@ -29,7 +29,7 @@ internal static class LeituraDoCronograma
     /// <summary>
     /// O cronograma de fases: <c>origemCandidatos</c> é lido e validado para
     /// fechar a gramática, mas <b>não é propagado</b> — é atributo de raiz do agregado
-    /// (<c>ProcessoSeletivo.OrigemCandidatos</c>), imutável após a criação (nenhum
+    /// (<c>ProcessoSeletivo.Identidade.OrigemCandidatos</c>), imutável após a criação (nenhum
     /// <c>Definir*</c> o altera), e por isso nada aqui precisa repô-lo.
     /// </summary>
     internal static IReadOnlyList<FaseCronograma> LerCronogramaFases(LeitorEnvelope leitor, JsonObject payload)

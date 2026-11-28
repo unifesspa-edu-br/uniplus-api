@@ -33,6 +33,9 @@ public sealed class DimensoesDeConformidadeTests
             nameof(DimensaoConformidade.ProvaPresencial),
             nameof(DimensaoConformidade.ImportacaoDoResultado),
             nameof(DimensaoConformidade.ContagemDePrazos),
+            nameof(DimensaoConformidade.Divulgacao),
+            nameof(DimensaoConformidade.CadastroDeReserva),
+            nameof(DimensaoConformidade.ManifestacaoDeInteresse),
         ];
 
     private static FieldMembersShouldConjunction SoAsDimensoes(IEnumerable<string> nomes) =>

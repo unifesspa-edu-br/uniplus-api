@@ -109,7 +109,7 @@ public sealed class CascadingScenariosTests
     private static async Task VerificarProcessoAusenteAsync(AsyncServiceScope escopo, string nomeProcesso)
     {
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        bool persistido = await db.ProcessosSeletivos.AsNoTracking().AnyAsync(p => p.Nome == nomeProcesso);
+        bool persistido = await db.ProcessosSeletivos.AsNoTracking().AnyAsync(p => p.Identidade.Nome == nomeProcesso);
         persistido.Should().BeFalse("o rollback da transação deve eliminar o processo e suas entidades dependentes");
     }
 

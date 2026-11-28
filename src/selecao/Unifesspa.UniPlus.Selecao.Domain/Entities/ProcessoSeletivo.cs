@@ -40,30 +40,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 public sealed class ProcessoSeletivo : SoftDeletableEntity
 {
-    public string Nome { get; private set; } = string.Empty;
-
-    /// <summary>Origem do endereço público e da chave do documento no acervo; imutável depois de constar em versão publicada, porque trocá-lo mudaria o endereço de um certame já conhecido.</summary>
-    public IdentificadorLegivel? IdentificadorLegivel { get; private set; }
-
-    /// <summary>Id da origem em Configuração, sem FK cross-schema (ADR-0061).</summary>
-    public Guid TipoProcessoOrigemId => TipoProcesso.OrigemId;
-
-    /// <summary>Cópia do tipo escolhido na criação, imutável para a vida do processo.</summary>
-    public TipoProcessoSnapshot TipoProcesso { get; private set; } = null!;
+    /// <summary>
+    /// De quem é o processo: nome, identificador legível, tipo, origem dos candidatos e unidade administradora. O processo em memória pode
+    /// tê-la incompleta até a conferência; o gravado a tem completa e se lê por <see cref="IdentidadeDoProcessoDeclarada.Conferida"/>.
+    /// </summary>
+    public IdentidadeDoProcessoDeclarada Identidade { get; private set; } = null!;
 
     public SituacaoDoProcessoSeletivo Situacao { get; private set; }
 
-    /// <summary>De onde vêm os candidatos; deriva o piso mínimo do cronograma e nunca ramifica por tipo de processo.</summary>
-    public OrigemCandidatos OrigemCandidatos { get; private set; }
-
-    /// <summary>Quem responde pelo certame, resolvido uma única vez na criação (ADR-0056); sem FK entre schemas.</summary>
+    /// <summary>A unidade dona, de quem é a gestão e a autorização do certame, resolvida uma única vez na criação (ADR-0056); sem FK entre schemas.</summary>
     public Guid UnidadeAdministradoraOrigemId { get; private set; }
 
-    /// <summary>Cópia (ADR-0061) da unidade administradora, congelada na criação.</summary>
-    public UnidadeAdministradoraSnapshot UnidadeAdministradora { get; private set; } = null!;
-
     /// <summary>Município cujo calendário rege a contagem dos prazos (UNI-REQ-0111); não deriva da unidade administradora.</summary>
-    public LocalidadeRegente Localidade { get; private set; } = null!;
+    public LocalidadeRegente? Localidade { get; private set; }
 
     /// <summary>Convenção de contagem dos prazos em dia útil (UNI-REQ-0112); uma por processo, para duas fases não lerem diferente o que é dia útil.</summary>
     public ReferenciaRegra? AlgoritmoContagemPrazo { get; private set; }
@@ -208,7 +197,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public ConfiguracaoDeclarada Declaracao() => Declaracao([]);
 
     public ConfiguracaoDeclarada Declaracao(IReadOnlyList<MotivoDeDecisaoDeclarado> motivos) => new(
-        new IdentidadeDoProcessoDeclarada(Nome, OrigemCandidatos, IdentificadorLegivel, TipoProcesso, UnidadeAdministradora),
+        Identidade,
         new CronogramaDeclarado(Localidade, AlgoritmoContagemPrazo, CronogramaFases),
         new AvaliacaoDeclarada(Etapas, CriteriosDesempate, Classificacao),
         new VagasDeclaradas([.. _distribuicaoVagas], NumeroDeOpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
@@ -236,15 +225,44 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
         return new ProcessoSeletivo
         {
-            Nome = nome.Trim(),
-            TipoProcesso = tipoProcesso,
-            OrigemCandidatos = origemCandidatos,
+            Identidade = new IdentidadeDoProcessoDeclarada(nome.Trim(), origemCandidatos, identificadorLegivel, tipoProcesso, unidadeAdministradora),
             UnidadeAdministradoraOrigemId = unidadeAdministradoraOrigemId,
-            UnidadeAdministradora = unidadeAdministradora,
             Localidade = localidade,
-            IdentificadorLegivel = identificadorLegivel,
             Situacao = SituacaoDoProcessoSeletivo.Rascunho,
         };
+    }
+
+    /// <summary>
+    /// O processo que nasce na primeira publicação, com o id do rascunho e a configuração que a leitura do documento entregou. Ele existe só
+    /// em memória, na situação de rascunho, até a conferência e a transição: as regras da configuração já rodaram na leitura e na
+    /// conferência, e por isso a adoção não passa por <c>Editar</c> nem devolve resultado.
+    /// </summary>
+    public static ProcessoSeletivo NascerNaPrimeiraPublicacao(Guid id, Guid unidadeAdministradoraOrigemId, ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+
+        ProcessoSeletivo processo = new()
+        {
+            Id = id,
+            Identidade = configuracao.Identidade,
+            UnidadeAdministradoraOrigemId = unidadeAdministradoraOrigemId,
+            Situacao = SituacaoDoProcessoSeletivo.Rascunho,
+        };
+        processo.AdotarDeclaracoesUnicas(configuracao);
+        processo.AplicarMudanca(MudancaDaConfiguracao.Adotando(configuracao));
+
+        return processo;
+    }
+
+    private void AdotarDeclaracoesUnicas(ConfiguracaoDeclarada declarada)
+    {
+        (Localidade, AlgoritmoContagemPrazo) = (declarada.Cronograma.Localidade, declarada.Cronograma.AlgoritmoContagemPrazo);
+        (NumeroDeOpcoesDeCurso, AplicaFada, Fada) = (declarada.Vagas.NumeroDeOpcoesDeCurso, declarada.Vagas.AplicaFada, Vincular(declarada.Vagas.Fada));
+        (Cascata, AtendimentoEspecializado) = (Vincular(declarada.Vagas.Cascata), Vincular(declarada.Vagas.AtendimentoEspecializado));
+        (ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao) = (Vincular(declarada.DivulgacaoETaxa.ConfiguracaoDivulgacao), Vincular(declarada.DivulgacaoETaxa.ConfiguracaoTaxaInscricao));
+        (Classificacao, ReferenciaTemporalFatos) = (Vincular(declarada.Avaliacao.Classificacao), declarada.Coleta.ReferenciaTemporalFatos);
+        (ProvaPresencial, ImportacaoDoResultado, ManifestacaoDeInteresse) = (declarada.ProvaPresencial, declarada.ImportacaoDoResultado, declarada.ManifestacaoDeInteresse);
+        SubstituirCadastroDeReserva(declarada.CadastroDeReserva);
     }
 
     /// <summary>Substitui as etapas pontuadas. O caráter e o peso definem o divisor da média; a <c>Ordem</c> é só apresentação.</summary>
@@ -430,33 +448,18 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     {
         ArgumentNullException.ThrowIfNull(copias);
 
-        Result itens = RecopiarItensDoCatalogo(copias.CopiasDoCatalogo, copias.FatosJaColetados);
-        if (itens.IsSuccess)
-        {
-            RecopiarUnidadesDasFases(copias.UnidadesVivas);
-            AplicarProtecaoVigente(copias.ProtecaoVigente);
-            ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);
-        }
-
-        return itens;
-    }
-
-    internal Result RecopiarItensDoCatalogo(
-        IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> catalogo, IReadOnlySet<string> fatosJaColetados)
-    {
-        Result<PlanoDaRecopiaDoCatalogo> plano = RegrasDaColeta.PlanejarRecopia(Declaracao(), catalogo, fatosJaColetados);
+        Result<PlanoDaRecopiaDoCatalogo> plano = RegrasDaColeta.PlanejarRecopia(Declaracao(), copias.CopiasDoCatalogo, copias.FatosJaColetados);
         if (plano.IsFailure)
         {
             return Result.ValidationFailure(plano.Errors);
         }
 
         plano.Value!.Aplicar();
+        RegrasDoCronograma.AplicarUnidadesVivas(CronogramaFases, copias.UnidadesVivas);
+        ProtecaoDasExigencias.Planejar(Declaracao(), copias.ProtecaoVigente).Aplicar();
+        ProvaPresencial = ProvaPresencial?.ComNomesDoGeo(copias.MunicipiosDoGeo);
         return Result.Success();
     }
-
-    /// <summary>Refaz nas fases a cópia de sigla e nome da unidade responsável ao congelar a versão; a fase sem unidade em <paramref name="vivas"/> fica como está.</summary>
-    internal void RecopiarUnidadesDasFases(IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> vivas) =>
-        RegrasDoCronograma.AplicarUnidadesVivas(CronogramaFases, vivas);
 
     public Result DefinirRegrasDerivacao(IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao)
     {
@@ -480,7 +483,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
         return Editar(
             () => PlanejamentoDaEdicao.Livre(identificador),
-            novo => IdentificadorLegivel = novo);
+            novo => Identidade = Identidade.ComIdentificadorLegivel(novo));
     }
 
     /// <summary>Redeclara a localidade (UNI-REQ-0111). A atribuição é incondicional: a igualdade considera só o código IBGE, e comparar antes descartaria a correção de um nome divergente.</summary>
@@ -494,10 +497,6 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Editar(
             () => ContagemDePrazos.RecusaDaConvencaoAusente(algoritmo).Com(algoritmo),
             nova => AlgoritmoContagemPrazo = nova);
-
-    /// <summary>Congela em cada exigência a proteção efetiva calculada pelo contexto; a exigência que o contexto não traz mantém a cópia.</summary>
-    internal void AplicarProtecaoVigente(ProtecaoVigenteDasExigencias protecao) =>
-        ProtecaoDasExigencias.Planejar(Declaracao(), protecao).Aplicar();
 
     /// <summary>
     /// Publica o processo em rascunho (UNI-REQ-0019): confere a transição, abre

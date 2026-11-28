@@ -47,6 +47,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 public sealed class AvaliacaoDaConformidade(
     LeituraDaVersaoPublicadaDoPainel versaoPublicada,
     LeituraDosCadastrosDoPainel cadastros,
+    IMotivoDeDecisaoDoProcessoRepository motivos,
     ConferenciaDoCatalogoEDaProtecao catalogos,
     IOptions<ProvaPresencialOptions> options)
 {
@@ -58,28 +59,53 @@ public sealed class AvaliacaoDaConformidade(
 
     internal const string CodigoDaVersaoPublicadaIlegivel = "cronograma_versao_publicada_legivel";
 
+    /// <summary>O painel do processo gravado: a declaração, a versão publicada e os motivos escolhidos são os que estão gravados.</summary>
     internal async Task<ConformidadeProcessoSeletivoDto> AvaliarAsync(ProcessoSeletivo processo, CancellationToken cancellationToken)
     {
         VersaoPublicadaNoPainel publicada = await versaoPublicada.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
-        LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, cancellationToken).ConfigureAwait(false);
+        MotivosEscolhidos escolhidos = new(
+            await motivos.ListarEscolhaAtualComOrigemAsync(processo.Id, cancellationToken).ConfigureAwait(false), publicada.NumeroDaVersaoQueNasce);
+
+        return await AvaliarAsync(processo, processo.Declaracao(), publicada, escolhidos, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// O painel do processo que ainda não foi publicado, calculado sobre o documento do rascunho: a declaração traz a posição enviada
+    /// e as partes que a leitura recusou, não há versão publicada e os motivos escolhidos são os do documento. Não grava nada.
+    /// </summary>
+    internal async Task<ConformidadeProcessoSeletivoDto> AvaliarAntesDaPrimeiraPublicacaoAsync(
+        ProcessoSeletivo processo, PrimeiraPublicacaoDoRascunho origem, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(processo);
+        ArgumentNullException.ThrowIfNull(origem);
+
+        MotivosEscolhidos escolhidos = await origem.EscolhaDeMotivosAsync(motivos, processo.Id, cancellationToken).ConfigureAwait(false);
+
+        return await AvaliarAsync(processo, origem.DeclaracaoConferida(processo), VersaoPublicadaNoPainel.Nenhuma, escolhidos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ConformidadeProcessoSeletivoDto> AvaliarAsync(
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, VersaoPublicadaNoPainel publicada, MotivosEscolhidos escolhidos, CancellationToken cancellationToken)
+    {
+        LeiturasDoPainel leituras = await cadastros.LerAsync(processo, publicada, escolhidos, cancellationToken).ConfigureAwait(false);
         CatalogoVivo catalogo = await catalogos.LerAsync(processo, cancellationToken).ConfigureAwait(false);
 
-        return Projetar(processo, leituras, catalogo, publicada);
+        return Projetar(processo, declaracao, leituras, catalogo, publicada);
     }
 
     private ConformidadeProcessoSeletivoDto Projetar(
-        ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
     {
         ItemConformidadeDto[] itens =
         [
-            .. ItensDoChecklist(processo, leituras, catalogo, publicada),
+            .. ItensDoChecklist(processo, declaracao, leituras, catalogo, publicada),
             .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosTiposDeDocumento(processo, catalogo.TiposVivos)
                 .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ExigenciasDocumentais)),
             .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosDados(processo, catalogo.Fatos)
                 .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ColetaDeFatos)),
-            .. ItemDaVersaoIlegivel(publicada.Falha),
+            .. ItemDaVersaoIlegivel(publicada.Falha ?? publicada.Historico.Falha),
         ];
-        AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), leituras.TiposDeAtoUnicos.Nomes)
+        AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(declaracao, leituras.TiposDeAtoUnicos.Nomes)
             .Select(static aviso => new AvisoConformidadeDto(aviso.Codigo, aviso.Dimensao, aviso.Mensagem))];
 
         return new ConformidadeProcessoSeletivoDto(processo.Id, itens, avisos);
@@ -88,12 +114,12 @@ public sealed class AvaliacaoDaConformidade(
     // A mesma proteção e a mesma aprovação que a publicação e a retificação avaliam, sobre a mesma leitura dos tipos de
     // documento: o painel não aprova o que elas recusam.
     private IEnumerable<ItemConformidadeDto> ItensDoChecklist(
-        ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
     {
         CadastrosDaConfiguracao conferidos = CadastrosConferidos(processo, leituras, catalogo, publicada);
 
         return ChecklistDeConformidade
-            .AvaliarConformidade(processo.Declaracao(), conferidos)
+            .AvaliarConformidade(declaracao, conferidos)
             .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))
             .Append(ItemDosGatilhos(processo, catalogo, conferidos));
     }
@@ -112,7 +138,7 @@ public sealed class AvaliacaoDaConformidade(
         ProtecaoVigenteDasExigencias protecao = ProtecaoVigenteDasExigenciasDoProcesso
             .Montar(processo, catalogo.TiposVivos, catalogo.Fatos, publicada.CongeladoNaVersao).Exigencias;
 
-        return new(leituras.Contexto, catalogo.FatosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos)
+        return new(leituras.Contexto, catalogo.FatosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos, publicada.Historico)
         {
             Regras = leituras.Regras.Regras,
             NomesDasFases = catalogo.NomesDasFases,

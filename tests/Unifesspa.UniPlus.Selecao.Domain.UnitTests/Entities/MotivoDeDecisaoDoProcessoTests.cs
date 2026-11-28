@@ -46,4 +46,18 @@ public sealed class MotivoDeDecisaoDoProcessoTests
     {
         FluentActions.Invoking(() => Escolha(0)).Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Fact(DisplayName = "A escolha levada ao processo que nasce é outra linha, ligada a esse processo, com o mesmo conteúdo")]
+    public void ParaOProcesso_CopiaALinhaLigadaAoProcesso()
+    {
+        MotivoDeDecisaoDoProcesso escolha = Escolha(VersaoConfiguracao.NumeroDaAbertura);
+        Guid processo = Guid.CreateVersion7();
+
+        MotivoDeDecisaoDoProcesso levada = escolha.ParaOProcesso(processo);
+
+        levada.Should().NotBeSameAs(escolha);
+        levada.Id.Should().NotBe(escolha.Id);
+        levada.ProcessoSeletivoId.Should().Be(processo);
+        levada.Should().BeEquivalentTo(escolha, opcoes => opcoes.Excluding(m => m.Id).Excluding(m => m.ProcessoSeletivoId));
+    }
 }

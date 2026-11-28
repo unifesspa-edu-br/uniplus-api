@@ -21,7 +21,17 @@ internal sealed record DocumentosConferidos(
     ResultadoConformidade? Conformidade,
     IReadOnlyDictionary<string, TipoDeAtoCongelado>? TiposDeAto,
     IReadOnlyList<FieldError> Causas,
-    IReadOnlyList<FieldError> CausasDoPedido);
+    IReadOnlyList<FieldError> CausasDoPedido)
+{
+    internal static DocumentosConferidos Reunir(
+        Result<IReadOnlyDictionary<string, TipoDeAtoCongelado>> tipos, Result<IReadOnlyList<AnexoDoEdital>> anexosConferidos,
+        Result<DadosEdital>? dados, Result<ResultadoConformidade>? conformidade) => new(
+            anexosConferidos.IsSuccess ? dados?.Value : null,
+            conformidade?.Value,
+            tipos.Value,
+            [.. tipos.Errors, .. dados?.Errors ?? [], .. conformidade?.Errors ?? []],
+            anexosConferidos.Errors);
+}
 
 public sealed class ConferenciaDosDocumentosDaOperacao(
     ConferenciaDosAnexosDoEdital anexos,
@@ -40,17 +50,8 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
             .ConferirAsync(processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken)
             .ConfigureAwait(false);
         Result<DadosEdital>? dados = ResolverOEdital(processo, edital, ato.Documento, anexosConferidos);
-        bool anexosAceitos = anexosConferidos.IsSuccess;
-        Result<ResultadoConformidade>? conformidade = anexosAceitos && dados is { IsSuccess: true }
-            ? await AvaliarAsync(processo, dados.Value!, lidos, cancellationToken).ConfigureAwait(false)
-            : null;
-
-        return new DocumentosConferidos(
-            anexosAceitos ? dados?.Value : null,
-            conformidade?.Value,
-            tipos.Value,
-            [.. tipos.Errors, .. dados?.Errors ?? [], .. conformidade?.Errors ?? []],
-            anexosConferidos.Errors);
+        Result<ResultadoConformidade>? conformidade = await AvaliarAsync(processo, anexosConferidos, dados, lidos, cancellationToken).ConfigureAwait(false);
+        return DocumentosConferidos.Reunir(tipos, anexosConferidos, dados, conformidade);
     }
 
     // O período depende só do cronograma e do pedido: a recusa dele sai mesmo com anexo recusado, que então entra vazio na resolução e
@@ -62,7 +63,10 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
         ResolucaoDoPeriodoDeInscricao.Resolver(
             processo, edital.Numero, edital.PeriodoInscricaoInicio, edital.PeriodoInscricaoFim, documento.Id, anexosConferidos.IsSuccess ? anexosConferidos.Value! : []);
 
-    private Task<Result<ResultadoConformidade>> AvaliarAsync(
-        ProcessoSeletivo processo, DadosEdital dados, LeiturasDoCongelamento lidos, CancellationToken cancellationToken) =>
-        conformidadeLegal.AvaliarAsync(processo, dados.DiaDeReferenciaLegal(lidos.Fuso), lidos.Catalogo.FatosDeModalidade, cancellationToken);
+    private async Task<Result<ResultadoConformidade>?> AvaliarAsync(
+        ProcessoSeletivo processo, Result<IReadOnlyList<AnexoDoEdital>> anexosConferidos,
+        Result<DadosEdital>? dados, LeiturasDoCongelamento lidos, CancellationToken cancellationToken) =>
+        anexosConferidos.IsSuccess && dados is { IsSuccess: true } && processo.Identidade.TipoProcesso is { } tipo
+            ? await conformidadeLegal.AvaliarAsync(processo, tipo.Codigo, dados.Value!.DiaDeReferenciaLegal(lidos.Fuso), lidos.Catalogo.FatosDeModalidade, cancellationToken).ConfigureAwait(false)
+            : null;
 }
