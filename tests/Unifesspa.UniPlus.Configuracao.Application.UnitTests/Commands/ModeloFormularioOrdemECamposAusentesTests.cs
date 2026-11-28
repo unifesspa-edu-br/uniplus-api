@@ -63,7 +63,7 @@ public sealed class ModeloFormularioOrdemECamposAusentesTests
     {
         TermoExigidoInput termo = new TermoExigidoInput(
             "TERMO_LGPD", 0, new VersaoDoTermoInput(Guid.CreateVersion7(), Guid.CreateVersion7()),
-            new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("SEMPRE"))) with
+            new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("SEMPRE"), null)) with
         { Ordem = null };
 
         Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Termos = [termo] }))
@@ -71,7 +71,7 @@ public sealed class ModeloFormularioOrdemECamposAusentesTests
     }
 
     private static TermoExigidoInput TermoCom(VersaoDoTermoInput? versao, string? obrigatoriedade = "SEMPRE") =>
-        new("TERMO_LGPD", 0, versao, new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput(obrigatoriedade)));
+        new("TERMO_LGPD", 0, versao, new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput(obrigatoriedade), null));
 
     [Theory(DisplayName = "O termo e a versão omitidos ou nulos são recusados como obrigatórios, cada um no seu campo")]
     [InlineData(true, false, "conteudo.termos[0].termo.termoId")]

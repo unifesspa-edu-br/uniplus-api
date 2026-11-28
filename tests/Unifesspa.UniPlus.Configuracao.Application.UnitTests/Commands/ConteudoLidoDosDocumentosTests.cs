@@ -90,7 +90,7 @@ public sealed class ConteudoLidoDosDocumentosTests
     public void Ler_OpcoesComGrupoNuloEGrupoRecusado_RecusaOsDoisGrupos()
     {
         CondicaoPrecondicaoInput condicaoInvalida = new("MAIOR_IDADE", "OPERADOR_QUE_NAO_EXISTE", JsonSerializer.SerializeToElement(true));
-        RestricaoValorInput opcoes = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput([[condicaoInvalida]], ["A"])]);
+        RestricaoValorInput opcoes = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput(["A"], [[condicaoInvalida]])]);
 
         IReadOnlyList<string> campos = CamposRecusadosDoItemCom(opcoes);
 

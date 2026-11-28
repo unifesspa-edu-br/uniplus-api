@@ -71,7 +71,7 @@ internal sealed record EntradaDoGrupoColetadoDeTeste
         Ordem,
         Rotulo,
         TemOcorrencias ? new OcorrenciasDoGrupoInput(Minimo, IncluiCandidato, Maximo) : null,
-        TemRegras ? new ExibicaoEObrigatoriedadeInput(Exibicao, new ObrigatoriedadeInput(TipoDaObrigatoriedade, PredicadoDaObrigatoriedade)) : null,
+        TemRegras ? new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput(TipoDaObrigatoriedade, PredicadoDaObrigatoriedade), Exibicao) : null,
         Subitens,
         Secao);
 }

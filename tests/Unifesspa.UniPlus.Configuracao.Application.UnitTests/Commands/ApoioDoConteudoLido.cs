@@ -45,7 +45,7 @@ internal static class ApoioDoConteudoLido
         [ItemValido(), ElementoNulo<FatoColetadoInput>(), ItemValido()],
         [ElementoNulo<TermoExigidoInput>(), TermoValido()],
         [],
-        [GrupoValido(), GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("TALVEZ")) }, GrupoValido()],
+        [GrupoValido(), GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("TALVEZ"), null) }, GrupoValido()],
         ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
             DocumentoValido(), ElementoNulo<DocumentoExigidoDoModeloInput>(), DocumentoValido() with { FaseCodigo = string.Empty }, DocumentoValido()));
 
@@ -112,10 +112,10 @@ internal static class ApoioDoConteudoLido
         ElementoNulo<GrupoColetadoInput>(),
         GrupoValido() with
         {
-            Regras = new ExibicaoEObrigatoriedadeInput(PredicadoSemCondicao, new ObrigatoriedadeInput("QUANDO", PredicadoSemCondicao)),
+            Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("QUANDO", PredicadoSemCondicao), PredicadoSemCondicao),
             Subitens = [ElementoNulo<FatoColetadoInput>(), Item("MAIOR_IDADE", 1).ExibidoQuando(PredicadoSemCondicao).Construir()],
         },
-        GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("TALVEZ")) },
+        GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("TALVEZ"), null) },
     ];
 
     internal static Recusa[] RecusasDosGrupos() =>

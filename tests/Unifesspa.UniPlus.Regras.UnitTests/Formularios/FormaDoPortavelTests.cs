@@ -37,8 +37,8 @@ public sealed class FormaDoPortavelTests
     public static readonly TheoryData<FormularioPortavel, string> NulosAninhados = new()
     {
         { Formulario(Item("RENDA", exibicao: [null!])), "paginas[0].itens[0].regras.exibicao[0]" },
-        { Formulario(ItemComRegras(new RegrasDoCampoInput(null, Quando([[null!]]), [], null))), "paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0]" },
-        { Formulario(ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("NUNCA", null), [], new ImpedimentoInput([null!], "Mensagem")))), "paginas[0].itens[0].regras.impedimento.quando[0]" },
+        { Formulario(ItemComRegras(new RegrasDoCampoInput(Quando([[null!]]), null, [], null))), "paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0]" },
+        { Formulario(ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("NUNCA", null), null, [], new ImpedimentoInput([null!], "Mensagem")))), "paginas[0].itens[0].regras.impedimento.quando[0]" },
         {
             Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [null!], null, null, null))),
             "paginas[0].itens[0].regras.restricoes[0].entradas[0]"
@@ -53,14 +53,14 @@ public sealed class FormaDoPortavelTests
         { Formulario(Item("RENDA")) with { Derivacoes = [null!] }, "derivacoes[0]" },
         { Formulario(Item("RENDA")) with { Derivacoes = [new DerivacaoPortavel("FATO", false, [null!])] }, "derivacoes[0].regras[0]" },
         { Formulario(Item("RENDA")) with { Agregados = [null!] }, "agregados[0]" },
-        { Formulario(ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("NUNCA", null), [null!], null))), "paginas[0].itens[0].regras.restricoes[0]" },
+        { Formulario(ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("NUNCA", null), null, [null!], null))), "paginas[0].itens[0].regras.restricoes[0]" },
         { Formulario(Item("RENDA", oferta: [null!])), "paginas[0].itens[0].oferta[0]" },
         {
-            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasInput(null, [null!])], null, null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasInput([null!], null)], null, null, null))),
             "paginas[0].itens[0].regras.restricoes[0].entradas[0].valores[0]"
         },
         {
-            ComGrupos(Grupo("FAMILIA", "NOME") with { Regras = new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("QUANDO", [null!])) }),
+            ComGrupos(Grupo("FAMILIA", "NOME") with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("QUANDO", [null!]), null) }),
             "paginas[0].grupos[0].regras.obrigatoriedade.predicado[0]"
         },
     };
@@ -84,8 +84,7 @@ public sealed class FormaDoPortavelTests
     [Fact]
     public void Avaliar_GrupoSemOcorrencias_PreservaOCaminho()
     {
-        FormularioPortavel formulario = new([new PaginaPortavel("DADOS", null, [],
-            [new GrupoPortavel("FAMILIA", null!, Nunca(), [])])], [], [], []);
+        FormularioPortavel formulario = new([new PaginaPortavel("DADOS", [], [new GrupoPortavel("FAMILIA", null!, Nunca(), [])], null)], [], [], []);
         EntradaAvaliacaoFormulario entrada = new(new Dictionary<string, JsonElement>(), new HashSet<string>(),
             new Dictionary<string, Regras.ValueObjects.FatoResolvido>(), null);
 
@@ -116,7 +115,7 @@ public sealed class FormaDoPortavelTests
     public void QuatroRecusas_VoltamNaOrdemDoDocumentoSemFundir()
     {
         GrupoPortavel semOcorrencias = Grupo("FAMILIA", "NOME") with { Ocorrencias = null! };
-        FormularioPortavel formulario = new([new PaginaPortavel("INSCRICAO_DADOS", null, [Item("RENDA"), null!, null!], [semOcorrencias, semOcorrencias])], [], [], []);
+        FormularioPortavel formulario = new([new PaginaPortavel("INSCRICAO_DADOS", [Item("RENDA"), null!, null!], [semOcorrencias, semOcorrencias], null)], [], [], []);
 
         Result<DefinicaoFormulario> definicao = formulario.ParaDefinicao();
 
@@ -139,7 +138,7 @@ public sealed class FormaDoPortavelTests
     {
         ItemPortavel obrigatoriedadeInvalida = Item("RENDA", obrigatoriedade: "QUANDO");
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_UM", null, [null!], []), new PaginaPortavel("PAGINA_DOIS", null, [obrigatoriedadeInvalida], [])], [], [], []);
+            [new PaginaPortavel("PAGINA_UM", [null!], [], null), new PaginaPortavel("PAGINA_DOIS", [obrigatoriedadeInvalida], [], null)], [], [], []);
 
         Result<DefinicaoFormulario> definicao = formulario.ParaDefinicao();
 
@@ -151,7 +150,7 @@ public sealed class FormaDoPortavelTests
     {
         CondicaoPrecondicaoInput condicao = new("FATO_FICTICIO", "IGUAL", JsonSerializer.SerializeToElement("x"));
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("INSCRICAO_DADOS", [[condicao], [condicao, null!]], [], [])], [], [], []);
+            [new PaginaPortavel("INSCRICAO_DADOS", [], [], [[condicao], [condicao, null!]])], [], [], []);
         EntradaAvaliacaoFormulario entrada = new(new Dictionary<string, JsonElement>(), new HashSet<string>(),
             new Dictionary<string, Regras.ValueObjects.FatoResolvido>(), null);
 

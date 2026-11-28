@@ -20,7 +20,7 @@ public sealed class ItemDoFormularioNaEntradaTests
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
         RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas:
-            [new OpcoesCondicionadasInput([[new("", "IGUAL", valor), new("DADO", "INVALIDO", valor)]], ["A"])]);
+            [new OpcoesCondicionadasInput(["A"], [[new("", "IGUAL", valor), new("DADO", "INVALIDO", valor)]])]);
 
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);
 
@@ -67,9 +67,9 @@ public sealed class ItemDoFormularioNaEntradaTests
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> impedimento = [[Condicao, Condicao]];
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> opcoes = [[Condicao]];
         RegrasDoCampoInput regras = new(
-            exibicao,
             new ObrigatoriedadeInput("QUANDO", obrigatoriedade),
-            [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(opcoes, ["A"])])],
+            exibicao,
+            [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["A"], opcoes)])],
             new ImpedimentoInput(impedimento, "Não pode."));
 
         regras.Predicados().Should().Equal(exibicao, obrigatoriedade, impedimento, opcoes);
@@ -77,5 +77,5 @@ public sealed class ItemDoFormularioNaEntradaTests
 
     [Fact(DisplayName = "As regras sem nenhuma condição não trazem predicado, só os ausentes")]
     public void Predicados_SemCondicoes_SoAusentes() =>
-        new RegrasDoCampoInput(null, new ObrigatoriedadeInput("SEMPRE")).Predicados().Should().OnlyContain(static p => p == null);
+        new RegrasDoCampoInput(new ObrigatoriedadeInput("SEMPRE"), null).Predicados().Should().OnlyContain(static p => p == null);
 }

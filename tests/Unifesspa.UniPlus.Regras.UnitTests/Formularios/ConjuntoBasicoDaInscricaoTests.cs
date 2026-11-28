@@ -196,7 +196,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [InlineData(3, 3)]
     public void MesclarPaginas_SecaoOmitida_Entra(int ordemEnviada, int ordemGravada)
     {
-        PaginaDoFormularioInput dados = new("DADOS", ordemEnviada, TipoPaginaFormulario.Secao.Codigo(), null, new ApresentacaoDaPaginaInput("Dados", null, null));
+        PaginaDoFormularioInput dados = new("DADOS", ordemEnviada, TipoPaginaFormulario.Secao.Codigo(), new ApresentacaoDaPaginaInput("Dados"));
 
         (IReadOnlyList<PaginaDoFormularioInput> paginas, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarPaginas([dados], ConjuntoBasicoDaInscricao.Secao);
 

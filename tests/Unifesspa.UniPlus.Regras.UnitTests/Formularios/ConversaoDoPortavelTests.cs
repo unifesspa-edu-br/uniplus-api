@@ -25,8 +25,7 @@ public sealed class ConversaoDoPortavelTests
     public void ParaDefinicao_CondicoesInvalidas_PreservaCodigosNaOrdem()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
-        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(
-            null, Quando([[new("", "IGUAL", valor), new("DADO", "INVALIDO", valor)]]), [], null)));
+        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(Quando([[new("", "IGUAL", valor), new("DADO", "INVALIDO", valor)]]), null, [], null)));
 
         Result<DefinicaoFormulario> resultado = formulario.ParaDefinicao();
 
@@ -85,7 +84,7 @@ public sealed class ConversaoDoPortavelTests
     public static readonly TheoryData<FormularioPortavel, string, string> MalformadosComDetalhe = new()
     {
         {
-            new FormularioPortavel([new PaginaPortavel("DADOS", null, [], []), new PaginaPortavel("DADOS", null, [], [])], [], [], []),
+            new FormularioPortavel([new PaginaPortavel("DADOS", [], [], null), new PaginaPortavel("DADOS", [], [], null)], [], [], []),
             FormularioPortavelErrorCodes.EstruturaInvalida,
             "O código 'DADOS' aparece mais de uma vez como página."
         },
@@ -130,7 +129,7 @@ public sealed class ConversaoDoPortavelTests
             "O código 'FAMILIA' aparece mais de uma vez como fato produzido ou grupo do formulário."
         },
         {
-            new FormularioPortavel([new PaginaPortavel(" ", null, [], [])], [], [], []),
+            new FormularioPortavel([new PaginaPortavel(" ", [], [], null)], [], [], []),
             FormularioPortavelErrorCodes.EstruturaInvalida,
             "Uma página do formulário não tem código."
         },
@@ -161,7 +160,7 @@ public sealed class ConversaoDoPortavelTests
         },
         {
             Formulario(ItemComRestricao(new RestricaoValorInput(
-                TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasInput(null, [])], null, null, null))),
+                TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasInput([], null)], null, null, null))),
             RestricaoValorErrorCodes.OpcoesVazias,
             "Um grupo de opções precisa de valores não vazios."
         },
@@ -194,7 +193,7 @@ public sealed class ConversaoDoPortavelTests
             ]
         },
         {
-            new FormularioPortavel([new PaginaPortavel(" ", null, [Item(" ")], [])], [], [], []),
+            new FormularioPortavel([new PaginaPortavel(" ", [Item(" ")], [], null)], [], [], []),
             [
                 $"paginas[0].itens[0] {FormularioPortavelErrorCodes.EstruturaInvalida}",
                 $"paginas[0].codigo {FormularioPortavelErrorCodes.EstruturaInvalida}",
@@ -218,9 +217,9 @@ public sealed class ConversaoDoPortavelTests
     {
         FormularioPortavel formulario = new(
             [
-                new PaginaPortavel("PAGINA_A", null, [Item("CAMPO_A"), Item(" ")], []),
-                new PaginaPortavel("PAGINA_B", null, [Item("CAMPO_B")], []),
-                new PaginaPortavel("PAGINA_C", null, [Item(" ")], []),
+                new PaginaPortavel("PAGINA_A", [Item("CAMPO_A"), Item(" ")], [], null),
+                new PaginaPortavel("PAGINA_B", [Item("CAMPO_B")], [], null),
+                new PaginaPortavel("PAGINA_C", [Item(" ")], [], null),
             ],
             [], [], []);
 
@@ -231,7 +230,7 @@ public sealed class ConversaoDoPortavelTests
     public void ParaDefinicao_DuasRegrasRecusadasNoMesmoItem_RecusaAsDuas()
     {
         RestricaoValorInput restricao = new("TIPO_FICTICIO", null, null, null, null, null, null);
-        ItemPortavel item = ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("QUANDO", null), [restricao], null));
+        ItemPortavel item = ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("QUANDO", null), null, [restricao], null));
 
         Result<DefinicaoFormulario> definicao = Formulario(Item("CAMPO_A"), Item("CAMPO_B"), item).ParaDefinicao();
 
@@ -246,7 +245,7 @@ public sealed class ConversaoDoPortavelTests
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_A", [[new("DADO", "IGUAL", valor), new("DADO", "INVALIDO", valor)]], [], [])], [], [], []);
+            [new PaginaPortavel("PAGINA_A", [], [], [[new("DADO", "IGUAL", valor), new("DADO", "INVALIDO", valor)]])], [], [], []);
 
         formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].exibicao[0][1].operador");
     }
@@ -256,7 +255,7 @@ public sealed class ConversaoDoPortavelTests
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_A", [[new("DADO", "IGUAL", valor)], []], [], [])], [], [], []);
+            [new PaginaPortavel("PAGINA_A", [], [], [[new("DADO", "IGUAL", valor)], []])], [], [], []);
 
         formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].exibicao[1]");
     }
@@ -265,8 +264,7 @@ public sealed class ConversaoDoPortavelTests
     public void ParaDefinicao_CondicaoRecusadaDaObrigatoriedade_NaoConfereAForma()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
-        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(
-            null, new ObrigatoriedadeInput("NUNCA", [[new("", "IGUAL", valor)]]), [], null)));
+        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("NUNCA", [[new("", "IGUAL", valor)]]), null, [], null)));
 
         formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0].fato");
     }
@@ -274,7 +272,7 @@ public sealed class ConversaoDoPortavelTests
     [Fact(DisplayName = "Página recusada vem antes do termo recusado")]
     public void ParaDefinicao_PaginaETermoRecusados_RecusaAPaginaAntes()
     {
-        FormularioPortavel formulario = new([new PaginaPortavel(" ", null, [], [])], [new TermoPortavel("", Nunca())], [], []);
+        FormularioPortavel formulario = new([new PaginaPortavel(" ", [], [], null)], [new TermoPortavel("", Nunca())], [], []);
 
         formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].codigo", "termos[0].codigo");
     }
@@ -315,10 +313,9 @@ public sealed class ConversaoDoPortavelTests
     [Fact(DisplayName = "As mensagens e os campos reescritos não repetem o código enviado")]
     public void ParaDefinicao_CodigoFicticio_NaoApareceNasRecusasReescritas()
     {
-        ExibicaoEObrigatoriedadeInput invalida = new(null, new ObrigatoriedadeInput("QUANDO", null));
+        ExibicaoEObrigatoriedadeInput invalida = new(new ObrigatoriedadeInput("QUANDO", null));
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_A", null, [ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("QUANDO", null), [], null)) with { FatoCodigo = Codigo }],
-                [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoDto(0, null, false), invalida, [])])],
+            [new PaginaPortavel("PAGINA_A", [ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("QUANDO", null), null, [], null)) with { FatoCodigo = Codigo }], [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoDto(0, false, null), invalida, [])], null)],
             [new TermoPortavel(Codigo, invalida)],
             [new DerivacaoPortavel(Codigo, true, [new RegraDerivacaoPortavel(null!, null)])],
             []);

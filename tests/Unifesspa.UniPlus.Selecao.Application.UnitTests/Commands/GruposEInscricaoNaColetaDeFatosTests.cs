@@ -34,7 +34,7 @@ public sealed class GruposEInscricaoNaColetaDeFatosTests
             ProcessoEmRascunho(),
             [
             EntradaDoFatoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("Cor ou raça").DoTipo("ESCOLHA_UNICA").ComRestricoes([new RestricaoValorInput("OPCOES_PERMITIDAS",
-                    Entradas: [new OpcoesCondicionadasInput([[Condicao("BAIXA_RENDA", "IGUAL", true)]], ["PRETA"])])]).Construir(),
+                    Entradas: [new OpcoesCondicionadasInput(["PRETA"], [[Condicao("BAIXA_RENDA", "IGUAL", true)]])])]).Construir(),
             EntradaDoFatoColetadoDeTeste.Coletando("BAIXA_RENDA", 1).ComRotulo("Baixa renda").ComObrigatoriedade("NUNCA").Construir(),
         ]);
 

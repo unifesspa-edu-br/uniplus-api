@@ -59,8 +59,8 @@ internal static class RepeticaoDoItemBasico
             };
 
     private static RegrasDoCampoInput RegrasCanonicas(RegrasDoCampoInput? regras) => new(
-        regras?.Exibicao is { Count: > 0 } exibicao ? exibicao : null,
         ObrigatoriedadeCanonica(regras?.Obrigatoriedade),
+        regras?.Exibicao is { Count: > 0 } exibicao ? exibicao : null,
         regras?.Restricoes is { Count: > 0 } restricoes ? [.. restricoes.Select(static r => RestricaoCanonica(r)!)] : null,
         regras?.Impedimento);
 

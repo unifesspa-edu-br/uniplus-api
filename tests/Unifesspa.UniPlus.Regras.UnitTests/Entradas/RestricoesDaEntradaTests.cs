@@ -20,7 +20,7 @@ public sealed class RestricoesDaEntradaTests
     {
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> quando =
             [[new CondicaoPrecondicaoInput("FATO_FICTICIO", "OPERADOR_FICTICIO", JsonSerializer.SerializeToElement("x"))]];
-        RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput(quando, ["A"])]);
+        RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput(["A"], quando)]);
 
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);
 
@@ -30,7 +30,7 @@ public sealed class RestricoesDaEntradaTests
     [Fact(DisplayName = "Com grupo recusado na leitura, os valores dos outros grupos não são conferidos")]
     public void Restricao_GrupoNuloEOutroSemValores_InformaSoOGrupoNulo()
     {
-        RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput(null, [])]);
+        RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput([], null)]);
 
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);
 
@@ -40,7 +40,7 @@ public sealed class RestricoesDaEntradaTests
     [Fact(DisplayName = "Grupos nulos entre grupos válidos mantêm a posição de cada um")]
     public void Restricao_GruposNulosEntreValidos_MantemAPosicaoDeCada()
     {
-        OpcoesCondicionadasInput valido = new(null, ["A"]);
+        OpcoesCondicionadasInput valido = new(["A"]);
         RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [valido, null!, valido, null!]);
 
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);

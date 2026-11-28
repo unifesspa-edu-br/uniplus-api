@@ -75,6 +75,6 @@ internal sealed record EntradaDoFatoColetadoDeTeste
         FatoCodigo,
         Ordem,
         TemApresentacao ? new ApresentacaoDoCampoInput(Rotulo ?? FatoCodigo, Tipo, Ajuda, Confirmacao) : null,
-        TemRegras ? new RegrasDoCampoInput(Exibicao, new ObrigatoriedadeInput(TipoDaObrigatoriedade, PredicadoDaObrigatoriedade), Restricoes, Impedimento) : null,
+        TemRegras ? new RegrasDoCampoInput(new ObrigatoriedadeInput(TipoDaObrigatoriedade, PredicadoDaObrigatoriedade), Exibicao, Restricoes, Impedimento) : null,
         Secao);
 }

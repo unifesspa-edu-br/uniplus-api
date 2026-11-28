@@ -69,7 +69,7 @@ public sealed class ListasDoPortavelTests
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
         RestricaoValorInput opcoes = new(
-            OpcoesPermitidas, null, null, [new OpcoesCondicionadasInput([[new("DADO", "INVALIDO", valor)]], ["A"])], null, null, null);
+            OpcoesPermitidas, null, null, [new OpcoesCondicionadasInput(["A"], [[new("DADO", "INVALIDO", valor)]])], null, null, null);
 
         ComRestricoes(opcoes).Errors.Select(static e => e.Field).Should().Equal(
             "paginas[0].itens[0].regras.restricoes[0].entradas[0].quando[0][0].operador");

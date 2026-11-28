@@ -35,8 +35,9 @@ internal static class PiorCasoDoModeloDeFormulario
         FormaDoItem.MaximoDeItens - dimensoes.Grupos * (1 + dimensoes.Subitens);
 
     private static PaginaDoFormularioInput Pagina(DimensoesDasSementesDoModelo dimensoes, int indice) => new(
-        Codigo(FormaDaPagina.CodigoMaxLength, indice), indice, TipoPaginaFormulario.Secao.Codigo(), null,
+        Codigo(FormaDaPagina.CodigoMaxLength, indice), indice, TipoPaginaFormulario.Secao.Codigo(),
         new ApresentacaoDaPaginaInput(Texto(FormaDaPagina.TituloMaxLength), Texto(FormaDaPagina.TextoMaxLength), Texto(FormaDaPagina.TextoMaxLength)),
+        null,
         Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength));
 
     private static FatoColetadoInput Item(DimensoesDasSementesDoModelo dimensoes, int indice, string? pagina) => new(
@@ -45,8 +46,8 @@ internal static class PiorCasoDoModeloDeFormulario
         RegrasDoItem(dimensoes), pagina);
 
     private static RegrasDoCampoInput RegrasDoItem(DimensoesDasSementesDoModelo dimensoes) => new(
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength),
         new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength)),
+        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength),
         [.. Enumerable.Range(0, dimensoes.Restricoes).Select(_ => Restricao(dimensoes))],
         new ImpedimentoInput(Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength), Texto(FormaDoItem.MensagemDoImpedimentoMaxLength)));
 
@@ -55,8 +56,8 @@ internal static class PiorCasoDoModeloDeFormulario
         Entradas: [.. Enumerable.Range(0, dimensoes.Opcoes).Select(_ => Opcoes(dimensoes))]);
 
     private static OpcoesCondicionadasInput Opcoes(DimensoesDasSementesDoModelo dimensoes) => new(
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength),
-        [.. Enumerable.Range(0, dimensoes.ValoresPorOpcao).Select(i => Codigo(ValorCategorico.CodigoDoValorMaxLength, i))]);
+        [.. Enumerable.Range(0, dimensoes.ValoresPorOpcao).Select(i => Codigo(ValorCategorico.CodigoDoValorMaxLength, i))],
+        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength));
 
     private static TermoExigidoInput Termo(DimensoesDasSementesDoModelo dimensoes, int indice) => new(
         Codigo(FormaDoTermo.CodigoMaxLength, indice), indice, new VersaoDoTermoInput(Guid.NewGuid(), Guid.NewGuid()), ExibicaoEObrigatoriedade(dimensoes));
@@ -68,6 +69,6 @@ internal static class PiorCasoDoModeloDeFormulario
         Codigo(FormaDaPagina.CodigoMaxLength, 0));
 
     private static ExibicaoEObrigatoriedadeInput ExibicaoEObrigatoriedade(DimensoesDasSementesDoModelo dimensoes) => new(
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength),
-        new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength)));
+        new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength)),
+        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength));
 }

@@ -92,7 +92,7 @@ public static class ConjuntoBasicoDaInscricao
 
     /// <summary>A seção reservada, a primeira página do formulário de inscrição.</summary>
     public static PaginaDoFormularioInput Secao { get; } =
-        new(CodigoDaSecao, 0, TipoPaginaFormulario.Secao.Codigo(), null, new ApresentacaoDaPaginaInput("Dados do candidato", null, null));
+        new(CodigoDaSecao, 0, TipoPaginaFormulario.Secao.Codigo(), new ApresentacaoDaPaginaInput("Dados do candidato"));
 
     /// <summary>Os itens da seção, na ordem em que são coletados.</summary>
     public static IReadOnlyList<FatoColetadoInput> Itens { get; } = MontarItens();
@@ -355,7 +355,7 @@ public static class ConjuntoBasicoDaInscricao
             fatoCodigo,
             0,
             new ApresentacaoDoCampoInput(rotulo, tipoDeCampo, ajuda),
-            new RegrasDoCampoInput(exibicao, new ObrigatoriedadeInput(obrigatoriedade ?? Sempre), restricoes));
+            new RegrasDoCampoInput(new ObrigatoriedadeInput(obrigatoriedade ?? Sempre), exibicao, restricoes));
 
     private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Quando(string fato, string operador, object valor) =>
         [[new CondicaoPrecondicaoInput(fato, operador, JsonSerializer.SerializeToElement(valor))]];

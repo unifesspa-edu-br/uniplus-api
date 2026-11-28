@@ -95,8 +95,8 @@ public static class ModeloFormularioMapping
     }
 
     private static PaginaDoFormularioInput PaginaParaEntrada(PaginaDoModelo pagina) => new(
-        pagina.Codigo, pagina.Ordem, pagina.Tipo.Codigo(), pagina.Bloco?.Codigo(),
-        new ApresentacaoDaPaginaInput(pagina.Titulo, pagina.Descricao, pagina.Aviso), EntradaDeRegras.ParaEntrada(pagina.Exibicao));
+        pagina.Codigo, pagina.Ordem, pagina.Tipo.Codigo(),
+        new ApresentacaoDaPaginaInput(pagina.Titulo, pagina.Descricao, pagina.Aviso), pagina.Bloco?.Codigo(), EntradaDeRegras.ParaEntrada(pagina.Exibicao));
 
     private static FatoColetadoInput ItemParaEntrada(ItemDoModelo campo) => new(
         campo.FatoCodigo, campo.Ordem, EntradaDeRegras.ParaEntrada(campo.Apresentacao), EntradaDeRegras.ParaEntrada(campo.Regras), campo.PaginaCodigo);

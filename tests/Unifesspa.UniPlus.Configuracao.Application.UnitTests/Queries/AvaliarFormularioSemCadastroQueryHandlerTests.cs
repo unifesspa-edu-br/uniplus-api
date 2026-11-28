@@ -19,10 +19,10 @@ using Unifesspa.UniPlus.Regras.Leituras;
 public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
 {
     private static readonly FormularioPortavel Regras = new(
-        [new PaginaPortavel("DADOS", null, [
+        [new PaginaPortavel("DADOS", [
             new ItemPortavel("TIPO_ENDERECO", Sempre(), ["URBANO", "ALDEIA"], null),
             new ItemPortavel("NOME_ALDEIA", Sempre([[new CondicaoPrecondicaoInput("TIPO_ENDERECO", "IGUAL", JsonSerializer.SerializeToElement("ALDEIA"))]]), null, null),
-        ], [])],
+        ], [], null)],
         [],
         [],
         []);
@@ -40,8 +40,7 @@ public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
     [Fact]
     public void Handle_GrupoSemOcorrencias_PreservaOCaminho()
     {
-        FormularioPortavel regras = new([new PaginaPortavel("DADOS", null, [],
-            [new GrupoPortavel("FAMILIA", null!, new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("NUNCA", null)), [])])], [], [], []);
+        FormularioPortavel regras = new([new PaginaPortavel("DADOS", [], [new GrupoPortavel("FAMILIA", null!, new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("NUNCA", null), null), [])], null)], [], [], []);
 
         Result<AvaliacaoPortavel> resultado = AvaliarFormularioSemCadastroQueryHandler.Handle(
             new AvaliarFormularioSemCadastroQuery(new(regras, null, null, null, null)));
@@ -129,21 +128,17 @@ public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
     }
 
     private static readonly FormularioPortavel RegrasComFaixaDeData = new(
-        [new PaginaPortavel("DADOS", null, [
+        [new PaginaPortavel("DADOS", [
             new ItemPortavel(
                 "DATA_NASCIMENTO",
-                new RegrasDoCampoInput(
-                    null,
-                    new ObrigatoriedadeInput("SEMPRE", null),
-                    [new RestricaoValorInput("FAIXA_DE_DATA", null, null, null, null, new LimiteDeDataInput("ENVIO", null, -120, 0), null)],
-                    null),
+                new RegrasDoCampoInput(new ObrigatoriedadeInput("SEMPRE", null), null, [new RestricaoValorInput("FAIXA_DE_DATA", null, null, null, null, new LimiteDeDataInput("ENVIO", null, -120, 0), null)], null),
                 null,
                 null),
-        ], [])],
+        ], [], null)],
         [],
         [],
         []);
 
     private static RegrasDoCampoInput Sempre(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null) =>
-        new(exibicao, new ObrigatoriedadeInput("SEMPRE", null), [], null);
+        new(new ObrigatoriedadeInput("SEMPRE", null), exibicao, [], null);
 }
