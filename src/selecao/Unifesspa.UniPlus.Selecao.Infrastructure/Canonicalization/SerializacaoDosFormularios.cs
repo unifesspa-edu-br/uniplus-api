@@ -27,7 +27,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class SerializacaoDosFormularios
 {
     internal static JsonArray SerializarFormularios(ProcessoSeletivo processo) =>
-        new([.. OrdemDaConfiguracao.Formularios(processo.Formularios).Select(formulario => (JsonNode)SerializarFormulario(processo, formulario))]);
+        new([.. processo.Formularios.Select(formulario => (JsonNode)SerializarFormulario(processo, formulario))]);
 
     private static JsonObject SerializarFormulario(ProcessoSeletivo processo, FormularioProcesso formulario)
     {
@@ -44,8 +44,8 @@ internal static class SerializacaoDosFormularios
         ["titulo"] = formulario.Titulo is { } titulo ? HashCanonicalComputer.NormalizeNfc(titulo) : null,
         ["consequenciaDaFaltaDeEnvio"] = formulario.ConsequenciaDaFaltaDeEnvio?.Codigo(),
         ["modeloOrigem"] = SerializarModeloDeOrigem(formulario),
-        ["paginas"] = new JsonArray([.. OrdemDaConfiguracao.Paginas(formulario.Paginas).Select(SerializarPagina)]),
-        ["termos"] = new JsonArray([.. OrdemDaConfiguracao.TermosDoFormulario(processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id))
+        ["paginas"] = new JsonArray([.. formulario.Paginas.Select(SerializarPagina)]),
+        ["termos"] = new JsonArray([.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id)
             .Select(SerializarTermoExigido)]),
     };
 

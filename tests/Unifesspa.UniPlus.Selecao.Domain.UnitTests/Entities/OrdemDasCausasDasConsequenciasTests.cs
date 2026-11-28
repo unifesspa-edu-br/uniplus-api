@@ -84,11 +84,11 @@ public sealed class OrdemDasCausasDasConsequenciasTests
         processo.DefinirFormulario(papel, null, null, FormularioDeTeste.Paginas(), null, consequencia).IsSuccess.Should().BeTrue();
 
     private static DocumentoExigido ExigenciaQueRetiraOAcrescimo(ProcessoSeletivo processo) =>
-        DocumentoGeral(processo.CronogramaFases.First().Id, obrigatorio: false, consequencia: "RETIRA_O_ACRESCIMO", papel: PapelDoFormularioDeTeste.Inscricao);
+        DocumentoGeral(processo.CronogramaFases[0].Id, obrigatorio: false, consequencia: "RETIRA_O_ACRESCIMO", papel: PapelDoFormularioDeTeste.Inscricao);
 
     private static RegraDeComprovacao GrupoQueRetiraOAcrescimo(ProcessoSeletivo processo)
     {
-        RegraDeComprovacao item = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoGeral(processo.CronogramaFases.First().Id, obrigatorio: false, consequencia: null, papel: PapelDoFormularioDeTeste.Inscricao), 0).Value!;
+        RegraDeComprovacao item = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoGeral(processo.CronogramaFases[0].Id, obrigatorio: false, consequencia: null, papel: PapelDoFormularioDeTeste.Inscricao), 0).Value!;
         return RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, "RETIRA_O_ACRESCIMO"), 1, [BaseLegalDoGrupo(StatusBaseLegal.Resolvido)], [item]).Value!;
     }

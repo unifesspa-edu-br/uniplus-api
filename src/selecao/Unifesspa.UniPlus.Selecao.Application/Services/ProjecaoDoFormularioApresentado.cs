@@ -58,7 +58,7 @@ public static class ProjecaoDoFormularioApresentado
 
         return new FormularioApresentado(
             formulario.Titulo,
-            [.. formulario.Paginas.OrderBy(static e => e.Ordem).Select(e => Secao(formulario.Codigo, e))],
+            [.. formulario.Paginas.Select(e => Secao(formulario.Codigo, e))],
             [.. coleta.TermosExigidos.Where(t => t.FormularioId == formulario.Id).OrderBy(static t => t.Ordem).Select(t => Termo(formulario.Codigo, t))],
             Coleta(formulario, coleta, campos),
             recorte.Regras,

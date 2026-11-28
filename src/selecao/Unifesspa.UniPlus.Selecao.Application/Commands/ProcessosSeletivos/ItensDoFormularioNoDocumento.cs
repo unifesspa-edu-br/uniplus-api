@@ -16,7 +16,7 @@ internal static class ItensDoFormularioNoDocumento
     {
         ArgumentNullException.ThrowIfNull(processo);
 
-        return [.. OrdemDaConfiguracao.Formularios(processo.Formularios).Select((formulario, posicao) => DoFormulario(processo, formulario, posicao))];
+        return [.. processo.Formularios.Select((formulario, posicao) => DoFormulario(processo, formulario, posicao))];
     }
 
     /// <summary>Os campos coletados do processo, itens e campos de grupo, na ordem do documento: por formulário, os itens e depois os grupos.</summary>
@@ -38,9 +38,8 @@ internal static class ItensDoFormularioNoDocumento
     private static FormularioComOsSeusItens DoFormulario(ProcessoSeletivo processo, FormularioProcesso formulario, int posicaoDoFormulario)
     {
         string caminho = $"formularios[{posicaoDoFormulario}]";
-        FormularioProcesso[] doFormulario = [formulario];
-        FatoColetado[] itens = [.. OrdemDaConfiguracao.Campos(processo.FatosColetados.Where(i => i.FormularioId == formulario.Id), doFormulario)];
-        GrupoColetado[] grupos = [.. OrdemDaConfiguracao.Grupos(processo.GruposColetados.Where(g => g.FormularioId == formulario.Id), doFormulario)];
+        FatoColetado[] itens = [.. processo.FatosColetados.Where(i => i.FormularioId == formulario.Id)];
+        GrupoColetado[] grupos = [.. processo.GruposColetados.Where(g => g.FormularioId == formulario.Id)];
 
         return new(
             [.. itens.Select((item, posicao) => new ItemNoDocumento(item, $"{caminho}.itens[{posicao}]"))],
@@ -50,7 +49,7 @@ internal static class ItensDoFormularioNoDocumento
     private static GrupoNoDocumento DoGrupo(GrupoColetado grupo, string caminho) => new(
         grupo,
         caminho,
-        [.. OrdemDaConfiguracao.CamposDoGrupo(grupo.Subitens).Select((campo, posicao) => new ItemNoDocumento(campo, $"{caminho}.subitens[{posicao}]"))]);
+        [.. grupo.Subitens.Select((campo, posicao) => new ItemNoDocumento(campo, $"{caminho}.subitens[{posicao}]"))]);
 }
 
 /// <summary>Os itens e os grupos de um formulário, na ordem do documento: os itens primeiro.</summary>

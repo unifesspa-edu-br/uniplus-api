@@ -260,7 +260,7 @@ internal static class SerializacaoDosFatos
     {
         objeto["exibicao"] = g.Exibicao is { } exibicao ? SerializacaoDosPredicados.SerializarDnf(SerializacaoDosPredicados.LinhasDoPredicado(exibicao)) : null;
         objeto["obrigatoriedade"] = SerializacaoDosFormularios.SerializarObrigatoriedade(g.Obrigatoriedade);
-        objeto["subitens"] = SerializarEmOrdem(OrdemDaConfiguracao.CamposDoGrupo(g.Subitens), codigosDosFormularios, valoresSelecionaveisCongelados);
+        objeto["subitens"] = SerializarEmOrdem(g.Subitens, codigosDosFormularios, valoresSelecionaveisCongelados);
         objeto["agregados"] = SerializarAgregadosDoGrupo(g, agregados);
     }
 
@@ -288,7 +288,7 @@ internal static class SerializacaoDosFatos
             .Select(static c => (JsonNode)new JsonObject
             {
                 ["codigoDoDado"] = HashCanonicalComputer.NormalizeNfc(c.CodigoFato),
-                ["regras"] = new JsonArray([.. c.Regras.OrderBy(static r => r.Ordem).Select(SerializarRegraDeDerivacao)]),
+                ["regras"] = new JsonArray([.. c.Regras.Select(SerializarRegraDeDerivacao)]),
             })];
 
     private static JsonNode SerializarRegraDeDerivacao(RegraDerivacaoConfigurada regra) => new JsonObject

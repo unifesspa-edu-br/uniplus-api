@@ -29,12 +29,11 @@ internal static class ProjecaoDaColeta
 
     internal static IReadOnlyList<FormularioDto> ProjetarFormularios(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.Formularios.OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal).Select(f => ProjetarFormulario(processo, f, quantidades))];
+        [.. processo.Formularios.Select(f => ProjetarFormulario(processo, f, quantidades))];
 
     internal static IReadOnlyList<OpcoesDeclaradasDoFatoDto> ProjetarOpcoesDeclaradas(ProcessoSeletivo processo) =>
         [.. processo.OpcoesDeclaradas
             .GroupBy(static o => o.FatoCodigo, StringComparer.Ordinal)
-            .OrderBy(static g => g.Key, StringComparer.Ordinal)
             .Select(ProjetarOpcoesDoFato)];
 
     internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(
@@ -47,7 +46,7 @@ internal static class ProjecaoDaColeta
 
     internal static IReadOnlyList<RegraDeComprovacaoDto> ProjetarRegrasDeComprovacaoSemGrupo(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.RegrasDeComprovacaoSemGrupo.OrderBy(static n => n.Ordem).ThenBy(static n => n.Id).Select(r => ProjetarRegra(r, quantidades))];
+        [.. processo.RegrasDeComprovacaoSemGrupo.Select(r => ProjetarRegra(r, quantidades))];
 
     private static FormularioDto ProjetarFormulario(
         ProcessoSeletivo processo, FormularioProcesso formulario, QuantidadesDosDadosCitados quantidades) => new(
@@ -56,9 +55,9 @@ internal static class ProjecaoDaColeta
         formulario.Obrigatorio,
         formulario.Titulo,
         formulario.ModeloDeOrigem is { } origem ? new ModeloDeOrigemDto(origem.Id, origem.Codigo) : null,
-        [.. formulario.Paginas.OrderBy(static e => e.Ordem).Select(p => ProjetarPagina(p, quantidades))],
+        [.. formulario.Paginas.Select(p => ProjetarPagina(p, quantidades))],
         ProjetarColeta(processo, formulario.Id, quantidades),
-        [.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id).OrderBy(static t => t.Ordem).Select(t => t.ToDto(quantidades))])
+        [.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id).Select(t => t.ToDto(quantidades))])
         {
             ConsequenciaDaFaltaDeEnvio = formulario.ConsequenciaDaFaltaDeEnvio is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
         };
@@ -73,15 +72,15 @@ internal static class ProjecaoDaColeta
 
     private static ColetaDoFormularioDto ProjetarColeta(
         ProcessoSeletivo processo, Guid formularioId, QuantidadesDosDadosCitados quantidades) => new(
-        [.. processo.FatosColetados.Where(f => f.FormularioId == formularioId).OrderBy(static f => f.Ordem).Select(f => ProjetarFato(processo, f, quantidades))],
-        [.. processo.GruposColetados.Where(g => g.FormularioId == formularioId).OrderBy(static g => g.Ordem).Select(g => ProjetarGrupo(processo, g, quantidades))]);
+        [.. processo.FatosColetados.Where(f => f.FormularioId == formularioId).Select(f => ProjetarFato(processo, f, quantidades))],
+        [.. processo.GruposColetados.Where(g => g.FormularioId == formularioId).Select(g => ProjetarGrupo(processo, g, quantidades))]);
 
     private static GrupoColetadoDto ProjetarGrupo(
         ProcessoSeletivo processo, GrupoColetado g, QuantidadesDosDadosCitados quantidades) => new(
         g.Codigo, g.Ordem, g.PaginaCodigo, g.Rotulo,
         new OcorrenciasDoGrupoDto(g.Minimo, g.IncluiCandidato, g.Maximo),
         new ExibicaoEObrigatoriedadeDto(g.Exibicao?.ToDto(quantidades), g.Obrigatoriedade.ToDto(quantidades)),
-        [.. g.Subitens.OrderBy(static s => s.Ordem).Select(s => ProjetarFato(processo, s, quantidades))]);
+        [.. g.Subitens.Select(s => ProjetarFato(processo, s, quantidades))]);
 
     private static FatoColetadoDto ProjetarFato(
         ProcessoSeletivo processo, FatoColetado fato, QuantidadesDosDadosCitados quantidades) => new(
@@ -109,11 +108,11 @@ internal static class ProjecaoDaColeta
     private static OpcaoDoProcessoDto ProjetarOpcao(OpcaoDeclaradaFato opcao) => new(opcao.Codigo, opcao.Rotulo, opcao.Ordem);
 
     private static OpcoesDeclaradasDoFatoDto ProjetarOpcoesDoFato(IGrouping<string, OpcaoDeclaradaFato> opcoes) => new(
-        opcoes.Key, [.. opcoes.OrderBy(static o => o.Ordem).Select(ProjetarOpcao)]);
+        opcoes.Key, [.. opcoes.Select(ProjetarOpcao)]);
 
     private static ConfiguracaoDerivacaoDto ProjetarDerivacao(ConfiguracaoDerivacaoFato config, QuantidadesDosDadosCitados quantidades) => new(
         config.CodigoFato,
-        [.. config.Regras.OrderBy(r => r.Ordem).Select(r => ProjetarRegraDeDerivacao(r, quantidades))]);
+        [.. config.Regras.Select(r => ProjetarRegraDeDerivacao(r, quantidades))]);
 
     private static RegraDerivacaoDto ProjetarRegraDeDerivacao(RegraDerivacaoConfigurada regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.Ordem,
@@ -192,7 +191,7 @@ internal static class ProjecaoDaColeta
         regra.Forma == FormaDeComprovacao.Documento ? ProjetarDocumento(regra.DocumentoExigido!, quantidades) : null,
         new CardinalidadeQualificadaDto(regra.QuantidadeMinima, ProjetarDistincao(regra.Distincao)),
         new IndeferimentoDoGrupoDto(ProjetarConsequencia(regra.ConsequenciaDoDescumprimento), [.. regra.BasesLegais.OrderBy(static b => b.Id).Select(ProjetarBaseLegalDaRegra)], regra.AbrePrazoParaReenvio),
-        [.. regra.Itens.OrderBy(static f => f.Ordem).ThenBy(static f => f.Id).Select(i => ProjetarRegra(i, quantidades))],
+        [.. regra.Itens.Select(i => ProjetarRegra(i, quantidades))],
         regra.GrupoDoFormularioParaRepeticao);
 
     private static CodigoComRotulo<ConsequenciaDoDescumprimento>? ProjetarConsequencia(ConsequenciaDoDescumprimento? valor) =>

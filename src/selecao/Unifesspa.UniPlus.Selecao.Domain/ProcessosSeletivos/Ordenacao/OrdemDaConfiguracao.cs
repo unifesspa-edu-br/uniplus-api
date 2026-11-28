@@ -163,6 +163,58 @@ public static class OrdemDaConfiguracao
         return campos.OrderBy(static campo => campo.Ordem);
     }
 
+    /// <summary>Os termos exigidos, pelo código do formulário que os exige e pela ordem dentro dele.</summary>
+    public static IOrderedEnumerable<TermoExigidoFormulario> TermosExigidos(IEnumerable<TermoExigidoFormulario> termos, IEnumerable<FormularioProcesso> formularios)
+    {
+        ArgumentNullException.ThrowIfNull(termos);
+        ArgumentNullException.ThrowIfNull(formularios);
+
+        Dictionary<Guid, string> codigos = CodigosPorFormulario(formularios);
+        return termos.OrderBy(termo => CodigoDoDono(codigos, termo.FormularioId), StringComparer.Ordinal).ThenBy(static termo => termo.Ordem);
+    }
+
+    /// <summary>As opções declaradas, pelo código do dado, pela ordem declarada e pelo código da opção.</summary>
+    public static IOrderedEnumerable<OpcaoDeclaradaFato> OpcoesDeclaradas(IEnumerable<OpcaoDeclaradaFato> opcoes)
+    {
+        ArgumentNullException.ThrowIfNull(opcoes);
+
+        return opcoes.OrderBy(static opcao => opcao.FatoCodigo, StringComparer.Ordinal)
+            .ThenBy(static opcao => opcao.Ordem)
+            .ThenBy(static opcao => opcao.Codigo, StringComparer.Ordinal);
+    }
+
+    /// <summary>As regras de comprovação irmãs, pela ordem declarada; no empate, vale a ordem de entrada.</summary>
+    public static IOrderedEnumerable<RegraDeComprovacao> RegrasDeComprovacao(IEnumerable<RegraDeComprovacao> regras)
+    {
+        ArgumentNullException.ThrowIfNull(regras);
+
+        return regras.OrderBy(static regra => regra.Ordem);
+    }
+
+    /// <summary>Os critérios de desempate, pela ordem declarada.</summary>
+    public static IOrderedEnumerable<CriterioDesempate> CriteriosDeDesempate(IEnumerable<CriterioDesempate> criterios)
+    {
+        ArgumentNullException.ThrowIfNull(criterios);
+
+        return criterios.OrderBy(static criterio => criterio.Ordem);
+    }
+
+    /// <summary>As regras de cálculo de um dado, pela ordem declarada.</summary>
+    public static IOrderedEnumerable<RegraDerivacaoConfigurada> RegrasDoCalculo(IEnumerable<RegraDerivacaoConfigurada> regras)
+    {
+        ArgumentNullException.ThrowIfNull(regras);
+
+        return regras.OrderBy(static regra => regra.Ordem);
+    }
+
+    /// <summary>Os destinos da cascata, pelo código da modalidade de origem e pela ordem dentro dela.</summary>
+    public static IOrderedEnumerable<DestinoRemanejamento> DestinosDaCascata(IEnumerable<DestinoRemanejamento> destinos)
+    {
+        ArgumentNullException.ThrowIfNull(destinos);
+
+        return destinos.OrderBy(static destino => destino.ModalidadeOrigemCodigo, StringComparer.Ordinal).ThenBy(static destino => destino.Ordem);
+    }
+
     private static Dictionary<Guid, string> CodigosPorFormulario(IEnumerable<FormularioProcesso> formularios) =>
         formularios.ToDictionary(static formulario => formulario.Id, static formulario => formulario.Codigo.Valor);
 

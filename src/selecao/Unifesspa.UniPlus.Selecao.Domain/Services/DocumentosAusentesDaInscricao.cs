@@ -21,7 +21,7 @@ public static class DocumentosAusentesDaInscricao
         Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia = resultado.SituacoesDeRegraPorOcorrencia
             .ToDictionary(static e => (e.RegraDeComprovacaoId, e.OcorrenciaId), static e => e.Situacao);
         List<DocumentoAusente> ausentes = [];
-        foreach (RegraDeComprovacao regraSemGrupo in regras.RegrasSemGrupo.OrderBy(static r => r.Ordem))
+        foreach (RegraDeComprovacao regraSemGrupo in regras.RegrasSemGrupo)
         {
             Percorrer(regraSemGrupo, null, resultado, porOcorrencia, ausentes);
         }
@@ -68,7 +68,7 @@ public static class DocumentosAusentesDaInscricao
         {
             return;
         }
-        foreach (RegraDeComprovacao item in regra.Itens.OrderBy(static f => f.Ordem))
+        foreach (RegraDeComprovacao item in regra.Itens)
         {
             Percorrer(item, ocorrenciaId, resultado, porOcorrencia, ausentes);
         }

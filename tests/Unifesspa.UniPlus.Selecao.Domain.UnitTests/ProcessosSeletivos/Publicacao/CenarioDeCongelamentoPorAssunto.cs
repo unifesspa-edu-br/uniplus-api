@@ -164,7 +164,7 @@ internal sealed class CenarioDeCongelamentoPorAssunto
 
     private void ComEtapaDeOrdemRepetida()
     {
-        EtapaProcesso primeira = _processo.Etapas.First();
+        EtapaProcesso primeira = _processo.Etapas[0];
         EtapaProcesso repetida = ProcessoParaCongelarPorAssunto.EtapaDeProva("Outra prova", primeira.Ordem, primeira.FaseCodigo);
 
         NaLeitura(lida => lida.ComEtapa(repetida));

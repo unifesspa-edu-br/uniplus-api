@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -44,7 +45,7 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     /// </summary>
     public ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio { get; private set; }
 
-    public IReadOnlyCollection<PaginaDoFormulario> Paginas => _paginas.AsReadOnly();
+    public IReadOnlyList<PaginaDoFormulario> Paginas => [.. OrdemDaConfiguracao.Paginas(_paginas)];
 
     private FormularioProcesso() { }
 
@@ -109,7 +110,7 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     public FormularioDeclarado Declarado => new(Codigo, FaseId, Obrigatorio);
 
     /// <summary>As páginas na forma que a estrutura do formulário confere.</summary>
-    public IReadOnlyList<PaginaEstrutura> Estrutura => [.. _paginas.Select(static e => e.Estrutura)];
+    public IReadOnlyList<PaginaEstrutura> Estrutura => [.. Paginas.Select(static e => e.Estrutura)];
 
     /// <summary>
     /// Declara, ou retira com <see langword="null"/>, a consequência da falta de envio. A conferência de que a

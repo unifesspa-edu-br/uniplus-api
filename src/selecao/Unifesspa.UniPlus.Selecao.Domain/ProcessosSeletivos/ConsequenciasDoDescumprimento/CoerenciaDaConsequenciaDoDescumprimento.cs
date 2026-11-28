@@ -147,7 +147,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
 
     private static IEnumerable<(RegraDeComprovacao Grupo, string Caminho)> Percorrer(ConfiguracaoDeclarada configuracao, IEnumerable<RegraDeComprovacao> regras, string lista)
     {
-        RegraDeComprovacao[] ordenadas = [.. regras.OrderBy(static regra => regra.Ordem)];
+        RegraDeComprovacao[] ordenadas = [.. regras];
         return configuracao.Origem.NaOrdemDeOrigem(lista, ordenadas.Length).SelectMany(indice => DoGrupo(configuracao, ordenadas[indice], $"{lista}[{indice}]"));
     }
 

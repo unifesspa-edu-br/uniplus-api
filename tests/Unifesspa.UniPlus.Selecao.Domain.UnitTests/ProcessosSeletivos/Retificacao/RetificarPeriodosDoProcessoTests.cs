@@ -36,7 +36,7 @@ public sealed class RetificarPeriodosDoProcessoTests
     public void RetificarPeriodos_EtapaExistente_MantemIdENaoTocaNaFase()
     {
         ProcessoSeletivo processo = NovoProcessoPublicado(Relogio(), out _);
-        EtapaProcesso etapa = processo.Etapas.First();
+        EtapaProcesso etapa = processo.Etapas[0];
         FaseCronograma fase = processo.CronogramaFases.Single();
         (Guid id, DateTimeOffset? fimDaFase, int ordemDaFase) = (etapa.Id, fase.Fim, fase.Ordem);
 

@@ -23,7 +23,7 @@ internal static class ProjecaoDaFaseDoCronograma
 {
     internal static IReadOnlyList<FaseCronogramaDto> ProjetarCronograma(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. OrdemDaConfiguracao.Fases(processo.CronogramaFases).Select(f => ProjetarFase(f, quantidades))];
+        [.. processo.CronogramaFases.Select(f => ProjetarFase(f, quantidades))];
 
     internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
         fase.Id,

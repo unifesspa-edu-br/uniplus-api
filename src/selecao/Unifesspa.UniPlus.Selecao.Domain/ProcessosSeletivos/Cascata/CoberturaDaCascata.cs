@@ -153,7 +153,6 @@ public static class CoberturaDaCascata
         HashSet<string> codigosDaOferta = new(oferta.Modalidades.Select(static m => m.Codigo), StringComparer.Ordinal);
         return !configuracao.Vagas.Cascata.Destinos
             .Where(d => string.Equals(d.ModalidadeOrigemCodigo, modalidadeOrigemCodigo, StringComparison.Ordinal))
-            .OrderBy(static d => d.Ordem)
             .Any(d => codigosDaOferta.Contains(d.ModalidadeDestinoCodigo));
     }
 

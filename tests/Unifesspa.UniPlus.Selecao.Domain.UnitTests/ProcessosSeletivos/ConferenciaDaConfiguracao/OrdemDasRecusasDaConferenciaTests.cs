@@ -53,7 +53,7 @@ public sealed class OrdemDasRecusasDaConferenciaTests
     public void DeclaracaoDaFase_VemAntesDoConjunto()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        EtapaProcesso existente = processo.Etapas.First();
+        EtapaProcesso existente = processo.Etapas[0];
         EtapaProcesso repetida = ApoioDeEtapaReidratada.DeProvaObjetiva(
             Guid.CreateVersion7(), "Outra prova", existente.Ordem, existente.FaseCodigo!, 1m);
         ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).ComEtapa(repetida).ComFase(FaseComPeriodoInvertido()).Montar();

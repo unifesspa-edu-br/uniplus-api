@@ -81,7 +81,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
         return GrupoColetadoDeTeste.Agrupando("LOCAIS", 1)
             .ComRotulo("Locais")
             .ComOcorrencias(0, null)
-            .ComCampos(GrupoMunicipal().Subitens.First(), observacao)
+            .ComCampos(GrupoMunicipal().Subitens[0], observacao)
             .Construir();
     }
 

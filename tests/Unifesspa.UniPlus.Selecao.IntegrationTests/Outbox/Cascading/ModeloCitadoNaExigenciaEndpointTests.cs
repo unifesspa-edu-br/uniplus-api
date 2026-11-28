@@ -92,7 +92,7 @@ public sealed class ModeloCitadoNaExigenciaEndpointTests(CascadingFixture ambien
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (Domain.Entities.ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(contexto,
             new OpcoesDoProcessoSeletivoPublicavel { Nome = "Processo de exigências com modelo" });
-        return (processo.Id, processo.CronogramaFases.First().Id);
+        return (processo.Id, processo.CronogramaFases[0].Id);
     }
 
     private static JsonArray PedidoComModelo(Guid tipo, Guid fase, JsonObject modelo, bool semFormatos) =>

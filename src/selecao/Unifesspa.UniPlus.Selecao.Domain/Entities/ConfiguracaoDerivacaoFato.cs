@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 
 /// <summary>
 /// A configuração da derivação de um fato num processo: o código do fato derivado e a
@@ -30,7 +31,7 @@ public sealed class ConfiguracaoDerivacaoFato : EntityBase, IParteDoProcesso
     /// <summary>Código do fato derivado que estas regras resolvem.</summary>
     public string CodigoFato { get; private set; } = string.Empty;
 
-    public IReadOnlyCollection<RegraDerivacaoConfigurada> Regras => _regras.AsReadOnly();
+    public IReadOnlyList<RegraDerivacaoConfigurada> Regras => [.. OrdemDaConfiguracao.RegrasDoCalculo(_regras)];
 
     /// <summary>
     /// Códigos dos fatos citados nos predicados <c>quando</c> de todas as regras, sem repetição — a
@@ -173,7 +174,7 @@ public sealed class ConfiguracaoDerivacaoFato : EntityBase, IParteDoProcesso
     private Result<IReadOnlyList<RegraDerivacao>> ConverterRegras()
     {
         List<RegraDerivacao> regras = [];
-        foreach (RegraDerivacaoConfigurada regra in _regras.OrderBy(static r => r.Ordem))
+        foreach (RegraDerivacaoConfigurada regra in Regras)
         {
             Result<RegraDerivacao> resultado = regra.ParaRegraDerivacao();
             if (resultado.IsFailure)

@@ -17,7 +17,7 @@ internal static class ProjecaoDaClassificacao
 {
     internal static IReadOnlyList<CriterioDesempateDto> ProjetarCriteriosDeDesempate(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.CriteriosDesempate.OrderBy(static c => c.Ordem).Select(c => ProjetarCriterioDeDesempate(c, quantidades))];
+        [.. processo.CriteriosDesempate.Select(c => ProjetarCriterioDeDesempate(c, quantidades))];
 
     internal static ConfiguracaoClassificacaoDto? Projetar(ProcessoSeletivo processo) =>
         processo.Classificacao is { } classificacao

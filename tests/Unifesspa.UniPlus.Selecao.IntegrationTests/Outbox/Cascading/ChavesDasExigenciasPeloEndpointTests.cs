@@ -84,7 +84,7 @@ public sealed class ChavesDasExigenciasPeloEndpointTests(CascadingFixture ambien
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(contexto,
             new OpcoesDoProcessoSeletivoPublicavel { Nome = "Processo de exigências" });
-        return (processo.Id, processo.CronogramaFases.First().Id);
+        return (processo.Id, processo.CronogramaFases[0].Id);
     }
 
     private static JsonArray Pedido(Guid tipo, Guid fase) =>

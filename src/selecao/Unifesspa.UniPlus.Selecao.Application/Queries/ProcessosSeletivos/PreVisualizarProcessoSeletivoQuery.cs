@@ -115,7 +115,7 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
         Dictionary<string, GrupoColetado> grupoPorCodigo = processo.GruposColetados.ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
         Dictionary<string, TermoExigidoFormulario> termoPorCodigo = TermosPeloCodigoNaDefinicao(processo);
 
-        return [.. processo.Formularios.OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal).Select(formulario => new FormularioSimuladoDto(
+        return [.. processo.Formularios.Select(formulario => new FormularioSimuladoDto(
             formulario.Codigo.Valor,
             [.. avaliacao.Itens.Where(i => itemPorFato[i.FatoCodigo].FormularioId == formulario.Id).Select(i => Item(i, itemPorFato[i.FatoCodigo]))],
             [.. avaliacao.Grupos.Where(g => grupoPorCodigo[g.Codigo].FormularioId == formulario.Id).Select(g => Grupo(g, grupoPorCodigo[g.Codigo]))],
@@ -136,7 +136,7 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
             [.. o.Itens.Select(i => Item(i, coletado.Subitens.Single(s => s.FatoCodigo == i.FatoCodigo), coletado.PaginaCodigo))]))]);
 
     private static List<SecaoSimuladaDto> Secoes(FormularioProcesso formulario, AvaliacaoFormulario avaliacao) =>
-        [.. formulario.Paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Secao).OrderBy(static e => e.Ordem)
+        [.. formulario.Paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Secao)
             .Select(e => new SecaoSimuladaDto(e.Codigo,
                 CodigoComRotulo<Ternario>.De(avaliacao.Paginas.Single(a => a.Codigo == DefinicaoDoProcesso.CodigoDaPagina(formulario.Codigo, e.Codigo)).Visivel)))];
 

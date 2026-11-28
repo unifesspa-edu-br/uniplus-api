@@ -37,7 +37,7 @@ public static class ConformidadeDaCascataComARegra
     private static Dictionary<string, List<string>> DestinosPorOrigem(ConfiguracaoCascataRemanejamento cascata) =>
         cascata.Destinos.GroupBy(static d => d.ModalidadeOrigemCodigo, StringComparer.Ordinal)
             .ToDictionary(static grupo => grupo.Key,
-                static grupo => grupo.OrderBy(static d => d.Ordem).Select(static d => d.ModalidadeDestinoCodigo).ToList(),
+                static grupo => grupo.Select(static d => d.ModalidadeDestinoCodigo).ToList(),
                 StringComparer.Ordinal);
 
     private static bool ConferirOrigem(

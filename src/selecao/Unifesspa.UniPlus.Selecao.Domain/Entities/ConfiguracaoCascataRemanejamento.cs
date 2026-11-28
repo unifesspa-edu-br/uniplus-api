@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -40,7 +41,7 @@ public sealed class ConfiguracaoCascataRemanejamento : EntityBase, IParteDoProce
     public string FallbackCodigo { get; private set; } = string.Empty;
 
     private readonly List<DestinoRemanejamento> _destinos = [];
-    public IReadOnlyCollection<DestinoRemanejamento> Destinos => _destinos.AsReadOnly();
+    public IReadOnlyList<DestinoRemanejamento> Destinos => [.. OrdemDaConfiguracao.DestinosDaCascata(_destinos)];
 
     private ConfiguracaoCascataRemanejamento() { }
 
