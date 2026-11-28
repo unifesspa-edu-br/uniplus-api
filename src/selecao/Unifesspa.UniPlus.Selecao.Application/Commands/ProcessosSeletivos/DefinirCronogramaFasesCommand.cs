@@ -41,7 +41,11 @@ public sealed record RegraRecursoFaseInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraVersao,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     decimal? PrazoValor,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoUnidade,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
@@ -49,10 +53,12 @@ public sealed record RegraRecursoFaseInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     bool? AdmiteInstanciaSuperior,
-    decimal? PrazoSegundaInstanciaValor,
-    [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     [property: AceitaCodigosDe<EfeitoSuspensivo>] string? EfeitoSuspensivo,
-    [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga,
+    decimal? PrazoSegundaInstanciaValor = null,
+    [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade = null,
+    [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,
     IReadOnlyList<ProcedimentoDeRecursoInput>? Procedimentos = null);
 
 /// <summary>
@@ -68,7 +74,7 @@ public sealed record ProdutoDaFaseInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? AtoCodigo,
-    [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel);
+    [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel = null);
 
 /// <summary>
 /// Entrada de uma banca requerida pela fase, usada por <see cref="FaseCronogramaInput"/>.
@@ -125,10 +131,6 @@ public sealed record FaseCronogramaInput(
     int Ordem,
     [property: Description("Identificador da fase no cadastro de fases da Configuração. O sistema copia os dados vigentes da fase, e o cliente não os declara.")]
     Guid FaseCanonicaId,
-    [property: Description("Início do período da fase.")]
-    DateTimeOffset? Inicio,
-    [property: Description("Fim do período da fase.")]
-    DateTimeOffset? Fim,
     [property: Description("Tudo o que a fase publica, com o papel de cada publicação.")]
     IReadOnlyList<ProdutoDaFaseInput> Produtos,
     [property: ObrigatorioNoContrato]
@@ -136,8 +138,12 @@ public sealed record FaseCronogramaInput(
     bool? EmiteParecerIndividual,
     [property: Description("As bancas que a fase exige.")]
     IReadOnlyList<BancaRequeridaInput> BancasRequeridas,
+    [property: Description("Início do período da fase.")]
+    DateTimeOffset? Inicio = null,
+    [property: Description("Fim do período da fase.")]
+    DateTimeOffset? Fim = null,
     [property: Description("Como o recurso da fase funciona: instâncias, prazos, efeito suspensivo, guarda da vaga e procedimentos.")]
-    RegraRecursoFaseInput? RegraRecurso,
+    RegraRecursoFaseInput? RegraRecurso = null,
     [property: Description("Identificador da unidade da Unifesspa que responde pela fase. Opcional no rascunho; a publicação e a retificação o exigem.")]
     Guid? UnidadeResponsavelId = null,
     [property: AceitaCodigosDe<TipoMotivoDeDecisao>]

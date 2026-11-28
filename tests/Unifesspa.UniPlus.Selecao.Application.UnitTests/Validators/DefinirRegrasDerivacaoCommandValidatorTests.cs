@@ -32,7 +32,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     [Fact(DisplayName = "Passa com regra incondicional (Quando null)")]
     public void Aceita_RegraAncora()
     {
-        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, "AC", null)));
+        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, null, "AC")));
 
         result.IsValid.Should().BeTrue();
     }
@@ -40,7 +40,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     [Fact(DisplayName = "Passa com regra condicional bem-formada")]
     public void Aceita_RegraCondicional()
     {
-        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, "AC", [[Condicao()]])));
+        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, [[Condicao()]], "AC")));
 
         result.IsValid.Should().BeTrue();
     }
@@ -67,7 +67,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     public void Aceita_CodigoFatoVazioNoValidator()
     {
         ValidationResult result = Validator.Validate(new DefinirRegrasDerivacaoCommand(
-            Guid.CreateVersion7(), [new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, "AC", null)])]));
+            Guid.CreateVersion7(), [new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, null, "AC")])]));
 
         result.IsValid.Should().BeTrue();
     }
@@ -84,7 +84,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     [Fact(DisplayName = "Passa com ordem negativa no validator — a rejeição é do agregado (RegraDerivacaoConfigurada.Criar)")]
     public void Aceita_OrdemNegativaNoValidator()
     {
-        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(-1, "AC", null)));
+        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(-1, null, "AC")));
 
         result.IsValid.Should().BeTrue();
     }
@@ -92,7 +92,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     [Fact(DisplayName = "Passa com contribui vazio no validator — a rejeição é do agregado (RegraDerivacaoConfigurada.Criar)")]
     public void Aceita_ContribuiVazioNoValidator()
     {
-        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, "", null)));
+        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, null, "")));
 
         result.IsValid.Should().BeTrue();
     }
@@ -100,7 +100,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     [Fact(DisplayName = "Falha quando o 'quando' presente é uma lista externa vazia (âncora é null)")]
     public void Rejeita_QuandoListaExternaVazia()
     {
-        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, "AC", [])));
+        ValidationResult result = Validator.Validate(Comando(new RegraDerivacaoInput(0, [], "AC")));
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "Configuracoes[0].Regras[0].Quando");
@@ -110,7 +110,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
     public void Aceita_ClausulaVaziaECondicaoNulaNoValidator()
     {
         ValidationResult result = Validator.Validate(Comando(
-            new RegraDerivacaoInput(0, "AC", [[]]), new RegraDerivacaoInput(1, "AC", [[null!]])));
+            new RegraDerivacaoInput(0, [[]], "AC"), new RegraDerivacaoInput(1, [[null!]], "AC")));
 
         result.IsValid.Should().BeTrue();
     }

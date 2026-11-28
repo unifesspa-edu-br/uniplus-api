@@ -21,8 +21,8 @@ public sealed record DefinirFadaRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     bool? Aplica,
-    ReferenciaRegraInput? Regra,
-    decimal? Fator,
-    decimal? Teto,
-    string? FatoElegibilidadeCodigo,
-    BaseLegalDoFadaInput? BaseLegal);
+    ReferenciaRegraInput? Regra = null,
+    decimal? Fator = null,
+    decimal? Teto = null,
+    string? FatoElegibilidadeCodigo = null,
+    BaseLegalDoFadaInput? BaseLegal = null);

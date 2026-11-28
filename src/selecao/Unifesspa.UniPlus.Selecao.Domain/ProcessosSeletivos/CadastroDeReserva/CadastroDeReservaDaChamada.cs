@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
@@ -14,6 +16,6 @@ public sealed record CadastroDeReservaDaChamada(NumeroDaChamada Chamada, int Pes
 /// código de contrato de <see cref="ParticipacaoDaReserva"/>, e é o domínio que recusa o código desconhecido.
 /// </summary>
 public sealed record CadastroDeReservaInformado(
-    int? NumeroDaChamada,
-    int? PessoasDaReservaPorVaga,
-    [property: AceitaCodigosDe<ParticipacaoDaReserva>] string? ParticipacaoDaReserva);
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] int? NumeroDaChamada,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] int? PessoasDaReservaPorVaga,
+    [property: AceitaCodigosDe<ParticipacaoDaReserva>] string? ParticipacaoDaReserva = null);

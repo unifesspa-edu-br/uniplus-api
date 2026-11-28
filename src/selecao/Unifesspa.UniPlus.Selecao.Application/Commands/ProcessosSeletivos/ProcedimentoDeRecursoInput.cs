@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -12,10 +14,17 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="RegraCodigo">Código da regra do tipo <c>REGRA_PROCEDIMENTO_RECURSO</c> no catálogo.</param>
 /// <param name="RegraVersao">Versão da regra no catálogo.</param>
 public sealed record ProcedimentoDeRecursoInput(
-    [property: AceitaCodigosDe<TipoMotivoDeDecisao>] string? TipoDeDecisao,
-    AlvoDoProcedimentoDeRecursoInput? Alvo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<TipoMotivoDeDecisao>]
+    string? TipoDeDecisao,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraCodigo,
-    string? RegraVersao);
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? RegraVersao,
+    AlvoDoProcedimentoDeRecursoInput? Alvo = null);
 
 /// <summary>O alvo de um procedimento: o item de avaliação da etapa pela identidade dele, ou a área do ENEM; só um dos dois.</summary>
-public sealed record AlvoDoProcedimentoDeRecursoInput(Guid? ItemDeAvaliacaoId, string? AreaDoEnem);
+public sealed record AlvoDoProcedimentoDeRecursoInput(Guid? ItemDeAvaliacaoId = null, string? AreaDoEnem = null);

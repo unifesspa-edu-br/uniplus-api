@@ -15,9 +15,11 @@ public sealed record IniciarEnvioDeDocumentoDaInscricaoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? ExigenciaId,
-    string? OcorrenciaId,
-    Guid? ApresentacaoId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? TipoDeMidia,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Zero ou acima do limite da exigência é recusado pela faixa.")]
-    long? TamanhoBytes);
+    long? TamanhoBytes,
+    string? OcorrenciaId = null,
+    Guid? ApresentacaoId = null);

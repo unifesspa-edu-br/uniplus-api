@@ -88,8 +88,8 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
         SimularDistribuicaoVagasQuery query = new(
             processoId,
             [new ConfiguracaoDistribuicaoVagasInput(
-                ofertaCursoId, vagas, 1m, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
-                [modalidadeId], [new QuantidadeVagaInput(modalidadeId, vagas)])]);
+                ofertaCursoId, vagas, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, vagas)], 1m, null,
+                null, null)]);
 
         return SimularDistribuicaoVagasQueryHandler.Handle(query, mocks.Repository, mocks.Resolvedor, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
     }
@@ -112,9 +112,9 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
         SimularDistribuicaoVagasQuery query = new(
             processoId,
             [new ConfiguracaoDistribuicaoVagasInput(
-                ofertaCursoId, vagasBase, 0.5m, RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1",
-                RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo(), "v1", referenciaId,
-                modalidadeIds, [])]);
+                ofertaCursoId, vagasBase, RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", modalidadeIds,
+                [], 0.5m, RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo(),
+                "v1", referenciaId)]);
 
         return SimularDistribuicaoVagasQueryHandler.Handle(query, mocks.Repository, mocks.Resolvedor, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
     }
@@ -165,7 +165,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
     {
         Guid processoId = Guid.CreateVersion7();
         Mocks mocks = NovosMocks(processoExiste: false, processoId);
-        ConfiguracaoDistribuicaoVagasInput pedido = new(Guid.CreateVersion7(), 50, 1m, "X", "v1", null, null, null, [Guid.CreateVersion7()], []);
+        ConfiguracaoDistribuicaoVagasInput pedido = new(Guid.CreateVersion7(), 50, "X", "v1", [Guid.CreateVersion7()], [], 1m, null, null, null);
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await SimularAsync(mocks, processoId, pedido);
 
         result.IsFailure.Should().BeTrue();
@@ -195,8 +195,8 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
         ConfigurarCatalogoInstitucional(mocks, ofertaCursoId, modalidadeId);
 
         ConfiguracaoDistribuicaoVagasInput pedido = new(
-            ofertaCursoId, 99999, 1m, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
-            [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 99999)]);
+            ofertaCursoId, 99999, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 99999)], 1m, null,
+            null, null);
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await SimularAsync(mocks, processoId, pedido);
 
         result.IsFailure.Should().BeTrue();
@@ -247,7 +247,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
         mocks.RegraCatalogoReader.ObterAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((RegraCatalogo?)null);
 
-        ConfiguracaoDistribuicaoVagasInput pedido = new(Guid.CreateVersion7(), 50, 1m, "INEXISTENTE", "v1", null, null, null, [Guid.CreateVersion7()], []);
+        ConfiguracaoDistribuicaoVagasInput pedido = new(Guid.CreateVersion7(), 50, "INEXISTENTE", "v1", [Guid.CreateVersion7()], [], 1m, null, null, null);
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await SimularAsync(mocks, processoId, pedido);
 
         result.IsFailure.Should().BeTrue();
@@ -274,8 +274,8 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
         mocks.RegraCatalogoReader.ObterAsync(RegraDeDistribuicaoDeVagas.PorAcrescimoIndigenaEQuilombola.Codigo(), "v1", Arg.Any<CancellationToken>())
             .Returns(RegraDistribuicao(RegraDeDistribuicaoDeVagas.PorAcrescimoIndigenaEQuilombola.Codigo(), """{"modalidades_admitidas":["AC_I","AC_Q"]}"""));
         ConfiguracaoDistribuicaoVagasInput pedido = new(
-            ofertaId, 10, 1m, RegraDeDistribuicaoDeVagas.PorAcrescimoIndigenaEQuilombola.Codigo(), "v1", null, null, null,
-            [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 10)]);
+            ofertaId, 10, RegraDeDistribuicaoDeVagas.PorAcrescimoIndigenaEQuilombola.Codigo(), "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 10)], 1m, null,
+            null, null);
         return SimularAsync(mocks, processoId, pedido);
     }
 
@@ -290,7 +290,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
         mocks.ModalidadeReader.ObterPorIdAsync(modalidade1, Arg.Any<CancellationToken>()).Returns(NovaModalidadeCotaReservada(modalidade1, "IND"));
         mocks.ModalidadeReader.ObterPorIdAsync(modalidade2, Arg.Any<CancellationToken>()).Returns(NovaModalidadeCotaReservada(modalidade2, "IND"));
         ConfiguracaoDistribuicaoVagasInput pedido = new(
-            ofertaId, 60, 1m, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null, [modalidade1, modalidade2], []);
+            ofertaId, 60, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", [modalidade1, modalidade2], [], 1m, null, null, null);
         return SimularAsync(mocks, processoId, pedido);
     }
 
@@ -306,7 +306,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
     public async Task Handle_ModalidadeIdsVazioComOfertaInexistente_RecusaComModalidadesVaziasAntesDoCadastro()
     {
         Guid processoId = Guid.CreateVersion7();
-        ConfiguracaoDistribuicaoVagasInput pedido = new(Guid.CreateVersion7(), 50, 1m, "X", "v1", null, null, null, [], []);
+        ConfiguracaoDistribuicaoVagasInput pedido = new(Guid.CreateVersion7(), 50, "X", "v1", [], [], 1m, null, null, null);
 
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result =
             await SimularAsync(NovosMocks(processoExiste: true, processoId), processoId, pedido);
@@ -327,8 +327,8 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
             .Returns(RegraDistribuicao(RegraDeDistribuicaoDeVagas.Institucional.Codigo()));
         mocks.ModalidadeReader.ObterPorIdAsync(modalidadeId, Arg.Any<CancellationToken>()).Returns(NovaModalidadeAmpla(modalidadeId));
         ConfiguracaoDistribuicaoVagasInput pedido = new(
-            ofertaCursoId, 60, null, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
-            [modalidadeId], [new QuantidadeVagaInput(modalidadeId, -3)]);
+            ofertaCursoId, 60, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, -3)], null, null,
+            null, null);
 
         CamposECodigos(await SimularAsync(mocks, processoId, pedido)).Should().Equal(
             "distribuicaoVagas[0].quadro[0].quantidade|ConfiguracaoDistribuicaoVagas.QuantidadeVagaNegativa");

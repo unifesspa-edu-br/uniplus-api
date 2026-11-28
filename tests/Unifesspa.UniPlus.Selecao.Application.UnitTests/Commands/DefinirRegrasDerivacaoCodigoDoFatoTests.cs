@@ -22,7 +22,7 @@ public sealed class DefinirRegrasDerivacaoCodigoDoFatoTests
     {
         ProcessoSeletivo processo = ProcessoBase();
         Mocks mocks = NovosMocks(processo, processo.Id);
-        DefinirRegrasDerivacaoCommand command = new(processo.Id, [new ConfiguracaoDerivacaoInput(codigoFato, [new RegraDerivacaoInput(0, "AC", null)])]);
+        DefinirRegrasDerivacaoCommand command = new(processo.Id, [new ConfiguracaoDerivacaoInput(codigoFato, [new RegraDerivacaoInput(0, null, "AC")])]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -37,8 +37,8 @@ public sealed class DefinirRegrasDerivacaoCodigoDoFatoTests
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
         [
-            new ConfiguracaoDerivacaoInput(null, [new RegraDerivacaoInput(-1, "AC", null)]),
-            new ConfiguracaoDerivacaoInput(null, [new RegraDerivacaoInput(0, "AC", null)]),
+            new ConfiguracaoDerivacaoInput(null, [new RegraDerivacaoInput(-1, null, "AC")]),
+            new ConfiguracaoDerivacaoInput(null, [new RegraDerivacaoInput(0, null, "AC")]),
         ]);
 
         Result resultado = await HandleAsync(mocks, command);

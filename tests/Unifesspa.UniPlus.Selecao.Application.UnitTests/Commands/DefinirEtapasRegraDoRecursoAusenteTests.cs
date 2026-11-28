@@ -88,14 +88,14 @@ public sealed class DefinirEtapasRegraDoRecursoAusenteTests
 
     private static RecursoDaEtapaInput Recurso(string? regraCodigo, string? regraVersao) => new(
         EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), regraCodigo, regraVersao,
-        48m, "HORAS", "RESULTADO_CLASSIFICACAO", false, null, null, "SEM_EFEITO_SUSPENSIVO", null);
+        48m, "HORAS", false, "SEM_EFEITO_SUSPENSIVO", "RESULTADO_CLASSIFICACAO", null, null, null);
 
     private static Task<Result> DefinirAsync(
         IRegraCatalogoReader regras, RecursoDaEtapaInput recurso, DateTimeOffset? inicio = null, DateTimeOffset? fim = null)
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
         EtapaProcessoInput etapa = new(
-            "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1,
+            "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
             Produtos: [new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "PRELIMINAR")],
             Inicio: inicio,
             Fim: fim,

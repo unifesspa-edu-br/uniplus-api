@@ -37,7 +37,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         ProcessoSeletivo processo = ProcessoBase();
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, "AC", null)]), ConfigDerivado(new RegraDerivacaoInput(-1, "", null))]);
+            [new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, null, "AC")]), ConfigDerivado(new RegraDerivacaoInput(-1, null, ""))]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -51,7 +51,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [ConfigDerivado(new RegraDerivacaoInput(-1, "AC", [[Condicao("COR_RACA", "PARECIDO_COM", "PRETA")]]))]);
+            [ConfigDerivado(new RegraDerivacaoInput(-1, [[Condicao("COR_RACA", "PARECIDO_COM", "PRETA")]], "AC"))]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -67,8 +67,8 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
         [
             ConfigDerivado(
-                new RegraDerivacaoInput(0, "AC", [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]]),
-                new RegraDerivacaoInput(1, "AC", [[Condicao("BAIXA_RENDA", "IGUAL", true)]])),
+                new RegraDerivacaoInput(0, [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]], "AC"),
+                new RegraDerivacaoInput(1, [[Condicao("BAIXA_RENDA", "IGUAL", true)]], "AC")),
         ]);
 
         Result resultado = await HandleAsync(mocks, command);
@@ -86,8 +86,8 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
         [
             ConfigDerivado(
-                new RegraDerivacaoInput(0, "AC", [[Condicao("BAIXA_RENDA", "OPERADOR_INEXISTENTE", true)]]),
-                new RegraDerivacaoInput(1, "AC", [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]])),
+                new RegraDerivacaoInput(0, [[Condicao("BAIXA_RENDA", "OPERADOR_INEXISTENTE", true)]], "AC"),
+                new RegraDerivacaoInput(1, [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]], "AC")),
         ]);
 
         Result resultado = await HandleAsync(mocks, command);
@@ -103,7 +103,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [ConfigDerivado(new RegraDerivacaoInput(0, "AC", null)), new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, "AC", null)])]);
+            [ConfigDerivado(new RegraDerivacaoInput(0, null, "AC")), new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, null, "AC")])]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -119,8 +119,8 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
         [
-            ConfigDerivado(new RegraDerivacaoInput(0, "AC", [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]])),
-            new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, "AC", null)]),
+            ConfigDerivado(new RegraDerivacaoInput(0, [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]], "AC")),
+            new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, null, "AC")]),
         ]);
 
         Result resultado = await HandleAsync(mocks, command);
@@ -137,7 +137,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
         [
             ConfigDerivado(new RegraDerivacaoInput(0, null, null)),
-            new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, "AC", null)]),
+            new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, null, "AC")]),
         ]);
 
         Result resultado = await HandleAsync(mocks, command);
@@ -154,9 +154,9 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
         [
-            ConfigDerivado(new RegraDerivacaoInput(0, "AC", null)),
-            new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, "AC", null)]),
-            new ConfiguracaoDerivacaoInput("COR_RACA", [new RegraDerivacaoInput(0, "PRETA", null)]),
+            ConfigDerivado(new RegraDerivacaoInput(0, null, "AC")),
+            new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, null, "AC")]),
+            new ConfiguracaoDerivacaoInput("COR_RACA", [new RegraDerivacaoInput(0, null, "PRETA")]),
         ]);
 
         Result resultado = await HandleAsync(mocks, command);

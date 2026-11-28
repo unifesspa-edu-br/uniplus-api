@@ -34,9 +34,6 @@ public sealed record DefinirClassificacaoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraCalculoVersao,
-    string? RegraArredondamentoCodigo,
-    string? RegraArredondamentoVersao,
-    int? CasasArredondamento,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraOrdemAlocacaoCodigo,
@@ -49,6 +46,9 @@ public sealed record DefinirClassificacaoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     bool? BaseadoEmEnem,
+    string? RegraArredondamentoCodigo = null,
+    string? RegraArredondamentoVersao = null,
+    int? CasasArredondamento = null,
     string? ResolucaoPesoAreaEnem = null,
     decimal? EscalaNotaFinal = null)
 {

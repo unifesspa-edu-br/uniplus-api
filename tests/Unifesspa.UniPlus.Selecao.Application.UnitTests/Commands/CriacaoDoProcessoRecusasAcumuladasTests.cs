@@ -37,6 +37,8 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasTests
         Recusas(resultado).Should().Equal(
             ("identificadorLegivel", ProcessoSeletivoErrorCodes.IdentificadorLegivelFormatoInvalido),
             ("localidadeCodigoIbge", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeNome", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeUf", ProcessoSeletivoErrorCodes.LocalidadeAusente),
             ("tipoProcessoOrigemId", ProcessoSeletivoErrorCodes.TipoProcessoNaoEncontradoOuInativo));
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentificadorLegivelFormatoInvalido);
         await _cenario.Repository.DidNotReceiveWithAnyArgs().IdentificadorLegivelEmUsoAsync(default, default, default);
@@ -78,6 +80,8 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasTests
         Recusas(resultado).Should().Equal(
             ("unidadeAdministradoraOrigemId", ProcessoSeletivoErrorCodes.UnidadeAdministradoraSemCidade),
             ("localidadeCodigoIbge", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeNome", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeUf", ProcessoSeletivoErrorCodes.LocalidadeAusente),
             ("tipoProcessoOrigemId", ProcessoSeletivoErrorCodes.TipoProcessoNaoEncontradoOuInativo));
         await _cenario.NadaFoiGravadoAsync();
     }
@@ -91,6 +95,8 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasTests
 
         Recusas(resultado).Should().Equal(
             ("localidadeCodigoIbge", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeNome", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeUf", ProcessoSeletivoErrorCodes.LocalidadeAusente),
             ("identificadorLegivel", ProcessoSeletivoErrorCodes.IdentificadorLegivelEmUso));
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.LocalidadeAusente);
         await _cenario.NadaFoiGravadoAsync();
@@ -120,27 +126,38 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasTests
             Pedido().ComLocalidade(null, null, null).Construir() with { Nome = string.Empty, OrigemCandidatos = null });
 
         resultado.Errors.Select(static recusa => recusa.Field).Should().Equal(
-            "nome", "origemCandidatos", "unidadeAdministradoraOrigemId", "localidadeCodigoIbge", "tipoProcessoOrigemId", "identificadorLegivel");
+            "nome", "origemCandidatos", "unidadeAdministradoraOrigemId", "localidadeCodigoIbge", "localidadeNome", "localidadeUf", "tipoProcessoOrigemId", "identificadorLegivel");
         resultado.Errors[^1].Error.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentificadorLegivelEmUso);
     }
 
     [Fact(DisplayName = "Sem unidade informada, a falta dela, a localidade e o tipo saem juntos, sem ler nenhum cadastro")]
     public async Task SemUnidade_RecusasSemLeitura()
     {
-        CriarProcessoSeletivoCommand comando = Pedido().ComLocalidade(null, null, null).Construir() with
-        {
-            UnidadeAdministradoraOrigemId = Guid.Empty,
-            TipoProcessoOrigemId = Guid.Empty,
-        };
-
-        Result<Guid> resultado = await _cenario.CriarAsync(comando);
+        Result<Guid> resultado = await _cenario.CriarAsync(UnidadeETipo(Pedido().ComLocalidade(null, null, null).Construir(), Guid.Empty));
 
         Recusas(resultado).Should().Equal(
             ("unidadeAdministradoraOrigemId", CodigosDeValidacao.Obrigatorio),
             ("localidadeCodigoIbge", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeNome", ProcessoSeletivoErrorCodes.LocalidadeAusente),
+            ("localidadeUf", ProcessoSeletivoErrorCodes.LocalidadeAusente),
             ("tipoProcessoOrigemId", CodigosDeValidacao.Obrigatorio));
         await _cenario.NadaFoiLidoNemGravadoAsync();
     }
+
+    [Fact(DisplayName = "Unidade e tipo nulos, e identificador fora do formato, saem juntos como os ausentes, sem ler nenhum cadastro")]
+    public async Task UnidadeETipoNulos_SaemJuntosComOutraRecusa()
+    {
+        Result<Guid> resultado = await _cenario.CriarAsync(UnidadeETipo(Pedido().ComIdentificadorLegivel("PSIQ-2026").Construir(), null));
+
+        Recusas(resultado).Should().Equal(
+            ("identificadorLegivel", ProcessoSeletivoErrorCodes.IdentificadorLegivelFormatoInvalido),
+            ("unidadeAdministradoraOrigemId", CodigosDeValidacao.Obrigatorio),
+            ("tipoProcessoOrigemId", CodigosDeValidacao.Obrigatorio));
+        await _cenario.NadaFoiLidoNemGravadoAsync();
+    }
+
+    private static CriarProcessoSeletivoCommand UnidadeETipo(CriarProcessoSeletivoCommand pedido, Guid? valor) =>
+        pedido with { UnidadeAdministradoraOrigemId = valor, TipoProcessoOrigemId = valor };
 
     private void MarcarIdentificadorComoUsado() =>
         _cenario.Repository.IdentificadorLegivelEmUsoAsync(

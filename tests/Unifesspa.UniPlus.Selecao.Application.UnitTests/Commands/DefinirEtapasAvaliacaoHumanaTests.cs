@@ -39,7 +39,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
         processo.Id,
         [
             new EtapaProcessoInput(
-                "Redação", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1m, null, 1,
+                "Redação", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, 1m, null,
                 Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m, PassoDoLancamento: 0.5m,
                 FormaDeAvaliacao: forma, RegraConsolidacaoCodigo: regraCodigo, RegraConsolidacaoVersao: regraVersao),
         ]);
@@ -82,7 +82,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
     }
 
     private static EtapaProcessoInput ObjetivaComPasso(string nome, int ordem) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, ordem,
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null,
         Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m, PassoDoLancamento: 0.5m,
         FormaDeAvaliacao: "OBJETIVA",
         RegraConsolidacaoCodigo: RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), RegraConsolidacaoVersao: "v1");
@@ -159,7 +159,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
 
     private static EtapaProcessoInput EntrevistaComItens(
         Guid? id, IReadOnlyList<ItemDeAvaliacaoInput> itens, IReadOnlyList<NivelDeAtendimentoInput>? escala = null) => new(
-        "Entrevista", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1m, null, 1,
+        "Entrevista", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, 1m, null,
         Id: id, Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m,
         FormaDeAvaliacao: "HUMANA", ItensDeAvaliacao: itens, EscalaDeAtendimento: escala);
 
@@ -172,11 +172,11 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
     public async Task Handle_ItemComIdExistente_PreservaOIdQuandoORotuloMuda()
     {
         (ProcessoSeletivo processo, IProcessoSeletivoRepository repository) = ProcessoEmRascunho();
-        (await GravarEntrevistaAsync(processo, repository, null, [new(null, "Clareza", 4m), new(null, "Domínio", 6m)])).IsSuccess.Should().BeTrue();
+        (await GravarEntrevistaAsync(processo, repository, null, [new("Clareza", 4m, null), new("Domínio", 6m, null)])).IsSuccess.Should().BeTrue();
         EtapaProcesso etapa = processo.Etapas.Single();
         Guid idDaClareza = etapa.ItensDeAvaliacao.Single(static i => i.Rotulo == "Clareza").Id;
 
-        (await GravarEntrevistaAsync(processo, repository, etapa.Id, [new(idDaClareza, "Objetividade", 4m), new(null, "Postura", 6m)])).IsSuccess.Should().BeTrue();
+        (await GravarEntrevistaAsync(processo, repository, etapa.Id, [new("Objetividade", 4m, idDaClareza), new("Postura", 6m, null)])).IsSuccess.Should().BeTrue();
 
         processo.Etapas.Single().ItensDeAvaliacao.Should().HaveCount(2)
             .And.Contain(i => i.Id == idDaClareza && i.Rotulo == "Objetividade");
@@ -187,8 +187,8 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
     {
         (ProcessoSeletivo processo, IProcessoSeletivoRepository repository) = ProcessoEmRascunho();
 
-        EtapaProcessoInput semRotulo = EntrevistaComItens(null, [new(null, " ", 10m)]);
-        EtapaProcessoInput escalaIncompleta = EntrevistaComItens(null, [new(null, "Clareza", 10m)], [new("Atendeu parcialmente", 0.5m)]);
+        EtapaProcessoInput semRotulo = EntrevistaComItens(null, [new(" ", 10m, null)]);
+        EtapaProcessoInput escalaIncompleta = EntrevistaComItens(null, [new("Clareza", 10m, null)], [new("Atendeu parcialmente", 0.5m)]);
 
         Result resultado = await Executar(new DefinirEtapasCommand(processo.Id, [semRotulo, escalaIncompleta]), repository, Substitute.For<IUnitOfWork>());
 
@@ -207,7 +207,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
         ITipoEtapaReader reader = Substitute.For<ITipoEtapaReader>();
         reader.ObterAtivoPorIdAsync(TipoRedacaoOrigemId, Arg.Any<CancellationToken>())
             .Returns(TipoEtapaViewDeTeste.Com(TipoRedacaoOrigemId, "NOTA_ENEM").Chamado("Nota do ENEM").ComNotaDoEnem().Construir());
-        EtapaProcessoInput etapa = EntrevistaComItens(null, [new(null, "Clareza", 10m)]) with { FormaDeAvaliacao = null };
+        EtapaProcessoInput etapa = EntrevistaComItens(null, [new("Clareza", 10m, null)]) with { FormaDeAvaliacao = null };
 
         Result resultado = await Executar(
             new DefinirEtapasCommand(processo.Id, [etapa]),

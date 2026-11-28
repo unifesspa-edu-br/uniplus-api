@@ -24,22 +24,22 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 public sealed record ConfiguracaoDistribuicaoVagasInput(
     Guid OfertaCursoId,
     int VagasOfertadasBase,
-    decimal? PercentualDaReservaLegal,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraDistribuicaoCodigo,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraDistribuicaoVersao,
-    string? RegraAjusteCodigo,
-    string? RegraAjusteVersao,
-    Guid? ReferenciaReservaDemograficaId,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     IReadOnlyList<Guid>? ModalidadeIds,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422); envie [] quando não houver quantidade a fixar.")]
     IReadOnlyList<QuantidadeVagaInput>? Quadro,
+    decimal? PercentualDaReservaLegal = null,
+    string? RegraAjusteCodigo = null,
+    string? RegraAjusteVersao = null,
+    Guid? ReferenciaReservaDemograficaId = null,
     ParametrosRegraAjusteDistribuicao? AjusteDoQuadro = null);
 
 /// <summary>

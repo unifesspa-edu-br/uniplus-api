@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.ComponentModel;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
@@ -13,13 +15,13 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// fato do formulário, vale a resposta do formulário.
 /// </summary>
 public sealed record PreVisualizacaoDoProcessoInput(
-    IReadOnlyDictionary<string, JsonElement>? Respostas,
-    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaSimuladaInput>>? Grupos,
-    IReadOnlyList<PaginaConcluidaInput>? PaginasConcluidas,
-    IReadOnlyDictionary<string, JsonElement>? Pressupostos);
+    IReadOnlyDictionary<string, JsonElement>? Respostas = null,
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaSimuladaInput>>? Grupos = null,
+    IReadOnlyList<PaginaConcluidaInput>? PaginasConcluidas = null,
+    IReadOnlyDictionary<string, JsonElement>? Pressupostos = null);
 
 /// <summary>Uma ocorrência de grupo repetível, pela identidade dela, e as respostas dos campos.</summary>
-public sealed record OcorrenciaSimuladaInput(string? Id, IReadOnlyDictionary<string, JsonElement>? Respostas);
+public sealed record OcorrenciaSimuladaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Id, IReadOnlyDictionary<string, JsonElement>? Respostas = null);
 
 /// <summary>Uma seção dada como concluída, no formulário de código <paramref name="FormularioCodigo"/>.</summary>
 public sealed record PaginaConcluidaInput(string FormularioCodigo, string Pagina);

@@ -25,10 +25,10 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// </para>
 /// </remarks>
 public sealed record InscricaoRequest(
-    Guid? OfertaCursoId,
-    IReadOnlyDictionary<string, JsonElement>? Respostas,
-    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos,
-    IReadOnlyList<AceiteDeTermoInput>? Aceites,
+    Guid? OfertaCursoId = null,
+    IReadOnlyDictionary<string, JsonElement>? Respostas = null,
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos = null,
+    IReadOnlyList<AceiteDeTermoInput>? Aceites = null,
     Guid? OfertaCursoSegundaOpcaoId = null);
 
 /// <summary>
@@ -202,4 +202,4 @@ public sealed record OpcaoDeCursoDaInscricaoDto(int Ordem, string CursoNome, str
 public sealed record AcoesDaInscricaoDto(bool PodeContinuar, bool PodeCorrigir, bool PodeCancelar, bool PodeDescartar);
 
 /// <summary>O corpo do cancelamento da inscrição: o motivo é opcional.</summary>
-public sealed record CancelamentoDaInscricaoRequest(string? Motivo);
+public sealed record CancelamentoDaInscricaoRequest(string? Motivo = null);

@@ -20,8 +20,8 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// mesma leitura: nula ou ausente, não há 2ª opção.
 /// </summary>
 public sealed record AvaliacaoDaInscricaoRequest(
-    IReadOnlyDictionary<string, JsonElement>? Respostas,
-    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos,
+    IReadOnlyDictionary<string, JsonElement>? Respostas = null,
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos = null,
     Guid? OfertaCursoId = null,
     Guid? OfertaCursoSegundaOpcaoId = null);
 

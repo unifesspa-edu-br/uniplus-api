@@ -121,7 +121,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     {
         relatorio.Copiadas.Add(codigo);
         return new Visita(
-            new ConfiguracaoDerivacaoInput(codigo, [.. regras.Select(static (r, ordem) => new RegraDerivacaoInput(ordem, r.Contribui, Quando(r.Quando)))]),
+            new ConfiguracaoDerivacaoInput(codigo, [.. regras.Select(static (r, ordem) => new RegraDerivacaoInput(ordem, Quando(r.Quando), r.Contribui))]),
             null,
             regras.SelectMany(static r => r.FatosCitados));
     }

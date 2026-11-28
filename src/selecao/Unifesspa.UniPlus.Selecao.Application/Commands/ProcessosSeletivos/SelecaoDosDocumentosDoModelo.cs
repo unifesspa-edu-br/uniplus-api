@@ -265,7 +265,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
                 JsonSerializer.SerializeToElement("QUALQUER"), null, prazoEValidade.Prazo, prazoEValidade.Validade, null));
 
     private static IndeferimentoDoDocumentoInput IndeferimentoDoModelo(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
-        new(indeferimento?.Obrigatorio ?? false, indeferimento?.ConsequenciaDoDescumprimento, BasesLegaisDoModelo(indeferimento), indeferimento?.AbrePrazoParaReenvio ?? false);
+        new(indeferimento?.Obrigatorio ?? false, indeferimento?.AbrePrazoParaReenvio ?? false, indeferimento?.ConsequenciaDoDescumprimento, BasesLegaisDoModelo(indeferimento));
 
     private static List<BaseLegalInput> BasesLegaisDoModelo(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
         [.. (indeferimento?.BasesLegais ?? []).OfType<BaseLegalDoModeloInput>()

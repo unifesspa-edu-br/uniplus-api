@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -10,7 +12,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="Data">A data, só quando o tipo é <c>DATA_ESPECIFICA</c>.</param>
 /// <param name="FaseId">A fase do cronograma, só quando o tipo é <c>INICIO_DA_FASE</c> ou <c>FIM_DA_FASE</c>.</param>
 public sealed record DataDeReferenciaDoDocumentoInput(
-    [AceitaCodigosDe<TipoDaDataDeReferencia>] string? Tipo, DateOnly? Data, Guid? FaseId);
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][AceitaCodigosDe<TipoDaDataDeReferencia>] string? Tipo, DateOnly? Data = null, Guid? FaseId = null);
 
 /// <summary>
 /// O prazo de emissão do documento. Ausente, a escolha ainda não foi feita; o domínio confere que, com prazo,
@@ -22,11 +24,11 @@ public sealed record DataDeReferenciaDoDocumentoInput(
 /// <param name="Referencia">A data de referência da contagem.</param>
 /// <param name="EfeitoForaDoPrazo">Código do efeito na análise do documento emitido fora do prazo.</param>
 public sealed record PrazoDeEmissaoInput(
-    [AceitaCodigosDe<EscolhaDoPrazoDeEmissao>] string? Escolha,
-    int? Valor,
-    [AceitaCodigosDe<UnidadeDoPrazoDeEmissao>] string? Unidade,
-    DataDeReferenciaDoDocumentoInput? Referencia,
-    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoForaDoPrazo);
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][AceitaCodigosDe<EscolhaDoPrazoDeEmissao>] string? Escolha,
+    int? Valor = null,
+    [AceitaCodigosDe<UnidadeDoPrazoDeEmissao>] string? Unidade = null,
+    DataDeReferenciaDoDocumentoInput? Referencia = null,
+    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoForaDoPrazo = null);
 
 /// <summary>
 /// A validade do documento. Ausente, a escolha ainda não foi feita; o domínio confere que, exigindo documento
@@ -36,6 +38,6 @@ public sealed record PrazoDeEmissaoInput(
 /// <param name="Referencia">A data de referência da conferência.</param>
 /// <param name="EfeitoDoVencimento">Código do efeito na análise do documento vencido.</param>
 public sealed record ValidadeDoDocumentoInput(
-    [AceitaCodigosDe<EscolhaDaValidade>] string? Escolha,
-    DataDeReferenciaDoDocumentoInput? Referencia,
-    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoDoVencimento);
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][AceitaCodigosDe<EscolhaDaValidade>] string? Escolha,
+    DataDeReferenciaDoDocumentoInput? Referencia = null,
+    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoDoVencimento = null);

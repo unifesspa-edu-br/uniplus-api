@@ -50,7 +50,7 @@ public sealed class DeclaracaoDosProcedimentosDeRecursoTests
         string? tipo = "CLASSIFICACAO",
         AlvoDoProcedimentoDeRecursoInput? alvo = null,
         string? regra = "PROCEDIMENTO_RECURSO_RECALCULO",
-        string? versao = "v1") => new(tipo, alvo, regra, versao);
+        string? versao = "v1") => new(tipo, regra, versao, alvo);
 
     private static Task<Result<ProcedimentosDeRecurso>> Declarar(ContextoDosProcedimentosDeRecurso contexto, params ProcedimentoDeRecursoInput[] entradas) =>
         Declaracao().DeclararAsync(entradas, contexto, "recursos[0].procedimentos", CancellationToken.None);

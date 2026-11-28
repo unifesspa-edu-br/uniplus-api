@@ -74,7 +74,7 @@ public static class CriarProcessoSeletivoCommandHandler
             return Result<ProcessoSeletivo>.Failure(AcessoAoProcesso.Recusa(acesso));
         }
 
-        return command.UnidadeAdministradoraOrigemId == Guid.Empty
+        return command.UnidadeNaoInformada
             ? Result<ProcessoSeletivo>.ValidationFailure([
                 .. CamposDoNovoProcesso.Conferir(command),
                 .. IdentificadorLegivelDeclarado.Conferir(command.IdentificadorLegivel).Errors,
@@ -84,11 +84,11 @@ public static class CriarProcessoSeletivoCommandHandler
 
     private static async Task<ResultadoDoAcesso> AcessoNaUnidadeAsync(
         CriarProcessoSeletivoCommand command, IVerificadorDeAcesso verificador, CancellationToken cancellationToken) =>
-        command.UnidadeAdministradoraOrigemId == Guid.Empty
+        command.UnidadeNaoInformada
             ? ResultadoDoAcesso.Permitido
             : await AcessoAoProcesso
                 .ExigirNaUnidadeAsync(
-                    verificador, command.UnidadeAdministradoraOrigemId, PermissaoSelecao.ProcessosConfigurar,
+                    verificador, command.UnidadeAdministradoraOrigemId!.Value, PermissaoSelecao.ProcessosConfigurar,
                     unidade => AcessoAoProcesso.ResourceDoProcesso(unidade, processoId: null), cancellationToken)
                 .ConfigureAwait(false);
 
@@ -160,7 +160,7 @@ public static class CriarProcessoSeletivoCommandHandler
         catch (Exception ex) when (EhConflitoDeIdentificadorLegivel(ex))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result<Guid>.Failure(IdentificadorLegivelDeclarado.EmUso());
+            return Result<Guid>.ValidationFailure([new FieldError("identificadorLegivel", IdentificadorLegivelDeclarado.EmUso())]);
         }
 
         return Result<Guid>.Success(processo.Id);

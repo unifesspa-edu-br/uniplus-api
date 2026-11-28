@@ -25,7 +25,9 @@ internal sealed record ReferenciasDoNovoProcesso(
     private const string CampoTipo = "tipoProcessoOrigemId";
     private const string CampoLocalidadeCodigoIbge = "localidadeCodigoIbge";
 
-    private static readonly CamposDaCidade CamposDaLocalidade = new(CampoLocalidadeCodigoIbge, "localidadeNome", "localidadeUf");
+    private const string CampoLocalidadeNome = "localidadeNome";
+    private const string CampoLocalidadeUf = "localidadeUf";
+    private static readonly CamposDaCidade CamposDaLocalidade = new(CampoLocalidadeCodigoIbge, CampoLocalidadeNome, CampoLocalidadeUf);
 
     /// <summary>
     /// Com a unidade informada e a permissão já decidida, lê a unidade e o tipo, um depois do outro, e junta as
@@ -38,10 +40,10 @@ internal sealed record ReferenciasDoNovoProcesso(
         CancellationToken cancellationToken)
     {
         Result<(Guid Id, UnidadeAdministradoraSnapshot Copia)> unidade = await UnidadeConferidaAsync(
-            command.UnidadeAdministradoraOrigemId, unidadeReader, cancellationToken).ConfigureAwait(false);
+            command.UnidadeAdministradoraOrigemId.GetValueOrDefault(), unidadeReader, cancellationToken).ConfigureAwait(false);
         Result<LocalidadeRegente> localidade = LocalidadeDeclarada(command);
         Result<TipoProcessoSnapshot> tipo = await TipoAtivoAsync(
-            command.TipoProcessoOrigemId, tipoProcessoReader, cancellationToken).ConfigureAwait(false);
+            command.TipoProcessoOrigemId.GetValueOrDefault(), tipoProcessoReader, cancellationToken).ConfigureAwait(false);
 
         return unidade.IsSuccess && localidade.IsSuccess && tipo.IsSuccess
             ? Result<ReferenciasDoNovoProcesso>.Success(new ReferenciasDoNovoProcesso(unidade.Value.Id, unidade.Value.Copia, localidade.Value!, tipo.Value!))
@@ -60,7 +62,7 @@ internal sealed record ReferenciasDoNovoProcesso(
         [
             Obrigatorio(CampoUnidade, "A unidade administradora do processo seletivo é obrigatória."),
             .. LocalidadeDeclarada(command).Errors,
-            .. RecusaDoTipoNaoInformado(command.TipoProcessoOrigemId),
+            .. RecusaDoTipoNaoInformado(command.TipoProcessoOrigemId.GetValueOrDefault()),
         ];
     }
 
@@ -115,9 +117,7 @@ internal sealed record ReferenciasDoNovoProcesso(
     {
         if (command.LocalidadeNaoDeclarada)
         {
-            return Result<LocalidadeRegente>.ValidationFailure([new FieldError(CampoLocalidadeCodigoIbge, new DomainError(
-                ProcessoSeletivoErrorCodes.LocalidadeAusente,
-                "A localidade que rege a contagem dos prazos é obrigatória para criar o processo seletivo."))]);
+            return Result<LocalidadeRegente>.ValidationFailure(LocalidadeAusente());
         }
 
         Result<LocalidadeRegente> criada = LocalidadeRegente.Criar(command.LocalidadeCodigoIbge, command.LocalidadeNome, command.LocalidadeUf);
@@ -125,6 +125,15 @@ internal sealed record ReferenciasDoNovoProcesso(
         return criada.IsFailure
             ? Result<LocalidadeRegente>.ValidationFailure(CamposDaLocalidade.Apontar(criada.Errors))
             : criada;
+    }
+
+    private static FieldError[] LocalidadeAusente()
+    {
+        DomainError ausente = new(
+            ProcessoSeletivoErrorCodes.LocalidadeAusente,
+            "A localidade que rege a contagem dos prazos é obrigatória para criar o processo seletivo.");
+
+        return [new(CampoLocalidadeCodigoIbge, ausente), new(CampoLocalidadeNome, ausente), new(CampoLocalidadeUf, ausente)];
     }
 
     private static async Task<Result<TipoProcessoSnapshot>> TipoAtivoAsync(

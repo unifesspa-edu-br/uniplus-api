@@ -92,7 +92,7 @@ internal sealed record ItemDocumentoExigidoDeTeste
             new TipoDocumentoDaExigenciaInput(TipoDocumentoId),
             new MomentoDaExigenciaInput(FaseId, EtapaId, FormularioCodigo),
             new AplicabilidadeDaExigenciaInput(Aplicabilidade, Condicoes),
-            new IndeferimentoDoDocumentoInput(Obrigatorio, Consequencia, BasesLegais, AbrePrazoParaReenvio),
+            new IndeferimentoDoDocumentoInput(Obrigatorio, AbrePrazoParaReenvio, Consequencia, BasesLegais),
             ComRequisitos
                 ? new RequisitosDoDocumentoInput(
                     FormatosPermitidos, TamanhoMaximoBytes, PrazoDeEmissao, Validade, ModeloId is { } modelo ? new ModeloDaExigenciaInput(modelo) : null)

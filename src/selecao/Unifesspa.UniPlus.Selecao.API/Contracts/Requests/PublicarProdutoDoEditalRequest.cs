@@ -22,7 +22,6 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 /// <param name="AtoCorrigidoId">A publicação do item que este ato corrige, quando é errata ou retificação.</param>
 /// <param name="MotivoDaCorrecao">Motivo da correção; obrigatório junto com <paramref name="AtoCorrigidoId"/>.</param>
 public sealed record PublicarProdutoDoEditalRequest(
-    string? Numero,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     DateOnly? DataDoAto,
@@ -32,6 +31,7 @@ public sealed record PublicarProdutoDoEditalRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? DocumentoPrincipalId,
+    string? Numero = null,
     IReadOnlyList<AnexoDoAtoRequest>? Anexos = null,
     bool PoliticaDeDivulgacaoConfirmada = false,
     Guid? AtoCorrigidoId = null,

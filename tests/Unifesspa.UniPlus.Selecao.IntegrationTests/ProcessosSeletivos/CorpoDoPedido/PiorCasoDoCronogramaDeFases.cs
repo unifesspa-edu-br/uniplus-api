@@ -23,10 +23,11 @@ internal static class PiorCasoDoCronogramaDeFases
         [.. Enumerable.Range(1, fases).Select(ordem => Fase(ordem, tiposDeBanca, categorias, tiposDeAto))]);
 
     private static FaseCronogramaInput Fase(int ordem, int tiposDeBanca, int categorias, IReadOnlyList<string> tiposDeAto) => new(
-        ordem, Guid.NewGuid(), InicioDasFases, InicioDasFases.AddDays(30),
+        ordem, Guid.NewGuid(),
         [.. tiposDeAto.Select(static ato => new ProdutoDaFaseInput(ato, PapelDaPublicacaoPrevista.Preliminar.Codigo()))],
         true,
         [.. Enumerable.Range(0, tiposDeBanca).Select(_ => Banca(categorias))],
+        InicioDasFases, InicioDasFases.AddDays(30),
         RegraDeRecurso(tiposDeAto),
         Guid.NewGuid(),
         [.. CatalogoDe<TipoMotivoDeDecisao>.Todos().Select(static c => c.Codigo)],
@@ -54,15 +55,15 @@ internal static class PiorCasoDoCronogramaDeFases
 
     private static RegraRecursoFaseInput RegraDeRecurso(IReadOnlyList<string> tiposDeAto) => new(
         new string('A', TamanhoDoCodigoDeRegra), new string('9', TamanhoDoCodigoDeRegra), 9999.99m, MaiorCodigo<UnidadePrazo>(),
-        tiposDeAto.MaxBy(static ato => ato.Length)!, true, 9999.99m, MaiorCodigo<UnidadePrazo>(),
-        MaiorCodigo<EfeitoSuspensivo>(), MaiorCodigo<GuardaDaVaga>(), Procedimentos());
+        tiposDeAto.MaxBy(static ato => ato.Length)!, true, MaiorCodigo<EfeitoSuspensivo>(), 9999.99m, MaiorCodigo<UnidadePrazo>(),
+        MaiorCodigo<GuardaDaVaga>(), Procedimentos());
 
     private static List<ProcedimentoDeRecursoInput> Procedimentos() =>
     [
         .. CatalogoDe<TipoMotivoDeDecisao>.Todos().SelectMany(static decisao =>
             Enumerable.Range(0, AreasDoEnemPorProcedimento).Select(_ => new ProcedimentoDeRecursoInput(
-                decisao.Codigo, new AlvoDoProcedimentoDeRecursoInput(null, new string('A', TamanhoDoCodigoDeRegra)),
-                new string('A', TamanhoDoCodigoDeRegra), new string('9', TamanhoDoCodigoDeRegra)))),
+                decisao.Codigo, new string('A', TamanhoDoCodigoDeRegra),
+                new string('9', TamanhoDoCodigoDeRegra), new AlvoDoProcedimentoDeRecursoInput(null, new string('A', TamanhoDoCodigoDeRegra))))),
     ];
 
     private static string MaiorCodigo<TEnum>()

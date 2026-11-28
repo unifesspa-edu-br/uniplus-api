@@ -71,7 +71,7 @@ public sealed class DefinirEtapasNotaDoEnemTests
 
     private static RecursoDaEtapaInput RecursoEmAtoPublicado() => new(
         EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
-        2m, "DIAS_UTEIS", "RESULTADO_CLASSIFICACAO", false, null, null, "SEM_EFEITO_SUSPENSIVO", null);
+        2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", "RESULTADO_CLASSIFICACAO", null, null, null);
 
     private static IRegraCatalogoReader CatalogoComARegraDeRecursoEmAto()
     {

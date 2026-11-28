@@ -21,7 +21,6 @@ public sealed record PublicarAtoAvulsoDoProcessoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? TipoAtoCodigo,
-    string? Numero,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     DateOnly? DataDoAto,
@@ -31,6 +30,7 @@ public sealed record PublicarAtoAvulsoDoProcessoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? DocumentoPrincipalId,
+    string? Numero = null,
     IReadOnlyList<AnexoDoAtoRequest>? Anexos = null,
     Guid? AtoCorrigidoId = null,
     string? MotivoDaCorrecao = null)
@@ -52,6 +52,8 @@ public sealed record AnexoDoAtoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? DocumentoId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Nome)
 {
     /// <summary>Os anexos do corpo como o comando os recebe; um item nulo segue adiante para o validator recusar.</summary>

@@ -21,9 +21,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// interpretado como JSON quando possível). A cláusula ausente é recusada; a cláusula negativa é recusada pelo domínio.
 /// </summary>
 public sealed record CondicaoGatilhoInput(
-    int? Clausula,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] int? Clausula,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Fato,
-    [AceitaCodigosDe<Operador>] string? Operador,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][AceitaCodigosDe<Operador>] string? Operador,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Valor)
 {
     /// <summary>O caminho do dado do candidato da condição, dentro dela, no pedido.</summary>
@@ -49,7 +49,7 @@ public sealed record BaseLegalInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")]
     [property: AceitaCodigosDe<StatusBaseLegal>]
     string? Situacao,
-    string? Observacao)
+    string? Observacao = null)
 {
     /// <summary>O caminho da lista de bases legais no pedido, igual na exigência de documento e no grupo.</summary>
     public const string CaminhoDaLista = "indeferimento.basesLegais";
@@ -84,7 +84,7 @@ public sealed record MomentoDaExigenciaInput(Guid FaseId, Guid? EtapaId = null, 
 /// </summary>
 /// <param name="Tipo">Código <c>GERAL</c> ou <c>CONDICIONAL</c>, lido no GET; ausente, o domínio recusa a exigência.</param>
 /// <param name="Condicoes">As condições do gatilho, em forma normal disjuntiva.</param>
-public sealed record AplicabilidadeDaExigenciaInput([property: AceitaCodigosDe<Aplicabilidade>] string? Tipo, IReadOnlyList<CondicaoGatilhoInput>? Condicoes)
+public sealed record AplicabilidadeDaExigenciaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<Aplicabilidade>] string? Tipo, IReadOnlyList<CondicaoGatilhoInput>? Condicoes = null)
 {
     /// <summary>O caminho do tipo da aplicabilidade no pedido.</summary>
     public const string CaminhoDoTipo = "aplicabilidade.tipo";
@@ -98,7 +98,7 @@ public sealed record AplicabilidadeDaExigenciaInput([property: AceitaCodigosDe<A
 /// <param name="ConsequenciaDoDescumprimento">Código da consequência do descumprimento, lido no GET; ausente, a exigência não determina resultado.</param>
 /// <param name="BasesLegais">As bases legais da exigência; ausentes valem lista vazia, válida na escrita e pendente na publicação quando exigida.</param>
 /// <param name="AbrePrazoParaReenvio">Se o indeferimento abre prazo para o candidato reenviar o documento; ausente é recusado pelo domínio.</param>
-public sealed record IndeferimentoDoDocumentoInput(bool? Obrigatorio, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento, IReadOnlyList<BaseLegalInput>? BasesLegais, bool? AbrePrazoParaReenvio)
+public sealed record IndeferimentoDoDocumentoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? Obrigatorio, [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? AbrePrazoParaReenvio, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalInput>? BasesLegais = null)
 {
     /// <summary>O caminho da consequência no pedido.</summary>
     public const string CaminhoDaConsequencia = "indeferimento.consequenciaDoDescumprimento";
@@ -134,12 +134,13 @@ public sealed record ModeloDaExigenciaInput(
 /// </param>
 /// <param name="Modelo">Modelo que a exigência oferece; ausente, a exigência não tem modelo.</param>
 public sealed record RequisitosDoDocumentoInput(
-    [property: Description("Código do formato permitido; devolva só o código de cada formato lido no GET. Informe QUALQUER ou uma lista de códigos ou objetos com formato e tamanhoMaximoBytesMax.")]
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Código do formato permitido; devolva só o código de cada formato lido no GET. Informe QUALQUER ou uma lista de códigos ou objetos com formato e tamanhoMaximoBytesMax.")]
     JsonElement? FormatosPermitidos,
-    int? TamanhoMaximoBytes,
-    PrazoDeEmissaoInput? PrazoDeEmissao,
-    ValidadeDoDocumentoInput? Validade,
-    ModeloDaExigenciaInput? Modelo)
+    int? TamanhoMaximoBytes = null,
+    PrazoDeEmissaoInput? PrazoDeEmissao = null,
+    ValidadeDoDocumentoInput? Validade = null,
+    ModeloDaExigenciaInput? Modelo = null)
 {
     /// <summary>O caminho do tamanho máximo no pedido.</summary>
     public const string CaminhoDoTamanhoMaximo = "requisitos.tamanhoMaximoBytes";
@@ -162,11 +163,11 @@ public sealed record RequisitosDoDocumentoInput(
 /// exigência que ficar menos protegida que o fato mais protegido entre os comprovados.
 /// </param>
 public sealed record ItemDocumentoExigidoInput(
-    TipoDocumentoDaExigenciaInput? TipoDocumento,
-    MomentoDaExigenciaInput? Momento,
-    AplicabilidadeDaExigenciaInput? Aplicabilidade,
-    IndeferimentoDoDocumentoInput? Indeferimento,
-    RequisitosDoDocumentoInput? Requisitos,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] TipoDocumentoDaExigenciaInput? TipoDocumento,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] MomentoDaExigenciaInput? Momento,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] AplicabilidadeDaExigenciaInput? Aplicabilidade,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] IndeferimentoDoDocumentoInput? Indeferimento,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] RequisitosDoDocumentoInput? Requisitos,
     IReadOnlyList<string>? FatosComprovados = null,
     string? Chave = null)
 {
@@ -182,7 +183,7 @@ public sealed record ItemDocumentoExigidoInput(
 /// <param name="CriterioDeDistincao">Código do critério de distinção lido no GET (<see cref="Domain.Enums.CriterioDeDistincaoDasApresentacoes"/>).</param>
 /// <param name="DataReferencia">Data a partir da qual o calendário é derivado.</param>
 /// <param name="OcorrenciasEsperadas">Identificadores das ocorrências esperadas.</param>
-public sealed record DistincaoDasApresentacoesInput([property: AceitaCodigosDe<CriterioDeDistincaoDasApresentacoes>] string? CriterioDeDistincao, DateOnly? DataReferencia, IReadOnlyList<string>? OcorrenciasEsperadas)
+public sealed record DistincaoDasApresentacoesInput([property: AceitaCodigosDe<CriterioDeDistincaoDasApresentacoes>] string? CriterioDeDistincao = null, DateOnly? DataReferencia = null, IReadOnlyList<string>? OcorrenciasEsperadas = null)
 {
     /// <summary>O caminho da distinção no pedido.</summary>
     public const string Caminho = "cardinalidade.distincao";
@@ -203,7 +204,7 @@ public sealed record IndeferimentoDoGrupoInput([property: AceitaCodigosDe<Conseq
 
 /// <summary>Regra informada para comprovar uma exigência documental.</summary>
 public sealed record RegraDeComprovacaoInformada(
-    [property: AceitaCodigosDe<FormaDeComprovacao>] string? Forma,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<FormaDeComprovacao>] string? Forma,
     ItemDocumentoExigidoInput? Documento = null,
     CardinalidadeQualificadaInput? Cardinalidade = null,
     IndeferimentoDoGrupoInput? Indeferimento = null,

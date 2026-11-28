@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
@@ -25,16 +26,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
     "CA1054:URI-like parameters should not be strings",
     Justification = "Construtor do record propaga o tipo string do payload — ver justificativa acima.")]
 public sealed record CriarObrigatoriedadeLegalCommand(
-    string? TipoProcessoCodigo,
-    [property: AceitaCodigosDe<CategoriaObrigatoriedade>] string? Categoria,
-    string? RegraCodigo,
-    PredicadoObrigatoriedade? Predicado,
-    string? DescricaoHumana,
-    string? BaseLegal,
-    DateOnly? VigenciaInicio,
-    DateOnly? VigenciaFim,
-    string? AtoNormativoUrl,
-    string? PortariaInternaCodigo) : ICommand<Result<Guid>>, IObrigatoriedadeLegalDoComando
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? TipoProcessoCodigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<CategoriaObrigatoriedade>] string? Categoria,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraCodigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] PredicadoObrigatoriedade? Predicado,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? DescricaoHumana,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? BaseLegal,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] DateOnly? VigenciaInicio,
+    DateOnly? VigenciaFim = null,
+    string? AtoNormativoUrl = null,
+    string? PortariaInternaCodigo = null) : ICommand<Result<Guid>>, IObrigatoriedadeLegalDoComando
 {
     public TextoNormativo ComoTextoNormativo() => new(DescricaoHumana, BaseLegal, AtoNormativoUrl, PortariaInternaCodigo);
 }

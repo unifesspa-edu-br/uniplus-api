@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -232,6 +233,19 @@ public sealed class CriarProcessoSeletivoCommandHandlerTests
         result.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentificadorLegivelEmUso);
         await _cenario.Repository.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "Identificador gravado por outro processo entre a consulta e a gravação é recusado no campo do identificador")]
+    public async Task Handle_IdentificadorGravadoPorOutroNaGravacao_RecusaNoCampoDoIdentificador()
+    {
+        _cenario.UnitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
+            .Returns<Task<int>>(_ => throw ExcecaoDeBancoDeTeste.ViolacaoDeUnicidade("ux_processos_seletivos_identificador_legivel"));
+        CriarProcessoSeletivoCommand command = new CriacaoDoProcessoSeletivoBuilder(UnidadeId).Construir();
+
+        Result<Guid> result = await CriarAsync(command);
+
+        result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("identificadorLegivel", ProcessoSeletivoErrorCodes.IdentificadorLegivelEmUso));
+        _cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "Handle recusa quem não pode configurar na unidade nomeada antes de ler a unidade ou persistir")]

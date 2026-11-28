@@ -46,7 +46,7 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
         Mocks mocks = NovosMocks(null, Guid.CreateVersion7());
         DefinirDistribuicaoVagasCommand command = new(
             Guid.CreateVersion7(),
-            [new ConfiguracaoDistribuicaoVagasInput(Guid.CreateVersion7(), 50, 1m, "X", "v1", null, null, null, [Guid.CreateVersion7()], [])]);
+            [new ConfiguracaoDistribuicaoVagasInput(Guid.CreateVersion7(), 50, "X", "v1", [Guid.CreateVersion7()], [], 1m, null, null, null)]);
 
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await DefinirDistribuicaoVagasCommandHandler.Handle(
             command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeFatos(), mocks.UnitOfWork, CancellationToken.None);
@@ -165,8 +165,8 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
         return new DefinirDistribuicaoVagasCommand(
             processoId,
             [new ConfiguracaoDistribuicaoVagasInput(
-                ofertaCursoId, 60, 1m, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
-                [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 60)])]);
+                ofertaCursoId, 60, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 60)], 1m, null,
+                null, null)]);
     }
 
     private static void ConferirVagasInstitucionais(ProcessoSeletivo processo)
@@ -191,9 +191,9 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
         return new DefinirDistribuicaoVagasCommand(
             processoId,
             [new ConfiguracaoDistribuicaoVagasInput(
-                ofertaCursoId, 50, 0.5m, RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1",
-                "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO", "v1", referenciaId,
-                [.. federaisMaisAc.Select(f => f.Id)], [])]);
+                ofertaCursoId, 50, RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", [.. federaisMaisAc.Select(f => f.Id)],
+                [], 0.5m, "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO",
+                "v1", referenciaId)]);
     }
 
     private static void ConferirDistribuicaoFederal(ProcessoSeletivo processo)

@@ -17,11 +17,11 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// falta de envio é opcional, e a ausência dela retira a que o formulário tinha.
 /// </summary>
 public sealed record DefinirFormularioRequest(
-    Guid? FaseId,
-    string? Titulo,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? Obrigatorio,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422). Envie [] quando não houver nenhuma.")]
     IReadOnlyList<PaginaDoFormularioInput>? Paginas,
+    Guid? FaseId = null,
+    string? Titulo = null,
     [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null);
 
 /// <summary>

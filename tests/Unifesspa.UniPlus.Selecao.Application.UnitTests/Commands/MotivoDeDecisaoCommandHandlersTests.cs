@@ -251,7 +251,7 @@ public sealed class MotivoDeDecisaoCommandHandlersTests
         CriarMotivoDeDecisaoCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
 
     private static CriarMotivoDeDecisaoCommand Comando(string sentido) =>
-        new(TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), Codigo, Descricao, "CADASTRO_UNICO", sentido);
+        new(TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), Codigo, Descricao, sentido, "CADASTRO_UNICO");
 
     private static MotivoDeDecisao MotivoValido() =>
         MotivoDeDecisao.Criar(new CamposDoMotivo(
