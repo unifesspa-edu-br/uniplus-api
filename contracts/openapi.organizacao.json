@@ -947,21 +947,7 @@
           "nome",
           "sigla",
           "organizacaoAcademica",
-          "categoriaAdministrativa",
-          "cnpj",
-          "mantenedora",
-          "codigoMantenedoraEmec",
-          "situacao",
-          "atoCredenciamento",
-          "atoRecredenciamento",
-          "conceitoInstitucional",
-          "igc",
-          "website",
-          "endereco",
-          "cidadeCodigoIbge",
-          "cidadeNome",
-          "cidadeUf",
-          "unidadeRaizId"
+          "categoriaAdministrativa"
         ],
         "type": "object",
         "properties": {
@@ -970,34 +956,24 @@
             "format": "uuid"
           },
           "codigoEmec": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "sigla": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "organizacaoAcademica": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "categoriaAdministrativa": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cnpj": {
             "type": [
@@ -1094,14 +1070,11 @@
         "required": [
           "id",
           "nome",
-          "alias",
           "slug",
           "sigla",
           "codigo",
-          "unidadeSuperiorId",
           "tipo",
-          "unidadeAcademica",
-          "vigenciaFim"
+          "unidadeAcademica"
         ],
         "type": "object",
         "properties": {
@@ -1110,30 +1083,30 @@
             "format": "uuid"
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "alias": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "slug": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "sigla": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "codigo": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "tipo": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoUnidadeCodigo"
+          },
+          "unidadeAcademica": {
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "alias": {
             "type": [
               "null",
               "string"
@@ -1145,20 +1118,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "tipo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoUnidadeCodigo"
-              }
-            ]
-          },
-          "unidadeAcademica": {
-            "type": "boolean",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "vigenciaFim": {
             "type": [
@@ -1234,22 +1193,16 @@
         "type": "object",
         "properties": {
           "codigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "uf": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -1259,53 +1212,29 @@
           "nome",
           "sigla",
           "organizacaoAcademica",
-          "categoriaAdministrativa",
-          "cnpj",
-          "mantenedora",
-          "codigoMantenedoraEmec",
-          "situacao",
-          "atoCredenciamento",
-          "atoRecredenciamento",
-          "conceitoInstitucional",
-          "igc",
-          "website",
-          "endereco",
-          "cidadeCodigoIbge",
-          "cidadeNome",
-          "cidadeUf",
-          "unidadeRaizId"
+          "categoriaAdministrativa"
         ],
         "type": "object",
         "properties": {
           "codigoEmec": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "sigla": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "organizacaoAcademica": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "categoriaAdministrativa": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cnpj": {
             "type": [
@@ -1401,43 +1330,45 @@
       "CriarUnidadeCommand": {
         "required": [
           "nome",
-          "alias",
           "slug",
           "sigla",
           "codigo",
-          "unidadeSuperiorId",
           "tipo",
           "unidadeAcademica",
-          "vigenciaInicio",
-          "vigenciaFim"
+          "vigenciaInicio"
         ],
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "alias": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "slug": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "sigla": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "codigo": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "tipo": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoUnidadeCodigo"
+          },
+          "unidadeAcademica": {
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "vigenciaInicio": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "date"
+          },
+          "alias": {
             "type": [
               "null",
               "string"
@@ -1449,25 +1380,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "tipo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoUnidadeCodigo"
-              }
-            ]
-          },
-          "unidadeAcademica": {
-            "type": "boolean",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "vigenciaInicio": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "format": "date"
           },
           "vigenciaFim": {
             "type": [
@@ -1581,24 +1493,27 @@
       "EnderecoGeoInput": {
         "required": [
           "cep",
-          "logradouro",
-          "numero",
-          "complemento",
-          "bairro",
-          "distrito",
           "cidade",
-          "latitude",
-          "longitude",
           "nivelResolucao",
           "origem"
         ],
         "type": "object",
         "properties": {
           "cep": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "cidade": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/CidadeReferenciaInput"
+          },
+          "nivelResolucao": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "origem": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "logradouro": {
             "type": [
@@ -1630,16 +1545,6 @@
               "string"
             ]
           },
-          "cidade": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CidadeReferenciaInput"
-              }
-            ]
-          },
           "latitude": {
             "type": [
               "null",
@@ -1653,18 +1558,6 @@
               "number"
             ],
             "format": "double"
-          },
-          "nivelResolucao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "origem": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },

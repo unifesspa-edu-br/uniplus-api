@@ -8172,10 +8172,8 @@
         "type": "object",
         "properties": {
           "etapa": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -8199,16 +8197,12 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "confirmacaoEmail": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -8310,10 +8304,8 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -8672,10 +8664,8 @@
         "type": "object",
         "properties": {
           "etag": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -8686,10 +8676,8 @@
         "type": "object",
         "properties": {
           "etag": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -8700,10 +8688,8 @@
         "type": "object",
         "properties": {
           "etag": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -8714,31 +8700,32 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
       "CriarPedidoDeConcessaoRequest": {
         "required": [
-          "beneficiarioEmail",
           "perfilId",
-          "unidadeId",
           "justificativa"
         ],
         "type": "object",
         "properties": {
+          "perfilId": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "uuid"
+          },
+          "justificativa": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
           "beneficiarioEmail": {
             "type": [
               "null",
               "string"
             ]
-          },
-          "perfilId": {
-            "type": "string",
-            "format": "uuid"
           },
           "unidadeId": {
             "type": [
@@ -8746,12 +8733,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "justificativa": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "validaAteSugerida": {
             "type": [
@@ -8784,34 +8765,27 @@
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "permissoes": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "protocolo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tamanhoDoDocumento": {
             "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.",
             "format": "int64"
           }
         }
@@ -8824,13 +8798,11 @@
         "type": "object",
         "properties": {
           "decisoes": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/DecisaoDaMigracaoRequest"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "confirmacaoDeExclusao": {
             "type": "boolean"
@@ -8841,23 +8813,20 @@
         "required": [
           "etapa",
           "resultado",
-          "concessoes",
-          "todas",
-          "motivo"
+          "todas"
         ],
         "type": "object",
         "properties": {
           "etapa": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "resultado": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "todas": {
+            "type": "boolean"
           },
           "concessoes": {
             "type": [
@@ -8868,9 +8837,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          "todas": {
-            "type": "boolean"
           },
           "motivo": {
             "type": [
@@ -8888,10 +8854,8 @@
         "type": "object",
         "properties": {
           "decisao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "confirmacaoDeExclusao": {
             "type": "boolean"
@@ -8907,13 +8871,12 @@
         "properties": {
           "concessaoId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "decisao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -9214,10 +9177,8 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "confirmacaoDeExclusao": {
             "type": "boolean"
@@ -9232,17 +9193,20 @@
         "properties": {
           "tamanhoDoPdf": {
             "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.",
             "format": "int64"
           }
         }
       },
       "EnviarDecisoesDaRevisaoRequest": {
         "required": [
-          "decisoes",
           "confirmacaoDeExclusao"
         ],
         "type": "object",
         "properties": {
+          "confirmacaoDeExclusao": {
+            "type": "boolean"
+          },
           "decisoes": {
             "type": [
               "null",
@@ -9251,9 +9215,6 @@
             "items": {
               "$ref": "#/components/schemas/DecisaoDaMigracaoRequest"
             }
-          },
-          "confirmacaoDeExclusao": {
-            "type": "boolean"
           }
         }
       },
@@ -9265,6 +9226,7 @@
         "properties": {
           "tamanhoDoDocumento": {
             "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.",
             "format": "int64"
           }
         }
@@ -9460,27 +9422,22 @@
       "IdentidadeInformadaDto": {
         "required": [
           "emissor",
-          "contaId"
+          "contaId",
+          "email"
         ],
         "type": "object",
         "properties": {
           "emissor": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "contaId": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "email": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
             "type": [
@@ -9499,22 +9456,19 @@
         "type": "object",
         "properties": {
           "gestores": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/IdentidadeInformadaDto"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Informe exatamente dois gestores distintos."
           },
           "numeroDoDocumento": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tamanhoDoPdf": {
             "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.",
             "format": "int64"
           }
         }
@@ -9822,10 +9776,8 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -10547,41 +10499,32 @@
           "descricao",
           "permissoes",
           "protocolo",
-          "tamanhoDoDocumento",
-          "motivoDaRemocao",
-          "categoriaDaRemocao"
+          "tamanhoDoDocumento"
         ],
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "permissoes": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "protocolo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tamanhoDoDocumento": {
             "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.",
             "format": "int64"
           },
           "motivoDaRemocao": {
@@ -10729,16 +10672,12 @@
         "type": "object",
         "properties": {
           "texto": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "ato": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "versaoVigenteEsperadaId": {
             "type": [
@@ -10809,16 +10748,12 @@
         "type": "object",
         "properties": {
           "etapa": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -10829,10 +10764,8 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -10925,25 +10858,20 @@
       "RemoverPermissoesRequest": {
         "required": [
           "permissoes",
-          "motivo",
-          "categoria"
+          "motivo"
         ],
         "type": "object",
         "properties": {
           "permissoes": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "categoria": {
             "type": [
@@ -10978,10 +10906,8 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -11064,16 +10990,12 @@
         "type": "object",
         "properties": {
           "etapa": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -11254,16 +11176,12 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "confirmacaoEmail": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -11274,10 +11192,8 @@
         "type": "object",
         "properties": {
           "motivo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -11559,19 +11475,16 @@
         "properties": {
           "concessaoId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "tipo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "fundamento": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },

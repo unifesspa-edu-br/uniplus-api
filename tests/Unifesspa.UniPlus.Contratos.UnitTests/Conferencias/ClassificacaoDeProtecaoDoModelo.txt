@@ -1228,6 +1228,7 @@ selecao.atendimentos_especializados.processo_seletivo_id: Interno
 selecao.atendimentos_especializados.updated_at: Interno
 selecao.atos_do_processo.assinante: Pessoal
 selecao.atos_do_processo.ato_corrigido_id: Interno
+selecao.atos_do_processo.ciclo_do_item: Interno
 selecao.atos_do_processo.created_at: Interno
 selecao.atos_do_processo.data_do_ato: Interno
 selecao.atos_do_processo.documento_principal_id: Interno
@@ -1241,6 +1242,7 @@ selecao.atos_do_processo.ordem_de_registro: Interno
 selecao.atos_do_processo.politica_de_divulgacao_confirmada_em: Interno
 selecao.atos_do_processo.politica_de_divulgacao_confirmada_por_conta_id: Pessoal
 selecao.atos_do_processo.processo_seletivo_id: Interno
+selecao.atos_do_processo.publicacao_substituida_id: Interno
 selecao.atos_do_processo.publicado_em: Interno
 selecao.atos_do_processo.tipo_codigo: Interno
 selecao.atos_do_processo.tipo_nome: Interno
