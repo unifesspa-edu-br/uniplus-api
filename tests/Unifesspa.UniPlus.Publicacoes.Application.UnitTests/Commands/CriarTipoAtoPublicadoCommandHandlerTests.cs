@@ -41,47 +41,87 @@ public sealed class CriarTipoAtoPublicadoCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Recusa quando a janela intercepta uma versão viva do mesmo código")]
+    [Fact(DisplayName = "Só a vigência sobreposta mantém o código de hoje e aponta o início da vigência")]
     public async Task Handle_ComSobreposicao_Falha()
     {
-        _repository.ExisteSobreposicaoDeVigenciaAsync(
-            Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
-            .Returns(true);
+        ResponderSobreposicaoDeVigencia(true);
 
-        Result<Guid> resultado = await CriarTipoAtoPublicadoCommandHandler.Handle(
-            Comando(), _repository, _unitOfWork, CancellationToken.None);
+        Result<Guid> resultado = await Criar(Comando());
 
-        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
+        await NadaGravado();
+    }
 
-        // Nada é escrito nem commitado: a recusa acontece antes de tocar o agregado.
-        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<TipoAtoPublicado>(), Arg.Any<CancellationToken>());
-        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    [Fact(DisplayName = "Nome vazio e vigência sobreposta são recusados juntos, com a sobreposição por último")]
+    public async Task Handle_ComNomeVazioESobreposicao_SomaAsDuas()
+    {
+        ResponderSobreposicaoDeVigencia(true);
+
+        Result<Guid> resultado = await Criar(Comando() with { Nome = "" });
+
+        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.NomeObrigatorio);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
+        await NadaGravado();
+    }
+
+    [Fact(DisplayName = "Base legal longa, resultado irreversível e sobreposição são recusados juntos, com a sobreposição por último")]
+    public async Task Handle_ComOutrasRecusasESobreposicao_SobreposicaoPorUltimo()
+    {
+        ResponderSobreposicaoDeVigencia(true);
+
+        Result<Guid> resultado = await Criar(
+            Comando() with { BaseLegal = new string('x', 501), EhResultado = true, EfeitoIrreversivel = true });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("baseLegal", TipoAtoPublicadoErrorCodes.BaseLegalTamanho),
+            ("efeitoIrreversivel", TipoAtoPublicadoErrorCodes.ResultadoComEfeitoIrreversivel),
+            ("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
+    }
+
+    [Fact(DisplayName = "Fim da vigência igual ao início e nome vazio são recusados sem consultar sobreposição")]
+    public async Task Handle_ComVigenciaRecusada_NaoConsultaSobreposicao()
+    {
+        Result<Guid> resultado = await Criar(Comando() with { Nome = "", VigenciaFim = Inicio });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("vigenciaFim", TipoAtoPublicadoErrorCodes.VigenciaFimAnteriorAoInicio));
+        await NaoConsultouSobreposicao();
+    }
+
+    [Fact(DisplayName = "Código recusado e nome vazio são recusados sem consultar sobreposição")]
+    public async Task Handle_ComCodigoRecusado_NaoConsultaSobreposicao()
+    {
+        Result<Guid> resultado = await Criar(Comando() with { Codigo = "edital abertura", Nome = "" });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoFormato),
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
+        await NaoConsultouSobreposicao();
+    }
+
+    [Fact(DisplayName = "Início da vigência ausente e nome vazio são recusados sem consultar sobreposição")]
+    public async Task Handle_ComInicioDaVigenciaAusente_NaoConsultaSobreposicao()
+    {
+        Result<Guid> resultado = await Criar(Comando() with { Nome = "", VigenciaInicio = null });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("vigenciaInicio", CodigosDeValidacao.Obrigatorio));
+        await NaoConsultouSobreposicao();
     }
 
     [Fact(DisplayName = "Propaga o erro do agregado quando o código é inválido, sem consultar sobreposição — validação vence I/O")]
     public async Task Handle_ComCodigoInvalido_PropagaErroDeDominioSemConsultarSobreposicao()
     {
-        Result<Guid> resultado = await CriarTipoAtoPublicadoCommandHandler.Handle(
-            Comando() with { Codigo = "edital abertura" }, _repository, _unitOfWork, CancellationToken.None);
+        Result<Guid> resultado = await Criar(Comando() with { Codigo = "edital abertura" });
 
-        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.CodigoFormato);
-        await _repository.DidNotReceive().ExisteSobreposicaoDeVigenciaAsync(
-            Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        await NaoConsultouSobreposicao();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Acumula código inválido e nome ausente no mesmo lote")]
-    public async Task Handle_ComDoisCamposInvalidos_AcumulaOsDois()
-    {
-        Result<Guid> resultado = await CriarTipoAtoPublicadoCommandHandler.Handle(
-            Comando() with { Codigo = "edital abertura", Nome = "" }, _repository, _unitOfWork, CancellationToken.None);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
-        resultado.Errors.Should().Contain(e => e.Field == "codigo" && e.Error.Code == TipoAtoPublicadoErrorCodes.CodigoFormato);
-        resultado.Errors.Should().Contain(e => e.Field == "nome" && e.Error.Code == TipoAtoPublicadoErrorCodes.NomeObrigatorio);
     }
 
     [Fact(DisplayName = "Código e nome omitidos são recusados como obrigatórios no mesmo lote")]
@@ -151,9 +191,27 @@ public sealed class CriarTipoAtoPublicadoCommandHandlerTests
         Result<Guid> resultado = await CriarTipoAtoPublicadoCommandHandler.Handle(
             Comando(), _repository, _unitOfWork, CancellationToken.None);
 
-        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
+    private async Task<Result<Guid>> Criar(CriarTipoAtoPublicadoCommand comando) =>
+        await CriarTipoAtoPublicadoCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
+
+    private void ResponderSobreposicaoDeVigencia(bool existe) =>
+        _repository.ExisteSobreposicaoDeVigenciaAsync(
+            Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(existe);
+
+    private async Task NaoConsultouSobreposicao() =>
+        await _repository.DidNotReceive().ExisteSobreposicaoDeVigenciaAsync(
+            Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+
+    private async Task NadaGravado()
+    {
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<TipoAtoPublicado>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     private static CriarTipoAtoPublicadoCommand Comando() =>

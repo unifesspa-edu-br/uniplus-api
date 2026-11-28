@@ -140,9 +140,11 @@ public sealed class TipoAtoPublicadoTests
     {
         TipoAtoPublicado tipo = Novo(codigo: "EDITAL_ABERTURA").Value!;
 
-        Result resultado = tipo.ConferirCodigoInalterado(" EDITAL_ABERTURA ");
+        FieldError? recusa = tipo.ConferirCodigoInalterado(" EDITAL_ABERTURA ");
 
-        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.CodigoImutavel);
+        recusa.Should().NotBeNull();
+        recusa!.Field.Should().Be("codigo");
+        recusa.Error.Code.Should().Be(TipoAtoPublicadoErrorCodes.CodigoImutavel);
     }
 
     [Fact(DisplayName = "Atualizar revalida os campos e não muta a entidade quando falha")]
@@ -318,8 +320,8 @@ public sealed class TipoAtoPublicadoTests
 
     private static void ConferirCodigoImutavel(Result resultado, TipoAtoPublicado tipo)
     {
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.CodigoImutavel);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoImutavel));
         tipo.Codigo.Should().Be("EDITAL_ABERTURA");
     }
 

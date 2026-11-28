@@ -6,6 +6,10 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 
 internal sealed class ValidacaoDoTipoAtoPublicado(DeclaracaoDoTipoAtoPublicado declaracao)
 {
+    internal const string CampoCodigo = "codigo";
+    internal const string CampoVigenciaInicio = "vigenciaInicio";
+    internal const string CampoVigenciaFim = "vigenciaFim";
+
     private readonly List<FieldError> _erros = [];
     private string? _nome;
     private string? _baseLegal;
@@ -34,7 +38,7 @@ internal sealed class ValidacaoDoTipoAtoPublicado(DeclaracaoDoTipoAtoPublicado d
 
     private void ConferirCodigo()
     {
-        if (TipoAtoPublicado.CampoDoCodigo.Recusa(declaracao.Codigo, "codigo") is { } recusa)
+        if (TipoAtoPublicado.CampoDoCodigo.Recusa(declaracao.Codigo, CampoCodigo) is { } recusa)
         {
             _erros.Add(recusa);
         }
@@ -67,7 +71,7 @@ internal sealed class ValidacaoDoTipoAtoPublicado(DeclaracaoDoTipoAtoPublicado d
     }
 
     private void ConferirInicioDaVigencia() =>
-        ExigirInformado(declaracao.VigenciaInicio, "vigenciaInicio", "Informe o primeiro dia de vigência do tipo de ato.");
+        ExigirInformado(declaracao.VigenciaInicio, CampoVigenciaInicio, "Informe o primeiro dia de vigência do tipo de ato.");
 
     private void ExigirInformado<T>(T? valor, string campo, string mensagem)
         where T : struct
@@ -92,7 +96,7 @@ internal sealed class ValidacaoDoTipoAtoPublicado(DeclaracaoDoTipoAtoPublicado d
     {
         if (declaracao.VigenciaInicio is { } inicio && declaracao.VigenciaFim is { } fim && fim <= inicio)
         {
-            _erros.Add(new("vigenciaFim", new DomainError(
+            _erros.Add(new(CampoVigenciaFim, new DomainError(
                 TipoAtoPublicadoErrorCodes.VigenciaFimAnteriorAoInicio,
                 "Fim da vigência é exclusivo e deve ser posterior ao início.")));
         }

@@ -50,8 +50,7 @@ public sealed class CriarTipoAtoPublicadoCorridaTests
         Result<Guid> segunda = await CriarTipoAtoPublicadoCommandHandler.Handle(
             Comando(codigo), cego, contexto, CancellationToken.None);
 
-        segunda.IsFailure.Should().BeTrue();
-        segunda.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        ConferirVigenciaSobreposta(segunda);
     }
 
     /// <summary>
@@ -90,8 +89,14 @@ public sealed class CriarTipoAtoPublicadoCorridaTests
         Result<Guid> segunda = await CriarTipoAtoPublicadoCommandHandler.Handle(
             Comando(codigo), new TipoAtoPublicadoRepository(contexto), contexto, CancellationToken.None);
 
-        segunda.IsFailure.Should().BeTrue();
-        segunda.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        ConferirVigenciaSobreposta(segunda);
+    }
+
+    private static void ConferirVigenciaSobreposta(Result<Guid> resultado)
+    {
+        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        resultado.Errors.Select(recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
     }
 
     private async Task GravarPrimeiraVersaoAsync(string codigo)
