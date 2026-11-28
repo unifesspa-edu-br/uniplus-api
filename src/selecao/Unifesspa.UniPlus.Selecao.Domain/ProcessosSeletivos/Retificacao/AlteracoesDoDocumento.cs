@@ -1,0 +1,22 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
+/// <summary>
+/// O que o documento enviado muda em relação à versão base, pelo que se grava: cada diferença diz o bloco, a parte (pela chave
+/// que ela tem no documento), o campo e o ponteiro que a aponta no documento enviado. Diferença só em campo de leitura não
+/// entra, e as partes se casam pela chave, nunca pela posição.
+/// </summary>
+/// <param name="Itens">As diferenças, na ordem do documento enviado; o que o documento retirou vem no fim da lista que o continha.</param>
+public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.Alteracao> Itens)
+{
+    /// <summary>Nenhuma diferença: o documento enviado grava o mesmo que a versão base.</summary>
+    public static AlteracoesDoDocumento Nenhuma { get; } = new([]);
+
+    /// <summary>
+    /// Uma diferença. <paramref name="Bloco"/> é o ponteiro do bloco do documento ou da lista de partes com chave que a contém
+    /// (<c>/cronograma/fases</c>); <paramref name="Chave"/> é a chave da parte, ou nulo fora de lista com chave;
+    /// <paramref name="Campo"/> é o caminho do valor dentro da parte (<c>inicio</c>), ou nulo quando a própria parte foi incluída,
+    /// retirada ou reordenada; <paramref name="Ponteiro"/> aponta o lugar no documento enviado, ou a lista, quando a parte foi
+    /// retirada.
+    /// </summary>
+    public sealed record Alteracao(string Bloco, string? Chave, string? Campo, string Ponteiro);
+}

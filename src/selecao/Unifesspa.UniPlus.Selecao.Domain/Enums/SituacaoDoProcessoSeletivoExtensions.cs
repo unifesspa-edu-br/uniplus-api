@@ -20,4 +20,13 @@ internal static class SituacaoDoProcessoSeletivoExtensions
             "ProcessoSeletivo.MutacaoForaDeEstadoEditavel",
             $"Um processo em {situacao.Rotulo()} não aceita mutação da configuração."),
     };
+
+    /// <summary>O que impede retificar os períodos do cronograma, ou nulo: só o processo publicado se retifica.</summary>
+    internal static DomainError? RecusaDeRetificacaoForaDoPublicado(this SituacaoDoProcessoSeletivo situacao) => situacao switch
+    {
+        SituacaoDoProcessoSeletivo.Publicado => null,
+        _ => new DomainError(
+            "ProcessoSeletivo.TransicaoInvalida",
+            $"Só é possível retificar um processo publicado — situação atual: {situacao.Rotulo()}."),
+    };
 }

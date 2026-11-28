@@ -64,11 +64,13 @@ public sealed class AnexosDoEditalNosHandlersTests
             atos);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        AtoDoProcesso registro = (AtoDoProcesso)atos.ReceivedCalls().Single().GetArguments()[0]!;
-        registro.Anexos.Select(static a => (a.DocumentoAPublicarId, a.NomeDeExibicao, a.Ordem)).Should().Equal(
+        AnexosDoAtoRegistrado(atos).Should().Equal(
             (quadro.Id, "Quadro de vagas.pdf", 0),
             (formulario.Id, "Formulário.docx", 1));
     }
+
+    private static IEnumerable<(Guid DocumentoAPublicarId, string NomeDeExibicao, int Ordem)> AnexosDoAtoRegistrado(IAtoDoProcessoRepository atos) =>
+        ((AtoDoProcesso)atos.ReceivedCalls().Single().GetArguments()[0]!).Anexos.Select(static a => (a.DocumentoAPublicarId, a.NomeDeExibicao, a.Ordem));
 
     [Fact(DisplayName = "Publicar sem anexos congela a lista vazia")]
     public async Task Publicar_SemAnexos_CongelaListaVazia()
@@ -174,19 +176,21 @@ public sealed class AnexosDoEditalNosHandlersTests
         {
             ["hashesEdital"] = new JsonObject
             {
-                ["anexos"] = new JsonArray(new JsonObject
-                {
-                    ["anexoId"] = anexoId,
-                    ["documentoId"] = documentoId,
-                    ["nomeArquivo"] = "Cronograma.pdf",
-                    ["tipoDeMidia"] = TiposDeMidiaDeDocumento.Pdf,
-                    ["tamanhoBytes"] = 777,
-                    ["hashSha256"] = new string('a', 64),
-                }),
+                ["anexos"] = new JsonArray(AnexoDoEnvelope(anexoId, documentoId)),
             },
         };
         return System.Text.Encoding.UTF8.GetBytes(envelope.ToJsonString());
     }
+
+    private static JsonObject AnexoDoEnvelope(Guid anexoId, Guid documentoId) => new()
+    {
+        ["anexoId"] = anexoId,
+        ["documentoId"] = documentoId,
+        ["nomeArquivo"] = "Cronograma.pdf",
+        ["tipoDeMidia"] = TiposDeMidiaDeDocumento.Pdf,
+        ["tamanhoBytes"] = 777,
+        ["hashSha256"] = new string('a', 64),
+    };
 
     private static DocumentoAPublicar Anexo(Guid processoId, string nome, string tipoDeMidia, long tamanho)
     {
@@ -219,8 +223,8 @@ public sealed class AnexosDoEditalNosHandlersTests
         servicos.Repositorio.ObterVersaoAtualAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(vigente);
 
         return servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(
-            processo.Id, "Correção do prazo", "001/2026-R1", null, null,
-            DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto(), Anexos: anexos));
+            processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo",
+            new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), anexos), NovoAto()));
     }
 
     private static ServicosDoCongelamentoDeTeste ServicosDoCongelamento(

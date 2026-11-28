@@ -90,6 +90,9 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
     public Task TravarAsync(Guid id, CancellationToken cancellationToken = default) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoExclusivo, id, cancellationToken);
 
+    public Task TravarParaLeituraAsync(Guid id, CancellationToken cancellationToken = default) =>
+        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoCompartilhado, id, cancellationToken);
+
     // Todo Include abaixo existe porque, sem ele, a coleção (ou a navegação 0..1) nasce vazia (ou nula) em
     // cada carregamento novo do agregado: a leitura diria que nada foi declarado, as recusas de publicação
     // enxergariam zero itens, e a redefinição faria Clear() numa lista já vazia, deixando as linhas antigas

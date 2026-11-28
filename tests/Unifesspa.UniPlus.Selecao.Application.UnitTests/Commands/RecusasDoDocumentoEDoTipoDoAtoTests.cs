@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDeRecusaNoCongelamento;
@@ -141,15 +142,15 @@ public sealed class RecusasDoDocumentoEDoTipoDoAtoTests
         CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Retificar).Com(DefeitoDoCongelamento.Documento).Com(DefeitoDoCongelamento.TipoDeAto);
 
         (Result resposta, _) = await cenario.Servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(
-            cenario.Processo.Id, "   ", "001/2026-R1", null, null, Guid.CreateVersion7(), NovoAto()));
+            cenario.Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "   ", new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto()));
 
         resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("motivo");
         await cenario.Servicos.Documentos.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default);
         await cenario.Servicos.TiposDeAto.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default!, default, default);
     }
 
-    [Fact(DisplayName = "Retificação com o ciclo de recurso aberto e documento e tipo recusados: só as recusas do ciclo, com o código e o campo da conferência, sem consulta alguma")]
-    public async Task CicloDeRecursoAberto_RecusaSozinhoSemConsultar()
+    [Fact(DisplayName = "Retificação com o ciclo de recurso aberto e documento e tipo recusados: só as recusas do documento e do tipo, porque elas impedem a conferência da configuração e do ciclo")]
+    public async Task CicloDeRecursoAberto_ComDocumentoETipoRecusados_RecusaSoOsDois()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         cenario.ComPreliminarPublicadoEDefinitivoPendente();
@@ -158,10 +159,8 @@ public sealed class RecusasDoDocumentoEDoTipoDoAtoTests
 
         (Result resposta, _) = await cenario.RetificarAsync();
 
-        Causas(resposta).Should().Equal(("/cronograma/fases", "ProcessoSeletivo.RetificacaoDesfazCicloRecursalAberto"));
-        resposta.Errors.Select(static e => e.Error.Code).Should().NotContain([ConferenciaDoDocumentoDoEdital.NaoEncontrado, ProcessoSeletivoErrorCodes.TipoDeAtoSemVersaoVigente]);
-        await cenario.Servicos.Documentos.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default);
-        await cenario.Servicos.TiposDeAto.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default!, default, default);
+        resposta.Errors.Select(static e => e.Error.Code).Should().BeEquivalentTo([ConferenciaDoDocumentoDoEdital.NaoEncontrado, ProcessoSeletivoErrorCodes.TipoDeAtoSemVersaoVigente]);
+        resposta.Errors.Select(static e => e.Error.Code).Should().NotContain(ProcessoSeletivoErrorCodes.RetificacaoDesfazCicloRecursalAberto);
     }
 
     [Theory(DisplayName = "O processo é carregado com bloqueio antes de qualquer leitura, e o documento é lido antes do tipo")]

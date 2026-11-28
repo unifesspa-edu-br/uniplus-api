@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDeRecusaNoCongelamento;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
@@ -222,6 +223,6 @@ public sealed class CampoObrigatorioAusenteNoEditalTests
             OperacaoQueCongela.Publicar => cenario.Servicos.PublicarAsync(
                 new PublicarProcessoSeletivoCommand(cenario.Processo.Id, "001/2026", null, null, documento, ato, anexos)),
             _ => cenario.Servicos.RetificarAsync(
-                new RetificarProcessoSeletivoCommand(cenario.Processo.Id, "Correção do prazo", "001/2026-R1", null, null, documento, ato, anexos)),
+                new RetificarProcessoSeletivoCommand(cenario.Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", new EditalDeclarado("001/2026-R1", null, null, documento, anexos), ato)),
         };
 }

@@ -172,7 +172,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
             new PublicarProcessoSeletivoCommand(Processo.Id, "001/2026", null, null, documentoEditalId, ato, _anexos)),
         _ => Servicos.RetificarAsync(
             new RetificarProcessoSeletivoCommand(
-                Processo.Id, "Correção do prazo", "001/2026-R1", null, null, documentoEditalId, ato, _anexos)),
+                Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", new EditalDeclarado("001/2026-R1", null, null, documentoEditalId, _anexos), ato)),
     };
 
     /// <summary>O processo não saiu do estado em que estava: nenhum evento de publicação ficou no agregado.</summary>

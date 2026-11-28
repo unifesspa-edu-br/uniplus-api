@@ -5,7 +5,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 /// configuração não o ancora numa fase, o documento confirmado e os anexos que pede. A conferência o resolve contra
 /// a configuração, e o que não foi declarado a versão herda.
 /// </summary>
-internal sealed record EditalDeclarado(
+public sealed record EditalDeclarado(
     string? Numero,
     DateTimeOffset? PeriodoInscricaoInicio,
     DateTimeOffset? PeriodoInscricaoFim,

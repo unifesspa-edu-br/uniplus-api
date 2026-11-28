@@ -67,6 +67,9 @@ public sealed class VersaoConfiguracao : IForensicEntity
     /// <summary>SHA-256 (hex minúsculo) de <see cref="ConfiguracaoCongeladaCanonica"/> — nunca recebido como parâmetro.</summary>
     public string HashConfiguracao { get; private init; } = null!;
 
+    /// <summary>O ETag forte da versão, o que a exportação a entrega e o <c>If-Match</c> da retificação devolve: identifica o que se grava, e não o relógio.</summary>
+    public string ETag => $"\"{HashConfiguracao}\"";
+
     /// <summary>Referência por valor ao ato que criou esta versão — sem FK (ADR-0061).</summary>
     public Guid AtoCriadorId { get; private init; }
 
@@ -91,7 +94,7 @@ public sealed class VersaoConfiguracao : IForensicEntity
 
     /// <summary>
     /// Congela a versão. O hash e o jsonb nascem dos bytes do documento, que são copiados: guardar a referência
-    /// de quem chamou deixaria uma janela em que mutá-la, antes do INSERT, persistiria bytes que não correspondem
+    /// de quem chamou deixaria um intervalo em que mutá-la, antes do INSERT, persistiria bytes que não correspondem
     /// ao hash, e a evidência forense deixaria de provar o que diz provar.
     /// </summary>
     private VersaoConfiguracao(

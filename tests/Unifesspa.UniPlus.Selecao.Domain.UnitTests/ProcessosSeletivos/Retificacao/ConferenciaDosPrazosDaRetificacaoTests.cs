@@ -221,25 +221,25 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
     }
 
     [Fact(DisplayName = "O período de isenção não se reduz, mesmo antes de abrir, e prorrogar antes do término é aceito")]
-    public void JanelaDeIsencao_NaoSeReduz()
+    public void PeriodoDeIsencao_NaoSeReduz()
     {
         FaseCronograma futura = Fase(1, "ISENCAO", (Instante.AddDays(2), Instante.AddDays(9)), coletaIsencao: true);
 
         Recusas(Conferir([futura], [ComJanela(futura, futura.Inicio, Instante.AddDays(8))], Iniciadas())).Should().Equal(
-            ("fases[0].fim", RetificacaoErrorCodes.JanelaDeIsencaoReduzida));
+            ("fases[0].fim", RetificacaoErrorCodes.PeriodoDeIsencaoReduzido));
         Conferir([futura], [ComJanela(futura, futura.Inicio, Instante.AddDays(12))], Iniciadas()).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O período de isenção iniciado e encerrada não reabre: mudar o término é recusado, com ou sem fase posterior iniciada")]
-    public void JanelaDeIsencaoEncerrada_NaoReabre()
+    public void PeriodoDeIsencaoEncerrado_NaoReabre()
     {
         FaseCronograma encerrada = Encerrada(1, "ISENCAO", isencao: true);
         FaseCronograma seguinte = Fase(2, "INSCRICAO");
 
         Recusas(Conferir([encerrada, seguinte], [Prorrogada(encerrada), seguinte], Iniciadas(encerrada))).Should().Equal(
-            ("fases[0].fim", RetificacaoErrorCodes.JanelaDeIsencaoEncerradaReaberta));
+            ("fases[0].fim", RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto));
         Recusas(Conferir([encerrada, seguinte], [Prorrogada(encerrada), seguinte], Iniciadas(encerrada, seguinte))).Should().Equal(
-            ("fases[0].fim", RetificacaoErrorCodes.JanelaDeIsencaoEncerradaReaberta));
+            ("fases[0].fim", RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto));
     }
 
     [Fact(DisplayName = "A fronteira da isenção: com o fim um microssegundo antes do instante está encerrada, e no instante exato e depois ainda corre")]
@@ -250,12 +250,12 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
         FaseCronograma depois = Fase(1, "ISENCAO", (Passado, Instante + UmMicrossegundo), coletaIsencao: true);
 
         Recusas(Conferir([antes], [Prorrogada(antes)], Iniciadas(antes))).Should().Equal(
-            ("fases[0].fim", RetificacaoErrorCodes.JanelaDeIsencaoEncerradaReaberta));
+            ("fases[0].fim", RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto));
         Conferir([noFim], [Prorrogada(noFim)], Iniciadas(noFim)).Should().BeEmpty();
         Conferir([depois], [Prorrogada(depois)], Iniciadas(depois)).Should().BeEmpty();
         Conferir([noFim], [noFim], Iniciadas(noFim)).Should().BeEmpty();
         Recusas(Conferir([noFim], [ComJanela(noFim, noFim.Inicio, Instante.AddDays(-1))], Iniciadas(noFim))).Should().Equal(
-            ("fases[0].fim", RetificacaoErrorCodes.JanelaDeIsencaoReduzida));
+            ("fases[0].fim", RetificacaoErrorCodes.PeriodoDeIsencaoReduzido));
     }
 
     [Fact(DisplayName = "O período de isenção nunca iniciado e encerrado se prorroga, com ou sem fase posterior iniciada")]
@@ -302,6 +302,17 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
             .Select(static r => (r.Field, r.Error.Code)).Should().Equal(
                 ("etapas[1].inicio", RetificacaoErrorCodes.InicioDeEtapaIniciadaAlterado));
         ConferenciaDosPrazosDaRetificacao.Conferir([], [CopiaComInicio(iniciada, Passado), porComecar], andamento).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A recusa do início da etapa que já começou não leva o nome digitado da etapa: a etapa se identifica pelo campo")]
+    public void Etapa_InicioAlterado_MensagemSemONomeDigitado()
+    {
+        EtapaProcesso iniciada = EtapaComJanela("Prova objetiva do cargo", Passado, 2);
+        AndamentoDasFases andamento = new([], [iniciada], Fatos(new FasesIniciadas([], etapas: [new EtapaIniciada(iniciada.Id, iniciada.Nome, NaVersaoVigente: true)])));
+
+        IReadOnlyList<FieldError> recusas = ConferenciaDosPrazosDaRetificacao.Conferir([], [CopiaComInicio(iniciada, Passado.AddDays(2))], andamento);
+
+        recusas.Should().ContainSingle().Which.Error.Message.Should().NotContain("Prova objetiva");
     }
 
     private static EtapaProcesso CopiaComInicio(EtapaProcesso etapa, DateTimeOffset inicio)

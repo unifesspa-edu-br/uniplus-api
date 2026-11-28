@@ -65,15 +65,6 @@ public sealed class RetificarProcessoSeletivoRecusasEndpointTests
         return processoId;
     }
 
-    private static async Task<HttpResponseMessage> PostRetificacaoAsync(HttpClient client, Guid processoId, object corpo)
-    {
-        using HttpRequestMessage request = new(HttpMethod.Post,
-            new Uri($"/api/selecao/processos-seletivos/{processoId}/retificacoes", UriKind.Relative))
-        {
-            Content = JsonContent.Create(corpo),
-        };
-        AppendTestAuth(request);
-        request.Headers.TryAddWithoutValidation("Idempotency-Key", MakeIdempotencyKey());
-        return await client.SendAsync(request).ConfigureAwait(false);
-    }
+    private static Task<HttpResponseMessage> PostRetificacaoAsync(HttpClient client, Guid processoId, object corpo) =>
+        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, corpo);
 }

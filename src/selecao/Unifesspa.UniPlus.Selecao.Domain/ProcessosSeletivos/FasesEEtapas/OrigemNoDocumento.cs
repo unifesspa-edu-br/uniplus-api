@@ -69,6 +69,9 @@ public sealed record OrigemNoDocumento
         return new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal) { [lista] = naOrdemCanonica }, partesRecusadas);
     }
 
+    /// <summary>A origem das listas dadas, cada uma com a posição de origem de cada posição canônica.</summary>
+    internal static OrigemNoDocumento DasPosicoes(IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem) => new(posicoesDeOrigem, []);
+
     /// <summary>A origem de um bloco que não tem lista: só as partes que a leitura recusou nele.</summary>
     internal static OrigemNoDocumento SoComPartesRecusadas(IReadOnlyList<ParteRecusada> partesRecusadas) =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), partesRecusadas);

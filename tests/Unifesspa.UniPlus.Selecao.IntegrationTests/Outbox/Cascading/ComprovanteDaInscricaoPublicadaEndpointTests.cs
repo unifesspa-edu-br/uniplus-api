@@ -35,7 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
 {
     private const string Media = "application/vnd.uniplus.comprovante-inscricao.v1+json";
-    private const string Dono = "sub-comprovante-publicado";
+    private const string Dono = InscricaoPelaBordaDeTeste.Dono;
 
     private readonly CascadingFixture _fixture;
 
@@ -65,7 +65,7 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         (Guid processoId, _) = await PublicarAsync(fimDasInscricoes: new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero));
         JsonElement rascunho = await IniciarAsync(processoId);
         Guid inscricaoId = rascunho.GetProperty("id").GetGuid();
-        object pedido = PedidoDeEnvio(rascunho);
+        object pedido = InscricaoPelaBordaDeTeste.PedidoDeEnvio(rascunho);
         string chave = Guid.CreateVersion7().ToString("N");
         string etag = rascunho.GetProperty("eTag").GetString()!;
 
@@ -81,7 +81,7 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         (Guid processoId, _) = await PublicarAsync(fimDasInscricoes: new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero));
         string rota = $"/api/selecao/processos-seletivos/{processoId}/inscricao";
         JsonElement rascunho = await LerAsync(await EnviarAsync(HttpMethod.Post, rota, "inscricao", null, null, null));
-        object pedido = PedidoDeEnvio(rascunho);
+        object pedido = InscricaoPelaBordaDeTeste.PedidoDeEnvio(rascunho);
 
         await AvaliarSalvarEEnviarAsync(rota, rascunho, pedido);
         JsonElement enviada = await LerAsync(await EnviarAsync(HttpMethod.Get, rota, "inscricao", null, null, null));
@@ -92,61 +92,12 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         descartada.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    private static object PedidoDeEnvio(JsonElement rascunho) => new
-    {
-        ofertaCursoId = rascunho.GetProperty("escolhasDeCurso").GetProperty("ofertas")[0].GetProperty("ofertaCursoOrigemId").GetGuid(),
-        respostas = RespostasDoEnvio(),
-        grupos = new { },
-        aceites = Array.Empty<object>(),
-    };
-
     private static async Task<JsonElement> LerAsync(HttpResponseMessage resposta)
     {
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
         resposta.Dispose();
         return corpo;
-    }
-
-    private static Dictionary<string, object?> RespostasDeIdentificacao() => new(StringComparer.Ordinal)
-    {
-        ["NOME"] = PersonasDeTeste.NomeFernandaDrumond,
-        ["DESEJA_NOME_SOCIAL"] = false,
-        ["NACIONALIDADE"] = "NATO",
-        ["CPF"] = PersonasDeTeste.FernandaDrumond.Valor,
-        ["RG_NUMERO"] = "1234567",
-        ["RG_ORGAO_EMISSOR"] = "SSP",
-        ["RG_UF"] = "PA",
-        ["RG_DATA_EMISSAO"] = "2010-01-01",
-        ["DATA_NASCIMENTO"] = "2000-01-01",
-        ["NATURALIDADE_UF"] = "PA",
-        ["NATURALIDADE_MUNICIPIO"] = "1504208",
-        ["NOME_MAE"] = "Maria Drumond",
-    };
-
-    private static Dictionary<string, object?> RespostasComplementares() => new(StringComparer.Ordinal)
-    {
-        ["ESTADO_CIVIL"] = "SOLTEIRO",
-        ["SEXO"] = "FEMININO",
-        ["SEXO_CIVIL"] = "FEMININO",
-        ["IDENTIDADE_GENERO"] = "PREFIRO_NAO_INFORMAR",
-        ["ORIENTACAO_SEXUAL"] = "PREFIRO_NAO_INFORMAR",
-        ["COR_RACA"] = "NAO_INFORMADO",
-        ["EMAIL"] = "fernanda.drumond@example.com",
-        ["TELEFONE"] = "94999999999",
-        ["TIPO_ENDERECO"] = "URBANO",
-        ["ENDERECO_RESIDENCIAL"] = new { cep = "68500000", cidade = new { codigoIbge = "1504208", uf = "PA" } },
-    };
-
-    private static Dictionary<string, object?> RespostasDoEnvio()
-    {
-        Dictionary<string, object?> respostas = RespostasDeIdentificacao();
-        foreach ((string codigo, object? valor) in RespostasComplementares())
-        {
-            respostas.Add(codigo, valor);
-        }
-
-        return respostas;
     }
 
     private async Task<(Guid ProcessoId, Guid VersaoId)> PublicarAsync(DateTimeOffset? fimDasInscricoes)
@@ -198,12 +149,10 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
     {
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComGeoQueConfirma();
         using HttpClient client = host.CreateClient();
-        using HttpRequestMessage request = new(metodo, new Uri(rota, UriKind.Relative));
-        PrepararRequest(request, recurso);
-        AdicionarCorpoEPrecondicoes(request, corpo, ifMatch, metodo, chave);
 
-        return await client.SendAsync(request);
+        return await InscricaoPelaBordaDeTeste.EnviarAsync(client, metodo, rota, recurso, corpo, ifMatch, chave);
     }
+
     private static Inscricao InscricaoEnviada(Guid processoId, Guid versaoId)
     {
         return Inscricao.Reidratar(Guid.CreateVersion7(), processoId,
@@ -292,33 +241,6 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, formularios.ToString());
         formularios.ValueKind.Should().Be(JsonValueKind.Array);
         formularios.EnumerateArray().Select(static f => f.GetProperty("codigo").GetString()).Should().Equal("INSCRICAO");
-    }
-
-    private static void PrepararRequest(HttpRequestMessage request, string recurso)
-    {
-        request.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        request.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Dono);
-        request.Headers.TryAddWithoutValidation(TestAuthHandler.CpfHeader, PersonasDeTeste.FernandaDrumond.Valor);
-        request.Headers.TryAddWithoutValidation(TestAuthHandler.NameHeader, PersonasDeTeste.NomeFernandaDrumond);
-        request.Headers.TryAddWithoutValidation("Accept", $"application/vnd.uniplus.{recurso}.v1+json");
-    }
-
-    private static void AdicionarCorpoEPrecondicoes(HttpRequestMessage request, object? corpo, string? ifMatch, HttpMethod metodo, string? chave)
-    {
-        if (corpo is not null)
-        {
-            request.Content = JsonContent.Create(corpo);
-        }
-
-        if (ifMatch is not null)
-        {
-            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
-        }
-
-        if (metodo != HttpMethod.Get)
-        {
-            request.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.CreateVersion7().ToString("N"));
-        }
     }
 
     private static void ConferirRespostaDeComprovante(HttpResponseMessage resposta, string corpo)

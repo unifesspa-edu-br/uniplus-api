@@ -53,9 +53,9 @@ internal static class PublicacaoPeloEndpointDeTeste
 
     internal static Task<HttpResponseMessage> RetificarAsync(
         HttpClient client, Guid processoId, Guid documentoId, string? tipoAto = null, string? chaveDeIdempotencia = null) =>
-        PostarComoOperadorAsync(
+        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(
             client,
-            $"/api/selecao/processos-seletivos/{processoId}/retificacoes",
+            processoId,
             new
             {
                 motivo = "Correção do prazo de inscrição",

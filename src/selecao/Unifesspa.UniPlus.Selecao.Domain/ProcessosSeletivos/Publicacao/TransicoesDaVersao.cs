@@ -4,7 +4,9 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A versão congelada e o evento que a anuncia.</summary>
 internal sealed record VersaoEmitida(VersaoConfiguracao Versao, ProcessoPublicadoEvent Evento);
@@ -31,6 +33,35 @@ public static class TransicoesDaVersao
         return recusa?.Code == CodigoDoMotivoObrigatorio
             ? Result.ValidationFailure([new FieldError("motivo", recusa)])
             : ComoResultado(recusa);
+    }
+
+    /// <summary>A retificação exige o <c>If-Match</c>: sem ele nada se lê nem se trava, e a recusa é a precondição requerida (428).</summary>
+    public static Result ExigirPrecondicaoDaRetificacao(PrecondicaoIfMatch precondicao)
+    {
+        ArgumentNullException.ThrowIfNull(precondicao);
+
+        return precondicao.Presente
+            ? Result.Success()
+            : Result.Failure(new DomainError(
+                PrecondicaoErrorCodes.Requerida,
+                "Informe o If-Match com o ETag da versão do processo que você exportou para retificar."));
+    }
+
+    /// <summary>
+    /// Confere o <c>If-Match</c> contra a versão vigente, lida depois da espera pelo bloqueio do processo: o que não casa é a
+    /// precondição falha (412), porque outra retificação já criou uma versão nova.
+    /// </summary>
+    public static Result ConferirPrecondicaoDaRetificacao(PrecondicaoIfMatch precondicao, VersaoConfiguracao versaoAtual)
+    {
+        ArgumentNullException.ThrowIfNull(versaoAtual);
+
+        Result exigida = ExigirPrecondicaoDaRetificacao(precondicao);
+
+        return exigida.IsFailure || precondicao.Casa(versaoAtual.ETag)
+            ? exigida
+            : Result.Failure(new DomainError(
+                PrecondicaoErrorCodes.Falhou,
+                "O If-Match informado não corresponde à versão vigente do processo — exporte a versão vigente de novo e refaça a retificação."));
     }
 
     internal static Result<VersaoEmitida> Publicar(Guid processoId, SituacaoDoProcessoSeletivo situacao, PedidoDeCongelamento pedido)

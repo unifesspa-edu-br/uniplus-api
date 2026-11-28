@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
 /// A retificação pelo comando real grava a versão seguinte, o registro do ato, o ato no registro central, a divulgação
@@ -52,10 +53,10 @@ public sealed class AtomicidadeDaRetificacaoTests
         await ConferirSomenteAVersaoUmAsync(cenario, naTransacao);
     }
 
-    [Fact(DisplayName = "Duas retificações concorrentes terminam serializadas em versões sucessivas, sem ramificar a cadeia")]
-    public async Task DuasRetificacoesConcorrentes_SerializamEmVersoesSucessivas()
+    [Fact(DisplayName = "Duas retificações concorrentes sobre a mesma versão terminam serializadas: a segunda espera a primeira e é recusada pela precondição, sem ramificar a cadeia")]
+    public async Task DuasRetificacoesConcorrentes_SegundaEsperaEERecusadaPelaPrecondicao()
     {
-        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoAsync(_fixture, nameof(DuasRetificacoesConcorrentes_SerializamEmVersoesSucessivas));
+        await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoAsync(_fixture, nameof(DuasRetificacoesConcorrentes_SegundaEsperaEERecusadaPelaPrecondicao));
         Guid primeiro = await cenario.SemearDocumentoAsync();
         Guid segundo = await cenario.SemearDocumentoAsync();
         await EstadoDaRetificacaoNoBanco.MensagensPendentesAssentadasAsync(cenario.Servicos, cenario.ProcessoId, cenario.AtoDaAbertura);
@@ -67,7 +68,13 @@ public sealed class AtomicidadeDaRetificacaoTests
         await ConferirQueASegundaEsperaAPrimeiraAsync(cenario, retida.PidDaConexao, segundo, segunda);
         cenario.Controle.Liberar();
 
-        (await Task.WhenAll(primeira, segunda)).Should().OnlyContain(r => r.IsSuccess, "a segunda segue assim que a primeira confirma e solta a trava");
+        await ConferirASegundaRecusadaPelaPrecondicaoAsync(cenario, primeira, segunda);
+    }
+
+    private static async Task ConferirASegundaRecusadaPelaPrecondicaoAsync(CenarioDaRetificacaoAtomica cenario, Task<Result> primeira, Task<Result> segunda)
+    {
+        (await primeira).IsSuccess.Should().BeTrue();
+        (await segunda).Error!.Code.Should().Be(PrecondicaoErrorCodes.Falhou, "a segunda leu a versão 1, e a primeira já a substituiu");
         await ConferirCadeiaLinearAsync(cenario);
     }
 
@@ -147,7 +154,7 @@ public sealed class AtomicidadeDaRetificacaoTests
         List<VersaoConfiguracao> versoes = await EstadoDaRetificacaoNoBanco.VersoesAsync(cenario.Servicos, cenario.ProcessoId);
         CertameDivulgado divulgado = await EstadoDaRetificacaoNoBanco.DivulgacaoAsync(cenario.Servicos, cenario.ProcessoId);
 
-        versoes.Select(v => v.NumeroVersao).Should().Equal(1, 2, 3);
+        versoes.Select(v => v.NumeroVersao).Should().Equal(1, 2);
         versoes.Skip(1).Zip(versoes, (atual, anterior) => atual.AtoCriadorRetificaId == anterior.AtoCriadorId)
             .Should().OnlyContain(emendaAAnterior => emendaAAnterior, "cada versão emenda o ato da versão anterior, sem ramificar");
         versoes.Skip(1).Zip(versoes, (atual, anterior) => atual.VigenteAPartirDe >= anterior.VigenteAPartirDe)

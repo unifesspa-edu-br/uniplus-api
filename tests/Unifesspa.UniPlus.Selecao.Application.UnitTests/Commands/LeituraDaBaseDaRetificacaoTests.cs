@@ -13,22 +13,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
 /// <summary>
-/// O que a retificação de ato único confere sobre a cadeia de versões antes de canonicalizar: a ordem das checagens,
-/// o motivo normalizado uma vez só e a versão reidratada uma vez só.
+/// A versão que a retificação sucede: a ausência dela, o motivo normalizado uma vez só e a versão reidratada uma vez só.
 /// </summary>
 public sealed class LeituraDaBaseDaRetificacaoTests
 {
-    [Fact(DisplayName = "Sem versão corrente, retificar é transição inválida e o ciclo recursal nem é conferido")]
-    public async Task SemVersaoCorrente_RecusaAntesDoCicloRecursal()
+    [Fact(DisplayName = "Sem versão corrente, retificar é transição inválida e a versão nem é reidratada")]
+    public async Task SemVersaoCorrente_RecusaSemReidratar()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
 
-        Result<BaseDaRetificacao> resposta = await servicos.LeituraDaBase().DaVersaoPublicadaAsync(processo, "Correção do prazo", CancellationToken.None);
+        Result<BaseDaRetificacao> resposta = await servicos.LeituraDaBase().DaVersaoPublicadaAsync(processo, "Correção do prazo", PrecondicaoIfMatch.Curinga, CancellationToken.None);
 
         resposta.Error!.Code.Should().Be("ProcessoSeletivo.TransicaoInvalida");
         resposta.Error.Message.Should().Contain("situação atual: Rascunho");
-        await servicos.Atos.DidNotReceive().ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        servicos.Codecs.DidNotReceiveWithAnyArgs().Reidratar(default!);
     }
 
     [Fact(DisplayName = "O motivo do pedido chega aparado e normalizado, e a base guarda a versão vigente")]
@@ -38,7 +37,7 @@ public sealed class LeituraDaBaseDaRetificacaoTests
         VersaoConfiguracao vigente = (await publicado.Repositorio.ObterVersaoAtualAsync(publicado.Processo.Id, CancellationToken.None))!;
 
         Result<BaseDaRetificacao> resposta = await publicado.Servicos.LeituraDaBase()
-            .DaVersaoPublicadaAsync(publicado.Processo, "  Correção do prazo  ", CancellationToken.None);
+            .DaVersaoPublicadaAsync(publicado.Processo, "  Correção do prazo  ", PrecondicaoIfMatch.Curinga, CancellationToken.None);
 
         resposta.Value!.Motivo.Should().Be("Correção do prazo");
         resposta.Value.VersaoVigente.Should().BeSameAs(vigente);
@@ -50,27 +49,11 @@ public sealed class LeituraDaBaseDaRetificacaoTests
         DependenciasDosHandlersQueCongelam publicado = DependenciasDosHandlersQueCongelam.ParaProcessoPublicado();
 
         Result<BaseDaRetificacao> resposta = await publicado.Servicos.LeituraDaBase()
-            .DaVersaoPublicadaAsync(publicado.Processo, null, CancellationToken.None);
+            .DaVersaoPublicadaAsync(publicado.Processo, null, PrecondicaoIfMatch.Curinga, CancellationToken.None);
 
         resposta.Value!.Motivo.Should().BeEmpty();
-        new RetificacaoDeAtoUnico(resposta.Value).ConferirEstado(publicado.Processo).Errors
+        new RetificacaoPeloDocumento(resposta.Value, ConfiguracaoDeTeste.SemAlteracoes).ConferirEstado(publicado.Processo).Errors
             .Should().ContainSingle().Which.Field.Should().Be("motivo");
-    }
-
-    [Fact(DisplayName = "O ciclo recursal aberto recusa com todos os erros da conferência, na ordem")]
-    public async Task CicloRecursalAberto_RecusaComOsErrosDaConferencia()
-    {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
-        cenario.ComPreliminarPublicadoEDefinitivoPendente();
-        VersaoConfiguracao vigente = (await cenario.Servicos.Repositorio.ObterVersaoAtualAsync(cenario.Processo.Id, CancellationToken.None))!;
-        Result esperado = await ConferenciaDoCicloRecursalAberto.ConferirAsync(
-            cenario.Servicos.Atos, cenario.Servicos.Codecs, cenario.Processo, vigente, CancellationToken.None);
-
-        Result<BaseDaRetificacao> resposta = await cenario.Servicos.LeituraDaBase()
-            .DaVersaoPublicadaAsync(cenario.Processo, "Correção do prazo", CancellationToken.None);
-
-        esperado.IsFailure.Should().BeTrue();
-        resposta.Errors.Should().Equal(esperado.Errors);
     }
 
     [Fact(DisplayName = "A versão vigente é reidratada uma só vez no fluxo inteiro da retificação")]

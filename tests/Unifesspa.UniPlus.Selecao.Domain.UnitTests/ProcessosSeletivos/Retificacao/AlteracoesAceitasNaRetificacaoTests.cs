@@ -1,0 +1,66 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
+public sealed class AlteracoesAceitasNaRetificacaoTests
+{
+    private const string Fases = "/cronograma/fases";
+    private const string Etapas = "/etapas";
+
+    private static AlteracoesDoDocumento.Alteracao Alt(string bloco, string? chave, string? campo, string ponteiro) => new(bloco, chave, campo, ponteiro);
+
+    private static IReadOnlyList<FieldError> Conferir(params AlteracoesDoDocumento.Alteracao[] alteracoes) =>
+        AlteracoesAceitasNaRetificacao.Conferir(new AlteracoesDoDocumento(alteracoes));
+
+    [Theory(DisplayName = "O início e o fim de fase e de etapa existentes são aceitos")]
+    [InlineData(Fases, "inicio")]
+    [InlineData(Fases, "fim")]
+    [InlineData(Etapas, "inicio")]
+    [InlineData(Etapas, "fim")]
+    public void Conferir_InicioOuFimDeParteExistente_Aceita(string bloco, string campo) =>
+        Conferir(Alt(bloco, "ficha", campo, $"{bloco}/0/{campo}")).Should().BeEmpty();
+
+    [Fact(DisplayName = "Nenhuma diferença não recusa nada")]
+    public void Conferir_SemDiferencas_NaoRecusa() =>
+        AlteracoesAceitasNaRetificacao.Conferir(AlteracoesDoDocumento.Nenhuma).Should().BeEmpty();
+
+    [Theory(DisplayName = "Qualquer outro campo da fase ou da etapa é recusado no ponteiro da diferença")]
+    [InlineData(Fases, "unidadeResponsavelCodigo")]
+    [InlineData(Etapas, "peso")]
+    public void Conferir_OutroCampoDaParte_Recusa(string bloco, string campo)
+    {
+        IReadOnlyList<FieldError> causas = Conferir(Alt(bloco, "ficha", campo, $"{bloco}/0/{campo}"));
+
+        causas.Should().ContainSingle();
+        causas[0].Field.Should().Be($"{bloco}/0/{campo}");
+        causas[0].Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+    }
+
+    [Fact(DisplayName = "Incluir, retirar ou reordenar parte é recusado com a mensagem de parte")]
+    public void Conferir_ParteIncluidaOuRetirada_RecusaDizendoQueNaoSeIncluiNemRetira()
+    {
+        IReadOnlyList<FieldError> causas = Conferir(Alt(Fases, "nova", null, $"{Fases}/2"));
+
+        causas.Should().ContainSingle();
+        causas[0].Error.Message.Should().Contain("incluir, retirar nem reordenar");
+    }
+
+    [Fact(DisplayName = "Início de parte que está fora das fases e das etapas não é prazo e é recusado")]
+    public void Conferir_InicioForaDeFaseOuEtapa_Recusa() =>
+        Conferir(Alt("/classificacao", null, "inicio", "/classificacao/inicio")).Should().ContainSingle();
+
+    [Fact(DisplayName = "Cada ponteiro recebe uma recusa só, e o prazo aceito não esconde a recusa de outro local")]
+    public void Conferir_VariasDiferencas_UmaRecusaPorPonteiro()
+    {
+        IReadOnlyList<FieldError> causas = Conferir(
+            Alt(Fases, "ficha", "fim", $"{Fases}/0/fim"),
+            Alt("/etapas", "prova", "peso", "/etapas/1/peso"),
+            Alt("/etapas", "prova", "peso", "/etapas/1/peso"),
+            Alt("/distribuicaoVagas", null, null, "/distribuicaoVagas/3"));
+
+        causas.Select(causa => causa.Field).Should().Equal("/etapas/1/peso", "/distribuicaoVagas/3");
+    }
+}

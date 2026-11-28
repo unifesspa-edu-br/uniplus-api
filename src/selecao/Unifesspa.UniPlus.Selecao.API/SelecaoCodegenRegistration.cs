@@ -93,6 +93,7 @@ public static class SelecaoCodegenRegistration
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegraCatalogoReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IFasesIniciadasDoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICertameDivulgadoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IResolvedorDaUnidadeResponsavel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConferenciaEnderecoGeo>();

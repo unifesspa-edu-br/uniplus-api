@@ -113,6 +113,7 @@ internal sealed class CenarioDeInscricaoPublicada
         IComprovanteDaInscricaoRepository? comprovantes = null, IDocumentoDaInscricaoRepository? documentos = null) =>
         await SubmeterInscricaoCommandHandler.Handle(
             new SubmeterInscricaoCommand(processoId, pedido, PrecondicaoIfMatch.DeTags([etag])),
+            ProcessoSeletivoRepositoryDeTeste.Criar(db),
             new InscricaoDoDono(NovoRepositorioDeInscricao(db), UsuarioComCpf(PersonasDeTeste.FernandaDrumond)),
             Submissao(db, numero, comprovantes, documentos), db, CancellationToken.None);
 
@@ -183,7 +184,7 @@ internal sealed class CenarioDeInscricaoPublicada
         return linhas;
     }
 
-    /// <summary>Dentro da janela da fase que coleta a inscrição no processo publicado por este teste.</summary>
+    /// <summary>Dentro do período da fase que coleta a inscrição no processo publicado por este teste.</summary>
     internal static readonly TimeProvider DentroDoPeriodo = new RelogioFixo(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero));
 
     /// <summary>Os endereços dos documentos do ato: estes testes semeiam a divulgação sem a cópia ao acervo, e nenhum é exposto.</summary>

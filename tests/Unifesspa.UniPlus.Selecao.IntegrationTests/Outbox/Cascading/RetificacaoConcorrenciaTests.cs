@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
@@ -114,10 +115,8 @@ public sealed class RetificacaoConcorrenciaTests
         (Guid processoId, Guid documentoAbertura) = await SemearProcessoPublicavelAsync(api);
         await PublicarAberturaAsync(api, processoId, documentoAbertura);
         (Guid atoAberturaId, Guid documentoRetificacao) = await PrepararRetificacaoAsync(api, processoId);
-        var command = new RetificarProcessoSeletivoCommand(
-            processoId, "Correção concorrente do prazo de inscrição", Numero: "001/2026-R1",
-            PeriodoInscricaoInicio: null, PeriodoInscricaoFim: null,
-            DocumentoEditalId: documentoRetificacao, Ato: DadosDoAtoDeTeste.Padrao);
+        RetificarProcessoSeletivoCommand command = await RetificacaoPeloBarramentoDeTeste.ComandoAsync(
+            api.Services, processoId, "Correção concorrente do prazo de inscrição", "001/2026-R1", documentoRetificacao, DadosDoAtoDeTeste.Padrao);
         Result[] resultados = await RetificarConcorrentementeAsync(api, command);
         int sucessos = ConferirResultadoDasRetificacoes(resultados);
         await ConferirCadeiaDeVersoesAsync(api, processoId, atoAberturaId, sucessos);
@@ -151,25 +150,20 @@ public sealed class RetificacaoConcorrenciaTests
         await using AsyncServiceScope scopeB = api.Services.CreateAsyncScope();
         IMessageBus busA = scopeA.ServiceProvider.GetRequiredService<IMessageBus>();
         IMessageBus busB = scopeB.ServiceProvider.GetRequiredService<IMessageBus>();
-        Task<Result> taskA = busA.InvokeAsync<Result>(command);
-        Task<Result> taskB = busB.InvokeAsync<Result>(command);
+        Task<Result> taskA = RetificacaoPeloBarramentoDeTeste.InvocarAsync(busA, command);
+        Task<Result> taskB = RetificacaoPeloBarramentoDeTeste.InvocarAsync(busB, command);
         await Task.WhenAll(taskA, taskB);
         return [await taskA, await taskB];
     }
 
     private static int ConferirResultadoDasRetificacoes(Result[] resultados)
     {
-        int sucessos = resultados.Count(r => r.IsSuccess);
-        sucessos.Should().BeGreaterThanOrEqualTo(1, "ao menos uma retificação conclui");
-        if (resultados.FirstOrDefault(r => r.IsFailure) is { } perdedor)
-        {
-            (perdedor.HasErrorCode("VersaoConfiguracao.NumeroDuplicado")
-                || perdedor.HasErrorCode("VersaoConfiguracao.CadeiaQuebrada")
-                || perdedor.HasErrorCode("ProcessoSeletivo.AtoJaRetificado"))
-                .Should().BeTrue(
-                    $"a retificação que perde a corrida é barrada por um guard rail da CADEIA DE VERSÕES — veio '{perdedor.Error?.Code}'");
-        }
-        return sucessos;
+        resultados.Count(r => r.IsSuccess).Should().Be(1, "as duas leram a mesma versão: só uma retifica sobre ela");
+        Result perdedor = resultados.Single(r => r.IsFailure);
+        perdedor.HasErrorCode(PrecondicaoErrorCodes.Falhou).Should().BeTrue(
+            $"a que perde a corrida acha a versão já substituída e é recusada pela precondição — veio '{perdedor.Error?.Code}'");
+
+        return 1;
     }
 
     private static async Task ConferirCadeiaDeVersoesAsync(CascadingApiFactory api, Guid processoId, Guid atoAberturaId, int sucessos)

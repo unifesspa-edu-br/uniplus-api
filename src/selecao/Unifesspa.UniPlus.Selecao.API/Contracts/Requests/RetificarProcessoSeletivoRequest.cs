@@ -1,17 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
 using System.ComponentModel;
+using System.Text.Json;
 
 using Controllers;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Corpo de <see cref="ProcessoSeletivoRetificacaoController.Retificar"/> — carrega só os
-/// dados próprios da retificação. Omite <c>ProcessoSeletivoId</c> (vem da rota)
-/// e não recebe id de Edital: o Edital sucedido é o vigente, resolvido no
-/// servidor (a retificação endereça o agregado, não uma entidade interna).
+/// Corpo de <see cref="ProcessoSeletivoRetificacaoController.Retificar"/>: o documento inteiro da configuração e os dados
+/// próprios da retificação. Omite <c>ProcessoSeletivoId</c> (vem da rota) e não recebe id de Edital: o Edital sucedido é o
+/// vigente, resolvido no servidor (a retificação endereça o agregado, não uma entidade interna).
 /// </summary>
 /// <param name="DocumentoEditalId">O documento confirmado do edital; ausente ou nulo é recusado com 422.</param>
 /// <param name="Ato">Os dados que o documento declara sobre o ato; ausente ou nulo é recusado com 422.</param>
@@ -23,9 +24,13 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 /// </param>
 /// <param name="PeriodoInscricaoInicio">
 /// Informado só quando o processo não tem fase do cronograma que colete inscrição, e então obrigatório.
-/// Quando há essa fase, o período vem da janela dela e o valor informado é recusado.
+/// Quando há essa fase, o período vem do período dela e o valor informado é recusado.
 /// </param>
 /// <param name="PeriodoInscricaoFim">Idem <paramref name="PeriodoInscricaoInicio"/>.</param>
+/// <remarks>
+/// <c>configuracao</c> é o documento que a exportação da versão vigente entrega, com as alterações que a pessoa fez; é obrigatório.
+/// Hoje a retificação só aceita mudar o início e o fim de fases e de etapas.
+/// </remarks>
 public sealed record RetificarProcessoSeletivoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
@@ -41,7 +46,16 @@ public sealed record RetificarProcessoSeletivoRequest(
     DateTimeOffset? PeriodoInscricaoInicio = null,
     DateTimeOffset? PeriodoInscricaoFim = null)
 {
-    internal RetificarProcessoSeletivoCommand ParaComando(Guid id) => new(
-        id, Motivo, Numero, PeriodoInscricaoInicio, PeriodoInscricaoFim, DocumentoEditalId,
-        MapeamentoDoAto.ParaDados(Ato), Anexos: MapeamentoDoAto.ParaAnexos(Anexos));
+    /// <summary>O documento inteiro da configuração; ausente ou nulo é recusado (422).</summary>
+    [ObrigatorioNoContrato]
+    [Description("Obrigatório; ausente ou nulo é recusado (422). O documento da exportação da versão vigente, com as alterações.")]
+    public JsonElement? Configuracao { get; init; }
+
+    internal RetificarProcessoSeletivoCommand ParaComando(Guid id, PrecondicaoIfMatch precondicao) => new(
+        id,
+        precondicao,
+        Configuracao?.GetRawText(),
+        Motivo,
+        new EditalDeclarado(Numero, PeriodoInscricaoInicio, PeriodoInscricaoFim, DocumentoEditalId, MapeamentoDoAto.ParaAnexos(Anexos)),
+        MapeamentoDoAto.ParaDados(Ato));
 }

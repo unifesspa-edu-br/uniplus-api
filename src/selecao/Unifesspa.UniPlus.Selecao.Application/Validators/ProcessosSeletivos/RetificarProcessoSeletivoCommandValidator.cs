@@ -50,14 +50,17 @@ public sealed class RetificarProcessoSeletivoCommandValidator : AbstractValidato
 
     private void RegrasDoEdital()
     {
-        RuleFor(x => x.Numero)
+        // O pedido HTTP traz o número e os anexos no nível superior; o erro aponta o campo do pedido, não o do comando.
+        RuleFor(x => x.Edital.Numero)
             .MaximumLength(NumeroMaxLength)
-            .WithMessage($"Número do Edital deve ter no máximo {NumeroMaxLength} caracteres.");
+            .WithMessage($"Número do Edital deve ter no máximo {NumeroMaxLength} caracteres.")
+            .OverridePropertyName("numero");
 
         // A lista é opcional (nula mantém os anexos da versão vigente), mas um item nulo dentro
         // dela é corpo malformado: recusado aqui, antes de o handler tentar lê-lo.
-        RuleForEach(x => x.Anexos)
+        RuleForEach(x => x.Edital.Anexos)
             .NotNull()
-            .WithMessage("Item da lista de anexos não pode ser nulo.");
+            .WithMessage("Item da lista de anexos não pode ser nulo.")
+            .OverridePropertyName("anexos");
     }
 }

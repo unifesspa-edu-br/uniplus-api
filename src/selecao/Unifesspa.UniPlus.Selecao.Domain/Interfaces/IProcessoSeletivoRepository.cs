@@ -59,6 +59,14 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     Task TravarAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Toma o bloqueio <b>compartilhado</b> da linha raiz do processo (<c>FOR SHARE</c>), sem carregar o agregado: quem decide
+    /// sobre o processo sem mudá-lo, como o envio da inscrição, convive com outro bloqueio compartilhado e espera quem o
+    /// muda (publicação e retificação, <see cref="TravarAsync"/>). Quem obtém o bloqueio primeiro decide primeiro, e a leitura
+    /// que decide vem depois dele, na mesma transação.
+    /// </summary>
+    Task TravarParaLeituraAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lista processos paginados por cursor keyset bidirecional (ADR-0026 +
     /// ADR-0089): ordena por <c>Id</c> e retorna até <paramref name="limit"/>
     /// itens na direção <paramref name="direction"/> a partir de
@@ -187,7 +195,7 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     Task<UnidadeENomeDoProcesso?> ObterUnidadeENomeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// A unidade dona, a situação e a existência de retificação em curso do processo: o que a decisão de leitura precisa
+    /// A unidade dona, a situação e se o processo já foi publicado: o que a decisão de leitura precisa
     /// saber, numa consulta só. <see langword="null"/> quando o processo não existe.
     /// </summary>
     /// <remarks>Projeção estreita, pelo mesmo motivo de <see cref="ObterNomeAsync"/>.</remarks>

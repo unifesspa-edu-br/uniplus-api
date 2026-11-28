@@ -248,7 +248,7 @@ public sealed class ObterSnapshotVigenteEndpointTests
     private static async Task<HttpResponseMessage> PostRetificarAsync(HttpClient client, Guid processoId, Guid documentoEditalId)
     {
         object corpo = new { motivo = "Correção do prazo de inscrição", numero = "001/2026-R1", documentoEditalId, ato = Ato("EDITAL_RETIFICACAO") };
-        return await EnviarPublicacaoAsync(client, processoId, "retificacoes", corpo);
+        return await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, corpo);
     }
 
     private static object Ato(string tipoAtoCodigo) => new

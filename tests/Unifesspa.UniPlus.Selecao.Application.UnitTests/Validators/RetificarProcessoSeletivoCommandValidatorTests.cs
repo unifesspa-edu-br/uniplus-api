@@ -6,6 +6,7 @@ using FluentValidation.Results;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Validators.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Cobertura do <see cref="RetificarProcessoSeletivoCommandValidator"/>
@@ -18,12 +19,16 @@ public sealed class RetificarProcessoSeletivoCommandValidatorTests
 
     private static RetificarProcessoSeletivoCommand ComandoValido() => new(
         ProcessoSeletivoId: Guid.CreateVersion7(),
+        Precondicao: PrecondicaoIfMatch.Curinga,
+        Configuracao: "{}",
         Motivo: "Correção do prazo de inscrição",
-        Numero: "001/2026-R1",
-        PeriodoInscricaoInicio: new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.FromHours(-3)),
-        PeriodoInscricaoFim: new DateTimeOffset(2026, 2, 1, 23, 59, 59, TimeSpan.FromHours(-3)),
-        Ato: new DadosDoAto("CEPS", "EDITAL", 2026, new DateOnly(2026, 1, 2), "Diretor do CEPS", "EDITAL_RETIFICACAO"),
-        DocumentoEditalId: Guid.CreateVersion7());
+        Edital: new EditalDeclarado(
+            "001/2026-R1",
+            new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.FromHours(-3)),
+            new DateTimeOffset(2026, 2, 1, 23, 59, 59, TimeSpan.FromHours(-3)),
+            Guid.CreateVersion7(),
+            null),
+        Ato: new DadosDoAto("CEPS", "EDITAL", 2026, new DateOnly(2026, 1, 2), "Diretor do CEPS", "EDITAL_RETIFICACAO"));
 
     [Fact(DisplayName = "Comando válido passa na validação")]
     public void Valido_Passa()
@@ -71,13 +76,24 @@ public sealed class RetificarProcessoSeletivoCommandValidatorTests
     [Fact(DisplayName = "Item nulo na lista de anexos é recusado antes do handler, em vez de responder 500")]
     public void AnexoNulo_Recusado()
     {
-        ValidationResult resultado = Validator.Validate(ComandoValido() with { Anexos = [null!] });
+        ValidationResult resultado = Validator.Validate(ComandoValido() with { Edital = ComandoValido().Edital with { Anexos = [null!] } });
 
         resultado.IsValid.Should().BeFalse();
-        resultado.Errors.Should().Contain(e => e.PropertyName.StartsWith(nameof(RetificarProcessoSeletivoCommand.Anexos), StringComparison.Ordinal));
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal("anexos[0]");
     }
 
     [Fact(DisplayName = "O bloco do ato e o documento do edital ausentes não são do validator: a conferência do ato os recusa com o código de campo obrigatório")]
     public void AtoEDocumentoAusentes_NaoSaoDoValidator() =>
-        Validator.Validate(ComandoValido() with { Ato = null, DocumentoEditalId = null }).IsValid.Should().BeTrue();
+        Validator.Validate(ComandoValido() with { Ato = null, Edital = ComandoValido().Edital with { DocumentoEditalId = null } }).IsValid.Should().BeTrue();
+
+    [Fact(DisplayName = "O número acima do limite e o anexo nulo são apontados nos campos do pedido, numero e anexos[i]")]
+    public void NumeroEAnexoNulo_ApontamOsCamposDoPedido()
+    {
+        RetificarProcessoSeletivoCommand comando = ComandoValido();
+        comando = comando with { Edital = comando.Edital with { Numero = new string('9', 300), Anexos = [null!] } };
+
+        ValidationResult resultado = Validator.Validate(comando);
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal("numero", "anexos[0]");
+    }
 }

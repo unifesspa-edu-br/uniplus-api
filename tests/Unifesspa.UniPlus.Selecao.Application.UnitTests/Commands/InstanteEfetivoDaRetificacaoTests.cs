@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
@@ -59,8 +60,8 @@ public sealed class InstanteEfetivoDaRetificacaoTests
         (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo)
             .ComRelogio(new RelogioFixo(vigente.VigenteAPartirDe.AddHours(-10)));
-        OrigemDoCongelamento retificacao = new RetificacaoDeAtoUnico(
-            new BaseDaRetificacao(vigente, "Correção do prazo", servicos.Codecs.Reidratar(vigente)));
+        OrigemDoCongelamento retificacao = new RetificacaoPeloDocumento(
+            new BaseDaRetificacao(vigente, PrecondicaoIfMatch.Curinga, "Correção do prazo", servicos.Codecs.Reidratar(vigente)), ConfiguracaoDeTeste.SemAlteracoes);
 
         Result<AtoEDocumentoConferidos> conferidos = await servicos.AtoEDocumento()
             .ConferirAsync(processo.Id, new EditalDeclarado(null, null, null, Guid.CreateVersion7(), null), NovoAto(), retificacao, CancellationToken.None);

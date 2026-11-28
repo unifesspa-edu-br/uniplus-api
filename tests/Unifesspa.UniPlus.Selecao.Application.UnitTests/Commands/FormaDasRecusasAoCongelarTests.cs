@@ -74,19 +74,17 @@ public sealed class FormaDasRecusasAoCongelarTests
         eventos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O ciclo recursal aberto chega com os erros que a conferência produziu, sem perder nenhum")]
-    public async Task CicloRecursal_ChegaComOsErrosDaConferencia()
+    [Fact(DisplayName = "O ciclo recursal aberto chega no campo das fases, com o código da recusa, sem eventos")]
+    public async Task CicloRecursal_ChegaNoCampoDasFases()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         cenario.ComPreliminarPublicadoEDefinitivoPendente();
-        VersaoConfiguracao versao = (await cenario.Servicos.Repositorio.ObterVersaoAtualAsync(cenario.Processo.Id, CancellationToken.None))!;
-        Result esperado = await ConferenciaDoCicloRecursalAberto.ConferirAsync(
-            cenario.Servicos.Atos, cenario.Servicos.Codecs, cenario.Processo, versao, CancellationToken.None);
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
-        esperado.IsFailure.Should().BeTrue();
-        resposta.Errors.Should().Equal(esperado.Errors);
+        FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
+        causa.Field.Should().Be("/cronograma/fases");
+        causa.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.RetificacaoDesfazCicloRecursalAberto);
         eventos.Should().BeEmpty();
     }
 
