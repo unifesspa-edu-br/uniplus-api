@@ -13,7 +13,9 @@ using Services;
 /// <summary>
 /// O edital e o que a versão congela dos documentos: a classificação dos tipos de ato, os anexos e o período de
 /// inscrição, e a conformidade legal. As conferências acumulam; o edital só se monta sem recusa de anexo, de repetição nem de
-/// período, e a conformidade legal só se avalia com o edital montado, porque lê o dia de referência dele. As causas dos anexos e do
+/// período. A conformidade legal se avalia sempre que o período foi resolvido, mesmo com anexo, repetição ou início e fim informados
+/// indevidamente recusados, porque o dia de referência sai só do início do período da fase; com o período recusado ou com a fase sem
+/// início ou sem fim, ela não se avalia. As recusas dela saem antes das do pedido. As causas dos anexos e do
 /// período pedidos ficam à parte (<paramref name="CausasDoPedido"/>), na ordem quantidade, cada anexo, repetição e período:
 /// apontam o campo do pedido, e não o documento da configuração; a do período que vem da fase do cronograma não aponta campo.
 /// </summary>
@@ -41,8 +43,8 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
             .ConferirAsync(processo.Id, edital.Anexos, origem.AnexosVigentes(herdaOsDaVersao: edital.Anexos is null), cancellationToken)
             .ConfigureAwait(false);
         EditalResolvido resolvido = ResolverOEdital(processo, edital, ato.Documento, anexosConferidos);
-        Result<ResultadoConformidade>? conformidade = resolvido.Dados is { } dados && processo.Identidade.TipoProcesso is { } tipo
-            ? await AvaliarAsync(processo, tipo.Codigo, dados, lidos, cancellationToken).ConfigureAwait(false)
+        Result<ResultadoConformidade>? conformidade = resolvido.Periodo is { } periodo && processo.Identidade.TipoProcesso is { } tipo
+            ? await AvaliarAsync(processo, tipo.Codigo, periodo, lidos, cancellationToken).ConfigureAwait(false)
             : null;
 
         return new DocumentosConferidos(
@@ -50,24 +52,24 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
     }
 
     // A quantidade, cada anexo, a repetição e o período são conferências independentes e somam. A repetição vale só para os anexos aceitos:
-    // o anexo recusado não entra nela. O período depende só do cronograma e do pedido. O edital só se monta sem nenhuma recusa; sem período
-    // resolvido, porque a fase que o ancora está sem janela, não há o que montar, e a recusa vem da conferência da configuração. O documento
-    // do edital já foi conferido: o identificador vem dele, e não do pedido, que pode tê-lo ausente.
+    // o anexo recusado não entra nela. O período depende só do cronograma e do pedido. O edital só se monta sem nenhuma recusa e com período
+    // resolvido; com a fase que define o período sem início ou sem fim, não há o que montar, e a recusa vem da conferência da configuração.
+    // O documento do edital já foi conferido: o identificador vem dele, e não do pedido, que pode tê-lo ausente. O período resolvido segue
+    // junto, ainda que o edital não se monte, porque a conformidade legal só precisa do início dele.
     private static EditalResolvido ResolverOEdital(
         ProcessoSeletivo processo, EditalDeclarado edital, DocumentoAPublicar documento, AnexosConferidos conferidos)
     {
-        Result<PeriodoDeInscricaoResolvido>? periodo = ResolucaoDoPeriodoDeInscricao.Resolver(
+        PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(
             processo, edital.PeriodoInscricaoInicio, edital.PeriodoInscricaoFim);
-        FieldError[] recusas = [.. conferidos.Recusas, .. RecusaDaRepeticao(conferidos.Aceitos, documento.Id), .. periodo?.Errors ?? []];
-        if (recusas.Length > 0 || periodo is null)
+        FieldError[] recusas = [.. conferidos.Recusas, .. RecusaDaRepeticao(conferidos.Aceitos, documento.Id), .. periodo.Recusas];
+        if (recusas.Length > 0 || periodo.Periodo is not { } resolvido)
         {
-            return new EditalResolvido(null, recusas);
+            return new EditalResolvido(null, recusas, periodo.Periodo);
         }
 
-        Result<DadosEdital> dados = DadosEdital.Criar(
-            edital.Numero, periodo.Value!.Inicio, periodo.Value.Fim, documento.Id, conferidos.Aceitos);
+        Result<DadosEdital> dados = DadosEdital.Criar(edital.Numero, resolvido.Inicio, resolvido.Fim, documento.Id, conferidos.Aceitos);
 
-        return new EditalResolvido(dados.Value, dados.Errors);
+        return new EditalResolvido(dados.Value, dados.Errors, resolvido);
     }
 
     private static IEnumerable<FieldError> RecusaDaRepeticao(IReadOnlyList<AnexoDoEdital> aceitos, Guid documentoEditalId) =>
@@ -76,8 +78,9 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
             : [];
 
     private Task<Result<ResultadoConformidade>> AvaliarAsync(
-        ProcessoSeletivo processo, string tipoProcessoCodigo, DadosEdital dados, LeiturasDoCongelamento lidos, CancellationToken cancellationToken) =>
-        conformidadeLegal.AvaliarAsync(processo, tipoProcessoCodigo, dados.DiaDeReferenciaLegal(lidos.Fuso), lidos.Catalogo.FatosDeModalidade, cancellationToken);
+        ProcessoSeletivo processo, string tipoProcessoCodigo, PeriodoDeInscricaoResolvido periodo, LeiturasDoCongelamento lidos, CancellationToken cancellationToken) =>
+        conformidadeLegal.AvaliarAsync(
+            processo, tipoProcessoCodigo, DadosEdital.DiaDeReferenciaLegal(periodo.Inicio, lidos.Fuso), lidos.Catalogo.FatosDeModalidade, cancellationToken);
 
-    private sealed record EditalResolvido(DadosEdital? Dados, IReadOnlyList<FieldError> Recusas);
+    private sealed record EditalResolvido(DadosEdital? Dados, IReadOnlyList<FieldError> Recusas, PeriodoDeInscricaoResolvido? Periodo);
 }

@@ -102,7 +102,7 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
     private static object[] DoisAnexosDoMesmoDocumento(Guid documentoId) =>
         [new { documentoId, nome = "Quadro de vagas" }, new { documentoId, nome = "Quadro de vagas revisado" }];
 
-    private static object AtoDoEdital() => new
+    internal static object AtoDoEdital() => new
     {
         orgao = "CEPS",
         serie = "EDITAL",
@@ -113,7 +113,7 @@ public sealed class RecusasDosAnexosEDoPeriodoNoEditalEndpointTests
     };
 
     // O processo de resultado importado não tem fase que colete inscrição: o período vai no pedido, e é nele que as recusas se apontam.
-    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoSemFaseDeColetaAsync(CascadingApiFactory api, string nome)
+    internal static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoSemFaseDeColetaAsync(CascadingApiFactory api, string nome)
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();

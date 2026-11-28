@@ -10,9 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal readonly record struct PeriodoDeInscricaoResolvido(DateTimeOffset Inicio, DateTimeOffset Fim);
 
 /// <summary>
-/// Resolve o período de inscrição do Edital a partir de uma fonte única (issue #1350):
-/// a janela da fase do cronograma que coleta inscrição, quando o certame coleta; o que o
-/// operador informou, quando não coleta.
+/// Resolve o período de inscrição do Edital a partir de uma fonte única: o período da fase do cronograma que coleta inscrição,
+/// quando o processo coleta; o que o operador informou, quando não coleta.
 /// </summary>
 /// <remarks>
 /// A distinção entre "o operador informou" e "o sistema projetou" mora aqui, e não no
@@ -30,32 +29,32 @@ internal static class ResolucaoDoPeriodoDeInscricao
         "O processo não tem fase do cronograma que colete inscrição, então o período de inscrição precisa ser informado na publicação.");
 
     /// <returns>
-    /// O período resolvido ou as recusas dele, ou nulo quando a fase que ancora o período está sem janela: não há período a
-    /// resolver, e a conferência da configuração recusa a fase.
+    /// O período resolvido, quando há um válido, e as recusas. Com a fase que define o período sem início ou sem fim, o período
+    /// fica nulo sem recusa da fase: a conferência da configuração já recusa a fase.
     /// </returns>
-    internal static Result<PeriodoDeInscricaoResolvido>? Resolver(
+    internal static PeriodoDeInscricaoConferido Resolver(
         ProcessoSeletivo processo,
         DateTimeOffset? periodoInscricaoInicioInformado,
         DateTimeOffset? periodoInscricaoFimInformado)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        FaseCronograma? ancora = ReferenciaTemporalDosFatos.FaseQueAncoraOPeriodoDeInscricao(processo.Declaracao());
+        FaseCronograma? faseDeColeta = ReferenciaTemporalDosFatos.FaseQueAncoraOPeriodoDeInscricao(processo.Declaracao());
 
-        return ancora is null
+        return faseDeColeta is null
             ? SemFaseDeColeta(periodoInscricaoInicioInformado, periodoInscricaoFimInformado)
-            : DaJanelaDaFase(ancora, periodoInscricaoInicioInformado, periodoInscricaoFimInformado);
+            : DoPeriodoDaFase(faseDeColeta, periodoInscricaoInicioInformado, periodoInscricaoFimInformado);
     }
 
-    // Sem fase de coleta não há divergência possível, e o período continua sendo o que o ato declara: é o caso do certame
+    // Sem fase de coleta não há divergência possível, e o período continua sendo o que o ato declara: é o caso do processo
     // cujos candidatos vêm de importação externa. Cada extremo ausente ou zerado é recusado no próprio campo; a ordem entre
     // os dois só se confere com os dois válidos.
-    private static Result<PeriodoDeInscricaoResolvido> SemFaseDeColeta(DateTimeOffset? inicio, DateTimeOffset? fim)
+    private static PeriodoDeInscricaoConferido SemFaseDeColeta(DateTimeOffset? inicio, DateTimeOffset? fim)
     {
         FieldError[] recusasDosExtremos = [.. RecusaDoExtremo(CampoDoInicio, inicio), .. RecusaDoExtremo(CampoDoFim, fim)];
 
         return recusasDosExtremos.Length > 0
-            ? Result<PeriodoDeInscricaoResolvido>.ValidationFailure(recusasDosExtremos)
-            : Conferido(inicio!.Value, fim!.Value, CampoDoFim);
+            ? new PeriodoDeInscricaoConferido(null, recusasDosExtremos)
+            : Conferido(inicio!.Value, fim!.Value, CampoDoFim, recusasAnteriores: []);
     }
 
     // O par (valor, valor) isola a regra do extremo sozinho: só o instante zerado é recusado, pois a ordem não se mede com um extremo só.
@@ -66,31 +65,30 @@ internal static class ResolucaoDoPeriodoDeInscricao
         return recusa is null ? [] : [new FieldError(campo, recusa)];
     }
 
-    private static Result<PeriodoDeInscricaoResolvido>? DaJanelaDaFase(FaseCronograma ancora, DateTimeOffset? inicio, DateTimeOffset? fim)
+    // O início e o fim informados indevidamente não mudam o período da fase, que se confere sempre: a conformidade legal depende
+    // só dele, e a recusa do informado não deve escondê-la.
+    private static PeriodoDeInscricaoConferido DoPeriodoDaFase(FaseCronograma fase, DateTimeOffset? inicio, DateTimeOffset? fim)
     {
-        FieldError[] informados = [.. NaoInformavel(ancora, CampoDoInicio, inicio), .. NaoInformavel(ancora, CampoDoFim, fim)];
-        if (informados.Length > 0)
-        {
-            return Result<PeriodoDeInscricaoResolvido>.ValidationFailure(informados);
-        }
+        FieldError[] informados = [.. NaoInformavel(fase, CampoDoInicio, inicio), .. NaoInformavel(fase, CampoDoFim, fim)];
 
-        return ancora is { Inicio: { } inicioDaFase, Fim: { } fimDaFase }
-            ? Conferido(inicioDaFase, fimDaFase, campo: null)
-            : null;
+        return fase is { Inicio: { } inicioDaFase, Fim: { } fimDaFase }
+            ? Conferido(inicioDaFase, fimDaFase, campo: null, informados)
+            : new PeriodoDeInscricaoConferido(null, informados);
     }
 
-    private static IEnumerable<FieldError> NaoInformavel(FaseCronograma ancora, string campo, DateTimeOffset? informado) =>
+    private static IEnumerable<FieldError> NaoInformavel(FaseCronograma fase, string campo, DateTimeOffset? informado) =>
         informado is null
             ? []
             :
             [
                 new FieldError(campo, new DomainError(
                     "ProcessoSeletivo.PeriodoInscricaoNaoInformavel",
-                    $"O período de inscrição vem da janela da fase {ancora.Citacao} do cronograma e não pode ser informado na publicação.")),
+                    $"O período de inscrição vem da janela da fase {fase.Citacao} do cronograma e não pode ser informado na publicação.")),
             ];
 
-    private static Result<PeriodoDeInscricaoResolvido> Conferido(DateTimeOffset inicio, DateTimeOffset fim, string? campo) =>
+    private static PeriodoDeInscricaoConferido Conferido(
+        DateTimeOffset inicio, DateTimeOffset fim, string? campo, IReadOnlyList<FieldError> recusasAnteriores) =>
         DadosEdital.RecusaDoPeriodo(inicio, fim) is { } recusa
-            ? Result<PeriodoDeInscricaoResolvido>.ValidationFailure([new FieldError(campo, recusa)])
-            : Result<PeriodoDeInscricaoResolvido>.Success(new PeriodoDeInscricaoResolvido(inicio, fim));
+            ? new PeriodoDeInscricaoConferido(null, [.. recusasAnteriores, new FieldError(campo, recusa)])
+            : new PeriodoDeInscricaoConferido(new PeriodoDeInscricaoResolvido(inicio, fim), recusasAnteriores);
 }

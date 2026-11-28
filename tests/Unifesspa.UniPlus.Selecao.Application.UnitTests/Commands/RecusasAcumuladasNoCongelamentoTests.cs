@@ -25,8 +25,8 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 
 /// <summary>
 /// O que a conferência da configuração acumula numa resposta só e o que ela deixa de avaliar: as recusas da configuração,
-/// dos motivos e do edital saem juntas, na ordem da conferência; o anexo recusado impede avaliar o período e a conformidade
-/// legal; o período recusado impede avaliar a conformidade legal; o fato que o catálogo não deixa coletar impede avaliar o
+/// dos motivos e do edital saem juntas, na ordem da conferência; o anexo recusado e o período informado onde a fase o define não
+/// impedem avaliar a conformidade legal, que lê só o período da fase; o fato que o catálogo não deixa coletar impede avaliar o
 /// que leria o catálogo sobre ele; o fuso ausente é defeito do ambiente e recusa sozinho.
 /// </summary>
 public sealed class RecusasAcumuladasNoCongelamentoTests
@@ -119,35 +119,19 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         cenario.AfirmarQueNaoTransitou();
     }
 
-    [Fact(DisplayName = "O anexo recusado não esconde a recusa do período, que não depende dele, e impede avaliar a conformidade legal, que lê o edital montado")]
-    public async Task AnexoRecusado_SomaOPeriodoEImpedeAvaliarAConformidadeLegal()
-    {
-        CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Publicar);
-        Result controle = await PublicarComPeriodoAsync(cenario, anexos: null);
-        controle.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("periodoInscricaoInicio", PeriodoNaoInformavel), ("periodoInscricaoFim", PeriodoNaoInformavel));
-
-        CenarioDeRecusaNoCongelamento comAnexo = Para(OperacaoQueCongela.Publicar).Com(DefeitoDoCongelamento.ConformidadeLegal);
-        Result resposta = await PublicarComPeriodoAsync(comAnexo, anexos: [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), null)]);
-
-        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("anexos[0].documentoId", CodigoDa(DefeitoDoCongelamento.Anexos)),
-            ("periodoInscricaoInicio", PeriodoNaoInformavel),
-            ("periodoInscricaoFim", PeriodoNaoInformavel));
-        resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.Anexos));
-        ConformidadeLegalNaoFoiLida(comAnexo);
-    }
-
-    [Fact(DisplayName = "O período recusado impede avaliar a conformidade legal, que lê o dia de referência do edital")]
-    public async Task PeriodoRecusado_ImpedeAvaliarAConformidadeLegal()
+    [Fact(DisplayName = "O anexo recusado e o período informado onde a fase o define somam as recusas e não impedem avaliar a conformidade legal, que lê o período da fase")]
+    public async Task AnexoRecusadoEPeriodoInformado_SomamComAConformidadeLegal()
     {
         CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Publicar).Com(DefeitoDoCongelamento.ConformidadeLegal);
 
-        Result resposta = await PublicarComPeriodoAsync(cenario, anexos: null);
+        Result resposta = await PublicarComPeriodoAsync(cenario, anexos: [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), null)]);
 
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("periodoInscricaoInicio", PeriodoNaoInformavel), ("periodoInscricaoFim", PeriodoNaoInformavel));
-        ConformidadeLegalNaoFoiLida(cenario);
+            (null, CodigoDa(DefeitoDoCongelamento.ConformidadeLegal)),
+            ("anexos[0].documentoId", CodigoDa(DefeitoDoCongelamento.Anexos)),
+            ("periodoInscricaoInicio", PeriodoNaoInformavel),
+            ("periodoInscricaoFim", PeriodoNaoInformavel));
+        resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.ConformidadeLegal));
     }
 
     [Fact(DisplayName = "O fato coletado que o catálogo reclassificou recusa uma vez só, sem os valores, os eixos e a definição que leriam o catálogo sobre ele")]
@@ -188,9 +172,6 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
 
         return resposta;
     }
-
-    private static void ConformidadeLegalNaoFoiLida(CenarioDeRecusaNoCongelamento cenario) =>
-        cenario.Servicos.ObrigatoriedadesLegais.ReceivedCalls().Should().BeEmpty();
 
     private static IFatoCandidatoReader CatalogoComAModalidadeDerivada()
     {

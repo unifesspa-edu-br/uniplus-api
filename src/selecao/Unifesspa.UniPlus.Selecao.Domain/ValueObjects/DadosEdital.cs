@@ -53,17 +53,17 @@ public sealed record DadosEdital
     /// seguinte — resolver a vigência do dia errado, e com ela outro conjunto de regras. Não
     /// quebra teste nenhum: muda qual norma se aplica.
     /// </remarks>
+    /// <param name="inicioDoPeriodo">Início do período de inscrição, em qualquer deslocamento.</param>
     /// <param name="fusoInstitucional">
     /// Zona em que o instante vira dia civil. Vem de fora pelo mesmo motivo de
     /// <c>ProcessoSeletivo.ResolverDataReferenciaFatos</c>: deixar o método escolher a zona
     /// sozinho permitiria calcular o dia por uma zona enquanto a versão congela outra.
     /// </param>
-    public DateOnly DiaDeReferenciaLegal(TimeZoneInfo fusoInstitucional)
+    public static DateOnly DiaDeReferenciaLegal(DateTimeOffset inicioDoPeriodo, TimeZoneInfo fusoInstitucional)
     {
         ArgumentNullException.ThrowIfNull(fusoInstitucional);
 
-        return DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(PeriodoInscricaoInicio, fusoInstitucional).DateTime);
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(inicioDoPeriodo, fusoInstitucional).DateTime);
     }
 
     /// <summary>

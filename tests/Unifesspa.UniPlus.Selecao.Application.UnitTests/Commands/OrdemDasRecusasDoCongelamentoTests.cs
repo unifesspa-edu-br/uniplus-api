@@ -77,7 +77,7 @@ public sealed class OrdemDasRecusasDoCongelamentoTests
     {
         string[] codigos = [.. resposta.Errors.Select(static e => e.Error.Code)];
         codigos.First().Should().Be(CodigoDa(primeiro));
-        if (ImpedeOSegundo(primeiro, segundo) || ConformidadeLegalSemEdital(primeiro, segundo))
+        if (ImpedeOSegundo(primeiro, segundo))
         {
             codigos.Should().NotContain(CodigoDa(segundo));
         }
@@ -86,8 +86,4 @@ public sealed class OrdemDasRecusasDoCongelamentoTests
             codigos.Should().ContainInOrder(CodigoDa(primeiro), CodigoDa(segundo));
         }
     }
-
-    // A conformidade legal lê o dia de referência do edital: com os anexos recusados, o edital não se resolve e ela não roda.
-    private static bool ConformidadeLegalSemEdital(DefeitoDoCongelamento primeiro, DefeitoDoCongelamento segundo) =>
-        primeiro == DefeitoDoCongelamento.Anexos && segundo == DefeitoDoCongelamento.ConformidadeLegal;
 }
