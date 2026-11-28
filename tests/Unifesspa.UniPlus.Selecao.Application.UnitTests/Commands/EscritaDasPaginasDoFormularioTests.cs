@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
@@ -25,7 +27,7 @@ public sealed class EscritaDasPaginasDoFormularioTests
             (TipoPaginaFormulario.Secao, (BlocoSistema?)null), (TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite));
     }
 
-    [Fact(DisplayName = "O tipo e o bloco que não são códigos do contrato são recusados nos próprios campos e a pagina não é montada")]
+    [Fact(DisplayName = "O tipo e o bloco que não são códigos do contrato são recusados nos próprios campos, uma vez cada, e a pagina não é montada")]
     public void Ler_TipoEBlocoDesconhecidos_RecusaCadaCampoSemMontarAPagina()
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS", 0).Construir() with { Tipo = "secao", Bloco = "RODAPE" };
@@ -65,5 +67,92 @@ public sealed class EscritaDasPaginasDoFormularioTests
 
         lidas.PorPosicao.Select(static p => p?.Codigo).Should().Equal("DADOS", null, "FIM");
         lidas.Montadas.Select(static p => p.Codigo).Should().Equal("DADOS", "FIM");
+    }
+
+    private const string Tipo = "paginas[0].tipo";
+    private const string Bloco = "paginas[0].bloco";
+    private const string TipoRecusado = EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio;
+    private const string BlocoRecusado = EstruturaFormularioErrorCodes.BlocoNaoAdmitido;
+    private const string Exibicao = "paginas[0].exibicao";
+
+    private static PaginaDoFormularioInput ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste entrada) => entrada.Construir() with { Tipo = "secao" };
+
+    private static PaginaDoFormularioInput ComBlocoRecusado(EntradaDaPaginaDoFormularioDeTeste entrada) => entrada.Construir() with { Bloco = "RODAPE" };
+
+    private static IReadOnlyList<(string Campo, string Codigo)> Recusas(params PaginaDoFormularioInput[] entradas) =>
+        [.. EscritaDasPaginasDoFormulario.Ler(entradas).Erros.Select(static e => (e.Field!, e.Error.Code))];
+
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> ExibidaQuandoBemFormada() =>
+        [[new CondicaoPrecondicaoInput("BAIXA_RENDA", "IGUAL", JsonSerializer.SerializeToElement(true))]];
+
+    [Theory(DisplayName = "Com o tipo recusado, a forma da própria página é conferida e as recusas saem juntas, o tipo primeiro")]
+    [InlineData("codigo_ruim", 0, "paginas[0].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido)]
+    [InlineData("DADOS", -1, "paginas[0].ordem", EstruturaFormularioErrorCodes.PaginaOrdemInvalida)]
+    public void Ler_TipoRecusadoEFormaInvalida_SaemJuntas(string codigo, int ordem, string campo, string codigoDoErro)
+    {
+        IReadOnlyList<(string Campo, string Codigo)> recusas = Recusas(ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao(codigo, ordem).ComTitulo("Dados")));
+
+        recusas.Should().Equal((Tipo, TipoRecusado), (campo, codigoDoErro));
+    }
+
+    [Fact(DisplayName = "Com só o tipo recusado, sai uma única recusa, a mesma de antes")]
+    public void Ler_SoOTipoRecusado_UmaRecusa() =>
+        Recusas(ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados"))).Should().Equal((Tipo, TipoRecusado));
+
+    [Fact(DisplayName = "Com só o bloco recusado, sai uma única recusa, a mesma de antes")]
+    public void Ler_SoOBlocoRecusado_UmaRecusa() =>
+        Recusas(ComBlocoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados"))).Should().Equal((Bloco, BlocoRecusado));
+
+    [Fact(DisplayName = "Com o bloco recusado e o título em branco, as duas recusas saem juntas, o bloco primeiro")]
+    public void Ler_BlocoRecusadoETituloEmBranco_SaemJuntas() =>
+        Recusas(ComBlocoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo(" "))).Should().Equal(
+            (Bloco, BlocoRecusado), ("paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido));
+
+    [Fact(DisplayName = "Com o bloco recusado, a descrição e o aviso acima do limite saem juntos, na ordem da forma")]
+    public void Ler_BlocoRecusadoETextosLongos_SaemJuntos() =>
+        Recusas(ComBlocoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
+            .ComDescricao(new string('d', 2001)).ComAviso(new string('a', 2001)))).Should().Equal(
+            (Bloco, BlocoRecusado),
+            ("paginas[0].apresentacao.descricao", EstruturaFormularioErrorCodes.PaginaTextoTamanho),
+            ("paginas[0].apresentacao.aviso", EstruturaFormularioErrorCodes.PaginaTextoTamanho));
+
+    [Fact(DisplayName = "Com o tipo recusado e a exibição bem formada, só o tipo é recusado")]
+    public void Ler_TipoRecusadoComExibicao_NaoConfereExibicaoForaDeSecao() =>
+        Recusas(ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(ExibidaQuandoBemFormada())))
+            .Should().Equal((Tipo, TipoRecusado));
+
+    [Fact(DisplayName = "Com o bloco recusado, o tipo bloco válido e a exibição, o bloco e a exibição fora de seção saem nessa ordem")]
+    public void Ler_BlocoRecusadoComExibicao_ConfereExibicaoForaDeSecao() =>
+        Recusas(ComBlocoRecusado(EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 0, "REVISAO_E_ACEITE").ExibidaQuando(ExibidaQuandoBemFormada())))
+            .Should().Equal((Bloco, BlocoRecusado), (Exibicao, EstruturaFormularioErrorCodes.ExibicaoForaDeSecao));
+
+    [Fact(DisplayName = "A posição da recusa é a da página no pedido, e as páginas recusadas ficam fora das lidas")]
+    public void Ler_DuasPaginasRecusadas_UsaAPosicaoDoPedido()
+    {
+        PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(
+        [
+            ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("UM", 0).ComTitulo("Um")),
+            ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("codigo_ruim", 1).ComTitulo("Dois")),
+        ]);
+
+        lidas.Erros.Select(static e => (e.Field!, e.Error.Code)).Should().Equal(
+            (Tipo, TipoRecusado), ("paginas[1].tipo", TipoRecusado), ("paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido));
+        lidas.PorPosicao.Should().OnlyContain(static p => p == null);
+        lidas.Montadas.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "As recusas da forma com o tipo recusado não repetem o que foi escrito no pedido")]
+    public void Ler_TipoRecusadoEFormaInvalida_NaoRepeteOValorDoPedido()
+    {
+        PaginaDoFormularioInput pagina = ComTipoRecusado(EntradaDaPaginaDoFormularioDeTeste.Secao("codigo_secreto", -7).ComTitulo(" ").ComAviso(new string('x', 2001)));
+
+        IReadOnlyList<FieldError> erros = EscritaDasPaginasDoFormulario.Ler([pagina]).Erros;
+
+        erros.Select(static e => (e.Field!, e.Error.Code)).Should().OnlyHaveUniqueItems();
+        erros.Should().HaveCount(5);
+        foreach (FieldError erro in erros)
+        {
+            (erro.Field + erro.Error.Message).Should().NotContainAny("codigo_secreto", "-7", "xxxx");
+        }
     }
 }
