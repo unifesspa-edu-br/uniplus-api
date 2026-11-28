@@ -21,8 +21,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// O documento a publicar confirmado que é o principal do ato — o do edital, no ato que cria versão.
 /// </param>
 /// <param name="Anexos">Anexos do ato, na ordem declarada.</param>
-/// <param name="ItemDoEdital">
-/// Identidade do item de fase ou de etapa que o ato cumpre, quando é um resultado declarado no edital.
+/// <param name="PublicacaoDoItem">
+/// O item de fase ou de etapa que o ato cumpre, quando é um resultado declarado no edital, com o ciclo
+/// que a publicação original abre e a publicação que ela substitui; a correção leva só o item.
 /// </param>
 /// <param name="AtoCorrigidoId">O ato que este corrige, quando é errata ou retificação.</param>
 /// <param name="MotivoDaCorrecao">Motivo da correção; obrigatório com <paramref name="AtoCorrigidoId"/>.</param>
@@ -42,7 +43,7 @@ public sealed record NovoAtoDoProcesso(
     string IdentificadorLegivelDoProcesso,
     Guid DocumentoPrincipalId,
     IReadOnlyList<AnexoDeclarado> Anexos,
-    IdentidadeDoItemDoEdital? ItemDoEdital = null,
+    PublicacaoDoItemDoEdital? PublicacaoDoItem = null,
     Guid? AtoCorrigidoId = null,
     string? MotivoDaCorrecao = null,
     string? PoliticaDeDivulgacaoConfirmadaPorContaId = null);

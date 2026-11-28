@@ -26,11 +26,11 @@ internal sealed record ConteudoDaTransacaoDaRetificacao(
 
 /// <summary>
 /// Lê, pela conexão e dentro da transação, o que a retificação gravou. A consulta devolve nulo para a transação que não
-/// enxerga a versão 2 do processo: só a transação da retificação a enxerga antes da confirmação.
+/// enxerga a versão que a retificação cria: só a transação da retificação a enxerga antes da confirmação.
 /// </summary>
 internal static class LeituraDaTransacaoDaRetificacao
 {
-    private const string VersaoDois = "SELECT ato_criador_id, vigente_a_partir_de FROM selecao.versoes_configuracao WHERE processo_seletivo_id = @valor AND numero_versao = 2";
+    private const string VersaoCriada = "SELECT ato_criador_id, vigente_a_partir_de FROM selecao.versoes_configuracao WHERE processo_seletivo_id = @valor AND numero_versao = @versao";
     private const string AtoDoProcesso = "SELECT count(*) FROM selecao.atos_do_processo WHERE id = @valor";
     private const string AtoNormativo = "SELECT count(*) FROM publicacoes.atos_normativos WHERE id = @valor";
     private const string NumeroDivulgado = "SELECT numero_versao FROM selecao.certames_divulgados WHERE id = @valor";
@@ -48,10 +48,14 @@ internal static class LeituraDaTransacaoDaRetificacao
              + (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE position(convert_to(@valor, 'UTF8') in body) > 0)
         """;
 
+    /// <param name="transacao">A transação a conferir.</param>
+    /// <param name="processoId">O processo da retificação.</param>
+    /// <param name="numeroDaVersaoCriada">O número da versão que a retificação cria: 2 na primeira, 3 na segunda.</param>
+    /// <param name="cancellationToken">O cancelamento.</param>
     public static async Task<ConteudoDaTransacaoDaRetificacao?> LerAsync(
-        DbTransaction transacao, Guid processoId, CancellationToken cancellationToken)
+        DbTransaction transacao, Guid processoId, int numeroDaVersaoCriada, CancellationToken cancellationToken)
     {
-        (Guid Ato, DateTimeOffset Vigencia)? versao = await LerAVersaoDoisAsync(transacao, processoId, cancellationToken);
+        (Guid Ato, DateTimeOffset Vigencia)? versao = await LerAVersaoCriadaAsync(transacao, processoId, numeroDaVersaoCriada, cancellationToken);
 
         return versao is null ? null : await LerOConteudoAsync(transacao, processoId, versao.Value, cancellationToken);
     }
@@ -68,10 +72,11 @@ internal static class LeituraDaTransacaoDaRetificacao
             await ContarAsync(transacao, MensagensPendentes, versao.Ato.ToString("D"), cancellationToken),
             await ContarAsync(transacao, PidDaConexaoNoBanco, processoId, cancellationToken));
 
-    private static async Task<(Guid Ato, DateTimeOffset Vigencia)?> LerAVersaoDoisAsync(
-        DbTransaction transacao, Guid processoId, CancellationToken cancellationToken)
+    private static async Task<(Guid Ato, DateTimeOffset Vigencia)?> LerAVersaoCriadaAsync(
+        DbTransaction transacao, Guid processoId, int numeroDaVersaoCriada, CancellationToken cancellationToken)
     {
-        await using DbCommand comando = Comando(transacao, VersaoDois, processoId);
+        await using DbCommand comando = Comando(transacao, VersaoCriada, processoId);
+        AdicionarParametro(comando, "versao", numeroDaVersaoCriada);
         await using DbDataReader leitor = await comando.ExecuteReaderAsync(cancellationToken);
 
         return await leitor.ReadAsync(cancellationToken)

@@ -164,7 +164,7 @@ public sealed class RegistroDoAtoDoProcessoTests
         db.AtosDoProcesso.Add(AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 atoId, processoId, tipoDoItem, "Resultado final", "7/2027", new DateOnly(2027, 1, 20),
-                "Diretor do CEPS", "ceps", "psm-medicina-2027", documentoId, [], ItemDoEdital: identidadeDoItem),
+                "Diretor do CEPS", "ceps", "psm-medicina-2027", documentoId, [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(identidadeDoItem, PublicacaoDoItemDoEdital.PrimeiroCiclo)),
             TimeProvider.System.GetUtcNow()).Value!);
         await db.SaveChangesAsync();
         return atoId;

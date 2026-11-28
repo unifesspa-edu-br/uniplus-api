@@ -22,12 +22,17 @@ public static class AtoDoProcessoMapping
             Assinante: ato.Assinante,
             AtoCorrigidoId: ato.AtoCorrigidoId,
             MotivoDaCorrecao: ato.MotivoDaCorrecao,
+            CicloDoItem: ato.CicloDoItem,
+            PublicacaoSubstituidaId: ato.PublicacaoSubstituidaId,
             PoliticaDeDivulgacaoConfirmada: ato.PoliticaDeDivulgacaoConfirmadaEm is not null,
             DocumentoPrincipal: Documento(ato.Id, documentos, ato.DocumentoPrincipalId, nomeDeExibicao: null),
-            Anexos: [.. ato.Anexos
-                .OrderBy(static a => a.Ordem)
-                .Select(a => Documento(ato.Id, documentos, a.DocumentoAPublicarId, a.NomeDeExibicao))]);
+            Anexos: Anexos(ato, documentos));
     }
+
+    private static List<DocumentoDoAtoDto> Anexos(AtoDoProcesso ato, IReadOnlyDictionary<Guid, DocumentoAPublicar> documentos) =>
+        [.. ato.Anexos
+            .OrderBy(static a => a.Ordem)
+            .Select(a => Documento(ato.Id, documentos, a.DocumentoAPublicarId, a.NomeDeExibicao))];
 
     // O registro referencia o documento por chave estrangeira: a ausência não é um caso da consulta,
     // é dado inconsistente, e esconder o documento faria o ato parecer publicado sem ele.

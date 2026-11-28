@@ -111,9 +111,12 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
                     new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
                     new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
                     new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
-                new ConferenciaDoProdutoDoEdital(new ConfiguracaoVigenteDoProcesso(Processos, Codecs),
-                    new ConferenciaDoTipoDeAto(Tipos), Atos, new ConferenciaDoAtoCorrigido(Atos, Processos), Usuario)),
+                Conferencia()),
             new PublicacaoDoAtoDoProcesso(Atos, Registro, UnitOfWork), CancellationToken.None);
+
+    public ConferenciaDoProdutoDoEdital Conferencia() =>
+        new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDeAto(Tipos),
+            new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new ConferenciaDoAtoCorrigido(Atos, Processos), Usuario);
 
     public PublicarProdutoDoEditalCommand Comando(Guid produtoId, bool politica = true, Guid? corrige = null) =>
         new(ProcessoId, produtoId, "5/2027", DataDoAto, "Diretor do CEPS", Principal.Id,
@@ -167,12 +170,12 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     }
 
     /// <summary>Um ato já publicado do item, registrado na Seleção e conhecido como ato do processo.</summary>
-    public AtoDoProcesso Publicado(string tipo, Guid produtoId)
+    public AtoDoProcesso Publicado(string tipo, Guid produtoId, int ciclo = PublicacaoDoItemDoEdital.PrimeiroCiclo, AtoDoProcesso? substitui = null)
     {
         AtoDoProcesso ato = AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), ProcessoId, tipo, tipo, "1/2027", DataDoAto, "Diretor do CEPS", "ceps", "psm-medicina-2027",
-                Guid.CreateVersion7(), [], ItemDoEdital: ItensDoCronograma[produtoId]),
+                Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(ItensDoCronograma[produtoId], ciclo, substitui?.Id)),
             Agora.AddMinutes(-60 + AtosDoProcesso.Count)).Value!;
         AtosDoProcesso.Add(ato);
         Atos.ObterProcessoDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(ProcessoId);

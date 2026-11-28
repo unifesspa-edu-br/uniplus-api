@@ -9,13 +9,13 @@ using Npgsql;
 
 /// <summary>
 /// Segura a confirmação da transação que registrou o ato do item armado, depois de ela ter travado o processo: é a publicação
-/// real do item em andamento, com a trava que ela mantém até confirmar. Só a transação que enxerga o ato do item, e que portanto
+/// real do item em andamento, com a trava que ela mantém até confirmar. Só a transação que enxerga o ato do ciclo do item, e que portanto
 /// o gravou, é alvo; o controle age uma única vez.
 /// </summary>
 internal sealed class RetencaoDaConfirmacaoDaPublicacaoDoItem : DbTransactionInterceptor
 {
     private const string AtoDoItem =
-        "SELECT count(*) FROM selecao.atos_do_processo WHERE processo_seletivo_id = @processoId AND item_do_edital = @item";
+        "SELECT count(*) FROM selecao.atos_do_processo WHERE processo_seletivo_id = @processoId AND item_do_edital = @item AND ciclo_do_item = @ciclo";
 
     private static readonly TimeSpan LimiteDaEspera = TimeSpan.FromSeconds(60);
 
@@ -23,13 +23,15 @@ internal sealed class RetencaoDaConfirmacaoDaPublicacaoDoItem : DbTransactionInt
     private readonly TaskCompletionSource _liberada = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Guid _processoId;
     private string _item = string.Empty;
+    private int _ciclo;
     private int _armado;
 
-    /// <summary>Arma o controle para a próxima confirmação que gravar o ato do item (a chave da identidade dele) do processo.</summary>
-    public void Armar(Guid processoId, string item)
+    /// <summary>Arma o controle para a próxima confirmação que gravar o ato do ciclo do item (a chave da identidade dele) do processo.</summary>
+    public void Armar(Guid processoId, string item, int ciclo = 1)
     {
         _processoId = processoId;
         _item = item;
+        _ciclo = ciclo;
         Volatile.Write(ref _armado, 1);
     }
 
@@ -63,6 +65,7 @@ internal sealed class RetencaoDaConfirmacaoDaPublicacaoDoItem : DbTransactionInt
         comando.CommandText = AtoDoItem;
         Parametro(comando, "processoId", _processoId);
         Parametro(comando, "item", _item);
+        Parametro(comando, "ciclo", _ciclo);
 
         return Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture) > 0;
     }

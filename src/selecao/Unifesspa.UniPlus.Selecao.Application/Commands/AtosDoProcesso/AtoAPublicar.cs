@@ -16,5 +16,5 @@ internal sealed record AtoAPublicar(
     TipoAtoPublicadoView Tipo,
     DocumentosDoAtoConferidos Documentos,
     DateTimeOffset PublicadoEm,
-    IdentidadeDoItemDoEdital? ItemDoEdital = null,
+    PublicacaoDoItemDoEdital? PublicacaoDoItem = null,
     string? PoliticaConfirmadaPorContaId = null);

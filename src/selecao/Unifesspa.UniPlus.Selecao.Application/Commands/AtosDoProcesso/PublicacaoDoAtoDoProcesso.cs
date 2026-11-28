@@ -124,7 +124,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
     private static NovoAtoDoProcesso NovoAtoDe(AtoAPublicar ato, AtoDoProcesso versaoDivulgada) =>
         IdentidadeDoNovoAto(ato, versaoDivulgada) with
         {
-            ItemDoEdital = ato.ItemDoEdital,
+            PublicacaoDoItem = ato.PublicacaoDoItem,
             AtoCorrigidoId = ato.Dados.AtoCorrigidoId,
             MotivoDaCorrecao = ato.Dados.MotivoDaCorrecao,
             PoliticaDeDivulgacaoConfirmadaPorContaId = ato.PoliticaConfirmadaPorContaId,

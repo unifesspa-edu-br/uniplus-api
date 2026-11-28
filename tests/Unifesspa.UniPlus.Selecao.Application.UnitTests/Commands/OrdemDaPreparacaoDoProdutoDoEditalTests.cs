@@ -174,7 +174,6 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
         IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id, corrige: Guid.CreateVersion7()));
 
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(("atoCorrigidoId", AtoDoProcessoErrorCodes.AtoCorrigidoNaoEncontrado));
-        await _cenario.Atos.DidNotReceive().ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O ato que não é do item aponta o campo do ato corrigido")]

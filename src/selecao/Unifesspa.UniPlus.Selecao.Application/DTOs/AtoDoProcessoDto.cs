@@ -29,6 +29,8 @@ public sealed record DocumentoDoAtoDto(
 /// <param name="Assinante">Quem assina o ato.</param>
 /// <param name="AtoCorrigidoId">O ato que este corrige ou retifica.</param>
 /// <param name="MotivoDaCorrecao">Motivo da correção.</param>
+/// <param name="CicloDoItem">O ciclo do item do edital que a publicação original abre; nulo na correção e no ato que não cumpre item.</param>
+/// <param name="PublicacaoSubstituidaId">A publicação original do ciclo anterior que este ato substitui; nula no ciclo 1.</param>
 /// <param name="PoliticaDeDivulgacaoConfirmada">A política de divulgação foi confirmada na publicação.</param>
 /// <param name="DocumentoPrincipal">Documento principal.</param>
 /// <param name="Anexos">Anexos, na ordem declarada.</param>
@@ -42,6 +44,8 @@ public sealed record AtoDoProcessoDto(
     string Assinante,
     Guid? AtoCorrigidoId,
     string? MotivoDaCorrecao,
+    int? CicloDoItem,
+    Guid? PublicacaoSubstituidaId,
     bool PoliticaDeDivulgacaoConfirmada,
     DocumentoDoAtoDto DocumentoPrincipal,
     IReadOnlyList<DocumentoDoAtoDto> Anexos);

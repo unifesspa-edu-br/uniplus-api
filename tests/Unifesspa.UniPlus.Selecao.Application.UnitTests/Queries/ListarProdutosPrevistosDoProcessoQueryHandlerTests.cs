@@ -125,15 +125,22 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), _processoId, tipo, $"Nome de {tipo}", "5/2027", new DateOnly(2027, 1, 20),
                 "Diretor do CEPS", "ceps", "psm-medicina-2027", Documento().Id, [],
-                ItemDoEdital: produtoId is { } id ? _itensDoCronograma[id] : null, AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
+                PublicacaoDoItem: PublicacaoDoItemDe(produtoId, corrige), AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
             publicadoEm ?? Agora.AddMinutes(-10 + _atosDoProcesso.Count)).Value!;
         _atosDoProcesso.Add(ato);
         return ato;
     }
 
+    private PublicacaoDoItemDoEdital? PublicacaoDoItemDe(Guid? produtoId, Guid? corrige) => produtoId switch
+    {
+        null => null,
+        { } id when corrige is null => PublicacaoDoItemDoEdital.Original(_itensDoCronograma[id], PublicacaoDoItemDoEdital.PrimeiroCiclo),
+        { } id => PublicacaoDoItemDoEdital.Correcao(_itensDoCronograma[id]),
+    };
+
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _atos, _documentos, _tipos, _fuso, new RelogioFixo(Agora))
+            new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(_processos, _codecs)), _documentos, _tipos, _fuso, new RelogioFixo(Agora))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(_processoId), CancellationToken.None);
 
     private async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)

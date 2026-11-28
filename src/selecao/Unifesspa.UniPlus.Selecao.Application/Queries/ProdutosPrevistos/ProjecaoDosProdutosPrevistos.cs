@@ -28,8 +28,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal static class ProjecaoDosProdutosPrevistos
 {
-    /// <summary>Por que o item não tem uma segunda publicação original: a correção é outro ato.</summary>
-    internal const string MensagemDoItemJaPublicado = "O item já foi publicado. Para corrigi-lo, publique uma errata ou retificação do ato.";
+    /// <summary>Por que o item não tem uma segunda publicação original no mesmo ciclo: a correção é outro ato.</summary>
+    internal const string MensagemDoItemJaPublicado = "O item já foi publicado neste ciclo. Para corrigi-lo, publique uma errata ou retificação do ato.";
 
     /// <param name="Id">O <c>Id</c> do produto na versão lida; muda entre versões e só serve dentro dela.</param>
     /// <param name="AtoCodigo">O tipo de ato do item.</param>
@@ -76,38 +76,38 @@ internal static class ProjecaoDosProdutosPrevistos
 
     public static ProdutosPrevistosDoProcessoDto Projetar(
         ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias,
+        CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto)
     {
         ArgumentNullException.ThrowIfNull(vigente);
-        ArgumentNullException.ThrowIfNull(cadeias);
+        ArgumentNullException.ThrowIfNull(ciclos);
         ArgumentNullException.ThrowIfNull(tiposVigentes);
         ArgumentNullException.ThrowIfNull(projetarAto);
 
         return new ProdutosPrevistosDoProcessoDto(
             vigente.NumeroDaVersao,
             PoliticaDeDivulgacaoDaVersao(vigente.Configuracao),
-            [.. vigente.Configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(f => Fase(f, vigente, cadeias, tiposVigentes, projetarAto))],
-            EtapasDaFase(null, vigente, cadeias, tiposVigentes, projetarAto));
+            [.. vigente.Configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(f => Fase(f, vigente, ciclos, tiposVigentes, projetarAto))],
+            EtapasDaFase(null, vigente, ciclos, tiposVigentes, projetarAto));
     }
 
     private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias, IReadOnlySet<string> tiposVigentes, Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
+        CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes, Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
         [.. vigente.Configuracao.Avaliacao.Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))
             .OrderBy(static e => e.Ordem).ThenBy(static e => e.Nome, StringComparer.Ordinal)
-            .Select(e => Etapa(e, vigente, cadeias, tiposVigentes, projetarAto))];
+            .Select(e => Etapa(e, vigente, ciclos, tiposVigentes, projetarAto))];
 
     private static EtapaComProdutosPrevistosDto Etapa(EtapaProcesso etapa, ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias, IReadOnlySet<string> tiposVigentes,
+        CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes,
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) => new(etapa.Id, etapa.Nome, etapa.Ordem,
-        Produtos([.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p))], vigente, cadeias, tiposVigentes, projetarAto));
+        Produtos([.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p))], vigente, ciclos, tiposVigentes, projetarAto));
 
     private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias, IReadOnlySet<string> tiposVigentes,
+        CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes,
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) => new(fase.Id, fase.Codigo, fase.Ordem,
-        Produtos([.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p))], vigente, cadeias, tiposVigentes, projetarAto),
-        EtapasDaFase(fase.Codigo, vigente, cadeias, tiposVigentes, projetarAto));
+        Produtos([.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p))], vigente, ciclos, tiposVigentes, projetarAto),
+        EtapasDaFase(fase.Codigo, vigente, ciclos, tiposVigentes, projetarAto));
 
     /// <summary>
     /// A política de divulgação do certame como a versão congelou, e não como o cadastro está hoje.
@@ -125,54 +125,67 @@ internal static class ProjecaoDosProdutosPrevistos
     private static List<ProdutoPrevistoDto> Produtos(
         List<Declarado> declarados,
         ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias,
+        CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
-        [.. declarados.Select(d => Produto(d, vigente, cadeias, tiposVigentes, projetarAto))];
+        [.. declarados.Select(d => Produto(d, vigente, ciclos, tiposVigentes, projetarAto))];
 
     private static ProdutoPrevistoDto Produto(
         Declarado produto,
         ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias,
+        CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto)
     {
-        AtoDoProcesso? primeira = cadeias.PrimeiraPublicacaoDe(produto.Item);
-        SituacaoDoProdutoPrevisto situacao = SituacaoDe(primeira);
-        string? nomeDoTipo = vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? primeira?.TipoNome;
-        ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, situacao, vigente, cadeias, tiposVigentes, nomeDoTipo);
+        CicloVigenteDoItem ciclo = ciclos.CicloVigenteDe(produto.Item);
+        string? nomeDoTipo = vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
+        ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, vigente, ciclos, tiposVigentes, nomeDoTipo);
+        PublicacoesDoProduto publicacoes = PublicacoesDoItem(produto, ciclo, ciclos, projetarAto);
         return new ProdutoPrevistoDto(
-            produto.Id,
-            produto.AtoCodigo,
-            nomeDoTipo,
-            ProjecaoDoPapelDaPublicacao.De(produto.Papel),
-            CodigoComRotulo<SituacaoDoProdutoPrevisto>.De(situacao),
-            primeira is null ? null : projetarAto(primeira),
-            primeira is null ? [] : [.. cadeias.CorrecoesDe(primeira).Select(projetarAto)],
+            produto.Id, produto.AtoCodigo, nomeDoTipo, ProjecaoDoPapelDaPublicacao.De(produto.Papel),
+            CodigoComRotulo<SituacaoDoProdutoPrevisto>.De(SituacaoDe(ciclo)), ciclo.Numero,
+            publicacoes.Ato, publicacoes.Anteriores, publicacoes.Correcoes,
             PodePublicar: impedimento is null,
             impedimento);
     }
 
-    /// <summary>A situação do item, dada a primeira publicação dele.</summary>
-    internal static SituacaoDoProdutoPrevisto SituacaoDe(AtoDoProcesso? primeiraPublicacao) =>
-        primeiraPublicacao is null ? SituacaoDoProdutoPrevisto.Aberto : SituacaoDoProdutoPrevisto.Publicado;
+    /// <summary>O ato do ciclo vigente com as correções dele, e as publicações dos ciclos que ele substituiu.</summary>
+    private static PublicacoesDoProduto PublicacoesDoItem(
+        Declarado produto, CicloVigenteDoItem ciclo, CiclosDosItensDoEdital ciclos, Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto) =>
+        new(
+            ciclo.Publicacao is null ? null : projetarAto(ciclo.Publicacao),
+            [.. ciclos.PublicacoesSubstituidasDe(produto.Item).Select(projetarAto)],
+            ciclo.Publicacao is null ? [] : [.. ciclos.Cadeias.CorrecoesDe(ciclo.Publicacao).Select(projetarAto)]);
+
+    private sealed record PublicacoesDoProduto(
+        AtoDoProcessoDto? Ato, IReadOnlyList<AtoDoProcessoDto> Anteriores, IReadOnlyList<AtoDoProcessoDto> Correcoes);
+
+    /// <summary>A situação do item no ciclo vigente: aberto enquanto o ciclo não tem publicação.</summary>
+    internal static SituacaoDoProdutoPrevisto SituacaoDe(CicloVigenteDoItem ciclo)
+    {
+        ArgumentNullException.ThrowIfNull(ciclo);
+
+        return ciclo.EstaPublicado ? SituacaoDoProdutoPrevisto.Publicado : SituacaoDoProdutoPrevisto.Aberto;
+    }
 
     /// <summary>
-    /// O que impede o item de ser publicado agora, ou nulo quando pode sair: é a mesma pergunta que a
+    /// O que impede o item de ser publicado agora no ciclo vigente, ou nulo quando pode sair: é a mesma pergunta que a
     /// consulta responde e que o comando de publicação confere antes de publicar o ato.
     /// </summary>
     internal static ImpedimentoDoProdutoDto? ImpedimentoDe(
         Declarado produto,
-        SituacaoDoProdutoPrevisto situacao,
+        CicloVigenteDoItem ciclo,
         ConfiguracaoPublicada configuracaoPublicada,
-        CadeiasDosProdutosPrevistos cadeias)
+        CiclosDosItensDoEdital ciclos)
     {
-        if (situacao == SituacaoDoProdutoPrevisto.Publicado)
+        ArgumentNullException.ThrowIfNull(ciclo);
+
+        if (ciclo.EstaPublicado)
         {
             return new(ImpedimentoDoProduto.JaPublicado, MensagemDoItemJaPublicado);
         }
 
-        if (produto.Papel == PapelDaPublicacaoPrevista.Definitivo && ImpedimentoDoPreliminar(produto, configuracaoPublicada, cadeias) is { } doPreliminar)
+        if (produto.Papel == PapelDaPublicacaoPrevista.Definitivo && ImpedimentoDoPreliminar(produto, configuracaoPublicada, ciclos) is { } doPreliminar)
         {
             return doPreliminar;
         }
@@ -182,12 +195,12 @@ internal static class ProjecaoDosProdutosPrevistos
 
     private static ImpedimentoDoProdutoDto? ImpedimentoParaPublicar(
         Declarado produto,
-        SituacaoDoProdutoPrevisto situacao,
+        CicloVigenteDoItem ciclo,
         ConfiguracaoVigente vigente,
-        CadeiasDosProdutosPrevistos cadeias,
+        CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
         string? nomeDoTipo) =>
-        ImpedimentoDe(produto, situacao, vigente.Configuracao, cadeias)
+        ImpedimentoDe(produto, ciclo, vigente.Configuracao, ciclos)
             ?? ImpedimentoDaVigencia(tiposVigentes.Contains(produto.AtoCodigo), nomeDoTipo);
 
     private static ImpedimentoDoProdutoDto? ImpedimentoDaVigencia(bool tipoVigente, string? nomeDoTipo) =>
@@ -200,19 +213,23 @@ internal static class ProjecaoDosProdutosPrevistos
             ? "O tipo de ato do item não tem versão vigente no catálogo de Publicações."
             : $"O tipo de ato '{nomeDoTipo}' não tem versão vigente no catálogo de Publicações.";
 
-    private static ImpedimentoDoProdutoDto? ImpedimentoDoPreliminar(Declarado definitivo, ConfiguracaoPublicada configuracaoPublicada, CadeiasDosProdutosPrevistos cadeias)
+    private static ImpedimentoDoProdutoDto? ImpedimentoDoPreliminar(Declarado definitivo, ConfiguracaoPublicada configuracaoPublicada, CiclosDosItensDoEdital ciclos)
     {
         Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(configuracaoPublicada.Cronograma.CronogramaFases, configuracaoPublicada.Avaliacao.Etapas);
         foreach (Guid preliminarId in PreliminaresDaMateria.Esperados(configuracaoPublicada, definitivo.Id))
         {
-            if (cadeias.PrimeiraPublicacaoDe(itens[preliminarId]) is null)
+            CicloVigenteDoItem doPreliminar = ciclos.CicloVigenteDe(itens[preliminarId]);
+            if (!doPreliminar.EstaPublicado)
             {
-                return new(
-                    ImpedimentoDoProduto.PreliminarNaoPublicado,
-                    "O resultado definitivo só pode ser publicado depois do preliminar da mesma matéria, que ainda não foi publicado.");
+                return new(ImpedimentoDoProduto.PreliminarNaoPublicado, MensagemDoPreliminarNaoPublicado(doPreliminar.Numero));
             }
         }
 
         return null;
     }
+
+    private static string MensagemDoPreliminarNaoPublicado(int cicloDoPreliminar) =>
+        cicloDoPreliminar == PublicacaoDoItemDoEdital.PrimeiroCiclo
+            ? "O resultado definitivo só pode ser publicado depois do preliminar da mesma matéria, que ainda não foi publicado."
+            : "O resultado definitivo só pode ser publicado depois do novo resultado preliminar da mesma matéria, exigido pela retificação, que ainda não foi publicado.";
 }

@@ -29,13 +29,18 @@ internal sealed class ControleDaConfirmacaoDaRetificacao : DbTransactionIntercep
     private readonly TaskCompletionSource<ConteudoDaTransacaoDaRetificacao> _observado = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _liberada = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Guid _processoId;
+    private int _numeroDaVersaoCriada;
     private ComportamentoNaConfirmacao _reacao;
     private int _armado;
 
-    /// <summary>Arma o controle para a próxima confirmação da retificação do processo.</summary>
-    public void Armar(Guid processoId, ComportamentoNaConfirmacao reacao)
+    /// <summary>
+    /// Arma o controle para a próxima confirmação da retificação do processo que cria a versão <paramref name="numeroDaVersaoCriada"/>:
+    /// 2 na primeira retificação, 3 na segunda.
+    /// </summary>
+    public void Armar(Guid processoId, ComportamentoNaConfirmacao reacao, int numeroDaVersaoCriada = 2)
     {
         _processoId = processoId;
+        _numeroDaVersaoCriada = numeroDaVersaoCriada;
         _reacao = reacao;
         Volatile.Write(ref _armado, 1);
     }
@@ -52,7 +57,7 @@ internal sealed class ControleDaConfirmacaoDaRetificacao : DbTransactionIntercep
         ArgumentNullException.ThrowIfNull(transaction);
 
         ConteudoDaTransacaoDaRetificacao? conteudo = Volatile.Read(ref _armado) == 1
-            ? await LeituraDaTransacaoDaRetificacao.LerAsync(transaction, _processoId, cancellationToken)
+            ? await LeituraDaTransacaoDaRetificacao.LerAsync(transaction, _processoId, _numeroDaVersaoCriada, cancellationToken)
             : null;
         if (conteudo is not null && Interlocked.Exchange(ref _armado, 0) == 1)
         {

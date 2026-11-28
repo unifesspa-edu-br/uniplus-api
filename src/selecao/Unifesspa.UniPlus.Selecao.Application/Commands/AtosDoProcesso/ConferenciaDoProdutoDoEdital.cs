@@ -23,8 +23,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
-/// <summary>O item declarado pela versão vigente do edital e a configuração em que ele foi lido.</summary>
-internal sealed record ItemDeclaradoPelaVersaoVigente(ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto);
+/// <summary>O item declarado pela versão vigente do edital, a configuração em que ele foi lido e o ciclo em que cada item está.</summary>
+internal sealed record ItemDeclaradoPelaVersaoVigente(
+    ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto, CiclosDosItensDoEdital Ciclos);
 
 /// <summary>
 /// O que a conferência do item concluiu, em três famílias de causas: as do item, as da política de divulgação e as da
@@ -33,14 +34,14 @@ internal sealed record ItemDeclaradoPelaVersaoVigente(ConfiguracaoVigente Vigent
 /// <param name="DoItem">As causas do item: declaração, tipo e primeira publicação; sem campo, porque o item vem da rota.</param>
 /// <param name="DaPolitica">As causas da confirmação da política de divulgação.</param>
 /// <param name="DaCorrecao">As causas do ato corrigido.</param>
-/// <param name="Item">A identidade do item no cronograma; nulo quando o item não foi conferido.</param>
+/// <param name="Item">O item no cronograma e o ciclo que a publicação abre; nulo quando o item não foi conferido.</param>
 /// <param name="Tipo">O tipo do item; nulo quando o tipo foi recusado ou não foi lido.</param>
 /// <param name="ContaId">Quem confirmou a política de divulgação, quando ela foi exigida.</param>
 internal sealed record ProdutoDoEditalConferido(
     IReadOnlyList<FieldError> DoItem,
     IReadOnlyList<FieldError> DaPolitica,
     IReadOnlyList<FieldError> DaCorrecao,
-    IdentidadeDoItemDoEdital? Item = null,
+    PublicacaoDoItemDoEdital? Item = null,
     TipoAtoPublicadoView? Tipo = null,
     string? ContaId = null)
 {
@@ -49,7 +50,7 @@ internal sealed record ProdutoDoEditalConferido(
 
 /// <summary>
 /// Confere, antes de publicar o ato, que o item pedido é um dos que a versão vigente do edital declara e
-/// que ele pode sair agora: primeira publicação do item, ordem do preliminar para o definitivo, correção
+/// que ele pode sair agora: publicação do item no ciclo vigente, ordem do preliminar para o definitivo, correção
 /// de uma publicação do próprio item e confirmação da política de divulgação.
 /// </summary>
 /// <remarks>
@@ -68,7 +69,7 @@ internal sealed record ProdutoDoEditalConferido(
 public sealed class ConferenciaDoProdutoDoEdital(
     ConfiguracaoVigenteDoProcesso grafos,
     ConferenciaDoTipoDeAto tipos,
-    IAtoDoProcessoRepository atos,
+    LeituraDosCiclosDosItens ciclos,
     ConferenciaDoAtoCorrigido correcoes,
     IUserContext usuario)
 {
@@ -87,32 +88,41 @@ public sealed class ConferenciaDoProdutoDoEdital(
         PublicarProdutoDoEditalCommand command, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> vigente = await grafos.LerAsync(command.ProcessoSeletivoId, instante.Instante, cancellationToken).ConfigureAwait(false);
-        if (vigente.IsFailure)
-        {
-            return Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(vigente.Errors);
-        }
 
-        Result<ProjecaoDosProdutosPrevistos.Declarado> produto = Declarado(vigente.Value!.Configuracao, command.ProdutoDoEditalId);
-
-        return produto.IsFailure
-            ? Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(produto.Errors)
-            : Result<ItemDeclaradoPelaVersaoVigente>.Success(new(vigente.Value, produto.Value!));
+        return vigente.IsFailure
+            ? Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(vigente.Errors)
+            : await LerCiclosDoItemAsync(vigente.Value!, command, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<ProdutoDoEditalConferido> ConferirItemAsync(
+    private async Task<Result<ItemDeclaradoPelaVersaoVigente>> LerCiclosDoItemAsync(
+        ConfiguracaoVigente vigente, PublicarProdutoDoEditalCommand command, CancellationToken cancellationToken)
+    {
+        Result<ProjecaoDosProdutosPrevistos.Declarado> produto = Declarado(vigente.Configuracao, command.ProdutoDoEditalId);
+        if (produto.IsFailure)
+        {
+            return Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(produto.Errors);
+        }
+
+        Result<CiclosDosItensDoEdital> doProcesso = await ciclos.LerAsync(command.ProcessoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
+
+        return doProcesso.IsFailure
+            ? Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(doProcesso.Errors)
+            : Result<ItemDeclaradoPelaVersaoVigente>.Success(new(vigente, produto.Value!, doProcesso.Value!));
+    }
+
+    internal async Task<ProdutoDoEditalConferido> ConferirItemAsync(
         PublicarProdutoDoEditalCommand command, CorrecaoPedida correcao, InstanteDoComando instante,
         ItemDeclaradoPelaVersaoVigente item, IReadOnlyList<FieldError> doAtoCorrigido, CancellationToken cancellationToken)
     {
-        Guid processoId = command.ProcessoSeletivoId;
         ConfiguracaoPublicada grafo = item.Vigente.Configuracao;
         Result<TipoAtoPublicadoView> tipo = await TipoAsync(item.Produto, item.Vigente.TiposDeAto, instante.Dia, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<FieldError> primeiraPublicacao = await ConferirPrimeiraPublicacaoAsync(processoId, correcao, item.Produto, grafo, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<FieldError> correcaoDoItem = await ConferirCorrecaoDoItemAsync(processoId, correcao, doAtoCorrigido.Count > 0, item.Produto, grafo, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> primeiraPublicacao = ConferirPublicacaoDoCicloVigente(correcao, item);
+        IReadOnlyList<FieldError> correcaoDoItem = ConferirCorrecaoDoItem(correcao, doAtoCorrigido.Count > 0, item);
         PoliticaConferida politica = tipo.IsSuccess
             ? ConfirmacaoDaPoliticaDeDivulgacao.Conferir(tipo.Value!, command.PoliticaDeDivulgacaoConfirmada, usuario.UserId, grafo)
             : PoliticaConferida.NaoConferida;
 
-        return new([.. tipo.Errors, .. primeiraPublicacao], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem], item.Produto.Item, tipo.Value, politica.ContaId);
+        return new([.. tipo.Errors, .. primeiraPublicacao], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem], PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId);
     }
 
     /// <summary>O ato corrigido é conferido sem depender do item: a conferência não lê o que o item declara.</summary>
@@ -129,33 +139,33 @@ public sealed class ConferenciaDoProdutoDoEdital(
         return conferido.Errors;
     }
 
-    private async Task<IReadOnlyList<FieldError>> ConferirPrimeiraPublicacaoAsync(
-        Guid processoId, CorrecaoPedida correcao, ProjecaoDosProdutosPrevistos.Declarado produto,
-        ConfiguracaoPublicada grafo, CancellationToken cancellationToken)
-    {
-        if (correcao.Situacao != SituacaoDaCorrecaoPedida.SemCorrecao)
-        {
-            return [];
-        }
-
-        return PrimeiraPublicacao(produto, grafo, await CadeiasAsync(processoId, cancellationToken).ConfigureAwait(false));
-    }
+    private static IReadOnlyList<FieldError> ConferirPublicacaoDoCicloVigente(CorrecaoPedida correcao, ItemDeclaradoPelaVersaoVigente item) =>
+        correcao.Situacao == SituacaoDaCorrecaoPedida.SemCorrecao
+            ? PublicacaoDoCicloVigente(item.Produto, item.Vigente.Configuracao, item.Ciclos)
+            : [];
 
     /// <summary>O ato corrigido ser do item e o preliminar ainda estar aberto só se confere com o ato corrigido aceito.</summary>
-    private async Task<IReadOnlyList<FieldError>> ConferirCorrecaoDoItemAsync(
-        Guid processoId, CorrecaoPedida correcao, bool atoCorrigidoRecusado, ProjecaoDosProdutosPrevistos.Declarado produto,
-        ConfiguracaoPublicada grafo, CancellationToken cancellationToken)
+    private static IReadOnlyList<FieldError> ConferirCorrecaoDoItem(CorrecaoPedida correcao, bool atoCorrigidoRecusado, ItemDeclaradoPelaVersaoVigente item) =>
+        correcao.AtoCorrigidoId is { } corrigido && !atoCorrigidoRecusado
+            ? Correcao(item.Produto, corrigido, item.Vigente.Configuracao, item.Ciclos)
+            : [];
+
+    /// <summary>
+    /// O que o ato registra do item: a correção leva só o item; a publicação original leva o ciclo vigente e, do segundo
+    /// ciclo em diante, a publicação do ciclo anterior que ela substitui.
+    /// </summary>
+    private static PublicacaoDoItemDoEdital PublicacaoDoItem(ItemDeclaradoPelaVersaoVigente item, CorrecaoPedida correcao)
     {
-        if (correcao.AtoCorrigidoId is not { } corrigido || atoCorrigidoRecusado)
+        IdentidadeDoItemDoEdital identidade = item.Produto.Item;
+        if (correcao.AtoCorrigidoId is not null)
         {
-            return [];
+            return PublicacaoDoItemDoEdital.Correcao(identidade);
         }
 
-        return Correcao(produto, corrigido, grafo, await CadeiasAsync(processoId, cancellationToken).ConfigureAwait(false));
-    }
+        CicloVigenteDoItem ciclo = item.Ciclos.CicloVigenteDe(identidade);
 
-    private async Task<CadeiasDosProdutosPrevistos> CadeiasAsync(Guid processoId, CancellationToken cancellationToken) =>
-        CadeiasDosProdutosPrevistos.De(await atos.ListarDoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false));
+        return PublicacaoDoItemDoEdital.Original(identidade, ciclo.Numero, ciclo.PublicacaoSubstituida?.Id);
+    }
 
     private static Result<ProjecaoDosProdutosPrevistos.Declarado> Declarado(ConfiguracaoPublicada grafo, Guid produtoId) =>
         ProjecaoDosProdutosPrevistos.ProdutoDeclarado(grafo, produtoId) is { } produto
@@ -213,19 +223,18 @@ public sealed class ConferenciaDoProdutoDoEdital(
             : throw new InvalidOperationException(
                 "A versão publicada declara o item sem congelar a classificação do tipo; o envelope lido garante uma entrada por tipo declarado.");
 
-    /// <summary>A primeira publicação do item: ele está aberto e, sendo definitivo, o preliminar da matéria já saiu.</summary>
-    private static IReadOnlyList<FieldError> PrimeiraPublicacao(
+    /// <summary>A publicação do item no ciclo vigente: o ciclo está aberto e, sendo definitivo, o preliminar da matéria já saiu.</summary>
+    private static IReadOnlyList<FieldError> PublicacaoDoCicloVigente(
         ProjecaoDosProdutosPrevistos.Declarado produto,
         ConfiguracaoPublicada configuracaoPublicada,
-        CadeiasDosProdutosPrevistos cadeias)
+        CiclosDosItensDoEdital ciclos)
     {
         ArgumentNullException.ThrowIfNull(produto);
         ArgumentNullException.ThrowIfNull(configuracaoPublicada);
-        ArgumentNullException.ThrowIfNull(cadeias);
-        SituacaoDoProdutoPrevisto situacao = ProjecaoDosProdutosPrevistos.SituacaoDe(cadeias.PrimeiraPublicacaoDe(produto.Item));
+        ArgumentNullException.ThrowIfNull(ciclos);
 
         ImpedimentoDoProdutoDto? impedimento = ProjecaoDosProdutosPrevistos
-            .ImpedimentoDe(produto, situacao, configuracaoPublicada, cadeias);
+            .ImpedimentoDe(produto, ciclos.CicloVigenteDe(produto.Item), configuracaoPublicada, ciclos);
 
         return impedimento is null
             ? []
@@ -240,29 +249,29 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ProjecaoDosProdutosPrevistos.Declarado produto,
         Guid atoCorrigidoId,
         ConfiguracaoPublicada configuracaoPublicada,
-        CadeiasDosProdutosPrevistos cadeias)
+        CiclosDosItensDoEdital ciclos)
     {
         ArgumentNullException.ThrowIfNull(produto);
         ArgumentNullException.ThrowIfNull(configuracaoPublicada);
-        ArgumentNullException.ThrowIfNull(cadeias);
-        if (!cadeias.AtosDe([produto.Item]).Any(a => a.Id == atoCorrigidoId))
+        ArgumentNullException.ThrowIfNull(ciclos);
+        if (!ciclos.Cadeias.AtosDe([produto.Item]).Any(a => a.Id == atoCorrigidoId))
         {
             return [RecusaDoAtoCorrigido(AtoDoProcessoErrorCodes.AtoCorrigidoNaoEhDoProduto,
                 "O ato não é uma publicação deste item do edital, e a correção de um item corrige a publicação dele.")];
         }
 
-        return PreliminarFechado(produto, configuracaoPublicada, cadeias)
+        return PreliminarFechado(produto, configuracaoPublicada, ciclos)
             ? [RecusaDoAtoCorrigido(AtoDoProcessoErrorCodes.PreliminarFechadoPeloDefinitivo,
                 "O resultado preliminar não pode mais ser corrigido: o definitivo da mesma matéria já foi publicado e fechou o ciclo de recurso. Corrija o resultado definitivo, por errata ou retificação do ato.")]
             : [];
     }
 
     private static bool PreliminarFechado(
-        ProjecaoDosProdutosPrevistos.Declarado produto, ConfiguracaoPublicada grafo, CadeiasDosProdutosPrevistos cadeias)
+        ProjecaoDosProdutosPrevistos.Declarado produto, ConfiguracaoPublicada grafo, CiclosDosItensDoEdital ciclos)
     {
         Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(grafo.Cronograma.CronogramaFases, grafo.Avaliacao.Etapas);
         return produto.Papel == PapelDaPublicacaoPrevista.Preliminar
-            && PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => cadeias.PrimeiraPublicacaoDe(itens[d]) is not null);
+            && PreliminaresDaMateria.DefinitivosQueFecham(grafo, produto.Id).Any(d => ciclos.CicloVigenteDe(itens[d]).EstaPublicado);
     }
 
     private static FieldError RecusaDoAtoCorrigido(string codigo, string mensagem) =>

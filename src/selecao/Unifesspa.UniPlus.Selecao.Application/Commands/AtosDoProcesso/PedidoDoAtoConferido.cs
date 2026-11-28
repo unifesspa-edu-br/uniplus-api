@@ -59,12 +59,12 @@ internal sealed record PedidoDoAtoConferido(
     /// O ato com o que foi conferido: a data, o assinante, o processo, o instante e os documentos. Só vale sem nenhuma
     /// causa: a forma do pedido já recusou a data e o assinante ausentes.
     /// </summary>
-    public AtoAPublicar Ato(TipoAtoPublicadoView tipo, IdentidadeDoItemDoEdital? itemDoEdital = null, string? contaId = null)
+    public AtoAPublicar Ato(TipoAtoPublicadoView tipo, PublicacaoDoItemDoEdital? publicacaoDoItem = null, string? contaId = null)
     {
         EstadoDoPedidoConferido estado = Estado!.Value;
 
         return new(
             Dados, Dados.DataDoAto!.Value, Dados.Assinante!, estado.Processo, tipo, Documentos.Conferidos!,
-            estado.Instante.Instante, itemDoEdital, contaId);
+            estado.Instante.Instante, publicacaoDoItem, contaId);
     }
 }

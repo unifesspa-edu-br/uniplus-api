@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// </remarks>
 public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     ConfiguracaoVigenteDoProcesso grafos,
-    IAtoDoProcessoRepository atos,
+    LeituraDosCiclosDosItens leituraDosCiclos,
     IDocumentoAPublicarRepository documentos,
     ITipoAtoPublicadoReader tiposDeAto,
     IResolvedorFusoInstitucional fusos,
@@ -45,14 +45,18 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ProjetarAsync(
         Guid processoId, ConfiguracaoVigente vigente, TimeZoneInfo fuso, CancellationToken cancellationToken)
     {
-        IReadOnlyList<AtoDoProcesso> publicados = await atos.ListarDoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
-        CadeiasDosProdutosPrevistos cadeias = CadeiasDosProdutosPrevistos.De(publicados);
-        Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, cadeias, cancellationToken).ConfigureAwait(false);
+        Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos.LerAsync(processoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
+        if (ciclos.IsFailure)
+        {
+            return Result<ProdutosPrevistosDoProcessoDto>.Failure(ciclos.Error!);
+        }
+
+        Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, ciclos.Value!.Cadeias, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<TipoAtoPublicadoView> tipos = await tiposDeAto.ListarVigentesAsync(
             ProjecaoDosProdutosPrevistos.TiposDeAtoDeclarados(vigente.Configuracao),
             ResolucaoDosTiposDeAtoUnicos.Hoje(relogio, fuso), cancellationToken).ConfigureAwait(false);
         return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
-            vigente, cadeias,
+            vigente, ciclos.Value!,
             tipos.Select(static t => t.Codigo).ToHashSet(StringComparer.Ordinal),
             ato => AtoDoProcessoMapping.ToDto(ato, documentosPorId)));
     }
