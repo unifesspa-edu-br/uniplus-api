@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
@@ -144,7 +146,7 @@ public sealed class RegistroDeAtoNormativoPeloDominioTests
     [InlineData(RestricoesDoBanco.AtoNormativoRetificadoUnico, AtoNormativoErrorCodes.AtoJaRetificado)]
     public void TraduzirConflitoDaGravacao_ConstraintDoRegistro_NomeiaARecusa(string constraint, string codigo)
     {
-        DbUpdateException violacao = new("falha", PostgresExceptionFactory.Create("23505", constraint));
+        DbUpdateException violacao = new("falha", new PostgresException("violação sintética de teste", "ERROR", "ERROR", "23505", constraintName: constraint));
 
         DomainError? recusa = _porta.TraduzirConflitoDaGravacao(violacao);
 
@@ -154,7 +156,7 @@ public sealed class RegistroDeAtoNormativoPeloDominioTests
     [Fact(DisplayName = "Não reconhece a unicidade de outra tabela nem a exceção que não é de gravação")]
     public void TraduzirConflitoDaGravacao_ForaDoRegistro_NaoReconhece()
     {
-        DbUpdateException deOutraTabela = new("falha", PostgresExceptionFactory.Create("23505", "ux_atos_do_processo_ato_corrigido"));
+        DbUpdateException deOutraTabela = new("falha", new PostgresException("violação sintética de teste", "ERROR", "ERROR", "23505", constraintName: "ux_atos_do_processo_ato_corrigido"));
 
         _porta.TraduzirConflitoDaGravacao(deOutraTabela).Should().BeNull();
         _porta.TraduzirConflitoDaGravacao(new InvalidOperationException("outra")).Should().BeNull();
