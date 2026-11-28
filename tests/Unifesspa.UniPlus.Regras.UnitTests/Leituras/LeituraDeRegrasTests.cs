@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -57,7 +58,7 @@ public sealed class LeituraDeRegrasTests
 
         dto.Exibicao.Should().BeNull();
         dto.Impedimento.Should().BeNull();
-        dto.Restricoes.Should().ContainSingle().Which.Should().Be(new RestricaoValorDto("FAIXA_NUMERICA", 1m, 9m, null, null, null, null));
+        dto.Restricoes.Should().ContainSingle().Which.Should().Be(new RestricaoValorDto(CodigoComRotulo<TipoRestricaoValor>.De(TipoRestricaoValor.FaixaNumerica), 1m, 9m, null, null, null, null));
     }
 
     [Fact(DisplayName = "O predicado da leitura volta à entrada igual ao que a leitura do domínio produz")]
@@ -72,28 +73,6 @@ public sealed class LeituraDeRegrasTests
     public void ParaEntrada_PredicadoNulo_ContinuaNulo()
     {
         LeituraDeRegras.ParaEntrada((IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>?)null).Should().BeNull();
-    }
-
-    [Fact(DisplayName = "A restrição de opções da leitura volta à entrada com os grupos e a condição de cada um")]
-    public void ParaEntrada_RestricaoDeOpcoes_LevaOsGrupos()
-    {
-        RestricaoValor opcoes = RestricoesDeValor.Opcoes([(PredicadoDoFato("ANTERIOR"), ["B", "A"])]).Value!;
-
-        RestricaoValorInput entrada = LeituraDeRegras.ParaEntrada(opcoes.ToDto());
-
-        entrada.Should().BeEquivalentTo(EntradaDeRegras.ParaEntrada(opcoes));
-    }
-
-    [Fact(DisplayName = "A restrição de faixa de data da leitura volta à entrada com os dois limites")]
-    public void ParaEntrada_RestricaoDeFaixaDeData_LevaOsLimites()
-    {
-        LimiteDeData minimo = RestricoesDeValor.Limite("ENVIO", null, -18, 0).Value!;
-        LimiteDeData maximo = RestricoesDeValor.Limite("DATA_FIXA", new DateOnly(2030, 1, 31), null, null).Value!;
-        RestricaoValor faixa = RestricoesDeValor.FaixaDeData(minimo, maximo).Value!;
-
-        RestricaoValorInput entrada = LeituraDeRegras.ParaEntrada(faixa.ToDto());
-
-        entrada.Should().BeEquivalentTo(EntradaDeRegras.ParaEntrada(faixa));
     }
 
     [Fact(DisplayName = "O impedimento da leitura volta à entrada com a condição e a mensagem; o ausente continua ausente")]

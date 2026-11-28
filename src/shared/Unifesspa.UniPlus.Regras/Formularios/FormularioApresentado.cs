@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Leituras;
@@ -21,7 +22,7 @@ public sealed record CampoApresentado(
     int Ordem,
     string? PaginaCodigo,
     ApresentacaoDoCampoDto Apresentacao,
-    string? Formato,
+    CodigoComRotulo<FormatoTexto>? Formato,
     IReadOnlyList<ValorSelecionavel>? ValoresSelecionaveis);
 
 /// <summary>
@@ -49,7 +50,7 @@ public sealed record FatoPressuposto(
     string FatoCodigo,
     string? Rotulo,
     [property: AceitaCodigosDe<TipoDeCampo>] string? TipoDeCampo,
-    string? Formato,
+    CodigoComRotulo<FormatoTexto>? Formato,
     IReadOnlyList<ValorSelecionavel>? ValoresSelecionaveis,
     IReadOnlyList<string>? CalculadoDe);
 

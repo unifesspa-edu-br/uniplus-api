@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Leituras;
 
@@ -80,9 +81,10 @@ internal sealed class FormaDoPortavel
         Predicado(regras?.Obrigatoriedade?.Predicado, $"{caminho}.obrigatoriedade.predicado");
     }
 
-    private void RegrasDoCampo(RegrasDoCampoDto? regras, string caminho)
+    private void RegrasDoCampo(RegrasDoCampoInput? regras, string caminho)
     {
-        ExibicaoEObrigatoriedade(regras is null ? null : new(regras.Exibicao, regras.Obrigatoriedade), caminho);
+        Predicado(regras?.Exibicao, $"{caminho}.exibicao");
+        Predicado(regras?.Obrigatoriedade?.Predicado, $"{caminho}.obrigatoriedade.predicado");
         Lista(regras?.Restricoes, $"{caminho}.restricoes", Restricao);
         if (regras?.Impedimento is { } impedimento)
         {
@@ -90,19 +92,20 @@ internal sealed class FormaDoPortavel
         }
     }
 
-    private void Restricao(RestricaoValorDto restricao, string caminho)
+    private void Restricao(RestricaoValorInput restricao, string caminho)
     {
         Lista(restricao.Entradas, $"{caminho}.entradas", Entrada);
         Lista(restricao.Fatos, $"{caminho}.fatos", static (_, _) => { });
     }
 
-    private void Entrada(OpcoesCondicionadasDto entrada, string caminho)
+    private void Entrada(OpcoesCondicionadasInput entrada, string caminho)
     {
         Predicado(entrada.Quando, $"{caminho}.quando");
         Lista(entrada.Valores, $"{caminho}.valores", static (_, _) => { });
     }
 
-    private void Predicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? predicado, string caminho) =>
+    private void Predicado<TCondicao>(IReadOnlyList<IReadOnlyList<TCondicao>>? predicado, string caminho)
+        where TCondicao : class =>
         Lista(predicado, caminho, (clausula, daClausula) => Lista(clausula, daClausula, static (_, _) => { }));
 
     private void Lista<T>(IReadOnlyList<T>? lista, string caminho, Action<T, string> dentro)

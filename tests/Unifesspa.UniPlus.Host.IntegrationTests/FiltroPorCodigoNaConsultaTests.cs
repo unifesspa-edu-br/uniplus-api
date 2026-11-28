@@ -65,6 +65,32 @@ public sealed class FiltroPorCodigoNaConsultaTests : IAsyncLifetime
         await ConferirEquivalenciaAsync(cliente, "/api/organizacao/unidades", "/api/organizacao/unidades?q=%20%20");
     }
 
+    [Fact]
+    public async Task ListarTiposRestricaoValor_Anonimo_Responde200ComOConjuntoDoCampoERecusaCodigoDesconhecido()
+    {
+        using HttpClient anonimo = _host.CreateClient();
+        using HttpResponseMessage lista = await LerAsync(anonimo, "/api/configuracao/vocabularios/tipos-restricao-valor?tipoDeCampo=NUMERO");
+        using HttpResponseMessage desconhecido = await LerAsync(anonimo, "/api/configuracao/vocabularios/tipos-restricao-valor?tipoDeCampo=numero");
+
+        lista.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await lista.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Select(static par => par.GetProperty("codigo").GetString())
+            .Should().Equal("FAIXA_NUMERICA");
+        desconhecido.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await desconhecido.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString()
+            .Should().Be("uniplus.restricao_valor.filtro_de_tipo_de_campo_invalido");
+    }
+
+    [Fact]
+    public async Task ListarTiposRestricaoValor_TipoDeMidiaNaoSuportado_Responde406()
+    {
+        using HttpClient anonimo = _host.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri("/api/configuracao/vocabularios/tipos-restricao-valor", UriKind.Relative));
+        pedido.Headers.Accept.ParseAdd("application/vnd.uniplus.tipo-restricao-valor.v99+json");
+        using HttpResponseMessage resposta = await anonimo.SendAsync(pedido, CancellationToken.None);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotAcceptable);
+    }
+
     private HttpClient Cliente()
     {
         HttpClient cliente = _host.CreateClient();

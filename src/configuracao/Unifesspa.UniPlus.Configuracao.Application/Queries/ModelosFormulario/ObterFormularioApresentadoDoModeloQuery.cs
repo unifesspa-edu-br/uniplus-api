@@ -139,6 +139,6 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
             item.Apresentacao.TipoDeCampo.Codigo(),
             ConjuntoBasicoDaInscricao.AjudaDoCampo(declaracao, item.FatoCodigo, item.Apresentacao.Ajuda),
             item.Apresentacao.PedirConfirmacao),
-        item.Formato,
+        LeituraDeRegras.FormatoLido(item.Formato),
         opcoes.GetValueOrDefault(item.FatoCodigo));
 }

@@ -24,7 +24,7 @@ internal static class PortavelDeTeste
             [new PaginaPortavel("INSCRICAO_DADOS", null, [], [new GrupoPortavel("FAMILIA", new OcorrenciasDoGrupoDto(minimo, maximo, false), Nunca(), [Item("NOME")])])],
             [], [], []);
 
-    internal static ItemPortavel ItemComRestricao(RestricaoValorDto restricao)
+    internal static ItemPortavel ItemComRestricao(RestricaoValorInput restricao)
     {
         ItemPortavel item = Item("RENDA");
         return item with { Regras = item.Regras with { Restricoes = [restricao] } };
@@ -33,9 +33,9 @@ internal static class PortavelDeTeste
     internal static ExibicaoEObrigatoriedadeDto Nunca(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? exibicao = null) =>
         new(exibicao, new ObrigatoriedadeDto("NUNCA", null));
 
-    internal static ItemPortavel ItemComRegras(RegrasDoCampoDto regras) => Item("RENDA") with { Regras = regras };
+    internal static ItemPortavel ItemComRegras(RegrasDoCampoInput regras) => Item("RENDA") with { Regras = regras };
 
-    internal static ObrigatoriedadeDto Quando(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>> predicado) => new("QUANDO", predicado);
+    internal static ObrigatoriedadeInput Quando(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> predicado) => new("QUANDO", predicado);
 
     internal static AvaliacaoFormulario Avaliar(FormularioPortavel formulario, IReadOnlyDictionary<string, JsonElement> respostas)
     {
@@ -50,10 +50,10 @@ internal static class PortavelDeTeste
 
     internal static ItemPortavel Item(
         string fato,
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? exibicao = null,
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null,
         string obrigatoriedade = "NUNCA",
         IReadOnlyList<string>? oferta = null) =>
-        new(fato, new RegrasDoCampoDto(exibicao, new ObrigatoriedadeDto(obrigatoriedade, null), [], null), oferta, null);
+        new(fato, new RegrasDoCampoInput(exibicao, new ObrigatoriedadeInput(obrigatoriedade, null), [], null), oferta, null);
 
     internal static Dictionary<string, JsonElement> Respostas(params (string Fato, JsonElement Valor)[] respostas) =>
         respostas.ToDictionary(static r => r.Fato, static r => r.Valor, StringComparer.Ordinal);

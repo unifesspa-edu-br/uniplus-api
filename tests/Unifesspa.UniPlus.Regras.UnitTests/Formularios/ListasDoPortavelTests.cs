@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Leituras;
@@ -21,11 +22,11 @@ public sealed class ListasDoPortavelTests
     private static readonly string FaixaNumerica = TipoRestricaoValor.FaixaNumerica.Codigo();
     private static readonly string OpcoesPermitidas = TipoRestricaoValor.OpcoesPermitidas.Codigo();
 
-    private static RestricaoValorDto Faixa(decimal? minimo, decimal? maximo) => new(FaixaNumerica, minimo, maximo, null, null, null, null);
+    private static RestricaoValorInput Faixa(decimal? minimo, decimal? maximo) => new(FaixaNumerica, minimo, maximo, null, null, null, null);
 
-    private static RestricaoValorDto TipoDesconhecido() => new("TIPO_FICTICIO", null, null, null, null, null, null);
+    private static RestricaoValorInput TipoDesconhecido() => new("TIPO_FICTICIO", null, null, null, null, null, null);
 
-    private static Result<DefinicaoFormulario> ComRestricoes(params RestricaoValorDto[] restricoes)
+    private static Result<DefinicaoFormulario> ComRestricoes(params RestricaoValorInput[] restricoes)
     {
         ItemPortavel item = Item("RENDA");
         return Formulario(item with { Regras = item.Regras with { Restricoes = restricoes } }).ParaDefinicao();
@@ -67,8 +68,8 @@ public sealed class ListasDoPortavelTests
     public void ParaDefinicao_CondicaoInvalidaNoGrupoDeOpcoes_SomaOCaminhoDeCadaElemento()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
-        RestricaoValorDto opcoes = new(
-            OpcoesPermitidas, null, null, [new OpcoesCondicionadasDto([[new("DADO", "INVALIDO", valor)]], ["A"])], null, null, null);
+        RestricaoValorInput opcoes = new(
+            OpcoesPermitidas, null, null, [new OpcoesCondicionadasInput([[new("DADO", "INVALIDO", valor)]], ["A"])], null, null, null);
 
         ComRestricoes(opcoes).Errors.Select(static e => e.Field).Should().Equal(
             "paginas[0].itens[0].regras.restricoes[0].entradas[0].quando[0][0].operador");

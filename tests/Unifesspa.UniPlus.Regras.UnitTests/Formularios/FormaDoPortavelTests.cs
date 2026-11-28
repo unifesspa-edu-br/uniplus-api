@@ -37,14 +37,14 @@ public sealed class FormaDoPortavelTests
     public static readonly TheoryData<FormularioPortavel, string> NulosAninhados = new()
     {
         { Formulario(Item("RENDA", exibicao: [null!])), "paginas[0].itens[0].regras.exibicao[0]" },
-        { Formulario(ItemComRegras(new RegrasDoCampoDto(null, Quando([[null!]]), [], null))), "paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0]" },
-        { Formulario(ItemComRegras(new RegrasDoCampoDto(null, new ObrigatoriedadeDto("NUNCA", null), [], new ImpedimentoDto([null!], "Mensagem")))), "paginas[0].itens[0].regras.impedimento.quando[0]" },
+        { Formulario(ItemComRegras(new RegrasDoCampoInput(null, Quando([[null!]]), [], null))), "paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0]" },
+        { Formulario(ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("NUNCA", null), [], new ImpedimentoInput([null!], "Mensagem")))), "paginas[0].itens[0].regras.impedimento.quando[0]" },
         {
-            Formulario(ItemComRestricao(new RestricaoValorDto(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [null!], null, null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [null!], null, null, null))),
             "paginas[0].itens[0].regras.restricoes[0].entradas[0]"
         },
         {
-            Formulario(ItemComRestricao(new RestricaoValorDto(TipoRestricaoValor.OpcoesDasRespostas.Codigo(), null, null, null, [null!], null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesDasRespostas.Codigo(), null, null, null, [null!], null, null))),
             "paginas[0].itens[0].regras.restricoes[0].fatos[0]"
         },
         { Formulario(Item("RENDA")) with { Termos = [new TermoPortavel("TERMO", Nunca([null!]))] }, "termos[0].regras.exibicao[0]" },
@@ -53,14 +53,14 @@ public sealed class FormaDoPortavelTests
         { Formulario(Item("RENDA")) with { Derivacoes = [null!] }, "derivacoes[0]" },
         { Formulario(Item("RENDA")) with { Derivacoes = [new DerivacaoPortavel("FATO", false, [null!])] }, "derivacoes[0].regras[0]" },
         { Formulario(Item("RENDA")) with { Agregados = [null!] }, "agregados[0]" },
-        { Formulario(ItemComRegras(new RegrasDoCampoDto(null, new ObrigatoriedadeDto("NUNCA", null), [null!], null))), "paginas[0].itens[0].regras.restricoes[0]" },
+        { Formulario(ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("NUNCA", null), [null!], null))), "paginas[0].itens[0].regras.restricoes[0]" },
         { Formulario(Item("RENDA", oferta: [null!])), "paginas[0].itens[0].oferta[0]" },
         {
-            Formulario(ItemComRestricao(new RestricaoValorDto(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasDto(null, [null!])], null, null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasInput(null, [null!])], null, null, null))),
             "paginas[0].itens[0].regras.restricoes[0].entradas[0].valores[0]"
         },
         {
-            ComGrupos(Grupo("FAMILIA", "NOME") with { Regras = new ExibicaoEObrigatoriedadeDto(null, Quando([null!])) }),
+            ComGrupos(Grupo("FAMILIA", "NOME") with { Regras = new ExibicaoEObrigatoriedadeDto(null, new ObrigatoriedadeDto("QUANDO", [null!])) }),
             "paginas[0].grupos[0].regras.obrigatoriedade.predicado[0]"
         },
     };

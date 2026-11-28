@@ -19,9 +19,12 @@ public static class RestricoesDeValor
     /// formato de texto, que vem do fato no catálogo e não se declara no item.
     /// </summary>
     public static TipoRestricaoValor? TipoDeclarado(string? codigo) =>
-        CatalogoDe<TipoRestricaoValor>.TentarObter(codigo, out TipoRestricaoValor tipo) && tipo != TipoRestricaoValor.FormatoTexto
+        CatalogoDe<TipoRestricaoValor>.TentarObter(codigo, out TipoRestricaoValor tipo) && EhDeclaravel(tipo)
             ? tipo
             : null;
+
+    /// <summary>Se o administrador declara o tipo no item: só o formato de texto, que vem do fato, fica de fora.</summary>
+    public static bool EhDeclaravel(TipoRestricaoValor tipo) => tipo != TipoRestricaoValor.FormatoTexto;
 
     public static Result<RestricaoValor> Faixa(decimal? minimo, decimal? maximo) =>
         FaixaNumerica.Violacao(minimo, maximo) is { } violacao

@@ -2,6 +2,9 @@ namespace Unifesspa.UniPlus.Regras.UnitTests.Formularios;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Leituras;
 
@@ -18,6 +21,28 @@ public sealed class DescricaoDosPressupostosTests
         IReadOnlyList<FatoPressuposto> pressupostos = descricao.Descrever(["COR_RACA"]);
 
         pressupostos.Should().BeEquivalentTo([new FatoPressuposto("COR_RACA", "Cor ou raça", "ESCOLHA_UNICA", null, [preta], null)], static opcoes => opcoes.WithStrictOrdering());
+    }
+
+    [Fact(DisplayName = "O fato perguntado em campo de texto leva o formato do campo, com o código e o rótulo")]
+    public void Descrever_CampoComFormato_LevaOFormatoDoCampo()
+    {
+        CodigoComRotulo<FormatoTexto> cpf = CodigoComRotulo<FormatoTexto>.De(FormatoTexto.Cpf);
+        DescricaoDosPressupostos descricao = new([Campo("CPF", "CPF", "TEXTO", formato: cpf)], SemCatalogo, []);
+
+        FatoPressuposto pressuposto = descricao.Descrever(["CPF"]).Single();
+
+        pressuposto.Formato.Should().NotBeNull();
+        pressuposto.Formato!.Codigo.Should().Be("CPF");
+        pressuposto.Formato.Rotulo.Should().Be(CatalogoDe<FormatoTexto>.Todos().Single(static c => c.Codigo == "CPF").Rotulo);
+    }
+
+    [Fact(DisplayName = "O fato sem formato no campo, e o que só está no catálogo, ficam sem formato")]
+    public void Descrever_SemFormato_FicaNulo()
+    {
+        Dictionary<string, ApresentacaoDoFato> catalogo = new() { ["RENDA"] = new ApresentacaoDoFato("RENDA", "Renda per capita", "NUMERO") };
+        DescricaoDosPressupostos descricao = new([Campo("NOME", "Nome", "TEXTO")], catalogo, []);
+
+        descricao.Descrever(["NOME", "RENDA"]).Select(static p => p.Formato).Should().AllSatisfy(static f => f.Should().BeNull());
     }
 
     [Fact(DisplayName = "O fato que nenhum formulário pergunta traz só o rótulo e o tipo do catálogo")]
@@ -65,6 +90,7 @@ public sealed class DescricaoDosPressupostosTests
         pressupostos.Should().BeEquivalentTo([new FatoPressuposto("COR_RACA", "Primeiro rótulo", "ESCOLHA_UNICA", null, null, null)], static opcoes => opcoes.WithStrictOrdering());
     }
 
-    private static CampoApresentado Campo(string fato, string rotulo, string tipo, IReadOnlyList<ValorSelecionavel>? valores = null) =>
-        new(fato, 0, null, new ApresentacaoDoCampoDto(rotulo, tipo, null, false), null, valores);
+    private static CampoApresentado Campo(
+        string fato, string rotulo, string tipo, IReadOnlyList<ValorSelecionavel>? valores = null, CodigoComRotulo<FormatoTexto>? formato = null) =>
+        new(fato, 0, null, new ApresentacaoDoCampoDto(rotulo, tipo, null, false), formato, valores);
 }
