@@ -40,8 +40,8 @@ internal static class ApoioDoConteudoLido
     }
 
     internal static ConteudoDoModeloInput ComPartesRecusadasNoMeio() => new(
-        "Habilitação",
         [PaginaValida(), ElementoNulo<PaginaDoFormularioInput>(), PaginaValida() with { Exibicao = PredicadoSemCondicao }, PaginaValida()],
+        "Habilitação",
         [ItemValido(), ElementoNulo<FatoColetadoInput>(), ItemValido()],
         [ElementoNulo<TermoExigidoInput>(), TermoValido()],
         [],
@@ -136,7 +136,7 @@ internal static class ApoioDoConteudoLido
     internal static DocumentoExigidoDoModeloInput[] DocumentosRecusados() =>
     [
         ElementoNulo<DocumentoExigidoDoModeloInput>(),
-        new(string.Empty, " ", PredicadoSemCondicao, new IndeferimentoDoDocumentoDoModeloInput(true, null, [ElementoNulo<BaseLegalDoModeloInput>()], false), PorOpcao: new ExigenciaPorOpcaoInput(string.Empty, [" "])),
+        new(string.Empty, " ", new IndeferimentoDoDocumentoDoModeloInput(true, false, null, [ElementoNulo<BaseLegalDoModeloInput>()]), PredicadoSemCondicao, PorOpcao: new ExigenciaPorOpcaoInput(string.Empty, [" "])),
     ];
 
     internal static Recusa[] RecusasDosDocumentos() =>
@@ -195,9 +195,7 @@ internal static class ApoioDoConteudoLido
                 "MAIOR_IDADE", 0, null, new ApresentacaoDoCampo("MAIOR_IDADE", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []))]);
 
     internal static DocumentoExigidoDoModeloInput DocumentoValido() =>
-        new("INSCRICAO", "LAUDO_MEDICO", Quando("CERTIFICADO"),
-            new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput("Lei 12.711/2012", "FEDERAL", "RESOLVIDO", null)], false),
-            PorOpcao: new ExigenciaPorOpcaoInput("CONDICAO", ["OUTRA", "TERCEIRA"]));
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput("Lei 12.711/2012", "FEDERAL", "RESOLVIDO", null)]), Quando("CERTIFICADO"), PorOpcao: new ExigenciaPorOpcaoInput("CONDICAO", ["OUTRA", "TERCEIRA"]));
 
     internal static DocumentoExigidoDoModelo DocumentoEsperado() =>
         new("INSCRICAO", "LAUDO_MEDICO", Predicado("CERTIFICADO"),

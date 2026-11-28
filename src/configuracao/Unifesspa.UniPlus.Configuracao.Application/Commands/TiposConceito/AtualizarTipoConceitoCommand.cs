@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposConceito;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <remarks>
@@ -10,4 +13,5 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed record AtualizarTipoConceitoCommand(
     Guid Id,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     DefinicaoDoTipoConceitoInput? Definicao) : ICommand<Result>;

@@ -139,8 +139,8 @@ public sealed class ConteudoDoModeloSemCampoTests
     private static ConteudoDoModeloInput Conteudo(
         PaginaDoFormularioInput? pagina = null, FatoColetadoInput? item = null, TermoExigidoInput? termo = null, GrupoColetadoInput? grupo = null) =>
         new(
-            "Modelo",
             pagina is null ? [] : [pagina],
+            "Modelo",
             item is null ? [] : [item],
             termo is null ? [] : [termo],
             [],

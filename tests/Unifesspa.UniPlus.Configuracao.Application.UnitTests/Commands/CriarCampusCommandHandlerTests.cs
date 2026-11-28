@@ -23,9 +23,7 @@ public sealed class CriarCampusCommandHandlerTests
         new("CAMar", "Campus Marabá", "1504208", "Marabá", "PA", null, null);
 
     private static EnderecoGeoInput EnderecoValido(string cidadeCodigoIbge = "1504208", string cidadeUf = "PA") =>
-        new("68507590", "Folha 31", "s/n", null, "Nova Marabá", null,
-            new CidadeReferenciaInput(cidadeCodigoIbge, "Marabá", cidadeUf),
-            -5.3m, -49.1m, NivelResolucaoEndereco.Logradouro, "logradouro");
+        new("68507590", new CidadeReferenciaInput(cidadeCodigoIbge, "Marabá", cidadeUf), NivelResolucaoEndereco.Logradouro, "logradouro", "Folha 31", "s/n", null, "Nova Marabá", null, -5.3m, -49.1m);
 
     [Fact(DisplayName = "Cria o campus, persiste e retorna o Id")]
     public async Task Handle_SiglaLivre_CriaEPersiste()
@@ -98,21 +96,13 @@ public sealed class CriarCampusCommandHandlerTests
     [Fact(DisplayName = "Sigla vazia e CEP em formato inválido no mesmo payload acumulam as duas violações")]
     public async Task Handle_SiglaVaziaEEnderecoInvalido_AcumulaAsDuasViolacoes()
     {
-        // Antes: o handler retornava cedo no erro de endereço, sem nunca chamar
-        // Campus.Criar — a violação de Sigla nunca aparecia junto.
-        CriarCampusCommand comando = ComandoValido() with
-        {
-            Sigla = "",
-            Endereco = EnderecoValido() with { Cep = "123" },
-        };
+        CriarCampusCommand comando = ComandoValido() with { Sigla = "", Endereco = EnderecoValido() with { Cep = "123" } };
 
         Result<Guid> resultado = await CriarCampusCommandHandler.Handle(
             comando, _repository, _unitOfWork, TimeProvider.System, CancellationToken.None);
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().HaveCount(2);
+        resultado.Errors.Select(static erro => erro.Field).Should().Equal("sigla", "endereco.cep");
         resultado.Errors[0].Error.Code.Should().Be(CampusErrorCodes.SiglaObrigatoria);
-        resultado.Errors[1].Field.Should().Be("endereco");
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

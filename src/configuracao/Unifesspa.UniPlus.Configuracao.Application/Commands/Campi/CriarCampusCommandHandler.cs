@@ -35,40 +35,35 @@ public static class CriarCampusCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        DateTimeOffset agora = timeProvider.GetUtcNow();
+        Result<Campus> montado = Montar(command, timeProvider.GetUtcNow());
 
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? endereco) =
+        return montado.IsFailure
+            ? Result<Guid>.ValidationFailure(montado.Errors)
+            : await GravarAsync(montado.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Não retorna cedo quando o endereço falha: Campus.Criar precisa rodar de
+    // qualquer forma (com endereco: null quando inválido — ValidarCoerencia trata
+    // "sem endereço" como coerente por definição) para que sigla/nome/cidade
+    // também sejam avaliados e entrem no mesmo lote de errors[]. Sem isso, um
+    // payload com CEP malformado E sigla vazia só reportaria o erro de endereço.
+    private static Result<Campus> Montar(CriarCampusCommand command, DateTimeOffset agora)
+    {
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, existente: null, agora);
 
-        // Não retorna cedo quando o endereço falha: Campus.Criar precisa rodar de
-        // qualquer forma (com endereco: null quando inválido — ValidarCoerencia trata
-        // "sem endereço" como coerente por definição) para que sigla/nome/cidade
-        // também sejam avaliados e entrem no mesmo lote de errors[]. Sem isso, um
-        // payload com CEP malformado E sigla vazia só reportaria o erro de endereço.
-        Result<Campus> campusResult = Campus.Criar(
-            command.Sigla,
-            command.Nome,
-            command.CidadeCodigoIbge,
-            command.CidadeNome,
-            command.CidadeUf,
-            ReferenciaCidadeGeo.OrigemGeoApi,
-            agora,
-            enderecoErro is null ? endereco : null,
-            command.CodigoEmec);
+        Result<Campus> campus = Campus.Criar(
+            command.Sigla, command.Nome, command.CidadeCodigoIbge, command.CidadeNome, command.CidadeUf,
+            ReferenciaCidadeGeo.OrigemGeoApi, agora, enderecoErros.Count == 0 ? endereco : null, command.CodigoEmec);
 
-        if (enderecoErro is not null || campusResult.IsFailure)
-        {
-            List<FieldError> erros = [.. campusResult.Errors];
-            if (enderecoErro is not null)
-            {
-                erros.Add(new FieldError("endereco", enderecoErro));
-            }
+        return enderecoErros.Count == 0
+            ? campus
+            : Result<Campus>.ValidationFailure([.. campus.Errors, .. enderecoErros]);
+    }
 
-            return Result<Guid>.ValidationFailure(erros);
-        }
-
-        Campus campus = campusResult.Value!;
-
+    private static async Task<Result<Guid>> GravarAsync(
+        Campus campus, ICampusRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         if (await repository.SiglaExisteEntreLivosAsync(campus.Sigla, null, cancellationToken).ConfigureAwait(false))
         {
             return Result<Guid>.Failure(new DomainError(

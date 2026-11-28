@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Contracts;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -10,7 +12,10 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="Data">A data, só quando o tipo é <c>DATA_ESPECIFICA</c>.</param>
 /// <param name="FaseCodigo">O código da fase, só quando o tipo é <c>INICIO_DA_FASE</c> ou <c>FIM_DA_FASE</c>; o processo o troca pela fase do cronograma.</param>
 public sealed record DataDeReferenciaDoDocumentoDoModeloInput(
-    [AceitaCodigosDe<TipoDaDataDeReferencia>] string? Tipo, DateOnly? Data, string? FaseCodigo);
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    [AceitaCodigosDe<TipoDaDataDeReferencia>] string? Tipo,
+    DateOnly? Data = null,
+    string? FaseCodigo = null);
 
 /// <summary>
 /// O prazo de emissão do documento do modelo. Que o valor, a unidade, a referência e o efeito combinem com a
@@ -22,11 +27,12 @@ public sealed record DataDeReferenciaDoDocumentoDoModeloInput(
 /// <param name="Referencia">A data de referência da contagem.</param>
 /// <param name="EfeitoForaDoPrazo">Código do efeito na análise do documento emitido fora do prazo.</param>
 public sealed record PrazoDeEmissaoDoModeloInput(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [AceitaCodigosDe<EscolhaDoPrazoDeEmissao>] string? Escolha,
-    int? Valor,
-    [AceitaCodigosDe<UnidadeDoPrazoDeEmissao>] string? Unidade,
-    DataDeReferenciaDoDocumentoDoModeloInput? Referencia,
-    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoForaDoPrazo);
+    int? Valor = null,
+    [AceitaCodigosDe<UnidadeDoPrazoDeEmissao>] string? Unidade = null,
+    DataDeReferenciaDoDocumentoDoModeloInput? Referencia = null,
+    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoForaDoPrazo = null);
 
 /// <summary>
 /// A validade do documento do modelo. Que a referência e o efeito combinem com a escolha quem confere é o
@@ -36,6 +42,7 @@ public sealed record PrazoDeEmissaoDoModeloInput(
 /// <param name="Referencia">A data de referência da conferência.</param>
 /// <param name="EfeitoDoVencimento">Código do efeito na análise do documento vencido.</param>
 public sealed record ValidadeDoDocumentoDoModeloInput(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [AceitaCodigosDe<EscolhaDaValidade>] string? Escolha,
-    DataDeReferenciaDoDocumentoDoModeloInput? Referencia,
-    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoDoVencimento);
+    DataDeReferenciaDoDocumentoDoModeloInput? Referencia = null,
+    [AceitaCodigosDe<EfeitoNaAnaliseDoDocumento>] string? EfeitoDoVencimento = null);

@@ -117,7 +117,7 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
             .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("MAIOR_IDADE", 0), Campo("SEM_RENDA", 1));
 
     private static DocumentoExigidoDoModeloInput DocumentoLido() =>
-        new("INSCRICAO", "LAUDO_MEDICO", null, new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [], false));
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), null);
 
     private static DocumentoExigidoDoModeloInput DocumentoNaoLido() =>
         DocumentoLido() with { Quando = [[new CondicaoPrecondicaoInput("CERTIFICADO", "OPERADOR_INEXISTENTE", JsonSerializer.SerializeToElement(true))]] };

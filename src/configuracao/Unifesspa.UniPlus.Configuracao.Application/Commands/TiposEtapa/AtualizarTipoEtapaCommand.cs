@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposEtapa;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -10,6 +13,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public sealed record AtualizarTipoEtapaCommand(
     Guid Id,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     AvaliacaoDasEtapasInput? Avaliacao,
     string? Descricao = null) : ICommand<Result>;

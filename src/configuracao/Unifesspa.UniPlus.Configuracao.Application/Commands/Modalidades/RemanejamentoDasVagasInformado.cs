@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// a coerência com a natureza ocorrem no agregado.
 /// </summary>
 public sealed record RemanejamentoDasVagasInformado(
-    [property: AceitaCodigosDe<RegraRemanejamento>] string? Regra,
+    [property: AceitaCodigosDe<RegraRemanejamento>] string? Regra = null,
     string? Destino = null,
     string? Par = null,
     string? Fallback = null);

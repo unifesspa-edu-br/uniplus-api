@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </summary>
 public sealed record CondicaoDoPredicadoInput(
     string Fato,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [AceitaCodigosDe<Operador>] string? Operador,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]

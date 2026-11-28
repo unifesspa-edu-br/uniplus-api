@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.CalendariosDiasUteis;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -18,5 +21,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// nem lançar <see cref="NullReferenceException"/> ao montar o agregado.
 /// </remarks>
 public sealed record CriarCalendarioDiasUteisCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? VersaoDoCalendario,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IReadOnlyList<DiaNaoUtilCommandItem?>? DiasNaoUteis) : ICommand<Result<Guid>>;

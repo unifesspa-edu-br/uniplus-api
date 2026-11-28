@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.Campi;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Enderecos;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -19,10 +22,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// que motivou esta ADR, só que na camada de binding em vez da de validação.
 /// </remarks>
 public sealed record CriarCampusCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Sigla,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? CidadeCodigoIbge,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? CidadeNome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? CidadeUf,
-    EnderecoGeoInput? Endereco,
-    string? CodigoEmec) : ICommand<Result<Guid>>;
+    EnderecoGeoInput? Endereco = null,
+    string? CodigoEmec = null) : ICommand<Result<Guid>>;

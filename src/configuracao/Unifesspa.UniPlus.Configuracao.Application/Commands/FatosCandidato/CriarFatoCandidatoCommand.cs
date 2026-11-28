@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.FatosCandidato;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -14,14 +16,15 @@ using Unifesspa.UniPlus.Regras.Enums;
 public sealed record CriarFatoCandidatoCommand(
     string Codigo,
     string Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Descricao,
     [property: AceitaCodigosDe<TipoDoDado>] string Dominio,
     [property: AceitaCodigosDe<QuantidadeDeValores>] string Cardinalidade,
-    [property: AceitaCodigosDe<FonteValoresFato>] string? FonteValores,
-    [property: AceitaCodigosDe<FormatoTexto>] string? Formato,
     string PontoResolucao,
     [property: AceitaCodigosDe<EscopoFato>] string Escopo,
     [property: AceitaCodigosDe<ClassificacaoDeProtecao>] string ClassificacaoProtecao,
     string FinalidadeTratamento,
     [property: AceitaCodigosDe<HipoteseLegalTratamento>] string HipoteseLegal,
+    [property: AceitaCodigosDe<FonteValoresFato>] string? FonteValores = null,
+    [property: AceitaCodigosDe<FormatoTexto>] string? Formato = null,
     [property: AceitaCodigosDe<ComponenteDeExibicao>] string? ComponenteExibicao = null) : ICommand<Result<Guid>>;

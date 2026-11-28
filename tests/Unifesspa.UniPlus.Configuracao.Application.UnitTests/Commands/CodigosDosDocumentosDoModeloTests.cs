@@ -44,7 +44,7 @@ public sealed class CodigosDosDocumentosDoModeloTests
     private static IEnumerable<(string? Field, string Code)> Recusas(string consequenciaDoDescumprimento, string abrangencia, string situacao)
     {
         BaseLegalDoModeloInput baseLegal = new("Lei de referência", abrangencia, situacao, null);
-        DocumentoExigidoDoModeloInput documento = new("INSCRICAO", "DOCUMENTO", null, new(true, consequenciaDoDescumprimento, [baseLegal], false));
+        DocumentoExigidoDoModeloInput documento = new("INSCRICAO", "DOCUMENTO", new(true, false, consequenciaDoDescumprimento, [baseLegal]), null);
         LeituraDoConteudo leitura = new(new Dictionary<string, string>(StringComparer.Ordinal));
         leitura.Ler(new ConteudoDoModeloInput(null, null, null, null, null, null, new([documento], null)));
         return leitura.Recusas.Select(static r => (r.Field, r.Error.Code));

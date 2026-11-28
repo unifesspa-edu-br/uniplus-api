@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.PrecedenciasFase;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -16,6 +19,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// do ASP.NET, antes de o domínio rodar.
 /// </remarks>
 public sealed record CriarPrecedenciaFaseCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? AntecessoraCodigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? SucessoraCodigo,
     bool PermiteSobreposicao = false) : ICommand<Result<Guid>>;

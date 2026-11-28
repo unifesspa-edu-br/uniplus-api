@@ -23,7 +23,7 @@ public sealed class IncluirDiaNaoUtilCommandHandlerTests
             [new DiaNaoUtilCriacao("NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Confraternização Universal")]).Value!;
 
     private static DiaNaoUtilCommandItem ItemValido() =>
-        new("ESTADUAL", null, null, null, new DateOnly(2027, 1, 25), "Data magna do estado", "PA");
+        new("ESTADUAL", new DateOnly(2027, 1, 25), "Data magna do estado", null, null, null, "PA");
 
     [Fact(DisplayName = "Comando válido inclui a data, persiste e retorna o DTO atualizado")]
     public async Task Handle_ComandoValido_IncluiEPersiste()
@@ -60,7 +60,7 @@ public sealed class IncluirDiaNaoUtilCommandHandlerTests
     {
         CalendarioDiasUteis calendario = CalendarioExistente();
         _repository.ObterPorIdAsync(calendario.Id, Arg.Any<CancellationToken>()).Returns(calendario);
-        var itemInvalido = new DiaNaoUtilCommandItem("INVALIDO", null, null, null, new DateOnly(2027, 2, 1), "Dia qualquer");
+        var itemInvalido = new DiaNaoUtilCommandItem("INVALIDO", new DateOnly(2027, 2, 1), "Dia qualquer", null, null, null);
 
         Result<CalendarioDiasUteisDto> resultado = await IncluirDiaNaoUtilCommandHandler.Handle(
             new IncluirDiaNaoUtilCommand(calendario.Id, itemInvalido), _repository, _unitOfWork, CancellationToken.None);
@@ -77,7 +77,7 @@ public sealed class IncluirDiaNaoUtilCommandHandlerTests
         CalendarioDiasUteis calendario = CalendarioExistente();
         _repository.ObterPorIdAsync(calendario.Id, Arg.Any<CancellationToken>()).Returns(calendario);
         var itemDuplicado = new DiaNaoUtilCommandItem(
-            "NACIONAL", null, null, null, new DateOnly(2027, 1, 1), "Confraternização Universal");
+            "NACIONAL", new DateOnly(2027, 1, 1), "Confraternização Universal", null, null, null);
 
         Result<CalendarioDiasUteisDto> resultado = await IncluirDiaNaoUtilCommandHandler.Handle(
             new IncluirDiaNaoUtilCommand(calendario.Id, itemDuplicado), _repository, _unitOfWork, CancellationToken.None);

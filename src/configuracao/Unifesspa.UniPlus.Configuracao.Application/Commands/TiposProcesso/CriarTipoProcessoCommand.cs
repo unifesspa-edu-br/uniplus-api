@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposProcesso;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <remarks>
@@ -9,4 +12,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// binding automático do <c>[ApiController]</c> interceptaria um campo
 /// ausente/nulo com um 400 genérico do ASP.NET, antes de o domínio rodar.
 /// </remarks>
-public sealed record CriarTipoProcessoCommand(string? Codigo, string? Nome, string? Descricao = null) : ICommand<Result<Guid>>;
+public sealed record CriarTipoProcessoCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    string? Nome,
+    string? Descricao = null) : ICommand<Result<Guid>>;

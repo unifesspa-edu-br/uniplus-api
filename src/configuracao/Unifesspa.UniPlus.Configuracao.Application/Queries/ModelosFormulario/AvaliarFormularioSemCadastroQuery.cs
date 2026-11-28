@@ -18,10 +18,10 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 public sealed record AvaliacaoSemCadastroInput(
     FormularioPortavel Regras,
-    IReadOnlyDictionary<string, JsonElement>? Respostas,
-    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRecebida>?>? Grupos,
-    IReadOnlyList<string>? PaginasConcluidas,
-    IReadOnlyDictionary<string, JsonElement>? Pressupostos,
+    IReadOnlyDictionary<string, JsonElement>? Respostas = null,
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRecebida>?>? Grupos = null,
+    IReadOnlyList<string>? PaginasConcluidas = null,
+    IReadOnlyDictionary<string, JsonElement>? Pressupostos = null,
     EnvioSimuladoInput? Envio = null);
 
 /// <summary>

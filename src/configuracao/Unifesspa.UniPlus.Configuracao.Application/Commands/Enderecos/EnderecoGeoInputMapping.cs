@@ -43,24 +43,24 @@ public static class EnderecoGeoInputMapping
     /// Resolve o endereço a persistir a partir do payload: ausente vira
     /// <see langword="null"/>; presente é validado e carimbado com
     /// <paramref name="agora"/>. Na atualização, preserva o instante do display
-    /// cache de <paramref name="existente"/> quando o conteúdo não muda (espelha a
-    /// semântica de re-carimbo da cidade). Retorna o erro de domínio na falha de
-    /// formato, sem lançar.
+    /// cache de <paramref name="existente"/> quando o conteúdo não muda. Retorna, na
+    /// falha de formato, uma recusa por campo, no caminho dele dentro do pedido
+    /// (<c>endereco.cep</c>, <c>endereco.cidade.nome</c>), sem lançar.
     /// </summary>
-    public static (DomainError? Error, ReferenciaEnderecoGeo? Endereco) Resolver(
+    public static (IReadOnlyList<FieldError> Erros, ReferenciaEnderecoGeo? Endereco) Resolver(
         EnderecoGeoInput? input,
         ReferenciaEnderecoGeo? existente,
         DateTimeOffset agora)
     {
         if (input is null)
         {
-            return (null, null);
+            return ([], null);
         }
 
         Result<ReferenciaEnderecoGeo> resultado = input.ParaReferencia(agora);
 
         return resultado.IsFailure
-            ? (resultado.Error, null)
-            : (null, existente is not null && resultado.Value!.ConteudoEquivale(existente) ? existente : resultado.Value);
+            ? ([.. resultado.Errors.Select(static erro => new FieldError($"endereco.{erro.Field}", erro.Error))], null)
+            : ([], existente is not null && resultado.Value!.ConteudoEquivale(existente) ? existente : resultado.Value);
     }
 }

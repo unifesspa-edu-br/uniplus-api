@@ -13,6 +13,6 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </summary>
 public sealed record EditarRascunhoTermoConsentimentoCommand(
     Guid Id,
-    string? TextoRascunho,
-    string? BaseLegalRascunho,
-    [property: AceitaCodigosDe<FormaAceite>] string? FormaAceiteRascunho) : ICommand<Result>;
+    string? TextoRascunho = null,
+    string? BaseLegalRascunho = null,
+    [property: AceitaCodigosDe<FormaAceite>] string? FormaAceiteRascunho = null) : ICommand<Result>;

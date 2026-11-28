@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed record AtualizarReferenciaReservaDemograficaCommand(
     Guid Id,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? CensoReferencia,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Zero é um valor válido.")]
@@ -25,4 +26,5 @@ public sealed record AtualizarReferenciaReservaDemograficaCommand(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Zero é um valor válido.")]
     decimal? PcdPercentual,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? BaseLegal) : ICommand<Result>;

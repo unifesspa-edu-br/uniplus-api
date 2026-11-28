@@ -24,7 +24,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
     [Fact(DisplayName = "O documento sem a obrigatoriedade informada e com o código de fase fora do formato recusa os dois")]
     public async Task Criar_DocumentoNaoLidoComFaseForaDoFormato_RecusaAsDuas()
     {
-        DocumentoExigidoDoModeloInput documento = Documentos("inscricao-ficticia", "LAUDO_MEDICO") with { Indeferimento = new(null, null, [], false) };
+        DocumentoExigidoDoModeloInput documento = Documentos("inscricao-ficticia", "LAUDO_MEDICO") with { Indeferimento = new(null, false, null, []) };
 
         Result<Guid> resultado = await _cenario.CriarAsync(ComDocumentos([documento], []));
 
@@ -140,7 +140,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
         DocumentoExigidoDoModeloInput documento = Documentos("INSCRICAO", "LAUDO_MEDICO") with
         {
             Quando = [[]],
-            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [null, baseLegal], false),
+            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", [null, baseLegal]),
         };
 
         DaLeitura(ComDocumentos([documento], [])).Should().Contain(
@@ -193,5 +193,5 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
         Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput(documentos, grupos) };
 
     private static DocumentoExigidoDoModeloInput Documentos(string fase, string tipo) =>
-        new(fase, tipo, null, new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [], false));
+        new(fase, tipo, new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), null);
 }

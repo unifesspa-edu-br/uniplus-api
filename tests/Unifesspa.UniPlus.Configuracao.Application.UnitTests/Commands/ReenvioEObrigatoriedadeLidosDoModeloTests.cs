@@ -27,10 +27,10 @@ public sealed class ReenvioEObrigatoriedadeLidosDoModeloTests
     }
 
     private static DocumentoExigidoDoModeloInput DocumentoCom(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
-        new("INSCRICAO", "RG", null, indeferimento!);
+        new("INSCRICAO", "RG", indeferimento!, null);
 
     private static IndeferimentoDoDocumentoDoModeloInput Indeferimento(bool? obrigatorio, bool? abrePrazo) =>
-        new(obrigatorio, "RETIRA_O_ACRESCIMO", [], abrePrazo);
+        new(obrigatorio, abrePrazo, "RETIRA_O_ACRESCIMO", []);
 
     private static GrupoDeDocumentosDoModeloInput GrupoCom(bool? abrePrazo, params DocumentoExigidoDoModeloInput[] documentos) =>
         new(1, new IndeferimentoDoGrupoDeDocumentosDoModeloInput("RETIRA_O_ACRESCIMO", [], abrePrazo), documentos);

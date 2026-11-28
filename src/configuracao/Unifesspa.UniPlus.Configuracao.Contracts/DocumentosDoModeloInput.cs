@@ -1,17 +1,19 @@
 namespace Unifesspa.UniPlus.Configuracao.Contracts;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>Uma base legal de uma exigência do modelo; tokens de abrangência e situação como os da exigência do processo.</summary>
-public sealed record BaseLegalDoModeloInput(string Referencia, [property: AceitaCodigosDe<TipoAbrangencia>] string Abrangencia, [property: AceitaCodigosDe<StatusBaseLegal>] string Situacao, string? Observacao);
+public sealed record BaseLegalDoModeloInput(string Referencia, [property: AceitaCodigosDe<TipoAbrangencia>] string Abrangencia, [property: AceitaCodigosDe<StatusBaseLegal>] string Situacao, string? Observacao = null);
 
 /// <summary>
 /// O documento exigido uma vez por opção que o processo oferece para o fato, salvo as listadas em
 /// <paramref name="Exceto"/>: cada cópia vale para quem declarou aquela opção.
 /// </summary>
-public sealed record ExigenciaPorOpcaoInput(string FatoCodigo, IReadOnlyList<string?>? Exceto);
+public sealed record ExigenciaPorOpcaoInput(string FatoCodigo, IReadOnlyList<string?>? Exceto = null);
 
 /// <summary>
 /// Um documento do conjunto padrão do modelo: tipo do catálogo e fase canônica pelo código,
@@ -22,8 +24,9 @@ public sealed record ExigenciaPorOpcaoInput(string FatoCodigo, IReadOnlyList<str
 public sealed record DocumentoExigidoDoModeloInput(
     string FaseCodigo,
     string TipoDocumentoCodigo,
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IndeferimentoDoDocumentoDoModeloInput? Indeferimento,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando = null,
     RequisitosDoDocumentoDoModeloInput? Requisitos = null,
     ExigenciaPorOpcaoInput? PorOpcao = null);
 
@@ -31,21 +34,27 @@ public sealed record DocumentoExigidoDoModeloInput(
 /// O indeferimento do documento exigido do modelo: se o documento é obrigatório, a consequência de o
 /// candidato não o apresentar e as bases legais que a sustentam.
 /// </summary>
-public sealed record IndeferimentoDoDocumentoDoModeloInput(bool? Obrigatorio, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento, IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais, bool? AbrePrazoParaReenvio);
+public sealed record IndeferimentoDoDocumentoDoModeloInput(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    bool? Obrigatorio,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    bool? AbrePrazoParaReenvio,
+    [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null,
+    IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais = null);
 
 /// <summary>
 /// O que o modelo escolhe sobre a emissão e a validade do documento. Omitir um dos dois, ou os dois, deixa a
 /// escolha para a unidade do processo.
 /// </summary>
 public sealed record RequisitosDoDocumentoDoModeloInput(
-    PrazoDeEmissaoDoModeloInput? PrazoDeEmissao,
-    ValidadeDoDocumentoDoModeloInput? Validade);
+    PrazoDeEmissaoDoModeloInput? PrazoDeEmissao = null,
+    ValidadeDoDocumentoDoModeloInput? Validade = null);
 
 /// <summary>
 /// O indeferimento de um grupo de documentos do modelo: a consequência de o candidato não apresentar a
 /// quantidade mínima de documentos do grupo e as bases legais que a sustentam.
 /// </summary>
-public sealed record IndeferimentoDoGrupoDeDocumentosDoModeloInput([property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento, IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais, bool? AbrePrazoParaReenvio);
+public sealed record IndeferimentoDoGrupoDeDocumentosDoModeloInput([property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais = null, bool? AbrePrazoParaReenvio = null);
 
 /// <summary>
 /// Documentos dos quais o candidato apresenta ao menos a quantidade mínima: quantidade ausente vale um e o
@@ -57,9 +66,9 @@ public sealed record IndeferimentoDoGrupoDeDocumentosDoModeloInput([property: Ac
 /// <param name="Indeferimento">A consequência de a quantidade não ser atingida; ausente, o grupo não determina resultado.</param>
 /// <param name="Documentos">Os documentos do grupo.</param>
 public sealed record GrupoDeDocumentosDoModeloInput(
-    int? QuantidadeMinima,
-    IndeferimentoDoGrupoDeDocumentosDoModeloInput? Indeferimento,
-    IReadOnlyList<DocumentoExigidoDoModeloInput>? Documentos);
+    int? QuantidadeMinima = null,
+    IndeferimentoDoGrupoDeDocumentosDoModeloInput? Indeferimento = null,
+    IReadOnlyList<DocumentoExigidoDoModeloInput>? Documentos = null);
 
 /// <summary>
 /// O conjunto padrão de documentos do modelo: os documentos avulsos e os grupos de documentos. Quem lê o
@@ -69,8 +78,8 @@ public sealed record GrupoDeDocumentosDoModeloInput(
 /// <param name="DocumentosExigidos">Os documentos exigidos avulsos.</param>
 /// <param name="GruposDeDocumentos">Os grupos de documentos.</param>
 public sealed record ConjuntoDeDocumentosDoModeloInput(
-    IReadOnlyList<DocumentoExigidoDoModeloInput>? DocumentosExigidos,
-    IReadOnlyList<GrupoDeDocumentosDoModeloInput>? GruposDeDocumentos)
+    IReadOnlyList<DocumentoExigidoDoModeloInput>? DocumentosExigidos = null,
+    IReadOnlyList<GrupoDeDocumentosDoModeloInput>? GruposDeDocumentos = null)
 {
     /// <summary>O caminho do conjunto no conteúdo do modelo.</summary>
     public const string Caminho = "conjuntoDeDocumentos";

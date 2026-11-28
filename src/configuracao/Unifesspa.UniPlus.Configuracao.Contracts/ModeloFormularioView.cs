@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Configuracao.Contracts;
 
+using System.ComponentModel;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 
@@ -9,11 +12,12 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// fase (UNI-REQ-0144) — e os grupos repetíveis (UNI-REQ-0146); grupos ausentes são nenhum.
 /// </summary>
 public sealed record ConteudoDoModeloInput(
-    string? Titulo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IReadOnlyList<PaginaDoFormularioInput>? Paginas,
-    IReadOnlyList<FatoColetadoInput>? Itens,
-    IReadOnlyList<TermoExigidoInput>? Termos,
-    IReadOnlyList<string>? Pressupostos,
+    string? Titulo = null,
+    IReadOnlyList<FatoColetadoInput>? Itens = null,
+    IReadOnlyList<TermoExigidoInput>? Termos = null,
+    IReadOnlyList<string>? Pressupostos = null,
     IReadOnlyList<GrupoColetadoInput>? Grupos = null,
     ConjuntoDeDocumentosDoModeloInput? ConjuntoDeDocumentos = null);
 

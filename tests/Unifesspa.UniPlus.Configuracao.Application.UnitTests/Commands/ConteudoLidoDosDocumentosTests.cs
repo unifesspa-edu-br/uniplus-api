@@ -31,7 +31,7 @@ public sealed class ConteudoLidoDosDocumentosTests
     [Fact(DisplayName = "O documento sem bases legais e com a exigência por opção sem exceções é lido sem recusa, com as duas listas vazias")]
     public void Ler_DocumentoSemBasesLegaisNemExcecoes_LeSemRecusa()
     {
-        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", null, false), PorOpcao = new ExigenciaPorOpcaoInput("CONDICAO", null) };
+        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", null), PorOpcao = new ExigenciaPorOpcaoInput("CONDICAO", null) };
 
         LeituraDoConteudo leitura = new(Formatos);
         ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, null, null, null, null, null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
@@ -44,7 +44,7 @@ public sealed class ConteudoLidoDosDocumentosTests
     [Fact]
     public void Ler_DocumentoEGrupoSemConsequencia_PreservaReenvio()
     {
-        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new(true, null, null, true) };
+        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new(true, true, null, null) };
         GrupoDeDocumentosDoModeloInput grupo = new(1, new(null, null, true), [documento]);
         LeituraDoConteudo leitura = new(Formatos);
         ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, null, null, null, null, null, new([documento], [grupo])));
@@ -73,7 +73,7 @@ public sealed class ConteudoLidoDosDocumentosTests
     {
         DocumentoExigidoDoModeloInput documento = DocumentoValido() with
         {
-            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, string.Empty, [], false),
+            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, false, string.Empty, []),
             Requisitos = RequisitosDoDocumentoDoModeloBuilder.AindaNaoEscolhidos().ComEscolhaDePrazo("naoExiste").Construir(),
             PorOpcao = new ExigenciaPorOpcaoInput(string.Empty, []),
         };

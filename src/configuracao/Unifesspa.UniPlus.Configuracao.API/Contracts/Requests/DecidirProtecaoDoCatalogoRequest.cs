@@ -24,20 +24,27 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// técnica desfavorável vigente, que a exige. Fica registrada no ato da decisão.
 /// </param>
 public sealed record DecidirProtecaoDoCatalogoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Fato)]
     string? Cadastro,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? ItemId,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: VocabularioFechado(
         AtosDaProtecao.TokenAprovacao,
         AtosDaProtecao.TokenAjusteRecomendado,
         AtosDaProtecao.TokenDevolucao)]
     string? Decisao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<ClassificacaoDeProtecao>] string? ClassificacaoProtecao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<HipoteseLegalTratamento>] string? HipoteseLegal,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? FinalidadeTratamento,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     int? Ciclo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     int? ManifestacoesNoCiclo,
     [property: AceitaCodigosDe<ClassificacaoDeProtecao>] string? ClassificacaoRecomendada = null,
     string? Justificativa = null)

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposConceito;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -17,8 +19,10 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="Numerico">A escala do tipo numérico.</param>
 /// <param name="Valores">Os valores do tipo categórico, em ordem.</param>
 public sealed record DefinicaoDoTipoConceitoInput(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
-    string? Descricao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [AceitaCodigosDe<FormaDoConceito>] string? Natureza,
-    EscalaNumericaCommand? Numerico,
-    IReadOnlyList<ValorCategoricoCommand>? Valores);
+    string? Descricao = null,
+    EscalaNumericaCommand? Numerico = null,
+    IReadOnlyList<ValorCategoricoCommand>? Valores = null);

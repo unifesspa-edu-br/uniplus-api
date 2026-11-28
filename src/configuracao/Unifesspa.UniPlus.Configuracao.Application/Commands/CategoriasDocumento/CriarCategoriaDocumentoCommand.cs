@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.CategoriasDocumento;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -19,7 +22,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// domínio. Ausente equivale a zero.</para>
 /// </remarks>
 public sealed record CriarCategoriaDocumentoCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
     string? Descricao = null,
     int? Ordem = null) : ICommand<Result<Guid>>;

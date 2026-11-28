@@ -19,7 +19,7 @@ public sealed class CriarLocalOfertaCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static CriarLocalOfertaCommand ComandoValido(Guid? campusId = null) =>
-        new("POLO_DE_EDUCACAO_A_DISTANCIA", campusId, "1504208", "Marabá", "PA", null, null);
+        new("POLO_DE_EDUCACAO_A_DISTANCIA", "1504208", "Marabá", "PA", campusId, null, null);
 
     [Fact(DisplayName = "Cria sem campus responsável e persiste")]
     public async Task Handle_SemCampusResponsavel_Cria()

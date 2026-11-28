@@ -21,7 +21,7 @@ public sealed class ModeloFormularioGruposDeDocumentosTests
     private readonly CenarioDoHandlerDoModelo _cenario = new();
 
     private static DocumentoExigidoDoModeloInput LaudoQueExigeAoMenos(string fato) =>
-        new("INSCRICAO", "LAUDO_MEDICO", Quando(fato, true), new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", [], false));
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", []), Quando(fato, true));
 
     private static ConteudoDoModeloInput ComGrupoDeDocumentos(GrupoDeDocumentosDoModeloInput grupo) =>
         Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = ConjuntoDeDocumentosDoModeloBuilder.Vazio().ComGrupos(grupo).Construir() };

@@ -33,7 +33,7 @@ public sealed class ConteudoLidoTests
     public void Ler_RecusaEmTodasAsPartes_ListaAsRecusasNaOrdemDaLeitura()
     {
         ConteudoDoModeloInput entrada = new(
-            "Habilitação", PaginasRecusadas(), ItensRecusados(), TermosRecusados(), ["CERTIFICADO", ElementoNulo<string>()], GruposRecusados(),
+            PaginasRecusadas(), "Habilitação", ItensRecusados(), TermosRecusados(), ["CERTIFICADO", ElementoNulo<string>()], GruposRecusados(),
             ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(DocumentosRecusados()));
 
         LeituraDoConteudo leitura = new(Formatos);
@@ -47,7 +47,7 @@ public sealed class ConteudoLidoTests
     public void Ler_EntradaValidaEmTodasAsPartes_ProduzOConteudoEsperado()
     {
         ConteudoDoModeloInput entrada = new(
-            "Habilitação", [PaginaValida()], [ItemValido()], [TermoValido()], ["CERTIFICADO"], [GrupoValido()], ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(DocumentoValido()));
+            [PaginaValida()], "Habilitação", [ItemValido()], [TermoValido()], ["CERTIFICADO"], [GrupoValido()], ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(DocumentoValido()));
 
         LeituraDoConteudo leitura = new(Formatos);
         ConteudoLido lido = leitura.Ler(entrada);
@@ -64,7 +64,7 @@ public sealed class ConteudoLidoTests
         PaginaDoFormularioInput pagina = PaginaValida() with { Exibicao = PredicadoSemCondicao, Tipo = "secao", Bloco = "RODAPE" };
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [pagina], null, null, null));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([pagina], null, null, null, null));
 
         leitura.Recusas.Select(static e => (e.Field!, e.Error.Code)).Should().Equal(
             ("paginas[0].exibicao[0]", "ClausulaDnf.ClausulaVazia"),
@@ -94,7 +94,7 @@ public sealed class ConteudoLidoTests
         PaginaDoFormularioInput comBloco = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").Construir();
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [PaginaValida(), comBloco], null, null, null));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([PaginaValida(), comBloco], null, null, null, null));
 
         leitura.Recusas.Should().BeEmpty();
         lido.Paginas.Select(static e => (e.Pagina.Tipo, e.Pagina.Bloco)).Should().Equal(

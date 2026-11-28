@@ -36,7 +36,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ComDescricao($"Descrição{Nulo}").Construir() with { Tipo = "secao" };
 
-        DaLeitura(new ConteudoDoModeloInput(null, [pagina], null, null, null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput([pagina], null, null, null, null)).Should().Equal(
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
             ("paginas[0].apresentacao.descricao", ModeloFormularioErrorCodes.TextoNaoGravavel));
     }
@@ -45,7 +45,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     public void Ler_CodigoComNuloEmDocumentoNaoLido_RecusaOTextoEOFormato()
     {
         DocumentoExigidoDoModeloInput documento = new(
-            $"FASE{Nulo}", "LAUDO_MEDICO", [[]], new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [], false));
+            $"FASE{Nulo}", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), [[]]);
 
         DaLeitura(Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([documento], []) }).Select(static r => r.Codigo)
             .Should().Equal("ClausulaDnf.ClausulaVazia", ModeloFormularioErrorCodes.TextoNaoGravavel, ModeloFormularioErrorCodes.CodigoDoConteudoFormatoInvalido);

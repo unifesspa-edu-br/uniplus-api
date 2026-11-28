@@ -41,14 +41,14 @@ public static class CriarLocalOfertaCommandHandler
     // código e-MEC também sejam conferidos e entrem juntos em errors[]; senão um CEP malformado esconderia os demais.
     private static Result<LocalOferta> MontarLocal(CriarLocalOfertaCommand command, DateTimeOffset agora)
     {
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? endereco) =
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, existente: null, agora);
 
-        Result<LocalOferta> local = LocalOferta.Criar(command.Declaracao(enderecoErro is null ? endereco : null), agora);
+        Result<LocalOferta> local = LocalOferta.Criar(command.Declaracao(enderecoErros.Count == 0 ? endereco : null), agora);
 
-        return enderecoErro is null
+        return enderecoErros.Count == 0
             ? local
-            : Result<LocalOferta>.ValidationFailure([.. local.Errors, new FieldError("endereco", enderecoErro)]);
+            : Result<LocalOferta>.ValidationFailure([.. local.Errors, .. enderecoErros]);
     }
 
     private static async Task<Result<Guid>> ConferirCampusEGravarAsync(
