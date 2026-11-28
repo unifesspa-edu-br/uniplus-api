@@ -84,6 +84,18 @@ public sealed class CriarTipoAtoPublicadoCommandHandlerTests
         resultado.Errors.Should().Contain(e => e.Field == "nome" && e.Error.Code == TipoAtoPublicadoErrorCodes.NomeObrigatorio);
     }
 
+    [Fact(DisplayName = "Código e nome omitidos são recusados como obrigatórios no mesmo lote")]
+    public async Task Handle_ComCodigoENomeOmitidos_RecusaOsDois()
+    {
+        Result<Guid> resultado = await CriarTipoAtoPublicadoCommandHandler.Handle(
+            Comando() with { Codigo = null, Nome = null }, _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoObrigatorio),
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Atributo ausente é recusado como obrigatório, acumulado com o código inválido, sem consultar sobreposição")]
     public async Task Handle_ComAtributoAusenteECodigoInvalido_AcumulaSemIO()
     {

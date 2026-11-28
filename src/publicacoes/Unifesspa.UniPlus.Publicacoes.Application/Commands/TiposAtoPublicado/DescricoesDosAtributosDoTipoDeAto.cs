@@ -5,6 +5,10 @@ internal static class DescricoesDosAtributosDoTipoDeAto
 {
     private const string Recusa = " Obrigatório; ausente ou nulo é recusado (422).";
 
+    public const string Codigo = "Código do tipo, em letras maiúsculas e sublinhado." + Recusa;
+
+    public const string Nome = "Nome do tipo de ato." + Recusa;
+
     public const string CongelaConfiguracao = "Se o ato deste tipo produz nova versão congelada da configuração." + Recusa;
 
     public const string UnicoPorObjeto = "Se o objeto do ato admite um único ato vivo deste tipo." + Recusa;

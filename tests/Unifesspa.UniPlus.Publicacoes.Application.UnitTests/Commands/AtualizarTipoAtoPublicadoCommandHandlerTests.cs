@@ -120,6 +120,19 @@ public sealed class AtualizarTipoAtoPublicadoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "Código e nome omitidos são recusados como obrigatórios sem buscar por Id")]
+    public async Task Handle_ComCodigoENomeOmitidos_RecusaOsDoisSemBuscarPorId()
+    {
+        Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
+            Comando(Guid.NewGuid()) with { Codigo = null, Nome = null },
+            _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoObrigatorio),
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
+        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Atributo ausente é recusado como obrigatório sem buscar por Id, acumulado com as demais recusas")]
     public async Task Handle_ComAtributoAusente_AcumulaSemBuscarPorId()
     {
