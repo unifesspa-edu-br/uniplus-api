@@ -102,12 +102,14 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
 
     internal static bool SemAmpla(ConfiguracaoDeclarada configuracao, Func<string, bool> alcanca) =>
         configuracao.Vagas.DistribuicaoVagas.Any(oferta => oferta.Modalidades.Any(modalidade => alcanca(modalidade.Codigo))
-            && !oferta.Modalidades.Any(static modalidade => modalidade.Codigo == "AC"));
+            && !oferta.Modalidades.Any(EhAmpla));
+
+    private static bool EhAmpla(ModalidadeSelecionada modalidade) => modalidade.NaturezaLegal == NaturezaLegalModalidade.Ampla;
 
     internal static IEnumerable<FieldError> SemAmplaDasModalidades(ConfiguracaoDeclarada configuracao) =>
         Recusada(configuracao, "distribuicaoVagas") ? [] : configuracao.Vagas.DistribuicaoVagas
             .Select(static (oferta, indice) => (Oferta: oferta, Indice: indice))
-            .Where(static par => !par.Oferta.Modalidades.Any(static modalidade => modalidade.Codigo == "AC")
+            .Where(static par => !par.Oferta.Modalidades.Any(EhAmpla)
                 && par.Oferta.Modalidades.Any(static modalidade => modalidade.AcaoQuandoIndeferido == "RETIRA_A_MODALIDADE"))
             .Select(static par => SemAmpla($"distribuicaoVagas[{par.Indice}].modalidades"));
 

@@ -47,6 +47,37 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
             processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade).Should().BeEmpty();
     }
 
+    [Fact]
+    public void SemAmpla_AmplaCadastradaComCodigoDiferenteDeAc_Aceita()
+    {
+        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI");
+        DefinirOfertaComAmplaDeCodigo(processo, "AMPLA_DA_UNIDADE");
+        Agrupar(processo);
+        ConfiguracaoDeclarada declaracao = processo.Declaracao();
+        FatosDeModalidade fatos = CadastrosDeTeste.Para(processo).FatosDeModalidade;
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(declaracao, fatos).Should().BeEmpty();
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDosGrupos(declaracao, fatos).Should().BeEmpty();
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasModalidades(declaracao).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SemAmpla_OfertaSoComCotaReservada_RecusaComOCodigoDaAmpla()
+    {
+        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI");
+        RetirarAmplaDaOferta(processo);
+        FieldError[] causas = [.. CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(
+            processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade)];
+        causas.Should().ContainSingle().Which.Error.Code.Should().Be("ConsequenciasDoDescumprimento.RetiraAModalidadeSemAmplaConcorrencia");
+    }
+
+    [Fact]
+    public void SemAmpla_AmplaConcorrenciaDoCatalogoLegal_Aceita()
+    {
+        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI");
+        DefinirOfertaComAmplaDeCodigo(processo, ModalidadesFederaisLei12711.Ac);
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasModalidades(processo.Declaracao()).Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("LB_PPI", false)]
     [InlineData("INEXISTENTE", true)]
@@ -147,15 +178,21 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
         processo.DefinirDocumentosExigidos([grupo]).IsSuccess.Should().BeTrue();
     }
 
-    internal static void RetirarAmplaDaOferta(ProcessoSeletivo processo, string? acaoDaOutraModalidade = null)
+    internal static void RetirarAmplaDaOferta(ProcessoSeletivo processo, string? acaoDaOutraModalidade = null) =>
+        DefinirOfertaComAOutraModalidade(processo, NovaModalidadeComAcao("OUTRA", NaturezaLegalModalidade.AcaoAfirmativa,
+            ComposicaoVagasModalidade.SuplementarAoTotal, acaoDaOutraModalidade));
+
+    private static void DefinirOfertaComAmplaDeCodigo(ProcessoSeletivo processo, string codigoDaAmpla) =>
+        DefinirOfertaComAOutraModalidade(processo, ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(
+            codigoDaAmpla, NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas), 40).Value!);
+
+    private static void DefinirOfertaComAOutraModalidade(ProcessoSeletivo processo, ModalidadeSelecionada restante)
     {
         ModalidadeSelecionada modalidade = NovaModalidadeComAcao("LB_PPI", NaturezaLegalModalidade.AcaoAfirmativa,
             ComposicaoVagasModalidade.SuplementarAoTotal, "RETIRA_A_MODALIDADE");
-        ModalidadeNoCadastro outra = ModalidadesNoCadastroDeTeste.Da("OUTRA", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { AcaoQuandoIndeferido = acaoDaOutraModalidade };
-        ModalidadeSelecionada restante = ModalidadeSelecionada.Criar(outra, 40).Value!;
         var declarada = new DistribuicaoDeVagasDeclarada
         {
-            VagasOfertadasBase = 50,
+            VagasOfertadasBase = (modalidade.QuantidadeDeclarada ?? 0) + (restante.QuantidadeDeclarada ?? 0),
             PercentualDaReservaLegal = 1m,
             RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
             Modalidades = [modalidade, restante],
