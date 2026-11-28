@@ -125,29 +125,23 @@ public sealed class GravacaoDaUnidadeCorridaTests : IClassFixture<UnidadeDbFixtu
         string sufixo = Guid.NewGuid().ToString("N")[..8];
         return new CriarUnidadeCommand(
             nome,
-            null,
             emUso == TipoIdentificador.IdentificadorNoEnderecoWeb ? existente.Slug.Valor : $"u-{sufixo}",
             emUso == TipoIdentificador.Sigla ? existente.Sigla : sufixo,
             emUso == TipoIdentificador.Codigo ? existente.Codigo : sufixo,
-            null,
             TipoUnidade.Centro.Codigo(),
             false,
-            Inicio,
-            null);
+            Inicio);
     }
 
     private static AtualizarUnidadeCommand ComandoDeAtualizacao(Unidade unidade) =>
         new(
             unidade.Id,
             unidade.Nome,
-            null,
             unidade.Slug.Valor,
             unidade.Sigla,
             unidade.Codigo,
-            null,
             TipoUnidade.Centro.Codigo(),
-            false,
-            null);
+            false);
 
     private static Task<Result<Guid>> CriarComConferenciaObsoletaAsync(UniPlusDbContext ctx, CriarUnidadeCommand command)
     {

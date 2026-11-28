@@ -336,9 +336,22 @@ public sealed class InstituicaoPersistenceTests : IClassFixture<InstituicaoDbFix
 
     private static ReferenciaEnderecoGeo EnderecoCoerente() =>
         ReferenciaEnderecoGeo.Criar(
-            "68507590", "Folha 31", "s/n", null, "Nova Marabá", null,
-            "1504208", "Marabá", "PA", -5.3m, -49.1m,
-            NivelResolucaoEndereco.Logradouro, "logradouro",
+            new DadosDoEndereco
+            {
+                Cep = "68507590",
+                Logradouro = "Folha 31",
+                Numero = "s/n",
+                Complemento = null,
+                Bairro = "Nova Marabá",
+                Distrito = null,
+                CidadeCodigoIbge = "1504208",
+                CidadeNome = "Marabá",
+                CidadeUf = "PA",
+                Latitude = -5.3m,
+                Longitude = -49.1m,
+                NivelResolucao = NivelResolucaoEndereco.Logradouro,
+                Origem = "logradouro",
+            },
             new DateTimeOffset(2026, 6, 22, 17, 10, 0, TimeSpan.Zero)).Value!;
 
     private static Unidade NovaReitoria(string slug, string sigla, string codigo) =>

@@ -98,13 +98,13 @@ public sealed class GravacaoDaInstituicao
     /// </summary>
     private static Result AplicarAtualizacao(Instituicao instituicao, AtualizarInstituicaoCommand command, DateTimeOffset agora)
     {
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? endereco) =
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, instituicao.Endereco, agora);
 
         return instituicao.Atualizar(
             command.Identificacao(),
             command.Cidade().Carimbada(instituicao.CidadeDaSede, agora),
-            enderecoErro is null ? endereco : null,
+            enderecoErros.Count == 0 ? endereco : null,
             command.UnidadeRaizId);
     }
 }

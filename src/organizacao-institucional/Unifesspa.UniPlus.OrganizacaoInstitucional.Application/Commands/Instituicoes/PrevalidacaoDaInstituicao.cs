@@ -19,19 +19,15 @@ internal static class PrevalidacaoDaInstituicao
         IDadosDaInstituicaoDoComando dados,
         DateTimeOffset agora)
     {
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? endereco) =
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(dados.Endereco, existente: null, agora);
 
         Result campos = Instituicao.ValidarCampos(
-            dados.Identificacao(), dados.Cidade(), enderecoErro is null ? endereco : null);
+            dados.Identificacao(), dados.Cidade(), enderecoErros.Count == 0 ? endereco : null);
 
-        List<FieldError> erros = [.. campos.Errors];
-        if (enderecoErro is not null)
-        {
-            erros.Add(new FieldError("endereco", enderecoErro));
-        }
+        FieldError[] erros = [.. campos.Errors, .. enderecoErros];
 
-        Result validacao = erros.Count == 0 ? Result.Success() : Result.ValidationFailure(erros);
-        return (validacao, enderecoErro is null ? endereco : null);
+        Result validacao = erros.Length == 0 ? Result.Success() : Result.ValidationFailure(erros);
+        return (validacao, enderecoErros.Count == 0 ? endereco : null);
     }
 }

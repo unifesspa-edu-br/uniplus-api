@@ -44,208 +44,86 @@ public sealed record ReferenciaEnderecoGeo
     public const decimal LongitudeMax = 180m;
 
     /// <summary>CEP (8 dígitos numéricos) — âncora de presença do endereço.</summary>
-    public string Cep { get; }
+    public string Cep { get; private set; } = string.Empty;
 
-    public string? Logradouro { get; }
-    public string? Numero { get; }
-    public string? Complemento { get; }
-    public string? Bairro { get; }
-    public string? Distrito { get; }
+    public string? Logradouro { get; private set; }
+    public string? Numero { get; private set; }
+    public string? Complemento { get; private set; }
+    public string? Bairro { get; private set; }
+    public string? Distrito { get; private set; }
 
     /// <summary>Código IBGE (7 dígitos) da cidade resolvida pelo CEP.</summary>
-    public string CidadeCodigoIbge { get; }
+    public string CidadeCodigoIbge { get; private set; } = string.Empty;
 
     /// <summary>Nome da cidade resolvida pelo CEP (display cache).</summary>
-    public string CidadeNome { get; }
+    public string CidadeNome { get; private set; } = string.Empty;
 
     /// <summary>UF da cidade resolvida pelo CEP (display cache).</summary>
-    public string CidadeUf { get; }
+    public string CidadeUf { get; private set; } = string.Empty;
 
-    public decimal? Latitude { get; }
-    public decimal? Longitude { get; }
+    public decimal? Latitude { get; private set; }
+    public decimal? Longitude { get; private set; }
 
     /// <summary>Até onde o CEP resolveu (<see cref="NivelResolucaoEndereco"/>).</summary>
-    public string NivelResolucao { get; }
+    public string NivelResolucao { get; private set; } = string.Empty;
 
     /// <summary>Estratégia de resolução do CEP (ramo da cascata DNE).</summary>
-    public string Origem { get; }
+    public string Origem { get; private set; } = string.Empty;
 
     /// <summary>Instante do carimbo server-side do display cache (frescura).</summary>
-    public DateTimeOffset? DisplayAtualizadoEm { get; }
+    public DateTimeOffset? DisplayAtualizadoEm { get; private set; }
 
-    private ReferenciaEnderecoGeo(
-        string cep,
-        string? logradouro,
-        string? numero,
-        string? complemento,
-        string? bairro,
-        string? distrito,
-        string cidadeCodigoIbge,
-        string cidadeNome,
-        string cidadeUf,
-        decimal? latitude,
-        decimal? longitude,
-        string nivelResolucao,
-        string origem,
-        DateTimeOffset? displayAtualizadoEm)
+    // Materialização do EF Core; os dados entram por Criar.
+    private ReferenciaEnderecoGeo()
     {
-        Cep = cep;
-        Logradouro = logradouro;
-        Numero = numero;
-        Complemento = complemento;
-        Bairro = bairro;
-        Distrito = distrito;
-        CidadeCodigoIbge = cidadeCodigoIbge;
-        CidadeNome = cidadeNome;
-        CidadeUf = cidadeUf;
-        Latitude = latitude;
-        Longitude = longitude;
-        NivelResolucao = nivelResolucao;
-        Origem = origem;
-        DisplayAtualizadoEm = displayAtualizadoEm;
     }
 
     /// <summary>
-    /// Cria a referência de endereço validando formato. Retorna falha de domínio
-    /// (códigos de <see cref="EnderecoReferenciaErrorCodes"/> /
-    /// <see cref="CidadeReferenciaErrorCodes"/>) no primeiro problema. O
+    /// Cria a referência de endereço validando formato. Soma as recusas independentes, cada uma no seu campo (relativo ao
+    /// endereço, como <c>cep</c> e <c>cidade.nome</c>), com os códigos de <see cref="EnderecoReferenciaErrorCodes"/> e
+    /// <see cref="CidadeReferenciaErrorCodes"/>; a primeira é a que <see cref="Result.Error"/> devolve. O
     /// <paramref name="displayAtualizadoEm"/> é carimbado server-side pelo handler.
     /// </summary>
-    public static Result<ReferenciaEnderecoGeo> Criar(
-        string? cep,
-        string? logradouro,
-        string? numero,
-        string? complemento,
-        string? bairro,
-        string? distrito,
-        string? cidadeCodigoIbge,
-        string? cidadeNome,
-        string? cidadeUf,
-        decimal? latitude,
-        decimal? longitude,
-        string? nivelResolucao,
-        string? origem,
-        DateTimeOffset? displayAtualizadoEm)
+    public static Result<ReferenciaEnderecoGeo> Criar(DadosDoEndereco dados, DateTimeOffset? displayAtualizadoEm)
     {
-        if (string.IsNullOrWhiteSpace(cep))
-        {
-            return Falha(EnderecoReferenciaErrorCodes.CepObrigatorio, "CEP do endereço é obrigatório.");
-        }
+        ArgumentNullException.ThrowIfNull(dados);
 
-        string cepNormalizado = cep.Trim();
-        if (cepNormalizado.Length != CepLength || !cepNormalizado.All(char.IsAsciiDigit))
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.CepFormatoInvalido,
-                $"CEP do endereço deve ter exatamente {CepLength} dígitos numéricos.");
-        }
+        List<FieldError> erros = [];
+        ConferirCep(dados.Cep, erros);
+        erros.AddRange(CamposDaCidadeDoEndereco.Apontar(ReferenciaCidadeGeo.Validar(dados.CidadeCodigoIbge, dados.CidadeNome, dados.CidadeUf).Errors));
+        ConferirTamanhos(dados, erros);
+        ConferirCoordenadas(dados.Latitude, dados.Longitude, erros);
+        ConferirNivel(dados.NivelResolucao, erros);
+        ConferirOrigem(dados.Origem, erros);
 
-        Result cidade = ReferenciaCidadeGeo.Validar(cidadeCodigoIbge, cidadeNome, cidadeUf);
-        if (cidade.IsFailure)
-        {
-            return Result<ReferenciaEnderecoGeo>.Failure(cidade.Error!);
-        }
-
-        // ReferenciaCidadeGeo.Validar garante o trio não-nulo no sucesso; os guards
-        // explícitos comunicam isso ao analisador (CA1062) sem usar null-forgiving.
-        if (string.IsNullOrWhiteSpace(cidadeCodigoIbge)
-            || string.IsNullOrWhiteSpace(cidadeNome)
-            || string.IsNullOrWhiteSpace(cidadeUf))
-        {
-            return Falha(CidadeReferenciaErrorCodes.CodigoIbgeObrigatorio, "Cidade do endereço é obrigatória.");
-        }
-
-        Result? tamanho = ValidarTamanhos(logradouro, numero, complemento, bairro, distrito);
-        if (tamanho is { IsFailure: true } falhaTamanho)
-        {
-            return Result<ReferenciaEnderecoGeo>.Failure(falhaTamanho.Error!);
-        }
-
-        if (latitude is { } lat && lat is < LatitudeMin or > LatitudeMax)
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.LatitudeForaDeFaixa,
-                $"Latitude deve estar entre {LatitudeMin} e {LatitudeMax}.");
-        }
-
-        if (longitude is { } lon && lon is < LongitudeMin or > LongitudeMax)
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.LongitudeForaDeFaixa,
-                $"Longitude deve estar entre {LongitudeMin} e {LongitudeMax}.");
-        }
-
-        if (string.IsNullOrWhiteSpace(nivelResolucao))
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.NivelResolucaoObrigatorio,
-                "Nível de resolução do endereço é obrigatório.");
-        }
-
-        string nivelNormalizado = nivelResolucao.Trim();
-        if (!NivelResolucaoEndereco.EhValido(nivelNormalizado))
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.NivelResolucaoInvalido,
-                "Nível de resolução inválido — use logradouro, bairro, distrito ou cidade.");
-        }
-
-        if (string.IsNullOrWhiteSpace(origem))
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.OrigemObrigatoria,
-                "Origem da resolução do endereço é obrigatória.");
-        }
-
-        string origemNormalizada = origem.Trim();
-        if (origemNormalizada.Length > ReferenciaCidadeGeo.OrigemMaxLength)
-        {
-            return Falha(
-                EnderecoReferenciaErrorCodes.OrigemTamanho,
-                $"Origem do endereço deve ter no máximo {ReferenciaCidadeGeo.OrigemMaxLength} caracteres.");
-        }
-
-        var endereco = new ReferenciaEnderecoGeo(
-            cepNormalizado,
-            NormalizarOpcional(logradouro),
-            NormalizarOpcional(numero),
-            NormalizarOpcional(complemento),
-            NormalizarOpcional(bairro),
-            NormalizarOpcional(distrito),
-            cidadeCodigoIbge.Trim(),
-            cidadeNome.Trim(),
-            cidadeUf.Trim().ToUpperInvariant(),
-            latitude,
-            longitude,
-            nivelNormalizado,
-            origemNormalizada,
-            displayAtualizadoEm);
-
-        return Result<ReferenciaEnderecoGeo>.Success(endereco);
+        return erros.Count > 0
+            ? Result<ReferenciaEnderecoGeo>.ValidationFailure(erros)
+            : Result<ReferenciaEnderecoGeo>.Success(Normalizado(dados, displayAtualizadoEm));
     }
 
-    /// <summary>Predicado de validação de formato (sem carimbo) para FluentValidation.</summary>
-    public static bool EhValido(
-        string? cep,
-        string? logradouro,
-        string? numero,
-        string? complemento,
-        string? bairro,
-        string? distrito,
-        string? cidadeCodigoIbge,
-        string? cidadeNome,
-        string? cidadeUf,
-        decimal? latitude,
-        decimal? longitude,
-        string? nivelResolucao,
-        string? origem) =>
-        Criar(
-            cep, logradouro, numero, complemento, bairro, distrito,
-            cidadeCodigoIbge, cidadeNome, cidadeUf, latitude, longitude,
-            nivelResolucao, origem, displayAtualizadoEm: null).IsSuccess;
+    private static ReferenciaEnderecoGeo Normalizado(DadosDoEndereco dados, DateTimeOffset? displayAtualizadoEm) =>
+        new ReferenciaEnderecoGeo
+        {
+            Cep = Normalizar(dados.Cep),
+            Logradouro = NormalizarOpcional(dados.Logradouro),
+            Numero = NormalizarOpcional(dados.Numero),
+            Complemento = NormalizarOpcional(dados.Complemento),
+            Bairro = NormalizarOpcional(dados.Bairro),
+            Distrito = NormalizarOpcional(dados.Distrito),
+            DisplayAtualizadoEm = displayAtualizadoEm,
+        }.ComACidadeEAResolucao(dados);
 
-    private static Result<ReferenciaEnderecoGeo> Falha(string code, string mensagem) =>
-        Result<ReferenciaEnderecoGeo>.Failure(new DomainError(code, mensagem));
+    private ReferenciaEnderecoGeo ComACidadeEAResolucao(DadosDoEndereco dados)
+    {
+        CidadeCodigoIbge = Normalizar(dados.CidadeCodigoIbge);
+        CidadeNome = Normalizar(dados.CidadeNome);
+        CidadeUf = Normalizar(dados.CidadeUf).ToUpperInvariant();
+        Latitude = dados.Latitude;
+        Longitude = dados.Longitude;
+        NivelResolucao = Normalizar(dados.NivelResolucao);
+        Origem = Normalizar(dados.Origem);
+        return this;
+    }
 
     /// <summary>
     /// Valida a coerência cidade↔CEP (CA-04): quando há snapshot de cidade no
@@ -257,83 +135,109 @@ public sealed record ReferenciaEnderecoGeo
         string? enderecoCidadeCodigoIbge,
         string? enderecoCidadeUf,
         string? cidadeCodigoIbge,
-        string? cidadeUf)
-    {
-        if (string.IsNullOrWhiteSpace(enderecoCidadeCodigoIbge)
-            || string.IsNullOrWhiteSpace(cidadeCodigoIbge))
-        {
-            return Result.Success();
-        }
-
-        bool codigoCoerente = string.Equals(
-            enderecoCidadeCodigoIbge.Trim(), cidadeCodigoIbge.Trim(), StringComparison.Ordinal);
-        bool ufCoerente = string.Equals(
-            enderecoCidadeUf?.Trim(), cidadeUf?.Trim(), StringComparison.OrdinalIgnoreCase);
-
-        if (!codigoCoerente || !ufCoerente)
-        {
-            return Result.Failure(new DomainError(
+        string? cidadeUf) =>
+        string.IsNullOrWhiteSpace(enderecoCidadeCodigoIbge) || string.IsNullOrWhiteSpace(cidadeCodigoIbge) || CidadeCoerente(enderecoCidadeCodigoIbge, enderecoCidadeUf, cidadeCodigoIbge, cidadeUf)
+            ? Result.Success()
+            : Result.Failure(new DomainError(
                 EnderecoReferenciaErrorCodes.CidadeIncoerente,
                 "A cidade do endereço (resolvida pelo CEP) deve coincidir com a referência de cidade da entidade."));
-        }
 
-        return Result.Success();
-    }
+    private static bool CidadeCoerente(string enderecoCodigo, string? enderecoUf, string codigo, string? uf) =>
+        string.Equals(enderecoCodigo.Trim(), codigo.Trim(), StringComparison.Ordinal)
+        && string.Equals(enderecoUf?.Trim(), uf?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Compara o conteúdo de dois endereços ignorando
     /// <see cref="DisplayAtualizadoEm"/> — usado para decidir o re-carimbo do
     /// display cache só quando o conteúdo muda (espelha a semântica da cidade).
     /// </summary>
-    public bool ConteudoEquivale(ReferenciaEnderecoGeo? outro)
-    {
-        if (outro is null)
-        {
-            return false;
-        }
+    public bool ConteudoEquivale(ReferenciaEnderecoGeo? outro) =>
+        outro is not null && MesmoEndereco(outro) && MesmaCidadeEResolucao(outro);
 
-        return string.Equals(Cep, outro.Cep, StringComparison.Ordinal)
-            && string.Equals(Logradouro, outro.Logradouro, StringComparison.Ordinal)
-            && string.Equals(Numero, outro.Numero, StringComparison.Ordinal)
-            && string.Equals(Complemento, outro.Complemento, StringComparison.Ordinal)
-            && string.Equals(Bairro, outro.Bairro, StringComparison.Ordinal)
-            && string.Equals(Distrito, outro.Distrito, StringComparison.Ordinal)
-            && string.Equals(CidadeCodigoIbge, outro.CidadeCodigoIbge, StringComparison.Ordinal)
-            && string.Equals(CidadeNome, outro.CidadeNome, StringComparison.Ordinal)
-            && string.Equals(CidadeUf, outro.CidadeUf, StringComparison.Ordinal)
-            && Latitude == outro.Latitude
-            && Longitude == outro.Longitude
-            && string.Equals(NivelResolucao, outro.NivelResolucao, StringComparison.Ordinal)
-            && string.Equals(Origem, outro.Origem, StringComparison.Ordinal);
+    private bool MesmoEndereco(ReferenciaEnderecoGeo outro) =>
+        string.Equals(Cep, outro.Cep, StringComparison.Ordinal)
+        && string.Equals(Logradouro, outro.Logradouro, StringComparison.Ordinal)
+        && string.Equals(Numero, outro.Numero, StringComparison.Ordinal)
+        && string.Equals(Complemento, outro.Complemento, StringComparison.Ordinal)
+        && string.Equals(Bairro, outro.Bairro, StringComparison.Ordinal)
+        && string.Equals(Distrito, outro.Distrito, StringComparison.Ordinal);
+
+    private bool MesmaCidadeEResolucao(ReferenciaEnderecoGeo outro) =>
+        string.Equals(CidadeCodigoIbge, outro.CidadeCodigoIbge, StringComparison.Ordinal)
+        && string.Equals(CidadeNome, outro.CidadeNome, StringComparison.Ordinal)
+        && string.Equals(CidadeUf, outro.CidadeUf, StringComparison.Ordinal)
+        && Latitude == outro.Latitude
+        && Longitude == outro.Longitude
+        && string.Equals(NivelResolucao, outro.NivelResolucao, StringComparison.Ordinal)
+        && string.Equals(Origem, outro.Origem, StringComparison.Ordinal);
+
+    private static readonly CamposDaCidade CamposDaCidadeDoEndereco = new("cidade.codigoIbge", "cidade.nome", "cidade.uf");
+
+    private static void ConferirCep(string? cep, List<FieldError> erros)
+    {
+        if (string.IsNullOrWhiteSpace(cep))
+        {
+            erros.Add(Recusa("cep", EnderecoReferenciaErrorCodes.CepObrigatorio, "CEP do endereço é obrigatório."));
+        }
+        else if (cep.Trim().Length != CepLength || !cep.Trim().All(char.IsAsciiDigit))
+        {
+            erros.Add(Recusa("cep", EnderecoReferenciaErrorCodes.CepFormatoInvalido, $"CEP do endereço deve ter exatamente {CepLength} dígitos numéricos."));
+        }
     }
 
-    private static Result? ValidarTamanhos(
-        string? logradouro,
-        string? numero,
-        string? complemento,
-        string? bairro,
-        string? distrito)
-    {
-        (string? valor, int max, string code)[] campos =
-        [
-            (logradouro, LogradouroMaxLength, EnderecoReferenciaErrorCodes.LogradouroTamanho),
-            (numero, NumeroMaxLength, EnderecoReferenciaErrorCodes.NumeroTamanho),
-            (complemento, ComplementoMaxLength, EnderecoReferenciaErrorCodes.ComplementoTamanho),
-            (bairro, BairroMaxLength, EnderecoReferenciaErrorCodes.BairroTamanho),
-            (distrito, DistritoMaxLength, EnderecoReferenciaErrorCodes.DistritoTamanho),
-        ];
-
-        foreach ((string? valor, int max, string code) in campos)
-        {
-            if (valor is not null && valor.Trim().Length > max)
+    private static void ConferirTamanhos(DadosDoEndereco dados, List<FieldError> erros) =>
+        erros.AddRange(new (string? Valor, int Maximo, string Codigo, string Campo)[]
             {
-                return Result.Failure(new DomainError(
-                    code, $"Campo de endereço excede o tamanho máximo de {max} caracteres."));
+                (dados.Logradouro, LogradouroMaxLength, EnderecoReferenciaErrorCodes.LogradouroTamanho, "logradouro"),
+                (dados.Numero, NumeroMaxLength, EnderecoReferenciaErrorCodes.NumeroTamanho, "numero"),
+                (dados.Complemento, ComplementoMaxLength, EnderecoReferenciaErrorCodes.ComplementoTamanho, "complemento"),
+                (dados.Bairro, BairroMaxLength, EnderecoReferenciaErrorCodes.BairroTamanho, "bairro"),
+                (dados.Distrito, DistritoMaxLength, EnderecoReferenciaErrorCodes.DistritoTamanho, "distrito"),
             }
+            .Where(static campo => campo.Valor is not null && campo.Valor.Trim().Length > campo.Maximo)
+            .Select(static campo => Recusa(campo.Campo, campo.Codigo, $"Campo de endereço excede o tamanho máximo de {campo.Maximo} caracteres.")));
+
+    private static void ConferirCoordenadas(decimal? latitude, decimal? longitude, List<FieldError> erros)
+    {
+        if (latitude is < LatitudeMin or > LatitudeMax)
+        {
+            erros.Add(Recusa("latitude", EnderecoReferenciaErrorCodes.LatitudeForaDeFaixa, $"Latitude deve estar entre {LatitudeMin} e {LatitudeMax}."));
         }
 
-        return null;
+        if (longitude is < LongitudeMin or > LongitudeMax)
+        {
+            erros.Add(Recusa("longitude", EnderecoReferenciaErrorCodes.LongitudeForaDeFaixa, $"Longitude deve estar entre {LongitudeMin} e {LongitudeMax}."));
+        }
     }
+
+    private static void ConferirNivel(string? nivelResolucao, List<FieldError> erros)
+    {
+        if (string.IsNullOrWhiteSpace(nivelResolucao))
+        {
+            erros.Add(Recusa("nivelResolucao", EnderecoReferenciaErrorCodes.NivelResolucaoObrigatorio, "Nível de resolução do endereço é obrigatório."));
+        }
+        else if (!NivelResolucaoEndereco.EhValido(nivelResolucao.Trim()))
+        {
+            erros.Add(Recusa("nivelResolucao", EnderecoReferenciaErrorCodes.NivelResolucaoInvalido, "Nível de resolução inválido — use logradouro, bairro, distrito ou cidade."));
+        }
+    }
+
+    private static void ConferirOrigem(string? origem, List<FieldError> erros)
+    {
+        if (string.IsNullOrWhiteSpace(origem))
+        {
+            erros.Add(Recusa("origem", EnderecoReferenciaErrorCodes.OrigemObrigatoria, "Origem da resolução do endereço é obrigatória."));
+        }
+        else if (origem.Trim().Length > ReferenciaCidadeGeo.OrigemMaxLength)
+        {
+            erros.Add(Recusa("origem", EnderecoReferenciaErrorCodes.OrigemTamanho, $"Origem do endereço deve ter no máximo {ReferenciaCidadeGeo.OrigemMaxLength} caracteres."));
+        }
+    }
+
+    private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
+
+    // Só chega aqui o texto já aceito, que não é vazio.
+    private static string Normalizar(string? valor) => valor?.Trim() ?? string.Empty;
 
     private static string? NormalizarOpcional(string? valor) =>
         string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();

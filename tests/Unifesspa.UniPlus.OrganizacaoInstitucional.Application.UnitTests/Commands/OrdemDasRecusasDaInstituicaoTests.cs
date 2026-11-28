@@ -47,7 +47,7 @@ public sealed class OrdemDasRecusasDaInstituicaoTests
         ("cidadeNome", CidadeReferenciaErrorCodes.NomeObrigatorio),
         ("cidadeUf", CidadeReferenciaErrorCodes.UfIncoerente),
         .. RecusasDosOpcionais,
-        ("endereco", EnderecoReferenciaErrorCodes.CepFormatoInvalido),
+        ("endereco.cep", EnderecoReferenciaErrorCodes.CepFormatoInvalido),
     ];
 
     private readonly IInstituicaoRepository _repositorio = Substitute.For<IInstituicaoRepository>();
@@ -120,9 +120,7 @@ public sealed class OrdemDasRecusasDaInstituicaoTests
             TimeProvider.System, CancellationToken.None);
 
     private static EnderecoGeoInput EnderecoEmMaraba(string cep) =>
-        new(cep, "Folha 31", "s/n", null, "Nova Marabá", null,
-            new CidadeReferenciaInput("1504208", "Marabá", "PA"),
-            -5.3m, -49.1m, NivelResolucaoEndereco.Logradouro, "logradouro");
+        new(cep, new CidadeReferenciaInput("1504208", "Marabá", "PA"), NivelResolucaoEndereco.Logradouro, "logradouro", "Folha 31", "s/n", null, "Nova Marabá", null, -5.3m, -49.1m);
 
     private static (string? Campo, string Codigo)[] Recusas(IEnumerable<FieldError> erros) =>
         [.. erros.Select(static erro => (erro.Field, erro.Error.Code))];

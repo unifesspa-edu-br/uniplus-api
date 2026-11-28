@@ -28,7 +28,21 @@ internal static class MontagemDoLocalDeOferta
 
     internal static ReferenciaEnderecoGeo Endereco(string cidadeCodigoIbge = "1504208", string cidadeUf = "PA") =>
         ReferenciaEnderecoGeo.Criar(
-            "68507590", "Folha 31", "s/n", null, "Nova Marabá", null,
-            cidadeCodigoIbge, "Marabá", cidadeUf, -5.3m, -49.1m,
-            NivelResolucaoEndereco.Logradouro, "logradouro", Agora).ValorEsperado();
+            new DadosDoEndereco
+            {
+                Cep = "68507590",
+                Logradouro = "Folha 31",
+                Numero = "s/n",
+                Complemento = null,
+                Bairro = "Nova Marabá",
+                Distrito = null,
+                CidadeCodigoIbge = cidadeCodigoIbge,
+                CidadeNome = "Marabá",
+                CidadeUf = cidadeUf,
+                Latitude = -5.3m,
+                Longitude = -49.1m,
+                NivelResolucao = NivelResolucaoEndereco.Logradouro,
+                Origem = "logradouro",
+            },
+            Agora).ValorEsperado();
 }
