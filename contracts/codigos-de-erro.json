@@ -3377,6 +3377,11 @@
       "titulo": "A regra do formulário cita fato calculado de atributos do candidato"
     },
     {
+      "codigo": "uniplus.grafo_formulario.cita_fato_de_integracao",
+      "status": 422,
+      "titulo": "A regra do formulário cita dado de integração externa"
+    },
+    {
       "codigo": "uniplus.grafo_formulario.cita_fato_de_membro_fora_do_grupo",
       "status": 422,
       "titulo": "A regra cita campo de grupo repetível fora do grupo"
@@ -7632,6 +7637,11 @@
       "titulo": "Ao menos uma etapa deve compor a nota final"
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.nome_ausente",
+      "status": 422,
+      "titulo": "Nome do processo não declarado"
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao_das_notas",
       "status": 422,
       "titulo": "O processo que usa a nota do ENEM com inscrição própria não prevê a banca de importação das notas do INEP"
@@ -7829,7 +7839,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.unidade_administradora_nao_encontrada",
       "status": 422,
-      "titulo": "Unidade administradora não encontrada no cadastro ou removida"
+      "titulo": "Unidade administradora não encontrada, removida ou diferente da unidade do rascunho"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.unidade_administradora_sem_cidade",
