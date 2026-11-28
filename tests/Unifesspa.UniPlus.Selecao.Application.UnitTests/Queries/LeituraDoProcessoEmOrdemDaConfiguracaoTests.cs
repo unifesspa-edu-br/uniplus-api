@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -36,7 +37,7 @@ public sealed class LeituraDoProcessoEmOrdemDaConfiguracaoTests
 
     private static RecursoDaEtapa AoAto(Guid produtoId) => RecursoDaEtapa.Criar(
         EventoInicialDoPrazo.PublicacaoDoAto,
-        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
+        RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(),
         ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
         produtoId).Value!;
 

@@ -121,3 +121,4 @@ M:System.Type.GetInterfaces; Use operações tipadas, metadados públicos ou reg
 M:System.Reflection.MemberInfo.IsDefined(System.Type,System.Boolean); Use operações tipadas, metadados públicos ou regras declarativas.
 M:System.Reflection.FieldInfo.GetRawConstantValue; Use operações tipadas, metadados públicos ou regras declarativas.
 M:System.Reflection.Assembly.GetType(System.String); Use operações tipadas, metadados públicos ou regras declarativas.
+M:System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(System.Type); Use operações tipadas, metadados públicos ou regras declarativas.

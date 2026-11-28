@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.Reflection;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -31,21 +30,6 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumen
 
 public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
 {
-    private static void RetirarDaResolucao(ProcessoSeletivo processo, FaltaNaResolucao falta)
-    {
-        PropertyInfo resolucao = typeof(ConfiguracaoClassificacao).GetProperty(nameof(ConfiguracaoClassificacao.ResolucaoPesoAreaEnem))!;
-        if (falta == FaltaNaResolucao.QuadroVazio)
-        {
-            EsvaziarQuadro(processo.Classificacao!);
-            return;
-        }
-
-        resolucao.SetValue(processo.Classificacao, falta == FaltaNaResolucao.ResolucaoAusente ? null : "   ");
-    }
-
-    private static Result DefinirODesempatePorAreaEnem(ProcessoSeletivo processo) => processo.DefinirCriteriosDesempate(
-        [CriterioDesempate.Criar(1, Regra(RegraDeDesempate.MaiorNotaPorAreaDoEnem.Codigo(), 'e'), new ParametrosDesempateMaiorNotaAreaEnem(["REDACAO"])).Value!]);
-
     private static ConfiguracaoClassificacao ClassificacaoLocalSemEnem() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
     {
         RegraCalculo = Regra(RegraDeCalculoDaNota.MediaPonderada.Codigo(), 'a'),
@@ -70,25 +54,6 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
 
         Result<VersaoConfiguracao> resultado = Publicar(processo);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-    }
-
-    [Theory(DisplayName = "ENEM com cálculo local: resolução ausente ou em branco, ou quadro vazio, estado que só chega sem passar pela fábrica — só o item da resolução fica vermelho, e Publicar recusa")]
-    [InlineData(FaltaNaResolucao.ResolucaoAusente)]
-    [InlineData(FaltaNaResolucao.ResolucaoEmBranco)]
-    [InlineData(FaltaNaResolucao.QuadroVazio)]
-    public void Enem_ResolucaoOuQuadroAusente(FaltaNaResolucao falta)
-    {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
-        RetirarDaResolucao(processo, falta);
-
-        SoEstesItensVermelhos(processo, "classificacao_resolucao_peso_area_enem_ausente");
-        Item(processo, "classificacao_resolucao_peso_area_enem_ausente").Dimensao.Should().Be(DimensaoConformidade.Classificacao);
-        Checklist(processo).Any(static i => i.Codigo == "desempate_area_enem_sem_quadro")
-            .Should().Be(falta != FaltaNaResolucao.QuadroVazio, "o item do desempate sem quadro só sai do checklist quando é o quadro que falta");
-
-        Result<VersaoConfiguracao> resultado = Publicar(processo);
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.ConformidadeInsuficiente");
-        resultado.Error.Message.Should().Contain("Resolução de Pesos por Área");
     }
 
     [Fact(DisplayName = "Oferta sem nome congelado — só o item do nome fica vermelho, nomeando a oferta, e Publicar recusa")]
@@ -174,23 +139,6 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
         ConferirQuePublicarRecusaNomeando(processo, foraDoQuadro.OfertaCursoOrigemId.ToString());
     }
 
-    [Fact(DisplayName = "ENEM com cálculo local: classificação sem quadro gravada sobre desempate por área recusa no campo da resolução, nunca em silêncio")]
-    public void Enem_DefinirClassificacaoSemQuadroComDesempatePorArea_RecusaNaResolucao()
-    {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
-        processo.DefinirCriteriosDesempate(
-            [CriterioDesempate.Criar(1, Regra(RegraDeDesempate.MaiorNotaPorAreaDoEnem.Codigo(), 'e'), new ParametrosDesempateMaiorNotaAreaEnem(["REDACAO"])).Value!]).IsSuccess.Should().BeTrue();
-
-        ConfiguracaoClassificacao semQuadro = ClassificacaoEnemLocal(QuadroPesoAreaEnemDeTeste.Completo());
-        EsvaziarQuadro(semQuadro);
-
-        Result resultado = processo.DefinirClassificacao(semQuadro);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            (ConfiguracaoClassificacao.CampoResolucaoPesoAreaEnem, "ProcessoSeletivo.DesempateAreaEnemSemQuadro"));
-    }
-
     [Fact(DisplayName = "ENEM com cálculo local: o rótulo do grupo volta na mensagem limitado ao teto de eco")]
     public void Enem_GrupoForaDoQuadro_RotuloLimitadoAoTetoDeEco()
     {
@@ -201,25 +149,6 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
         Item(processo, "classificacao_grupo_area_enem_da_oferta_fora_do_quadro").Mensagem.Should()
             .Contain($"(grupo OUTRO — {new string('x', 40)}…)",
                 "o rótulo volta cortado no teto de eco das mensagens de recusa, de 40 caracteres");
-    }
-
-    [Fact(DisplayName = "ENEM com cálculo local: sem quadro, nem a oferta com grupo nem o desempate por área abrem um segundo vermelho pela mesma causa")]
-    public void Enem_SemQuadroNaoDuplicaPendencia()
-    {
-        ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(5, GrupoHumanisticaI)]);
-        DefinirODesempatePorAreaEnem(processo).IsSuccess.Should().BeTrue();
-        EsvaziarQuadro(processo.Classificacao!);
-
-        SoEstesItensVermelhos(processo, "classificacao_resolucao_peso_area_enem_ausente");
-        Checklist(processo).Select(static i => i.Codigo).Should().NotContain(
-            "desempate_area_enem_sem_quadro", "sairia verde com a descrição de que há quadro, justamente quando ele falta");
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull(
-            "a conferência diz o mesmo que o checklist: a falta do quadro é só pendência da resolução");
-
-        // A deduplicação é da conformidade: a gravação do desempate continua recusando.
-        Result gravar = DefinirODesempatePorAreaEnem(processo);
-        gravar.Error!.Code.Should().Be("ProcessoSeletivo.DesempateAreaEnemSemQuadro");
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ConformidadeInsuficiente");
     }
 
     [Fact(DisplayName = "Contraprova: cálculo local que não é baseado em ENEM não traz os itens da média pelos pesos por área, dispensa grupo de área na oferta, e Publicar conclui")]

@@ -92,10 +92,10 @@ internal sealed class CenarioDoEnemDeTeste
     private static ConfiguracaoClassificacao ClassificacaoPelosPesosDoEnem() =>
         ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {
-            RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.MediaPonderada.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraArredondamento = ReferenciaRegra.De(RegraDeArredondamentoDaNota.Truncar.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
+            RegraCalculo = RegrasDoCatalogoDeTeste.MediaPonderada.Referencia(),
+            RegraArredondamento = RegrasDoCatalogoDeTeste.Truncar.Referencia(),
             CasasArredondamento = 2,
-            RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
+            RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
             BaseadoEmEnem = true,
             ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
             QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),

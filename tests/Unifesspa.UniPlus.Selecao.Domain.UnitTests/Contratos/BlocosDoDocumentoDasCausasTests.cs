@@ -71,7 +71,7 @@ public sealed class BlocosDoDocumentoDasCausasTests
     {
         CenarioDeCongelamentoPorAssunto cenario = CenarioDeCongelamentoPorAssunto.Para(transicao);
 
-        IReadOnlyList<FieldError> causas = cenario.CausasDaConferencia(CenarioDeCongelamentoPorAssunto.AssuntosQueSabeQuebrar.ToHashSet(StringComparer.Ordinal));
+        IReadOnlyList<FieldError> causas = cenario.CausasDaConferencia(CenarioDeCongelamentoPorAssunto.AssuntosQueQuebraNaTransicao(transicao).ToHashSet(StringComparer.Ordinal));
 
         causas.Should().NotBeEmpty();
         CaminhosAusentes(causas).Should().BeEmpty();

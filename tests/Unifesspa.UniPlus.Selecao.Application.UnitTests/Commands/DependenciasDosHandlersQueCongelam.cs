@@ -104,6 +104,38 @@ internal sealed class DependenciasDosHandlersQueCongelam
         return ComVersaoVigente(processo, versaoAtual);
     }
 
+    /// <summary>
+    /// Troca cada leitor de cadastro que a conferência consulta por um substituto novo, sem chamada registrada, e devolve
+    /// todos eles, inclusive os que não se trocam, com o registro de chamadas zerado.
+    /// </summary>
+    public IReadOnlyList<object> ZerarOsLeitoresDeCadastro()
+    {
+        TiposDeAto = Substitute.For<ITipoAtoPublicadoReader>();
+        ObrigatoriedadesLegais = Substitute.For<IObrigatoriedadeLegalRepository>();
+        Modalidades = Substitute.For<IModalidadeReader>();
+        TiposDocumento = Substitute.For<ITipoDocumentoReader>();
+        CatalogoDeFatos = Substitute.For<IFatoCandidatoReader>();
+        Unidades = Substitute.For<IResolvedorDaUnidadeResponsavel>();
+        Atos = Substitute.For<IAtoDoProcessoRepository>();
+        TrocarOsLeitoresDoServico();
+
+        return
+        [
+            TiposDeAto, ObrigatoriedadesLegais, Modalidades, TiposDocumento, CatalogoDeFatos, Unidades, Atos,
+            _servicos.Documentos, _servicos.Calendario, _servicos.RegrasDeConsolidacao, _servicos.Precedencias, _servicos.Geo, _servicos.MotivosEscolhidos,
+        ];
+    }
+
+    private void TrocarOsLeitoresDoServico()
+    {
+        _servicos.ComDocumentos(Substitute.For<IDocumentoAPublicarRepository>())
+            .ComCalendario(Substitute.For<ICalendarioVigenteReader>())
+            .ComRegrasDeConsolidacao(Substitute.For<IRegraCatalogoReader>())
+            .ComPrecedencias(Substitute.For<IPrecedenciaFaseReader>());
+        _servicos.Geo.ClearReceivedCalls();
+        _servicos.MotivosEscolhidos.ClearReceivedCalls();
+    }
+
     public Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync() =>
         _servicos.PublicarAsync(
             new PublicarProcessoSeletivoCommand(Processo.Id, "001/2026", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto()));

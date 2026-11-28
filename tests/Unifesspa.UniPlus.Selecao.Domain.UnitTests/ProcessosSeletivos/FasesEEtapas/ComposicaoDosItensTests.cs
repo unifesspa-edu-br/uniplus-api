@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -23,8 +24,10 @@ public sealed class ComposicaoDosItensTests
 {
     private static readonly DateTimeOffset Inicio = new(2026, 3, 2, 12, 0, 0, TimeSpan.Zero);
 
-    private static IReadOnlyList<ItemConformidade> Itens(ProcessoSeletivo processo) =>
-        ItensDoCronograma.Avaliar(processo.Declaracao(), CadastrosDeTeste.Para(processo));
+    private static IReadOnlyList<ItemConformidade> Itens(ProcessoSeletivo processo) => Itens(processo, processo.Declaracao());
+
+    private static IReadOnlyList<ItemConformidade> Itens(ProcessoSeletivo processo, ConfiguracaoDeclarada lida) =>
+        ItensDoCronograma.Avaliar(lida, CadastrosDeTeste.Para(processo));
 
     private static string[] Pendentes(IReadOnlyList<ItemConformidade> itens) => [.. itens.Where(static item => !item.Ok).Select(static item => item.Codigo)];
 
@@ -56,26 +59,24 @@ public sealed class ComposicaoDosItensTests
     public void Itens_FaseComAncoraInvalida_AncoraERecursoSemBancaPendentes()
     {
         ProcessoSeletivo processo = ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme();
-        FaseCronograma fase = FaseCarregada("RECURSO", 2, Inicio, Inicio.AddDays(9), comRecurso: true);
-        ProcessoCarregadoDoBanco.SemOsProdutos(fase);
-        ProcessoCarregadoDoBanco.Fase(processo, fase);
+        FaseCronograma fase = FaseReidratadaBuilder.De(FaseCarregada("RECURSO", 2, Inicio, Inicio.AddDays(9), comRecurso: true)).SemProdutos().Montar();
 
-        IReadOnlyList<ItemConformidade> itens = Itens(processo);
+        IReadOnlyList<ItemConformidade> itens = Itens(processo, ConfiguracaoLidaBuilder.Do(processo).ComFase(fase).Montar());
 
         itens.Should().HaveCount(39);
         Pendentes(itens).Should().Equal("cronograma_ancora_do_recurso", "cronograma_recurso_com_banca_que_julga");
     }
 
-    [Fact(DisplayName = "A fase carregada com a janela invertida deixa pendentes o item das declarações das fases e o da janela da etapa que a declara")]
+    [Fact(DisplayName = "A fase carregada com o período invertido deixa pendentes o item das declarações das fases e o do período da etapa que a declara")]
     public void Itens_FaseComJanelaInvertida_ItemDaJanelaDaEtapaVermelho()
     {
         ProcessoSeletivo processo = ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme();
-        ProcessoCarregadoDoBanco.Fase(processo, FaseCarregada("PROVA", 2, Inicio.AddDays(9), Inicio));
         EtapaProcesso etapa = EtapaCarregada("Redação", 2, "PROVA");
         etapa.DefinirJanelaEParecer(Inicio.AddDays(2), Inicio.AddDays(3), emiteParecerIndividual: false).IsSuccess.Should().BeTrue();
-        ProcessoCarregadoDoBanco.Etapa(processo, etapa);
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo)
+            .ComFase(FaseCarregada("PROVA", 2, Inicio.AddDays(9), Inicio)).ComEtapa(etapa).Montar();
 
-        IReadOnlyList<ItemConformidade> itens = Itens(processo);
+        IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
         itens.Should().HaveCount(39);
         Pendentes(itens).Should().Equal("cronograma_fases_declaradas", "cronograma_etapa_fora_da_janela_da_fase");
@@ -85,9 +86,10 @@ public sealed class ComposicaoDosItensTests
     public void Itens_EtapaComAvaliacaoRecusada_SoOItemDasDeclaracoesPendente()
     {
         ProcessoSeletivo processo = ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme();
-        ProcessoCarregadoDoBanco.Etapa(processo, EtapaCarregada("Entrevista", 2, "RESULTADO_FINAL", CaraterEtapa.Eliminatoria, peso: 3m));
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo)
+            .ComEtapa(EtapaCarregada("Entrevista", 2, "RESULTADO_FINAL", CaraterEtapa.Eliminatoria, peso: 3m)).Montar();
 
-        IReadOnlyList<ItemConformidade> itens = Itens(processo);
+        IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
         itens.Should().HaveCount(39);
         Pendentes(itens).Should().Equal("etapas_declaradas");

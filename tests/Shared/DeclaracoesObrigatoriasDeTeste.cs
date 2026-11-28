@@ -18,7 +18,8 @@ internal static class DeclaracoesObrigatoriasDeTeste
     /// configurou fica como está. Os parâmetros deixam uma das três por declarar, para provar a
     /// recusa correspondente. O número de opções declarado é 1, que cabe em qualquer distribuição.
     /// </summary>
-    public static void Declarar(ProcessoSeletivo processo, bool fada = true, bool desempate = true, bool opcoesDeCurso = true)
+    public static void Declarar(
+        ProcessoSeletivo processo, bool fada = true, bool desempate = true, bool opcoesDeCurso = true, ReferenciaRegra? regraDeDesempate = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
         DeclararProvaPresencial(processo);
@@ -28,7 +29,7 @@ internal static class DeclaracoesObrigatoriasDeTeste
         DeclararFada(processo, fada);
         if (desempate)
         {
-            DeclararDesempate(processo);
+            DeclararDesempate(processo, regraDeDesempate);
         }
     }
 
@@ -48,11 +49,11 @@ internal static class DeclaracoesObrigatoriasDeTeste
         }
     }
 
-    private static void DeclararDesempate(ProcessoSeletivo processo)
+    private static void DeclararDesempate(ProcessoSeletivo processo, ReferenciaRegra? regraCitada)
     {
         if (processo.OrigemCandidatos == OrigemCandidatos.InscricaoPropria && processo.CriteriosDesempate.Count == 0)
         {
-            ReferenciaRegra regra = ReferenciaRegra.De(RegraDeDesempate.MaiorIdade.Codigo(), "v1", new string('f', 64));
+            ReferenciaRegra regra = regraCitada ?? ReferenciaRegra.De(RegraDeDesempate.MaiorIdade.Codigo(), "v1", new string('f', 64));
             CriterioDesempate criterio = CriterioDesempate.Criar(1, regra, new ParametrosDesempateMaiorIdade()).Value!;
             ExigirSucesso(processo.DefinirCriteriosDesempate([criterio]));
         }

@@ -246,22 +246,6 @@ public sealed class ConformidadeEscalaDasEtapasTests
         causas.Single(static causa => causa.Origem == "nota_minima_da_regra_acima_da_nota_maxima").Error.Message.Should().Contain("\"Entrevista\"");
     }
 
-    [Fact(DisplayName = "A retificação recusa a etapa com nota sem nota máxima, pela mesma conferência da publicação")]
-    public void Retificar_EtapaComNotaSemNotaMaxima_Recusa()
-    {
-        EtapaProcesso etapa = EtapaDaMedia();
-        ProcessoSeletivo processo = ProcessoCom(etapa);
-        VersaoConfiguracao versaoAtual = Publicar(processo).Value!;
-
-        typeof(EtapaProcesso).GetProperty(nameof(EtapaProcesso.NotaMaxima))!.SetValue(etapa, null);
-
-        Result<VersaoConfiguracao> retificar = processo.Retificar(
-            new CenarioDeCongelamento { Dados = ProcessoConformeFactory.Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste" }, versaoAtual, "Correção do prazo");
-
-        retificar.IsFailure.Should().BeTrue();
-        retificar.Error!.Code.Should().Be("ProcessoSeletivo.ConformidadeInsuficiente");
-    }
-
     private static ConfiguracaoClassificacao ClassificacaoDoEnem() =>
         ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {

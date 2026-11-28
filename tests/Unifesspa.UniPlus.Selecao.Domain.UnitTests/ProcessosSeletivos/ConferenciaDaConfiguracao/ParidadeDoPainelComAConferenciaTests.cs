@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ConferenciaDaConfiguracao;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -9,7 +7,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Publicacao;
@@ -24,27 +25,27 @@ using Xunit;
 /// </summary>
 public sealed class ParidadeDoPainelComAConferenciaTests
 {
-    public static TheoryData<string> Cenarios => ["conforme", "sem etapas", "sem identificador", "etapa com fase inexistente", "fase com janela invertida", "etapa com janela invertida"];
+    public static TheoryData<string> Cenarios => ["conforme", "sem etapas", "sem identificador", "etapa com fase inexistente", "fase com período invertido", "etapa com período invertido"];
 
     [Theory(DisplayName = "O painel mostra todos os itens conformes exatamente quando a configuração está apta")]
     [MemberData(nameof(Cenarios))]
     public void Painel_TodoConforme_SeESoSeAConfiguracaoEstaApta(string cenario)
     {
-        ProcessoSeletivo processo = Montar(cenario);
-        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ConfiguracaoDeclarada configuracao = Lida(cenario, processo);
         CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Para(processo);
 
         bool painelTodoConforme = ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros).All(static item => item.Ok);
         bool configuracaoApta = ConfiguracaoAptaACongelar.Conferir(processo.Id, configuracao, cadastros).IsSuccess;
 
         painelTodoConforme.Should().Be(configuracaoApta);
+        configuracaoApta.Should().Be(cenario == "conforme");
     }
 
     [Fact(DisplayName = "Referência ausente no catálogo impede a conferência e aparece no painel")]
     public void ReferenciaAusente_PainelEConferenciaApontamPendencia()
     {
-        ProcessoSeletivo processo = Montar("conforme");
-        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+        ConfiguracaoDeclarada configuracao = ProcessoConformeFactory.Criar().Declaracao();
         CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Padrao;
 
         CausasQueImpedemCongelar.De(configuracao, cadastros)
@@ -57,7 +58,7 @@ public sealed class ParidadeDoPainelComAConferenciaTests
     [MemberData(nameof(Cenarios))]
     public void ItemEstruturalPendente_EUmaCausaDeConformidadeNoBlocoDaDimensao(string cenario)
     {
-        ConfiguracaoDeclarada configuracao = Montar(cenario).Declaracao();
+        ConfiguracaoDeclarada configuracao = Lida(cenario, ProcessoConformeFactory.Criar());
 
         (string Codigo, string? Bloco)[] pendentes =
             [.. ItensEstruturaisDeConformidade.Avaliar(configuracao).Where(static item => !item.Ok).Select(static item => (item.Codigo, (string?)DimensaoConformidade.BlocoDoDocumento(item.Dimensao)))];
@@ -135,33 +136,23 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         ["ProvaPresencial"] = ["prova_presencial"],
     };
 
-    private static readonly Dictionary<string, Action<ProcessoSeletivo>> Estragos = new(StringComparer.Ordinal)
-    {
-        ["conforme"] = static _ => { },
-        ["sem etapas"] = static processo => ProcessoCarregadoDoBanco.EsvaziarEtapas(processo),
-        ["sem identificador"] = static processo => typeof(ProcessoSeletivo)
-            .GetProperty(nameof(ProcessoSeletivo.IdentificadorLegivel), BindingFlags.Instance | BindingFlags.Public)!.SetValue(processo, null),
-        ["etapa com fase inexistente"] = static processo => ProcessoCarregadoDoBanco.Etapa(
-            processo,
-            ApoioDeEtapaReidratada.DeProvaObjetiva(Guid.CreateVersion7(), "Prova", 99, "FASE_INEXISTENTE", 1m)),
-        ["fase com janela invertida"] = static processo => ProcessoCarregadoDoBanco.Fase(processo, FaseComJanelaInvertida()),
-        ["etapa com janela invertida"] = static processo => ProcessoCarregadoDoBanco.InverterJanela(processo.Etapas.First()),
-    };
-
     private static readonly DateTimeOffset Inicio = new(2026, 3, 2, 12, 0, 0, TimeSpan.Zero);
 
-    private static FaseCronograma FaseComJanelaInvertida() => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-        Guid.CreateVersion7(),
-        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "FASE_DA_JANELA", OrigemDataFase.NoEdital, false, false, false, false),
-        new DecisoesDeCronogramaDaFase(99, Inicio, Inicio.AddDays(-1), UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([], false, null),
-        []);
-
-    private static ProcessoSeletivo Montar(string cenario)
+    private static readonly Dictionary<string, Func<ConfiguracaoLidaBuilder, ConfiguracaoLidaBuilder>> Defeitos = new(StringComparer.Ordinal)
     {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        Estragos[cenario](processo);
+        ["conforme"] = static lida => lida,
+        ["sem etapas"] = static lida => lida.SemEtapas(),
+        ["sem identificador"] = static lida => lida.SemIdentificador(),
+        ["etapa com fase inexistente"] = static lida => lida.ComEtapa(ApoioDeEtapaReidratada.DeProvaObjetiva(Guid.CreateVersion7(), "Prova", 99, "FASE_INEXISTENTE", 1m)),
+        ["fase com período invertido"] = static lida => lida.ComFase(FaseComPeriodoInvertido()),
+        ["etapa com período invertido"] = static lida => lida.SemEtapas().ComEtapa(EtapaComPeriodoInvertido()),
+    };
 
-        return processo;
-    }
+    private static FaseCronograma FaseComPeriodoInvertido() =>
+        FaseReidratadaBuilder.De(new ModeloDeFase("FASE_DO_PERIODO", 99).Criar()).ComPeriodo(Inicio, Inicio.AddDays(-1)).Montar();
+
+    private static EtapaProcesso EtapaComPeriodoInvertido() =>
+        new ModeloDeEtapa("Prova") { FaseCodigo = "RESULTADO_FINAL", Inicio = Inicio, Fim = Inicio.AddDays(-1) }.Adotada();
+
+    private static ConfiguracaoDeclarada Lida(string cenario, ProcessoSeletivo processo) => Defeitos[cenario](ConfiguracaoLidaBuilder.Do(processo)).Montar();
 }

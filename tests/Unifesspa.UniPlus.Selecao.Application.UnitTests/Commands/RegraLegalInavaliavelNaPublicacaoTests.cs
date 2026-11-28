@@ -14,7 +14,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.RegrasLega
 
 /// <summary>
 /// O gate legal recusa a publicação sob regra que não pode ser avaliada: a que referencia cadastro inexistente
-/// ou a que foi gravada numa forma que a escrita de hoje recusa. Aprovar em silêncio seria publicar sob
+/// ou a que tem espaço no código da modalidade. Aprovar em silêncio seria publicar sob
 /// cláusula que ninguém pode cumprir.
 /// </summary>
 public sealed class RegraLegalInavaliavelNaPublicacaoTests
@@ -54,22 +54,6 @@ public sealed class RegraLegalInavaliavelNaPublicacaoTests
         resposta.IsFailure.Should().BeTrue();
         resposta.Error!.Code.Should().Be("ProcessoSeletivo.RegraLegalInavaliavel");
         resposta.Error.Message.Should().Contain("LB_PPl", "a mensagem tem de dizer qual referência não existe");
-        eventos.Should().BeEmpty();
-    }
-
-    // A escrita passou a recusar esta forma, mas nenhuma migração garante que as regras gravadas antes disso
-    // tenham conteúdo. O avaliador percorre zero exigências e aprova: a cláusula aparece cumprida sem exigir
-    // nada de ninguém, vacuidade idêntica à do código órfão por outro caminho.
-    [Fact(DisplayName = "Regra de modalidades mínimas gravada sem nenhum código é inavaliável, não cumprida")]
-    public async Task Publicar_ComRegraDeModalidadesMinimasVazia_Recusa()
-    {
-        DependenciasDosHandlersQueCongelam handlers = DependenciasDosHandlersQueCongelam.Para(PublicacaoDeTeste.NovoProcessoConforme());
-        handlers.ObrigatoriedadesLegais = RepositorioCom(RegraGravadaSemPassarPelaFactory("GATE_VAZIA", new ModalidadesMinimas([])));
-
-        (Result resposta, IEnumerable<object> eventos) = await handlers.PublicarAsync();
-
-        resposta.IsFailure.Should().BeTrue();
-        resposta.Error!.Code.Should().Be("ProcessoSeletivo.RegraLegalInavaliavel");
         eventos.Should().BeEmpty();
     }
 

@@ -14,10 +14,6 @@ public sealed class EstadoDaInscricaoTests
         EstadoDaInscricao segundo = EstadoDaInscricao.Inicial;
         primeiro.Should().Be(segundo);
         primeiro.GetHashCode().Should().Be(segundo.GetHashCode());
-        typeof(EstadoDaInscricao).GetConstructors().Should().BeEmpty();
-        typeof(EstadoDaInscricao).GetProperties().Should().OnlyContain(propriedade => !propriedade.CanWrite);
-        typeof(EstadoDaInscricao).GetMethod("SubmeterAposConferencia").Should().BeNull();
-        typeof(EstadoDaInscricao).GetMethod("CancelarAposConferencia").Should().BeNull();
     }
 
     [Fact]

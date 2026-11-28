@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -47,8 +48,10 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
     private static void Aceitar(Result resultado) =>
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(static e => e.Error.Code)));
 
-    private static DomainError? Pendencia(ProcessoSeletivo processo) =>
-        PonteiroNoDocumento.Converter(ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors, OrigemNoDocumento.Identidade)
+    private static DomainError? Pendencia(ProcessoSeletivo processo) => Pendencia(processo, processo.Declaracao());
+
+    private static DomainError? Pendencia(ProcessoSeletivo processo, ConfiguracaoDeclarada lida) =>
+        PonteiroNoDocumento.Converter(ConfiguracaoAptaACongelar.Conferir(processo.Id, lida, CadastrosDeTeste.Para(processo)).Errors, OrigemNoDocumento.Identidade)
             .Where(static causa => causa.Error.Code != "ProcessoSeletivo.ConformidadeInsuficiente"
                 && causa.Field is not null
                 && (causa.Field.StartsWith("/cronograma", StringComparison.Ordinal) || causa.Field.StartsWith("/etapas", StringComparison.Ordinal)))
@@ -59,9 +62,10 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
     public void Publicacao_EtapaComFaseForaDoCronograma_Recusa()
     {
         ProcessoSeletivo processo = ProcessoComCronograma(new ModeloDeFase("OUTRA_FASE", 1).Criar());
-        ProcessoCarregadoDoBanco.Etapa(processo, EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL"));
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo)
+            .ComEtapa(EtapaDaProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1m, faseCodigo: "RESULTADO_FINAL")).Montar();
 
-        DomainError? pendencia = Pendencia(processo);
+        DomainError? pendencia = Pendencia(processo, lida);
 
         pendencia!.Code.Should().Be("ProcessoSeletivo.EtapaSemFaseNoCronograma");
         pendencia.Message.Should().Contain("fase que não está no cronograma").And.NotContain("Prova").And.NotContain("RESULTADO_FINAL");

@@ -83,9 +83,6 @@ internal sealed class CenarioDeRetificacaoPublicada
         ConfigurarCodecs(reidratavel: true);
     }
 
-    /// <summary>O processo passa a cobrar a taxa com um fundamento de isenção e não escolheu motivo algum.</summary>
-    public void ComIsencaoHabilitadaSemMotivos() => IsencaoDeTeste.HabilitarSemMotivos(Processo);
-
     /// <summary>O tipo da exigência voltou a pendente na proteção de dados depois de vinculado.</summary>
     public void ComTipoDaExigenciaPendente()
     {

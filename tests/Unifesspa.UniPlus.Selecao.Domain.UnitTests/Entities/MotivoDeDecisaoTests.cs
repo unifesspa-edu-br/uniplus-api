@@ -161,16 +161,6 @@ public sealed class MotivoDeDecisaoTests
         motivo.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
     }
 
-    [Fact(DisplayName = "Os atributos imutáveis não têm setter público")]
-    public void AtributosImutaveis_SemSetterPublico()
-    {
-        string[] imutaveis = [nameof(MotivoDeDecisao.Tipo), nameof(MotivoDeDecisao.Codigo), nameof(MotivoDeDecisao.Subclassificacao), nameof(MotivoDeDecisao.Sentido)];
-
-        typeof(MotivoDeDecisao).GetProperties()
-            .Where(p => imutaveis.Contains(p.Name))
-            .Should().OnlyContain(p => p.SetMethod == null || !p.SetMethod.IsPublic);
-    }
-
     [Fact(DisplayName = "A edição não muda a situação do motivo")]
     public void Atualizar_MotivoDesativado_ContinuaDesativado()
     {
@@ -228,13 +218,6 @@ public sealed class MotivoDeDecisaoTests
     public void Reativar_MotivoAtivo_Recusa()
     {
         CriarValido().Reativar().Error!.Code.Should().Be(MotivoDeDecisaoErrorCodes.JaAtivo);
-    }
-
-    [Fact(DisplayName = "Não há marcação de etapa: a mesma lista serve à análise inicial e ao recurso")]
-    public void Motivo_NaoTemMarcacaoDeEtapa()
-    {
-        typeof(MotivoDeDecisao).GetProperties().Select(propriedade => propriedade.Name)
-            .Should().NotContain(["Etapa", "EtapaAplicavel", "SomenteRecurso"]);
     }
 
     internal static MotivoDeDecisao CriarValido() =>

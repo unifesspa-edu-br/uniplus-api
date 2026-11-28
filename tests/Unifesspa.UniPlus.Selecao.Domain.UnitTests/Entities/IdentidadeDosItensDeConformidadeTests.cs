@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.Reflection;
 using System.Text.RegularExpressions;
 
 using AwesomeAssertions;
@@ -25,12 +24,23 @@ public sealed class IdentidadeDosItensDeConformidadeTests
         return ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo));
     }
 
-    private static IReadOnlyList<string> DimensoesDeclaradas() =>
+    private static readonly string[] DimensoesDeclaradas =
     [
-        .. typeof(DimensaoConformidade)
-            .GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
-            .Where(static f => f is { IsLiteral: true, IsInitOnly: false } && f.FieldType == typeof(string))
-            .Select(static f => (string)f.GetRawConstantValue()!),
+        DimensaoConformidade.Identificacao,
+        DimensaoConformidade.AtendimentoEspecializado,
+        DimensaoConformidade.DistribuicaoVagas,
+        DimensaoConformidade.Classificacao,
+        DimensaoConformidade.Cronograma,
+        DimensaoConformidade.Etapas,
+        DimensaoConformidade.TaxaInscricao,
+        DimensaoConformidade.ExigenciasDocumentais,
+        DimensaoConformidade.CascataRemanejamento,
+        DimensaoConformidade.ColetaDeFatos,
+        DimensaoConformidade.Fada,
+        DimensaoConformidade.Desempate,
+        DimensaoConformidade.ProvaPresencial,
+        DimensaoConformidade.ImportacaoDoResultado,
+        DimensaoConformidade.ContagemDePrazos,
     ];
 
     [Fact(DisplayName = "Nenhum código de item se repete no checklist — o código é o que distingue invariantes dentro da mesma dimensão")]
@@ -56,9 +66,10 @@ public sealed class IdentidadeDosItensDeConformidadeTests
     [Fact(DisplayName = "Toda dimensão usada pertence ao conjunto fechado declarado — não há dimensão inventada no ponto de uso")]
     public void DimensoesPertencemAoConjuntoFechado()
     {
-        IReadOnlyList<string> declaradas = DimensoesDeclaradas();
+        string[] usadas = [.. Checklist().Select(static i => i.Dimensao).Distinct()];
 
-        Checklist().Select(static i => i.Dimensao).Distinct().Should().BeSubsetOf(declaradas);
+        usadas.Should().AllSatisfy(static dimensao =>
+            DimensaoConformidade.BlocoDoDocumento(dimensao).Should().NotBeNullOrWhiteSpace());
     }
 
     [Fact(DisplayName = "Toda dimensão declarada é usada por algum item — uma seção sem item é vocabulário que envelheceu")]
@@ -66,7 +77,7 @@ public sealed class IdentidadeDosItensDeConformidadeTests
     {
         IReadOnlyList<string> usadas = [.. Checklist().Select(static i => i.Dimensao).Distinct()];
 
-        DimensoesDeclaradas().Should().BeSubsetOf(usadas);
+        DimensoesDeclaradas.Should().BeSubsetOf(usadas);
     }
 
     [Theory(DisplayName = "Código e dimensão são tokens estáveis em snake_case — sem acento, espaço ou maiúscula que a URL ou o cliente precisem escapar")]

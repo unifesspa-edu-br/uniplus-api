@@ -45,8 +45,8 @@ public sealed class EdicaoDoExameDaHomologacaoAoCongelarTests
 
     private static ConfiguracaoClassificacao ClassificacaoImportadaBaseadaEmEnem() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
     {
-        RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "v1", HashFixo),
-        RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", HashFixo),
+        RegraCalculo = RegrasDoCatalogoDeTeste.ClassificacaoImportada.Referencia(),
+        RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
         BaseadoEmEnem = true,
     }).Value!;
 

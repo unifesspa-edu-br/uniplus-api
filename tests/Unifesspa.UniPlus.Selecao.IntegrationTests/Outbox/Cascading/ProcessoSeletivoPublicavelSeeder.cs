@@ -134,7 +134,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
         ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
     {
         DefinirCronograma(processo, opcoes, regras);
-        DefinirTaxaEDeclaracoes(processo);
+        DefinirTaxaEDeclaracoes(processo, opcoes);
         DefinirDesempate(processo, regras);
     }
 
@@ -226,14 +226,14 @@ internal static class ProcessoSeletivoPublicavelSeeder
         etapasResult.IsSuccess.Should().BeTrue(etapasResult.Error?.Message);
     }
 
-    private static void DefinirTaxaEDeclaracoes(ProcessoSeletivo processo)
+    private static void DefinirTaxaEDeclaracoes(ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes)
     {
         Result<ConfiguracaoTaxaInscricao> taxaResult = ConfiguracaoTaxaInscricao.Criar(
             cobra: false, valor: null, fundamentosCodigos: null);
         taxaResult.IsSuccess.Should().BeTrue(taxaResult.Error?.Message);
         Result taxaDefinirResult = processo.DefinirTaxaInscricao(taxaResult.Value!);
         taxaDefinirResult.IsSuccess.Should().BeTrue(taxaDefinirResult.Error?.Message);
-        DeclaracoesObrigatoriasDeTeste.Declarar(processo);
+        DeclaracoesObrigatoriasDeTeste.Declarar(processo, fada: opcoes.DeclaraOFada);
     }
 
     private static DocumentoAPublicar CriarDocumentoConfirmado(ProcessoSeletivo processo)
@@ -265,6 +265,10 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     /// <summary>De onde vêm os candidatos: ausente, o processo tem inscrição pelo sistema.</summary>
     public OrigemCandidatos Origem { get; init; } = OrigemCandidatos.InscricaoPropria;
     public Action<ProcessoSeletivo>? Complementar { get; init; }
+
+    /// <summary>Falso deixa o FADA por declarar, para provar a recusa de quem publica sem declará-lo.</summary>
+    public bool DeclaraOFada { get; init; } = true;
+
     public TipoProcessoSnapshot? Tipo { get; init; }
     public IReadOnlyList<ProdutoDaFase>? ProdutosDaFase { get; init; }
     public RegraRecursoFase? RegraDeRecursoDaFase { get; init; }

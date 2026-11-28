@@ -5,7 +5,6 @@ using System.Text.Json;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -41,23 +40,7 @@ internal static class RegrasDeConsolidacaoDeTeste
 
     /// <summary>O catálogo com as regras de teste; sem argumento, o que não está nele devolve <see langword="null"/>.</summary>
     public static IRegraCatalogoReader Catalogo() =>
-        Catalogo(AvaliacaoUnica, CorrecaoIndependente, ConceitoMaioriaSimples, ConceitoUnanimidade,
-            RegraComHash(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraComHash(RegraDeCalculoDaNota.MediaPonderada.Codigo(), new string('b', 64)),
-            RegraComHash(RegraDeArredondamentoDaNota.Truncar.Codigo(), new string('c', 64)),
-            RegraComHash(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraComHash(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraComHash(RegraDeDesempate.MaiorIdade.Codigo(), new string('f', 64)),
-            RegraComHash(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraComHash(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraComHash(RegraDoFada.Multiplicativo.Codigo(), ProcessoSeletivoConformeBuilder.HashFixo));
-
-    private static RegraCatalogo RegraComHash(string codigo, string hash)
-    {
-        RegraCatalogo regra = Regra(codigo, "{}");
-        typeof(RegraCatalogo).GetProperty(nameof(RegraCatalogo.Hash))!.SetValue(regra, hash);
-        return regra;
-    }
+        Catalogo([AvaliacaoUnica, CorrecaoIndependente, ConceitoMaioriaSimples, ConceitoUnanimidade, .. RegrasDoCatalogoDeTeste.Todas]);
 
     public static IRegraCatalogoReader Catalogo(params RegraCatalogo[] regras)
     {

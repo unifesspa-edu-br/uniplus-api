@@ -67,8 +67,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
     [Fact(DisplayName = "Processo publicado recusa a mutação antes do formato")]
     public async Task Handle_Publicado_FormatoInvalido_RecusaAMutacao()
     {
-        ProcessoSeletivo processo = NovoProcesso();
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.Situacao))!.SetValue(processo, SituacaoDoProcessoSeletivo.Publicado);
+        ProcessoSeletivo processo = PublicacaoDeTeste.ProcessoPublicado().Processo;
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result result = await DefinirIdentificadorLegivelCommandHandler.Handle(
@@ -132,8 +131,7 @@ public sealed class DefinirIdentificadorLegivelCommandHandlerTests
     [Fact(DisplayName = "Processo publicado recusa antes de consultar a unicidade")]
     public async Task Handle_Publicado_RecusaAntesDaUnicidade()
     {
-        ProcessoSeletivo processo = NovoProcesso();
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.Situacao))!.SetValue(processo, SituacaoDoProcessoSeletivo.Publicado);
+        ProcessoSeletivo processo = PublicacaoDeTeste.ProcessoPublicado().Processo;
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result result = await DefinirIdentificadorLegivelCommandHandler.Handle(

@@ -15,8 +15,6 @@ public sealed class CancelamentoDaInscricaoTests
         CancelamentoDaInscricao segundo = CancelamentoDaInscricao.Registrar("motivo", "conta", DateTimeOffset.UnixEpoch).Value!;
         primeiro.Should().Be(segundo);
         primeiro.GetHashCode().Should().Be(segundo.GetHashCode());
-        typeof(CancelamentoDaInscricao).GetConstructors().Should().BeEmpty();
-        typeof(CancelamentoDaInscricao).GetProperties().Should().OnlyContain(propriedade => !propriedade.CanWrite);
     }
 
     [Theory]

@@ -26,8 +26,7 @@ public sealed class DefinirFormularioCommandHandlerTests
     [Fact(DisplayName = "Processo publicado recusa a mutação antes de conferir as paginas")]
     public async Task Handle_Publicado_PaginaInvalida_RecusaAMutacao()
     {
-        ProcessoSeletivo processo = ProcessoSemEtapas();
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.Situacao))!.SetValue(processo, SituacaoDoProcessoSeletivo.Publicado);
+        ProcessoSeletivo processo = PublicacaoDeTeste.ProcessoPublicado().Processo;
 
         Result result = await DefinirAsync(
             processo, PapelDoFormularioDeTeste.Inscricao, faseId: null, titulo: null, EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("").Construir());

@@ -33,12 +33,4 @@ internal static class ContagemDePrazosDeTeste
             throw new InvalidOperationException($"Fixture inválida: {resultado.Error?.Message}");
         }
     }
-
-    /// <summary>Tira a convenção declarada, o estado de um processo cuja declaração ainda não chegou.</summary>
-    internal static void RetirarConvencao(ProcessoSeletivo processo)
-    {
-        ArgumentNullException.ThrowIfNull(processo);
-
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.AlgoritmoContagemPrazo))!.SetValue(processo, null);
-    }
 }

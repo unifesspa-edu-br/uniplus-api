@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -18,16 +17,4 @@ internal static class IdentificadoresDeTeste
 
     /// <summary>O mesmo identificador, como texto, para quem monta o corpo da requisição.</summary>
     public static string NovoValor() => $"certame-{Guid.NewGuid():N}"[..40];
-
-    /// <summary>
-    /// Deixa o processo sem identificador, como estaria o gravado antes de a criação exigi-lo: o
-    /// estado não é alcançável pelo domínio, e o EF o hidrata direto da coluna.
-    /// </summary>
-    public static void Retirar(ProcessoSeletivo processo)
-    {
-        ArgumentNullException.ThrowIfNull(processo);
-        typeof(ProcessoSeletivo)
-            .GetProperty(nameof(ProcessoSeletivo.IdentificadorLegivel))!
-            .SetValue(processo, null);
-    }
 }

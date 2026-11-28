@@ -22,8 +22,6 @@ public sealed class OpcoesDeCursoDaInscricaoTests
         OpcoesDeCursoDaInscricao iguais = OpcoesDeCursoDaInscricao.Escolher(Primeira, Segunda, Admitidas).Value!;
         opcoes.Should().Be(iguais);
         opcoes.GetHashCode().Should().Be(iguais.GetHashCode());
-        typeof(OpcoesDeCursoDaInscricao).GetConstructors().Should().BeEmpty();
-        typeof(OpcoesDeCursoDaInscricao).GetProperties().Should().OnlyContain(propriedade => !propriedade.CanWrite);
     }
 
     [Fact]

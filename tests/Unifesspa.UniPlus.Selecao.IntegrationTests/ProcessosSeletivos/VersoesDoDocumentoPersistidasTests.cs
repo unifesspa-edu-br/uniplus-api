@@ -55,19 +55,17 @@ public sealed class VersoesDoDocumentoPersistidasTests(ProcessoSeletivoDbFixture
     }
 
     [Fact]
-    public async Task Persistir_IdentificadorDeclaradoNaSucessora_TrocaPosteriorRecusa()
+    public async Task Persistir_IdentificadorDaVersaoLida_TrocaPosteriorRecusa()
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(3);
-        IdentificadoresDeTeste.Retirar(processo);
+        IdentificadorLegivel declarado = processo.IdentificadorLegivel!.Value;
         VersaoConfiguracao abertura = Abrir(processo);
-        IdentificadorLegivel declarado = IdentificadoresDeTeste.Novo();
-        processo.DefinirIdentificadorLegivel(declarado).IsSuccess.Should().BeTrue();
         VersaoConfiguracao sucessora = Suceder(processo, abertura);
         await PersistirAsync(processo, abertura, sucessora);
         await using UniPlusDbContext db = fixture.CreateDbContext();
         EnvelopeReidratado anterior = ApoioDoEnvelopeCodec.Reidratado(await LerAsync(db, abertura.Id));
         EnvelopeReidratado atual = ApoioDoEnvelopeCodec.Reidratado(await LerAsync(db, sucessora.Id));
-        anterior.Configuracao.IdentificadorLegivel.Should().BeNull();
+        anterior.Configuracao.IdentificadorLegivel.Should().Be(declarado);
         atual.Configuracao.IdentificadorLegivel.Should().Be(declarado);
         ConferenciaDoIdentificadorDaRetificacao.Conferir(atual.Configuracao.IdentificadorLegivel, IdentificadoresDeTeste.Novo())
             .Should().ContainSingle().Which.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentificadorLegivelImutavel);

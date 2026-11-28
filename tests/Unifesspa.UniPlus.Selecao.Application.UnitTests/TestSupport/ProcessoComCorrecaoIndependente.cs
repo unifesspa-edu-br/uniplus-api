@@ -128,7 +128,7 @@ internal static class ProcessoComCorrecaoIndependente
     {
         processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
         processo.DefinirAlgoritmoContagemPrazo(
-            ReferenciaRegra.De(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo)).IsSuccess.Should().BeTrue();
+            RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
         foreach (EtapaProcesso etapa in processo.Etapas)
         {
             ComRecurso(etapa);
@@ -155,7 +155,7 @@ internal static class ProcessoComCorrecaoIndependente
         ]).IsSuccess.Should().BeTrue();
         Guid preliminar = etapa.Produtos.Single(produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         RegraRecursoFase prazo = RegraRecursoFase.Criar(
-            ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
+            RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(),
             ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
             preliminar).Value!;
         etapa.DefinirRecursos([RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros), preliminar).Value!])

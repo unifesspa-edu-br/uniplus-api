@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Http;
@@ -21,18 +19,23 @@ using Unifesspa.UniPlus.Selecao.API.Controllers;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Errors;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Hosting;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// O filtro que protege as rotas do documento a publicar, configurado como o controller o declara, decide pela unidade do
 /// rascunho enquanto o processo não tem linha: a permissão de publicar vale na unidade dona, e quem não a tem recebe a
 /// resposta de processo inexistente.
 /// </summary>
-public sealed class PermissaoDoDocumentoAPublicarNoRascunhoTests
+public sealed class PermissaoDoDocumentoAPublicarNoRascunhoTests : IClassFixture<SelecaoApiFactory>
 {
+    private readonly SelecaoApiFactory _factory;
     private readonly Guid _rascunhoId = Guid.CreateVersion7();
     private readonly Guid _unidadeDoRascunho = Guid.CreateVersion7();
     private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
     private readonly IUnidadeDonaDoProcesso _donos = Substitute.For<IUnidadeDonaDoProcesso>();
+
+    public PermissaoDoDocumentoAPublicarNoRascunhoTests(SelecaoApiFactory factory) => _factory = factory;
 
     private async Task<AuthorizationFilterContext> FiltrarAsync()
     {
@@ -48,8 +51,17 @@ public sealed class PermissaoDoDocumentoAPublicarNoRascunhoTests
         return contexto;
     }
 
-    private static ExigePermissaoNoProcessoAttribute AtributoDoController() =>
-        typeof(DocumentosAPublicarController).GetCustomAttribute<ExigePermissaoNoProcessoAttribute>()!;
+    private ExigePermissaoNoProcessoAttribute AtributoDoController()
+    {
+        using HttpClient _ = _factory.CreateClient();
+        EndpointDataSource dataSource = _factory.Services.GetRequiredService<EndpointDataSource>();
+
+        return AcoesDosControllers.Obter(dataSource)
+            .Where(descriptor => descriptor.ControllerTypeInfo == typeof(DocumentosAPublicarController)
+                && descriptor.ActionName == nameof(DocumentosAPublicarController.IniciarEnvio))
+            .SelectMany(static descriptor => descriptor.FilterDescriptors.Where(static f => f.Scope == FilterScope.Controller))
+            .Select(static f => f.Filter).OfType<ExigePermissaoNoProcessoAttribute>().Single();
+    }
 
     [Fact(DisplayName = "Com a permissão de publicar na unidade do rascunho, a requisição segue")]
     public async Task ComPermissaoNaUnidadeDoRascunho_Segue()

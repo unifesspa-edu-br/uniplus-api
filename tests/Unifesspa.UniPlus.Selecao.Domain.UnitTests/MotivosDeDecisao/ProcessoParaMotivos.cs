@@ -7,7 +7,9 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -65,9 +67,10 @@ internal static class ProcessoParaMotivos
     /// <summary>A fase declara só os tipos de decisão informados, no lugar dos que o processo de teste traz.</summary>
     internal static void DeclararNaFase(ProcessoSeletivo processo, string codigoDaFase, params TipoMotivoDeDecisao[] tipos)
     {
-        FaseCronograma fase = processo.CronogramaFases.Single(f => f.Codigo == codigoDaFase);
-        ProcessoCarregadoDoBanco.SemTiposDeDecisao(fase);
-        Array.ForEach(tipos, tipo => ProcessoCarregadoDoBanco.ComTipoDeDecisao(fase, tipo));
+        FaseCronograma declarando = FaseReidratadaBuilder
+            .De(processo.CronogramaFases.Single(f => f.Codigo == codigoDaFase)).ComTiposDeDecisao(tipos).Montar();
+
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases.Select(f => f.Codigo == codigoDaFase ? declarando : f)], []).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>A etapa declara só os tipos de decisão informados.</summary>
@@ -85,17 +88,16 @@ internal static class ProcessoParaMotivos
     /// <summary>Os lugares da decisão do processo como ele está.</summary>
     internal static LugaresDaDecisao Lugares(ProcessoSeletivo processo) => LugaresDaDecisao.Das(processo.CronogramaFases, processo.Etapas);
 
-    /// <summary>O processo publicado.</summary>
-    internal static ProcessoSeletivo Publicado()
-    {
-        ProcessoSeletivo processo = Rascunho();
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.Situacao))!.SetValue(processo, SituacaoDoProcessoSeletivo.Publicado);
-        return processo;
-    }
+    /// <summary>O processo conforme, publicado de verdade, com a fase única que o processo de teste traz.</summary>
+    internal static ProcessoSeletivo Publicado() => ProcessoEmEdicaoDeTeste.Publicado(out _);
 
     /// <summary>O lugar da fase de código informado no processo.</summary>
     internal static LugarDaDecisao LugarDaFase(ProcessoSeletivo processo, string codigoDaFase) =>
         LugarDaDecisao.DaFase(processo.CronogramaFases.Single(f => f.Codigo == codigoDaFase).FaseCanonicaOrigemId);
+
+    /// <summary>O lugar da fase do processo publicado, que só tem uma.</summary>
+    internal static LugarDaDecisao LugarDaUnicaFase(ProcessoSeletivo processo) =>
+        LugarDaDecisao.DaFase(processo.CronogramaFases.Single().FaseCanonicaOrigemId);
 
     /// <summary>O lugar da etapa de nome informado no processo.</summary>
     internal static LugarDaDecisao LugarDaEtapa(ProcessoSeletivo processo, string nomeDaEtapa) =>

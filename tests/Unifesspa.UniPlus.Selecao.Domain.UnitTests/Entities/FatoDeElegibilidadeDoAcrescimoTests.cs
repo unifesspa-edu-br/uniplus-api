@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -115,9 +116,8 @@ public sealed class FatoDeElegibilidadeDoAcrescimoTests
     [Fact(DisplayName = "Com resultado importado, o acréscimo dispensa o fato de elegibilidade: a classificação já vem pronta")]
     public void ResultadoImportado_DispensaOFato()
     {
-        ProcessoSeletivo processo = Processo();
+        ProcessoSeletivo processo = ProcessoDaImportacaoDeTeste.ImportadoConforme();
         Aplicar(processo, null);
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.OrigemCandidatos))!.SetValue(processo, OrigemCandidatos.ImportacaoExterna);
 
         RegrasDosFatos.ConferirFatoDeElegibilidade(processo.Declaracao(), SemCatalogo, SemCatalogo).Should().BeNull();
         ItemVermelho(processo).Should().BeFalse();

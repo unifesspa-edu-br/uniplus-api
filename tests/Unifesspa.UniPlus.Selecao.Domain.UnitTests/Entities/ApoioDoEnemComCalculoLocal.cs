@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -46,11 +44,6 @@ internal static class ApoioDoEnemComCalculoLocal
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         return processo;
     }
-
-    /// <summary>A fábrica recusa quadro vazio; o EF hidrata a linha sem passar por ela.</summary>
-    internal static void EsvaziarQuadro(ConfiguracaoClassificacao classificacao) =>
-        ((List<GrupoPesoAreaEnemCongelado>)typeof(ConfiguracaoClassificacao)
-            .GetField("_quadroPesoAreaEnem", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(classificacao)!).Clear();
 
     /// <summary>
     /// Processo conforme com uma etapa que compõe nota e a fase que a agrupa: sem elas o

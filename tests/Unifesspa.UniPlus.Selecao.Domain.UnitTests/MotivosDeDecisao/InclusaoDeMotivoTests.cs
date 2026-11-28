@@ -91,7 +91,7 @@ public sealed class InclusaoDeMotivoTests
     public void LugarInexistente_PrecedeAMutacaoBloqueada()
     {
         ProcessoSeletivo publicado = ProcessoParaMotivos.Publicado();
-        LugarDaDecisao existente = ProcessoParaMotivos.LugarDaFase(publicado, Homologacao);
+        LugarDaDecisao existente = ProcessoParaMotivos.LugarDaUnicaFase(publicado);
 
         Incluir(publicado, LugarDaDecisao.DaFase(Guid.CreateVersion7()), Desfavoravel()).Error!.Code
             .Should().Be(MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada);
@@ -138,7 +138,7 @@ public sealed class InclusaoDeMotivoTests
     {
         ProcessoSeletivo processo = ProcessoParaMotivos.Publicado();
 
-        Incluir(processo, ProcessoParaMotivos.LugarDaFase(processo, Homologacao), Desfavoravel())
+        Incluir(processo, ProcessoParaMotivos.LugarDaUnicaFase(processo), Desfavoravel())
             .Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
     }
 

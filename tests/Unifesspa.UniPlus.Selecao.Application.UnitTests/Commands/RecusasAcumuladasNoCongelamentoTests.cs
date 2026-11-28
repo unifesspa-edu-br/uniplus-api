@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -35,13 +36,11 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
     private static readonly DateTimeOffset FimInformado = new(2026, 2, 28, 23, 59, 59, TimeSpan.FromHours(-3));
 
     [Theory(DisplayName = "A regra ausente ou divergente acumula com as demais causas sem gravar a configuração")]
-    [InlineData(OperacaoQueCongela.Publicar, false)]
-    [InlineData(OperacaoQueCongela.Retificar, false)]
-    [InlineData(OperacaoQueCongela.Publicar, true)]
-    [InlineData(OperacaoQueCongela.Retificar, true)]
-    public async Task RegraDivergente_AcumulaSemGravar(OperacaoQueCongela operacao, bool existeNoCatalogo)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegraDivergente_AcumulaSemGravar(bool existeNoCatalogo)
     {
-        CenarioDeRecusaNoCongelamento cenario = Para(operacao).Com(DefeitoDoCongelamento.Motivos);
+        CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Publicar).Com(DefeitoDoCongelamento.Motivos);
         ReferenciaRegra referencia = ConfigurarRegra(cenario, existeNoCatalogo);
 
         ConformidadeProcessoSeletivoDto painel = await cenario.Servicos.Avaliacao().AvaliarAsync(cenario.Processo, CancellationToken.None);
@@ -54,13 +53,41 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         cenario.AfirmarQueNaoTransitou();
     }
 
+    [Theory(DisplayName = "Na retificação, a regra citada ausente do catálogo ou com hash divergente acumula com a proteção pendente, sem gravar nem emitir eventos")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RetificacaoComRegraDivergente_AcumulaComAProtecaoPendente(bool existeNoCatalogo)
+    {
+        (Result controle, _) = await CenarioDeRetificacaoPublicada.Publicado().RetificarAsync();
+        controle.IsSuccess.Should().BeTrue("com o catálogo que o processo cita, a retificação passa");
+
+        CenarioDeRetificacaoPublicada alterado = CenarioDeRetificacaoPublicada.Publicado();
+        alterado.ComTipoDaExigenciaPendente();
+        alterado.Servicos.ComRegrasDeConsolidacao(existeNoCatalogo ? CatalogoComHashDivergente() : RegrasDeConsolidacaoDeTeste.Catalogo(Array.Empty<RegraCatalogo>()));
+        (Result resposta, IEnumerable<object> eventos) = await alterado.RetificarAsync();
+
+        resposta.Errors.Select(static e => e.Error.Code).Should().Equal(
+            ["ProcessoSeletivo.TipoDocumentoComProtecaoPendente", .. Enumerable.Repeat("ProcessoSeletivo.RegraCitadaNaoCorrespondeAoCatalogo", 4)]);
+        eventos.Should().BeEmpty();
+        await alterado.Servicos.NadaFoiGravadoAsync();
+    }
+
+    private static IRegraCatalogoReader CatalogoComHashDivergente()
+    {
+        IRegraCatalogoReader reader = Substitute.For<IRegraCatalogoReader>();
+        reader.ObterAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => RegrasDeConsolidacaoDeTeste.Regra(chamada.ArgAt<string>(0), """{"declaracao_alterada":true}""", chamada.ArgAt<string>(1)));
+
+        return reader;
+    }
+
     private static ReferenciaRegra ConfigurarRegra(CenarioDeRecusaNoCongelamento cenario, bool existeNoCatalogo)
     {
         RegraCatalogo regra = RegrasDeConsolidacaoDeTeste.CorrecaoIndependente;
         ReferenciaRegra referencia = ReferenciaRegra.De(regra.Codigo, regra.Versao, new string('a', 64));
         cenario.Servicos.RegrasDeConsolidacao.ObterAsync(regra.Codigo, regra.Versao, Arg.Any<CancellationToken>())
             .Returns(existeNoCatalogo ? regra : null);
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.AlgoritmoContagemPrazo))!.SetValue(cenario.Processo, referencia);
+        cenario.Processo.DefinirAlgoritmoContagemPrazo(referencia).IsSuccess.Should().BeTrue();
         return referencia;
     }
 
@@ -133,23 +160,6 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         resposta.Errors.Select(static e => e.Error.Code).Should().Equal("ProcessoSeletivo.FatoColetadoNaoMaisDeclarado");
         eventos.Should().BeEmpty();
         await servicos.NadaFoiGravadoAsync();
-    }
-
-    [Theory(DisplayName = "A proteção pendente não impede conferir a configuração: a causa da aprovação sai na frente da do identificador ausente, nas três operações")]
-    [InlineData(OperacaoQueCongela.Publicar)]
-    [InlineData(OperacaoQueCongela.Retificar)]
-    public async Task ProtecaoPendenteEIdentificadorAusente_AcumulamNaOrdem(OperacaoQueCongela operacao)
-    {
-        CenarioDeRecusaNoCongelamento cenario = Para(operacao).Com(DefeitoDoCongelamento.ProtecaoPendente);
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.IdentificadorLegivel))!.SetValue(cenario.Processo, null);
-
-        (Result resposta, IEnumerable<object> eventos) = await cenario.ExecutarAsync();
-
-        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            (null, CodigoDa(DefeitoDoCongelamento.ProtecaoPendente)),
-            ("/identificacao/identificadorLegivel", "ProcessoSeletivo.IdentificadorLegivelAusente"));
-        eventos.Should().BeEmpty();
-        await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
     [Theory(DisplayName = "O fuso institucional ausente recusa com erro único do ambiente, ainda que o catálogo também recuse, sem canonicalizar nem gravar")]

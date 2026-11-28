@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.CenarioDoRecursoDaEtapa;
 
@@ -25,22 +26,20 @@ public sealed class DefinirEtapasAncoraDoRecursoTests
         resultado.Error?.Code.Should().Be(codigoEsperado, resultado.Error?.Message);
     }
 
-    // A versão publicada tem o recurso. O grafo vem de uma instância à parte, com a identidade da etapa viva, porque a gravação
-    // seguinte edita a etapa no lugar.
+    // A versão publicada tem o recurso. A etapa publicada é uma instância à parte, com a identidade da etapa viva, porque a
+    // gravação seguinte edita a etapa no lugar.
     [Fact(DisplayName = "O recurso que só a versão publicada tem segue aceito quando o catálogo perde o tipo e o agregado não o tem mais")]
     public async Task Handle_RecursoSoNaVersaoPublicada_CatalogoSemOTipo_Aceita()
     {
         CenarioDoRecursoDaEtapa cenario = new();
-        CenarioDoRecursoDaEtapa publicado = new();
         Guid etapaId = await cenario.DefinirComSucessoAsync(Etapa());
-        await publicado.DefinirComSucessoAsync(Etapa());
-        publicado.IdentificarEtapaComo(etapaId);
-        publicado.Processo.Etapas.Single().Recursos.Should().ContainSingle();
-        cenario.Publicar(publicado);
+        EtapaProcesso publicada = cenario.EtapaComoRepostaDoEnvelope();
+        publicada.Recursos.Should().ContainSingle();
+        cenario.Publicar([publicada]);
 
         await cenario.DefinirComSucessoAsync(Etapa(etapaId, comRecurso: false));
         cenario.Processo.Etapas.Single().Recursos.Should().BeEmpty();
-        publicado.Processo.Etapas.Single().Recursos.Should().ContainSingle();
+        publicada.Recursos.Should().ContainSingle();
         await cenario.DefinirComSucessoAsync(Etapa(etapaId), CatalogoSemOAto());
     }
 

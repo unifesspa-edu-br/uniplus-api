@@ -48,7 +48,6 @@ public sealed class ProcessoSeletivoRetificarTests
 
         versaoAbertura.AtoCriadorRetificaId.Should().BeNull("a raiz da cadeia não emenda ninguém");
         retificada.AtoCriadorRetificaId.Should().NotBeNull("a retificação emenda — e é só isso que a distingue");
-        AfirmarQueAVersaoNaoCarregaMarcaDeTipo();
     }
 
     [Fact(DisplayName = "Lifecycle — retificar processo ainda em rascunho é recusado (CA-09)")]
@@ -137,16 +136,6 @@ public sealed class ProcessoSeletivoRetificarTests
         segunda.AtoCriadorRetificaId.Should().Be(primeira.AtoCriadorId, "o alvo é o ato criador da versão corrente — a cadeia manda, não o relógio");
         segunda.NumeroVersao.Should().Be(3);
     }
-
-    // Se um dia voltar a existir aqui um atributo que diga "isto é uma retificação", este
-    // teste é o que o denuncia: a única diferença entre as versões é a presença do ato emendado.
-    private static void AfirmarQueAVersaoNaoCarregaMarcaDeTipo() =>
-        typeof(VersaoConfiguracao).GetProperties()
-            .Select(p => p.Name)
-            .Should().NotContain(
-                nome => nome.Contains("Natureza", StringComparison.OrdinalIgnoreCase)
-                    || nome.Contains("TipoAto", StringComparison.OrdinalIgnoreCase),
-                "a configuração congelada não carrega o tipo do ato: saber o que um ato É pertence a Publicações");
 
     // O Guid v7 carrega o timestamp nos 48 bits mais significativos (RFC 9562 §5.7), e é por eles
     // que o Postgres ordena `uuid` (ADR-0032); comparar `Guid` em C# não serviria, o layout é misto.

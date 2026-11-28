@@ -70,7 +70,7 @@ internal static class ProcessosDoPainelDeConformidade
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseQueProduzResultadoSemColetarInscricao()], []).IsSuccess.Should().BeTrue();
         processo.DefinirTaxaInscricao(TaxaSemCobranca()).IsSuccess.Should().BeTrue();
-        DeclaracoesObrigatoriasDeTeste.Declarar(processo);
+        DeclaracoesObrigatoriasDeTeste.Declarar(processo, regraDeDesempate: RegrasDoCatalogoDeTeste.MaiorIdade.Referencia());
 
         return processo;
     }
@@ -85,7 +85,7 @@ internal static class ProcessosDoPainelDeConformidade
         processo.DefinirCronogramaFases([FaseConforme()], []);
         processo.DefinirEtapas([EtapaDaProvaObjetivaNoResultadoFinal()]);
         processo.DefinirTaxaInscricao(TaxaSemCobranca());
-        DeclaracoesObrigatoriasDeTeste.Declarar(processo);
+        DeclaracoesObrigatoriasDeTeste.Declarar(processo, regraDeDesempate: RegrasDoCatalogoDeTeste.MaiorIdade.Referencia());
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
 
         return processo;
@@ -127,8 +127,7 @@ internal static class ProcessosDoPainelDeConformidade
     private static ConfiguracaoDistribuicaoVagas DistribuicaoComAmpla()
     {
         ModalidadeSelecionada ampla = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "base legal" }, 50).Value!;
-        ReferenciaRegra regraInstitucional = ReferenciaRegra.De(
-            RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo);
+        ReferenciaRegra regraInstitucional = RegrasDoCatalogoDeTeste.DistribuicaoInstitucional.Referencia();
 
         return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regraInstitucional, Modalidades = [ampla] },
@@ -138,17 +137,17 @@ internal static class ProcessosDoPainelDeConformidade
     private static ConfiguracaoClassificacao ClassificacaoImportada() =>
         ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {
-            RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
-            RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
+            RegraCalculo = RegrasDoCatalogoDeTeste.ClassificacaoImportada.Referencia(),
+            RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
         }).Value!;
 
     private static ConfiguracaoClassificacao ClassificacaoPorMediaPonderada() =>
         ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {
-            RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.MediaPonderada.Codigo(), "v1", new string('b', 64)),
-            RegraArredondamento = ReferenciaRegra.De(RegraDeArredondamentoDaNota.Truncar.Codigo(), "v1", new string('c', 64)),
+            RegraCalculo = RegrasDoCatalogoDeTeste.MediaPonderada.Referencia(),
+            RegraArredondamento = RegrasDoCatalogoDeTeste.Truncar.Referencia(),
             CasasArredondamento = 2,
-            RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
+            RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
             EscalaNotaFinal = 100m,
         }).Value!;
 

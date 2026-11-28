@@ -7,13 +7,12 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>O processo conforme, em rascunho, publicado ou encerrado, para os testes da edição.</summary>
+/// <summary>O processo conforme, em rascunho ou publicado, para os testes da edição.</summary>
 internal static class ProcessoEmEdicaoDeTeste
 {
     private static readonly DateTimeOffset Agora = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -27,13 +26,6 @@ internal static class ProcessoEmEdicaoDeTeste
         publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
         processo.DequeueDomainEvents();
         versao = publicacao.Value!;
-        return processo;
-    }
-
-    internal static ProcessoSeletivo Encerrado(Action<ProcessoSeletivo>? prepararAntesDePublicar = null)
-    {
-        ProcessoSeletivo processo = Publicado(out _, prepararAntesDePublicar);
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.Situacao))!.SetValue(processo, SituacaoDoProcessoSeletivo.Encerrado);
         return processo;
     }
 

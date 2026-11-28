@@ -13,8 +13,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 /// <remarks>
 /// A sequência dos assuntos está escrita neste teste, sem ler a lista de produção: ela falha se dois assuntos trocarem de
 /// posição e se a conferência ganhar ou perder um assunto. O cenário tem um defeito característico para cada assunto, pelo
-/// nome, menos o da importação do resultado, que só existe no processo de resultado importado. Com os defeitos do primeiro
-/// assunto em diante ligados, a primeira causa tem de ser a do assunto que vem a seguir, e a lista das causas é a concatenação dos assuntos na ordem.
+/// nome, menos o da importação do resultado, que só existe no processo de resultado importado. Na retificação o cenário só
+/// quebra os assuntos dos cadastros, porque o processo publicado não muda; a sequência inteira fica conferida sobre a conferência,
+/// que é a mesma nas duas transições. Com os defeitos do primeiro assunto em diante ligados, a primeira causa tem de ser a do
+/// assunto que vem a seguir, e a lista das causas é a concatenação dos assuntos na ordem.
 /// </remarks>
 public sealed class OrdemDosAssuntosDaConfiguracaoTests
 {
@@ -26,9 +28,6 @@ public sealed class OrdemDosAssuntosDaConfiguracaoTests
         "ImportacaoDoResultado",
     ];
 
-
-    private static readonly string[] AssuntosQueOCenarioQuebra =
-        [.. SequenciaEsperada.Except(CenarioDeCongelamentoPorAssunto.AssuntosSoDoResultadoImportado)];
 
     public static TheoryData<string> Transicoes => ["Publicar", "Retificar"];
 
@@ -56,7 +55,7 @@ public sealed class OrdemDosAssuntosDaConfiguracaoTests
     [MemberData(nameof(Transicoes))]
     public void PrimeiraCausa_SegueAOrdemDosAssuntos(string transicao)
     {
-        foreach (string assunto in AssuntosQueOCenarioQuebra)
+        foreach (string assunto in AssuntosQueOCenarioQuebra(transicao))
         {
             ConferirAPrimeiraCausaDoAssunto(transicao, assunto);
         }
@@ -66,7 +65,7 @@ public sealed class OrdemDosAssuntosDaConfiguracaoTests
     {
         CenarioDeCongelamentoPorAssunto cenario = CenarioDeCongelamentoPorAssunto.Para(transicao);
 
-        Result<VersaoConfiguracao> resultado = cenario.Congelar(AssuntosQueOCenarioQuebra.SkipWhile(outro => outro != assunto).ToHashSet(StringComparer.Ordinal));
+        Result<VersaoConfiguracao> resultado = cenario.Congelar(AssuntosQueOCenarioQuebra(transicao).SkipWhile(outro => outro != assunto).ToHashSet(StringComparer.Ordinal));
 
         IReadOnlyList<(string Assunto, IReadOnlyList<FieldError> Causas)> porAssunto = cenario.CausasPorAssunto();
         (string Assunto, IReadOnlyList<FieldError> Causas) doAssunto = porAssunto.Single(causas => causas.Assunto == assunto);
@@ -81,13 +80,16 @@ public sealed class OrdemDosAssuntosDaConfiguracaoTests
     {
         CenarioDeCongelamentoPorAssunto cenario = CenarioDeCongelamentoPorAssunto.Para(transicao);
 
-        Result<VersaoConfiguracao> resultado = cenario.Congelar(AssuntosQueOCenarioQuebra.ToHashSet(StringComparer.Ordinal));
+        Result<VersaoConfiguracao> resultado = cenario.Congelar(AssuntosQueOCenarioQuebra(transicao).ToHashSet(StringComparer.Ordinal));
 
         IReadOnlyList<(string Assunto, IReadOnlyList<FieldError> Causas)> porAssunto = cenario.CausasPorAssunto();
         porAssunto.Where(static doAssunto => doAssunto.Causas.Count == 0).Select(static doAssunto => doAssunto.Assunto)
-            .Should().Equal(CenarioDeCongelamentoPorAssunto.AssuntosSoDoResultadoImportado, "só o assunto do processo de resultado importado não tem causa neste cenário");
+            .Should().Equal(SequenciaEsperada.Except(AssuntosQueOCenarioQuebra(transicao)), "só os assuntos que a transição não quebra ficam sem causa neste cenário");
         resultado.Errors.Select(static causa => (causa.Field, causa.Error.Code))
             .Should().Equal(porAssunto.SelectMany(static doAssunto => doAssunto.Causas).Select(static causa => (causa.Field, causa.Error.Code)));
         resultado.Errors.Should().OnlyContain(static causa => !string.IsNullOrEmpty(causa.Field));
     }
+
+    private static string[] AssuntosQueOCenarioQuebra(string transicao) =>
+        [.. SequenciaEsperada.Where(CenarioDeCongelamentoPorAssunto.AssuntosQueQuebraNaTransicao(transicao).ToHashSet(StringComparer.Ordinal).Contains)];
 }

@@ -8,7 +8,6 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -100,16 +99,26 @@ internal sealed class CenarioDoRecursoDaEtapa
     }
 
     /// <summary>Publica a versão do processo, congelando o tipo de ato como resultado que não congela a configuração.</summary>
-    internal void Publicar(CenarioDoRecursoDaEtapa? origemDoGrafo = null) =>
+    internal void Publicar(IReadOnlyList<EtapaProcesso>? etapasPublicadas = null) =>
         VersaoPublicadaDeTeste.Publicar(
-            Processo, (origemDoGrafo ?? this).Processo, Repositorio, Codecs,
+            Processo, Processo, etapasPublicadas ?? [.. Processo.Etapas], Repositorio, Codecs,
             new TipoDeAtoCongelado(TipoDoAto, Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: true, CongelaConfiguracao: false));
 
-    /// <summary>Dá à única etapa do processo a identidade de outra, como a etapa viva que a gravação seguinte edita no lugar.</summary>
-    internal void IdentificarEtapaComo(Guid id)
+    /// <summary>
+    /// A única etapa do processo como o envelope a repõe: outra instância, com a mesma identidade, os mesmos produtos e os
+    /// mesmos recursos. A gravação seguinte edita a etapa viva no lugar e não pode alcançar esta cópia.
+    /// </summary>
+    internal EtapaProcesso EtapaComoRepostaDoEnvelope()
     {
-        typeof(EntityBase).GetProperty("Id")!.SetValue(Processo.Etapas.Single(), id);
-        Processo.Etapas.Single().Id.Should().Be(id);
+        EtapaProcesso viva = Processo.Etapas.Single();
+        EtapaProcesso reposta = EtapaProcesso.Reidratar(
+            viva.Chave, viva.Id,
+            new IdentificacaoDaEtapa(viva.Nome, viva.Carater, viva.TipoEtapa, viva.Ordem, viva.FaseCodigo),
+            new DeclaracaoDaAvaliacaoDaEtapa(viva.Peso, viva.NotaMinima, viva.NotaMaxima, viva.PassoDoLancamento, viva.FormaDeAvaliacao, viva.RegraConsolidacao, EscalaDeAtendimento: null),
+            itens: null);
+        reposta.DefinirProdutos([.. viva.Produtos]).IsSuccess.Should().BeTrue();
+        reposta.DefinirRecursos([.. viva.Recursos]).IsSuccess.Should().BeTrue();
+        return reposta;
     }
 
     private static RecursoDaEtapaInput Recurso(bool admiteInstanciaSuperior) => new(

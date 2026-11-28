@@ -15,18 +15,27 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class CongelamentoDeTeste
 {
     public static Result<VersaoConfiguracao> Publicar(this ProcessoSeletivo processo, CenarioDeCongelamento cenario) =>
+        processo.Publicar(cenario, processo.Declaracao(), CadastrosDe(processo, cenario));
+
+    public static Result<VersaoConfiguracao> Publicar(
+        this ProcessoSeletivo processo, CenarioDeCongelamento cenario, ConfiguracaoDeclarada declaracao, CadastrosDaConfiguracao cadastros) =>
         Congelar(
             processo,
             TransicoesDaVersao.ConferirEstadoParaPublicar(processo.Situacao),
-            cenario,
+            (declaracao, cadastros),
             configuracao => processo.Publicar(Pedido(cenario, configuracao)));
 
     public static Result<VersaoConfiguracao> Retificar(
         this ProcessoSeletivo processo, CenarioDeCongelamento cenario, VersaoConfiguracao versaoAtual, string motivo) =>
+        processo.Retificar(cenario, processo.Declaracao(), CadastrosDe(processo, cenario), versaoAtual, motivo);
+
+    public static Result<VersaoConfiguracao> Retificar(
+        this ProcessoSeletivo processo, CenarioDeCongelamento cenario, ConfiguracaoDeclarada declaracao, CadastrosDaConfiguracao cadastros,
+        VersaoConfiguracao versaoAtual, string motivo) =>
         Congelar(
             processo,
             TransicoesDaVersao.ConferirEstadoParaRetificar(processo.Id, processo.Situacao, versaoAtual, motivo),
-            cenario,
+            (declaracao, cadastros),
             configuracao => processo.Retificar(Pedido(cenario, configuracao), versaoAtual, motivo));
 
     // A ordem do congelamento: a conferência do estado da transição, depois a da configuração, e só então a transição, que
@@ -34,7 +43,7 @@ internal static class CongelamentoDeTeste
     private static Result<VersaoConfiguracao> Congelar(
         ProcessoSeletivo processo,
         Result doEstado,
-        CenarioDeCongelamento cenario,
+        (ConfiguracaoDeclarada Declaracao, CadastrosDaConfiguracao Cadastros) conferida,
         Func<ConfiguracaoAptaACongelar, Result<VersaoConfiguracao>> transicao)
     {
         if (doEstado.IsFailure)
@@ -42,7 +51,7 @@ internal static class CongelamentoDeTeste
             return Result<VersaoConfiguracao>.ValidationFailure(doEstado.Errors);
         }
 
-        Result<ConfiguracaoAptaACongelar> daConfiguracao = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDe(processo, cenario));
+        Result<ConfiguracaoAptaACongelar> daConfiguracao = ConfiguracaoAptaACongelar.Conferir(processo.Id, conferida.Declaracao, conferida.Cadastros);
 
         return daConfiguracao.IsFailure
             ? Result<VersaoConfiguracao>.ValidationFailure(daConfiguracao.Errors)

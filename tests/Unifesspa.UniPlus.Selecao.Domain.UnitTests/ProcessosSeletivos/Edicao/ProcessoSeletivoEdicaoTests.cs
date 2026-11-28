@@ -77,18 +77,6 @@ public sealed class ProcessoSeletivoEdicaoTests
         processo.Localidade.CodigoIbge.Should().Be("1504208");
     }
 
-    [Theory(DisplayName = "Processo encerrado recusa a operação com mutacao_fora_de_estado_editavel")]
-    [MemberData(nameof(Operacoes))]
-    public void Encerrado_RecusaPelaGuarda(string nome)
-    {
-        ProcessoSeletivo processo = ProcessoEmEdicaoDeTeste.Encerrado();
-
-        Result resultado = OperacaoDeEdicao.Por(nome).Reaplicar(processo);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoForaDeEstadoEditavel");
-    }
-
     [Fact(DisplayName = "Toda operação do protocolo declara a violação da sua regra ou o motivo de não ter regra")]
     public void Catalogo_DeclaraRegraOuAusenciaDela()
     {

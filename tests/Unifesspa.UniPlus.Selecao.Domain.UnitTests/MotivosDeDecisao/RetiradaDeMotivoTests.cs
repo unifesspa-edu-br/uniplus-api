@@ -73,7 +73,7 @@ public sealed class RetiradaDeMotivoTests
     {
         ProcessoSeletivo publicado = ProcessoParaMotivos.Publicado();
 
-        Retirar(publicado, [], ProcessoParaMotivos.LugarDaFase(publicado, Homologacao), Motivo()).Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
+        Retirar(publicado, [], ProcessoParaMotivos.LugarDaUnicaFase(publicado), Motivo()).Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
     }
 
     [Fact(DisplayName = "O lugar inexistente é recusado antes do bloqueio do processo publicado")]
@@ -87,7 +87,7 @@ public sealed class RetiradaDeMotivoTests
     public void PublicadoSemSessao_Bloqueia()
     {
         ProcessoSeletivo publicado = ProcessoParaMotivos.Publicado();
-        LugarDaDecisao lugar = ProcessoParaMotivos.LugarDaFase(publicado, Homologacao);
+        LugarDaDecisao lugar = ProcessoParaMotivos.LugarDaUnicaFase(publicado);
         MotivoDeDecisao origem = Motivo();
         MotivoDeDecisaoDoProcesso escolhido = ProcessoParaMotivos.Escolha(publicado, lugar, origem, versaoDeEntrada: 1);
 

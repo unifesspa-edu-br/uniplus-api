@@ -7,8 +7,6 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using Xunit;
 
@@ -18,26 +16,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Verso
 /// <summary>Confere a integridade e a forma dos bytes congelados.</summary>
 public sealed class RegistroCodecsEnvelopePerfilTests
 {
-    /// <summary>
-    /// Bytes adulterados decodificam e recodificam IDENTICAMENTE — o round-trip passaria
-    /// sem que eles correspondessem mais ao HashConfiguracao. É o hash, não o round-trip,
-    /// que prova que os bytes são os que o ato congelou.
-    /// </summary>
-    [Fact(DisplayName = "Bytes adulterados não produzem o hash persistido — recusa antes de qualquer parse")]
-    public void IntegridadeViolada_Recusa()
-    {
-        (VersaoConfiguracao versao, byte[] bytes) = VersaoRica();
-
-        // A versão continua declarando o hash ORIGINAL — é o cenário de quem trocou os
-        // bytes na coluna sem poder recomputar o hash da linha forense.
-        VersaoConfiguracao comprometida = ComBytes(versao, ComPeriodoAdulterado(bytes));
-
-        Result<EnvelopeReidratado> resultado = ExemploDeProcessoSeletivo.Registro.Reidratar(comprometida);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.IntegridadeViolada);
-    }
-
     /// <summary>
     /// Este é o caso de quem adultera E recomputa o hash. O hash bate — mas os bytes não
     /// estão na forma canônica (ADR-0100), e um envelope canônico é o que o encoder
@@ -74,14 +52,6 @@ public sealed class RegistroCodecsEnvelopePerfilTests
         resultado.Error!.Code.Should().BeOneOf(
             ErrosCodecEnvelope.EnvelopeMalformado,
             ErrosCodecEnvelope.IntegridadeViolada);
-    }
-
-    private static byte[] ComPeriodoAdulterado(byte[] bytes)
-    {
-        JsonObject adulterado = EnvelopeDosBytes(bytes);
-        adulterado["periodo"]!["numero"] = "666/2026";
-
-        return PerfilCanonicoV1.Instancia.Serializar(adulterado);
     }
 
     /// <summary>O encoder emite as chaves do topo em ordem ordinal; aqui elas saem na ordem inversa.</summary>
