@@ -63,4 +63,22 @@ public sealed class ModalidadeAtualizacaoTests
         r.IsSuccess.Should().BeTrue();
         m.NaturezaLegal.Should().Be(NaturezaLegal.AcaoAfirmativa);
     }
+
+    [Fact(DisplayName = "Atualizar devolve juntas as recusas de campo e as de coerência, o campo primeiro, e não muda nada")]
+    public void Atualizar_CampoRecusadoEIncoerencia_SomaAsRecusas()
+    {
+        Modalidade m = Criar("PSVR_AMPLA").Value!;
+
+        Result r = m.Atualizar(Declarar(d => d with
+        {
+            Descricao = new string('a', 301),
+            CodigoDaNaturezaLegal = "COTA_RESERVADA",
+            CodigoDaComposicaoDeVagas = "DENTRO_DA_RESERVA_LEGAL",
+        }));
+
+        r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("descricao", ModalidadeErrorCodes.DescricaoTamanho),
+            ("remanejamento.regra", ModalidadeErrorCodes.NaturezaRemanejamentoIncoerente));
+        m.NaturezaLegal.Should().Be(NaturezaLegal.Ampla);
+    }
 }

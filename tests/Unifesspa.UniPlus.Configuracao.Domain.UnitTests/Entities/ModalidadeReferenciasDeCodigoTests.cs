@@ -15,19 +15,23 @@ public sealed class ModalidadeReferenciasDeCodigoTests
     [InlineData("remanejamento.destino")]
     [InlineData("remanejamento.par")]
     [InlineData("remanejamento.fallback")]
-    public void ValidarCamposDoPayload_ReferenciaComEspacos_RecusaECodigoExatoAceita(string campo)
+    public void ValidarCampos_ReferenciaComEspacos_RecusaECodigoExatoAceita(string campo)
     {
-        Result invalido = ValidacaoDosCamposDaModalidade.ValidarCamposDoPayload(Declarar(d => ComReferencia(d, campo, " AC ")));
-        Result valido = ValidacaoDosCamposDaModalidade.ValidarCamposDoPayload(Declarar(d => ComReferencia(d, campo, "AC")));
+        IEnumerable<FieldError> invalido = RecusasDeFormato(Declarar(d => ComReferencia(d, campo, " AC ")));
+        IEnumerable<FieldError> valido = RecusasDeFormato(Declarar(d => ComReferencia(d, campo, "AC")));
 
-        invalido.Errors.Should().ContainSingle().Which.Field.Should().Be(campo);
-        invalido.Errors[0].Error.Code.Should().Be(ModalidadeErrorCodes.CodigoFormatoInvalido);
-        invalido.Errors[0].Error.Message.Should().NotContain(" AC ");
-        valido.IsSuccess.Should().BeTrue();
+        invalido.Should().ContainSingle().Which.Field.Should().Be(campo);
+        invalido.Single().Error.Message.Should().NotContain(" AC ");
+        valido.Should().BeEmpty();
     }
 
+    // A coerência cruzada também recusa estas declarações; o teste olha só a recusa do formato do código.
+    private static IEnumerable<FieldError> RecusasDeFormato(DeclaracaoDaModalidade declaracao) =>
+        ValidacaoDosCamposDaModalidade.ValidarCampos(declaracao).Errors
+            .Where(static e => e.Error.Code == ModalidadeErrorCodes.CodigoFormatoInvalido);
+
     [Fact]
-    public void ValidarCamposDoPayload_ReferenciasInvalidas_AcumulaRecusas()
+    public void ValidarCampos_ReferenciasInvalidas_AcumulaRecusas()
     {
         DeclaracaoDaModalidade declaracao = Declarar(d => d with
         {
@@ -37,9 +41,9 @@ public sealed class ModalidadeReferenciasDeCodigoTests
             RemanejamentoFallback = " AC ",
         });
 
-        Result resultado = ValidacaoDosCamposDaModalidade.ValidarCamposDoPayload(declaracao);
+        IEnumerable<FieldError> resultado = RecusasDeFormato(declaracao);
 
-        resultado.Errors.Select(erro => erro.Field).Should().Equal("composicaoOrigem", "remanejamento.destino", "remanejamento.par", "remanejamento.fallback");
+        resultado.Select(erro => erro.Field).Should().Equal("composicaoOrigem", "remanejamento.destino", "remanejamento.par", "remanejamento.fallback");
     }
 
     [Fact]

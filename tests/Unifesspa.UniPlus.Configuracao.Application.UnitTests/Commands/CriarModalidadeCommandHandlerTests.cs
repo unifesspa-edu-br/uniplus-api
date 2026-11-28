@@ -128,19 +128,38 @@ public sealed class CriarModalidadeCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O código já existente é recusado antes do nome já existente")]
-    public async Task Handle_CodigoENomeDuplicados_RecusaOCodigoPrimeiro()
+    private static IEnumerable<(string? Campo, string Codigo)> Recusas(Result<Guid> resultado) =>
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code));
+
+    [Fact(DisplayName = "Código e nome já existentes voltam juntos, na ordem código e nome")]
+    public async Task Handle_CodigoENomeDuplicados_AcumulaAsDuasRecusas()
     {
         _repository.CodigoExisteEntreVivosAsync(CodigoInstitucional, null, Arg.Any<CancellationToken>()).Returns(true);
         _repository.NomeExisteEntreVivosAsync(ModalidadesDeTeste.Nome, null, Arg.Any<CancellationToken>()).Returns(true);
 
         Result<Guid> resultado = await Criar(ComandoAmpla());
 
+        Recusas(resultado).Should().Equal(
+            ("codigo", ModalidadeErrorCodes.CodigoJaExiste), ("nome", ModalidadeErrorCodes.NomeJaExiste));
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.CodigoJaExiste);
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O nome já existente é recusado antes da referência inexistente")]
-    public async Task Handle_NomeDuplicadoEReferenciaInexistente_RecusaONomePrimeiro()
+    [Fact(DisplayName = "Código reservado e nome já existente voltam juntos, sem consultar o código no banco")]
+    public async Task Handle_CodigoReservadoENomeDuplicado_AcumulaAsDuasRecusas()
+    {
+        _repository.NomeExisteEntreVivosAsync(ModalidadesDeTeste.Nome, null, Arg.Any<CancellationToken>()).Returns(true);
+        var comando = new CriarModalidadeCommand("LB_PPI", Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", RegraDeAplicabilidade: Incondicional);
+
+        Result<Guid> resultado = await Criar(comando);
+
+        Recusas(resultado).Should().Equal(
+            ("codigo", ModalidadeErrorCodes.CriacaoBloqueadaCodigoProtegido), ("nome", ModalidadeErrorCodes.NomeJaExiste));
+        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Referência inexistente e nome já existente voltam juntos, a referência primeiro")]
+    public async Task Handle_NomeDuplicadoEReferenciaInexistente_AcumulaAsDuasRecusas()
     {
         _repository.NomeExisteEntreVivosAsync(ModalidadesDeTeste.Nome, null, Arg.Any<CancellationToken>()).Returns(true);
         _repository.CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(false);
@@ -150,7 +169,55 @@ public sealed class CriarModalidadeCommandHandlerTests
 
         Result<Guid> resultado = await Criar(comando);
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NomeJaExiste);
+        Recusas(resultado).Should().Equal(
+            ("composicaoOrigem", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa), ("nome", ModalidadeErrorCodes.NomeJaExiste));
+        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.ReferenciaInexistenteOuInativa);
+    }
+
+    [Fact(DisplayName = "Nome já existente é conferido mesmo com a regra de aplicabilidade recusada, depois da recusa da regra")]
+    public async Task Handle_NomeDuplicadoERegraRecusada_AcumulaARegraEDepoisONome()
+    {
+        _repository.NomeExisteEntreVivosAsync(ModalidadesDeTeste.Nome, null, Arg.Any<CancellationToken>()).Returns(true);
+        var comando = new CriarModalidadeCommand(CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", RegraDeAplicabilidade: [[]]);
+
+        Result<Guid> resultado = await Criar(comando);
+
+        Recusas(resultado).Should().Equal(
+            ("regraDeAplicabilidade[0]", "ClausulaDnf.ClausulaVazia"), ("nome", ModalidadeErrorCodes.NomeJaExiste));
+        resultado.Error!.Code.Should().Be("ClausulaDnf.ClausulaVazia");
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Dado recusado não é conferido no banco; os dados aceitos continuam conferidos")]
+    public async Task Handle_CodigoENomeRecusadosPorCampo_ConferemSoOQueFoiAceito()
+    {
+        _repository.NomeExisteEntreVivosAsync(Arg.Any<string>(), null, Arg.Any<CancellationToken>()).Returns(true);
+        _repository.CodigoExisteEntreVivosAsync(Arg.Any<string>(), null, Arg.Any<CancellationToken>()).Returns(true);
+        var comandoComCodigoRecusado = new CriarModalidadeCommand("lb-ppi", Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", RegraDeAplicabilidade: Incondicional);
+        var comandoComNomeRecusado = new CriarModalidadeCommand(CodigoInstitucional, Nome: new string('a', 201), NaturezaLegal: "AMPLA", RegraDeAplicabilidade: Incondicional);
+
+        Result<Guid> codigoRecusado = await Criar(comandoComCodigoRecusado);
+        Result<Guid> nomeRecusado = await Criar(comandoComNomeRecusado);
+
+        Recusas(codigoRecusado).Should().Equal(
+            ("codigo", ModalidadeErrorCodes.CodigoFormatoInvalido), ("nome", ModalidadeErrorCodes.NomeJaExiste));
+        Recusas(nomeRecusado).Should().Equal(
+            ("nome", ModalidadeErrorCodes.NomeTamanho), ("codigo", ModalidadeErrorCodes.CodigoJaExiste));
+        await _repository.Received(1).NomeExisteEntreVivosAsync(Arg.Any<string>(), null, Arg.Any<CancellationToken>());
+        await _repository.Received(1).CodigoExisteEntreVivosAsync(Arg.Any<string>(), null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Referência recusada pelo formato não é procurada no banco")]
+    public async Task Handle_ReferenciaComFormatoInvalido_NaoConsultaAsReferencias()
+    {
+        var comando = new CriarModalidadeCommand(
+            CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA",
+            ComposicaoVagas: "RETIRADA_DE_OUTRA_MODALIDADE", ComposicaoOrigem: "origem inválida", RegraDeAplicabilidade: Incondicional);
+
+        Result<Guid> resultado = await Criar(comando);
+
+        resultado.Errors.Select(static e => e.Field).Should().Equal("composicaoOrigem");
+        await _repository.DidNotReceive().CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Nome ausente é recusado junto do código inválido, sem consultar o banco")]
@@ -173,7 +240,7 @@ public sealed class CriarModalidadeCommandHandlerTests
 
         Result<Guid> resultado = await Criar(ComandoAmpla());
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NomeJaExiste);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("nome", ModalidadeErrorCodes.NomeJaExiste));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
@@ -185,7 +252,7 @@ public sealed class CriarModalidadeCommandHandlerTests
 
         Result<Guid> resultado = await Criar(ComandoAmpla());
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.CodigoJaExiste);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("codigo", ModalidadeErrorCodes.CodigoJaExiste));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
@@ -220,6 +287,35 @@ public sealed class CriarModalidadeCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "Par informado em destino único é recusado pela regra de remanejamento, e o destino e o par inexistentes no próprio campo")]
+    public async Task Handle_DestinoUnicoComParInexistente_RecusaARegraEAsReferencias()
+    {
+        _repository.CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(false);
+        var comando = new CriarModalidadeCommand(
+            CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "ACAO_AFIRMATIVA", ComposicaoVagas: "SUPLEMENTAR_AO_TOTAL",
+            Remanejamento: new("DESTINO_UNICO", Destino: "AC", Par: "XPTO"), RegraDeAplicabilidade: OptouPelasCotas(false));
+
+        Result<Guid> resultado = await Criar(comando);
+
+        Recusas(resultado).Should().Equal(
+            ("remanejamento.regra", ModalidadeErrorCodes.ParametrosRemanejamentoObrigatorio),
+            ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa),
+            ("remanejamento.par", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa));
+    }
+
+    [Fact(DisplayName = "Referência que some só na consulta conjunta e existe na individual não gera recusa de referência")]
+    public async Task Handle_ConsultaConjuntaDivergeDasIndividuais_NaoRecusaReferencia()
+    {
+        _repository.CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(false, true);
+        var comando = new CriarModalidadeCommand(
+            CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", ComposicaoVagas: "RETIRADA_DE_OUTRA_MODALIDADE", ComposicaoOrigem: "ORIGEM_VIVA", RegraDeAplicabilidade: Incondicional);
+
+        Result<Guid> resultado = await Criar(comando);
+
+        resultado.Errors.Should().NotContain(static e => e.Error.Code == ModalidadeErrorCodes.ReferenciaInexistenteOuInativa);
+        await _repository.Received(2).CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Invariante de domínio (cota sem cascata) propaga o erro sem persistir")]
     public async Task Handle_DominioIncoerente_RetornaErroSemPersistir()
     {
@@ -235,8 +331,8 @@ public sealed class CriarModalidadeCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido propaga o erro sem consultar unicidade nem persistir — validação vence I/O")]
-    public async Task Handle_CampoInvalido_RetornaErroSemConsultarBancoNemPersistir()
+    [Fact(DisplayName = "Campo inválido propaga o erro e não persiste")]
+    public async Task Handle_CampoInvalido_RetornaErroSemPersistir()
     {
         var comando = new CriarModalidadeCommand(CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "XPTO", RegraDeAplicabilidade: Incondicional);
 
@@ -244,8 +340,6 @@ public sealed class CriarModalidadeCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NaturezaInvalida);
-        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(
-            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
