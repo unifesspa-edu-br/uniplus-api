@@ -69,6 +69,10 @@ internal static class LeituraDasCondicoes
     internal static Result<PredicadoDnf?> PredicadoOpcional(IReadOnlyList<LinhaDoPredicado> linhas) =>
         EntradaDeRegras.Predicado(Clausulas(linhas));
 
+    /// <summary>Se as linhas enviaram condição, mesmo mal formada.</summary>
+    internal static bool ExibicaoEnviada(IReadOnlyList<LinhaDoPredicado> linhas) =>
+        EntradaDeRegras.PredicadoEnviado(Clausulas(linhas));
+
     internal static Result<List<(int Clausula, CondicaoDnf Condicao)>> CondicoesDasLinhas(IReadOnlyList<LinhaDoPredicado> linhas) =>
         EntradaDeRegras.Condicoes(Clausulas(linhas));
 

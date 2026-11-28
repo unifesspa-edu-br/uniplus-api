@@ -29,6 +29,19 @@ public static class FormaDaPagina
         .. RecusasDaExibicao(tipo, temExibicao),
     ];
 
+    /// <summary>
+    /// A forma da página como veio no pedido. A exibição enviada conta mesmo com a condição mal formada: que só a seção a
+    /// tem não depende do conteúdo da condição.
+    /// </summary>
+    public static List<FieldError> ConferirEntrada(PaginaDoFormularioInput entrada, TipoPaginaFormulario? tipo)
+    {
+        ArgumentNullException.ThrowIfNull(entrada);
+
+        return Conferir(
+            entrada.Codigo, entrada.Ordem, tipo, entrada.Apresentacao?.Titulo, entrada.Apresentacao?.Descricao,
+            entrada.Apresentacao?.Aviso, EntradaDeRegras.PredicadoEnviado(entrada.Exibicao));
+    }
+
     private static IEnumerable<FieldError> RecusasDoCodigo(string? codigo)
     {
         if (codigo is null || codigo.Length > CodigoMaxLength || !FormatoDoCodigo.TemFormatoValido(codigo))

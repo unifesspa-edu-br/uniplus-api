@@ -69,29 +69,27 @@ internal static class EscritaDasPaginasDoFormulario
         }
 
         Result<PredicadoDnf?> exibicao = EntradaDeRegras.Predicado(entrada.Exibicao);
-        PredicadoDnf? lida = exibicao.IsSuccess ? exibicao.Value : null;
-        (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> recusas) = CriarPagina(entrada, lida, campo);
-        return new(pagina, lida, [.. Recusa(exibicao, $"{campo}.exibicao"), .. recusas]);
+        (PaginaDoFormulario? pagina, IReadOnlyList<FieldError> recusas) = CriarPagina(entrada, exibicao, campo);
+        return new(pagina, exibicao.IsSuccess ? exibicao.Value : null, recusas);
     }
 
     /// <summary>
-    /// Com o tipo ou o bloco recusado a página não é montada, mas a forma dela é conferida e as recusas saem juntas; só a
-    /// regra da exibição, que depende do tipo, deixa de ser conferida quando o tipo foi recusado.
+    /// Com a exibição, o tipo ou o bloco recusado a página não é montada, mas a forma dela é conferida e as recusas saem
+    /// juntas; só a regra da exibição, que depende do tipo, deixa de ser conferida quando o tipo foi recusado.
     /// </summary>
-    private static (PaginaDoFormulario? Pagina, IReadOnlyList<FieldError> Recusas) CriarPagina(PaginaDoFormularioInput entrada, PredicadoDnf? exibicao, string campo)
+    private static (PaginaDoFormulario? Pagina, IReadOnlyList<FieldError> Recusas) CriarPagina(
+        PaginaDoFormularioInput entrada, Result<PredicadoDnf?> exibicao, string campo)
     {
         Result<TipoPaginaFormulario> tipo = TipoEBlocoDaEntrada.LerTipo(entrada.Tipo);
         Result<BlocoSistema?> bloco = TipoEBlocoDaEntrada.LerBloco(entrada.Bloco);
-        FieldError[] recusas = [.. Recusa(tipo, $"{campo}.tipo"), .. Recusa(bloco, $"{campo}.bloco")];
+        FieldError[] recusas = [.. exibicao.Errors.Select(erro => erro.NoCaminhoDoItem($"{campo}.exibicao")), .. Recusa(tipo, $"{campo}.tipo"), .. Recusa(bloco, $"{campo}.bloco")];
         return recusas.Length > 0
-            ? (null, [.. recusas, .. FormaDaPaginaNaoMontada(entrada, tipo.IsSuccess ? tipo.Value : null, exibicao, campo)])
-            : MontarPagina(entrada, tipo.Value, bloco.Value, exibicao, campo);
+            ? (null, [.. recusas, .. FormaDaPaginaNaoMontada(entrada, tipo.IsSuccess ? tipo.Value : null, campo)])
+            : MontarPagina(entrada, tipo.Value, bloco.Value, exibicao.Value, campo);
     }
 
-    private static IEnumerable<FieldError> FormaDaPaginaNaoMontada(PaginaDoFormularioInput entrada, TipoPaginaFormulario? tipo, PredicadoDnf? exibicao, string campo) =>
-        FormaDaPagina.Conferir(
-            entrada.Codigo, entrada.Ordem, tipo, entrada.Apresentacao?.Titulo, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, exibicao is not null)
-            .Select(erro => erro.NoCaminhoDe(campo));
+    private static IEnumerable<FieldError> FormaDaPaginaNaoMontada(PaginaDoFormularioInput entrada, TipoPaginaFormulario? tipo, string campo) =>
+        FormaDaPagina.ConferirEntrada(entrada, tipo).Select(erro => erro.NoCaminhoDe(campo));
 
     private static (PaginaDoFormulario? Pagina, IReadOnlyList<FieldError> Recusas) MontarPagina(
         PaginaDoFormularioInput entrada, TipoPaginaFormulario tipo, BlocoSistema? bloco, PredicadoDnf? exibicao, string campo)

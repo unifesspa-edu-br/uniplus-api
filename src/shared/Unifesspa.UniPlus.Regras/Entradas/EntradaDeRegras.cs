@@ -16,10 +16,17 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 public static class EntradaDeRegras
 {
+    /// <summary>
+    /// Se a entrada enviou condição: lista com ao menos uma cláusula, mesmo que mal formada. É o critério de presença
+    /// de condição, a mesma em todo módulo que lê a entrada.
+    /// </summary>
+    public static bool PredicadoEnviado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? clausulas) =>
+        clausulas is { Count: > 0 };
+
     /// <summary>O predicado da entrada; nulo ou sem cláusula é ausência de condição.</summary>
     public static Result<PredicadoDnf?> Predicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? clausulas)
     {
-        if (clausulas is null || clausulas.Count == 0)
+        if (!PredicadoEnviado(clausulas))
         {
             return Result<PredicadoDnf?>.Success(null);
         }
