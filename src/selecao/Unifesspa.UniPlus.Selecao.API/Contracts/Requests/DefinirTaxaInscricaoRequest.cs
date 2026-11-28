@@ -21,6 +21,6 @@ public sealed record DefinirTaxaInscricaoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Nulo não remove mais a declaração.")]
     bool? Cobra,
-    decimal? Valor,
+    decimal? Valor = null,
     [property: AceitaCodigosDe<FundamentoIsencao>]
-    IReadOnlyList<string>? Fundamentos);
+    IReadOnlyList<string>? Fundamentos = null);

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.ComponentModel;
+
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -18,8 +20,10 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="Parametros">Os parâmetros que a regra referenciada exige.</param>
 public sealed record CriterioDesempateInput(
     int Ordem,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     ReferenciaRegraInput? Regra,
-    ParametrosDoCriterioDesempateInput? Parametros);
+    ParametrosDoCriterioDesempateInput? Parametros = null);
 
 /// <summary>
 /// Os parâmetros aplicados por um critério de desempate, na forma do esquema de desempate do documento da configuração:
@@ -39,11 +43,11 @@ public sealed record CriterioDesempateInput(
 /// <param name="Valor">Texto do valor da condição, interpretado como JSON quando for JSON válido.</param>
 /// <param name="Areas">Códigos das áreas do ENEM, na ordem de desempate.</param>
 public sealed record ParametrosDoCriterioDesempateInput(
-    Guid? EtapaRef,
-    int? IdadeMinima,
-    string? Fato,
-    [AceitaCodigosDe<Operador>] string? Operador,
-    string? Valor,
+    Guid? EtapaRef = null,
+    int? IdadeMinima = null,
+    string? Fato = null,
+    [AceitaCodigosDe<Operador>] string? Operador = null,
+    string? Valor = null,
     IReadOnlyList<string>? Areas = null)
 {
     /// <summary>Os parâmetros de um critério enviado sem eles: todos ausentes.</summary>

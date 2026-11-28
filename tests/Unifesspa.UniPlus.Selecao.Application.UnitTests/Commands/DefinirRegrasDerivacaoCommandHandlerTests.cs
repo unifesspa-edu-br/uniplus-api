@@ -41,7 +41,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         ProcessoSeletivo processo = ProcessoBase();
         Mocks mocks = NovosMocks(processo, processo.Id);
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
-            [new ConfiguracaoDerivacaoInput(codigo, [new RegraDerivacaoInput(0, "AC", null)])]));
+            [new ConfiguracaoDerivacaoInput(codigo, [new RegraDerivacaoInput(0, null, "AC")])]));
 
         resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoFato.FatoDesconhecido");
         resultado.Error.Message.Should().NotContain(codigo);
@@ -70,8 +70,8 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
         [
             ConfigDerivado(
-                new RegraDerivacaoInput(0, "AC", null),
-                new RegraDerivacaoInput(1, "AC", [[Condicao("COR_RACA", "IGUAL", "PRETA")]])),
+                new RegraDerivacaoInput(0, null, "AC"),
+                new RegraDerivacaoInput(1, [[Condicao("COR_RACA", "IGUAL", "PRETA")]], "AC")),
         ]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
@@ -85,7 +85,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         ProcessoSeletivo processo = ProcessoBase();
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, "AC", null)])]);
+            [new ConfiguracaoDerivacaoInput("BOGUS", [new RegraDerivacaoInput(0, null, "AC")])]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -99,7 +99,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         ProcessoSeletivo processo = ProcessoBase();
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [new ConfiguracaoDerivacaoInput("COR_RACA", [new RegraDerivacaoInput(0, "PRETA", null)])]);
+            [new ConfiguracaoDerivacaoInput("COR_RACA", [new RegraDerivacaoInput(0, null, "PRETA")])]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -119,7 +119,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         PrepararFatoDerivado(mocks, dominio);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
             [new ConfiguracaoDerivacaoInput("INDIGENA_DECLARADO",
-                [new RegraDerivacaoInput(0, contribui, [[Condicao("COR_RACA", "IGUAL", "INDIGENA")]])])]);
+                [new RegraDerivacaoInput(0, [[Condicao("COR_RACA", "IGUAL", "INDIGENA")]], contribui)])]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -153,7 +153,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         ]));
 
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
-            [new ConfiguracaoDerivacaoInput("FORMA_CONCLUSAO", [new RegraDerivacaoInput(0, contribui, null)])]));
+            [new ConfiguracaoDerivacaoInput("FORMA_CONCLUSAO", [new RegraDerivacaoInput(0, null, contribui)])]));
 
         resultado.Error?.Code.Should().Be(recusa, resultado.Error?.Message);
     }
@@ -167,7 +167,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
-            [new ConfiguracaoDerivacaoInput(codigoFato, [new RegraDerivacaoInput(0, "AC", null)])]));
+            [new ConfiguracaoDerivacaoInput(codigoFato, [new RegraDerivacaoInput(0, null, "AC")])]));
 
         resultado.IsFailure.Should().BeTrue("as duas saem das modalidades ofertadas");
         resultado.Errors.Should().ContainSingle(e => e.Field == "configuracoes[0].codigoFato")
@@ -184,8 +184,8 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
 
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
             [ConfigDerivado(
-                new RegraDerivacaoInput(0, "AC", null),
-                new RegraDerivacaoInput(1, "AC_PCD", [[Condicao(OrigemEscolar.FatoEgresso, "IGUAL", true)]]))]));
+                new RegraDerivacaoInput(0, null, "AC"),
+                new RegraDerivacaoInput(1, [[Condicao(OrigemEscolar.FatoEgresso, "IGUAL", true)]], "AC_PCD"))]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -198,7 +198,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
 
         // BAIXA_RENDA existe no vocabulário mas não é coletado nem derivado neste processo.
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [ConfigDerivado(new RegraDerivacaoInput(0, "AC", [[Condicao("BAIXA_RENDA", "IGUAL", true)]]))]);
+            [ConfigDerivado(new RegraDerivacaoInput(0, [[Condicao("BAIXA_RENDA", "IGUAL", true)]], "AC"))]);
 
         Result resultado = await HandleAsync(mocks, command);
 
@@ -214,7 +214,7 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
 
         // COR_RACA é categórico: MAIOR_IGUAL não se aplica.
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
-            [ConfigDerivado(new RegraDerivacaoInput(0, "AC", [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]]))]);
+            [ConfigDerivado(new RegraDerivacaoInput(0, [[Condicao("COR_RACA", "MAIOR_IGUAL", "PRETA")]], "AC"))]);
 
         Result resultado = await HandleAsync(mocks, command);
 

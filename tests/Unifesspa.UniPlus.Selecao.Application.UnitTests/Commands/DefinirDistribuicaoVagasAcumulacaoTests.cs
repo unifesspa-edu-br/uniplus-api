@@ -41,7 +41,7 @@ public sealed class DefinirDistribuicaoVagasAcumulacaoTests
 
     private static ConfiguracaoDistribuicaoVagasInput Pedido(
         Guid ofertaCursoId, string regra, Guid[] modalidadeIds, params QuantidadeVagaInput[] quadro) =>
-        new(ofertaCursoId, 60, null, regra, "v1", null, null, null, modalidadeIds, quadro);
+        new(ofertaCursoId, 60, regra, "v1", modalidadeIds, quadro, null, null, null, null);
 
     private static async Task<Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>> DefinirAsync(
         Mocks mocks, ProcessoSeletivo processo, params ConfiguracaoDistribuicaoVagasInput[] distribuicoes) =>
@@ -79,7 +79,7 @@ public sealed class DefinirDistribuicaoVagasAcumulacaoTests
         (Guid oferta, Guid modalidade) = (Guid.CreateVersion7(), Guid.CreateVersion7());
         Mocks mocks = MocksComOferta(processo, oferta, RegraDistribuicao(Institucional));
         mocks.ModalidadeReader.ObterPorIdAsync(modalidade, Arg.Any<CancellationToken>()).Returns(NovaModalidadeAmpla(modalidade));
-        ConfiguracaoDistribuicaoVagasInput pedido = new(oferta, 60, null, Institucional, "v1", null, null, null, [modalidade], null);
+        ConfiguracaoDistribuicaoVagasInput pedido = new(oferta, 60, Institucional, "v1", [modalidade], null, null, null, null, null);
 
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> resultado = await DefinirAsync(mocks, processo, pedido);
 
@@ -91,8 +91,8 @@ public sealed class DefinirDistribuicaoVagasAcumulacaoTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         ConfiguracaoDistribuicaoVagasInput pedido = new(
-            Guid.CreateVersion7(), 50, 0.5m, RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", "AJUSTE", "v1", Guid.CreateVersion7(),
-            [Guid.CreateVersion7(), Guid.CreateVersion7()], []);
+            Guid.CreateVersion7(), 50, RegraDeDistribuicaoDeVagas.Lei12711.Codigo(), "v1", [Guid.CreateVersion7(), Guid.CreateVersion7()], [], 0.5m, "AJUSTE",
+            "v1", Guid.CreateVersion7());
 
         DeveRecusarNaOrdem(
             await DefinirAsync(NovosMocks(processo, processo.Id), processo, pedido),

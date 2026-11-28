@@ -21,13 +21,13 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// </param>
 /// <param name="PeriodoInscricaoFim">Idem <paramref name="PeriodoInscricaoInicio"/>.</param>
 public sealed record PublicarProcessoSeletivoRequest(
-    string? Numero,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? DocumentoEditalId,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     DadosDoAtoRequest? Ato,
+    string? Numero = null,
     IReadOnlyList<AnexoDoEditalRequest>? Anexos = null,
     DateTimeOffset? PeriodoInscricaoInicio = null,
     DateTimeOffset? PeriodoInscricaoFim = null);

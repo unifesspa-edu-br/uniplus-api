@@ -41,7 +41,7 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
     private static readonly Guid TipoBancaId = Guid.CreateVersion7();
 
     private static EtapaProcessoInput Etapa(int ordem, string nome = "Prova Objetiva", Guid? id = null, params string?[] tipos) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, ordem, id,
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null, id,
         Produtos: [], Bancas: [], Recursos: [], TiposDeDecisao: tipos);
 
     private static DefinirEtapasCommand Comando(ProcessoSeletivo processo, params EtapaProcessoInput[] etapas) =>
@@ -67,12 +67,12 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
             [
                 new RecursoDaEtapaInput(
                     EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", 2m, "DIAS_UTEIS",
-                    AtoDaClassificacao, false, null, null, "SEM_EFEITO_SUSPENSIVO", null, procedimentos),
+                    false, "SEM_EFEITO_SUSPENSIVO", AtoDaClassificacao, null, null, null, procedimentos),
             ],
         };
 
     private static ProcedimentoDeRecursoInput ProcedimentoDaClassificacao(string regra = "PROCEDIMENTO_RECURSO_RECALCULO") =>
-        new(Classificacao, null, regra, "v1");
+        new(Classificacao, regra, "v1", null);
 
     private static EtapaProcessoInput EtapaComJanelaInvertidaETipoInvalido() =>
         Etapa(1, tipos: [TipoForaDoVocabulario]) with

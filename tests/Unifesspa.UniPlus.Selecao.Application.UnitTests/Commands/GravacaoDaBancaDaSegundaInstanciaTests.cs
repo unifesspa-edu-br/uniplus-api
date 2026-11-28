@@ -56,7 +56,7 @@ public sealed class GravacaoDaBancaDaSegundaInstanciaTests
         ITipoBancaReader tiposDeBanca = Substitute.For<ITipoBancaReader>();
         tiposDeBanca.ObterPorIdAsync(TipoDeSegundaInstancia.Id, Arg.Any<CancellationToken>()).Returns(TipoDeSegundaInstancia);
         EtapaProcessoInput etapa = new(
-            "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1, Produtos: [], Recursos: [],
+            "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, Produtos: [], Recursos: [],
             Bancas: [new BancaDaEtapaInput(TipoDeSegundaInstancia.Id, RegrasDeDeliberacaoDeTeste.AtoIndividualComVotacaoDoRecurso())]);
 
         Result resultado = await Executar(

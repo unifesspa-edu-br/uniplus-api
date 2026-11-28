@@ -77,7 +77,7 @@ internal sealed class CenarioDoRecursoDaEtapa
         bool comRecurso = true,
         bool admiteInstanciaSuperior = false,
         IReadOnlyList<ProdutoDaEtapaInput>? produtos = null) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1, id,
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, id,
         Produtos: produtos ?? [Preliminar, Definitivo],
         Bancas: [],
         Recursos: comRecurso ? [Recurso(admiteInstanciaSuperior)] : []);
@@ -122,8 +122,8 @@ internal sealed class CenarioDoRecursoDaEtapa
     }
 
     private static RecursoDaEtapaInput Recurso(bool admiteInstanciaSuperior) => new(
-        EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", TipoDoAto,
-        admiteInstanciaSuperior, admiteInstanciaSuperior ? 3m : null, admiteInstanciaSuperior ? "DIAS_UTEIS" : null, "SEM_EFEITO_SUSPENSIVO", null);
+        EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", admiteInstanciaSuperior,
+        "SEM_EFEITO_SUSPENSIVO", TipoDoAto, admiteInstanciaSuperior ? 3m : null, admiteInstanciaSuperior ? "DIAS_UTEIS" : null, null);
 
     private static RegraCatalogo RegraDePrazoDoRecurso() => RegraCatalogo.Criar(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", TipoRegra.RegraPrazoRecurso,

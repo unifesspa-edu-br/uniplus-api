@@ -28,7 +28,7 @@ public sealed class MotivosDosLugaresQueSaemTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static EtapaProcessoInput EtapaNova(string nome) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1, null, Produtos: [], Bancas: [], Recursos: []);
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, null, Produtos: [], Bancas: [], Recursos: []);
 
     [Fact(DisplayName = "A etapa substituída sem id sai do rascunho com os motivos escolhidos nela")]
     public async Task Etapas_EtapaQueSai_LevaOsMotivosPendentes()

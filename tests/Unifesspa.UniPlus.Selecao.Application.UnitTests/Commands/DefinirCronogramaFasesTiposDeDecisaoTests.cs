@@ -62,7 +62,7 @@ public sealed class DefinirCronogramaFasesTiposDeDecisaoTests
             TiposDeDecisao = tiposDeDecisao,
             RegraRecurso = RecursoAncoradoNaClassificacao() with
             {
-                Procedimentos = [new(Classificacao, null, RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), "v1")],
+                Procedimentos = [new(Classificacao, RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), "v1", null)],
             },
         };
 

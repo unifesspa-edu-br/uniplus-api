@@ -17,6 +17,12 @@ public static class CorpoJsonDeTeste
     /// <summary>O pedido lido do corpo, com o campo do caminho nulo.</summary>
     public static TPedido LerComNulo<TPedido>(string corpo, string caminho) => Ler<TPedido>(corpo, caminho, nulo: true);
 
+    /// <summary>O pedido válido, escrito como JSON e lido de volta sem o campo do caminho (ausente).</summary>
+    public static TPedido LerSem<TPedido>(TPedido valido, string caminho) => LerSem<TPedido>(Escrever(valido), caminho);
+
+    /// <summary>O pedido válido, escrito como JSON e lido de volta com o campo do caminho nulo.</summary>
+    public static TPedido LerComNulo<TPedido>(TPedido valido, string caminho) => LerComNulo<TPedido>(Escrever(valido), caminho);
+
     /// <summary>O pedido lido do corpo como veio, sem alterar nada.</summary>
     public static TPedido Ler<TPedido>(string corpo)
     {
@@ -24,6 +30,8 @@ public static class CorpoJsonDeTeste
 
         return JsonSerializer.Deserialize<TPedido>(corpo, Opcoes)!;
     }
+
+    private static string Escrever<TPedido>(TPedido valido) => JsonSerializer.Serialize(valido, Opcoes);
 
     private static TPedido Ler<TPedido>(string corpo, string caminho, bool nulo)
     {

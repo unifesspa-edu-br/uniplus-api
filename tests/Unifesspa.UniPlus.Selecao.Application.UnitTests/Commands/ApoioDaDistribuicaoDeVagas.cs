@@ -87,13 +87,13 @@ internal static class ApoioDaDistribuicaoDeVagas
 
     /// <summary>Distribuição institucional de uma oferta, com a ampla concorrência como única modalidade.</summary>
     internal static ConfiguracaoDistribuicaoVagasInput DistribuicaoInstitucional(Guid ofertaCursoId, Guid modalidadeId, int vagas) =>
-        new(ofertaCursoId, vagas, 1m, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
-            [modalidadeId], [new QuantidadeVagaInput(modalidadeId, vagas)]);
+        new(ofertaCursoId, vagas, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, vagas)], 1m, null,
+            null, null);
 
     /// <summary>Distribuição sem quadro de vagas, para os testes que recusam antes de conferi-lo.</summary>
     internal static ConfiguracaoDistribuicaoVagasInput DistribuicaoSemQuadro(
         Guid ofertaCursoId, string regraCodigo, IReadOnlyList<Guid> modalidadeIds, decimal fator = 1m, Guid? referenciaId = null) =>
-        new(ofertaCursoId, 50, fator, regraCodigo, "v1", null, null, referenciaId, modalidadeIds, []);
+        new(ofertaCursoId, 50, regraCodigo, "v1", modalidadeIds, [], fator, null, null, referenciaId);
 
     internal static DefinirDistribuicaoVagasCommand ComandoDaDistribuicao(ProcessoSeletivo processo, params ConfiguracaoDistribuicaoVagasInput[] distribuicoes) =>
         new(processo.Id, distribuicoes);

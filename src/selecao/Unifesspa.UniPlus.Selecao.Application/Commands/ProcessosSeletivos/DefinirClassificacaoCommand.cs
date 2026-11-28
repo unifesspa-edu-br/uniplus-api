@@ -28,10 +28,10 @@ public sealed record RegraEliminacaoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? RegraVersao,
-    Guid? EtapaRef,
-    decimal? NotaMinima,
-    decimal? Minimo,
-    string? AreaCodigo);
+    Guid? EtapaRef = null,
+    decimal? NotaMinima = null,
+    decimal? Minimo = null,
+    string? AreaCodigo = null);
 
 /// <summary>
 /// Define (ou substitui) a configuração de classificação do processo — o 15º bloco canônico, que compõe por

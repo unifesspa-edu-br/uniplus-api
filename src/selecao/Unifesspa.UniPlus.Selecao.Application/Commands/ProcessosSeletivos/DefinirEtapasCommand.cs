@@ -80,11 +80,11 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// </remarks>
 public sealed record EtapaProcessoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Nome,
-    [property: AceitaCodigosDe<CaraterEtapa>] string? Carater,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<CaraterEtapa>] string? Carater,
     Guid TipoEtapaOrigemId,
-    decimal? Peso,
-    decimal? NotaMinima,
-    int? Ordem,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] int? Ordem,
+    decimal? Peso = null,
+    decimal? NotaMinima = null,
     Guid? Id = null,
     string? FaseCodigo = null,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] IReadOnlyList<ProdutoDaEtapaInput> Produtos = null!,
@@ -103,12 +103,12 @@ public sealed record EtapaProcessoInput(
     [property: AceitaCodigosDe<TipoMotivoDeDecisao>] IReadOnlyList<string?>? TiposDeDecisao = null);
 
 /// <summary>Um item de avaliação (critério ou bloco) da etapa e a pontuação máxima que ele vale.</summary>
-public sealed record ItemDeAvaliacaoInput(Guid? Id, [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal PontuacaoMaxima);
+public sealed record ItemDeAvaliacaoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal PontuacaoMaxima, Guid? Id = null);
 
 /// <summary>Um nível da escala de atendimento: o rótulo e a fração da pontuação do item que ele vale.</summary>
 /// <param name="Fracao">Fração da pontuação do item que o nível vale, de 0 a 1; ausente é recusada pelo domínio.</param>
 /// <param name="Chave">Informe a chave do nível que permanece.</param>
-public sealed record NivelDeAtendimentoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal? Fracao, string? Chave = null);
+public sealed record NivelDeAtendimentoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] decimal? Fracao, string? Chave = null);
 
 /// <summary>Uma banca requerida pela etapa — o id do tipo no cadastro de Configuração.</summary>
 /// <param name="TipoBancaId">Id do tipo de banca vivo no cadastro de Configuração.</param>
@@ -136,22 +136,22 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
 /// <param name="EfeitoSuspensivo">Código do efeito suspensivo da 1ª instância; obrigatório.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 public sealed record RecursoDaEtapaInput(
-    [property: AceitaCodigosDe<EventoInicialDoPrazo>] string? Ancora,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<EventoInicialDoPrazo>] string? Ancora,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraCodigo,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraVersao,
-    decimal? PrazoValor,
-    [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoUnidade,
-    string? AtoAncoraCodigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] decimal? PrazoValor,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<UnidadePrazo>] string? PrazoUnidade,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? AdmiteInstanciaSuperior,
-    decimal? PrazoSegundaInstanciaValor,
-    [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade,
-    [property: AceitaCodigosDe<EfeitoSuspensivo>] string? EfeitoSuspensivo,
-    [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<EfeitoSuspensivo>] string? EfeitoSuspensivo,
+    string? AtoAncoraCodigo = null,
+    decimal? PrazoSegundaInstanciaValor = null,
+    [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade = null,
+    [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,
     IReadOnlyList<ProcedimentoDeRecursoInput>? Procedimentos = null);
 
 /// <summary>O que uma etapa publica: o código do tipo de ato e o papel no ciclo recursal.</summary>
 /// <param name="Papel">Código de <see cref="PapelDaPublicacaoPrevista"/>, como o produto da fase o recebe.</param>
-public sealed record ProdutoDaEtapaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel);
+public sealed record ProdutoDaEtapaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel = null);
 
 /// <summary>
 /// Substitui integralmente as etapas pontuadas do processo (CA-02).

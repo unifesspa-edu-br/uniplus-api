@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Controllers;
 
 using Domain.Enums;
@@ -13,4 +15,13 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <c>application/vnd.openxmlformats-officedocument.wordprocessingml.document</c> (DOCX) ou
 /// <c>application/vnd.oasis.opendocument.text</c> (ODT).
 /// </summary>
-public sealed record IniciarEnvioDoDocumentoAPublicarRequest([property: AceitaCodigosDe<FinalidadeDoDocumento>] string? Finalidade, string? NomeArquivo, string? TipoDeMidia);
+public sealed record IniciarEnvioDoDocumentoAPublicarRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<FinalidadeDoDocumento>] string? Finalidade,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? NomeArquivo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? TipoDeMidia);

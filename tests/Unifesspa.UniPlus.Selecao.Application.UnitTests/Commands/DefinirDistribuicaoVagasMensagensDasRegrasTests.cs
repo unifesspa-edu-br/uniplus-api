@@ -57,8 +57,8 @@ public sealed class DefinirDistribuicaoVagasMensagensDasRegrasTests
     }
 
     private static ConfiguracaoDistribuicaoVagasInput PedidoComAjuste() => new(
-        Guid.CreateVersion7(), 50, 1m, CodigoDaDistribuicao, VersaoDaDistribuicao, CodigoDoAjuste, VersaoDoAjuste, null,
-        [Guid.CreateVersion7()], []);
+        Guid.CreateVersion7(), 50, CodigoDaDistribuicao, VersaoDaDistribuicao, [Guid.CreateVersion7()], [], 1m, CodigoDoAjuste,
+        VersaoDoAjuste, null);
 
     private static void DeveRecusarSemCitarOValorRecebido(
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result,

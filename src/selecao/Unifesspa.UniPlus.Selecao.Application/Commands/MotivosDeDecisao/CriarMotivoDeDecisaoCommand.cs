@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.MotivosDeDecisao;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -13,8 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// (o fundamento, na isenção da taxa).
 /// </summary>
 public sealed record CriarMotivoDeDecisaoCommand(
-    [property: AceitaCodigosDe<TipoMotivoDeDecisao>] string? Tipo,
-    string? Codigo,
-    string? Descricao,
-    [property: AceitaCodigosDe<FundamentoIsencao>] string? Subclassificacao,
-    [property: AceitaCodigosDe<SentidoDoMotivo>] string? Sentido) : ICommand<Result<Guid>>;
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<TipoMotivoDeDecisao>] string? Tipo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Codigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Descricao,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<SentidoDoMotivo>] string? Sentido,
+    [property: AceitaCodigosDe<FundamentoIsencao>] string? Subclassificacao = null) : ICommand<Result<Guid>>;

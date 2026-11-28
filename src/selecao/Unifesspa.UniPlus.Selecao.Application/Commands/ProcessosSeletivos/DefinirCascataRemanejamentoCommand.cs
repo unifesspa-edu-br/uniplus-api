@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
+using System.ComponentModel;
+
 using Domain.ValueObjects;
 
+using Kernel.Domain.CodigosDeContrato;
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
@@ -21,9 +24,9 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 /// chegarem a rodar.
 /// </remarks>
 public sealed record DestinoRemanejamentoInput(
-    string? ModalidadeOrigemCodigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? ModalidadeOrigemCodigo,
     int Ordem,
-    string? ModalidadeDestinoCodigo);
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? ModalidadeDestinoCodigo);
 
 /// <summary>
 /// Define (ou remove) a cascata de remanejamento do processo (cascata de remanejamento de cotas, UNI-REQ-0056,

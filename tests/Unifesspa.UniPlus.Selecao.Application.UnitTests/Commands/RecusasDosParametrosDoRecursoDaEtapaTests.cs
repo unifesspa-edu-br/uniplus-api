@@ -94,8 +94,8 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
 
     private static RecursoDaEtapaInput Recurso(ParametrosDoPedidoDoRecurso pedido, EventoInicialDoPrazo eventoInicialDoPrazo = EventoInicialDoPrazo.PublicacaoDoAto) => new(
         eventoInicialDoPrazo.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
-        pedido.PrazoValor, pedido.PrazoUnidade, "RESULTADO_CLASSIFICACAO", pedido.AdmiteInstanciaSuperior,
-        pedido.PrazoSegundaInstanciaValor, pedido.PrazoSegundaInstanciaUnidade, pedido.EfeitoSuspensivo, pedido.GuardaDaVaga);
+        pedido.PrazoValor, pedido.PrazoUnidade, pedido.AdmiteInstanciaSuperior, pedido.EfeitoSuspensivo,
+        "RESULTADO_CLASSIFICACAO", pedido.PrazoSegundaInstanciaValor, pedido.PrazoSegundaInstanciaUnidade, pedido.GuardaDaVaga);
 
     private static Task<Result> DefinirAsync(params RecursoDaEtapaInput[] recursos) => DefinirAsync(ProcessoSemEtapas(), recursos);
 
@@ -106,7 +106,7 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
         cadastros: new(Regras: CatalogoComARegraDeRecurso(), Atos: CatalogoComOAtoDeResultado()));
 
     private static EtapaProcessoInput EtapaComRecursos(RecursoDaEtapaInput[] recursos) => new(
-        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1,
+        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
         Produtos:
         [
             new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "PRELIMINAR"),

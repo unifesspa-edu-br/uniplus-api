@@ -17,7 +17,7 @@ public sealed class EscritaDasEtapasDoProcessoNomeTests
     private static readonly DateTimeOffset FimAntesDoInicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static EtapaProcessoInput Etapa(string? nome, int ordem = 1) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1m, null, ordem,
+        nome, CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), ordem, 1m, null,
         Produtos: [], Bancas: [], Recursos: []);
 
     private static (string?, string)[] Recusas(Result resultado) =>

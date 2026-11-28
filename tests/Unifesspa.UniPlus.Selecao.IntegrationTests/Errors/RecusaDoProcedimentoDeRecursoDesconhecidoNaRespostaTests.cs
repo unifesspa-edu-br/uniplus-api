@@ -35,7 +35,7 @@ public sealed class RecusaDoProcedimentoDeRecursoDesconhecidoNaRespostaTests
     {
         DeclaracaoDosProcedimentosDeRecurso declaracao = new(
             static (_, _, _) => Task.FromResult<RegraCatalogo?>(null), CodigosDoProcedimentoDeRecurso.DaEtapa);
-        ProcedimentoDeRecursoInput entrada = new(TipoMotivoDeDecisao.Classificacao.Codigo(), null, CodigoDigitado, VersaoDigitada);
+        ProcedimentoDeRecursoInput entrada = new(TipoMotivoDeDecisao.Classificacao.Codigo(), CodigoDigitado, VersaoDigitada, null);
         ContextoDosProcedimentosDeRecurso contexto = new(new HashSet<TipoMotivoDeDecisao> { TipoMotivoDeDecisao.Classificacao }, new HashSet<Guid>(), false);
 
         Result<ProcedimentosDeRecurso> recusa = await declaracao.DeclararAsync([entrada], contexto, "recursos[0].procedimentos", CancellationToken.None);

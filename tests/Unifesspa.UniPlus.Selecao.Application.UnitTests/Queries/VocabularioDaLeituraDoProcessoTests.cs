@@ -110,9 +110,9 @@ public sealed class VocabularioDaLeituraDoProcessoTests
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
         repository.ExisteAsync(processoId, Arg.Any<CancellationToken>()).Returns(true);
         ConfiguracaoDistribuicaoVagasResolver resolver = CriarResolver(ofertaId, modalidadeId);
-        ConfiguracaoDistribuicaoVagasInput input = new(ofertaId, 60, 1m,
-            RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
-            [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 60)]);
+        ConfiguracaoDistribuicaoVagasInput input = new(ofertaId, 60, RegraDeDistribuicaoDeVagas.Institucional.Codigo(),
+            "v1", [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 60)], 1m, null,
+            null, null);
         return await SimularDistribuicaoVagasQueryHandler.Handle(
             new SimularDistribuicaoVagasQuery(processoId, [input]), repository, resolver, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
     }

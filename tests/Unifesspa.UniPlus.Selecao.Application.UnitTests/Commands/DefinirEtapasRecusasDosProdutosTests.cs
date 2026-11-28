@@ -36,7 +36,7 @@ public sealed class DefinirEtapasRecusasDosProdutosTests
     private static ProdutoDaEtapaInput Produto(string ato, string? papel) => new(ato, papel);
 
     private static EtapaProcessoInput EtapaCom(params ProdutoDaEtapaInput[] produtos) => new(
-        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1,
+        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
         Produtos: produtos, Bancas: [], Recursos: []);
 
     private static ProdutoDaEtapaInput[] ProdutosComPapelDesconhecidoNoPrimeiroEAtoForaDoCatalogoNoTerceiro() =>
@@ -146,7 +146,7 @@ public sealed class DefinirEtapasRecusasDosProdutosTests
     {
         RecursoDaEtapaInput recursoComEventoInicialNaoPublicado = new(
             EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", 2m, "DIAS_UTEIS",
-            AtoDoResultadoFinal, false, null, null, "SEM_EFEITO_SUSPENSIVO", null);
+            false, "SEM_EFEITO_SUSPENSIVO", AtoDoResultadoFinal, null, null, null);
         EtapaProcessoInput etapa = EtapaCom(Produto(AtoDaClassificacao, PapelForaDoVocabulario)) with
         {
             Recursos = [recursoComEventoInicialNaoPublicado],

@@ -16,4 +16,4 @@ public sealed record DefinirConfiguracaoDivulgacaoRequest(
         ConfiguracaoDivulgacao.NomeAbreviado,
         ConfiguracaoDivulgacao.Nome)]
     IReadOnlyList<string>? CamposPublicos,
-    string? Justificativa);
+    string? Justificativa = null);

@@ -1,6 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Controllers;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Corpo de <see cref="ProcessoSeletivoPrazosEExigenciasController.DefinirAlgoritmoContagemPrazo"/> —
@@ -15,5 +19,9 @@ using Controllers;
 /// não resolve numa entrada de algoritmo de contagem recusa com causa própria.
 /// </remarks>
 public sealed record DefinirAlgoritmoContagemPrazoRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Codigo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Versao);

@@ -42,16 +42,16 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasEndpointTests : IAsyncLife
     public async Task IdentificadorLocalidadeETipo_SaemJuntosNaOrdem()
     {
         (Guid unidadeId, Guid tipoProcessoId) = await SemearComPermissaoAsync();
-        string corpo = Alterar(
-            Corpo(tipoProcessoId, unidadeId), [("identificadorLegivel", "PSIQ-2026"), ("tipoProcessoOrigemId", Guid.CreateVersion7().ToString()), .. SemLocalidade]);
         int antes = await TotalDeProcessosAsync();
 
-        (HttpStatusCode status, JsonElement problema) = await EnviarAsync(corpo);
+        JsonElement problema = await EnviarRecusadoAsync(Alterar(
+            Corpo(tipoProcessoId, unidadeId), [("identificadorLegivel", "PSIQ-2026"), ("tipoProcessoOrigemId", Guid.CreateVersion7().ToString()), .. SemLocalidade]));
 
-        status.Should().Be(HttpStatusCode.UnprocessableEntity, problema.ToString());
         Erros(problema).Should().Equal(
             ("identificadorLegivel", Prefixo + "identificador_legivel_formato_invalido"),
             ("localidadeCodigoIbge", Prefixo + "localidade_ausente"),
+            ("localidadeNome", Prefixo + "localidade_ausente"),
+            ("localidadeUf", Prefixo + "localidade_ausente"),
             ("tipoProcessoOrigemId", Prefixo + "tipo_processo_nao_encontrado_ou_inativo"));
         problema.GetProperty("code").GetString().Should().Be(Prefixo + "identificador_legivel_formato_invalido");
         (await TotalDeProcessosAsync()).Should().Be(antes, "nada é gravado na recusa");
@@ -63,12 +63,13 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasEndpointTests : IAsyncLife
         (Guid unidadeId, Guid tipoProcessoId, string identificador) = await CriarProcessoExistenteAsync();
         int antes = await TotalDeProcessosAsync();
 
-        (HttpStatusCode status, JsonElement problema) = await EnviarAsync(
+        JsonElement problema = await EnviarRecusadoAsync(
             Alterar(Corpo(tipoProcessoId, unidadeId), [("identificadorLegivel", identificador), .. SemLocalidade]));
 
-        status.Should().Be(HttpStatusCode.UnprocessableEntity, problema.ToString());
         Erros(problema).Should().Equal(
             ("localidadeCodigoIbge", Prefixo + "localidade_ausente"),
+            ("localidadeNome", Prefixo + "localidade_ausente"),
+            ("localidadeUf", Prefixo + "localidade_ausente"),
             ("identificadorLegivel", Prefixo + "identificador_legivel_em_uso"));
         problema.GetProperty("code").GetString().Should().Be(Prefixo + "localidade_ausente");
         problema.ToString().Should().NotContain(identificador, "nenhuma mensagem repete o valor recebido");
@@ -111,6 +112,14 @@ public sealed class CriacaoDoProcessoRecusasAcumuladasEndpointTests : IAsyncLife
         string texto = await resposta.Content.ReadAsStringAsync();
 
         return (resposta.StatusCode, texto.Length == 0 ? default : JsonDocument.Parse(texto).RootElement.Clone());
+    }
+
+    private async Task<JsonElement> EnviarRecusadoAsync(string corpo)
+    {
+        (HttpStatusCode status, JsonElement problema) = await EnviarAsync(corpo);
+        status.Should().Be(HttpStatusCode.UnprocessableEntity, problema.ToString());
+
+        return problema;
     }
 
     private static (string? Campo, string? Codigo)[] Erros(JsonElement problema) =>

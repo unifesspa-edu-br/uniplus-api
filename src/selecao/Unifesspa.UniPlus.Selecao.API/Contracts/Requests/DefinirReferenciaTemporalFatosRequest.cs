@@ -26,5 +26,5 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </remarks>
 public sealed record DefinirReferenciaTemporalFatosRequest(
     [property: AceitaCodigosDe<ReferenciaTipo>] string? Tipo,
-    DateOnly? Data,
-    Guid? FaseId);
+    DateOnly? Data = null,
+    Guid? FaseId = null);

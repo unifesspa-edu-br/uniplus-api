@@ -23,8 +23,8 @@ public sealed record RegraDerivacaoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     int? Ordem,
-    string? Contribui,
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando);
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando,
+    string? Contribui = null);
 
 /// <summary>
 /// A configuração de derivação de um fato: o código do fato derivado e a lista de regras que o

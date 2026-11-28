@@ -30,13 +30,13 @@ public sealed record RetificarProcessoSeletivoRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Motivo,
-    string? Numero,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? DocumentoEditalId,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     DadosDoAtoRequest? Ato,
+    string? Numero = null,
     IReadOnlyList<AnexoDoEditalRequest>? Anexos = null,
     DateTimeOffset? PeriodoInscricaoInicio = null,
     DateTimeOffset? PeriodoInscricaoFim = null)

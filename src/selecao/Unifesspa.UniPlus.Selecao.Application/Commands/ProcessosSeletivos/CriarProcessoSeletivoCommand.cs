@@ -27,12 +27,27 @@ public sealed record CriarProcessoSeletivoCommand(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Nome,
-    Guid TipoProcessoOrigemId,
-    [property: AceitaCodigosDe<OrigemCandidatos>] string? OrigemCandidatos,
-    Guid UnidadeAdministradoraOrigemId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? TipoProcessoOrigemId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<OrigemCandidatos>]
+    string? OrigemCandidatos,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? UnidadeAdministradoraOrigemId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? LocalidadeCodigoIbge,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? LocalidadeNome,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? LocalidadeUf,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? IdentificadorLegivel) : ICommand<Result<Guid>>
 {
     /// <summary>Construtor de fixtures; o contrato HTTP canônico recebe somente o Id de origem.</summary>
@@ -58,16 +73,21 @@ public sealed record CriarProcessoSeletivoCommand(
     }
 
     /// <summary>
-    /// Nenhum dos três campos da localidade foi informado — distinto de trio informado e
-    /// incoerente, que o Kernel já nomeia por causa. A separação existe porque as duas
-    /// recusas dizem coisas diferentes a quem chamou: uma esqueceu de declarar, a outra
-    /// declarou errado.
+    /// A unidade administradora não veio, ou veio vazia: é recusada como campo obrigatório, sem ler nenhum cadastro.
     /// </summary>
     /// <remarks>
     /// <see cref="JsonIgnoreAttribute"/> porque este record é o corpo do POST: sem ele, o
     /// derivado entra no schema como propriedade gravável, e o cliente gerado exporia um
     /// campo de requisição que o servidor ignora.
     /// </remarks>
+    [JsonIgnore]
+    public bool UnidadeNaoInformada => UnidadeAdministradoraOrigemId.GetValueOrDefault() == Guid.Empty;
+
+    /// <summary>
+    /// Nenhum dos três campos da localidade foi informado — distinto de trio informado e
+    /// incoerente, que o Kernel já nomeia por causa: uma esqueceu de declarar, a outra declarou errado.
+    /// Fora do esquema, pelo mesmo motivo de <see cref="UnidadeNaoInformada"/>.
+    /// </summary>
     [JsonIgnore]
     public bool LocalidadeNaoDeclarada =>
         string.IsNullOrWhiteSpace(LocalidadeCodigoIbge)

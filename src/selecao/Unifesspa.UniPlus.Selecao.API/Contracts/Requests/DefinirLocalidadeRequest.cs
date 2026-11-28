@@ -1,6 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Controllers;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Corpo de <see cref="ProcessoSeletivoPrazosEExigenciasController.DefinirLocalidade"/> —
@@ -16,6 +20,12 @@ using Controllers;
 /// trio presente e incoerente recusa com a causa que o Kernel nomeia para a forma.
 /// </remarks>
 public sealed record DefinirLocalidadeRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? CodigoIbge,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Nome,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Uf);

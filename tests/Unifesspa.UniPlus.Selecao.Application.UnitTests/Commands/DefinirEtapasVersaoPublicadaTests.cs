@@ -97,7 +97,7 @@ public sealed class DefinirEtapasVersaoPublicadaTests
             processo.Id,
             [
                 new EtapaProcessoInput(
-                    "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1m, null, 1,
+                    "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
                     Produtos: [new ProdutoDaEtapaInput(Resultado, "DEFINITIVO")],
                     Bancas: [], Recursos: []),
             ]);
