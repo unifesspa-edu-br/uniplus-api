@@ -21,109 +21,6 @@ public static class PendenciasDosFatos
     internal static DomainError? PendenciaDoFatoDeElegibilidade(ConfiguracaoDeclarada configuracao) => RegrasDosFatos.ConferirFatoDeElegibilidade(configuracao, CitacoesDosFormularios.SemCatalogo, CitacoesDosFormularios.SemCatalogo);
 
     /// <summary>
-    /// A regra de aplicabilidade de cada modalidade ofertada, como vale na oferta, depende só de fatos
-    /// que o formulário de inscrição coleta, diretamente ou pelos derivados que ela cita: a modalidade
-    /// é decidida na inscrição, e o fato que ela não pergunta deixaria a modalidade sem candidato que
-    /// se saiba se concorre a ela. No processo de resultado importado, a modalidade vem com o
-    /// candidato, e as regras não são avaliadas.
-    /// </summary>
-    /// <remarks>
-    /// É também a conferência das citações das derivações da oferta: a modalidade do candidato cita o
-    /// que as regras citam, e a opção pelas cotas só é derivada quando uma regra a cita.
-    /// </remarks>
-    internal static DomainError? PendenciaDasRegrasDasModalidades(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, string> membroPorAgregado) =>
-        configuracao.Identidade.OrigemCandidatos == OrigemCandidatos.InscricaoPropria
-            ? PendenciaDasRegrasNaInscricao(configuracao, membroPorAgregado)
-            : null;
-
-    private static DomainError? PendenciaDasRegrasNaInscricao(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, string> membroPorAgregado)
-    {
-        HashSet<string> daInscricao = configuracao.FatosDaInscricao();
-        HashSet<string> camposDosGrupos = CamposDosGruposDaInscricao(configuracao);
-        foreach ((ModalidadeSelecionada modalidade, PredicadoDnf regra) in DerivacoesDaOferta.RegrasNaOferta(configuracao.Vagas.DistribuicaoVagas.SelectMany(static d => d.Modalidades)))
-        {
-            if (PendenciaDaRegra(configuracao, modalidade, regra, daInscricao, camposDosGrupos, membroPorAgregado) is { } pendencia)
-            {
-                return pendencia;
-            }
-        }
-
-        return null;
-    }
-
-    private static HashSet<string> CamposDosGruposDaInscricao(ConfiguracaoDeclarada configuracao)
-    {
-        HashSet<CodigoDoFormulario> codigosDaInscricao =
-            [.. FormulariosDaInscricao.De(configuracao.Coleta.FormulariosDeclarados, configuracao.Cronograma.CronogramaFases).Select(static formulario => formulario.Codigo)];
-        HashSet<Guid> formulariosDaInscricao =
-            [.. configuracao.Coleta.Formularios.Where(formulario => codigosDaInscricao.Contains(formulario.Codigo)).Select(static formulario => formulario.Id)];
-
-        return new(
-            configuracao.Coleta.GruposColetados
-                .Where(grupo => grupo.FormularioId is { } formularioId && formulariosDaInscricao.Contains(formularioId))
-                .SelectMany(static grupo => grupo.Subitens)
-                .Select(static campo => campo.FatoCodigo),
-            StringComparer.Ordinal);
-    }
-
-    private static DomainError? PendenciaDaRegra(
-        ConfiguracaoDeclarada configuracao,
-        ModalidadeSelecionada modalidade,
-        PredicadoDnf regra,
-        IReadOnlySet<string> daInscricao,
-        IReadOnlySet<string> camposDosGrupos,
-        IReadOnlyDictionary<string, string> membroPorAgregado) =>
-        regra.FatosCitados
-            .Select(f => FatoForaDaInscricao(configuracao, f, daInscricao, camposDosGrupos, membroPorAgregado, new HashSet<string>(StringComparer.Ordinal)))
-            .FirstOrDefault(static f => f is not null) is { } fato
-            ? new DomainError(
-                ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaFatoNaoColetado,
-                $"A regra de aplicabilidade da modalidade {modalidade.Codigo} depende de '{fato}', que o formulário de inscrição não pergunta.")
-            : null;
-
-    /// <summary>
-    /// O primeiro fato de que o fato depende e que o formulário de inscrição não coleta: o próprio,
-    /// quando nem a inscrição o pergunta nem o processo o deriva; uma dependência do derivado; ou, no
-    /// agregado sobre grupo repetível, o campo de membro que nenhum grupo da inscrição pergunta.
-    /// </summary>
-    internal static string? FatoForaDaInscricao(
-        ConfiguracaoDeclarada configuracao,
-        string fato,
-        IReadOnlySet<string> daInscricao,
-        IReadOnlySet<string> camposDosGruposDaInscricao,
-        IReadOnlyDictionary<string, string> membroPorAgregado,
-        HashSet<string> emAvaliacao)
-    {
-        if (daInscricao.Contains(fato) || !emAvaliacao.Add(fato))
-        {
-            return null;
-        }
-
-        // O agregado se calcula sobre as ocorrências do grupo: basta que um grupo da inscrição
-        // pergunte o campo de membro. Citado sozinho, o campo de grupo não decide a modalidade.
-        return membroPorAgregado.TryGetValue(fato, out string? membro)
-            ? (camposDosGruposDaInscricao.Contains(membro) ? null : membro)
-            : DependenciaDoDerivadoForaDaInscricao(configuracao, fato, daInscricao, camposDosGruposDaInscricao, membroPorAgregado, emAvaliacao);
-    }
-
-    private static string? DependenciaDoDerivadoForaDaInscricao(
-        ConfiguracaoDeclarada configuracao,
-        string fato,
-        IReadOnlySet<string> daInscricao,
-        IReadOnlySet<string> camposDosGruposDaInscricao,
-        IReadOnlyDictionary<string, string> membroPorAgregado,
-        HashSet<string> emAvaliacao)
-    {
-        bool derivado = configuracao.DerivacoesEfetivas().Any(d => string.Equals(d.CodigoFato, fato, StringComparison.Ordinal))
-            || DerivadosDoSistema.Dependencias.ContainsKey(fato);
-        return derivado
-            ? FaseEfetivaDoFato.DependenciasDoFato(configuracao, fato, membroPorAgregado)
-                .Select(d => FatoForaDaInscricao(configuracao, d, daInscricao, camposDosGruposDaInscricao, membroPorAgregado, emAvaliacao))
-                .FirstOrDefault(static d => d is not null)
-            : fato;
-    }
-
-    /// <summary>
     /// A condição de uma regra de derivação tem de citar um fato que exista no processo — coletado
     /// ou derivado (§7.3). O motor de derivação resolve os derivados em ordem, então um derivado
     /// que dependa de outro é resolúvel; o que ele não sabe fazer é resolver um fato que o processo
@@ -139,7 +36,7 @@ public static class PendenciasDosFatos
     /// </para>
     /// <para>
     /// Só as derivações que o processo grava são conferidas aqui. As que a oferta supre, inclusive o
-    /// egresso pela regra do sistema, são conferidas por <see cref="PendenciaDasRegrasDasModalidades"/>,
+    /// egresso pela regra do sistema, são conferidas por <see cref="RegrasDasModalidadesNaInscricao"/>,
     /// que nomeia a modalidade e segue as citações até o formulário de inscrição.
     /// </para>
     /// </remarks>

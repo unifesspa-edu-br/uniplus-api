@@ -144,6 +144,18 @@ public static class DerivacoesDaOferta
     }
 
     /// <summary>
+    /// A regra de uma ocorrência da modalidade como vale na oferta que a traz, lida com a opção pelas cotas
+    /// valendo falso quando nenhuma cota da lei é ofertada; nula quando a modalidade não vale para ninguém.
+    /// </summary>
+    public static PredicadoDnf? RegraNaOferta(IEnumerable<ModalidadeSelecionada> ofertadas, ModalidadeSelecionada modalidade)
+    {
+        ArgumentNullException.ThrowIfNull(ofertadas);
+        ArgumentNullException.ThrowIfNull(modalidade);
+
+        return OfertaCotaDaLei(ofertadas) ? modalidade.RegraDeAplicabilidade : SemOpcaoPelasCotas(modalidade.RegraDeAplicabilidade);
+    }
+
+    /// <summary>
     /// A regra lida com a opção pelas cotas valendo falso; nula quando nenhuma cláusula vale assim.
     /// A condição sobre a opção que não é igualdade ou diferença com booleano fica na cláusula: o
     /// processo não deriva a opção, e a publicação recusa a regra que a cita.

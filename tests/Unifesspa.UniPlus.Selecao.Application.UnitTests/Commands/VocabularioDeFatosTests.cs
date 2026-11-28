@@ -159,4 +159,14 @@ public sealed class VocabularioDeFatosTests
 
         fatos.Codigos.Should().BeEquivalentTo(["GRUPO_DE_COTA"]);
     }
+
+    [Fact(DisplayName = "O nome de cada dado do catálogo acompanha os fatos de modalidade, e o dado fora do catálogo não tem nome")]
+    public void ComValoresDeModalidade_LevaOsNomesDoCatalogo()
+    {
+        FatosDeModalidade fatos = VocabularioDeFatos.ComValoresDeModalidade(
+            [Derivado("UF_RESIDENCIA", FonteValoresFato.UnidadesFederativas) with { Nome = "Estado de residência" }]);
+
+        fatos.NomeDoDado("UF_RESIDENCIA").Should().Be("Estado de residência");
+        fatos.NomeDoDado("DADO_FORA_DO_CATALOGO").Should().BeNull();
+    }
 }

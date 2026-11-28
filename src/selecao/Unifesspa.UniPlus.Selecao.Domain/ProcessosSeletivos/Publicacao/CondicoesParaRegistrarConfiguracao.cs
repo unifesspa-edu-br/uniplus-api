@@ -23,7 +23,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         Conferencia.Unica("documentosExigidos", static (configuracao, cadastros) => ProtecaoDasExigencias.PendenciaDoFatoComprovadoForaDoProcesso(configuracao, cadastros.Protecao)),
         Conferencia.Unica("documentosExigidos", static (configuracao, cadastros) => ProtecaoDasExigencias.PendenciaDaProtecaoDasExigencias(configuracao, cadastros.Protecao)),
         Conferencia.Unica("coleta", static (configuracao, _) => ReferenciaTemporalDosFatos.PendenciaDaReferenciaTemporalFatos(configuracao)),
-        Conferencia.Unica("distribuicaoVagas", static (configuracao, cadastros) => PendenciasDosFatos.PendenciaDasRegrasDasModalidades(configuracao, cadastros.FatosDeModalidade.MembroPorAgregado)),
+        new(static (configuracao, cadastros) => RegrasDasModalidadesNaInscricao.Recusas(configuracao, cadastros.FatosDeModalidade)),
         Conferencia.Unica("coleta", static (configuracao, _) => PendenciasDosFatos.PendenciaDeFatosCitados(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, cadastros) => PendenciasDosFormularios.PendenciaDeFatoJaColetadoRemovido(configuracao, cadastros.FatosDasVersoesPublicadas)),
         Conferencia.Unica("formularios", static (configuracao, cadastros) => CitacoesDosFormularios.PendenciaDeFatoAusenteDeVersaoPublicada(configuracao, cadastros.FatosDasVersoesPublicadas)),
