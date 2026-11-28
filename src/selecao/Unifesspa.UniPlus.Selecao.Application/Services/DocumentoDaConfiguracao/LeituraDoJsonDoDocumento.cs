@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -21,6 +22,14 @@ internal static class LeituraDoJsonDoDocumento
         pai[propriedade] is JsonArray lista
             ? [.. lista.Select(static item => item is JsonValue valor && valor.TryGetValue(out string? texto) ? texto : string.Empty)]
             : [];
+
+    // O número vai como o texto escrito, sem converter, para que o que não cabe no decimal chegue ao domínio e seja recusado em vez de sumir; o texto escrito no lugar do número segue como está.
+    internal static string? NumeroComoTexto(JsonObject? pai, string propriedade) => pai?[propriedade] switch
+    {
+        JsonValue valor when valor.TryGetValue(out string? texto) => texto,
+        JsonValue valor when valor.GetValueKind() == JsonValueKind.Number => valor.ToJsonString(),
+        _ => null,
+    };
 
     // O valor que o tipo não comporta (número fora do inteiro de 32 bits, data mal escrita) fica ausente, e o domínio o recusa.
     internal static T? Valor<T>(JsonObject? pai, string propriedade)

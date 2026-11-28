@@ -30,7 +30,6 @@
         "codigoDoDado": "FAIXA_DE_RENDA",
         "regras": [
           {
-            "ordem": 0,
             "contribui": "ATE_UM_SALARIO",
             "quando": [
               [
@@ -43,7 +42,6 @@
             ]
           },
           {
-            "ordem": 1,
             "contribui": "ACIMA_DE_UM_SALARIO",
             "quando": [
               [
@@ -68,19 +66,16 @@
       "paginas": [
         {
           "codigo": "DADOS_PESSOAIS",
-          "ordem": 0,
           "tipo": "SECAO",
           "titulo": "Dados pessoais"
         },
         {
           "codigo": "DADOS_SOCIOECONOMICOS",
-          "ordem": 1,
           "tipo": "SECAO",
           "titulo": "Dados socioeconômicos"
         },
         {
           "codigo": "REVISAO_E_ACEITE",
-          "ordem": 2,
           "tipo": "BLOCO",
           "bloco": "REVISAO_E_ACEITE",
           "titulo": "Revisão e aceite"
@@ -156,7 +151,6 @@
       "termos": [
         {
           "codigo": "CONSENTIMENTO_LGPD",
-          "ordem": 0,
           "termoCodigo": "TERMO_DE_CONSENTIMENTO_LGPD",
           "versaoNumero": 1,
           "obrigatoriedade": {

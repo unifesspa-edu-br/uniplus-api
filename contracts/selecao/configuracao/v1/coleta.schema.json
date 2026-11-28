@@ -62,18 +62,12 @@
           },
           "regras": {
             "title": "Regras",
-            "description": "Regras da derivação, cada uma com a condição em que contribui. A regra sem condição é a âncora e contribui sempre, junto com as demais que valerem.",
+            "description": "Regras da derivação, cada uma com a condição em que contribui. A posição na lista é a ordem de avaliação. A regra sem condição é a âncora e contribui sempre, junto com as demais que valerem.",
             "type": "array",
             "items": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "ordem": {
-                  "title": "Ordem",
-                  "description": "Posição da regra na avaliação, a partir de 0.",
-                  "type": "integer",
-                  "minimum": 0
-                },
                 "contribui": {
                   "title": "Valor contribuído",
                   "description": "Valor que a regra atribui ao fato quando vale, de até 60 caracteres.",

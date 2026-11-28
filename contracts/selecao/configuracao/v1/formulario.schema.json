@@ -59,7 +59,7 @@
     },
     "paginas": {
       "title": "Páginas",
-      "description": "Seções e blocos do formulário, na ordem de apresentação.",
+      "description": "Seções e blocos do formulário; a posição na lista é a ordem de apresentação.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/pagina"
@@ -83,7 +83,7 @@
     },
     "termos": {
       "title": "Termos de consentimento",
-      "description": "Termos que o candidato deve aceitar, cada um citando o termo e o número da versão no catálogo.",
+      "description": "Termos que o candidato deve aceitar, cada um citando o termo e o número da versão no catálogo. A posição na lista é a ordem de apresentação.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/termoExigido"
@@ -105,12 +105,6 @@
           "title": "Código",
           "description": "Código da página, único no formulário. Os itens e grupos a citam em paginaCodigo.",
           "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
-        },
-        "ordem": {
-          "title": "Ordem",
-          "description": "Posição de apresentação, a partir de 0.",
-          "type": "integer",
-          "minimum": 0
         },
         "tipo": {
           "title": "Tipo",
@@ -280,12 +274,6 @@
           "title": "Código",
           "description": "Código do termo neste formulário, de até 60 caracteres, único no formulário.",
           "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
-        },
-        "ordem": {
-          "title": "Ordem",
-          "description": "Posição de apresentação, a partir de 0.",
-          "type": "integer",
-          "minimum": 0
         },
         "termoCodigo": {
           "title": "Termo",
