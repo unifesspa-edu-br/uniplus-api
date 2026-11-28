@@ -16113,6 +16113,91 @@
         }
       }
     },
+    "/api/configuracao/vocabularios/tipos-campo": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarTiposDeCampo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.tipo-campo.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TipoDeCampo"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/configuracao/vocabularios/tipos-restricao-valor": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarTiposRestricaoValor",
+        "parameters": [
+          {
+            "name": "tipoDeCampo",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TipoDeCampoCodigo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.tipo-restricao-valor.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TipoRestricaoValor"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/configuracao/vocabularios/tipos-local-oferta": {
       "get": {
         "tags": [
@@ -16312,17 +16397,13 @@
       },
       "ApresentacaoDaPaginaInput": {
         "required": [
-          "titulo",
-          "descricao",
-          "aviso"
+          "titulo"
         ],
         "type": "object",
         "properties": {
           "titulo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -16351,7 +16432,7 @@
             "type": "string"
           },
           "tipoDeCampo": {
-            "$ref": "#/components/schemas/TipoDeCampoCodigo"
+            "$ref": "#/components/schemas/TipoDeCampo"
           },
           "ajuda": {
             "type": [
@@ -16372,20 +16453,12 @@
         "type": "object",
         "properties": {
           "rotulo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tipoDeCampo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoDeCampoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoDeCampoCodigo"
           },
           "ajuda": {
             "type": [
@@ -16566,35 +16639,23 @@
             "format": "uuid"
           },
           "tipoInstrumento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoInstrumentoNormativoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoInstrumentoNormativoCodigo"
           },
           "identificacao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "municipios": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/CriarMunicipioDaBaseLegalDoFadaCommand"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -16605,9 +16666,7 @@
           "nome",
           "cidadeCodigoIbge",
           "cidadeNome",
-          "cidadeUf",
-          "endereco",
-          "codigoEmec"
+          "cidadeUf"
         ],
         "type": "object",
         "properties": {
@@ -16616,34 +16675,24 @@
             "format": "uuid"
           },
           "sigla": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cidadeCodigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cidadeNome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cidadeUf": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "endereco": {
             "oneOf": [
@@ -16676,16 +16725,12 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -16715,16 +16760,12 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -16749,28 +16790,20 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "grau": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nivelEnsino": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "grupoAreaEnem": {
             "enum": [
@@ -16864,12 +16897,9 @@
         "required": [
           "id",
           "tipo",
-          "campusResponsavelId",
           "cidadeCodigoIbge",
           "cidadeNome",
-          "cidadeUf",
-          "endereco",
-          "codigoEmec"
+          "cidadeUf"
         ],
         "type": "object",
         "properties": {
@@ -16878,14 +16908,20 @@
             "format": "uuid"
           },
           "tipo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoLocalOfertaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoLocalOfertaCodigo"
+          },
+          "cidadeCodigoIbge": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "cidadeNome": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "cidadeUf": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "campusResponsavelId": {
             "type": [
@@ -16893,24 +16929,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "cidadeCodigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "cidadeNome": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "cidadeUf": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "endereco": {
             "oneOf": [
@@ -17035,49 +17053,27 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "programaDeOferta": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ProgramaDeOfertaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ProgramaDeOfertaCodigo"
           },
           "regimeDeFuncionamento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RegimeDeFuncionamentoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegimeDeFuncionamentoCodigo"
           },
           "regimeDeTurno": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RegimeDeTurnoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegimeDeTurnoCodigo"
           },
           "turnos": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/TurnoOfertaCodigo"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "formatoPedagogico": {
             "oneOf": [
@@ -17135,19 +17131,15 @@
             "format": "uuid"
           },
           "areas": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/PesoAreaEnemAreaCommand"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "baseLegal": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -17181,16 +17173,12 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -17216,10 +17204,8 @@
             "format": "uuid"
           },
           "censoReferencia": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "ppiPercentual": {
             "type": "number",
@@ -17237,16 +17223,17 @@
             "format": "double"
           },
           "baseLegal": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
       "AtualizarTipoBancaCommand": {
         "required": [
-          "id"
+          "id",
+          "exigeDuasOuMaisBancas",
+          "encerraRecursoNaPrimeiraInstancia",
+          "tiposDeDecisaoJulgados"
         ],
         "type": "object",
         "properties": {
@@ -17284,20 +17271,18 @@
           },
           "exigeDuasOuMaisBancas": {
             "type": "boolean",
-            "default": false
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "encerraRecursoNaPrimeiraInstancia": {
             "type": "boolean",
-            "default": false
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tiposDeDecisaoJulgados": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/TipoMotivoDeDecisaoCodigo"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -17313,14 +17298,8 @@
             "format": "uuid"
           },
           "definicao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DefinicaoDoTipoConceitoInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/DefinicaoDoTipoConceitoInput"
           }
         }
       },
@@ -17338,22 +17317,16 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "permanente": {
             "type": [
@@ -17377,22 +17350,16 @@
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "categoria": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -17460,20 +17427,12 @@
             "format": "uuid"
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "avaliacao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AvaliacaoDasEtapasInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/AvaliacaoDasEtapasInput"
           },
           "descricao": {
             "type": [
@@ -17495,10 +17454,8 @@
             "format": "uuid"
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -17548,31 +17505,23 @@
         "type": "object",
         "properties": {
           "admitePontuacao": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "admiteEliminacao": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "exigeCorrecaoIndependente": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "conceitosAdmitidos": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -17613,11 +17562,7 @@
       },
       "AvaliacaoSemCadastroInput": {
         "required": [
-          "regras",
-          "respostas",
-          "grupos",
-          "paginasConcluidas",
-          "pressupostos"
+          "regras"
         ],
         "type": "object",
         "properties": {
@@ -17748,8 +17693,7 @@
         "required": [
           "referencia",
           "abrangencia",
-          "situacao",
-          "observacao"
+          "situacao"
         ],
         "type": "object",
         "properties": {
@@ -17767,6 +17711,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "BlocoSistema": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/BlocoSistemaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
           }
         }
       },
@@ -17882,9 +17841,13 @@
             "$ref": "#/components/schemas/ApresentacaoDoCampoDto"
           },
           "formato": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormatoTexto"
+              }
             ]
           },
           "valoresSelecionaveis": {
@@ -18076,22 +18039,16 @@
         "type": "object",
         "properties": {
           "codigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "uf": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -18262,7 +18219,7 @@
             "type": "string"
           },
           "operador": {
-            "$ref": "#/components/schemas/OperadorCodigo"
+            "$ref": "#/components/schemas/Operador"
           },
           "valor": {
             "$ref": "#/components/schemas/JsonElement"
@@ -18281,14 +18238,8 @@
             "type": "string"
           },
           "operador": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/OperadorCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/OperadorCodigo"
           },
           "valor": {
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
@@ -18308,7 +18259,7 @@
             "type": "string"
           },
           "operador": {
-            "$ref": "#/components/schemas/OperadorCodigo"
+            "$ref": "#/components/schemas/Operador"
           },
           "valor": {
             "$ref": "#/components/schemas/JsonElement"
@@ -18327,14 +18278,8 @@
             "type": "string"
           },
           "operador": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/OperadorCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/OperadorCodigo"
           },
           "valor": {
             "$ref": "#/components/schemas/JsonElement"
@@ -18363,10 +18308,6 @@
         }
       },
       "ConjuntoDeDocumentosDoModeloInput": {
-        "required": [
-          "documentosExigidos",
-          "gruposDeDocumentos"
-        ],
         "type": "object",
         "properties": {
           "documentosExigidos": {
@@ -18453,64 +18394,54 @@
       },
       "ConteudoDoModeloInput": {
         "required": [
-          "titulo",
           "paginas",
           "itens",
           "termos",
-          "pressupostos"
+          "pressupostos",
+          "grupos"
         ],
         "type": "object",
         "properties": {
+          "paginas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaginaDoFormularioInput"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FatoColetadoInput"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "termos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermoExigidoInput"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "pressupostos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "grupos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrupoColetadoInput"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
           "titulo": {
             "type": [
               "null",
               "string"
             ]
-          },
-          "paginas": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/PaginaDoFormularioInput"
-            }
-          },
-          "itens": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/FatoColetadoInput"
-            }
-          },
-          "termos": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/TermoExigidoInput"
-            }
-          },
-          "pressupostos": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          },
-          "grupos": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/GrupoColetadoInput"
-            }
           },
           "conjuntoDeDocumentos": {
             "oneOf": [
@@ -18552,10 +18483,6 @@
         }
       },
       "CorrecaoDeValorDominioInput": {
-        "required": [
-          "descricao",
-          "orientacao"
-        ],
         "type": "object",
         "properties": {
           "descricao": {
@@ -18582,35 +18509,23 @@
         "type": "object",
         "properties": {
           "tipoInstrumento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoInstrumentoNormativoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoInstrumentoNormativoCodigo"
           },
           "identificacao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "municipios": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/CriarMunicipioDaBaseLegalDoFadaCommand"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -18622,19 +18537,15 @@
         "type": "object",
         "properties": {
           "versaoDoCalendario": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "diasNaoUteis": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/DiaNaoUtilCommandItem"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -18644,41 +18555,29 @@
           "nome",
           "cidadeCodigoIbge",
           "cidadeNome",
-          "cidadeUf",
-          "endereco",
-          "codigoEmec"
+          "cidadeUf"
         ],
         "type": "object",
         "properties": {
           "sigla": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cidadeCodigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cidadeNome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "cidadeUf": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "endereco": {
             "oneOf": [
@@ -18706,16 +18605,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -18740,16 +18635,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -18769,28 +18660,20 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "grau": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nivelEnsino": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "grupoAreaEnem": {
             "enum": [
@@ -18820,26 +18703,16 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "origemData": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/OrigemDataFaseCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/OrigemDataFaseCodigo"
           },
           "agrupaEtapas": {
             "type": "boolean",
@@ -18902,10 +18775,8 @@
             "type": "string"
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "fatoDeMembro": {
             "type": "string"
@@ -18941,8 +18812,6 @@
           "descricao",
           "dominio",
           "cardinalidade",
-          "fonteValores",
-          "formato",
           "pontoResolucao",
           "escopo",
           "classificacaoProtecao",
@@ -18958,16 +18827,29 @@
             "type": "string"
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "dominio": {
             "$ref": "#/components/schemas/TipoDoDadoCodigo"
           },
           "cardinalidade": {
             "$ref": "#/components/schemas/QuantidadeDeValoresCodigo"
+          },
+          "pontoResolucao": {
+            "type": "string"
+          },
+          "escopo": {
+            "$ref": "#/components/schemas/EscopoFatoCodigo"
+          },
+          "classificacaoProtecao": {
+            "$ref": "#/components/schemas/ClassificacaoDeProtecaoCodigo"
+          },
+          "finalidadeTratamento": {
+            "type": "string"
+          },
+          "hipoteseLegal": {
+            "$ref": "#/components/schemas/HipoteseLegalTratamentoCodigo"
           },
           "fonteValores": {
             "oneOf": [
@@ -18988,21 +18870,6 @@
                 "$ref": "#/components/schemas/FormatoTextoCodigo"
               }
             ]
-          },
-          "pontoResolucao": {
-            "type": "string"
-          },
-          "escopo": {
-            "$ref": "#/components/schemas/EscopoFatoCodigo"
-          },
-          "classificacaoProtecao": {
-            "$ref": "#/components/schemas/ClassificacaoDeProtecaoCodigo"
-          },
-          "finalidadeTratamento": {
-            "type": "string"
-          },
-          "hipoteseLegal": {
-            "$ref": "#/components/schemas/HipoteseLegalTratamentoCodigo"
           },
           "componenteExibicao": {
             "oneOf": [
@@ -19037,10 +18904,8 @@
             "type": "string"
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "dominio": {
             "$ref": "#/components/schemas/TipoDoDadoCodigo"
@@ -19075,24 +18940,27 @@
       "CriarLocalOfertaCommand": {
         "required": [
           "tipo",
-          "campusResponsavelId",
           "cidadeCodigoIbge",
           "cidadeNome",
-          "cidadeUf",
-          "endereco",
-          "codigoEmec"
+          "cidadeUf"
         ],
         "type": "object",
         "properties": {
           "tipo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoLocalOfertaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoLocalOfertaCodigo"
+          },
+          "cidadeCodigoIbge": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "cidadeNome": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "cidadeUf": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "campusResponsavelId": {
             "type": [
@@ -19100,24 +18968,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "cidadeCodigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "cidadeNome": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "cidadeUf": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "endereco": {
             "oneOf": [
@@ -19145,16 +18995,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -19241,34 +19087,16 @@
             "type": "string"
           },
           "declaracao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DeclaracaoDoModeloInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/DeclaracaoDoModeloInput"
           },
           "descritivo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DescritivoDoModeloInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/DescritivoDoModeloInput"
           },
           "conteudo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ConteudoDoModeloInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ConteudoDoModeloInput"
           }
         }
       },
@@ -19281,22 +19109,16 @@
         "type": "object",
         "properties": {
           "codigoIbge": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "uf": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -19315,60 +19137,41 @@
         "properties": {
           "cursoId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "localOfertaId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "unidadeOfertanteOrigemId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "programaDeOferta": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ProgramaDeOfertaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ProgramaDeOfertaCodigo"
           },
           "regimeDeFuncionamento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RegimeDeFuncionamentoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegimeDeFuncionamentoCodigo"
           },
           "regimeDeTurno": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RegimeDeTurnoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegimeDeTurnoCodigo"
           },
           "turnos": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/TurnoOfertaCodigo"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "formatoPedagogico": {
             "oneOf": [
@@ -19423,10 +19226,8 @@
         "type": "object",
         "properties": {
           "resolucao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "grupoCurso": {
             "enum": [
@@ -19435,50 +19236,41 @@
               "HUMANISTICA_II",
               "SAUDE_E_BIOLOGICAS"
             ],
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "areas": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/PesoAreaEnemAreaCommand"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "baseLegal": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
       "CriarPrecedenciaFaseCommand": {
         "required": [
           "antecessoraCodigo",
-          "sucessoraCodigo"
+          "sucessoraCodigo",
+          "permiteSobreposicao"
         ],
         "type": "object",
         "properties": {
           "antecessoraCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "sucessoraCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "permiteSobreposicao": {
             "type": "boolean",
-            "default": false
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -19490,16 +19282,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -19520,10 +19308,8 @@
         "type": "object",
         "properties": {
           "censoReferencia": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "ppiPercentual": {
             "type": "number",
@@ -19541,27 +19327,20 @@
             "format": "double"
           },
           "baseLegal": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
       "CriarTermoConsentimentoCommand": {
         "required": [
-          "nome",
-          "textoRascunho",
-          "baseLegalRascunho",
-          "formaAceiteRascunho"
+          "nome"
         ],
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "textoRascunho": {
             "type": [
@@ -19589,19 +19368,16 @@
       },
       "CriarTipoBancaCommand": {
         "required": [
-          "codigo"
+          "codigo",
+          "exigeDuasOuMaisBancas",
+          "encerraRecursoNaPrimeiraInstancia",
+          "tiposDeDecisaoJulgados"
         ],
         "type": "object",
         "properties": {
           "codigo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoDeBancaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoDeBancaCodigo"
           },
           "nome": {
             "type": [
@@ -19633,20 +19409,18 @@
           },
           "exigeDuasOuMaisBancas": {
             "type": "boolean",
-            "default": false
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "encerraRecursoNaPrimeiraInstancia": {
             "type": "boolean",
-            "default": false
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tiposDeDecisaoJulgados": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/TipoMotivoDeDecisaoCodigo"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -19658,20 +19432,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "definicao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DefinicaoDoTipoConceitoInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/DefinicaoDoTipoConceitoInput"
           }
         }
       },
@@ -19684,22 +19450,16 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "permanente": {
             "type": [
@@ -19718,22 +19478,16 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "categoria": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -19797,26 +19551,16 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "avaliacao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AvaliacaoDasEtapasInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/AvaliacaoDasEtapasInput"
           },
           "descricao": {
             "type": [
@@ -19834,16 +19578,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -19934,21 +19674,13 @@
       },
       "DataDeReferenciaDoDocumentoDoModeloInput": {
         "required": [
-          "tipo",
-          "data",
-          "faseCodigo"
+          "tipo"
         ],
         "type": "object",
         "properties": {
           "tipo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoDaDataDeReferenciaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoDaDataDeReferenciaCodigo"
           },
           "data": {
             "type": [
@@ -19983,13 +19715,12 @@
               "TIPO_DOCUMENTO",
               "DADO_DO_CANDIDATO"
             ],
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "itemId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "decisao": {
@@ -19998,49 +19729,29 @@
               "AJUSTE_RECOMENDADO",
               "DEVOLUCAO"
             ],
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "classificacaoProtecao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ClassificacaoDeProtecaoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ClassificacaoDeProtecaoCodigo"
           },
           "hipoteseLegal": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/HipoteseLegalTratamentoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/HipoteseLegalTratamentoCodigo"
           },
           "finalidadeTratamento": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "ciclo": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
           },
           "manifestacoesNoCiclo": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
           },
           "classificacaoRecomendada": {
@@ -20163,16 +19874,12 @@
         "type": "object",
         "properties": {
           "serveAFaseDeInscricao": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "obrigatorio": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -20337,33 +20044,22 @@
       "DefinicaoDoTipoConceitoInput": {
         "required": [
           "nome",
-          "descricao",
-          "natureza",
-          "numerico",
-          "valores"
+          "natureza"
         ],
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "natureza": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/FormaDoConceitoCodigo"
           },
           "descricao": {
             "type": [
               "null",
               "string"
-            ]
-          },
-          "natureza": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/FormaDoConceitoCodigo"
-              }
             ]
           },
           "numerico": {
@@ -20446,10 +20142,8 @@
             "type": "string"
           },
           "descricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "componenteExibicao": {
             "oneOf": [
@@ -20490,17 +20184,13 @@
       },
       "DescritivoDoModeloInput": {
         "required": [
-          "nome",
-          "descricao",
-          "tipoProcessoCodigo"
+          "nome"
         ],
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "descricao": {
             "type": [
@@ -20690,23 +20380,22 @@
       "DiaNaoUtilCommandItem": {
         "required": [
           "abrangencia",
-          "municipioIbge",
-          "municipioNome",
-          "municipioUf",
           "data",
           "descricao"
         ],
         "type": "object",
         "properties": {
           "abrangencia": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/AbrangenciaCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/AbrangenciaCodigo"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "descricao": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "municipioIbge": {
             "type": [
@@ -20721,16 +20410,6 @@
             ]
           },
           "municipioUf": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "data": {
-            "type": "string",
-            "format": "date"
-          },
-          "descricao": {
             "type": [
               "null",
               "string"
@@ -20848,7 +20527,6 @@
         "required": [
           "faseCodigo",
           "tipoDocumentoCodigo",
-          "quando",
           "indeferimento"
         ],
         "type": "object",
@@ -20858,6 +20536,10 @@
           },
           "tipoDocumentoCodigo": {
             "type": "string"
+          },
+          "indeferimento": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/IndeferimentoDoDocumentoDoModeloInput"
           },
           "quando": {
             "type": [
@@ -20870,16 +20552,6 @@
                 "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
             }
-          },
-          "indeferimento": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/IndeferimentoDoDocumentoDoModeloInput"
-              }
-            ]
           },
           "requisitos": {
             "oneOf": [
@@ -20911,33 +20583,18 @@
         "type": "object",
         "properties": {
           "descritivo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DescritivoDoModeloInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/DescritivoDoModeloInput"
           },
           "conteudo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ConteudoDoModeloInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ConteudoDoModeloInput"
           }
         }
       },
       "EditarRascunhoTermoConsentimentoCommand": {
         "required": [
-          "id",
-          "textoRascunho",
-          "baseLegalRascunho",
-          "formaAceiteRascunho"
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -21077,24 +20734,27 @@
       "EnderecoGeoInput": {
         "required": [
           "cep",
-          "logradouro",
-          "numero",
-          "complemento",
-          "bairro",
-          "distrito",
           "cidade",
-          "latitude",
-          "longitude",
           "nivelResolucao",
           "origem"
         ],
         "type": "object",
         "properties": {
           "cep": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "cidade": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/CidadeReferenciaInput"
+          },
+          "nivelResolucao": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "origem": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "logradouro": {
             "type": [
@@ -21126,16 +20786,6 @@
               "string"
             ]
           },
-          "cidade": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CidadeReferenciaInput"
-              }
-            ]
-          },
           "latitude": {
             "type": [
               "null",
@@ -21149,18 +20799,6 @@
               "number"
             ],
             "format": "double"
-          },
-          "nivelResolucao": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "origem": {
-            "type": [
-              "null",
-              "string"
-            ]
           }
         }
       },
@@ -21172,10 +20810,7 @@
         "type": "object",
         "properties": {
           "instante": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "date-time"
           },
@@ -21193,24 +20828,18 @@
         "type": "object",
         "properties": {
           "escalaMinima": {
-            "type": [
-              "null",
-              "number"
-            ],
+            "type": "number",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "double"
           },
           "escalaMaxima": {
-            "type": [
-              "null",
-              "number"
-            ],
+            "type": "number",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "double"
           },
           "casasDecimais": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
           }
         }
@@ -21372,11 +21001,14 @@
       },
       "ExibicaoEObrigatoriedadeInput": {
         "required": [
-          "exibicao",
           "obrigatoriedade"
         ],
         "type": "object",
         "properties": {
+          "obrigatoriedade": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ObrigatoriedadeInput"
+          },
           "exibicao": {
             "type": [
               "null",
@@ -21388,16 +21020,6 @@
                 "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
             }
-          },
-          "obrigatoriedade": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ObrigatoriedadeInput"
-              }
-            ]
           }
         }
       },
@@ -21421,8 +21043,7 @@
       },
       "ExigenciaPorOpcaoInput": {
         "required": [
-          "fatoCodigo",
-          "exceto"
+          "fatoCodigo"
         ],
         "type": "object",
         "properties": {
@@ -21721,24 +21342,12 @@
             "format": "int32"
           },
           "apresentacao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ApresentacaoDoCampoInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ApresentacaoDoCampoInput"
           },
           "regras": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/RegrasDoCampoInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegrasDoCampoInput"
           },
           "paginaCodigo": {
             "type": [
@@ -21810,14 +21419,18 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/TipoDeCampoCodigo"
+                "$ref": "#/components/schemas/TipoDeCampo"
               }
             ]
           },
           "formato": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FormatoTexto"
+              }
             ]
           },
           "valoresSelecionaveis": {
@@ -22217,24 +21830,12 @@
             "type": "string"
           },
           "ocorrencias": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/OcorrenciasDoGrupoInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/OcorrenciasDoGrupoInput"
           },
           "regras": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeInput"
           },
           "subitens": {
             "type": "array",
@@ -22285,11 +21886,6 @@
         }
       },
       "GrupoDeDocumentosDoModeloInput": {
-        "required": [
-          "quantidadeMinima",
-          "indeferimento",
-          "documentos"
-        ],
         "type": "object",
         "properties": {
           "quantidadeMinima": {
@@ -22375,16 +21971,19 @@
             "type": "string"
           },
           "ocorrencias": {
-            "$ref": "#/components/schemas/OcorrenciasDoGrupoDto"
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/OcorrenciasDoGrupoInput"
           },
           "regras": {
-            "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeDto"
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeInput"
           },
           "subitens": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemPortavel"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422); envie [] quando n\u00E3o houver nenhum."
           }
         }
       },
@@ -22487,22 +22086,18 @@
         "type": "object",
         "properties": {
           "quando": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "mensagem": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -22538,17 +22133,17 @@
       "IndeferimentoDoDocumentoDoModeloInput": {
         "required": [
           "obrigatorio",
-          "consequenciaDoDescumprimento",
-          "basesLegais",
           "abrePrazoParaReenvio"
         ],
         "type": "object",
         "properties": {
           "obrigatorio": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "abrePrazoParaReenvio": {
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "consequenciaDoDescumprimento": {
             "oneOf": [
@@ -22568,12 +22163,6 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalDoModeloInput"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": [
-              "null",
-              "boolean"
-            ]
           }
         }
       },
@@ -22603,11 +22192,6 @@
         }
       },
       "IndeferimentoDoGrupoDeDocumentosDoModeloInput": {
-        "required": [
-          "consequenciaDoDescumprimento",
-          "basesLegais",
-          "abrePrazoParaReenvio"
-        ],
         "type": "object",
         "properties": {
           "consequenciaDoDescumprimento": {
@@ -22720,13 +22304,12 @@
               "TIPO_DOCUMENTO",
               "DADO_DO_CANDIDATO"
             ],
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "id": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           }
         }
@@ -22734,9 +22317,7 @@
       "ItemPortavel": {
         "required": [
           "fatoCodigo",
-          "regras",
-          "oferta",
-          "formato"
+          "regras"
         ],
         "type": "object",
         "properties": {
@@ -22744,7 +22325,8 @@
             "type": "string"
           },
           "regras": {
-            "$ref": "#/components/schemas/RegrasDoCampoDto"
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/RegrasDoCampoInput"
           },
           "oferta": {
             "type": [
@@ -23181,7 +22763,7 @@
         "type": "object",
         "properties": {
           "tipo": {
-            "$ref": "#/components/schemas/TipoObrigatoriedadeCodigo"
+            "$ref": "#/components/schemas/TipoObrigatoriedade"
           },
           "predicado": {
             "type": [
@@ -23204,14 +22786,8 @@
         "type": "object",
         "properties": {
           "tipo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/TipoObrigatoriedadeCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/TipoObrigatoriedadeCodigo"
           },
           "predicado": {
             "type": [
@@ -23269,16 +22845,13 @@
       },
       "OcorrenciaRecebida": {
         "required": [
-          "id",
-          "respostas"
+          "id"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "respostas": {
             "type": [
@@ -23313,8 +22886,8 @@
       "OcorrenciasDoGrupoDto": {
         "required": [
           "minimo",
-          "maximo",
-          "incluiCandidato"
+          "incluiCandidato",
+          "maximo"
         ],
         "type": "object",
         "properties": {
@@ -23322,15 +22895,15 @@
             "type": "integer",
             "format": "int32"
           },
+          "incluiCandidato": {
+            "type": "boolean"
+          },
           "maximo": {
             "type": [
               "null",
               "integer"
             ],
             "format": "int32"
-          },
-          "incluiCandidato": {
-            "type": "boolean"
           }
         }
       },
@@ -23342,17 +22915,13 @@
         "type": "object",
         "properties": {
           "minimo": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
           },
           "incluiCandidato": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "maximo": {
             "type": [
@@ -23495,11 +23064,17 @@
       },
       "OpcoesCondicionadasInput": {
         "required": [
-          "quando",
           "valores"
         ],
         "type": "object",
         "properties": {
+          "valores": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422); envie [] quando n\u00E3o houver nenhum."
+          },
           "quando": {
             "type": [
               "null",
@@ -23510,12 +23085,6 @@
               "items": {
                 "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
-            }
-          },
-          "valores": {
-            "type": "array",
-            "items": {
-              "type": "string"
             }
           }
         }
@@ -23680,7 +23249,7 @@
             "format": "int32"
           },
           "tipo": {
-            "$ref": "#/components/schemas/TipoPaginaFormularioCodigo"
+            "$ref": "#/components/schemas/TipoPaginaFormulario"
           },
           "bloco": {
             "oneOf": [
@@ -23688,7 +23257,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/BlocoSistemaCodigo"
+                "$ref": "#/components/schemas/BlocoSistema"
               }
             ]
           },
@@ -23731,7 +23300,7 @@
             "format": "int32"
           },
           "tipo": {
-            "$ref": "#/components/schemas/TipoPaginaFormularioCodigo"
+            "$ref": "#/components/schemas/TipoPaginaFormulario"
           },
           "bloco": {
             "oneOf": [
@@ -23739,7 +23308,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/BlocoSistemaCodigo"
+                "$ref": "#/components/schemas/BlocoSistema"
               }
             ]
           },
@@ -23765,7 +23334,6 @@
           "codigo",
           "ordem",
           "tipo",
-          "bloco",
           "apresentacao"
         ],
         "type": "object",
@@ -23781,6 +23349,10 @@
           "tipo": {
             "$ref": "#/components/schemas/TipoPaginaFormularioCodigo"
           },
+          "apresentacao": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ApresentacaoDaPaginaInput"
+          },
           "bloco": {
             "oneOf": [
               {
@@ -23788,16 +23360,6 @@
               },
               {
                 "$ref": "#/components/schemas/BlocoSistemaCodigo"
-              }
-            ]
-          },
-          "apresentacao": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ApresentacaoDaPaginaInput"
               }
             ]
           },
@@ -23818,7 +23380,6 @@
       "PaginaPortavel": {
         "required": [
           "codigo",
-          "exibicao",
           "itens",
           "grupos"
         ],
@@ -23826,6 +23387,20 @@
         "properties": {
           "codigo": {
             "type": "string"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPortavel"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422); envie [] quando n\u00E3o houver nenhum."
+          },
+          "grupos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrupoPortavel"
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422); envie [] quando n\u00E3o houver nenhum."
           },
           "exibicao": {
             "type": [
@@ -23835,20 +23410,8 @@
             "items": {
               "type": "array",
               "items": {
-                "$ref": "#/components/schemas/CondicaoPrecondicaoDto"
+                "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
-            }
-          },
-          "itens": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ItemPortavel"
-            }
-          },
-          "grupos": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GrupoPortavel"
             }
           }
         }
@@ -23942,16 +23505,12 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "peso": {
-            "type": [
-              "null",
-              "number"
-            ],
+            "type": "number",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "double"
           },
           "corte": {
@@ -24090,23 +23649,13 @@
       },
       "PrazoDeEmissaoDoModeloInput": {
         "required": [
-          "escolha",
-          "valor",
-          "unidade",
-          "referencia",
-          "efeitoForaDoPrazo"
+          "escolha"
         ],
         "type": "object",
         "properties": {
           "escolha": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EscolhaDoPrazoDeEmissaoCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/EscolhaDoPrazoDeEmissaoCodigo"
           },
           "valor": {
             "type": [
@@ -24250,11 +23799,6 @@
         }
       },
       "PreVisualizacaoDoModeloInput": {
-        "required": [
-          "respostas",
-          "paginasConcluidas",
-          "pressupostos"
-        ],
         "type": "object",
         "properties": {
           "respostas": {
@@ -24617,20 +24161,17 @@
               "TIPO_DOCUMENTO",
               "DADO_DO_CANDIDATO"
             ],
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "itemId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "ciclo": {
-            "type": [
-              "null",
-              "integer"
-            ],
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "int32"
           },
           "parecer": {
@@ -24639,10 +24180,8 @@
               "RECOMENDA_AJUSTE",
               "RECOMENDA_NAO_USO"
             ],
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "texto": {
             "type": [
@@ -24654,8 +24193,7 @@
       },
       "RegraDerivacaoPortavel": {
         "required": [
-          "quando",
-          "contribui"
+          "quando"
         ],
         "type": "object",
         "properties": {
@@ -24664,9 +24202,10 @@
             "items": {
               "type": "array",
               "items": {
-                "$ref": "#/components/schemas/CondicaoPrecondicaoDto"
+                "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422); envie [] para a regra sempre ativa."
           },
           "contribui": {
             "type": [
@@ -24701,10 +24240,6 @@
         }
       },
       "RegraPadraoInput": {
-        "required": [
-          "contribui",
-          "quando"
-        ],
         "type": "object",
         "properties": {
           "contribui": {
@@ -24821,11 +24356,14 @@
       },
       "RegrasDoCampoInput": {
         "required": [
-          "exibicao",
           "obrigatoriedade"
         ],
         "type": "object",
         "properties": {
+          "obrigatoriedade": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ObrigatoriedadeInput"
+          },
           "exibicao": {
             "type": [
               "null",
@@ -24837,16 +24375,6 @@
                 "$ref": "#/components/schemas/CondicaoPrecondicaoInput"
               }
             }
-          },
-          "obrigatoriedade": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ObrigatoriedadeInput"
-              }
-            ]
           },
           "restricoes": {
             "type": [
@@ -24917,9 +24445,6 @@
         }
       },
       "RemanejamentoDasVagasInformado": {
-        "required": [
-          "regra"
-        ],
         "type": "object",
         "properties": {
           "regra": {
@@ -24982,10 +24507,6 @@
         }
       },
       "RequisitosDoDocumentoDoModeloInput": {
-        "required": [
-          "prazoDeEmissao",
-          "validade"
-        ],
         "type": "object",
         "properties": {
           "prazoDeEmissao": {
@@ -25042,7 +24563,7 @@
         "type": "object",
         "properties": {
           "tipo": {
-            "$ref": "#/components/schemas/TipoRestricaoValorCodigo"
+            "$ref": "#/components/schemas/TipoRestricaoValor"
           },
           "minimo": {
             "type": [
@@ -25200,13 +24721,11 @@
         "type": "object",
         "properties": {
           "itens": {
-            "type": [
-              "null",
-              "array"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemParaSolicitarRequest"
-            }
+            },
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -25464,24 +24983,12 @@
             "format": "int32"
           },
           "termo": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/VersaoDoTermoInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/VersaoDoTermoInput"
           },
           "regras": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeInput"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeInput"
           }
         }
       },
@@ -25496,7 +25003,8 @@
             "type": "string"
           },
           "regras": {
-            "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeDto"
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/ExibicaoEObrigatoriedadeInput"
           }
         }
       },
@@ -25710,6 +25218,21 @@
         ],
         "type": "string",
         "description": "O tipo de banca que a sele\u00E7\u00E3o pode prever em uma fase ou em uma etapa. O c\u00F3digo e o r\u00F3tulo do tipo s\u00E3o fixos; o nome do cadastro de tipos de banca pode ser editado.\n\n- \u0060BANCA_ANALISE_DOCUMENTAL\u0060: Banca de an\u00E1lise documental\n- \u0060BANCA_ENTREVISTA\u0060: Banca de entrevista\n- \u0060BANCA_CORRECAO_REDACOES\u0060: Banca de corre\u00E7\u00E3o de reda\u00E7\u00F5es\n- \u0060BANCA_ANALISE_RECURSOS\u0060: Banca de an\u00E1lise de recursos\n- \u0060BANCA_HETEROIDENTIFICACAO\u0060: Banca de heteroidentifica\u00E7\u00E3o\n- \u0060BANCA_BIOPSICOSSOCIAL\u0060: Banca de avalia\u00E7\u00E3o biopsicossocial\n- \u0060BANCA_HOMOLOGACAO_INSCRICOES\u0060: Banca de homologa\u00E7\u00E3o das inscri\u00E7\u00F5es\n- \u0060BANCA_IMPORTACAO_NOTAS_INEP\u0060: Banca de importa\u00E7\u00E3o das notas do INEP\n- \u0060BANCA_IMPORTACAO_CANDIDATOS\u0060: Banca de importa\u00E7\u00E3o de candidatos\n- \u0060BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA\u0060: Banca de an\u00E1lise de recursos de 2\u00AA inst\u00E2ncia"
+      },
+      "TipoDeCampo": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/TipoDeCampoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
       },
       "TipoDeCampoCodigo": {
         "enum": [
@@ -26055,6 +25578,21 @@
         "type": "string",
         "description": "A decis\u00E3o individual a que um motivo serve. O tipo separa as listas do cadastro de motivos, e o c\u00F3digo do motivo s\u00F3 \u00E9 \u00FAnico dentro dele. O recurso n\u00E3o \u00E9 tipo pr\u00F3prio: o motivo do recurso \u00E9 o da decis\u00E3o recorrida.\n\n- \u0060ISENCAO_DA_TAXA\u0060: Isen\u00E7\u00E3o da taxa\n- \u0060HOMOLOGACAO_DAS_INSCRICOES\u0060: Homologa\u00E7\u00E3o das inscri\u00E7\u00F5es\n- \u0060ANALISE_DOCUMENTAL\u0060: An\u00E1lise documental\n- \u0060HETEROIDENTIFICACAO\u0060: Heteroidentifica\u00E7\u00E3o\n- \u0060AVALIACAO_BIOPSICOSSOCIAL\u0060: Avalia\u00E7\u00E3o biopsicossocial\n- \u0060CLASSIFICACAO\u0060: Classifica\u00E7\u00E3o\n- \u0060GABARITO_DA_PROVA\u0060: Gabarito da prova\n- \u0060NOTA_DA_ETAPA\u0060: Nota da etapa"
       },
+      "TipoObrigatoriedade": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/TipoObrigatoriedadeCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
       "TipoObrigatoriedadeCodigo": {
         "enum": [
           "SEMPRE",
@@ -26063,6 +25601,21 @@
         ],
         "type": "string",
         "description": "Quando o item ou o termo do formul\u00E1rio \u00E9 de resposta obrigat\u00F3ria.\n\n- \u0060SEMPRE\u0060: Sempre obrigat\u00F3rio \u2014 O candidato sempre precisa responder. N\u00E3o tem condi\u00E7\u00E3o.\n- \u0060NUNCA\u0060: Nunca obrigat\u00F3rio \u2014 A resposta \u00E9 sempre opcional. N\u00E3o tem condi\u00E7\u00E3o.\n- \u0060QUANDO\u0060: Obrigat\u00F3rio quando a condi\u00E7\u00E3o \u00E9 verdadeira \u2014 O candidato precisa responder quando a condi\u00E7\u00E3o sobre as respostas anteriores \u00E9 verdadeira. Tem sempre uma condi\u00E7\u00E3o."
+      },
+      "TipoPaginaFormulario": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/TipoPaginaFormularioCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
       },
       "TipoPaginaFormularioCodigo": {
         "enum": [
@@ -26114,6 +25667,21 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "TipoRestricaoValor": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/TipoRestricaoValorCodigo"
+          },
+          "rotulo": {
+            "type": "string"
           }
         }
       },
@@ -26313,21 +25881,13 @@
       },
       "ValidadeDoDocumentoDoModeloInput": {
         "required": [
-          "escolha",
-          "referencia",
-          "efeitoDoVencimento"
+          "escolha"
         ],
         "type": "object",
         "properties": {
           "escolha": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EscolhaDaValidadeCodigo"
-              }
-            ]
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/EscolhaDaValidadeCodigo"
           },
           "referencia": {
             "oneOf": [
@@ -26360,22 +25920,16 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "rotulo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "contaComoAprovacao": {
-            "type": [
-              "null",
-              "boolean"
-            ]
+            "type": "boolean",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -26401,7 +25955,6 @@
       "ValorDominioInput": {
         "required": [
           "codigo",
-          "descricao",
           "ordem"
         ],
         "type": "object",
@@ -26409,18 +25962,16 @@
           "codigo": {
             "type": "string"
           },
+          "ordem": {
+            "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "int32"
+          },
           "descricao": {
             "type": [
               "null",
               "string"
             ]
-          },
-          "ordem": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           },
           "orientacao": {
             "type": [
@@ -26510,10 +26061,12 @@
         "properties": {
           "termoId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           },
           "versaoId": {
             "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
           }
         }

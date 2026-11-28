@@ -1562,6 +1562,11 @@
       "titulo": "Só o fato derivado por regra tem regras padrão"
     },
     {
+      "codigo": "uniplus.configuracao.fato_candidato.varios_valores_fora_de_opcao",
+      "status": 422,
+      "titulo": "Só dado de opção pode ter vários valores"
+    },
+    {
       "codigo": "uniplus.configuracao.fato_candidato.vinculo_exclusivo_de_fato_de_sistema",
       "status": 422,
       "titulo": "Fato do administrador é declarado ou derivado por regra"
@@ -4324,12 +4329,12 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.preliminar_nao_publicado",
       "status": 422,
-      "titulo": "O resultado definitivo só sai depois do preliminar da mesma matéria"
+      "titulo": "O resultado definitivo só sai depois do preliminar do ciclo vigente da mesma matéria"
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.produto_ja_publicado",
       "status": 422,
-      "titulo": "O item do edital já foi publicado; a correção é errata ou retificação do ato"
+      "titulo": "O item do edital já foi publicado neste ciclo; a correção é errata ou retificação do ato"
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.produto_nao_declarado",
@@ -5465,6 +5470,11 @@
       "codigo": "uniplus.selecao.documento_da_configuracao.campo_obrigatorio_ausente",
       "status": 422,
       "titulo": "O documento não traz um campo que o formato exige"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_da_configuracao.chave_inexistente",
+      "status": 422,
+      "titulo": "O documento cita uma chave que nenhuma parte dele tem"
     },
     {
       "codigo": "uniplus.selecao.documento_da_configuracao.chave_repetida",
@@ -8292,6 +8302,11 @@
       "titulo": "O nome a abreviar não pode ser vazio ou só espaços"
     },
     {
+      "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
+      "status": 422,
+      "titulo": "A retificação ainda só aceita mudar o início e o fim de fases e etapas"
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.ciclo_novo_de_item_sem_preliminar_aberto",
       "status": 422,
       "titulo": "O ciclo novo declarado não tem resultado preliminar publicado com o ciclo aberto"
@@ -8307,6 +8322,11 @@
       "titulo": "A retificação não troca o eixo de fato já coletado por versão publicada"
     },
     {
+      "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
+      "status": 422,
+      "titulo": "A fase concluída não muda o prazo"
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.fato_ausente_de_versao_publicada",
       "status": 422,
       "titulo": "Fato de outro formulário não coletado em todas as versões publicadas"
@@ -8315,6 +8335,41 @@
       "codigo": "uniplus.selecao.retificacao.fato_ja_coletado_removido",
       "status": 422,
       "titulo": "A retificação não retira da inscrição fato que ela já coleta"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.inicio_de_etapa_iniciada_alterado",
+      "status": 422,
+      "titulo": "O início de uma etapa que já começou não muda"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.inicio_de_fase_iniciada_alterado",
+      "status": 422,
+      "titulo": "O início de uma fase que já começou não muda"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.periodo_de_isencao_encerrado_reaberto",
+      "status": 422,
+      "titulo": "O período de isenção da taxa já encerrado não reabre"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.periodo_de_isencao_reduzido",
+      "status": 422,
+      "titulo": "O período de isenção da taxa não se reduz"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.prorrogacao_com_fase_posterior_iniciada",
+      "status": 422,
+      "titulo": "A fase concluída não é prorrogada depois que uma fase posterior começou"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.termino_da_inscricao_antecipado",
+      "status": 422,
+      "titulo": "O término das inscrições não é antecipado"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.termino_de_fase_em_andamento_antecipado",
+      "status": 422,
+      "titulo": "O término de uma fase em andamento não é antecipado"
     },
     {
       "codigo": "uniplus.selecao.snapshot.vigente_ausente",

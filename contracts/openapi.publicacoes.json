@@ -1063,22 +1063,16 @@
         "type": "object",
         "properties": {
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "tipoMidia": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "hash": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           }
         }
       },
@@ -1232,16 +1226,12 @@
           "codigo": {
             "maxLength": 60,
             "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]\u002B)*$",
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "C\u00F3digo do tipo, em letras mai\u00FAsculas e sublinhado. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Nome do tipo de ato. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "congelaConfiguracao": {
             "type": "boolean",
@@ -1327,16 +1317,12 @@
           "codigo": {
             "maxLength": 60,
             "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]\u002B)*$",
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "C\u00F3digo do tipo, em letras mai\u00FAsculas e sublinhado. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Nome do tipo de ato. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "congelaConfiguracao": {
             "type": "boolean",
@@ -1542,7 +1528,6 @@
           "orgao",
           "serie",
           "ano",
-          "numero",
           "tipoCodigo",
           "dataDoAto",
           "documentoHash",
@@ -1551,34 +1536,23 @@
         "type": "object",
         "properties": {
           "orgao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "serie": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "ano": {
             "type": "integer",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422). Deve ser maior que zero.",
             "format": "int32"
-          },
-          "numero": {
-            "type": [
-              "null",
-              "string"
-            ]
           },
           "tipoCodigo": {
             "maxLength": 60,
             "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]\u002B)*$",
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "dataDoAto": {
             "type": "string",
@@ -1586,12 +1560,14 @@
             "format": "date"
           },
           "documentoHash": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "assinante": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "numero": {
             "type": [
               "null",
               "string"
@@ -1834,10 +1810,8 @@
           "entidadeTipo": {
             "maxLength": 60,
             "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]\u002B)*$",
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "entidadeId": {
             "type": "string",
