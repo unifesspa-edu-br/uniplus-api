@@ -102,7 +102,8 @@ internal sealed class ComponentesDosCodigos : IOpenApiDocumentTransformer
         return campo;
     }
 
-    private static IDictionary<string, IOpenApiSchema>? PropriedadesDe(OpenApiDocument documento, string componente) =>
+    /// <summary>As propriedades do componente do documento, ou nada se o documento não o tem.</summary>
+    internal static IDictionary<string, IOpenApiSchema>? PropriedadesDe(OpenApiDocument documento, string componente) =>
         documento.Components?.Schemas is { } schemas && schemas.TryGetValue(componente, out IOpenApiSchema? dono)
             ? (dono as OpenApiSchema)?.Properties
             : null;

@@ -38,12 +38,13 @@ public static class UniPlusOpenApiServiceCollectionExtensions
     {
         NomesDosComponentes nomes = new();
         ComponentesDosCodigos codigos = new(nomes);
+        CamposObrigatoriosNoContrato obrigatorios = new(nomes);
 
         options.CreateSchemaReferenceId = nomes.Nome;
-        AdicionarTransformersDeDocumento(options, codigos);
+        AdicionarTransformersDeDocumento(options, codigos, obrigatorios);
         AdicionarTransformersDeOperacao(options, codigos);
         AdicionarTransformersDeCorpoEDeResposta(options);
-        AdicionarTransformersDeSchema(options, codigos);
+        AdicionarTransformersDeSchema(options, codigos, obrigatorios);
     }
 
     private static IServiceCollection AddOpcoesDoOpenApi(this IServiceCollection services, IConfiguration configuration)
@@ -118,7 +119,7 @@ public static class UniPlusOpenApiServiceCollectionExtensions
         return services;
     }
 
-    private static void AdicionarTransformersDeDocumento(OpenApiOptions options, ComponentesDosCodigos codigos)
+    private static void AdicionarTransformersDeDocumento(OpenApiOptions options, ComponentesDosCodigos codigos, CamposObrigatoriosNoContrato obrigatorios)
     {
         options.AddDocumentTransformer<UniPlusInfoTransformer>();
         options.AddDocumentTransformer<BearerSecuritySchemeDocumentTransformer>();
@@ -127,6 +128,9 @@ public static class UniPlusOpenApiServiceCollectionExtensions
 
         // Depois de quem registrou: os transformers de schema já viram todo tipo do documento, e este escreve as referências.
         options.AddDocumentTransformer(codigos);
+
+        // Depois dos códigos: a troca dos códigos reescreve campos, e a conferência final vê o campo como o contrato o publica.
+        options.AddDocumentTransformer(obrigatorios);
     }
 
     private static void AdicionarTransformersDeOperacao(OpenApiOptions options, ComponentesDosCodigos codigos)
@@ -154,11 +158,16 @@ public static class UniPlusOpenApiServiceCollectionExtensions
         options.AddOperationTransformer<VendorMediaTypeOperationTransformer>();
     }
 
-    private static void AdicionarTransformersDeSchema(OpenApiOptions options, ComponentesDosCodigos codigos)
+    private static void AdicionarTransformersDeSchema(OpenApiOptions options, ComponentesDosCodigos codigos, CamposObrigatoriosNoContrato obrigatorios)
     {
         options.AddSchemaTransformer<UniPlusSchemaTransformer>();
+
         options.AddSchemaTransformer<InstanteSchemaTransformer>();
         options.AddSchemaTransformer(new FormatosDeCodigoSchemaTransformer(codigos));
         options.AddSchemaTransformer(new AceitaCodigosDeSchemaTransformer(codigos));
+
+        // Por último: depois do UniPlusSchemaTransformer, que tira de required o que a serialização omite, e dos que
+        // reescrevem o tipo do campo (instante, código), que devolveriam o nulo ao campo marcado.
+        options.AddSchemaTransformer(new ObrigatorioNoContratoSchemaTransformer(obrigatorios));
     }
 }

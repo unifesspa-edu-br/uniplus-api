@@ -49,7 +49,6 @@ public sealed class UniPlusSchemaTransformer : IOpenApiSchemaTransformer
         {
             AplicarVocabularioFechado(schema, context);
             AplicarTokenDeClassificacao(schema, context);
-            AplicarObrigatorioNoContrato(schema, context);
             AplicarFormatoDoCodigo(schema, context);
             AplicarInvariantesDaPropriedade(schema, propertyName);
         }
@@ -126,7 +125,7 @@ public sealed class UniPlusSchemaTransformer : IOpenApiSchemaTransformer
 
     private static void AjustarRequiredDaPropriedade(OpenApiSchema schema, JsonPropertyInfo propriedade)
     {
-        if (TemTokenDeClassificacao(propriedade) || TemAtributo<ObrigatorioNoContratoAttribute>(propriedade))
+        if (TemTokenDeClassificacao(propriedade))
         {
             (schema.Required ??= new HashSet<string>(StringComparer.Ordinal)).Add(propriedade.Name);
         }
@@ -139,19 +138,10 @@ public sealed class UniPlusSchemaTransformer : IOpenApiSchemaTransformer
     private static bool TemTokenDeClassificacao(JsonPropertyInfo propriedade) =>
         TemAtributo<TokenDeClassificacaoAttribute>(propriedade);
 
-    private static bool TemAtributo<TAtributo>(JsonPropertyInfo propriedade)
+    internal static bool TemAtributo<TAtributo>(JsonPropertyInfo propriedade)
         where TAtributo : Attribute =>
         propriedade.AttributeProvider is MemberInfo membro
         && Attribute.IsDefined(membro, typeof(TAtributo), inherit: true);
-
-    /// <summary>Publica o campo marcado sem aceitar nulo, mantendo o tipo; a obrigatoriedade entra em <c>required</c> no objeto que o contém.</summary>
-    private static void AplicarObrigatorioNoContrato(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
-    {
-        if (context.JsonPropertyInfo is { } propriedade && TemAtributo<ObrigatorioNoContratoAttribute>(propriedade))
-        {
-            schema.Type &= ~JsonSchemaType.Null;
-        }
-    }
 
     /// <summary>Publica o padrão e o limite do código do campo de texto marcado com <see cref="NoFormatoDoCodigoAttribute"/>.</summary>
     /// <exception cref="InvalidOperationException">O campo não é texto, ou também aceita códigos de um enum.</exception>

@@ -68,20 +68,6 @@ public sealed class UniPlusSchemaTransformerTests
             .BeEquivalentTo(["PUBLICO", "INTERNO", "PESSOAL", "IDENTIFICADOR", "SENSIVEL"]);
     }
 
-    [Fact(DisplayName = "O campo obrigatório no contrato entra em required do objeto e sai sem aceitar nulo")]
-    public async Task ObrigatorioNoContrato_EntraEmRequiredESaiSemNulo()
-    {
-        OpenApiSchema objeto = new();
-        OpenApiSchema campo = new() { Type = JsonSchemaType.String | JsonSchemaType.Null };
-        UniPlusSchemaTransformer transformer = new();
-
-        await transformer.TransformAsync(objeto, ContextoDoTipo<ComCampoObrigatorio>(), CancellationToken.None);
-        await transformer.TransformAsync(campo, ContextoDaPropriedade<ComCampoObrigatorio>("codigo"), CancellationToken.None);
-
-        objeto.Required.Should().BeEquivalentTo(["codigo"]);
-        campo.Type.Should().Be(JsonSchemaType.String);
-    }
-
     [Theory(DisplayName = "O texto marcado como código, anulável ou não, publica o padrão do código e o limite")]
     [InlineData("codigo", JsonSchemaType.String)]
     [InlineData("codigoAnulavel", JsonSchemaType.String | JsonSchemaType.Null)]
@@ -189,12 +175,6 @@ public sealed class UniPlusSchemaTransformerTests
 
         [TokenDeClassificacao]
         public string Token { get; init; } = "";
-    }
-
-    public sealed class ComCampoObrigatorio
-    {
-        [ObrigatorioNoContrato]
-        public string? Codigo { get; init; }
     }
 
     public sealed class ComCodigoMarcado
