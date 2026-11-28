@@ -31,7 +31,7 @@ public sealed class AvisoDeDevolucaoPorTermoExigido
         ArgumentNullException.ThrowIfNull(pedido);
 
         ModeloDeAviso modelo = new(TipoDeAviso.PedidoDevolvidoPorTermoExigido, perfilNome, null, [], _link.Para(pedido.Id));
-        DestinatarioDoAviso[] solicitante = [new(pedido.Solicitante.Identidade, pedido.Solicitante.Email ?? string.Empty)];
+        DestinatarioDoAviso[] solicitante = [new(pedido.Solicitante.Identidade, pedido.Solicitante.Email)];
 
         return _emissor.EmitirAsync(
             new PedidoDeAviso(modelo, pedido.Id, ResultadoDaDecisao.TermoExigido.Codigo(), solicitante, []), cancellationToken);
