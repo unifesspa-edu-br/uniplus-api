@@ -26,13 +26,28 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
         ProcessoSeletivo processo, FatosDasVersoesPublicadas? publicadas, FaseCronograma fase, PapelDoFormularioDeTeste papel, string dado,
         CatalogoDosFatosCitados? catalogo = null)
     {
-        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(processo.Declaracao(), catalogo ?? CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = publicadas };
+        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(processo.Declaracao(), catalogo ?? CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(publicadas) };
 
         return ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [new GatilhoDaExigencia(0, FormularioDeTeste.CodigoDoPapel(papel), fase.Id, [Condicao(dado)])]);
     }
 
     private static CondicaoGatilho Condicao(string dado) =>
         CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
+
+    [Fact(DisplayName = "O gatilho que cita dado de outro formulário devolve a falha de leitura do histórico")]
+    public void Conferir_GatilhoDeOutroFormularioComHistoricoIlegivel_DevolveFalhaDaLeitura()
+    {
+        Cenario cenario = Publicado();
+        DomainError falha = new("Teste.HistoricoIlegivel", "Não foi possível ler o histórico de teste.");
+        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemFatosNoCatalogo)
+            with
+        { Publicadas = HistoricoDasVersoesPublicadas.Ilegivel(falha) };
+        GatilhoDaExigencia gatilho = new(0, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), cenario.Habilitacao.Id, [Condicao(Novo)]);
+
+        FieldError recusa = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [gatilho]).Should().ContainSingle().Which;
+        recusa.Error.Code.Should().Be(falha.Code);
+        recusa.Error.Message.Should().Be(falha.Message);
+    }
 
     [Fact(DisplayName = "A exigência da habilitação não cita dado que só a base da inscrição coleta; a da inscrição, cita")]
     public void Exigencia_GatilhoEmDadoNaoGarantido_SoNaFaseDoProprioFormulario()

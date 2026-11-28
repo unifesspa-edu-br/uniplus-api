@@ -178,15 +178,6 @@ public sealed class LeituraDosDocumentosExigidosTests
         Causas(ausente).Should().ContainSingle().Which.Ponteiro.Should().EndWith("/valor");
     }
 
-    [Fact(DisplayName = "O modelo de documento não é lido: a exigência é convertida sem ele")]
-    public void Modelo_NaoELido()
-    {
-        ExigenciasLidas lidas = Ler(Exigencia(0, "identidade") with { ModeloId = Guid.CreateVersion7() });
-
-        lidas.Exigencias.DocumentosExigidos.Single().Modelo.Should().BeNull();
-        Causas(lidas).Should().BeEmpty();
-    }
-
     [Fact(DisplayName = "As recusas independentes da mesma exigência se acumulam na ordem citações, formulário, forma e tamanho")]
     public void Recusas_Independentes_SeAcumulam()
     {

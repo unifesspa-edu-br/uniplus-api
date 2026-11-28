@@ -119,7 +119,7 @@ public sealed class IdentificadorLegivelEndpointTests
         await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking().SingleAsync(p => p.Id == processoId);
-        return processo.IdentificadorLegivel!.Value.Valor;
+        return processo.Identidade.IdentificadorLegivel!.Value.Valor;
     }
 
     private static async Task<HttpResponseMessage> PutIdentificadorAsync(

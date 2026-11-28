@@ -101,7 +101,7 @@ public static class ConferenciaDasRegrasDosFormularios
     private static DomainError? RecusaDaVersaoPublicada(ContextoDaConferencia contexto, string fato) =>
         contexto.Conhecimento.NaoGarantidoNasVersoesPublicadas(fato, contexto.Coleta.Formulario.Codigo) is null
             ? null
-            : new DomainError(
+            : contexto.Conhecimento.Publicadas.Falha ?? new DomainError(
                 RetificacaoErrorCodes.FatoAusenteDeVersaoPublicada,
                 "O dado citado pela regra vem de outro formulário, que não o coletou em todas as versões publicadas do edital: quem preencheu esse formulário numa versão anterior não o informou.");
 

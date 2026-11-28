@@ -15,14 +15,15 @@ using Xunit;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento.DocumentoLidoDeTeste;
 
-/// <summary>O tipo, a unidade administradora e a origem dos candidatos ausentes salvam como rascunho e recusam a publicação, uma causa por campo; o que a leitura recusou não é ausência.</summary>
+/// <summary>O nome, o tipo, a unidade administradora e a origem dos candidatos ausentes salvam como rascunho e recusam a publicação, uma causa por campo; o que a leitura recusou não é ausência.</summary>
 public sealed class CompletudeDaIdentificacaoTests
 {
     private static readonly string[] CodigosDosItens =
-        ["tipo_processo_nao_declarado", "unidade_administradora_nao_declarada", "origem_candidatos_nao_declarada"];
+        ["nome_do_processo_nao_declarado", "tipo_processo_nao_declarado", "unidade_administradora_nao_declarada", "origem_candidatos_nao_declarada"];
 
     private static readonly string[] CodigosDasCausas =
     [
+        ProcessoSeletivoErrorCodes.NomeAusente,
         ProcessoSeletivoErrorCodes.TipoProcessoAusente,
         ProcessoSeletivoErrorCodes.UnidadeAdministradoraAusente,
         ProcessoSeletivoErrorCodes.OrigemCandidatosAusente,
@@ -30,6 +31,7 @@ public sealed class CompletudeDaIdentificacaoTests
 
     private static IdentificacaoNoDocumento SemNada() => Identificacao() with
     {
+        Nome = null,
         TipoProcessoCodigo = null,
         UnidadeAdministradoraCodigo = null,
         OrigemCandidatos = null,
@@ -50,10 +52,45 @@ public sealed class CompletudeDaIdentificacaoTests
         Causas(Identificacao()).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Tipo, unidade e origem ausentes geram uma causa cada, na ordem do bloco do documento")]
+    [Theory(DisplayName = "O nome ausente ou só com espaços gera a causa de nome ausente")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void NomeAusente_GeraCausaDoNome(string? nome)
+    {
+        Causas(Identificacao() with { Nome = nome }).Should().Equal(
+            ("identificacao.nome", ProcessoSeletivoErrorCodes.NomeAusente));
+    }
+
+    [Fact(DisplayName = "O nome presente não gera causa")]
+    public void NomePresente_NaoGeraCausa()
+    {
+        Causas(Identificacao() with { Nome = "Processo Seletivo de Exemplo 2027" }).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O nome ausente vem antes do tipo ausente")]
+    public void NomeAusenteComTipoAusente_NomeVemPrimeiro()
+    {
+        Causas(Identificacao() with { Nome = null, TipoProcessoCodigo = null }).Should().Equal(
+            ("identificacao.nome", ProcessoSeletivoErrorCodes.NomeAusente),
+            ("identificacao.tipoProcessoCodigo", ProcessoSeletivoErrorCodes.TipoProcessoAusente));
+    }
+
+    [Theory(DisplayName = "O nome ausente deixa pendente o item do nome, e só ele entre os itens da identificação")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void NomeAusente_DeixaPendenteSoOItemDoNome(string? nome)
+    {
+        Itens(Identificacao() with { Nome = nome }).Where(static item => !item.Ok).Select(static item => item.Codigo)
+            .Should().Equal("nome_do_processo_nao_declarado");
+    }
+
+    [Fact(DisplayName = "Nome, tipo, unidade e origem ausentes geram uma causa cada, na ordem do bloco do documento")]
     public void CamposAusentes_GeramUmaCausaCada_NaOrdemDoBloco()
     {
         Causas(SemNada()).Should().Equal(
+            ("identificacao.nome", ProcessoSeletivoErrorCodes.NomeAusente),
             ("identificacao.tipoProcessoCodigo", ProcessoSeletivoErrorCodes.TipoProcessoAusente),
             ("identificacao.unidadeAdministradoraCodigo", ProcessoSeletivoErrorCodes.UnidadeAdministradoraAusente),
             ("identificacao.origemCandidatos", ProcessoSeletivoErrorCodes.OrigemCandidatosAusente));
@@ -65,7 +102,8 @@ public sealed class CompletudeDaIdentificacaoTests
         IReadOnlyList<FieldError> causas = CausasQueImpedemCongelar.De(
             Configuracao(Ler(SemNada() with { IdentificadorLegivel = null })), CadastrosDeTeste.Padrao);
 
-        causas.Select(static causa => causa.Error.Code).Take(4).Should().Equal(
+        causas.Select(static causa => causa.Error.Code).Take(5).Should().Equal(
+            ProcessoSeletivoErrorCodes.NomeAusente,
             ProcessoSeletivoErrorCodes.TipoProcessoAusente,
             ProcessoSeletivoErrorCodes.UnidadeAdministradoraAusente,
             ProcessoSeletivoErrorCodes.OrigemCandidatosAusente,
@@ -81,8 +119,8 @@ public sealed class CompletudeDaIdentificacaoTests
     [Fact(DisplayName = "Os itens do painel ficam pendentes para o ausente e para o recusado, e aprovados só na identificação completa")]
     public void Itens_RefletemAusenciaERecusa()
     {
-        Itens(Identificacao()).Should().OnlyContain(static item => item.Ok).And.HaveCount(3);
-        Itens(SemNada()).Should().OnlyContain(static item => !item.Ok);
+        Itens(Identificacao()).Should().HaveCount(4).And.OnlyContain(static item => item.Ok);
+        Itens(SemNada()).Should().HaveCount(4).And.OnlyContain(static item => !item.Ok);
         Itens(Identificacao() with { TipoProcessoCodigo = "TIPO-DIGITADO" }).Where(static item => !item.Ok).Select(static item => item.Codigo)
             .Should().Equal("tipo_processo_nao_declarado");
     }

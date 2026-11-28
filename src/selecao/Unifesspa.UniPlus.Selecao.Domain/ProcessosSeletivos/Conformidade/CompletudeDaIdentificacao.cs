@@ -6,18 +6,23 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O que a identificação precisa ter para ser publicada: o tipo de processo, a unidade administradora e a origem dos candidatos, na
-/// ordem do bloco do documento. O rascunho do documento salva sem eles, e a publicação os exige. O que a leitura do documento recusou
+/// O que a identificação precisa ter para ser publicada: o nome, o tipo de processo, a unidade administradora e a origem dos
+/// candidatos, na ordem do bloco do documento. Cada exigência é causa da recusa e item do painel de conformidade. O rascunho do documento salva sem eles, e a publicação os exige. O que a leitura do documento recusou
 /// (um código que o cadastro não tem) não está ausente: a causa é a da leitura, e o item do painel fica pendente em vez de aprovado.
 /// </summary>
 internal static class CompletudeDaIdentificacao
 {
     internal static IReadOnlyList<FieldError> Recusas(ConfiguracaoDeclarada configuracao) =>
-    [
-        .. Exigencias(configuracao)
-            .Where(static exigencia => exigencia.Ausente && !exigencia.Recusada)
-            .Select(static exigencia => new FieldError(exigencia.Campo, new DomainError(exigencia.Codigo, exigencia.Mensagem))),
-    ];
+        [.. Exigencias(configuracao).Select(Recusa).OfType<FieldError>()];
+
+    /// <summary>A recusa do tipo de processo que o documento não traz; nula quando o tipo está declarado ou a leitura o recusou.</summary>
+    internal static FieldError? RecusaDoTipoDeProcesso(ConfiguracaoDeclarada configuracao) => Recusa(TipoDeProcesso(configuracao));
+
+    /// <summary>A recusa da origem dos candidatos que o documento não traz; nula quando a origem está declarada.</summary>
+    internal static FieldError? RecusaDaOrigemDosCandidatos(ConfiguracaoDeclarada configuracao) => Recusa(OrigemDosCandidatos(configuracao));
+
+    private static FieldError? Recusa(Exigencia exigencia) =>
+        exigencia.Ausente && !exigencia.Recusada ? new FieldError(exigencia.Campo, new DomainError(exigencia.Codigo, exigencia.Mensagem)) : null;
 
     internal static IReadOnlyList<ItemConformidade> Itens(ConfiguracaoDeclarada configuracao) =>
     [
@@ -26,7 +31,16 @@ internal static class CompletudeDaIdentificacao
     ];
 
     private static Exigencia[] Exigencias(ConfiguracaoDeclarada configuracao) =>
-        [TipoDeProcesso(configuracao), UnidadeAdministradora(configuracao), OrigemDosCandidatos(configuracao)];
+        [Nome(configuracao), TipoDeProcesso(configuracao), UnidadeAdministradora(configuracao), OrigemDosCandidatos(configuracao)];
+
+    private static Exigencia Nome(ConfiguracaoDeclarada configuracao) => new(
+        ProcessoSeletivoErrorCodes.NomeAusente,
+        "nome_do_processo_nao_declarado",
+        IdentidadeDoProcessoDeclarada.CampoDoNome,
+        "Nome do certame",
+        "O nome do processo é obrigatório para gerar versão publicada.",
+        string.IsNullOrWhiteSpace(configuracao.Identidade.Nome),
+        Recusada: false);
 
     private static Exigencia TipoDeProcesso(ConfiguracaoDeclarada configuracao) => new(
         ProcessoSeletivoErrorCodes.TipoProcessoAusente,

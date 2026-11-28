@@ -26,7 +26,7 @@ internal static class CondicoesParaRegistrarConfiguracao
         Conferencia.Unica("coleta", static (configuracao, _) => ReferenciaTemporalDosFatos.PendenciaDaReferenciaTemporalFatos(configuracao)),
         new(static (configuracao, cadastros) => RegrasDasModalidadesNaInscricao.Recusas(configuracao, cadastros.FatosDeModalidade)),
         Conferencia.Unica("coleta", static (configuracao, _) => PendenciasDosFatos.PendenciaDeFatosCitados(configuracao)),
-        Conferencia.Unica("formularios", static (configuracao, cadastros) => PendenciasDosFormularios.PendenciaDeFatoJaColetadoRemovido(configuracao, cadastros.FatosDasVersoesPublicadas)),
+        Conferencia.Unica("formularios", static (configuracao, cadastros) => PendenciasDosFormularios.PendenciaDeFatoJaColetadoRemovido(configuracao, cadastros.Historico)),
         new(static (configuracao, cadastros) => ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosFatos.Da(configuracao, cadastros))),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFatos.PendenciaDeCampoOpcionalQueAlimentaRegra(configuracao)),
         new(static (configuracao, cadastros) => ConferenciaDaRepeticaoPorGrupo.Conferir(ConhecimentoDosFatos.Da(configuracao, cadastros), RepeticaoDaExigencia.DaConfiguracao(configuracao))),

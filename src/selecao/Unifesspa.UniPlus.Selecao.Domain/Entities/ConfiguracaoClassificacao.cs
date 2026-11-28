@@ -97,7 +97,7 @@ public sealed class ConfiguracaoClassificacao : EntityBase, IParteDoProcesso
     /// A classificação usa a estrutura de pontuação por área do ENEM — o
     /// sinal explícito do qual as eliminações do ENEM (<c>ELIMINACAO_CORTE_EM_AREA</c>,
     /// <c>ELIMINACAO_ZERO_EM_AREA</c> e <c>ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM</c>) dependem. Não é
-    /// calculado a partir de <see cref="ProcessoSeletivo.TipoProcesso"/>: o rótulo do processo não decide
+    /// calculado a partir de <see cref="IdentidadeDoProcessoDeclarada.TipoProcesso"/>: o rótulo do processo não decide
     /// comportamento, só a configuração declarada decide.
     /// </summary>
     public bool BaseadoEmEnem { get; private set; }

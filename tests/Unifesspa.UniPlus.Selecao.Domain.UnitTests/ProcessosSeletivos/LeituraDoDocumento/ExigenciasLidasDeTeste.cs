@@ -25,10 +25,11 @@ internal static class ExigenciasLidasDeTeste
     internal const string FaseDeResultado = "resultado";
     internal const string Formulario = "INSCRICAO";
 
-    internal static CadastrosCitadosNoDocumento CadastrosDasExigencias() => new(LidoEm)
+    internal static CadastrosCitadosNoDocumento CadastrosDasExigencias(IReadOnlyDictionary<Guid, ModeloDeDocumento>? modelos = null) => new(LidoEm)
     {
         VagasEExigencias = new()
         {
+            ModelosDeDocumento = modelos ?? new Dictionary<Guid, ModeloDeDocumento>(),
             TiposDeDocumento = new Dictionary<string, CopiaDoTipoDeDocumento>
             {
                 [Identidade] = Tipo(Identidade, "Documento de identidade"),
@@ -39,12 +40,18 @@ internal static class ExigenciasLidasDeTeste
 
     internal static FaseNoDocumento[] Fases() => [Fase(0, FaseDeInscricao, "INSCRICAO"), Fase(1, FaseDeResultado, "RESULTADO")];
 
-    internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas)
+    internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas) =>
+        Ler(bloco, fases, etapas, CadastrosDasExigencias());
+
+    internal static ExigenciasLidas Ler(ExigenciaNoDocumento[] exigencias, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos) =>
+        Ler(new ExigenciasNoDocumento(exigencias, []), Fases(), [Etapa(0, "prova", fase: FaseDeInscricao)], CadastrosDasExigencias(modelos));
+
+    private static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco, FaseNoDocumento[] fases, EtapaNoDocumento[] etapas, CadastrosCitadosNoDocumento cadastros)
     {
         FasesLidas fasesLidas = LeituraDasFases.Ler(fases, Cadastros());
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(etapas, fasesLidas, CadastrosDasEtapas());
 
-        return ExigenciasLidas.Ler(new(Identificacao(), fases) { Etapas = etapas, Exigencias = bloco }, CadastrosDasExigencias(), fasesLidas, etapasLidas);
+        return ExigenciasLidas.Ler(new(Identificacao(), fases) { Etapas = etapas, Exigencias = bloco }, cadastros, fasesLidas, etapasLidas);
     }
 
     internal static ExigenciasLidas Ler(ExigenciasNoDocumento? bloco) => Ler(bloco, Fases(), [Etapa(0, "prova", fase: FaseDeInscricao)]);

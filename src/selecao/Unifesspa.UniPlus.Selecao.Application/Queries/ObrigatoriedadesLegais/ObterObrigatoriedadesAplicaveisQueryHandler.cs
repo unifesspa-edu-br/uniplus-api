@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Mappings;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Resolve regras universais e regras do tipo exato do processo, ambas
@@ -30,10 +31,10 @@ public static class ObterObrigatoriedadesAplicaveisQueryHandler
         if (processo is null)
             return [];
 
+        TipoProcessoSnapshot tipo = processo.Identidade.Conferida().TipoProcesso;
         IReadOnlyList<ObrigatoriedadeLegal> regras = await obrigatoriedadeLegalRepository.ObterVigentesParaTipoProcessoAsync(
-            processo.TipoProcesso.Codigo, query.DataReferencia, cancellationToken).ConfigureAwait(false);
-
-        Dictionary<string, string> nomes = new() { [processo.TipoProcesso.Codigo] = processo.TipoProcesso.Nome };
+            tipo.Codigo, query.DataReferencia, cancellationToken).ConfigureAwait(false);
+        Dictionary<string, string> nomes = new() { [tipo.Codigo] = tipo.Nome };
         return [.. regras.Select(regra => ObrigatoriedadeLegalMapping.ToDto(regra, nomes))];
     }
 }

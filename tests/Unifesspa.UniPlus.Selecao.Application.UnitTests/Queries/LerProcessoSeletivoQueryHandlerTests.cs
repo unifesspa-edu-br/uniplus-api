@@ -46,7 +46,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
     {
         (ProcessoSeletivoDto? dto, ProcessoSeletivo processo) = await LerSemConfigurarAsync(Localidade.Replace("1504208", "1500107", StringComparison.Ordinal));
 
-        dto!.Localidade.CodigoIbge.Should().Be("1500107").And.NotBe(processo.Localidade.CodigoIbge);
+        dto!.Localidade.CodigoIbge.Should().Be("1500107").And.NotBe(processo.Localidade!.CodigoIbge);
         processo.ProvaPresencial.Should().NotBeNull();
         dto.ProvaPresencial.Should().BeNull();
     }
@@ -87,7 +87,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Id.Should().Be(processo.Id);
-        resultado.Value.Nome.Should().Be(processo.Nome);
+        resultado.Value.Nome.Should().Be(processo.Identidade.Nome);
         resultado.Value.CadastroDeReserva.Should().BeEmpty();
         resultado.Value.RegrasDerivacao.Should().BeEmpty();
         await repositorio.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);

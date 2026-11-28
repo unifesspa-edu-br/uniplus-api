@@ -47,7 +47,7 @@ internal static class CadastrosDeTeste
             .DistinctBy(r => (r.Codigo, r.Versao))
             .ToDictionary(r => (r.Codigo, r.Versao), r => new RegraDoCatalogoCitada(default, r, default));
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
-            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
+            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
         { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosFatos = cadastros.CatalogoDosFatos };
     }
 
@@ -57,7 +57,7 @@ internal static class CadastrosDeTeste
         ArgumentNullException.ThrowIfNull(cadastros);
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
-            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
+            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
         { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
     }
 
@@ -67,7 +67,7 @@ internal static class CadastrosDeTeste
         ArgumentNullException.ThrowIfNull(cadastros);
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
-            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
+            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
         { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = catalogo };
     }
 
@@ -77,7 +77,7 @@ internal static class CadastrosDeTeste
         ArgumentNullException.ThrowIfNull(cadastros);
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
-            cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
+            cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.Historico)
         { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
     }
 
@@ -96,6 +96,6 @@ internal static class CadastrosDeTeste
             corretores ?? CorretoresDeTeste.SemConsolidacao,
             protecao ?? SemProtecaoVigente,
             motivosEscolhidos ?? SemMotivosEscolhidos,
-            fatosDasVersoesPublicadas)
+            HistoricoDasVersoesPublicadas.Lido(fatosDasVersoesPublicadas))
         { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosFatos = ComOsDerivadosDoSistema };
 }

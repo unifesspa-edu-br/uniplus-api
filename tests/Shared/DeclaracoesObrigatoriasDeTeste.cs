@@ -51,7 +51,7 @@ internal static class DeclaracoesObrigatoriasDeTeste
 
     private static void DeclararDesempate(ProcessoSeletivo processo, ReferenciaRegra? regraCitada)
     {
-        if (processo.OrigemCandidatos == OrigemCandidatos.InscricaoPropria && processo.CriteriosDesempate.Count == 0)
+        if (processo.Identidade.OrigemCandidatos == OrigemCandidatos.InscricaoPropria && processo.CriteriosDesempate.Count == 0)
         {
             ReferenciaRegra regra = regraCitada ?? ReferenciaRegra.De(RegraDeDesempate.MaiorIdade.Codigo(), "v1", new string('f', 64));
             CriterioDesempate criterio = CriterioDesempate.Criar(1, regra, new ParametrosDesempateMaiorIdade()).Value!;
@@ -73,7 +73,7 @@ internal static class DeclaracoesObrigatoriasDeTeste
     /// </summary>
     internal static void DeclararImportacaoDoResultado(ProcessoSeletivo processo)
     {
-        if (processo.OrigemCandidatos != OrigemCandidatos.ImportacaoExterna || processo.ImportacaoDoResultado is not null || processo.CronogramaFases.Count == 0)
+        if (processo.Identidade.OrigemCandidatos != OrigemCandidatos.ImportacaoExterna || processo.ImportacaoDoResultado is not null || processo.CronogramaFases.Count == 0)
         {
             return;
         }

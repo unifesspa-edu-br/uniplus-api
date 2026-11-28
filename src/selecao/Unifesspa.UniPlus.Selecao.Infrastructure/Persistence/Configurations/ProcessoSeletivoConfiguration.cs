@@ -2,13 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
 using Domain.Entities;
 using Domain.Enums;
-using Domain.ValueObjects;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Cidades;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -69,15 +67,8 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         // linhas nunca inseridas. Convenção do repo (ver UnidadeIdentificadorHistorico).
         builder.Property(p => p.Id).ValueGeneratedNever().HasComment("Identificador do processo seletivo.");
 
-        builder.Property(p => p.Nome).HasMaxLength(NomeMaxLength).IsRequired().HasComment("Nome do processo seletivo informado no cadastro.");
-
-        // Identificador legível: todo processo gravado o tem, escolhido no cadastro. O índice único não filtra
-        // os excluídos logicamente — o endereço público de um certame excluído não pode ser herdado por outro.
-        builder.Property(p => p.IdentificadorLegivel)
-            .HasConversion(IdentificadorLegivelConverter)
-            .HasMaxLength(FormatoKebab.ComprimentoMaximo)
-            .IsRequired()
-            .HasComment("Identificador legível escolhido no cadastro; dele derivam o endereço público do certame e a chave no acervo.");
+        builder.OwnsOne(p => p.Identidade, i => i.ConfigurarIdentidade());
+        builder.Navigation(p => p.Identidade).IsRequired();
         // Declaração de que o processo aplica ou não o Fator de Atenuação das Desigualdades de Acesso (FADA): nula = ainda não declarado,
         // o que bloqueia a publicação.
         builder.Property(p => p.AplicaFada)
@@ -93,68 +84,14 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
             .HasMaxLength(TamanhoDoCodigoDeContrato.Maximo)
             .ClassificaComo(ClassificacaoDeProtecao.Publico)
             .HasComment("Manifestação de interesse declarada pelo edital. Nulo = não prevista.");
-        builder.HasIndex(p => p.IdentificadorLegivel)
-            .IsUnique()
-            .HasDatabaseName("ux_processos_seletivos_identificador_legivel");
-        builder.Ignore(p => p.TipoProcessoOrigemId);
-        builder.OwnsOne(p => p.TipoProcesso, tipo =>
-        {
-            tipo.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-            tipo.Property(x => x.OrigemId)
-                .HasColumnName("tipo_processo_origem_id")
-                .IsRequired()
-                .HasComment("Identificador do tipo de processo no cadastro de origem, copiado na criação.");
-            tipo.Property(x => x.Codigo).HasColumnName("tipo_processo_codigo").HasMaxLength(FormatoDoCodigo.ComprimentoMaximo).IsRequired().HasComment("Código do tipo de processo copiado do cadastro na criação.");
-            tipo.Property(x => x.Nome).HasColumnName("tipo_processo_nome").HasMaxLength(200).IsRequired().HasComment("Nome do tipo de processo copiado do cadastro na criação.");
-        });
-        builder.Navigation(p => p.TipoProcesso).IsRequired();
         builder.Property(p => p.Situacao).HasColumnName("situacao").HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
             .HasComment("Situação do processo seletivo.");
-        // NOT NULL, exigido na criação.
-        builder.Property(p => p.OrigemCandidatos)
-            .HasMaxLength(TamanhoDoCodigoDeContrato.Maximo)
-            .HasComment("Como os candidatos chegam ao processo.")
-            .IsRequired();
-
         // Quem responde pelo certame — NOT NULL, exigido
         // na criação, imutável depois. Escalar de topo sem FK cross-schema (ADR-0061) + owned
         // type snapshot-copy, maxlengths espelhando UnidadeConfiguration.
         builder.Property(p => p.UnidadeAdministradoraOrigemId)
             .IsRequired()
             .HasComment("Identificador da unidade administradora no cadastro de origem, copiado na criação e mantido sem alteração.");
-
-        builder.OwnsOne(p => p.UnidadeAdministradora, u =>
-        {
-            u.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-            u.Property(x => x.Sigla).HasColumnName("unidade_administradora_sigla").HasMaxLength(50).IsRequired()
-                .HasComment("Cópia da sigla da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-            u.Property(x => x.Codigo).HasColumnName("unidade_administradora_codigo").HasMaxLength(50).IsRequired()
-                .HasComment("Cópia do código da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-            u.Property(x => x.IdentificadorNoEnderecoWeb).HasColumnName("unidade_administradora_identificador_no_endereco_web").HasMaxLength(64).IsRequired()
-                .HasComment("Cópia do identificador no endereço web da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-            u.Property(x => x.Nome).HasColumnName("unidade_administradora_nome").HasMaxLength(250).IsRequired()
-                .HasComment("Cópia do nome da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-            u.Property(x => x.Tipo).HasColumnName("unidade_administradora_tipo").HasMaxLength(30).IsRequired()
-                .HasComment("Código do tipo da unidade administradora copiado na criação: REITORIA, PRO_REITORIA, CENTRO, INSTITUTO, FACULDADE, DEPARTAMENTO, COORDENACAO, DIRETORIA, DIVISAO, NUCLEO ou OUTRO.");
-
-            // Cidade da Unidade administradora: cópia opcional, tudo ou nada. É obrigatória para
-            // processo novo, conforme CriarProcessoSeletivoCommandHandler.
-            u.Property(x => x.CidadeCodigoIbge)
-                .HasColumnName("unidade_administradora_cidade_codigo_ibge")
-                .HasMaxLength(ReferenciaCidadeGeo.CodigoIbgeLength)
-                .IsFixedLength()
-                .HasComment("Cópia do código IBGE da cidade da Unidade administradora no momento da criação, quando a unidade a informa.");
-            u.Property(x => x.CidadeNome)
-                .HasColumnName("unidade_administradora_cidade_nome")
-                .HasMaxLength(ReferenciaCidadeGeo.NomeMaxLength)
-                .HasComment("Cópia do nome de exibição da cidade da Unidade administradora no momento da criação.");
-            u.Property(x => x.CidadeUf)
-                .HasColumnName("unidade_administradora_cidade_uf")
-                .HasMaxLength(ReferenciaCidadeGeo.UfLength)
-                .IsFixedLength()
-                .HasComment("Cópia da UF da cidade da Unidade administradora no momento da criação.");
-        });
-        builder.Navigation(p => p.UnidadeAdministradora).IsRequired();
 
         // Localidade que rege a contagem de prazos (UNI-REQ-0111) — declarada na criação,
         // por isso as três colunas são NOT NULL e não há check all-or-nothing: aqui não
@@ -382,10 +319,4 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         // (processo_seletivo_id1) para desambiguar.
         builder.Ignore(p => p.RegrasDeComprovacaoSemGrupo);
     }
-
-    // Falha ao ler um valor inválido do banco para preservar a integridade do identificador legível.
-    private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<IdentificadorLegivel, string> IdentificadorLegivelConverter =
-        new(
-            identificador => identificador.Valor,
-            valor => ObjetoDeValorGravado.Reidratar(IdentificadorLegivel.Criar(valor), nameof(IdentificadorLegivel)));
 }

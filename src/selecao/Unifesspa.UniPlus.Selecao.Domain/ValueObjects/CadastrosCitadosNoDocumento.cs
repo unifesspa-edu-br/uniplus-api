@@ -147,6 +147,8 @@ public sealed class CadastrosCitadosNoDocumento
 
     internal CopiaDoTipoDeDocumento? TipoDeDocumento(string? codigo) => Achado(_vagasEExigencias.TiposDeDocumento, codigo);
 
+    internal Result<ModeloDaExigencia> ModeloCitado(Guid modeloId) => ModeloDaExigencia.DoCitado(modeloId, _vagasEExigencias.ModelosDeDocumento);
+
     internal BaseLegalCongelada? BaseLegalDoFada(string? codigo) => Achado(_vagasEExigencias.BasesLegaisDoFada, codigo);
 
     internal DadoDoCandidatoCitado? DadoDoCandidato(string? codigo) => Achado(_catalogo.DadosDoCandidato, codigo);

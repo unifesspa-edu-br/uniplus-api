@@ -137,6 +137,19 @@ public sealed class OpenApiEndpointTests
             .And.Contain("o envio pode ser repetido");
     }
 
+    [Theory(DisplayName = "O painel e a conformidade legal do rascunho declaram o cabeçalho da revisão do rascunho e não declaram ETag")]
+    [InlineData("/api/selecao/rascunhos-de-processos-seletivos/{id}/conformidade")]
+    [InlineData("/api/selecao/rascunhos-de-processos-seletivos/{id}/conformidade-legal")]
+    public async Task ConformidadeDoRascunho_DeclaraORevisaoDoRascunhoENaoOETag(string rota)
+    {
+        using JsonDocument spec = await LerSpecAsync();
+
+        JsonElement ok = spec.RootElement.GetProperty("paths").GetProperty(rota).GetProperty("get").GetProperty("responses").GetProperty("200");
+
+        ok.GetProperty("headers").TryGetProperty("X-Revisao-Do-Rascunho", out _).Should().BeTrue();
+        ok.GetProperty("headers").TryGetProperty("ETag", out _).Should().BeFalse();
+    }
+
     private static void ConferirInformacoesDoDocumento(JsonElement root)
     {
         // OpenAPI 3.x — top-level: openapi, info, paths

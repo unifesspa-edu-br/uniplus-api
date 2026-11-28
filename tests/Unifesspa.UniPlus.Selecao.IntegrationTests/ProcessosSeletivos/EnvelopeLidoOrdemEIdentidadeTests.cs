@@ -47,8 +47,9 @@ public sealed class EnvelopeLidoOrdemEIdentidadeTests
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
         Result<EnvelopeReidratado> resultado = ReidratarComIdsNovos(processo);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        ProcessoSeletivo candidato = ProcessoSeletivo.Criar(processo.Nome, processo.TipoProcesso, processo.OrigemCandidatos,
-            processo.UnidadeAdministradoraOrigemId, processo.UnidadeAdministradora, processo.Localidade, processo.IdentificadorLegivel!.Value);
+        IdentidadeDoProcessoConferida identidade = processo.Identidade.Conferida();
+        ProcessoSeletivo candidato = ProcessoSeletivo.Criar(identidade.Nome, identidade.TipoProcesso, identidade.OrigemCandidatos,
+            processo.UnidadeAdministradoraOrigemId, identidade.UnidadeAdministradora, processo.Localidade!, identidade.IdentificadorLegivel);
         candidato.DefinirCronogramaFases(resultado.Value!.Configuracao.Cronograma.CronogramaFases, []).IsSuccess.Should().BeTrue();
         candidato.DefinirEtapas(resultado.Value.Configuracao.Avaliacao.Etapas).IsSuccess.Should().BeTrue();
         Result recusa = candidato.DefinirCriteriosDesempate(resultado.Value.Configuracao.Avaliacao.CriteriosDesempate);

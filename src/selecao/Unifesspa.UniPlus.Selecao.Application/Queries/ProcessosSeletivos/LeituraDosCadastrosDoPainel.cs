@@ -17,8 +17,7 @@ using Services;
 
 /// <summary>
 /// O que o painel de conformidade lê dos cadastros vivos além do catálogo, uma vez e como valor: o calendário vigente, as regras
-/// citadas e os corretores delas, os tipos de ato únicos com os atos criadores do processo, os motivos escolhidos com o número
-/// da versão que nasceria agora e a precedência entre fases conferida contra as fases da versão publicada. É a mesma leitura
+/// citadas e os corretores delas, os tipos de ato únicos com os atos criadores do processo e a precedência entre fases conferida contra as fases da versão publicada. É a mesma leitura
 /// que a publicação e a retificação fazem, sem bloqueio nem versão, no instante da consulta: o painel é previsão e a operação
 /// confere de novo.
 /// </summary>
@@ -28,15 +27,14 @@ public sealed class LeituraDosCadastrosDoPainel(
     LeituraDasRegrasCitadasNaConfiguracao leituraDasRegras,
     ResolucaoDosTiposDeAtoUnicos tiposDeAto,
     LeituraDasPrecedenciasDosCadastros precedencias,
-    IMotivoDeDecisaoDoProcessoRepository motivos,
     ConferenciaDosMunicipiosNoGeo municipios)
 {
-    internal async Task<LeiturasDoPainel> LerAsync(ProcessoSeletivo processo, VersaoPublicadaNoPainel publicada, CancellationToken cancellationToken)
+    internal async Task<LeiturasDoPainel> LerAsync(
+        ProcessoSeletivo processo, VersaoPublicadaNoPainel publicada, MotivosEscolhidos escolhidos, CancellationToken cancellationToken)
     {
         ContextoDeContagemDePrazos contexto = await contextos.LerAsync(cancellationToken).ConfigureAwait(false);
         RegrasCitadasNaConfiguracao regras = await leituraDasRegras.LerAsync(processo, cancellationToken).ConfigureAwait(false);
         TiposDeAtoUnicosPorObjeto tipos = await LerOsTiposDeAtoUnicosAsync(processo, contexto, publicada, cancellationToken).ConfigureAwait(false);
-        MotivosEscolhidos escolhidos = await LerOsMotivosEscolhidosAsync(processo.Id, publicada, cancellationToken).ConfigureAwait(false);
         PrecedenciasDosCadastros lidas = await precedencias
             .LerAsync(publicada.Fases, processo.CronogramaFases, cancellationToken)
             .ConfigureAwait(false);
@@ -56,10 +54,6 @@ public sealed class LeituraDosCadastrosDoPainel(
             .ParaChecklistAsync(processo, atosDaLinhagem, contexto.FusoInstitucional, publicada.TiposCongelados, cancellationToken)
             .ConfigureAwait(false);
     }
-
-    // Os motivos entram na versão que nasce, a mesma que o congelamento confere.
-    private async Task<MotivosEscolhidos> LerOsMotivosEscolhidosAsync(Guid processoId, VersaoPublicadaNoPainel publicada, CancellationToken cancellationToken) =>
-        new(await motivos.ListarEscolhaAtualComOrigemAsync(processoId, cancellationToken).ConfigureAwait(false), publicada.NumeroDaVersaoQueNasce);
 }
 
 /// <summary>Os cadastros que o painel lê além do catálogo e da versão vigente.</summary>

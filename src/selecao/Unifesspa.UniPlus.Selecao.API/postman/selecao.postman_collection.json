@@ -3032,6 +3032,118 @@
           ]
         },
         {
+          "name": "Rascunho do processo: conformidade",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/vnd.uniplus.conformidade-processo-seletivo.v1+json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/selecao/rascunhos-de-processos-seletivos/{{rascunho_id}}/conformidade",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "selecao",
+                "rascunhos-de-processos-seletivos",
+                "{{rascunho_id}}",
+                "conformidade"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 com a revisão do rascunho no cabeçalho, sem ETag', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('X-Revisao-Do-Rascunho')).to.eql(pm.environment.get('rascunho_etag'));",
+                  "  pm.expect(pm.response.headers.get('ETag')).to.be.null;",
+                  "  pm.expect(pm.response.json().processoSeletivoId).to.eql(pm.environment.get('rascunho_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rascunho do processo: conformidade legal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/vnd.uniplus.conformidade-legal-processo-seletivo.v1+json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/selecao/rascunhos-de-processos-seletivos/{{rascunho_id}}/conformidade-legal?dataReferencia=2026-01-01",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "selecao",
+                "rascunhos-de-processos-seletivos",
+                "{{rascunho_id}}",
+                "conformidade-legal"
+              ],
+              "query": [
+                {
+                  "key": "dataReferencia",
+                  "value": "2026-01-01"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 com a revisão do rascunho no cabeçalho, sem ETag', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('X-Revisao-Do-Rascunho')).to.eql(pm.environment.get('rascunho_etag'));",
+                  "  pm.expect(pm.response.headers.get('ETag')).to.be.null;",
+                  "  pm.expect(pm.response.json().processoSeletivoId).to.eql(pm.environment.get('rascunho_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Rascunho do processo: substituir",
           "request": {
             "method": "PUT",

@@ -2,11 +2,13 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetificacaoDeTeste;
@@ -17,20 +19,34 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetifi
 /// </summary>
 public sealed class ConhecimentoDosFatosNasVersoesPublicadasTests
 {
+    [Fact(DisplayName = "A regra que cita dado de outro formulário devolve a falha de leitura do histórico")]
+    public void Conferir_RegraDeOutroFormularioComHistoricoIlegivel_DevolveFalhaDaLeitura()
+    {
+        Cenario cenario = Publicado();
+        cenario.Processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [ItemQueCita("COMPROVANTE", 0, Novo)])
+            .IsSuccess.Should().BeTrue();
+        DomainError falha = new("Teste.HistoricoIlegivel", "Não foi possível ler o histórico de teste.");
+        ConhecimentoDosFatos conhecimento = DoProcesso(cenario) with { Publicadas = HistoricoDasVersoesPublicadas.Ilegivel(falha) };
+
+        FieldError recusa = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Should().ContainSingle().Which;
+        recusa.Error.Code.Should().Be(falha.Code);
+        recusa.Error.Message.Should().Be(falha.Message);
+    }
+
     private static ConhecimentoDosFatos Conhecimento(Cenario cenario, params ColetaDoFormulario[] coletas) =>
-        new(coletas, CadastrosDeTeste.SemFatosNoCatalogo, cenario.Processo.CronogramaFases) { Publicadas = cenario.Publicadas };
+        new(coletas, CadastrosDeTeste.SemFatosNoCatalogo, cenario.Processo.CronogramaFases) { Publicadas = HistoricoDasVersoesPublicadas.Lido(cenario.Publicadas) };
 
     private static CodigoDoFormulario Codigo(PapelDoFormularioDeTeste papel) => FormularioDeTeste.CodigoDoPapel(papel);
 
     private static ConhecimentoDosFatos DoProcesso(Cenario cenario) =>
-        ConhecimentoDosFatos.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = cenario.Publicadas };
+        ConhecimentoDosFatos.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(cenario.Publicadas) };
 
     [Fact(DisplayName = "Antes da primeira publicação toda resposta é garantida")]
     public void SemVersoesPublicadas_NadaEhRecusado()
     {
         Cenario cenario = Publicado();
 
-        (DoProcesso(cenario) with { Publicadas = null })
+        (DoProcesso(cenario) with { Publicadas = HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao })
             .NaoGarantidoNasVersoesPublicadas(Novo, Codigo(PapelDoFormularioDeTeste.Habilitacao)).Should().BeNull();
     }
 

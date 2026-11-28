@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-/// <summary>Resolve as citações de modelos pertencentes ao rascunho, na ordem das exigências.</summary>
+/// <summary>Resolve as citações de modelos pertencentes ao rascunho, na ordem das exigências, para a exportação descrevê-las.</summary>
 public sealed class ResolucaoDosModelosCitados(IModeloDeDocumentoRepository modelos)
 {
     public async Task<ResultadoDosModelosCitados> ResolverAsync(Guid donoId, JsonObject documento, CancellationToken cancellationToken)

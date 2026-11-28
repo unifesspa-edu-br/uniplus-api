@@ -2,37 +2,22 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 
 using System.Text.Json.Nodes;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Modelos resolvidos por posição e causas das citações não resolvidas.</summary>
+/// <summary>Os modelos citados que se resolvem, por posição, para a exportação os descrever no documento.</summary>
 public sealed record ResultadoDosModelosCitados
 {
-    private ResultadoDosModelosCitados(IReadOnlyDictionary<int, ModeloDaExigencia> modelos, IReadOnlyList<FieldError> causas)
-    {
-        Modelos = modelos;
-        Causas = causas;
-    }
+    private ResultadoDosModelosCitados(IReadOnlyDictionary<int, ModeloDaExigencia> modelos) => Modelos = modelos;
 
     public IReadOnlyDictionary<int, ModeloDaExigencia> Modelos { get; }
 
-    public IReadOnlyList<FieldError> Causas { get; }
-
     internal static ResultadoDosModelosCitados DasCitacoes(
-        IReadOnlyList<(int Posicao, Guid Id)> citados, IReadOnlyDictionary<Guid, ModeloDeDocumento> encontrados)
-    {
-        var resolucoes = citados.Select(citado =>
-            (citado.Posicao, Resultado: ModeloDaExigencia.DoCitado(citado.Id, encontrados))).ToList();
-        Dictionary<int, ModeloDaExigencia> resolvidos = resolucoes
+        IReadOnlyList<(int Posicao, Guid Id)> citados, IReadOnlyDictionary<Guid, ModeloDeDocumento> encontrados) =>
+        new(citados
+            .Select(citado => (citado.Posicao, Resultado: ModeloDaExigencia.DoCitado(citado.Id, encontrados)))
             .Where(static resolucao => resolucao.Resultado.IsSuccess)
-            .ToDictionary(static resolucao => resolucao.Posicao, static resolucao => resolucao.Resultado.Value!);
-        List<FieldError> causas = resolucoes
-            .Where(static resolucao => resolucao.Resultado.IsFailure)
-            .Select(static resolucao => new FieldError(
-                ExigenciasDoDocumento.PonteiroDoModelo(resolucao.Posicao), resolucao.Resultado.Error!)).ToList();
-        return new ResultadoDosModelosCitados(resolvidos, causas);
-    }
+            .ToDictionary(static resolucao => resolucao.Posicao, static resolucao => resolucao.Resultado.Value!));
 
     public void DescreverNo(JsonArray exigencias)
     {

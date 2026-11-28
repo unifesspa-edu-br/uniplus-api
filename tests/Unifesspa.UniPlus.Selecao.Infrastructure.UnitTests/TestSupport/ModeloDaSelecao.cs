@@ -39,6 +39,17 @@ internal static class ModeloDaSelecao
             .DistinctBy(static c => c.Nome)];
     }
 
+    /// <summary>O índice da tabela pelo nome que ele tem no banco, com as colunas que ele cobre.</summary>
+    public static IndiceDoModelo Indice(string tabela, string nome)
+    {
+        StoreObjectIdentifier objeto = StoreObjectIdentifier.Table(tabela, "selecao");
+
+        return Montado.Value.GetEntityTypes().SelectMany(static e => e.GetIndexes())
+            .Where(i => i.GetDatabaseName(objeto) == nome)
+            .Select(i => new IndiceDoModelo(i.IsUnique, i.GetFilter(), [.. i.Properties.Select(p => p.GetColumnName(objeto)!)]))
+            .Single();
+    }
+
     public static string SqlDaRestricao(Type entidade, string nome) =>
         Montado.Value.FindEntityType(entidade)!.GetCheckConstraints().Single(c => c.Name == nome).Sql;
 
@@ -62,3 +73,6 @@ internal static class ModeloDaSelecao
 
 /// <summary>O que o modelo diz de uma coluna da tabela: o nome, se aceita nulo, o comentário e a largura máxima do texto.</summary>
 internal sealed record ColunaDoModelo(string Nome, bool Anulavel, string? Comentario, int? LarguraMaxima);
+
+/// <summary>O que o modelo diz de um índice da tabela: se é único, o filtro e as colunas que ele cobre.</summary>
+internal sealed record IndiceDoModelo(bool Unico, string? Filtro, IReadOnlyList<string> Colunas);

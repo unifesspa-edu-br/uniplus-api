@@ -298,7 +298,7 @@ internal static class FormularioDeTeste
     /// </summary>
     public static void GarantirFormularioDeInscricaoPropria(ProcessoSeletivo processo, bool comDadosDaInscricao = true)
     {
-        if (processo.OrigemCandidatos == Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemCandidatos.InscricaoPropria)
+        if (processo.Identidade.OrigemCandidatos == Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemCandidatos.InscricaoPropria)
         {
             GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao, comDadosDaInscricao);
         }

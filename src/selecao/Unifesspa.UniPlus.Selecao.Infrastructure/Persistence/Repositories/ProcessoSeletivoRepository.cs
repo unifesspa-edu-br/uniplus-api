@@ -273,28 +273,28 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         _context.ProcessosSeletivos
             .AsNoTracking()
             .Where(p => p.Id == processoSeletivoId)
-            .Select(p => p.Nome)
+            .Select(p => p.Identidade.Nome)
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<string?> ObterSiglaDaUnidadeAdministradoraAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         _context.ProcessosSeletivos
             .AsNoTracking()
             .Where(p => p.Id == processoSeletivoId)
-            .Select(p => p.UnidadeAdministradora.Sigla)
+            .Select(p => p.Identidade.UnidadeAdministradora != null ? p.Identidade.UnidadeAdministradora.Sigla : null)
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<string?> ObterNomeDaUnidadeAdministradoraAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         _context.ProcessosSeletivos
             .AsNoTracking()
             .Where(p => p.Id == processoSeletivoId)
-            .Select(p => p.UnidadeAdministradora.Nome)
+            .Select(p => p.Identidade.UnidadeAdministradora != null ? p.Identidade.UnidadeAdministradora.Nome : null)
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<UnidadeENomeDoProcesso?> ObterUnidadeENomeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         _context.ProcessosSeletivos
             .AsNoTracking()
             .Where(p => p.Id == processoSeletivoId)
-            .Select(p => new UnidadeENomeDoProcesso(p.UnidadeAdministradoraOrigemId, p.Nome))
+            .Select(p => new UnidadeENomeDoProcesso(p.UnidadeAdministradoraOrigemId, p.Identidade.Nome!))
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<EstadoDoProcesso?> ObterEstadoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
@@ -325,7 +325,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(p => excluirId == null || p.Id != excluirId)
-            .AnyAsync(p => p.IdentificadorLegivel == identificador, cancellationToken)
+            .AnyAsync(p => p.Identidade.IdentificadorLegivel == identificador, cancellationToken)
             .ConfigureAwait(false);
     }
 

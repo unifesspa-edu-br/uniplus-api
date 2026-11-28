@@ -5,10 +5,13 @@ using System.ComponentModel;
 using Controllers;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Corpo de <see cref="ProcessoSeletivoPublicacaoController.Publicar"/> — omite
-/// <c>ProcessoSeletivoId</c> (vem da rota).
+/// Corpo de <see cref="ProcessoSeletivoPublicacaoController.Publicar"/> e de
+/// <see cref="RascunhosDeProcessosSeletivosController.Publicar"/> — omite o identificador (vem da rota).
 /// </summary>
 /// <param name="DocumentoEditalId">O documento confirmado do edital; ausente ou nulo é recusado com 422.</param>
 /// <param name="Ato">Os dados que o documento declara sobre o ato; ausente ou nulo é recusado com 422.</param>
@@ -30,4 +33,12 @@ public sealed record PublicarProcessoSeletivoRequest(
     string? Numero = null,
     IReadOnlyList<AnexoDoEditalRequest>? Anexos = null,
     DateTimeOffset? PeriodoInscricaoInicio = null,
-    DateTimeOffset? PeriodoInscricaoFim = null);
+    DateTimeOffset? PeriodoInscricaoFim = null)
+{
+    /// <summary>O comando que publica o rascunho de identificador <paramref name="id"/> com o que este corpo declara do edital e do ato.</summary>
+    internal PublicarRascunhoDeProcessoSeletivoCommand ParaPublicarRascunho(Guid id, PrecondicaoIfMatch precondicao) => new(
+        id,
+        precondicao,
+        new EditalDeclarado(Numero, PeriodoInscricaoInicio, PeriodoInscricaoFim, DocumentoEditalId, MapeamentoDoAto.ParaAnexos(Anexos)),
+        MapeamentoDoAto.ParaDados(Ato));
+}

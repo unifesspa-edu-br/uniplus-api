@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Abstractions;
 
 using Domain.Entities;
+using Domain.Interfaces;
+using Domain.MotivosDeDecisao;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.ProcessosSeletivos.Publicacao;
@@ -94,10 +96,31 @@ internal abstract record OrigemDoCongelamento
     /// </summary>
     public abstract Task<Result<FatosDasVersoesPublicadas?>> FatosJaPublicadosAsync(
         LeituraDasVersoesPublicadas versoes, ProcessoSeletivo processo, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A declaração que a conferência lê do processo, e em cuja posição as causas se apontam: a do processo gravado, ou a
+    /// do documento recebido, com a posição enviada de cada parte e as partes recusadas.
+    /// </summary>
+    public virtual ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo)
+    {
+        ArgumentNullException.ThrowIfNull(processo);
+
+        return processo.Declaracao();
+    }
+
+    /// <summary>Os motivos escolhidos para a versão que nasce: os gravados para o processo, ou os que o documento traz.</summary>
+    public virtual async Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
+        IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(motivos);
+
+        return new MotivosEscolhidos(
+            await motivos.ListarEscolhaAtualComOrigemAsync(processoId, cancellationToken).ConfigureAwait(false), NumeroDaVersaoQueNasce);
+    }
 }
 
 /// <summary>A publicação de abertura: nenhuma versão a precede.</summary>
-internal sealed record PrimeiraPublicacao : OrigemDoCongelamento
+internal record PrimeiraPublicacao : OrigemDoCongelamento
 {
     public override string DescricaoDaOperacao => "na publicação";
 
@@ -133,6 +156,31 @@ internal sealed record PrimeiraPublicacao : OrigemDoCongelamento
     public override Task<Result<FatosDasVersoesPublicadas?>> FatosJaPublicadosAsync(
         LeituraDasVersoesPublicadas versoes, ProcessoSeletivo processo, CancellationToken cancellationToken) =>
         Task.FromResult(Result<FatosDasVersoesPublicadas?>.Success(null));
+}
+
+/// <summary>
+/// A publicação de abertura que parte do documento do rascunho: o processo existe só em memória, o instante já foi lido uma
+/// vez depois da trava, e a declaração e os motivos escolhidos vêm do documento, e não do que está gravado.
+/// </summary>
+/// <param name="Instante">O instante único da operação.</param>
+/// <param name="PosicoesNoDocumento">A posição enviada de cada parte e as partes que a leitura do documento recusou.</param>
+/// <param name="Motivos">Os motivos escolhidos que o documento traz, com o motivo de origem no cadastro.</param>
+internal sealed record PrimeiraPublicacaoDoRascunho(
+    InstanteDoComando Instante, OrigemNoDocumento PosicoesNoDocumento, IReadOnlyList<MotivoEscolhidoComOrigem> Motivos) : PrimeiraPublicacao
+{
+    public override Result<InstanteDoComando> LerOInstante(LeituraDoInstanteDoComando instantes) =>
+        Result<InstanteDoComando>.Success(Instante);
+
+    public override ConfiguracaoDeclarada DeclaracaoConferida(ProcessoSeletivo processo)
+    {
+        ArgumentNullException.ThrowIfNull(processo);
+
+        return processo.Declaracao().ComOrigemDoDocumento(PosicoesNoDocumento);
+    }
+
+    public override Task<MotivosEscolhidos> EscolhaDeMotivosAsync(
+        IMotivoDeDecisaoDoProcessoRepository motivos, Guid processoId, CancellationToken cancellationToken) =>
+        Task.FromResult(new MotivosEscolhidos(Motivos, NumeroDaVersaoQueNasce));
 }
 
 /// <summary>A versão vigente sobre a qual uma retificação parte, o <c>If-Match</c> do pedido, o motivo e o que o codec leu da versão.</summary>

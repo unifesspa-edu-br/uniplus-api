@@ -35,7 +35,7 @@ public sealed class IdentificadorLegivelPersistenciaTests : IClassFixture<Proces
         await using UniPlusDbContext ctx = _fixture.CreateDbContext();
         ProcessoSeletivo recarregado = await ctx.ProcessosSeletivos.AsNoTracking().SingleAsync(p => p.Id == processo.Id);
 
-        recarregado.IdentificadorLegivel.Should().Be(identificador);
+        recarregado.Identidade.IdentificadorLegivel.Should().Be(identificador);
     }
 
     [Fact(DisplayName = "O banco recusa o mesmo identificador em dois processos")]

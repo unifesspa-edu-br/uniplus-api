@@ -10,7 +10,6 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 public sealed class ResolucaoDosModelosCitadosTests
@@ -19,23 +18,7 @@ public sealed class ResolucaoDosModelosCitadosTests
     private readonly IModeloDeDocumentoRepository _modelos = Substitute.For<IModeloDeDocumentoRepository>();
 
     [Fact]
-    public async Task Resolver_CitacoesDeEstadosDistintos_AcumulaCausasNaOrdemEConsultaUmaVez()
-    {
-        Guid dono = Guid.CreateVersion7();
-        ModeloDeDocumento pendente = ModeloDeDocumento.IniciarPendente(dono, "Modelo", "ODT", _relogio, TimeSpan.FromMinutes(15)).Value!;
-        Guid ausente = Guid.CreateVersion7();
-        _modelos.ListarDoProcessoAsync(dono, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([pendente]);
-        JsonObject documento = Documento(ausente, pendente.Id, ausente);
-        ResultadoDosModelosCitados resultado = await new ResolucaoDosModelosCitados(_modelos).ResolverAsync(dono, documento, CancellationToken.None);
-        resultado.Causas.Select(causa => causa.Field).Should().Equal(
-            "/documentosExigidos/exigencias/0/modeloId", "/documentosExigidos/exigencias/1/modeloId", "/documentosExigidos/exigencias/2/modeloId");
-        resultado.Causas.Select(causa => causa.Error.Code).Should().Equal(
-            ModeloDaExigenciaErrorCodes.ModeloNaoEncontrado, ModeloDeDocumentoErrorCodes.NaoConfirmado, ModeloDaExigenciaErrorCodes.ModeloNaoEncontrado);
-        await _modelos.Received(1).ListarDoProcessoAsync(dono, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Resolver_CitacoesResolvidasERecusadas_PreservaAsPosicoesOriginais()
+    public async Task Resolver_CitacoesResolvidasERecusadas_ResolveSoOConfirmadoNasPosicoesOriginais()
     {
         Guid dono = Guid.CreateVersion7();
         ModeloDeDocumento confirmado = ModeloDeDocumento.IniciarPendente(dono, "Modelo", "ODT", _relogio, TimeSpan.FromMinutes(15)).Value!;
@@ -47,17 +30,12 @@ public sealed class ResolucaoDosModelosCitadosTests
 
         resultado.Modelos.Keys.Should().Equal(1, 3);
         resultado.Modelos.Values.Select(modelo => modelo.ModeloId).Should().Equal(confirmado.Id, confirmado.Id);
-        resultado.Causas.Select(causa => causa.Field).Should().Equal(
-            "/documentosExigidos/exigencias/0/modeloId", "/documentosExigidos/exigencias/2/modeloId");
-        resultado.Causas.Select(causa => causa.Error.Code).Should().Equal(
-            ModeloDaExigenciaErrorCodes.ModeloNaoEncontrado, ModeloDeDocumentoErrorCodes.NaoConfirmado);
     }
 
     [Fact]
     public async Task Resolver_SemCitacoes_NaoConsultaModelos()
     {
         ResultadoDosModelosCitados resultado = await new ResolucaoDosModelosCitados(_modelos).ResolverAsync(Guid.CreateVersion7(), new JsonObject(), CancellationToken.None);
-        resultado.Causas.Should().BeEmpty();
         resultado.Modelos.Should().BeEmpty();
         await _modelos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default!, default);
     }

@@ -15,13 +15,13 @@ internal static class ProcessoDoGrafoLidoDeTeste
     internal static ProcessoSeletivo Criar(ProcessoSeletivo origem, ConfiguracaoPublicada grafo)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
-            origem.Nome, origem.TipoProcesso, origem.OrigemCandidatos,
-            origem.UnidadeAdministradoraOrigemId, origem.UnidadeAdministradora,
-            grafo.Cronograma.Localidade ?? origem.Localidade, grafo.IdentificadorLegivel!.Value);
+            origem.Identidade.Nome!, origem.Identidade.TipoProcesso!, origem.Identidade.OrigemCandidatos!.Value,
+            origem.UnidadeAdministradoraOrigemId, origem.Identidade.UnidadeAdministradora!,
+            grafo.Cronograma.Localidade ?? origem.Localidade!, grafo.IdentificadorLegivel ?? origem.Identidade.IdentificadorLegivel!.Value);
         DefinirCronogramaEOferta(processo, grafo);
         DefinirClassificacao(processo, grafo);
         DefinirFormularios(processo, grafo);
-        DefinirExigenciasEIdentificacao(processo, grafo);
+        DefinirExigenciasEContagemDePrazo(processo, grafo);
         return processo;
     }
 
@@ -102,7 +102,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
         IReadOnlyList<GrupoColetado> Grupos,
         IReadOnlyList<TermoExigidoFormulario> Termos);
 
-    private static void DefinirExigenciasEIdentificacao(ProcessoSeletivo processo, ConfiguracaoPublicada grafo)
+    private static void DefinirExigenciasEContagemDePrazo(ProcessoSeletivo processo, ConfiguracaoPublicada grafo)
     {
         Aceita(processo.DefinirReferenciaTemporalFatos(grafo.Coleta.ReferenciaTemporalFatos));
         Aceita(processo.DefinirDocumentosExigidos([.. grafo.Exigencias.RegrasDeComprovacao.Where(n => n.RegraQueContemId is null)]));

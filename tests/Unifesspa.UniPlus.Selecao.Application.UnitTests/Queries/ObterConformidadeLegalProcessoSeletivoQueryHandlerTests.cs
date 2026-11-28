@@ -284,7 +284,7 @@ public sealed class ObterConformidadeLegalProcessoSeletivoQueryHandlerTests
     private static ProcessoSeletivo ProcessoDeInscricaoPropriaSemFaseDeColeta()
     {
         ProcessoSeletivo processo = ProcessoBase();
-        processo.OrigemCandidatos.Should().Be(OrigemCandidatos.InscricaoPropria);
+        processo.Identidade.OrigemCandidatos.Should().Be(OrigemCandidatos.InscricaoPropria);
         processo.CronogramaFases.Should().NotContain(f => f.ColetaInscricao);
 
         return processo;
@@ -342,7 +342,7 @@ public sealed class ObterConformidadeLegalProcessoSeletivoQueryHandlerTests
         ConformidadeLegalProcessoSeletivoDto dto, ProcessoSeletivo processo, params ObrigatoriedadeLegal[] regras)
     {
         Dictionary<Guid, (bool Aprovada, string? Motivo)> avaliacaoDireta = AvaliadorConformidadeLegal
-            .Avaliar(processo, processo.TipoProcesso.ToString(), regras, IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo)
+            .Avaliar(processo, processo.Identidade.Conferida().TipoProcesso.ToString(), regras, IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo)
             .Regras.ToDictionary(r => r.RegraId, r => (r.Aprovada, r.Motivo));
 
         foreach (RegraAvaliadaDto regraDaConsulta in dto.Regras)

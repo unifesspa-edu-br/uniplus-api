@@ -152,7 +152,7 @@ public sealed class CertameDivulgadoNaPublicacaoTests
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        return (await db.ProcessosSeletivos.AsNoTracking().FirstAsync(p => p.Id == processoId)).Nome;
+        return (await db.ProcessosSeletivos.AsNoTracking().FirstAsync(p => p.Id == processoId)).Identidade.Nome!;
     }
 
     private static async Task<string> ObterIdentificadorLegivelAsync(CascadingApiFactory api, Guid processoId)
@@ -160,7 +160,7 @@ public sealed class CertameDivulgadoNaPublicacaoTests
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ProcessoSeletivo processo = await db.ProcessosSeletivos.AsNoTracking().FirstAsync(p => p.Id == processoId);
-        return processo.IdentificadorLegivel!.Value.Valor;
+        return processo.Identidade.IdentificadorLegivel!.Value.Valor;
     }
 
     private static Task<HttpResponseMessage> ObterFormularioAsync(HttpClient client, Guid processoId) =>

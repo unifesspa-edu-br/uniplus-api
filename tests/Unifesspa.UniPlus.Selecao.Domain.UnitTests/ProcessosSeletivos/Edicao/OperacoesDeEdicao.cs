@@ -77,10 +77,10 @@ internal sealed record OperacaoDeEdicao(
         new(nameof(ProcessoSeletivo.DefinirReferenciaTemporalFatos),
             p => p.DefinirReferenciaTemporalFatos(p.ReferenciaTemporalFatos)),
         new(nameof(ProcessoSeletivo.DefinirIdentificadorLegivel),
-            p => p.DefinirIdentificadorLegivel(p.IdentificadorLegivel!.Value),
+            p => p.DefinirIdentificadorLegivel(p.Identidade.IdentificadorLegivel!.Value),
             p => p.DefinirIdentificadorLegivel(default)),
         new(nameof(ProcessoSeletivo.DefinirLocalidade),
-            p => p.DefinirLocalidade(p.Localidade)),
+            p => p.DefinirLocalidade(p.Localidade!)),
         new(nameof(ProcessoSeletivo.DefinirAlgoritmoContagemPrazo),
             p => p.DefinirAlgoritmoContagemPrazo(
                 ProcessoConformeFactory.Regra(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), "d"))),

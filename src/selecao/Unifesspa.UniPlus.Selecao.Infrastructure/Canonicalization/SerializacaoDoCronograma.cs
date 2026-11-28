@@ -27,8 +27,9 @@ internal static class SerializacaoDoCronograma
 {
     internal static JsonObject SerializarCronogramaFases(ProcessoSeletivo processo)
     {
-        JsonObject objeto = new() { ["origemCandidatos"] = processo.OrigemCandidatos.Codigo(), ["fases"] = SerializarFasesCronograma(processo) };
-        ContextoDosRotulos.Acrescentar(objeto, "origemCandidatos", processo.OrigemCandidatos);
+        OrigemCandidatos origem = processo.Identidade.Conferida().OrigemCandidatos;
+        JsonObject objeto = new() { ["origemCandidatos"] = origem.Codigo(), ["fases"] = SerializarFasesCronograma(processo) };
+        ContextoDosRotulos.Acrescentar(objeto, "origemCandidatos", origem);
         return objeto;
     }
 

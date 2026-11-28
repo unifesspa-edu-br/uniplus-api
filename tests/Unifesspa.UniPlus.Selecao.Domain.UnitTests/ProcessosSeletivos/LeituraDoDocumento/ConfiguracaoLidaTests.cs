@@ -81,6 +81,28 @@ public sealed class ConfiguracaoLidaTests
         lida.MotivosEscolhidos.Should().ContainSingle();
     }
 
+    [Fact(DisplayName = "A importação que cita a primeira fase recusada fica só com a causa da fase: a conferência não diz que a primeira fase falta nem que está fora do cronograma")]
+    public void PrimeiraFaseRecusada_SoTemACausaDaFase()
+    {
+        DeclaracoesDoDocumento declaracoes = Completo() with { Fases = [Fase(0, "inscricao", "INSCRICAO"), Fase(1, "resultado", "FASE_INEXISTENTE")] };
+
+        ConfiguracaoLida lida = LerConfiguracao(declaracoes);
+
+        PartesRecusadas(lida).Should().Equal(("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada));
+        ConferenciaDaImportacaoDoResultado.Conferir(lida.Configuracao).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Sem fase recusada, a importação sem primeira fase continua recusada na conferência")]
+    public void PrimeiraFaseNaoDeclarada_SemFaseRecusada_ContinuaRecusada()
+    {
+        DeclaracoesDoDocumento declaracoes = Completo() with { Importacao = new([new("INEP_RETORNO_ENEM", "v1")], null) };
+
+        ConfiguracaoLida lida = LerConfiguracao(declaracoes);
+
+        ConferenciaDaImportacaoDoResultado.Conferir(lida.Configuracao).Should().ContainSingle()
+            .Which.Error.Code.Should().Be(ImportacaoDoResultadoErrorCodes.PrimeiraFasePorDeclarar);
+    }
+
     [Fact(DisplayName = "A chave que nenhuma parte do documento declara recusa a parte de quem a cita, no campo da chave")]
     public void ChaveInexistente_RecusaAParteDeQuemCita()
     {

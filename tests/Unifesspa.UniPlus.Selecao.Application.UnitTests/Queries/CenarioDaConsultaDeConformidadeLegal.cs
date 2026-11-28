@@ -69,10 +69,10 @@ internal sealed record CenarioDaConsultaDeConformidadeLegal(
         ObterConformidadeLegalProcessoSeletivoQueryHandler.Handle(
             consulta,
             Processos,
-            ConferenciaDeConformidade(),
-            Fuso,
-            CadastrosVivos.CatalogoDeFatos(),
+            Consulta(),
             CancellationToken.None);
+
+    internal ConsultaDaConformidadeLegal Consulta() => new(ConferenciaDeConformidade(), Fuso, CadastrosVivos.CatalogoDeFatos());
 
     private ConferenciaDeConformidadeLegal ConferenciaDeConformidade() =>
         new(

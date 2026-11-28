@@ -25,7 +25,7 @@ using Xunit;
 /// </summary>
 public sealed class ParidadeDoPainelComAConferenciaTests
 {
-    public static TheoryData<string> Cenarios => ["conforme", "sem etapas", "sem identificador", "etapa com fase inexistente", "fase com período invertido", "etapa com período invertido"];
+    public static TheoryData<string> Cenarios => ["conforme", "sem etapas", "sem nome", "sem identificador", "etapa com fase inexistente", "fase com período invertido", "etapa com período invertido"];
 
     [Theory(DisplayName = "O painel mostra todos os itens conformes exatamente quando a configuração está apta")]
     [MemberData(nameof(Cenarios))]
@@ -35,7 +35,9 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         ConfiguracaoDeclarada configuracao = Lida(cenario, processo);
         CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Para(processo);
 
-        bool painelTodoConforme = ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros).All(static item => item.Ok);
+        IReadOnlyList<ItemConformidade> itens = ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros);
+        itens.Should().Contain(item => item.Codigo == "nome_do_processo_nao_declarado");
+        bool painelTodoConforme = itens.All(static item => item.Ok);
         bool configuracaoApta = ConfiguracaoAptaACongelar.Conferir(processo.Id, configuracao, cadastros).IsSuccess;
 
         painelTodoConforme.Should().Be(configuracaoApta);
@@ -76,8 +78,10 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         comDefeito.Quebrar(new HashSet<string> { assunto });
 
         comDefeito.CausasPorAssunto().Single(doAssunto => doAssunto.Assunto == assunto).Causas.Should().NotBeEmpty();
+        comDefeito.CausasPorAssunto().Where(doAssunto => doAssunto.Assunto != assunto).Should().NotBeEmpty();
         comDefeito.CausasPorAssunto().Where(doAssunto => doAssunto.Assunto != assunto).Should().OnlyContain(static doAssunto => doAssunto.Causas.Count == 0);
         comDefeito.Painel().Where(static item => !item.Ok).Select(static item => item.Codigo).Should().BeEquivalentTo(ItensPendentesPorAssunto[assunto]);
+        CenarioDeCongelamentoPorAssunto.Para("Publicar").Painel().Should().NotBeEmpty();
         CenarioDeCongelamentoPorAssunto.Para("Publicar").Painel().Should().OnlyContain(static item => item.Ok);
     }
 
@@ -92,6 +96,7 @@ public sealed class ParidadeDoPainelComAConferenciaTests
         (string? Origem, string? Campo)[] dasCausas =
             [.. comDefeito.CausasPorAssunto().Single(static doAssunto => doAssunto.Assunto == "Conformidade").Causas.Select(static causa => (causa.Origem, causa.Field))];
 
+        doPainel.Should().NotBeEmpty();
         dasCausas.Should().Equal(doPainel.Select(static item => ((string?)item.Codigo, (string?)item.Bloco)));
     }
 
@@ -119,7 +124,7 @@ public sealed class ParidadeDoPainelComAConferenciaTests
 
     private static readonly Dictionary<string, string[]> ItensPendentesPorAssunto = new(StringComparer.Ordinal)
     {
-        ["Identificacao"] = ["identificador_legivel_nao_declarado", "localidade_nao_declarada", "algoritmo_contagem_prazo_nao_declarado", "calendario_vigente_ausente"],
+        ["Identificacao"] = ["nome_do_processo_nao_declarado", "identificador_legivel_nao_declarado", "localidade_nao_declarada", "algoritmo_contagem_prazo_nao_declarado", "calendario_vigente_ausente"],
         ["Conformidade"] = ["taxa_inscricao_nao_declarada"],
         ["Declaracoes"] = ["cronograma_fases_declaradas"],
         ["ReferenciasDeRegra"] = ["regra_citada_classificacao.regraCalculo"],
@@ -142,6 +147,7 @@ public sealed class ParidadeDoPainelComAConferenciaTests
     {
         ["conforme"] = static lida => lida,
         ["sem etapas"] = static lida => lida.SemEtapas(),
+        ["sem nome"] = static lida => lida.SemNome(),
         ["sem identificador"] = static lida => lida.SemIdentificador(),
         ["etapa com fase inexistente"] = static lida => lida.ComEtapa(ApoioDeEtapaReidratada.DeProvaObjetiva(Guid.CreateVersion7(), "Prova", 99, "FASE_INEXISTENTE", 1m)),
         ["fase com período invertido"] = static lida => lida.ComFase(FaseComPeriodoInvertido()),

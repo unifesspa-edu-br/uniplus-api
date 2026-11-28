@@ -149,9 +149,9 @@ public sealed class DiagnosticoDoRascunhoTests
     public async Task RascunhoNulo_Lanca()
     {
         Result<DocumentoConferidoAntesDeGravar> conferido = await _cenario.Diagnostico.ConferirAntesDeGravarAsync(
-            DocumentoDoRascunho.Criar(CenarioDoRascunho.DocumentoValido(), null).Value!, CancellationToken.None);
-        Func<Task> diagnosticar = () => _cenario.Diagnostico.DiagnosticarAsync(null!, conferido.Value!, CancellationToken.None);
+            Guid.CreateVersion7(), DocumentoDoRascunho.Criar(CenarioDoRascunho.DocumentoValido(), null).Value!, CancellationToken.None);
+        Action diagnosticar = () => DiagnosticoDoRascunho.Diagnosticar(null!, conferido.Value!);
 
-        await diagnosticar.Should().ThrowAsync<ArgumentNullException>();
+        diagnosticar.Should().Throw<ArgumentNullException>();
     }
 }

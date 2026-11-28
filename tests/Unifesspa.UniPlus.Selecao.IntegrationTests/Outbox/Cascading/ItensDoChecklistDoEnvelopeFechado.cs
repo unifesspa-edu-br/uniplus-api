@@ -87,6 +87,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "classificacao_grupo_area_enem_da_oferta_fora_do_quadro",
 
         // ── Conferências que a raiz aplica antes do agregador genérico ──
+        "nome_do_processo_nao_declarado",
         "tipo_processo_nao_declarado",
         "unidade_administradora_nao_declarada",
         "origem_candidatos_nao_declarada",
@@ -175,6 +176,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "referencia_temporal_fim_inscricao_indisponivel",
         "modalidade_regra_cita_fato_nao_coletado",
         "derivacao_fatos_citados_inexistentes",
+        "formulario_fato_ja_coletado_removido",
         "formulario_regra_cita_dado_conhecido",
         "formulario_campo_opcional_alimenta_regra",
         "exigencia_repete_por_grupo_do_formulario",

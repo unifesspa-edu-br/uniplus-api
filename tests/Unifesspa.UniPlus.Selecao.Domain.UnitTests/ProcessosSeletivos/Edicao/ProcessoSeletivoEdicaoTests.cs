@@ -68,7 +68,7 @@ public sealed class ProcessoSeletivoEdicaoTests
     public void DefinirLocalidade_Publicado_RecusaEPreservaLocalidade()
     {
         ProcessoSeletivo processo = ProcessoEmEdicaoDeTeste.Publicado(out _);
-        processo.Localidade.CodigoIbge.Should().Be("1504208");
+        processo.Localidade!.CodigoIbge.Should().Be("1504208");
 
         Result resultado = processo.DefinirLocalidade(LocalidadeRegente.Criar("1501402", "Belém", "PA").Value!);
 

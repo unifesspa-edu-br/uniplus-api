@@ -51,6 +51,17 @@ public sealed class ConferenciaDaConfiguracaoTests
         regra.Check(Arquitetura);
     }
 
+    [Fact(DisplayName = "A identidade conferida do processo não tem construtor público")]
+    public void IdentidadeDoProcessoConferida_NaoTemConstrutorPublico()
+    {
+        IArchRule regra = MethodMembers()
+            .That().AreConstructors().And().AreDeclaredIn(typeof(IdentidadeDoProcessoConferida))
+            .Should().NotBePublic()
+            .Because("a identidade completa só nasce de Conferida, que recusa a que está com campo ausente");
+
+        regra.Check(Arquitetura);
+    }
+
     [Fact(DisplayName = "Application e API não constroem os blocos da configuração declarada")]
     public void BlocosDaConfiguracao_NaoSaoConstruidosNaApplicationNemNaApi()
     {

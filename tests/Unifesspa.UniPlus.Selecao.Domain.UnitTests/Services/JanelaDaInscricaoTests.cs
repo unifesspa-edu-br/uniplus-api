@@ -51,7 +51,7 @@ public sealed class JanelaDaInscricaoTests
     private static DadosEdital Dados(DateTimeOffset de, DateTimeOffset ate) =>
         DadosEdital.Criar("01/2026", de, ate, Guid.CreateVersion7()).Value!;
 
-    private static ConfiguracaoPublicada Configuracao(ProcessoSeletivo processo) => Configuracao(processo.Localidade, [.. processo.CronogramaFases], [.. processo.Formularios]);
+    private static ConfiguracaoPublicada Configuracao(ProcessoSeletivo processo) => Configuracao(processo.Localidade!, [.. processo.CronogramaFases], [.. processo.Formularios]);
 
     private static ConfiguracaoPublicada Configuracao(FaseCronograma fase, PapelDoFormularioDeTeste papel) =>
         Configuracao(ConfiguracaoPublicadaDeTeste.Localidade, [fase], [LigacaoAoFormulario.FormularioNaFase(papel, fase)]);

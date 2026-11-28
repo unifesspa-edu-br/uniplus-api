@@ -151,7 +151,7 @@ internal sealed class CenarioDeFormularioPublicado
             new string('a', 64),
             versaoProjecao: "1",
             new FacetasDoCertameDivulgado(
-                processo.IdentificadorLegivel!.Value.Valor, processo.Nome, dados.Numero, ["AC"], dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim),
+                processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, dados.Numero, ["AC"], dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim),
             """{"nome":"documento"}""",
             TimeProvider.System.GetUtcNow());
 

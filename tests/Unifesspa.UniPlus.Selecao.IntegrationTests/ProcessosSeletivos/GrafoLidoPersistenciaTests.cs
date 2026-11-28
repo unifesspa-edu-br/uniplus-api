@@ -48,7 +48,7 @@ public sealed class GrafoLidoPersistenciaTests(ProcessoSeletivoDbFixture fixture
         ConferirOutrosVinculos(relido);
         ConferirQuantidades(relido, origem);
         relido.UnidadeAdministradoraOrigemId.Should().Be(origem.UnidadeAdministradoraOrigemId);
-        relido.UnidadeAdministradora.Sigla.Should().Be(origem.UnidadeAdministradora.Sigla);
+        relido.Identidade.UnidadeAdministradora!.Sigla.Should().Be(origem.Identidade.UnidadeAdministradora!.Sigla);
     }
 
     private static void ConferirOutrosVinculos(ProcessoSeletivo processo)

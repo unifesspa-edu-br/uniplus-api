@@ -63,9 +63,7 @@ public static class ChecklistDeConformidade
 
         return
         [
-            .. CompletudeDaIdentificacao.Itens(configuracao),
-            .. ItensDaContagemDePrazos.Avaliar(configuracao, cadastros.ContagemDePrazos),
-            .. ItensEstruturaisDeConformidade.Avaliar(configuracao),
+            .. ItensDaIdentificacaoEDasDeclaracoes(configuracao, cadastros),
             .. ItensDoCronograma.Avaliar(configuracao, cadastros),
             .. ItensDaCascata.Avaliar(configuracao),
             .. ItensDasReferenciasDeRegra.Avaliar(configuracao, cadastros),
@@ -73,6 +71,14 @@ public static class ChecklistDeConformidade
             .. ItensDasEscolhasDoProcesso(configuracao, cadastros),
         ];
     }
+
+    private static IEnumerable<ItemConformidade> ItensDaIdentificacaoEDasDeclaracoes(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
+    [
+        .. CompletudeDaIdentificacao.Itens(configuracao),
+        .. ItensDaContagemDePrazos.Avaliar(configuracao, cadastros.ContagemDePrazos),
+        .. ItensEstruturaisDeConformidade.Avaliar(configuracao),
+        .. ItensDasPartesRecusadas.Itens(configuracao),
+    ];
 
     private static IEnumerable<ItemConformidade> ItensDasEscolhasDoProcesso(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
     [

@@ -314,12 +314,20 @@ public static class AcessoAoProcesso
     /// impede que a autorização obsoleta alcance o conteúdo. A recusa é a do filtro: <c>404</c> para quem não tem a
     /// permissão na unidade atual, e as demais recusas de <see cref="Recusa"/>.
     /// </summary>
-    public static async Task<Result> ExigirConfigurarNaUnidadeAtualAsync(
-        IVerificadorDeAcesso verificador, Guid unidadeId, Guid processoId, CancellationToken cancellationToken)
+    public static Task<Result> ExigirConfigurarNaUnidadeAtualAsync(
+        IVerificadorDeAcesso verificador, Guid unidadeId, Guid processoId, CancellationToken cancellationToken) =>
+        ExigirNaUnidadeAtualAsync(verificador, PermissaoSelecao.ProcessosConfigurar, unidadeId, processoId, cancellationToken);
+
+    /// <summary>
+    /// Confere <paramref name="permissao"/> na unidade que o processo ou o rascunho carregado tem agora, com a mesma
+    /// recusa de <see cref="ExigirConfigurarNaUnidadeAtualAsync"/>: serve a quem reconfere sob o bloqueio uma permissão
+    /// que não é a de configurar, como a de publicar.
+    /// </summary>
+    public static async Task<Result> ExigirNaUnidadeAtualAsync(
+        IVerificadorDeAcesso verificador, PermissaoSelecao permissao, Guid unidadeId, Guid processoId, CancellationToken cancellationToken)
     {
         ResultadoDoAcesso acesso = await ExigirNaUnidadeAsync(
-                verificador, unidadeId, PermissaoSelecao.ProcessosConfigurar,
-                unidade => ResourceDoProcesso(unidade, processoId), cancellationToken)
+                verificador, unidadeId, permissao, unidade => ResourceDoProcesso(unidade, processoId), cancellationToken)
             .ConfigureAwait(false);
 
         return acesso switch

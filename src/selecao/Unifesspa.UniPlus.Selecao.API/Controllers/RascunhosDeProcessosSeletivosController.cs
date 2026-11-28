@@ -4,6 +4,7 @@ using Application.Commands.Rascunhos;
 using Application.DTOs;
 using Application.Queries.Rascunhos;
 
+using Contracts.Requests;
 using Contracts.Responses;
 
 using Http;
@@ -42,6 +43,13 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
         + "já guarda nos cadastros. Em cada distribuição de vagas, traz o quadro de vagas por modalidade e o total de vagas do edital, "
         + "calculados dos cadastros no momento da exportação; a distribuição que não puder ser calculada permanece no documento sem esses dois campos. O descritivo cujo cadastro "
         + "não resolve também é omitido. Não traz versao nem publicadoEm, que não existem antes da publicação.";
+
+    /// <summary>O cabeçalho com a revisão do rascunho em que o painel e a conformidade legal foram calculados.</summary>
+    public const string CabecalhoDaRevisaoDoRascunho = "X-Revisao-Do-Rascunho";
+
+    private const string DescricaoDaRevisaoDoRascunho =
+        "A revisão do rascunho em que a resposta foi calculada, a mesma que o ETag da exportação do documento informa. Não há ETag: o resultado "
+        + "muda também quando um cadastro citado muda, e por isso a resposta nunca é guardada (Cache-Control: no-store).";
 
     private const string DescricaoDoCorpoAcimaDoLimite =
         "O corpo passa de 2 MiB (uniplus.requisicao.corpo_acima_do_limite), ou o documento passa do limite de profundidade ou de nós do formato "
@@ -252,6 +260,124 @@ public sealed class RascunhosDeProcessosSeletivosController : ControllerBase
             .Send(new ExcluirRascunhoDeProcessoSeletivoCommand(id, precondicao.Value!), cancellationToken)
             .ConfigureAwait(false);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+    }
+
+    /// <summary>
+    /// Publica o rascunho: o processo nasce com o identificador do rascunho e a configuração do documento dele, a versão 1 é
+    /// congelada e o rascunho é consumido, tudo na mesma transação. O documento da configuração não vem no corpo: é o do rascunho,
+    /// lido sob a trava da linha. Exige o <c>If-Match</c> da revisão que a pessoa viu e a chave de idempotência.
+    /// </summary>
+    /// <remarks>
+    /// O 422 traz uma causa por problema, no ponteiro da posição enviada no documento, e não traz as pendências do checklist.
+    /// A repetição de uma publicação que já criou o processo responde 409 (<c>ja_publicado</c>), mesmo depois de a chave de
+    /// idempotência expirar. A recusa não grava nada, e o rascunho continua na mesma revisão.
+    /// </remarks>
+    [HttpPost("{id:guid}/publicacao")]
+    [EndpointName("PublicarRascunhoDeProcessoSeletivo")]
+    [EndpointSummary("Publica o rascunho e cria o processo seletivo")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosPublicar)]
+    [RequiresIdempotencyKey]
+    [PrecondicaoObrigatoria]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [EmiteHeader("Location", "Endereço do processo criado.", Status = "201")]
+    [ProducesResponseType(typeof(RascunhoPublicadoResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
+        Description = "O rascunho já virou processo (uniplus.selecao.rascunho_de_processo_seletivo.ja_publicado), o identificador legível já é de outro certame (uniplus.selecao.processo_seletivo.identificador_legivel_em_uso), o objeto já tem ato vivo do tipo ou outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Publicar(
+        Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] PublicarProcessoSeletivoRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<PrecondicaoIfMatch> precondicao = PrecondicaoDoRascunho.Exigir(ifMatch);
+        Result resultado = precondicao.IsFailure
+            ? Result.ValidationFailure(precondicao.Errors)
+            : await _commandBus.Send(request.ParaPublicarRascunho(id, precondicao.Value!), cancellationToken).ConfigureAwait(false);
+
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(ProcessoSeletivoController.ObterPorId), "ProcessoSeletivo", new { id }, new RascunhoPublicadoResponse(id))
+            : resultado.ToActionResult(_mapper);
+    }
+
+    /// <summary>
+    /// O painel de conformidade do rascunho, calculado sobre o documento dele pela mesma leitura, a mesma formação do processo e a
+    /// mesma conferência da publicação. Mostra as mesmas pendências que a publicação recusaria, inclusive as da identificação (nome,
+    /// tipo de processo, unidade administradora e origem dos candidatos) e cada parte do documento que a leitura recusou. Não grava
+    /// nada e não muda a revisão do rascunho.
+    /// </summary>
+    /// <remarks>
+    /// Sem <c>ETag</c>: o painel muda também quando um cadastro citado muda, sem que a revisão mude. O cabeçalho
+    /// <c>X-Revisao-Do-Rascunho</c> informa a revisão em que ele foi calculado, e a resposta nunca é guardada.
+    /// </remarks>
+    [HttpGet("{id:guid}/conformidade")]
+    [EndpointName("VerificarConformidadeDoRascunho")]
+    [EndpointSummary("Painel de conformidade do rascunho")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [VendorMediaType(Resource = "conformidade-processo-seletivo", Versions = [1])]
+    [EmiteHeader(CabecalhoDaRevisaoDoRascunho, DescricaoDaRevisaoDoRascunho)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(ConformidadeProcessoSeletivoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+        Description = "O rascunho não existe, já virou processo ou a pessoa não configura processos na unidade dele; a resposta é a mesma nos três casos.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O Geo não respondeu e a localidade ou os municípios de prova não puderam ser conferidos.")]
+    public async Task<IActionResult> ObterConformidade(Guid id, CancellationToken cancellationToken)
+    {
+        Result<RespostaComRevisaoDoRascunho<ConformidadeProcessoSeletivoDto>> resultado = await _queryBus
+            .Send(new ObterConformidadeDoRascunhoQuery(id), cancellationToken)
+            .ConfigureAwait(false);
+
+        return ComRevisaoDoRascunho(resultado);
+    }
+
+    /// <summary>
+    /// A conformidade legal do rascunho: as obrigatoriedades legais vigentes para o tipo de processo do documento, avaliadas sobre ele
+    /// pelo mesmo caminho da consulta do processo gravado. A data de referência é opcional; sem ela, vale o dia que a publicação usaria.
+    /// </summary>
+    /// <remarks>
+    /// A identificação incompleta não impede a resposta quando o tipo de processo está declarado. Sem tipo de processo, ou com um tipo
+    /// que o cadastro não conhece, a resposta é 422 com essa causa, somada à do dia de referência que não se deriva. Sem <c>ETag</c> e com
+    /// <c>X-Revisao-Do-Rascunho</c>, como o painel de conformidade.
+    /// </remarks>
+    [HttpGet("{id:guid}/conformidade-legal")]
+    [EndpointName("VerificarConformidadeLegalDoRascunho")]
+    [EndpointSummary("Conformidade legal do rascunho")]
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
+    [VendorMediaType(Resource = "conformidade-legal-processo-seletivo", Versions = [1])]
+    [EmiteHeader(CabecalhoDaRevisaoDoRascunho, DescricaoDaRevisaoDoRascunho)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(ConformidadeLegalProcessoSeletivoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+        Description = "O rascunho não existe, já virou processo ou a pessoa não configura processos na unidade dele; a resposta é a mesma nos três casos.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O Geo não respondeu e a localidade ou os municípios de prova não puderam ser conferidos.")]
+    public async Task<IActionResult> ObterConformidadeLegal(
+        Guid id, [FromQuery] DateOnly? dataReferencia, CancellationToken cancellationToken)
+    {
+        Result<RespostaComRevisaoDoRascunho<ConformidadeLegalProcessoSeletivoDto>> resultado = await _queryBus
+            .Send(new ObterConformidadeLegalDoRascunhoQuery(id, dataReferencia), cancellationToken)
+            .ConfigureAwait(false);
+
+        return ComRevisaoDoRascunho(resultado);
+    }
+
+    private IActionResult ComRevisaoDoRascunho<T>(Result<RespostaComRevisaoDoRascunho<T>> resultado)
+    {
+        if (resultado.IsFailure)
+        {
+            return resultado.ToActionResult(_mapper);
+        }
+
+        Response.Headers[CabecalhoDaRevisaoDoRascunho] = resultado.Value!.Revisao;
+        return Ok(resultado.Value.Corpo);
     }
 
     // O corpo é lido aqui, na borda, e só o texto do documento atravessa para o comando.

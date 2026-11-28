@@ -53,8 +53,8 @@ public sealed class DefinirLocalidadeCommandHandlerTests
             command, mocks.Repository, mocks.UnitOfWork, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        processo.Localidade.CodigoIbge.Should().Be("1501402");
-        processo.Localidade.Nome.Should().Be("Belém");
+        processo.Localidade!.CodigoIbge.Should().Be("1501402");
+        processo.Localidade!.Nome.Should().Be("Belém");
         await mocks.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -77,7 +77,7 @@ public sealed class DefinirLocalidadeCommandHandlerTests
             command, mocks.Repository, mocks.UnitOfWork, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        processo.Localidade.Nome.Should().Be("Marabá");
+        processo.Localidade!.Nome.Should().Be("Marabá");
     }
 
     [Fact(DisplayName = "Trio inteiramente ausente é recusado com o erro nomeado do catálogo")]
@@ -92,7 +92,7 @@ public sealed class DefinirLocalidadeCommandHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.LocalidadeAusente");
-        processo.Localidade.CodigoIbge.Should().Be("1504208", "a localidade anterior permanece");
+        processo.Localidade!.CodigoIbge.Should().Be("1504208", "a localidade anterior permanece");
         await mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -100,7 +100,7 @@ public sealed class DefinirLocalidadeCommandHandlerTests
     public async Task Handle_ProcessoPublicadoComTrioAusente_RecusaPelaPublicacaoENaoGrava()
     {
         ProcessoSeletivo processo = ApoioDaCascataDeRemanejamento.NovoProcessoPublicado();
-        LocalidadeRegente antes = processo.Localidade;
+        LocalidadeRegente antes = processo.Localidade!;
         Mocks mocks = NovosMocks(processo, processo.Id);
         DefinirLocalidadeCommand command = new(processo.Id, null, null, null);
 
@@ -109,7 +109,7 @@ public sealed class DefinirLocalidadeCommandHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
-        processo.Localidade.Should().Be(antes);
+        processo.Localidade!.Should().Be(antes);
         await mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

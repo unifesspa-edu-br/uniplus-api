@@ -58,7 +58,7 @@ public sealed class VersoesDoDocumentoPersistidasTests(ProcessoSeletivoDbFixture
     public async Task Persistir_IdentificadorDaVersaoLida_TrocaPosteriorRecusa()
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(3);
-        IdentificadorLegivel declarado = processo.IdentificadorLegivel!.Value;
+        IdentificadorLegivel declarado = processo.Identidade.IdentificadorLegivel!.Value;
         VersaoConfiguracao abertura = Abrir(processo);
         VersaoConfiguracao sucessora = Suceder(processo, abertura);
         await PersistirAsync(processo, abertura, sucessora);

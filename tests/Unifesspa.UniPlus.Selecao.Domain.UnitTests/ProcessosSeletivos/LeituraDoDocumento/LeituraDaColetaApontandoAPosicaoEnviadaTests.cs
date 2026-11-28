@@ -47,7 +47,7 @@ public sealed class LeituraDaColetaApontandoAPosicaoEnviadaTests
         Ponteiros(lida).Should().Contain("/formularios/1/itens/1/codigoDoDado");
     }
 
-    [Fact(DisplayName = "O grupo adotado depois de um recusado e os subitens dele, com ordem diferente da sequência enviada, apontam a posição enviada")]
+    [Fact(DisplayName = "O grupo adotado depois de um recusado e os subitens dele, na ordem declarada e não na sequência enviada, apontam a posição enviada")]
     public void Grupo_ESubitem_ApontamAPosicaoEnviada()
     {
         GrupoNoDocumento recusado = Grupo(0, "RECUSADO", 1, Item(0, "DADO_QUE_NAO_EXISTE", 1));

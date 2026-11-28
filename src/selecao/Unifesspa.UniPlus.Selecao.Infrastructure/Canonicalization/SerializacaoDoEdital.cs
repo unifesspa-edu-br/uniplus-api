@@ -47,14 +47,19 @@ internal static class SerializacaoDoEdital
                 ["congelaConfiguracao"] = t.CongelaConfiguracao,
             })]);
 
-    internal static JsonObject SerializarLocalidade(ProcessoSeletivo processo, string fusoHorario) =>
-        new()
+    internal static JsonObject SerializarLocalidade(ProcessoSeletivo processo, string fusoHorario)
+    {
+        LocalidadeRegente localidade = processo.Localidade
+            ?? throw new InvalidOperationException("O processo conferido sempre tem a localidade que rege a contagem dos prazos.");
+
+        return new()
         {
-            ["codigoIbge"] = processo.Localidade.CodigoIbge,
-            ["nome"] = HashCanonicalComputer.NormalizeNfc(processo.Localidade.Nome),
-            ["uf"] = processo.Localidade.Uf,
+            ["codigoIbge"] = localidade.CodigoIbge,
+            ["nome"] = HashCanonicalComputer.NormalizeNfc(localidade.Nome),
+            ["uf"] = localidade.Uf,
             ["fusoHorario"] = fusoHorario,
         };
+    }
 
     internal static JsonObject SerializarAlgoritmoContagemPrazo(ProcessoSeletivo processo)
     {
@@ -109,19 +114,19 @@ internal static class SerializacaoDoEdital
         ["uf"] = dia.Uf,
     };
 
-    internal static JsonObject SerializarIdentidadesUnidade(ProcessoSeletivo processo) => new()
+    internal static JsonObject SerializarIdentidadesUnidade(Guid origemId, UnidadeAdministradoraSnapshot unidade) => new()
     {
         ["administradora"] = new JsonObject
         {
-            ["origemId"] = processo.UnidadeAdministradoraOrigemId,
-            ["sigla"] = HashCanonicalComputer.NormalizeNfc(processo.UnidadeAdministradora.Sigla),
-            ["codigo"] = HashCanonicalComputer.NormalizeNfc(processo.UnidadeAdministradora.Codigo),
-            ["identificadorNoEnderecoWeb"] = HashCanonicalComputer.NormalizeNfc(processo.UnidadeAdministradora.IdentificadorNoEnderecoWeb),
-            ["nome"] = HashCanonicalComputer.NormalizeNfc(processo.UnidadeAdministradora.Nome),
-            ["tipo"] = HashCanonicalComputer.NormalizeNfc(processo.UnidadeAdministradora.Tipo),
-            ["cidadeCodigoIbge"] = TextoCanonicoOpcional(processo.UnidadeAdministradora.CidadeCodigoIbge),
-            ["cidadeNome"] = TextoCanonicoOpcional(processo.UnidadeAdministradora.CidadeNome),
-            ["cidadeUf"] = TextoCanonicoOpcional(processo.UnidadeAdministradora.CidadeUf),
+            ["origemId"] = origemId,
+            ["sigla"] = HashCanonicalComputer.NormalizeNfc(unidade.Sigla),
+            ["codigo"] = HashCanonicalComputer.NormalizeNfc(unidade.Codigo),
+            ["identificadorNoEnderecoWeb"] = HashCanonicalComputer.NormalizeNfc(unidade.IdentificadorNoEnderecoWeb),
+            ["nome"] = HashCanonicalComputer.NormalizeNfc(unidade.Nome),
+            ["tipo"] = HashCanonicalComputer.NormalizeNfc(unidade.Tipo),
+            ["cidadeCodigoIbge"] = TextoCanonicoOpcional(unidade.CidadeCodigoIbge),
+            ["cidadeNome"] = TextoCanonicoOpcional(unidade.CidadeNome),
+            ["cidadeUf"] = TextoCanonicoOpcional(unidade.CidadeUf),
         },
     };
 

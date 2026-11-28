@@ -52,7 +52,7 @@ internal sealed record AtoAvulsoPendenteDeCopiaSemeado(Guid ProcessoId, Guid Ato
         AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 atoId, processo.Id, "AVISO", "AVISO", Numero: null, new DateOnly(2026, 10, 1), "Diretoria do CEPS", "ceps",
-                processo.IdentificadorLegivel!.Value.Valor, documentoId, []),
+                processo.Identidade.IdentificadorLegivel!.Value.Valor, documentoId, []),
             DateTimeOffset.UtcNow).Value!;
 
     private static CertameDivulgado NovaDivulgacaoComEntradaPendente(ProcessoSeletivo processo, Guid atoId)
@@ -60,7 +60,7 @@ internal sealed record AtoAvulsoPendenteDeCopiaSemeado(Guid ProcessoId, Guid Ato
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         CertameDivulgado divulgado = CertameDivulgado.Criar(
             processo.Id, numeroVersao: 1, Guid.CreateVersion7(), new string('a', 64), "teste",
-            new FacetasDoCertameDivulgado(processo.IdentificadorLegivel!.Value.Valor, processo.Nome, "001/2026", ["AC"], agora.AddDays(-1), agora.AddDays(20)),
+            new FacetasDoCertameDivulgado(processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, "001/2026", ["AC"], agora.AddDays(-1), agora.AddDays(20)),
             "{}", agora);
         divulgado.AbrirEntradaDoAto(atoId, numeroVersao: null);
 

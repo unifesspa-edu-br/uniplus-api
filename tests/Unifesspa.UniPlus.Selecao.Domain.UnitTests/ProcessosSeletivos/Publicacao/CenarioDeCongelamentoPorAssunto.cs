@@ -123,7 +123,7 @@ internal sealed class CenarioDeCongelamentoPorAssunto
     {
         [NomeDoAssunto.Identificacao] = new(
             static (cadastros, _) => cadastros.SemCalendarioVigente(),
-            static c => c.NaLeitura(static lida => lida.SemIdentificador().SemLocalidade().SemAlgoritmoDeContagem())),
+            static c => c.NaLeitura(static lida => lida.SemNome().SemIdentificador().SemLocalidade().SemAlgoritmoDeContagem())),
         [NomeDoAssunto.Conformidade] = new(NaDeclaracao: static c => Gravar(c._processo.DefinirTaxaInscricao(null))),
         [NomeDoAssunto.Declaracoes] = new(NaDeclaracao: static c => c.NaLeitura(static lida => lida.ComFase(ProcessoParaCongelarPorAssunto.FaseComPeriodoInvertido()))),
         [NomeDoAssunto.ReferenciasDeRegra] = new(static (cadastros, _) => cadastros.SemARegra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo())),

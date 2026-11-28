@@ -42,17 +42,29 @@ public sealed class LeituraDosCadastrosCitados(
 
     private static readonly LocalidadeLida GeoNaoRespondeu = new(SemLocalidade.Achadas, GeoNaoRespondeuSobreALocalidade);
 
-    internal async Task<Result<CadastrosCitadosNoDocumento>> LerAsync(CodigosCitadosPorCadastro codigos, CancellationToken cancellationToken)
+    /// <summary>
+    /// Lê os cadastros no <paramref name="instanteJaLido"/> do comando; sem ele, lê o relógio uma vez. O comando que já leu o instante
+    /// o passa, para a leitura valer o mesmo instante da conferência e da gravação.
+    /// </summary>
+    internal async Task<Result<CadastrosCitadosNoDocumento>> LerAsync(
+        CodigosCitadosPorCadastro codigos,
+        IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos,
+        InstanteDoComando? instanteJaLido,
+        CancellationToken cancellationToken)
     {
-        Result<InstanteDoComando> instante = leituraDoInstante.Ler();
+        Result<InstanteDoComando> instante = instanteJaLido is { } lido ? Result<InstanteDoComando>.Success(lido) : leituraDoInstante.Ler();
 
         return instante.IsFailure
             ? Result<CadastrosCitadosNoDocumento>.Failure(instante.Error!)
-            : await LerNoInstanteAsync(codigos, instante.Value, cancellationToken).ConfigureAwait(false);
+            : await LerNoInstanteAsync(codigos, modelos, instante.Value, cancellationToken).ConfigureAwait(false);
     }
 
+    internal Task<Result<CadastrosCitadosNoDocumento>> LerAsync(
+        CodigosCitadosPorCadastro codigos, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos, CancellationToken cancellationToken) =>
+        LerAsync(codigos, modelos, null, cancellationToken);
+
     private async Task<Result<CadastrosCitadosNoDocumento>> LerNoInstanteAsync(
-        CodigosCitadosPorCadastro codigos, InstanteDoComando instante, CancellationToken cancellationToken)
+        CodigosCitadosPorCadastro codigos, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelos, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         Result<CadastrosDaConfiguracaoCitados> daConfiguracao = await cadastrosDaConfiguracao.LerAsync(codigos, cancellationToken).ConfigureAwait(false);
         CadastrosDasVagasEDasExigenciasCitados dasVagas = await cadastrosDasVagas.LerAsync(codigos, cancellationToken).ConfigureAwait(false);
@@ -65,7 +77,7 @@ public sealed class LeituraDosCadastrosCitados(
         return falha is not null
             ? Result<CadastrosCitadosNoDocumento>.Failure(falha)
             : Result<CadastrosCitadosNoDocumento>.Success(Montar(
-                instante, daConfiguracao.Value!, dasVagas, doCatalogo, motivos, unidadesLidas.Value!, localidade));
+                instante, daConfiguracao.Value!, dasVagas with { ModelosDeDocumento = modelos }, doCatalogo, motivos, unidadesLidas.Value!, localidade));
     }
 
     private static CadastrosCitadosNoDocumento Montar(

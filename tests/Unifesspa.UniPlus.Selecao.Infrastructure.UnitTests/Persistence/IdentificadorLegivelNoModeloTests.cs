@@ -2,10 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
 /// <summary>
@@ -14,32 +10,25 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 /// </summary>
 public sealed class IdentificadorLegivelNoModeloTests
 {
-    [Fact(DisplayName = "A coluna do identificador legível é obrigatória")]
-    public void Coluna_NaoAceitaNulo()
-    {
-        IProperty propriedade = ModeloDaSelecao.Propriedade(typeof(ProcessoSeletivo), nameof(ProcessoSeletivo.IdentificadorLegivel));
+    private const string Tabela = "processos_seletivos";
 
-        propriedade.IsNullable.Should().BeFalse();
-    }
+    [Fact(DisplayName = "A coluna do identificador legível é obrigatória")]
+    public void Coluna_NaoAceitaNulo() =>
+        ModeloDaSelecao.Colunas(Tabela).Single(static c => c.Nome == "identificador_legivel").Anulavel.Should().BeFalse();
 
     [Fact(DisplayName = "O comentário da coluna não diz que o identificador pode estar ausente")]
-    public void Coluna_ComentarioNaoAdmiteAusencia()
-    {
-        IProperty propriedade = ModeloDaSelecao.Propriedade(typeof(ProcessoSeletivo), nameof(ProcessoSeletivo.IdentificadorLegivel));
-
-        propriedade.GetComment().Should().NotBeNullOrWhiteSpace()
+    public void Coluna_ComentarioNaoAdmiteAusencia() =>
+        ModeloDaSelecao.Colunas(Tabela).Single(static c => c.Nome == "identificador_legivel").Comentario.Should().NotBeNullOrWhiteSpace()
             .And.NotContain("Ausência")
             .And.NotContain("ainda não declarado");
-    }
 
     [Fact(DisplayName = "O índice único do identificador legível vale para todas as linhas, sem filtro")]
     public void Indice_UnicoSemFiltro()
     {
-        IIndex indice = ModeloDaSelecao.Entidade(typeof(ProcessoSeletivo)).GetIndexes()
-            .Single(static i => i.GetDatabaseName() == "ux_processos_seletivos_identificador_legivel");
+        IndiceDoModelo indice = ModeloDaSelecao.Indice(Tabela, "ux_processos_seletivos_identificador_legivel");
 
-        indice.Properties.Select(static p => p.Name).Should().Equal(nameof(ProcessoSeletivo.IdentificadorLegivel));
-        indice.IsUnique.Should().BeTrue();
-        indice.GetFilter().Should().BeNull();
+        indice.Colunas.Should().Equal("identificador_legivel");
+        indice.Unico.Should().BeTrue();
+        indice.Filtro.Should().BeNull();
     }
 }

@@ -253,7 +253,7 @@ public sealed class DivulgacaoNoCommitDaPublicacaoTests
             .SingleAsync());
 
     private static Task<string> IdentificadorDoProcessoAsync(CascadingApiFactory api, Guid processoId) =>
-        ConsultarAsync(api, async db => (await db.ProcessosSeletivos.AsNoTracking().SingleAsync(p => p.Id == processoId)).IdentificadorLegivel!.Value.Valor);
+        ConsultarAsync(api, async db => (await db.ProcessosSeletivos.AsNoTracking().SingleAsync(p => p.Id == processoId)).Identidade.IdentificadorLegivel!.Value.Valor);
 
     private static async Task DivulgarOutroProcessoComOIdentificadorAsync(CascadingApiFactory api, string identificador)
     {

@@ -156,7 +156,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
             regras.TryAdd((regra.Codigo, regra.Versao), new RegraDoCatalogoCitada(default, regra, default));
         }
 
-        return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.FatosDasVersoesPublicadas)
+        return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
         { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, NomesDasFases = padrao.NomesDasFases, CatalogoDosFatos = padrao.CatalogoDosFatos };
     }
 
