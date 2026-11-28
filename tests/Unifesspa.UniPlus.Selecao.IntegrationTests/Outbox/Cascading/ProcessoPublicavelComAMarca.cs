@@ -131,4 +131,13 @@ internal sealed class ProcessoPublicavelComAMarca
         await db.Database.ExecuteSqlAsync(
             $"UPDATE selecao.fases_cronograma SET no_mesmo_momento_da_anterior = {marca} WHERE processo_seletivo_id = {ProcessoId} AND codigo = {codigoDaFase}");
     }
+
+    /// <summary>Marca a fase como organizada em chamadas direto no banco, como se o cadastro do cronograma tivesse mudado depois da publicação.</summary>
+    internal async Task OrganizarAFaseEmChamadasNoBancoAsync(string codigoDaFase)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await db.Database.ExecuteSqlAsync(
+            $"UPDATE selecao.fases_cronograma SET organizada_em_chamadas = TRUE WHERE processo_seletivo_id = {ProcessoId} AND codigo = {codigoDaFase}");
+    }
 }

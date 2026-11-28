@@ -39,6 +39,16 @@ public sealed class ObrigatoriedadeDasChamadasTests
         recusas[0].Error.Message.Should().Contain("'Habilitação'").And.NotContain("HABILITACAO");
     }
 
+    [Fact(DisplayName = "A recusa da fase em chamadas diz como resolver: gravar o formulário obrigatório ligado à fase e, em processo publicado, numa retificação")]
+    public void FaseSemObrigatorio_MensagemOrientaComoResolver()
+    {
+        IReadOnlyList<FieldError> recusas = Conferir(SemTaxa, [_inscricao, _habilitacao], ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao));
+
+        recusas.Should().ContainSingle().Which.Error.Message.Should().Be(
+            "A fase 'Habilitação' é organizada em chamadas e precisa de ao menos um formulário obrigatório. "
+            + "Grave um formulário obrigatório ligado a essa fase e repita a operação; em processo já publicado, grave-o numa retificação.");
+    }
+
     [Fact(DisplayName = "A fase organizada em chamadas com formulário obrigatório é aceita")]
     public void FaseComObrigatorio_Aceita() =>
         Conferir(SemTaxa, [_inscricao, _habilitacao], ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao))

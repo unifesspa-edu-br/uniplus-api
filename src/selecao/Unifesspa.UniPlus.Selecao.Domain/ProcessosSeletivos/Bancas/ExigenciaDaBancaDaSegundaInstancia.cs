@@ -9,8 +9,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// A banca de 2ª instância que o recurso exige e a que sobra. O recurso que admite instância superior exige, na fase, banca da
 /// fase com o papel de julgar a 2ª instância e, na etapa, banca com esse papel na etapa ou na fase em que ela acontece; a banca
 /// de 1ª instância não supre a falta. A banca de 2ª instância só é prevista onde há recurso que ela julgue: na etapa, o da própria
-/// etapa; na fase, o da fase e o das etapas dela que não têm banca de 2ª instância própria. As mensagens citam a fase pelo código,
-/// a etapa pela posição, a banca pelo rótulo do tipo e pela posição entre as do mesmo tipo e o papel pelo rótulo fixo.
+/// etapa; na fase, o da fase e o das etapas dela que não têm banca de 2ª instância própria. As mensagens citam a fase pelo nome, entre
+/// aspas simples, ou apenas "a fase" quando a etapa não declara fase ou a fase não está no cronograma; a etapa pela posição, a banca
+/// pelo rótulo do tipo e pela posição entre as do mesmo tipo e o papel pelo rótulo fixo.
 /// </summary>
 internal static class ExigenciaDaBancaDaSegundaInstancia
 {

@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -13,12 +12,14 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.CorpoDoCronogramaComMarca;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.FaseDoCronogramaPublicavelDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
 
 /// <summary>
 /// A fase organizada em chamadas sem formulário obrigatório recusa a publicação com 422, uma recusa por fase, cada uma com o
-/// código estável do módulo e a posição da fase no cronograma do documento.
+/// código estável do módulo, a posição da fase no cronograma do documento, o código do tipo de fase em <c>identificadores</c> e a
+/// mensagem que cita a fase pelo nome e diz como resolver.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -34,19 +35,46 @@ public sealed class ChamadasSemFormularioObrigatorioNaPublicacaoEndpointTests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "A publicação com duas fases em chamadas sem formulário obrigatório responde 422 com o código e a posição de cada fase")]
+    [Fact(DisplayName = "A publicação com duas fases em chamadas sem formulário obrigatório responde 422 com uma recusa por fase, na ordem do cronograma")]
     public async Task DuasFasesEmChamadasSemObrigatorio_RecusaComCodigoECampoPosicional()
     {
+        IReadOnlyList<ErroDaRecusa> recusas = await RecusasDaPublicacaoAsync(nameof(DuasFasesEmChamadasSemObrigatorio_RecusaComCodigoECampoPosicional));
+
+        recusas.Select(static erro => (erro.Codigo, erro.Campo)).Should().Equal((Codigo, "/cronograma/fases/1"), (Codigo, "/cronograma/fases/2"));
+    }
+
+    [Fact(DisplayName = "Cada recusa traz a lista de fases com o código do tipo de fase recusada, e o identificador aponta a mesma fase do campo")]
+    public async Task DuasFasesEmChamadasSemObrigatorio_CadaRecusaIdentificaASuaFase()
+    {
+        IReadOnlyList<ErroDaRecusa> recusas = await RecusasDaPublicacaoAsync(nameof(DuasFasesEmChamadasSemObrigatorio_CadaRecusaIdentificaASuaFase));
+
+        recusas[0].Identificadores.Should().Equal(new ItemIdentificado("fases", "HABILITACAO"));
+        recusas[1].Identificadores.Should().Equal(new ItemIdentificado("fases", "AVALIACAO"));
+    }
+
+    [Fact(DisplayName = "A mensagem de cada recusa cita a própria fase pelo nome, diz como resolver e não traz o código da fase")]
+    public async Task DuasFasesEmChamadasSemObrigatorio_MensagemCitaAFaseEOrientaComoResolver()
+    {
+        IReadOnlyList<ErroDaRecusa> recusas = await RecusasDaPublicacaoAsync(nameof(DuasFasesEmChamadasSemObrigatorio_MensagemCitaAFaseEOrientaComoResolver));
+
+        recusas[0].Mensagem.Should().Be(MensagemEsperada("Habilitação"));
+        recusas[1].Mensagem.Should().Be(MensagemEsperada("Avaliação"));
+        recusas.Should().OnlyContain(static erro => !erro.Mensagem.Contains("HABILITACAO", StringComparison.Ordinal) && !erro.Mensagem.Contains("AVALIACAO", StringComparison.Ordinal));
+    }
+
+    private static string MensagemEsperada(string nomeDaFase) =>
+        $"A fase '{nomeDaFase}' é organizada em chamadas e precisa de ao menos um formulário obrigatório. "
+        + "Grave um formulário obrigatório ligado a essa fase e repita a operação; em processo já publicado, grave-o numa retificação.";
+
+    private async Task<IReadOnlyList<ErroDaRecusa>> RecusasDaPublicacaoAsync(string nomeDoTeste)
+    {
         await TiposDeAtoSeeder.SemearAsync(_fixture.Factory.Services);
-        OpcoesDoProcessoSeletivoPublicavel opcoes = DuasFasesEmChamadasNoCronograma(nameof(DuasFasesEmChamadasSemObrigatorio_RecusaComCodigoECampoPosicional));
-        (Guid processoId, Guid documentoId) = await SemearAsync(opcoes);
+        (Guid processoId, Guid documentoId) = await SemearAsync(DuasFasesEmChamadasNoCronograma(nomeDoTeste));
 
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await PublicarAsync(client, processoId, documentoId);
 
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
-        RecusasDoCodigoDasChamadas(corpo).Should().Equal((Codigo, "/cronograma/fases/1"), (Codigo, "/cronograma/fases/2"));
+        return [.. (await ErrosDaRecusaAsync(resposta)).Where(static erro => erro.Codigo == Codigo)];
     }
 
     private static OpcoesDoProcessoSeletivoPublicavel DuasFasesEmChamadasNoCronograma(string nomeDoTeste) => new()
@@ -58,18 +86,6 @@ public sealed class ChamadasSemFormularioObrigatorioNaPublicacaoEndpointTests
             FaseDoCronogramaPublicavelDeTeste.Criar(OrigemNoEdital("AVALIACAO").ComChamadas(true), 3, new(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), new(2026, 3, 10, 0, 0, 0, TimeSpan.Zero)),
         ],
     };
-
-    private static (string Codigo, string Campo)[] RecusasDoCodigoDasChamadas(string corpo)
-    {
-        using JsonDocument problema = JsonDocument.Parse(corpo);
-
-        return
-        [
-            .. problema.RootElement.GetProperty("errors").EnumerateArray()
-                .Where(static erro => erro.GetProperty("code").GetString() == Codigo)
-                .Select(static erro => (erro.GetProperty("code").GetString()!, erro.GetProperty("field").GetString()!)),
-        ];
-    }
 
     private async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(OpcoesDoProcessoSeletivoPublicavel opcoes)
     {
