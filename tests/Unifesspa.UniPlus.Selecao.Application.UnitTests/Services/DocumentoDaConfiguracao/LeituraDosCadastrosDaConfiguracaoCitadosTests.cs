@@ -193,15 +193,17 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
         lidos.Value!.QuadrosDePesos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A resolução com linha que o domínio recusa copiar fica fora do dicionário sem falhar a leitura")]
-    public async Task ResolucaoComLinhaRecusada_FicaFora()
+    [Fact(DisplayName = "A resolução com linha que o domínio recusa copiar fica no dicionário com a causa da linha, sem falhar a leitura")]
+    public async Task ResolucaoComLinhaRecusada_FicaComACausa()
     {
         _pesosPorArea.ObterPorResolucaoAsync("RUIM", Arg.Any<CancellationToken>()).Returns(CenarioDaClassificacao.ResolucaoCom([("", "Grupo sem código")]));
 
         Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(SemCodigos with { ResolucaoDePesos = "RUIM" }, CancellationToken.None);
 
         lidos.IsSuccess.Should().BeTrue();
-        lidos.Value!.QuadrosDePesos.Should().BeEmpty();
+        QuadroDePesosCitado quadro = lidos.Value!.QuadrosDePesos["RUIM"];
+        quadro.Grupos.Should().BeEmpty();
+        quadro.Recusas.Should().ContainSingle();
     }
 
     [Fact(DisplayName = "O tipo de documento é lido numa só chamada, com os códigos distintos, e congela o id, o nome, a categoria e a proteção")]

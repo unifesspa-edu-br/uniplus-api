@@ -29,10 +29,10 @@ public sealed class ProcessoSeletivoDocumentosExigidosNaEtapaTests
             .ComFatos(null)
             .Criar().Value!;
 
-    private static EtapaProcesso EtapaMovidaParaAFase(EtapaProcesso etapa, string faseCodigo) =>
+    private static EtapaProcesso EtapaMovidaParaAFase(EtapaProcesso etapa, string nome, string faseCodigo) =>
         EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             etapa.Id,
-            new IdentificacaoDaEtapa(Nome: etapa.Nome, Carater: etapa.Carater, TipoEtapa: etapa.TipoEtapa, Ordem: etapa.Ordem, FaseCodigo: faseCodigo),
+            new IdentificacaoDaEtapa(Nome: nome, Carater: etapa.Carater, TipoEtapa: etapa.TipoEtapa, Ordem: etapa.Ordem, FaseCodigo: faseCodigo),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: etapa.Peso, NotaMinima: etapa.NotaMinima, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null),
             itens: null);
 
@@ -119,6 +119,8 @@ public sealed class ProcessoSeletivoDocumentosExigidosNaEtapaTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorExigenciaDocumental");
+        resultado.Error.Message.Should().StartWith("A etapa \"Comprovação de renda\" coleta o documento");
+        resultado.Error.Message.Should().NotContain(etapa.Id.ToString());
     }
 
     /// <summary>
@@ -129,18 +131,26 @@ public sealed class ProcessoSeletivoDocumentosExigidosNaEtapaTests
     [Fact(DisplayName = "Etapa que coleta documento não pode mudar de fase")]
     public void DefinirEtapas_MoveEtapaQueColetaDocumentoParaOutraFase_Recusa()
     {
-        FaseCronograma habilitacao = Fase(1, "HABILITACAO");
-        ProcessoSeletivo processo = ProcessoComFases(habilitacao, Fase(2, "AVALIACAO"));
-        EtapaProcesso etapa = Etapa("Comprovação de renda", "HABILITACAO", 1);
-        AdicionarEtapas(processo, etapa);
-        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
-        ExigirDocumentos(processo, ExigenciaNaEtapa(habilitacao.Id, etapa.Id, PapelDoFormularioDeTeste.Habilitacao));
+        ProcessoSeletivo processo = ProcessoComExigenciaNaEtapa(out EtapaProcesso etapa);
 
-        // A MESMA etapa, com o MESMO id — só a fase mudou. A guarda de remoção não vê nada,
+        // A MESMA etapa, com o MESMO id, só que com outro nome e em outra fase. A guarda de remoção não vê nada,
         // porque o id continua na lista.
-        Result resultado = processo.DefinirEtapas([EtapaMovidaParaAFase(etapa, "AVALIACAO")]);
+        Result resultado = processo.DefinirEtapas([EtapaMovidaParaAFase(etapa, "Avaliação de renda", "AVALIACAO")]);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoExigido.EtapaNaoPertenceAFase");
+        resultado.Error.Message.Should().StartWith("A etapa \"Comprovação de renda\" coleta o documento");
+        resultado.Error.Message.Should().NotContain(etapa.Id.ToString());
+    }
+
+    private static ProcessoSeletivo ProcessoComExigenciaNaEtapa(out EtapaProcesso etapa)
+    {
+        FaseCronograma habilitacao = Fase(1, "HABILITACAO");
+        ProcessoSeletivo processo = ProcessoComFases(habilitacao, Fase(2, "AVALIACAO"));
+        etapa = Etapa("Comprovação de renda", "HABILITACAO", 1);
+        AdicionarEtapas(processo, etapa);
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        ExigirDocumentos(processo, ExigenciaNaEtapa(habilitacao.Id, etapa.Id, PapelDoFormularioDeTeste.Habilitacao));
+        return processo;
     }
 }

@@ -105,6 +105,8 @@ public sealed class ProcessoSeletivoFadaEDesempateTests
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorDesempate");
+        result.Error.Message.Should().StartWith("A etapa \"Redação\" é referenciada por um critério de desempate");
+        result.Error.Message.Should().NotContain(redacao.Id.ToString());
         processo.Etapas.Should().ContainSingle(e => e.Id == redacao.Id);
     }
 

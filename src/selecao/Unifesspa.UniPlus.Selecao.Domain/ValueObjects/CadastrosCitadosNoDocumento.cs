@@ -187,10 +187,16 @@ public sealed record RegraDoCatalogoCitada(TipoRegra Tipo, ReferenciaRegra Refer
 
 /// <summary>
 /// O quadro de pesos por área do ENEM da resolução que o documento cita: os grupos de área cadastrados e os rótulos dos grupos que
-/// faltam para a resolução estar completa. O quadro incompleto não serve à classificação.
+/// faltam para a resolução estar completa, ou as causas de o domínio recusar linhas dela. O quadro incompleto ou recusado não serve à classificação.
 /// </summary>
 public sealed record QuadroDePesosCitado(IReadOnlyList<GrupoPesoAreaEnemCongelado> Grupos, IReadOnlyList<string> GruposAusentes)
 {
+    /// <summary>As causas de o domínio recusar copiar a resolução, uma por linha recusada; vazia quando o quadro foi copiado.</summary>
+    public IReadOnlyList<DomainError> Recusas { get; init; } = [];
+
+    /// <summary>A resolução existe no cadastro, mas o domínio recusou linhas dela: o quadro não tem grupos e leva as causas.</summary>
+    public static QuadroDePesosCitado Recusado(IReadOnlyList<DomainError> recusas) => new([], []) { Recusas = recusas };
+
     /// <summary>Se a resolução tem peso cadastrado para todos os grupos de área.</summary>
     public bool Completo => GruposAusentes.Count == 0;
 }

@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Xunit;
 
@@ -154,5 +155,18 @@ public sealed class LeituraDaClassificacaoComRegraForaDoCatalogoTests
         Causas(lida.Recusadas).Should().Equal(
             ("/classificacao/escalaNotaFinal", "ConfiguracaoClassificacao.EscalaNotaFinalInvalida"),
             ("/classificacao/resolucaoPesoAreaEnem", "ConfiguracaoClassificacao.ResolucaoPesoAreaEnemNaoEncontrada"));
+    }
+
+    [Fact(DisplayName = "A linha de pesos que o domínio recusou sai com a causa da linha, não como resolução sem pesos cadastrados")]
+    public void QuadroRecusadoPeloDominio_SaiComACausaDaLinha()
+    {
+        DomainError causaDaLinha = new("GrupoPesoAreaEnem.CodigoObrigatorio", "O código do grupo de curso é obrigatório.");
+        CadastrosCitadosNoDocumento cadastros = Cadastros(QuadroDePesosCitado.Recusado([causaDaLinha]));
+
+        ClassificacaoLida lida = LeituraDaClassificacao.Ler(
+            Local() with { BaseadoEmEnem = true, ResolucaoPesoAreaEnem = "RES-DE-TESTE" }, Etapas(), cadastros);
+
+        lida.Recusadas.Select(static parte => (parte.Causa.Field, parte.Causa.Error)).Should().Equal(
+            ("/classificacao/resolucaoPesoAreaEnem", causaDaLinha));
     }
 }
