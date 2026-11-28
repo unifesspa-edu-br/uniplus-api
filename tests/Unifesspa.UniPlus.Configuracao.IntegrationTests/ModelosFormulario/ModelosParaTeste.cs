@@ -46,7 +46,7 @@ internal static class ModelosParaTeste
         ]);
 
     internal static object Edicao(string nome, JsonNode? conteudo) =>
-        new { descritivo = new { nome, descricao = (string?)null, tipoProcessoCodigo = (string?)null }, conteudo };
+        new { descritivo = new { nome, descricao = (string?)null, tipoProcessoCodigo = (string?)null }, conteudo = conteudo is null ? null : ModeloFormularioHttp.ParaEscrita(conteudo) };
 
     internal static Dictionary<string, object?> ComTipoDeProcesso(object modelo, string tipoProcessoCodigo)
     {

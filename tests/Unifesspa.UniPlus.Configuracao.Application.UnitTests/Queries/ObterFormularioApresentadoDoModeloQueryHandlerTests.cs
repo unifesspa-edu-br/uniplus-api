@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Domain.Services;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -68,8 +69,34 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         resultado.Titulo.Should().Be("Habilitação");
         resultado.Coleta.Itens.Select(static c => (c.FatoCodigo, c.Ordem, c.PaginaCodigo)).Should().Equal(("PRIMEIRO", 0, "DADOS"), ("SEGUNDO", 1, "DADOS"));
         resultado.Paginas.Should().Equal(
-            new PaginaApresentada("DADOS", "DADOS", 0, "SECAO", null, new ApresentacaoDaPaginaDto("Dados", "Dados pessoais", "Atenção")),
-            new PaginaApresentada("REVISAO", null, 1, "BLOCO", "REVISAO_E_ACEITE", new ApresentacaoDaPaginaDto("Revisão", null, null)));
+            new PaginaApresentada(
+                "DADOS", "DADOS", 0, CodigoComRotulo<TipoPaginaFormulario>.De(TipoPaginaFormulario.Secao), null, new ApresentacaoDaPaginaDto("Dados", "Dados pessoais", "Atenção")),
+            new PaginaApresentada(
+                "REVISAO", null, 1, CodigoComRotulo<TipoPaginaFormulario>.De(TipoPaginaFormulario.Bloco), CodigoComRotulo<BlocoSistema>.De(BlocoSistema.RevisaoEAceite),
+                new ApresentacaoDaPaginaDto("Revisão", null, null)));
+    }
+
+    [Fact(DisplayName = "O tipo e o bloco da página saem com o código e o rótulo do catálogo, e a seção sai sem bloco")]
+    public async Task Handle_Paginas_LevamTipoEBlocoComRotuloDoCatalogo()
+    {
+        FormularioApresentado resultado = (await ObterAsync(Modelo(itens: [Item("PRIMEIRO", 0)]))).Value!;
+
+        resultado.Paginas.Select(static p => (p.Tipo.Codigo, p.Tipo.Rotulo)).Should().Equal(
+            ("SECAO", CatalogoDe<TipoPaginaFormulario>.Todos().Single(static c => c.Codigo == "SECAO").Rotulo),
+            ("BLOCO", CatalogoDe<TipoPaginaFormulario>.Todos().Single(static c => c.Codigo == "BLOCO").Rotulo));
+        resultado.Paginas[0].Bloco.Should().BeNull();
+        resultado.Paginas[1].Bloco!.Codigo.Should().Be("REVISAO_E_ACEITE");
+        resultado.Paginas[1].Bloco!.Rotulo.Should().Be(CatalogoDe<BlocoSistema>.Todos().Single(static c => c.Codigo == "REVISAO_E_ACEITE").Rotulo);
+    }
+
+    [Fact(DisplayName = "O tipo de campo da apresentação do campo sai com o código e o rótulo do catálogo")]
+    public async Task Handle_Campo_LevaOTipoDeCampoComRotuloDoCatalogo()
+    {
+        FormularioApresentado resultado = (await ObterAsync(Modelo(itens: [Item("PRIMEIRO", 0)]))).Value!;
+
+        CodigoComRotulo<TipoDeCampo> tipo = resultado.Coleta.Itens.Single().Apresentacao.TipoDeCampo;
+        tipo.Codigo.Should().Be("ESCOLHA_UNICA");
+        tipo.Rotulo.Should().Be(CatalogoDe<TipoDeCampo>.Todos().Single(static c => c.Codigo == "ESCOLHA_UNICA").Rotulo);
     }
 
     [Fact(DisplayName = "O campo de seleção global oferta os valores ativos do catálogo, e o que o processo declara sai nulo")]

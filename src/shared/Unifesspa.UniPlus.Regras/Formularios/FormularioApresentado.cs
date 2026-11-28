@@ -49,7 +49,7 @@ public sealed record GrupoApresentado(
 public sealed record FatoPressuposto(
     string FatoCodigo,
     string? Rotulo,
-    [property: AceitaCodigosDe<TipoDeCampo>] string? TipoDeCampo,
+    CodigoComRotulo<TipoDeCampo>? TipoDeCampo,
     CodigoComRotulo<FormatoTexto>? Formato,
     IReadOnlyList<ValorSelecionavel>? ValoresSelecionaveis,
     IReadOnlyList<string>? CalculadoDe);
@@ -62,8 +62,8 @@ public sealed record PaginaApresentada(
     string Codigo,
     string? CodigoNasRegras,
     int Ordem,
-    [property: AceitaCodigosDe<TipoPaginaFormulario>] string Tipo,
-    [property: AceitaCodigosDe<BlocoSistema>] string? Bloco,
+    CodigoComRotulo<TipoPaginaFormulario> Tipo,
+    CodigoComRotulo<BlocoSistema>? Bloco,
     ApresentacaoDaPaginaDto Apresentacao);
 
 /// <summary>

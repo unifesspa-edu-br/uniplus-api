@@ -30,8 +30,8 @@ internal static class PortavelDeTeste
         return item with { Regras = item.Regras with { Restricoes = [restricao] } };
     }
 
-    internal static ExibicaoEObrigatoriedadeDto Nunca(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? exibicao = null) =>
-        new(exibicao, new ObrigatoriedadeDto("NUNCA", null));
+    internal static ExibicaoEObrigatoriedadeInput Nunca(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null) =>
+        new(exibicao, new ObrigatoriedadeInput("NUNCA", null));
 
     internal static ItemPortavel ItemComRegras(RegrasDoCampoInput regras) => Item("RENDA") with { Regras = regras };
 

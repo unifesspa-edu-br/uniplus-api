@@ -20,7 +20,7 @@ public sealed record CondicaoPrecondicaoDto(string Fato, [property: AceitaCodigo
 /// A obrigatoriedade na leitura: <c>SEMPRE</c>, <c>NUNCA</c> ou <c>QUANDO</c>, com o predicado só em
 /// <c>QUANDO</c>, na mesma forma flat da condição.
 /// </summary>
-public sealed record ObrigatoriedadeDto([property: AceitaCodigosDe<TipoObrigatoriedade>] string Tipo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? Predicado);
+public sealed record ObrigatoriedadeDto(CodigoComRotulo<TipoObrigatoriedade> Tipo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? Predicado);
 
 /// <summary>
 /// Como o campo se apresenta ao candidato: o rótulo, o tipo de campo, a ajuda e o pedido de confirmação da
@@ -28,7 +28,7 @@ public sealed record ObrigatoriedadeDto([property: AceitaCodigosDe<TipoObrigator
 /// </summary>
 public sealed record ApresentacaoDoCampoDto(
     string Rotulo,
-    [property: AceitaCodigosDe<TipoDeCampo>] string TipoDeCampo,
+    CodigoComRotulo<TipoDeCampo> TipoDeCampo,
     string? Ajuda,
     bool PedirConfirmacao);
 
@@ -99,8 +99,8 @@ public sealed record ApresentacaoDaPaginaDto(string Titulo, string? Descricao, s
 public sealed record PaginaDoFormularioDto(
     string Codigo,
     int Ordem,
-    [property: AceitaCodigosDe<TipoPaginaFormulario>] string Tipo,
-    [property: AceitaCodigosDe<BlocoSistema>] string? Bloco,
+    CodigoComRotulo<TipoPaginaFormulario> Tipo,
+    CodigoComRotulo<BlocoSistema>? Bloco,
     ApresentacaoDaPaginaDto Apresentacao,
     IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? Exibicao);
 

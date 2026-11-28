@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
-using Unifesspa.UniPlus.Regras.Leituras;
 
 /// <summary>
 /// A forma do documento que chega de fora, conferida em um só percurso, na ordem em que o formulário portável declara os
@@ -75,7 +74,7 @@ internal sealed class FormaDoPortavel
         Lista(item.Oferta, $"{caminho}.oferta", static (_, _) => { });
     }
 
-    private void ExibicaoEObrigatoriedade(ExibicaoEObrigatoriedadeDto? regras, string caminho)
+    private void ExibicaoEObrigatoriedade(ExibicaoEObrigatoriedadeInput? regras, string caminho)
     {
         Predicado(regras?.Exibicao, $"{caminho}.exibicao");
         Predicado(regras?.Obrigatoriedade?.Predicado, $"{caminho}.obrigatoriedade.predicado");
@@ -104,8 +103,7 @@ internal sealed class FormaDoPortavel
         Lista(entrada.Valores, $"{caminho}.valores", static (_, _) => { });
     }
 
-    private void Predicado<TCondicao>(IReadOnlyList<IReadOnlyList<TCondicao>>? predicado, string caminho)
-        where TCondicao : class =>
+    private void Predicado(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? predicado, string caminho) =>
         Lista(predicado, caminho, (clausula, daClausula) => Lista(clausula, daClausula, static (_, _) => { }));
 
     private void Lista<T>(IReadOnlyList<T>? lista, string caminho, Action<T, string> dentro)

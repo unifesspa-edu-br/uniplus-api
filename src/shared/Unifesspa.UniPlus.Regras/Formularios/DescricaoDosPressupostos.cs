@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 
 /// <summary>
@@ -61,6 +63,7 @@ public sealed record DescricaoDosPressupostos(
     private FatoPressuposto DoCatalogo(string codigo, Dictionary<string, IReadOnlyList<string>> calculadosDe)
     {
         ApresentacaoDoFato? apresentacao = ApresentacaoDosNaoPerguntados.GetValueOrDefault(codigo);
-        return new(codigo, apresentacao?.Rotulo, apresentacao?.TipoDeCampo, null, null, calculadosDe.GetValueOrDefault(codigo));
+        CodigoComRotulo<TipoDeCampo>? tipoDeCampo = apresentacao?.TipoDeCampo is { } tipo ? CodigoComRotulo<TipoDeCampo>.De(tipo) : null;
+        return new(codigo, apresentacao?.Rotulo, tipoDeCampo, null, null, calculadosDe.GetValueOrDefault(codigo));
     }
 }

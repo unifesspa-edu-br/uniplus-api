@@ -116,8 +116,8 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
         pagina.Codigo,
         pagina.Tipo == TipoPaginaFormulario.Secao ? pagina.Codigo : null,
         pagina.Ordem,
-        pagina.Tipo.Codigo(),
-        pagina.Bloco?.Codigo(),
+        CodigoComRotulo<TipoPaginaFormulario>.De(pagina.Tipo),
+        LeituraDeRegras.BlocoLido(pagina.Bloco),
         new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso));
 
     private static GrupoApresentado Grupo(
@@ -136,7 +136,7 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
         item.PaginaCodigo,
         new ApresentacaoDoCampoDto(
             item.Apresentacao.Rotulo,
-            item.Apresentacao.TipoDeCampo.Codigo(),
+            CodigoComRotulo<TipoDeCampo>.De(item.Apresentacao.TipoDeCampo),
             ConjuntoBasicoDaInscricao.AjudaDoCampo(declaracao, item.FatoCodigo, item.Apresentacao.Ajuda),
             item.Apresentacao.PedirConfirmacao),
         LeituraDeRegras.FormatoLido(item.Formato),

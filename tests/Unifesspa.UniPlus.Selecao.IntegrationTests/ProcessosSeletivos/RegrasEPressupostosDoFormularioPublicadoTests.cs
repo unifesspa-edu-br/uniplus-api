@@ -114,7 +114,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         await PublicarComMunicipioAsync(processo);
 
         FatoPressuposto publicado = Municipio(await _cenario.LerPublicadoAsync(processo.Id));
-        (publicado.Rotulo, publicado.TipoDeCampo).Should().Be(("Município de residência", "MUNICIPIO"));
+        (publicado.Rotulo, publicado.TipoDeCampo?.Codigo).Should().Be(("Município de residência", "MUNICIPIO"));
         publicado.CalculadoDe.Should().Equal(["ENDERECO_RESIDENCIAL"]);
 
         FormularioApresentadoDoProcessoDto rascunho = await _cenario.LerRascunhoAsync(processo.Id, CatalogoComOMunicipio("Cidade onde mora"));
@@ -181,11 +181,11 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         lido.Formulario.Pressupostos.Fatos.Select(static p => p.FatoCodigo).Should().Equal("COR_RACA", "FAIXA_ETARIA");
         FatoPressuposto corRaca = lido.Formulario.Pressupostos.Fatos[0];
         corRaca.Rotulo.Should().Be("Cor ou raça");
-        corRaca.TipoDeCampo.Should().Be("ESCOLHA_UNICA");
+        corRaca.TipoDeCampo!.Codigo.Should().Be("ESCOLHA_UNICA");
         corRaca.ValoresSelecionaveis!.Select(static v => v.Codigo).Should().Equal(["BRANCA", "PRETA", "PARDA"], "a simulação pergunta o dado anterior com os valores congelados");
         FatoPressuposto faixaEtaria = lido.Formulario.Pressupostos.Fatos[1];
         faixaEtaria.Rotulo.Should().Be("Faixa etária", "nenhum formulário a pergunta, e o rótulo é o do catálogo congelado na versão");
-        faixaEtaria.TipoDeCampo.Should().Be("NUMERO");
+        faixaEtaria.TipoDeCampo!.Codigo.Should().Be("NUMERO");
         faixaEtaria.CalculadoDe.Should().Equal(["DATA_NASCIMENTO"]);
         lido.Formulario.Pressupostos.DataReferenciaFatos.Should().Be(new DateOnly(2026, 1, 31), "a data de referência da faixa etária é a congelada na publicação");
     }

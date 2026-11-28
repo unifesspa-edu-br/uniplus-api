@@ -44,7 +44,7 @@ public sealed class ModeloFormularioAdminEndpointTests
         await AtivarAsync(client, id);
     }
 
-    [Fact(DisplayName = "O descritivo e o conteúdo lidos voltam ao PUT sem transformação, e a leitura seguinte é igual")]
+    [Fact(DisplayName = "O descritivo e o conteúdo lidos voltam ao PUT só com os códigos no lugar de código e rótulo, e a leitura seguinte é igual")]
     public async Task LeituraVoltaAoPut_SemTransformacao()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -52,7 +52,7 @@ public sealed class ModeloFormularioAdminEndpointTests
         JsonObject antes = await ObterAsync(client, id);
 
         HttpResponseMessage reescrita = await EnviarAsync(
-            client, HttpMethod.Put, $"{Base}/{id}", new { descritivo = antes["descritivo"]!.DeepClone(), conteudo = antes["conteudo"]!.DeepClone() });
+            client, HttpMethod.Put, $"{Base}/{id}", new { descritivo = antes["descritivo"]!.DeepClone(), conteudo = ParaEscrita(antes["conteudo"]!) });
 
         reescrita.StatusCode.Should().Be(HttpStatusCode.NoContent, await reescrita.Content.ReadAsStringAsync());
         JsonNode.DeepEquals(await ObterAsync(client, id), antes).Should().BeTrue();
@@ -63,7 +63,7 @@ public sealed class ModeloFormularioAdminEndpointTests
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         Guid id = await CriarAsync(client, Habilitacao(CodigoUnico()));
-        JsonNode conteudo = (await ObterAsync(client, id))["conteudo"]!.DeepClone();
+        JsonNode conteudo = ParaEscrita((await ObterAsync(client, id))["conteudo"]!);
 
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{id}", new { conteudo });
 
@@ -80,7 +80,7 @@ public sealed class ModeloFormularioAdminEndpointTests
         JsonObject lido = await ObterAsync(client, id);
         ConferirSecaoDosDadosBasicos(lido);
 
-        // O conteúdo lido volta à escrita sem conversão; o dado básico alterado é recusado.
+        // O conteúdo lido volta à escrita só com os códigos; o dado básico alterado é recusado.
         (await StatusAsync(client, HttpMethod.Put, $"{Base}/{id}", Edicao("Inscrição", lido["conteudo"]))).Should().Be(HttpStatusCode.NoContent);
         HttpResponseMessage recusada = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{id}", Edicao("Inscrição", ComCorRacaDispensada(lido["conteudo"]!)));
 
@@ -278,7 +278,7 @@ public sealed class ModeloFormularioAdminEndpointTests
 
     private static async Task RegravarLidoEDesativarAsync(HttpClient client, Guid id, JsonObject lido)
     {
-        // O conteúdo lido volta à escrita sem conversão.
+        // O conteúdo lido volta à escrita só com os códigos.
         (await StatusAsync(client, HttpMethod.Put, $"{Base}/{id}", Edicao("Habilitação editada", lido["conteudo"]))).Should().Be(HttpStatusCode.NoContent);
         (await StatusAsync(client, HttpMethod.Delete, $"{Base}/{id}")).Should().Be(HttpStatusCode.NoContent);
     }

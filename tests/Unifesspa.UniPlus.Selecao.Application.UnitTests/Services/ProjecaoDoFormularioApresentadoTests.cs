@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -145,11 +146,47 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         pressupostos.Should().BeEquivalentTo(
             [
-                new FatoPressuposto("COR_RACA", "COR_RACA", "ESCOLHA_UNICA", null, [new ValorSelecionavel("PRETA", "Preta", 0)], null),
+                new FatoPressuposto("COR_RACA", "COR_RACA", CodigoComRotulo<TipoDeCampo>.De(TipoDeCampo.EscolhaUnica), null, [new ValorSelecionavel("PRETA", "Preta", 0)], null),
                 new FatoPressuposto("FAIXA_ETARIA", null, null, null, null, ["DATA_NASCIMENTO"]),
                 new FatoPressuposto("RURAL_NA_FAMILIA", null, null, null, null, ["TRABALHADOR_RURAL"]),
             ]);
     }
+
+    [Fact(DisplayName = "As páginas saem com código e rótulo do catálogo; a seção continua sem bloco")]
+    public void Projetar_Paginas_LevamCodigoERotuloDoCatalogo()
+    {
+        Cenario cenario = new();
+        FormularioApresentado formulario = new Configuracao(cenario, [cenario.Inscricao], [], [], []).Projetar(CodigoDaInscricao)!;
+
+        PaginaApresentada secao = formulario.Paginas[0];
+        PaginaApresentada revisao = formulario.Paginas[1];
+        secao.Tipo.Should().BeEquivalentTo(new { Codigo = "SECAO", Rotulo = RotuloDe<TipoPaginaFormulario>("SECAO") });
+        secao.Bloco.Should().BeNull();
+        revisao.Tipo.Should().BeEquivalentTo(new { Codigo = "BLOCO", Rotulo = RotuloDe<TipoPaginaFormulario>("BLOCO") });
+        revisao.Bloco.Should().BeEquivalentTo(new { Codigo = "REVISAO_E_ACEITE", Rotulo = RotuloDe<BlocoSistema>("REVISAO_E_ACEITE") });
+    }
+
+    [Fact(DisplayName = "O tipo do campo sai com código e rótulo do catálogo")]
+    public void Projetar_Campo_TipoDeCampoComRotuloDoCatalogo()
+    {
+        FormularioApresentado formulario = ConfiguracaoComValores().Projetar(CodigoDaInscricao)!;
+
+        formulario.Coleta.Itens[0].Apresentacao.TipoDeCampo.Should().BeEquivalentTo(
+            new { Codigo = "ESCOLHA_UNICA", Rotulo = RotuloDe<TipoDeCampo>("ESCOLHA_UNICA") });
+    }
+
+    [Fact(DisplayName = "O tipo do pressuposto respondido em outro formulário sai com código e rótulo do catálogo; o sem tipo continua sem tipo")]
+    public void Projetar_Pressupostos_TipoDeCampoComRotuloDoCatalogo()
+    {
+        IReadOnlyList<FatoPressuposto> pressupostos = ConfiguracaoComPressupostos().Projetar(CodigoDaHabilitacao)!.Pressupostos.Fatos;
+
+        pressupostos.Single(static p => p.FatoCodigo == "COR_RACA").TipoDeCampo.Should().BeEquivalentTo(new { Codigo = "ESCOLHA_UNICA", Rotulo = RotuloDe<TipoDeCampo>("ESCOLHA_UNICA") });
+        pressupostos.Single(static p => p.FatoCodigo == "FAIXA_ETARIA").TipoDeCampo.Should().BeNull();
+    }
+
+    private static string RotuloDe<T>(string codigo)
+        where T : struct, Enum =>
+        CatalogoDe<T>.Todos().Single(c => c.Codigo == codigo).Rotulo;
 
     private static Configuracao ConfiguracaoComValores()
     {

@@ -213,7 +213,6 @@ public sealed class OpenApiEndpointTests
 
         CodigosDeEnumNoContrato.CamposComTextoCru(spec.RootElement).Should().BeEmpty(
             "o campo que leva código de enum de contrato publica o componente dos códigos do enum (ADR-0176)");
-        CodigosDeEnumNoContrato.ReferenciaOsCodigos(spec.RootElement, "ApresentacaoDoCampoDto", "tipoDeCampo").Should().BeTrue();
         CodigosDeEnumNoContrato.ReferenciaOsCodigos(spec.RootElement, "CondicaoPrecondicaoDto", "operador").Should().BeTrue();
     }
 

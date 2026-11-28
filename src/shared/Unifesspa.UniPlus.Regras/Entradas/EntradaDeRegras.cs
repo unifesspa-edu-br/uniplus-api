@@ -255,10 +255,15 @@ public static class EntradaDeRegras
     /// leitura que volta à edição; nulo quando não há condição.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? ParaEntrada(PredicadoDnf? predicado) =>
-        predicado is null
-            ? null
-            : [.. predicado.Clausulas.Select(static c => (IReadOnlyList<CondicaoPrecondicaoInput>)
-                [.. c.Condicoes.Select(static k => new CondicaoPrecondicaoInput(k.Fato, k.Operador.Codigo(), k.Valor))])];
+        predicado is null ? null : ClausulasNaEntrada(predicado);
+
+    /// <summary>As cláusulas do predicado na forma da entrada; o predicado sem cláusula vira a lista vazia.</summary>
+    public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> ClausulasNaEntrada(PredicadoDnf predicado)
+    {
+        ArgumentNullException.ThrowIfNull(predicado);
+        return [.. predicado.Clausulas.Select(static c => (IReadOnlyList<CondicaoPrecondicaoInput>)
+            [.. c.Condicoes.Select(static k => new CondicaoPrecondicaoInput(k.Fato, k.Operador.Codigo(), k.Valor))])];
+    }
 
     /// <summary>O token da obrigatoriedade; o predicado do <c>QUANDO</c> vai à parte (<see cref="ParaEntrada(PredicadoDnf?)"/>).</summary>
     public static string ParaEntrada(Formularios.Obrigatoriedade obrigatoriedade)

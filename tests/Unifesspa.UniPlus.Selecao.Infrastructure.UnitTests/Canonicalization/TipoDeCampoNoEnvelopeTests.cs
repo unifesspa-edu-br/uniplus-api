@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -29,7 +30,7 @@ public sealed class TipoDeCampoNoEnvelopeTests
         Dictionary<string, ApresentacaoDoFato> lidos = LeituraDoEdital.LerApresentacaoDosPressupostos(leitor, Payload($"\"{codigo}\""));
 
         leitor.Falhou.Should().BeFalse();
-        lidos["FATO"].TipoDeCampo.Should().Be(codigo);
+        lidos["FATO"].TipoDeCampo!.Value.Codigo().Should().Be(codigo);
     }
 
     [Theory(DisplayName = "O envelope recusa o tipo de campo que não é código declarado, listando os aceitos sem repetir o valor")]

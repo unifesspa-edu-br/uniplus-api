@@ -19,7 +19,7 @@ public static class LeituraDeRegras
     {
         ArgumentNullException.ThrowIfNull(obrigatoriedade);
         return new ObrigatoriedadeDto(
-            obrigatoriedade.Tipo.Codigo(),
+            CodigoComRotulo<TipoObrigatoriedade>.De(obrigatoriedade.Tipo),
             obrigatoriedade.Predicado?.ToDto());
     }
 
@@ -29,6 +29,10 @@ public static class LeituraDeRegras
     /// </summary>
     public static CodigoComRotulo<FormatoTexto>? FormatoLido(string? codigo) =>
         codigo is null ? null : CodigoComRotulo<FormatoTexto>.De(CatalogoDe<FormatoTexto>.Obter(codigo));
+
+    /// <summary>O bloco do sistema na forma de leitura; nulo quando a página é uma seção, que não tem bloco.</summary>
+    public static CodigoComRotulo<BlocoSistema>? BlocoLido(BlocoSistema? bloco) =>
+        bloco is { } valor ? CodigoComRotulo<BlocoSistema>.De(valor) : null;
 
     public static RestricaoValorDto ToDto(this RestricaoValor restricao)
     {
@@ -78,7 +82,7 @@ public static class LeituraDeRegras
     public static ApresentacaoDoCampoDto ToDto(this ApresentacaoDoCampo apresentacao)
     {
         ArgumentNullException.ThrowIfNull(apresentacao);
-        return new(apresentacao.Rotulo, apresentacao.TipoDeCampo.Codigo(), apresentacao.Ajuda, apresentacao.PedirConfirmacao);
+        return new(apresentacao.Rotulo, CodigoComRotulo<TipoDeCampo>.De(apresentacao.TipoDeCampo), apresentacao.Ajuda, apresentacao.PedirConfirmacao);
     }
 
     public static RegrasDoCampoDto ToDto(this RegrasDoCampo regras)
@@ -102,18 +106,4 @@ public static class LeituraDeRegras
         ArgumentNullException.ThrowIfNull(ocorrencias);
         return new(ocorrencias.Minimo, ocorrencias.Maximo, ocorrencias.IncluiCandidato);
     }
-
-    /// <summary>O predicado na forma de entrada; nulo continua nulo e a lista vazia continua vazia.</summary>
-    public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? ParaEntrada(
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? predicado) =>
-        predicado is null
-            ? null
-            : [.. predicado.Select(static c => (IReadOnlyList<CondicaoPrecondicaoInput>)
-                [.. c.Select(static d => new CondicaoPrecondicaoInput(d.Fato, d.Operador, d.Valor))])];
-
-    public static ObrigatoriedadeInput? ParaEntrada(ObrigatoriedadeDto? obrigatoriedade) =>
-        obrigatoriedade is null ? null : new(obrigatoriedade.Tipo, ParaEntrada(obrigatoriedade.Predicado));
-
-    public static ImpedimentoInput? ParaEntrada(ImpedimentoDto? impedimento) =>
-        impedimento is null ? null : new(ParaEntrada(impedimento.Quando), impedimento.Mensagem);
 }

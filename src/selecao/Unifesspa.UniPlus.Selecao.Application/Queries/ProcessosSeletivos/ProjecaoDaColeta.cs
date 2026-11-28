@@ -61,8 +61,8 @@ internal static class ProjecaoDaColeta
     private static PaginaDoFormularioDto ProjetarPagina(PaginaDoFormulario pagina) => new(
         pagina.Codigo,
         pagina.Ordem,
-        pagina.Tipo.Codigo(),
-        pagina.Bloco?.Codigo(),
+        CodigoComRotulo<TipoPaginaFormulario>.De(pagina.Tipo),
+        LeituraDeRegras.BlocoLido(pagina.Bloco),
         new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso),
         pagina.Exibicao?.ToDto());
 
@@ -80,7 +80,7 @@ internal static class ProjecaoDaColeta
         fato.FatoCodigo,
         fato.Ordem,
         fato.PaginaCodigo,
-        new ApresentacaoDoCampoDto(fato.Rotulo, fato.TipoDeCampo.Codigo(), fato.Ajuda, fato.PedirConfirmacao),
+        new ApresentacaoDoCampoDto(fato.Rotulo, CodigoComRotulo<TipoDeCampo>.De(fato.TipoDeCampo), fato.Ajuda, fato.PedirConfirmacao),
         ProjetarRegras(fato),
         fato.Formato,
         ProjetarOpcoesDoFato(processo, fato));

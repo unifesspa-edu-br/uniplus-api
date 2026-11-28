@@ -73,8 +73,8 @@ public sealed class LeituraTipadaColetaEndpointTests
         itens.Length.Should().Be(ConjuntoBasicoDaInscricao.Itens.Count + 1);
         JsonElement corRaca = itens.Single(static f => f.GetProperty("fatoCodigo").GetString() == "COR_RACA");
         corRaca.GetProperty("apresentacao").GetProperty("rotulo").GetString().Should().Be("Cor ou raça");
-        corRaca.GetProperty("apresentacao").GetProperty("tipoDeCampo").GetString().Should().Be("ESCOLHA_UNICA");
-        corRaca.GetProperty("regras").GetProperty("obrigatoriedade").GetProperty("tipo").GetString().Should().Be("SEMPRE");
+        corRaca.GetProperty("apresentacao").GetProperty("tipoDeCampo").GetProperty("codigo").GetString().Should().Be("ESCOLHA_UNICA");
+        corRaca.GetProperty("regras").GetProperty("obrigatoriedade").GetProperty("tipo").GetProperty("codigo").GetString().Should().Be("SEMPRE");
         corRaca.GetProperty("regras").GetProperty("exibicao").ValueKind.Should().Be(JsonValueKind.Null, "fato sem exibição é null, nunca []");
         ConferirExibicaoDaBaixaRenda(itens[ConjuntoBasicoDaInscricao.Itens.Count]);
     }

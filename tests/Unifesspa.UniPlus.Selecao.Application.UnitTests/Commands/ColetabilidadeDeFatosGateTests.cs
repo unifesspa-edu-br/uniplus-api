@@ -154,7 +154,7 @@ public sealed class ColetabilidadeDeFatosGateTests
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entrada!.DadosDeCatalogo.ApresentacaoDosPressupostos.Should().ContainKey("MUNICIPIO_RESIDENCIA")
-            .WhoseValue.Should().Be(new ApresentacaoDoFato("MUNICIPIO_RESIDENCIA", "Município de residência", "MUNICIPIO"));
+            .WhoseValue.Should().Be(new ApresentacaoDoFato("MUNICIPIO_RESIDENCIA", "Município de residência", TipoDeCampo.Municipio));
     }
 
     [Fact(DisplayName = "Publicar recusa, antes de canonicalizar, o fato que a regra cita e o catálogo não tem")]

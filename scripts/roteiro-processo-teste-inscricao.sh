@@ -1086,7 +1086,7 @@ aplicar_modelo_habilitacao() {
     declarar_formulario HABILITACAO HABILITACAO "$modelo_id"
     aplicar_modelo_ao_formulario HABILITACAO "$modelo_id"
     apresentado=$(formulario_apresentado HABILITACAO)
-    jq -e '[.formulario.paginas[] | select((.codigo == "CONCLUSAO_ENSINO_MEDIO" and .tipo == "SECAO") or (.codigo == "COMPOSICAO_FAMILIAR" and .tipo == "SECAO") or (.codigo == "DOCUMENTOS" and .tipo == "BLOCO" and .bloco == "COMPROVACAO_DOCUMENTAL") or (.codigo == "REVISAO" and .tipo == "BLOCO" and .bloco == "REVISAO_E_ACEITE")) | .codigo] | unique | length == 4' <<< "$apresentado" >/dev/null \
+    jq -e '[.formulario.paginas[] | select((.codigo == "CONCLUSAO_ENSINO_MEDIO" and .tipo.codigo == "SECAO") or (.codigo == "COMPOSICAO_FAMILIAR" and .tipo.codigo == "SECAO") or (.codigo == "DOCUMENTOS" and .tipo.codigo == "BLOCO" and .bloco.codigo == "COMPROVACAO_DOCUMENTAL") or (.codigo == "REVISAO" and .tipo.codigo == "BLOCO" and .bloco.codigo == "REVISAO_E_ACEITE")) | .codigo] | unique | length == 4' <<< "$apresentado" >/dev/null \
         || fail "formulário de habilitação sem as seções ou blocos esperados"
     ok "modelo de habilitação aplicado ao formulário HABILITACAO"
 }

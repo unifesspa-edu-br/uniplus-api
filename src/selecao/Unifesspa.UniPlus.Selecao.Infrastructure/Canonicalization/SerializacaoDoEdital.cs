@@ -32,7 +32,7 @@ internal static class SerializacaoDoEdital
             {
                 ["codigoDoDado"] = a.FatoCodigo,
                 ["rotulo"] = HashCanonicalComputer.NormalizeNfc(a.Rotulo),
-                ["tipoDeCampo"] = a.TipoDeCampo,
+                ["tipoDeCampo"] = a.TipoDeCampo?.Codigo(),
             })]);
 
     internal static JsonArray SerializarTiposDeAto(IReadOnlyDictionary<string, TipoDeAtoCongelado>? tipos) =>

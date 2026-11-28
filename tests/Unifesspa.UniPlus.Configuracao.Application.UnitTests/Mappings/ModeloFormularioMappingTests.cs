@@ -66,7 +66,7 @@ public sealed class ModeloFormularioMappingTests
     {
         ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto();
 
-        JsonNode? lida = ComTipoDeRestricaoSoComCodigo(JsonSerializer.SerializeToNode(leitura));
+        JsonNode? lida = ComSoOCodigoNoLugarDeCodigoERotulo(JsonSerializer.SerializeToNode(leitura));
 
         JsonNode.DeepEquals(lida, JsonSerializer.SerializeToNode(EntradaCompleta())).Should().BeTrue();
     }
@@ -83,29 +83,40 @@ public sealed class ModeloFormularioMappingTests
             CatalogoDe<TipoRestricaoValor>.Todos().Where(static c => c.Codigo is "FAIXA_NUMERICA" or "OPCOES_DAS_RESPOSTAS").Select(static c => c.Rotulo));
     }
 
-    private static JsonNode? ComTipoDeRestricaoSoComCodigo(JsonNode? no)
+    [Fact(DisplayName = "O tipo e o bloco de cada página do conteúdo lido saem com o código e o rótulo do catálogo; a seção sai sem bloco")]
+    public void ToDto_PaginasDoModelo_LevamOTipoEOBlocoComRotuloDoCatalogo()
     {
-        if (no is JsonObject { } objeto && objeto["Restricoes"] is JsonArray restricoes)
-        {
-            foreach (JsonObject restricao in restricoes.OfType<JsonObject>())
-            {
-                restricao["Tipo"] = restricao["Tipo"]!["Codigo"]!.DeepClone();
-            }
-        }
+        IReadOnlyList<PaginaDoFormularioDto> paginas = ConteudoCompleto().ToDto().Paginas;
 
-        foreach (JsonNode? filho in Filhos(no))
-        {
-            ComTipoDeRestricaoSoComCodigo(filho);
-        }
-
-        return no;
+        paginas.Select(static p => p.Tipo.Codigo).Should().Equal("SECAO", "BLOCO");
+        paginas.Select(static p => p.Tipo.Rotulo).Should().Equal(RotulosDoCatalogo<TipoPaginaFormulario>("SECAO", "BLOCO"));
+        paginas[0].Bloco.Should().BeNull();
+        paginas[1].Bloco!.Codigo.Should().Be("REVISAO_E_ACEITE");
+        paginas[1].Bloco!.Rotulo.Should().Be(RotulosDoCatalogo<BlocoSistema>("REVISAO_E_ACEITE").Single());
     }
 
-    private static List<JsonNode?> Filhos(JsonNode? no) => no switch
+    [Fact(DisplayName = "O tipo de campo e o tipo da obrigatoriedade de cada item lido saem com o código e o rótulo do catálogo")]
+    public void ToDto_ItemDoModelo_LevaOTipoDeCampoEODaObrigatoriedadeComRotuloDoCatalogo()
     {
-        JsonObject objeto => [.. objeto.Select(static p => p.Value)],
-        JsonArray lista => [.. lista],
-        _ => [],
+        ItemDoModeloDto item = ConteudoCompleto().ToDto().Itens.Single();
+
+        item.Apresentacao.TipoDeCampo.Codigo.Should().Be("NUMERO");
+        item.Apresentacao.TipoDeCampo.Rotulo.Should().Be(RotulosDoCatalogo<TipoDeCampo>("NUMERO").Single());
+        item.Regras.Obrigatoriedade.Tipo.Codigo.Should().Be("QUANDO");
+        item.Regras.Obrigatoriedade.Tipo.Rotulo.Should().Be(RotulosDoCatalogo<TipoObrigatoriedade>("QUANDO").Single());
+    }
+
+    private static IEnumerable<string> RotulosDoCatalogo<TEnum>(params string[] codigos)
+        where TEnum : struct, Enum =>
+        codigos.Select(codigo => CatalogoDe<TEnum>.Todos().Single(c => c.Codigo == codigo).Rotulo);
+
+    /// <summary>A leitura traz código e rótulo onde a entrada traz só o código; trocar um pelo outro dá o JSON da entrada.</summary>
+    private static JsonNode? ComSoOCodigoNoLugarDeCodigoERotulo(JsonNode? no) => no switch
+    {
+        JsonObject objeto when objeto.Count == 2 && objeto["Codigo"] is { } codigo && objeto.ContainsKey("Rotulo") => codigo.DeepClone(),
+        JsonObject objeto => new JsonObject(objeto.Select(static p => KeyValuePair.Create(p.Key, ComSoOCodigoNoLugarDeCodigoERotulo(p.Value)))),
+        JsonArray lista => new JsonArray([.. lista.Select(static f => ComSoOCodigoNoLugarDeCodigoERotulo(f))]),
+        _ => no?.DeepClone(),
     };
 
     [Fact(DisplayName = "O conteúdo mínimo na leitura traz os blocos presentes: listas vazias, exibição nula e documentos sem condição")]

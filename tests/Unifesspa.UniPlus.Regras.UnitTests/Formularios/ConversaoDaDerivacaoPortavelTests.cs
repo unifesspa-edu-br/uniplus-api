@@ -5,9 +5,9 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 using static Unifesspa.UniPlus.Regras.UnitTests.Formularios.PortavelDeTeste;
@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Regras.UnitTests.Formularios.PortavelDeTeste;
 /// <summary>A conversão da derivação pelo formulário portável: recusa todas as regras e o código do fato, e só então cria a derivação.</summary>
 public sealed class ConversaoDaDerivacaoPortavelTests
 {
-    private static readonly CondicaoPrecondicaoDto[][] CondicaoValida = [[new("DADO", "IGUAL", JsonSerializer.SerializeToElement(true))]];
+    private static readonly CondicaoPrecondicaoInput[][] CondicaoValida = [[new("DADO", "IGUAL", JsonSerializer.SerializeToElement(true))]];
 
     private static Result<DefinicaoFormulario> ComDerivacao(DerivacaoPortavel derivacao) =>
         (Formulario(Item("ELEGIVEL")) with { Derivacoes = [derivacao] }).ParaDefinicao();
