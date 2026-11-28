@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
-using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -53,7 +52,7 @@ internal static class ConversaoDoPortavel
     private static Result<DefinicaoGrupo> Grupo(GrupoPortavel grupo)
     {
         RecusasDoElemento recusas = new();
-        OcorrenciasDoGrupoDto ocorrencias = grupo.Ocorrencias;
+        OcorrenciasDoGrupo ocorrencias = OcorrenciasLidasDoGrupo.Ler(grupo.Ocorrencias).ParaAConferenciaDaForma;
         PredicadoDnf? exibicao = recusas.Parte(RegrasDoPortavel.Predicado(grupo.Regras?.Exibicao), "regras.exibicao");
         Obrigatoriedade? obrigatoriedade = recusas.Parte(RegrasDoPortavel.Obrigatoriedade(grupo.Regras?.Obrigatoriedade), "regras.obrigatoriedade");
         List<DefinicaoItem> subitens = recusas.Lista(grupo.Subitens, "subitens", item => Item(item!));

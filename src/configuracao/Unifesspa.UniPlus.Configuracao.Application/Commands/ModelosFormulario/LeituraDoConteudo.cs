@@ -33,7 +33,7 @@ internal sealed class LeituraDoConteudo
     public IReadOnlyList<FieldError> Recusas => _recusas.Recusas;
 
     /// <summary>
-    /// Lê as partes na ordem das recusas: páginas, itens, termos, grupos, documentos e grupos de documentos. O teto de
+    /// Lê as partes na ordem das recusas: páginas, itens, termos, pressupostos, grupos, documentos e grupos de documentos. O teto de
     /// itens, que conta o pedido inteiro, é conferido aqui, antes dos itens; a repetição de código ou de ordem dos
     /// termos é conferida aqui, sobre o pedido inteiro, quando algo foi recusado. Com tudo lido, as duas são do domínio.
     /// </summary>
@@ -57,9 +57,9 @@ internal sealed class LeituraDoConteudo
             entrada?.Titulo,
             _recusas.Lista(entrada?.Paginas, "paginas", LerPagina),
             LerItens(entrada),
-            _recusas.Lista(entrada?.Termos, "termos", LerTermo),
-            [.. (entrada?.Pressupostos ?? []).Select(static p => p ?? string.Empty)],
-            new GruposLidos(_recusas.ListaComPosicao(entrada?.Grupos, "grupos", LerGrupo), _camposDeGruposNaoLidos),
+            _recusas.Lista(ListaObrigatoria(entrada, entrada?.Termos, "termos"), "termos", LerTermo),
+            [.. (ListaObrigatoria(entrada, entrada?.Pressupostos, "pressupostos") ?? []).Select(static p => p ?? string.Empty)],
+            new GruposLidos(_recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Grupos, "grupos"), "grupos", LerGrupo), _camposDeGruposNaoLidos),
             documentos.Ler(entrada?.ConjuntoDeDocumentos),
             new PartesNaoLidas(_campos.CamposNaoLidos, documentos.FatosPorOpcaoNaoLidos),
             false);
@@ -69,7 +69,21 @@ internal sealed class LeituraDoConteudo
     {
         _recusas.Recusas.AddRange(FormaDoItem.ValidarQuantidade(FormaDoItem.QuantidadeNoTeto(
             entrada?.Itens?.Count ?? 0, (entrada?.Grupos ?? []).Select(static g => g?.Subitens?.Count ?? 0))));
-        return _recusas.ListaComPosicao(entrada?.Itens, "itens", (item, posicao, campo) => _campos.LerItem(item, campo, new LugarDoCampo(posicao)));
+        return _recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Itens, "itens"), "itens", (item, posicao, campo) => _campos.LerItem(item, campo, new LugarDoCampo(posicao)));
+    }
+
+    /// <summary>
+    /// A lista que o conteúdo não pode omitir: ausente ou nula é recusada no campo dela, e a lista vazia declara "nenhum".
+    /// O conteúdo ausente por inteiro é recusado fora daqui, como o pedido sem conteúdo.
+    /// </summary>
+    private IReadOnlyList<T>? ListaObrigatoria<T>(ConteudoDoModeloInput? entrada, IReadOnlyList<T>? lista, string campo)
+    {
+        if (entrada is not null && lista is null)
+        {
+            _recusas.Recusas.Add(new(campo, new DomainError(CodigosDeValidacao.Obrigatorio, $"Informe a lista de {campo} do conteúdo; envie [] para declarar que não há nenhum elemento.")));
+        }
+
+        return lista;
     }
 
     private PaginaDoModelo? LerPagina(PaginaDoFormularioInput entrada, string campo)

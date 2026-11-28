@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Regras.UnitTests.Entradas;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -169,6 +170,21 @@ public sealed class PedidoDeFormularioSemCampoTests
         TipoEBlocoDaEntrada.LerBloco(pagina.Bloco).IsSuccess.Should().BeTrue();
     }
 
+    [Theory(DisplayName = "O grupo de opções sem valores é recusado como obrigatório, junto da condição malformada")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OpcoesCondicionadas_SemValores_RecusaComoObrigatorioJuntoDasDemais(bool nulo)
+    {
+        OpcoesCondicionadasInput opcoes = Ler<OpcoesCondicionadasInput>($$"""{ "quando": [[{ "fato": "RENDA" }]], "valores": ["A"] }""", "valores", nulo);
+        RestricaoValorInput restricao = new(TipoRestricaoValor.OpcoesPermitidas.Codigo(), Entradas: [opcoes]);
+
+        Result<RestricaoValor> lida = EntradaDeRegras.Restricao(restricao);
+
+        lida.Errors.Select(static e => e.Field).Should().Equal(
+            "entradas[0].valores", "entradas[0].quando[0][0].operador", "entradas[0].quando[0][0].valor");
+        lida.Errors[0].Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
+    }
+
     [Theory(DisplayName = "O grupo de opções sem a condição continua aceito, e vale sempre")]
     [InlineData(false)]
     [InlineData(true)]
@@ -176,7 +192,7 @@ public sealed class PedidoDeFormularioSemCampoTests
     {
         OpcoesCondicionadasInput opcoes = Ler<OpcoesCondicionadasInput>($$"""{ "quando": [[{{Condicao}}]], "valores": ["A"] }""", "quando", nulo);
 
-        RestricoesDeValor.Opcoes([(EntradaDeRegras.Predicado(opcoes.Quando).Value, opcoes.Valores)]).IsSuccess.Should().BeTrue();
+        RestricoesDeValor.Opcoes([(EntradaDeRegras.Predicado(opcoes.Quando).Value, opcoes.Valores!)]).IsSuccess.Should().BeTrue();
     }
 
     [Theory(DisplayName = "A ocorrência simulada sem identidade continua recusada com o código informado")]

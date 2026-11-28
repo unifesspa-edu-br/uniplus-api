@@ -29,7 +29,7 @@ public sealed class ListasDoPortavelTests
     private static Result<DefinicaoFormulario> ComRestricoes(params RestricaoValorInput[] restricoes)
     {
         ItemPortavel item = Item("RENDA");
-        return Formulario(item with { Regras = item.Regras with { Restricoes = restricoes } }).ParaDefinicao();
+        return Formulario(item with { Regras = item.Regras! with { Restricoes = restricoes } }).ParaDefinicao();
     }
 
     [Fact(DisplayName = "A recusa de cada elemento da lista traz a posição dele na lista enviada, e os válidos entre eles não mudam a posição")]
@@ -59,7 +59,7 @@ public sealed class ListasDoPortavelTests
     public void ParaDefinicao_ListasNulas_ValemComoListasVazias()
     {
         ItemPortavel item = Item("RENDA");
-        FormularioPortavel formulario = Formulario(item with { Regras = item.Regras with { Restricoes = null! } });
+        FormularioPortavel formulario = Formulario(item with { Regras = item.Regras! with { Restricoes = null! } });
 
         formulario.ParaDefinicao().IsSuccess.Should().BeTrue();
     }

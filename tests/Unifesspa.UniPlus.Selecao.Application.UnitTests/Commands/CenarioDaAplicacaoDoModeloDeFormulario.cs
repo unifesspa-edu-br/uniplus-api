@@ -117,7 +117,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
                     EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
                     EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
                 ],
-                "Formulário", itens, termos ?? [], pressupostos ?? [], grupos ?? [], documentos));
+                itens, termos ?? [], pressupostos ?? [], grupos ?? [], "Formulário", documentos));
 
     // O modelo declara o que serve e se é obrigatório; a aplicação não o lê, porque o formulário que recebe a cópia já existe no processo.
     private static DeclaracaoDoFormulario DeclaracaoDoPapel(PapelDoFormularioDeTeste papel) =>

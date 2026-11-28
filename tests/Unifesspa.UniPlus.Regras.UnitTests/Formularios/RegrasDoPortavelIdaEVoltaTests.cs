@@ -40,7 +40,7 @@ public sealed class RegrasDoPortavelIdaEVoltaTests
     {
         FormularioPortavel portavel = FormularioPortavel.De(DefinicaoComUmaRestricaoDeCadaTipo());
 
-        portavel.Paginas!.Single().Itens.Single().Regras.Restricoes!.Select(static r => r.Tipo).Should().Equal(
+        portavel.Paginas!.Single().Itens!.Single().Regras!.Restricoes!.Select(static r => r.Tipo).Should().Equal(
             "FAIXA_NUMERICA", "TAMANHO_TEXTO", "OPCOES_PERMITIDAS", "OPCOES_DAS_RESPOSTAS", "MUNICIPIOS_DA_UF", "FAIXA_DE_DATA");
     }
 

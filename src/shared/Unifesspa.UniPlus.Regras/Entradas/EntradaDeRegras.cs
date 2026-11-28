@@ -228,6 +228,8 @@ public static class EntradaDeRegras
         _ => new(RestricaoValorJson.AncoraEnvio, Anos: limite.Anos, Dias: limite.Dias),
     };
 
+    private static readonly DomainError ValoresObrigatorios = new(CodigosDeValidacao.Obrigatorio, "Informe os valores do grupo de opções.");
+
     private static Result<RestricaoValor> Opcoes(IReadOnlyList<OpcoesCondicionadasInput>? entradas)
     {
         RecusasDoElemento recusas = new();
@@ -245,9 +247,10 @@ public static class EntradaDeRegras
         }
 
         RecusasDoElemento recusas = new();
+        recusas.Recusar(entrada.Valores is null ? ValoresObrigatorios : null, "valores");
         PredicadoDnf? quando = recusas.Parte(Predicado(entrada.Quando), "quando");
 
-        return recusas.Montado<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)>(() => (quando, entrada.Valores ?? []));
+        return recusas.Montado<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)>(() => (quando, entrada.Valores!));
     }
 
     /// <summary>

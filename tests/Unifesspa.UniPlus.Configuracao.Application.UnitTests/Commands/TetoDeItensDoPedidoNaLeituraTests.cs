@@ -28,7 +28,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
         FatoColetadoInput[] itens = [.. Itens(201)];
         itens[7] = ItemNaoLido("CERTIFICADO", 7);
 
-        (string Campo, string Codigo)[] recusas = DaLeituraComOConteudo(new ConteudoDoModeloInput(null, null, itens, null, null), out ConteudoLido lido);
+        (string Campo, string Codigo)[] recusas = DaLeituraComOConteudo(new ConteudoDoModeloInput(null, itens, [], [], []), out ConteudoLido lido);
 
         recusas.Should().Equal(
             ("itens", ItemFormularioErrorCodes.ItensEmExcesso),
@@ -40,7 +40,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     [Fact(DisplayName = "O pedido com 200 itens está no teto e é lido por inteiro")]
     public void Ler_DuzentosItens_NaoRecusaOTeto()
     {
-        (string Campo, string Codigo)[] recusas = DaLeituraComOConteudo(new ConteudoDoModeloInput(null, null, [.. Itens(200)], null, null), out ConteudoLido lido);
+        (string Campo, string Codigo)[] recusas = DaLeituraComOConteudo(new ConteudoDoModeloInput(null, [.. Itens(200)], [], [], []), out ConteudoLido lido);
 
         recusas.Should().BeEmpty();
         lido.Itens.Should().HaveCount(200);
@@ -50,7 +50,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     [Fact(DisplayName = "Os grupos e os campos deles entram na conta: 100 itens e dois grupos de 50 campos passam do teto, e todos são lidos")]
     public void Ler_GruposECamposDeGrupo_EntramNaContaDoTeto()
     {
-        ConteudoDoModeloInput entrada = new(null, null, [.. Itens(100)], null, null, [Grupo("PRIMEIRO", 0, 50), Grupo("SEGUNDO", 1, 50)]);
+        ConteudoDoModeloInput entrada = new(null, [.. Itens(100)], [], [], [Grupo("PRIMEIRO", 0, 50), Grupo("SEGUNDO", 1, 50)]);
 
         (string Campo, string Codigo)[] recusas = DaLeituraComOConteudo(entrada, out ConteudoLido lido);
 
@@ -62,7 +62,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     [Fact(DisplayName = "Um grupo com 99 campos e 100 itens somam 200 e ficam no teto")]
     public void Ler_GrupoQueFechaOTeto_NaoRecusa()
     {
-        ConteudoDoModeloInput entrada = new(null, null, [.. Itens(100)], null, null, [Grupo("UNICO", 0, 99)]);
+        ConteudoDoModeloInput entrada = new(null, [.. Itens(100)], [], [], [Grupo("UNICO", 0, 99)]);
 
         DaLeitura(entrada).Should().BeEmpty();
     }
@@ -72,7 +72,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir() with { Tipo = "secao" };
 
-        DaLeitura(new ConteudoDoModeloInput([pagina], null, [.. Itens(201)], null, null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput([pagina], [.. Itens(201)], [], [], [])).Should().Equal(
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
             ("itens", ItemFormularioErrorCodes.ItensEmExcesso));
     }

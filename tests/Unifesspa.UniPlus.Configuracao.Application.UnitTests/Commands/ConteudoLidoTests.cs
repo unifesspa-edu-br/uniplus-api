@@ -33,7 +33,7 @@ public sealed class ConteudoLidoTests
     public void Ler_RecusaEmTodasAsPartes_ListaAsRecusasNaOrdemDaLeitura()
     {
         ConteudoDoModeloInput entrada = new(
-            PaginasRecusadas(), "Habilitação", ItensRecusados(), TermosRecusados(), ["CERTIFICADO", ElementoNulo<string>()], GruposRecusados(),
+            PaginasRecusadas(), ItensRecusados(), TermosRecusados(), ["CERTIFICADO", ElementoNulo<string>()], GruposRecusados(), "Habilitação",
             ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(DocumentosRecusados()));
 
         LeituraDoConteudo leitura = new(Formatos);
@@ -47,7 +47,7 @@ public sealed class ConteudoLidoTests
     public void Ler_EntradaValidaEmTodasAsPartes_ProduzOConteudoEsperado()
     {
         ConteudoDoModeloInput entrada = new(
-            [PaginaValida()], "Habilitação", [ItemValido()], [TermoValido()], ["CERTIFICADO"], [GrupoValido()], ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(DocumentoValido()));
+            [PaginaValida()], [ItemValido()], [TermoValido()], ["CERTIFICADO"], [GrupoValido()], "Habilitação", ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(DocumentoValido()));
 
         LeituraDoConteudo leitura = new(Formatos);
         ConteudoLido lido = leitura.Ler(entrada);
@@ -64,7 +64,7 @@ public sealed class ConteudoLidoTests
         PaginaDoFormularioInput pagina = PaginaValida() with { Exibicao = PredicadoSemCondicao, Tipo = "secao", Bloco = "RODAPE" };
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([pagina], null, null, null, null));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([pagina], [], [], [], []));
 
         leitura.Recusas.Select(static e => (e.Field!, e.Error.Code)).Should().Equal(
             ("paginas[0].exibicao[0]", "ClausulaDnf.ClausulaVazia"),
@@ -81,7 +81,7 @@ public sealed class ConteudoLidoTests
             .ComImpedimento(new ImpedimentoInput(condicoes, null)).Construir();
         LeituraDoConteudo leitura = new(Formatos);
 
-        leitura.Ler(new ConteudoDoModeloInput(null, null, [item], null, null));
+        leitura.Ler(new ConteudoDoModeloInput(null, [item], [], [], []));
 
         leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[0].regras.exibicao[0][0].fato", "CondicaoDnf.FatoObrigatorio"),
@@ -94,7 +94,7 @@ public sealed class ConteudoLidoTests
         PaginaDoFormularioInput comBloco = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").Construir();
 
         LeituraDoConteudo leitura = new(Formatos);
-        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([PaginaValida(), comBloco], null, null, null, null));
+        ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput([PaginaValida(), comBloco], [], [], [], []));
 
         leitura.Recusas.Should().BeEmpty();
         lido.Paginas.Select(static e => (e.Pagina.Tipo, e.Pagina.Bloco)).Should().Equal(
@@ -113,17 +113,17 @@ public sealed class ConteudoLidoTests
         lido.Documentos.DocumentosExigidos.Select(static d => d.Indice).Should().Equal(0, 3);
     }
 
-    [Fact(DisplayName = "A entrada ausente ou com as listas ausentes é lida como conteúdo vazio, sem recusa")]
-    public void Ler_EntradaOuListasAusentes_ConteudoVazioSemRecusa()
+    [Fact(DisplayName = "A entrada ausente ou com as listas vazias é lida como conteúdo vazio, sem recusa")]
+    public void Ler_EntradaOuListasVazias_ConteudoVazioSemRecusa()
     {
         LeituraDoConteudo leituraSemEntrada = new(Formatos);
-        LeituraDoConteudo leituraSemListas = new(Formatos);
+        LeituraDoConteudo leituraComListasVazias = new(Formatos);
         ConteudoLido semEntrada = leituraSemEntrada.Ler(null);
-        ConteudoLido semListas = leituraSemListas.Ler(new ConteudoDoModeloInput(null, null, null, null, null));
+        ConteudoLido comListasVazias = leituraComListasVazias.Ler(new ConteudoDoModeloInput(null, [], [], [], []));
 
         leituraSemEntrada.Recusas.Should().BeEmpty();
-        leituraSemListas.Recusas.Should().BeEmpty();
+        leituraComListasVazias.Recusas.Should().BeEmpty();
         semEntrada.ParaConteudo().Should().BeEquivalentTo(new ConteudoDoModelo(null, [], [], [], [], [], ConjuntoDeDocumentosDoModelo.Nenhum), PorMembros);
-        semListas.ParaConteudo().Should().BeEquivalentTo(new ConteudoDoModelo(null, [], [], [], [], [], ConjuntoDeDocumentosDoModelo.Nenhum), PorMembros);
+        comListasVazias.ParaConteudo().Should().BeEquivalentTo(new ConteudoDoModelo(null, [], [], [], [], [], ConjuntoDeDocumentosDoModelo.Nenhum), PorMembros);
     }
 }

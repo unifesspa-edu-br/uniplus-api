@@ -50,7 +50,7 @@ public sealed class ConversaoDoPortavelTests
         { Formulario(Item("RENDA"), Item("RENDA")), FormularioPortavelErrorCodes.EstruturaInvalida },
         { Formulario(Item("CONTATO") with { Formato = "TELEGRAMA" }), FormularioPortavelErrorCodes.EstruturaInvalida },
         {
-            Formulario(Item("ELEGIVEL")) with { Derivacoes = [new DerivacaoPortavel("COTISTA", true, [new RegraDerivacaoPortavel(null!, null)])] },
+            Formulario(Item("ELEGIVEL")) with { Derivacoes = [new DerivacaoPortavel("COTISTA", true, [])] },
             FormularioPortavelErrorCodes.DerivacaoInvalida
         },
         {
@@ -315,9 +315,9 @@ public sealed class ConversaoDoPortavelTests
     {
         ExibicaoEObrigatoriedadeInput invalida = new(new ObrigatoriedadeInput("QUANDO", null));
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_A", [ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("QUANDO", null), null, [], null)) with { FatoCodigo = Codigo }], [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoDto(0, false, null), invalida, [])], null)],
+            [new PaginaPortavel("PAGINA_A", [ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("QUANDO", null), null, [], null)) with { FatoCodigo = Codigo }], [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoInput(0, false), invalida, [])], null)],
             [new TermoPortavel(Codigo, invalida)],
-            [new DerivacaoPortavel(Codigo, true, [new RegraDerivacaoPortavel(null!, null)])],
+            [new DerivacaoPortavel(Codigo, false, [new RegraDerivacaoPortavel([], null)])],
             []);
 
         IReadOnlyList<FieldError> recusas = formulario.ParaDefinicao().Errors;
@@ -337,15 +337,14 @@ public sealed class ConversaoDoPortavelTests
         formulario.ParaDefinicao().IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Item sem o bloco de regras é recusado como obrigatoriedade inválida")]
-    public void ParaDefinicao_ItemSemRegras_RecusaComoObrigatoriedadeInvalida()
+    [Fact(DisplayName = "Item sem o bloco de regras é recusado pela forma como obrigatório, sem converter")]
+    public void ParaDefinicao_ItemSemRegras_RecusaComoObrigatorio()
     {
-        FormularioPortavel formulario = Formulario(Item("RENDA") with { Regras = null! });
+        FormularioPortavel formulario = Formulario(Item("RENDA") with { Regras = null });
 
         Result<DefinicaoFormulario> definicao = formulario.ParaDefinicao();
 
-        definicao.Error!.Code.Should().Be(FormularioPortavelErrorCodes.ObrigatoriedadeInvalida);
-        definicao.Error.Message.Should().Be("A obrigatoriedade é SEMPRE ou NUNCA sem predicado, ou QUANDO com ele.");
-        definicao.Errors.Should().ContainSingle().Which.Field.Should().Be("paginas[0].itens[0].regras.obrigatoriedade");
+        definicao.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
+            e => e.Field == "paginas[0].itens[0].regras" && e.Error.Code == CodigosDeValidacao.Obrigatorio);
     }
 }

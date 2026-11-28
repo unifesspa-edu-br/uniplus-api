@@ -11073,7 +11073,7 @@
       "oQueAconteceu": [
         "Um grupo repetível declara quantas vezes se repete: o mínimo de ocorrências, se o candidato é uma delas e, opcionalmente, o máximo (UNI-REQ-0146). O bloco `ocorrencias` do grupo não traz `minimo` ou não traz `incluiCandidato`, e a API não assume valor por quem enviou, porque os dois mudam quantas ocorrências o candidato precisa informar.",
         "A mensagem é \"O mínimo de ocorrências do grupo é obrigatório.\" (`field` igual a `grupos[i].ocorrencias.minimo`) ou \"É obrigatório declarar se o candidato é uma das ocorrências do grupo.\" (`field` igual a `grupos[i].ocorrencias.incluiCandidato`). Com o bloco `ocorrencias` ausente, saem as duas. Na criação e na atualização de um modelo de formulário o `field` começa por `conteudo.`. A recusa vem na lista `errors`, junto das demais recusas do grupo, e nada é gravado.",
-        "Na avaliação de um formulário portável, o bloco `ocorrencias` ausente ou nulo produz uma recusa com `field` igual a `paginas[i].grupos[j].ocorrencias`."
+        "Na avaliação de um formulário portável, o bloco `ocorrencias` ausente ou nulo produz uma recusa com `field` igual a `paginas[i].grupos[j].ocorrencias`. Com o bloco presente, a falta de `minimo` ou de `incluiCandidato`, ausentes ou nulos, é recusada com `field` igual a `paginas[i].grupos[j].ocorrencias.minimo` ou `paginas[i].grupos[j].ocorrencias.incluiCandidato`."
       ],
       "comoResolver": [
         "Envie `ocorrencias` com `minimo` (0 ou mais) e `incluiCandidato` (verdadeiro ou falso). O `maximo` é opcional: sem ele, o grupo aceita qualquer quantidade a partir do mínimo. Se o grupo inclui o candidato como membro, o `minimo` é ao menos 1."
@@ -14613,7 +14613,7 @@
         "A recusa também ocorre quando o código informado não corresponde a uma das opções aceitas.",
         "A regra de deliberação da banca informou um `modo` que não pertence ao vocabulário\nde deliberação. O vocabulário é fechado e tem dois modos:",
         "- `COLEGIADA_COM_VOTACAO`: a banca decide por votação, com quórum, critério de\n  decisão e forma de encerramento (UNI-REQ-0275);\n- `ATO_INDIVIDUAL`: qualquer pessoa titular designada pratica o ato, sem votação\n  (UNI-REQ-0338). Ao lado do ato individual, a banca pode declarar a votação usada no\n  julgamento do recurso.",
-        "O modo escolhido define quais campos da regra existem. Quando o modo está ausente, a mensagem pede seu preenchimento; quando o código é desconhecido, informa que ele não é uma das opções disponíveis. No ato individual, a banca pode declarar a votação usada no julgamento do recurso. Um código desconhecido não permite saber como a banca decide nem conferir os campos que dependem do modo.",
+        "O modo escolhido define quais campos da regra existem. Quando o modo está ausente — a propriedade não vem ou vem com `null` —, a mensagem pede seu preenchimento; quando o código é desconhecido, informa que ele não é uma das opções disponíveis. No ato individual, a banca pode declarar a votação usada no julgamento do recurso. Um código desconhecido não permite saber como a banca decide nem conferir os campos que dependem do modo.",
         "A recusa vem na lista `errors[]` da resposta, no caminho do campo recusado, por exemplo `fases[0].bancasRequeridas[0].regraDeDeliberacao.modo` na banca da fase e `etapas[0].bancas[0].regraDeDeliberacao.modo` na banca da etapa."
       ],
       "comoResolver": [

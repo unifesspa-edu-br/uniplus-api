@@ -68,6 +68,25 @@ public sealed class MontagemDasBancasDaFaseTests
         ]);
     }
 
+    [Theory(DisplayName = "A banca da fase sem o modo de deliberação, ausente ou nulo, é recusada junto das demais")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Montar_ModoAusenteOuNulo_RecusaComOCodigoDoModoJuntoDasDemais(bool nulo)
+    {
+        FaseCronogramaInput fase = FaseComUmaBancaSemOModoEOutraComTresViolacoes(nulo);
+
+        Result<List<BancaRequerida>> resultado = await Montagem().MontarAsync(fase, 0, [], CancellationToken.None);
+
+        resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
+        [
+            "fases[0].bancasRequeridas[0].regraDeDeliberacao.modo",
+            "fases[0].bancasRequeridas[1].regraDeDeliberacao.integrantes",
+            "fases[0].bancasRequeridas[1].regraDeDeliberacao.criterio",
+            "fases[0].bancasRequeridas[1].regraDeDeliberacao.encerramento",
+        ]);
+        resultado.Errors[0].Error.Code.Should().Be(BancaErrorCodes.ModoDeDeliberacaoInvalido);
+    }
+
     [Fact(DisplayName = "O tipo de banca ausente do cadastro é recusado no campo do tipo")]
     public async Task Montar_ComTipoAusenteDoCadastro_RecusaNoCampoDoTipo()
     {
@@ -264,6 +283,10 @@ public sealed class MontagemDasBancasDaFaseTests
         resultado.Errors.Should().ContainSingle().Which.Error.Message
             .Should().Be("O tipo de banca indicado não existe ou está desativado no cadastro.");
     }
+
+    private static FaseCronogramaInput FaseComUmaBancaSemOModoEOutraComTresViolacoes(bool modoNulo) => Fase(
+        new BancaRequeridaInput(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.SemOModo(modoNulo)),
+        new BancaRequeridaInput(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.ComTresViolacoes()));
 
     private static FaseCronogramaInput Fase(params BancaRequeridaInput[] bancas) => new(
         Ordem: 1, FaseCanonicaId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [],

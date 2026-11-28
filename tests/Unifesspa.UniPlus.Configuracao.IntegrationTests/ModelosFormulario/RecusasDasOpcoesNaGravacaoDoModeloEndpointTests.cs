@@ -76,7 +76,15 @@ public sealed class RecusasDasOpcoesNaGravacaoDoModeloEndpointTests
         codigo = CodigoUnico(),
         declaracao = new { serveAFaseDeInscricao = true, obrigatorio = true },
         descritivo = new { nome = "Inscrição com restrição recusada", descricao = (string?)null, tipoProcessoCodigo = (string?)null },
-        conteudo = new { titulo = "Inscrição", paginas = new[] { PaginaDeDados() }, itens = new[] { ItemComRestricao(restricao) } },
+        conteudo = new
+        {
+            titulo = "Inscrição",
+            paginas = new[] { PaginaDeDados() },
+            itens = new[] { ItemComRestricao(restricao) },
+            termos = Array.Empty<object>(),
+            pressupostos = Array.Empty<string>(),
+            grupos = Array.Empty<object>(),
+        },
     };
 
     private static object PaginaDeDados() =>

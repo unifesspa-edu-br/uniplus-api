@@ -20,7 +20,7 @@ internal sealed record DimensoesDasSementesDoModelo(
         Maior(Predicados(modelos), static p => p.Select(static c => c.Count).DefaultIfEmpty(0).Max()),
         Maior(TodosOsItens(modelos), static i => i.Regras?.Restricoes?.Count),
         Maior(RestricoesDeValor(modelos), static r => r.Entradas?.Count),
-        Maior(RestricoesDeValor(modelos), static r => r.Entradas?.Select(static e => e.Valores.Count).DefaultIfEmpty(0).Max()));
+        Maior(RestricoesDeValor(modelos), static r => r.Entradas?.Select(static e => e.Valores!.Count).DefaultIfEmpty(0).Max()));
 
     private static int Maior<T>(IEnumerable<T> origem, Func<T, int?> medida) =>
         origem.Select(medida).Max() ?? 0;

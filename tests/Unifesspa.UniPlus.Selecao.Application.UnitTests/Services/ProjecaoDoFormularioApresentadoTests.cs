@@ -133,7 +133,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
             .Should().Equal(null, null, "Passa pela heteroidentificação.");
         formulario.Coleta.Itens[1].ValoresSelecionaveis.Should().BeNull();
         formulario.Coleta.Itens[1].Formato.Should().BeEquivalentTo(FormatoNomePessoa);
-        formulario.Regras.Paginas!.SelectMany(static e => e.Itens).Single(static i => i.FatoCodigo == "COR_RACA").Oferta
+        formulario.Regras.Paginas!.SelectMany(static e => e.Itens!).Single(static i => i.FatoCodigo == "COR_RACA").Oferta
             .Should().BeEquivalentTo(["AMARELA", "BRANCA", "PRETA"]);
     }
 

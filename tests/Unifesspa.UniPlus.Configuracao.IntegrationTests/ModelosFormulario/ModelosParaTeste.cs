@@ -82,7 +82,7 @@ internal static class ModelosParaTeste
             codigo,
             declaracao,
             descritivo = new { nome, descricao = (string?)null, tipoProcessoCodigo = (string?)null },
-            conteudo = new { titulo, paginas = Paginas(), itens },
+            conteudo = new { titulo, paginas = Paginas(), itens, termos = Array.Empty<object>(), pressupostos = Array.Empty<string>(), grupos = Array.Empty<object>() },
         };
 
     private static object[] Paginas() =>

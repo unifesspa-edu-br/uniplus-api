@@ -20,16 +20,15 @@ public sealed class ConversaoDaDerivacaoPortavelTests
     private static Result<DefinicaoFormulario> ComDerivacao(DerivacaoPortavel derivacao) =>
         (Formulario(Item("ELEGIVEL")) with { Derivacoes = [derivacao] }).ParaDefinicao();
 
-    [Fact(DisplayName = "Regra sem quando e código do fato vazio voltam juntos, a regra antes do código, sem exceção")]
-    public void Derivacao_RegraSemQuandoECodigoVazio_RecusaAsDuasNessaOrdem()
+    [Fact(DisplayName = "Regra sem quando é recusada pela forma como obrigatória, e o código do fato vazio não é lido")]
+    public void Derivacao_RegraSemQuando_RecusadaPelaFormaComoObrigatoria()
     {
-        DerivacaoPortavel derivacao = new(" ", false, [new RegraDerivacaoPortavel(null!, "A")]);
+        DerivacaoPortavel derivacao = new(" ", false, [new RegraDerivacaoPortavel(null, "A")]);
 
         Result<DefinicaoFormulario> resultado = ComDerivacao(derivacao);
 
-        resultado.Errors.Select(static e => e.Field).Should().Equal("derivacoes[0].regras[0].quando", "derivacoes[0].fatoCodigo");
-        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(
-            FormularioPortavelErrorCodes.DerivacaoInvalida, FormularioPortavelErrorCodes.EstruturaInvalida);
+        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
+            e => e.Field == "derivacoes[0].regras[0].quando" && e.Error.Code == CodigosDeValidacao.Obrigatorio);
     }
 
     [Fact(DisplayName = "Só o código do fato vazio gera uma recusa, e a derivação não é criada")]

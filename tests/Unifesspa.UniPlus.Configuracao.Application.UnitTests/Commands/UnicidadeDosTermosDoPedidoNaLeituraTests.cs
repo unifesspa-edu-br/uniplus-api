@@ -39,7 +39,7 @@ public sealed class UnicidadeDosTermosDoPedidoNaLeituraTests
         TermoExigidoInput primeiro = Termo("PRIMEIRO_TERMO", 3).Construir();
         TermoExigidoInput naoLido = Termo("SEGUNDO_TERMO", 3).ComObrigatoriedade("INEXISTENTE").Construir();
 
-        DaLeitura(new ConteudoDoModeloInput(null, null, null, [primeiro, naoLido], null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput(null, [], [primeiro, naoLido], [], [])).Should().Equal(
             ("termos[1].regras.obrigatoriedade", ModeloFormularioErrorCodes.ObrigatoriedadeInvalida),
             ("termos[1].ordem", TermoFormularioErrorCodes.OrdemDuplicada));
     }
@@ -62,7 +62,7 @@ public sealed class UnicidadeDosTermosDoPedidoNaLeituraTests
         TermoExigidoInput primeiro = Termo("PRIMEIRO_TERMO", 0).Construir();
         TermoExigidoInput segundo = Termo("SEGUNDO_TERMO", 1).Construir();
 
-        DaLeitura(new ConteudoDoModeloInput(null, null, null, [primeiro, null!, segundo], null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput(null, [], [primeiro, null!, segundo], [], [])).Should().Equal(
             ("termos[1]", ModeloFormularioErrorCodes.EntradaMalformada));
     }
 

@@ -83,12 +83,12 @@ public sealed class ConferenciaDoModeloTests
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
-        "Habilitação",
         [],
         [],
         [],
         [EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").ComOcorrencias(1, 5).ComObrigatoriedade("SEMPRE")
-            .ComCampos(SubitemDeSelecaoComRestricoesEImpedimentoQueRecusam()).Construir()]);
+            .ComCampos(SubitemDeSelecaoComRestricoesEImpedimentoQueRecusam()).Construir()],
+        "Habilitação");
 
     private static FatoColetadoInput SubitemDeSelecaoComRestricoesEImpedimentoQueRecusam() =>
         EntradaDoFatoColetadoDeTeste.Coletando("CONDICAO_DO_MEMBRO").DoTipo("ESCOLHA_UNICA")
@@ -111,7 +111,6 @@ public sealed class ConferenciaDoModeloTests
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(CitandoFatoInexistente).Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
-        "Habilitação",
         ItensQueRecusam(),
         [
             EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoDesconhecido, VersaoJaVinculada).ExibidoQuando(CitandoFatoInexistente)
@@ -120,6 +119,7 @@ public sealed class ConferenciaDoModeloTests
         ],
         ["NAO_EXISTE", string.Empty, "CERTIFICADO", "MAIOR_IDADE"],
         [GrupoQueRecusa()],
+        "Habilitação",
         ConjuntoQueRecusa());
 
     private static Condicoes CitandoFatoInexistente => Citando("NAO_EXISTE");

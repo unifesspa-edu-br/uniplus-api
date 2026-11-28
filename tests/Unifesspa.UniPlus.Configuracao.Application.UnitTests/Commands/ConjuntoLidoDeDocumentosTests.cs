@@ -25,7 +25,7 @@ public sealed class ConjuntoLidoDeDocumentosTests
     private static ConteudoLido Ler(ConjuntoDeDocumentosDoModeloInput? conjunto, out LeituraDoConteudo leitura)
     {
         leitura = new LeituraDoConteudo(SemFormatos);
-        return leitura.Ler(new ConteudoDoModeloInput(null, null, null, null, null, null, conjunto));
+        return leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, conjunto));
     }
 
     private static DocumentoExigidoDoModeloInput Documento(string tipo = "RG") =>

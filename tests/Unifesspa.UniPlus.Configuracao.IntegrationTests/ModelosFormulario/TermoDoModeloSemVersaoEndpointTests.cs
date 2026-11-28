@@ -123,7 +123,15 @@ public sealed class TermoDoModeloSemVersaoEndpointTests
     private static object ConteudoComTermo(object versaoDoTermo) => ConteudoComTermos([Termo(versaoDoTermo)]);
 
     private static object ConteudoComTermos(object[] termos) =>
-        new { titulo = "Inscrição", paginas = new[] { PaginaDeDados(), PaginaDeRevisao() }, itens = new[] { ItemDeFormaDeConclusao() }, termos };
+        new
+        {
+            titulo = "Inscrição",
+            paginas = new[] { PaginaDeDados(), PaginaDeRevisao() },
+            itens = new[] { ItemDeFormaDeConclusao() },
+            termos,
+            pressupostos = Array.Empty<string>(),
+            grupos = Array.Empty<object>(),
+        };
 
     private static object Termo(object versaoDoTermo) => new { codigo = "LGPD", ordem = 0, termo = versaoDoTermo, regras = RegrasSempre() };
 

@@ -50,6 +50,9 @@ public static class ConjuntoBasicoDoModelo
             ConjuntoBasicoDaInscricao.MesclarItens(entrada.Itens ?? [], entrada.Grupos ?? [], ConjuntoBasicoDaInscricao.Referencia(gravado?.Itens ?? []));
         (IReadOnlyList<PaginaDoFormularioInput> paginas, List<FieldError> daSecao) =
             ConjuntoBasicoDaInscricao.MesclarPaginas(entrada.Paginas ?? [], ConjuntoBasicoDaInscricao.SecaoDe(gravado?.Paginas ?? []));
-        return (entrada with { Itens = itens, Grupos = grupos, Paginas = paginas }, [.. erros, .. daSecao]);
+        return (entrada with { Itens = SeInformada(entrada.Itens, itens), Grupos = SeInformada(entrada.Grupos, grupos), Paginas = paginas }, [.. erros, .. daSecao]);
     }
+
+    /// <summary>A lista mesclada, mas só quando o pedido a trouxe: a ausente continua ausente para ser recusada na leitura.</summary>
+    private static IReadOnlyList<T>? SeInformada<T>(IReadOnlyList<T>? enviada, IReadOnlyList<T> mesclada) => enviada is null ? null : mesclada;
 }

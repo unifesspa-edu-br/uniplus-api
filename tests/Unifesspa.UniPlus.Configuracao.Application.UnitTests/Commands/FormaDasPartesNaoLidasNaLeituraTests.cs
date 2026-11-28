@@ -19,7 +19,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     {
         FatoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo(string.Empty).Construir();
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, null, [item], null, null));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [item], [], [], []));
 
         campos.Should().Equal("itens[0].apresentacao.tipoDeCampo", "itens[0].apresentacao.rotulo");
     }
@@ -29,7 +29,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     {
         TermoExigidoInput termo = EntradaDoTermoExigidoDeTeste.Exigindo("TERMO RUIM").DaVersao(Guid.CreateVersion7(), Guid.CreateVersion7()).ComObrigatoriedade("TALVEZ").Construir();
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, null, null, [termo], null));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [], [termo], [], []));
 
         campos.Should().Equal("termos[0].regras.obrigatoriedade", "termos[0].codigo");
     }
@@ -39,7 +39,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("PAGINA RUIM").ComTitulo("Dados").Construir() with { Tipo = "secao" };
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([pagina], null, null, null, null));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([pagina], [], [], [], []));
 
         campos.Should().Equal("paginas[0].tipo", "paginas[0].codigo");
     }
@@ -50,7 +50,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
         PaginaDoFormularioInput comExibicao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(Quando("CERTIFICADO", true)).Construir();
         PaginaDoFormularioInput pagina = comExibicao with { Tipo = "secao" };
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([pagina], null, null, null, null));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([pagina], [], [], [], []));
 
         campos.Should().Equal("paginas[0].tipo");
     }
