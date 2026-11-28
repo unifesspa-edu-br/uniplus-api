@@ -49,7 +49,7 @@
         },
         "tipoDocumentoCodigo": {
           "title": "Tipo de documento",
-          "description": "Código do tipo de documento no catálogo, de 1 a 60 caracteres.",
+          "description": "Código do tipo de documento no catálogo, de 1 a 60 caracteres. A falta não impede salvar o rascunho: o documento é válido na forma, e a regra de negócio vale quando a configuração é conferida.",
           "allOf": [
             {
               "$ref": "comuns.schema.json#/$defs/codigoDeCadastro"
@@ -110,7 +110,7 @@
         },
         "faseChave": {
           "title": "Fase em que é exigido",
-          "description": "Chave local da fase do cronograma em que o documento é exigido.",
+          "description": "Chave local da fase do cronograma em que o documento é exigido. A falta não impede salvar o rascunho: o documento é válido na forma, e a regra de negócio vale quando a configuração é conferida.",
           "$ref": "comuns.schema.json#/$defs/chave"
         },
         "etapaChave": {
@@ -120,7 +120,7 @@
         },
         "formularioCodigo": {
           "title": "Formulário da exigência",
-          "description": "Código do formulário do processo em que o candidato apresenta o documento. Toda exigência o informa: o formulário precisa existir no processo e ser o da fase da exigência.",
+          "description": "Código do formulário do processo em que o candidato apresenta o documento. Para valer, a exigência o informa: o formulário precisa existir no processo e ser o da fase da exigência. A falta não impede salvar o rascunho: o documento é válido na forma, e a regra de negócio vale quando a configuração é conferida.",
           "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
         },
         "aplicabilidade": {
