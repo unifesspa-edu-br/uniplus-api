@@ -140,6 +140,19 @@ public sealed class DefinirFormularioCommandHandlerTests
             ("paginas[2].codigo", EstruturaFormularioErrorCodes.PaginaCodigoDuplicado));
     }
 
+    [Fact(DisplayName = "Página de tipo recusado com código igual ao de outra recebe só a recusa do tipo, sem código duplicado")]
+    public async Task Handle_TipoRecusadoECodigoIgualAoDeOutra_NaoRecusaCodigoDuplicado()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid faseDeInscricao);
+
+        Result result = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null,
+            EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS", 0).ComTitulo("Dados").Construir(),
+            PaginaDeTipoInvalido("DADOS", 1));
+
+        result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("paginas[1].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio));
+    }
+
     [Fact(DisplayName = "Com página recusada, o formulário sem revisão e aceite não recebe a recusa do bloco exigido")]
     public async Task Handle_PaginaRecusadaSemRevisaoEAceite_NaoRecusaOBlocoExigido()
     {
