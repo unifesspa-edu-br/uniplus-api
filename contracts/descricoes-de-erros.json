@@ -18422,7 +18422,7 @@
         "UNI-REQ-0423"
       ],
       "oQueAconteceu": [
-        "Um campo do documento cita a chave local de uma parte (por exemplo, a fase ou a etapa de um motivo de decisão) e nenhuma parte do documento tem essa chave. A causa aponta o campo que cita a chave, e é esse campo que diz de qual parte se trata. A mensagem não repete o valor digitado.",
+        "Um campo do documento cita a chave local de uma parte (por exemplo, a fase ou a etapa de um motivo de decisão) e nenhuma parte do documento tem essa chave. A causa aponta o campo que cita a chave, e é esse campo que diz de qual parte se trata. A mensagem não repete o valor digitado. O código é o mesmo para todas as partes do documento. O campo que cita a chave é a `faseChave` ou a `etapaChave` do motivo de decisão, da exigência de documento, da etapa, da data de referência, do critério de desempate e da regra de eliminação; a `exigenciaChave` da regra de comprovação; o `itemChave` do alvo do procedimento de recurso; e a `primeiraFaseDepoisDaImportacaoChave` da importação do resultado.",
         "A causa não impede salvar o rascunho: aparece no diagnóstico da resposta de criação e de substituição, e a publicação e a retificação a recusam."
       ],
       "comoResolver": [

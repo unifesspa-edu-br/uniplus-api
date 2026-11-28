@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -33,7 +34,7 @@ public sealed class LeituraDosProcedimentosDeRecursoTests
 
         lidos.Cronograma.CronogramaFases.Single().RegraRecurso!.Procedimentos.Itens.Should().BeEmpty();
         PartesRecusadas(lidos).Select(static parte => parte.Ponteiro).Should().Equal(
-            "/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/alvo", "/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/regra/codigo");
+            "/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/alvo/itemChave", "/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/regra/codigo");
     }
 
     [Fact(DisplayName = "O procedimento com tipo fora do vocabulário, alvo com item e regra desconhecida acumula as três recusas na ordem tipo, alvo e regra")]
@@ -44,7 +45,7 @@ public sealed class LeituraDosProcedimentosDeRecursoTests
 
         PartesRecusadas(lidos).Should().Equal(
             ("/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/tipoDeDecisao", "MotivoDeDecisao.TipoInvalido"),
-            ("/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/alvo", "RegraRecursoFase.AlvoDoProcedimentoDeRecursoInexistente"),
+            ("/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/alvo/itemChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
             ("/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/regra/codigo", "RegraRecursoFase.ProcedimentoDeRecursoDesconhecido"));
     }
 
@@ -128,7 +129,7 @@ public sealed class LeituraDosProcedimentosDeRecursoTests
         lidos.Valor.Should().ContainSingle().Which.Item.Alvo.Should().Be(AlvoDoProcedimentoDeRecurso.DoItem(item));
     }
 
-    [Fact(DisplayName = "O alvo com chave de item que a etapa não declarou é recusado no campo do alvo, com o código da etapa e a posição enviada, sem repetir a chave")]
+    [Fact(DisplayName = "O alvo com chave de item que a etapa não declarou é recusado no campo da chave do alvo, com o código geral e a posição enviada, sem repetir a chave")]
     public void Etapa_AlvoComChaveDeItemInexistente_RecusaNoCampoDoAlvo()
     {
         ProcedimentoNoDocumento procedimento = new(1, TipoMotivoDeDecisao.NotaDaEtapa, new AlvoNoDocumento("chave-digitada", null), new(CodigoDoProcedimento, "v1"));
@@ -139,9 +140,9 @@ public sealed class LeituraDosProcedimentosDeRecursoTests
         lidos.Valor.Should().BeEmpty();
         RecusaDaParte recusa = lidos.Recusas.Should().ContainSingle().Subject;
         recusa.Parte.Should().Be("recursos[0].procedimentos");
-        recusa.Campo.Should().Be("recursos[0].procedimentos[1].alvo");
+        recusa.Campo.Should().Be("recursos[0].procedimentos[1].alvo.itemChave");
         recusa.PosicaoNoDocumento.Should().Be(3);
-        recusa.Erro.Code.Should().Be(CodigosDoProcedimentoDeRecurso.DaEtapa.AlvoInexistente);
+        recusa.Erro.Code.Should().Be(DocumentoDaConfiguracaoErrorCodes.ChaveInexistente);
         recusa.Erro.Message.Should().NotContain("chave-digitada");
     }
 

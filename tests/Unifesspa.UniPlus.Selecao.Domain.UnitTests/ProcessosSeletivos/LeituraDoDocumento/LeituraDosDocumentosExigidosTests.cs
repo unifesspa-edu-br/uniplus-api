@@ -79,7 +79,7 @@ public sealed class LeituraDosDocumentosExigidosTests
         lidas.Origem.PosicaoDeOrigem(Lista, 0).Should().Be(1);
         Causas(lidas).Should().Equal(
             ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", ProcessoSeletivoErrorCodes.TipoDocumentoDoVinculoNaoEncontrado),
-            ("/documentosExigidos/exigencias/2/faseChave", "DocumentoExigido.FaseNaoPertenceAoProcesso"));
+            ("/documentosExigidos/exigencias/2/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
     }
 
     [Fact(DisplayName = "A fase inexistente, a fase ausente e a etapa inexistente recusam o campo da chave, e a fábrica não é chamada")]
@@ -92,9 +92,9 @@ public sealed class LeituraDosDocumentosExigidosTests
 
         lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
         Causas(lidas).Should().Equal(
-            ("/documentosExigidos/exigencias/0/faseChave", "DocumentoExigido.FaseNaoPertenceAoProcesso"),
+            ("/documentosExigidos/exigencias/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
             ("/documentosExigidos/exigencias/1/faseChave", "DocumentoExigido.FaseNaoPertenceAoProcesso"),
-            ("/documentosExigidos/exigencias/2/etapaChave", "DocumentoExigido.EtapaNaoPertenceAoProcesso"));
+            ("/documentosExigidos/exigencias/2/etapaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
         Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("digitada", StringComparison.Ordinal));
     }
 

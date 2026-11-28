@@ -176,7 +176,7 @@ public sealed class LeituraDaRegraDeRecursoDaFaseTests
         lidos.Origem.PartesRecusadas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O alvo por item de avaliação não existe na fase: omite só o procedimento, com o texto único da conferência")]
+    [Fact(DisplayName = "O alvo por item de avaliação não existe na fase: omite só o procedimento, com o código geral")]
     public void Procedimento_ComItemDeAvaliacaoComoAlvo_CortaSoOProcedimento()
     {
         ProcedimentoNoDocumento procedimento = new(0, TipoMotivoDeDecisao.NotaDaEtapa, new AlvoNoDocumento("item-digitado", null), new(CodigoDoProcedimento, "v1"));
@@ -184,8 +184,8 @@ public sealed class LeituraDaRegraDeRecursoDaFaseTests
         IdentificacaoECronogramaLidos lidos = Ler(Documento(ComRegra(Ancorada, null, procedimento)));
 
         lidos.Cronograma.CronogramaFases.Single().RegraRecurso!.Procedimentos.Itens.Should().BeEmpty();
-        PartesRecusadas(lidos).Select(static parte => parte.Ponteiro).Should().Equal("/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/alvo");
-        Mensagens(lidos).Should().Equal(ConferenciaDosProcedimentosDeRecurso.AlvoInexistente(CodigosDoProcedimentoDeRecurso.DaFase).Message);
+        PartesRecusadas(lidos).Select(static parte => parte.Ponteiro).Should().Equal("/cronograma/fases/0/regraRecurso/procedimentosDeRecurso/0/alvo/itemChave");
+        Mensagens(lidos).Should().Equal(ChaveCitadaInexistente.DoItemDeAvaliacao().Message);
         Mensagens(lidos).Should().NotContain(mensagem => mensagem.Contains("digitado", StringComparison.Ordinal));
     }
 

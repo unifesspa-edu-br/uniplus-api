@@ -74,7 +74,7 @@ internal static class LeituraDosProcedimentosDeRecurso
 
     private static IEnumerable<RecusaDaParte> RecusaDoAlvo(ProcedimentoNoDocumento procedimento, string campo, Contexto contexto) =>
         procedimento.Alvo is { ItemChave: { } chave } && !contexto.ItensPelaChave.ContainsKey(chave)
-            ? [contexto.Recusa($"{campo}.alvo", ConferenciaDosProcedimentosDeRecurso.AlvoInexistente(contexto.Codigos))]
+            ? [contexto.Recusa($"{campo}.alvo.itemChave", ChaveCitadaInexistente.DoItemDeAvaliacao())]
             : [];
 
     private static IEnumerable<RecusaDaParte> RecusaDaRegra(RegraDoCatalogoCitada? regra, string campo, Contexto contexto) =>

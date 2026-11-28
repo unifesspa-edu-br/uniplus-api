@@ -52,7 +52,7 @@ public sealed record ImportacaoDoResultadoLida(DeclaracaoDaImportacaoDoResultado
     {
         if (bloco.PrimeiraFaseDepoisDaImportacaoChave is not null && faseId is null)
         {
-            yield return ConferenciaDaImportacaoDoResultado.PrimeiraFaseForaDoCronograma();
+            yield return new FieldError(ConferenciaDaImportacaoDoResultado.CampoDaPrimeiraFase, ChaveCitadaInexistente.DaFase());
         }
     }
 }

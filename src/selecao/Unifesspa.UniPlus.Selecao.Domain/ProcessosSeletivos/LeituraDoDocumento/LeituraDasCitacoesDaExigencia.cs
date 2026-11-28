@@ -23,7 +23,6 @@ internal static class LeituraDasCitacoesDaExigencia
     private const string CampoDaEtapa = "etapaId";
     private const string CampoDoTipo = "tipoDocumentoId";
     private const string CodigoDaFase = "DocumentoExigido.FaseNaoPertenceAoProcesso";
-    private const string CodigoDaEtapa = "DocumentoExigido.EtapaNaoPertenceAoProcesso";
 
     internal static CitacoesDaExigencia Ler(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas)
     {
@@ -37,12 +36,12 @@ internal static class LeituraDasCitacoesDaExigencia
     private static (Guid? Id, FieldError? Recusa) Fase(string? chave, FasesLidas fases) =>
         chave is null
             ? (null, new(CampoDaFase, new DomainError(CodigoDaFase, "A exigência deve indicar a fase do cronograma em que o documento é exigido.")))
-            : Resolvida(ParteCitadaNoDocumento.De(chave, fases), CampoDaFase, new(CodigoDaFase, "A fase da exigência não está no cronograma deste processo."));
+            : Resolvida(ParteCitadaNoDocumento.De(chave, fases), CampoDaFase, ChaveCitadaInexistente.DaFase());
 
     private static (Guid? Id, FieldError? Recusa) Etapa(string? chave, EtapasLidas etapas) =>
         chave is null
             ? (null, null)
-            : Resolvida(ParteCitadaNoDocumento.De(chave, etapas), CampoDaEtapa, new(CodigoDaEtapa, "A etapa da exigência não é uma etapa deste processo."));
+            : Resolvida(ParteCitadaNoDocumento.De(chave, etapas), CampoDaEtapa, ChaveCitadaInexistente.DaEtapa());
 
     private static (Guid? Id, FieldError? Recusa) Resolvida(ParteCitadaNoDocumento parte, string campo, DomainError recusa) =>
         parte.Inexistente ? (null, new(campo, recusa)) : (parte.Id, null);

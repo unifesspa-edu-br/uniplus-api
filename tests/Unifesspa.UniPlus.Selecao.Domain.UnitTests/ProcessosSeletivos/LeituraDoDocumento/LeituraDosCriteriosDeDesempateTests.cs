@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -80,8 +81,8 @@ public sealed class LeituraDosCriteriosDeDesempateTests
     {
         ItensLidosDaClassificacao<CriterioDesempate> lidos = Ler(NaEtapa(0, ChaveDigitada));
 
-        Causas(lidos.Recusadas).Should().Equal(("/classificacao/criteriosDeDesempate/0/parametros/etapaChave", "ProcessoSeletivo.EtapaRefDesempateInexistente"));
-        lidos.Recusadas.Single().Causa.Error.Message.Should().NotContain(ChaveDigitada).And.Contain("posição 1");
+        Causas(lidos.Recusadas).Should().Equal(("/classificacao/criteriosDeDesempate/0/parametros/etapaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+        lidos.Recusadas.Single().Causa.Error.Message.Should().Be(ChaveCitadaInexistente.DaEtapa().Message).And.NotContain(ChaveDigitada);
     }
 
     [Fact(DisplayName = "O critério que cita etapa que a leitura recusou fica fora sem causa nova e sem ocupar posição")]

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Xunit;
@@ -53,7 +54,7 @@ public sealed class LeituraDaFaseDaEtapaTests
         recusa.Campo.Should().Be("faseCodigo");
         recusa.PosicaoNoDocumento.Should().Be(2);
         recusa.Chave.Should().Be("etapa_c");
-        recusa.Erro.Code.Should().Be("ProcessoSeletivo.EtapaSemFaseNoCronograma");
+        recusa.Erro.Code.Should().Be(DocumentoDaConfiguracaoErrorCodes.ChaveInexistente);
         recusa.Erro.Message.Should().NotContain("chave_digitada").And.NotContain("Prova objetiva de exemplo");
     }
 }

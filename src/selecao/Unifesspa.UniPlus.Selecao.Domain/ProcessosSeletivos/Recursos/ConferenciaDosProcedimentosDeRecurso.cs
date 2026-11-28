@@ -98,8 +98,8 @@ public static class ConferenciaDosProcedimentosDeRecurso
             ? null
             : new FieldError($"{campo}.alvo", AlvoInexistente(codigos));
 
-    /// <summary>A recusa do alvo que não existe, a mesma para quem lê o documento e para quem confere a declaração; não repete o que foi escrito.</summary>
-    public static DomainError AlvoInexistente(CodigosDoProcedimentoDeRecurso codigos)
+    /// <summary>A recusa do alvo que não existe na declaração conferida pela tela; não repete o que foi escrito.</summary>
+    private static DomainError AlvoInexistente(CodigosDoProcedimentoDeRecurso codigos)
     {
         ArgumentNullException.ThrowIfNull(codigos);
 

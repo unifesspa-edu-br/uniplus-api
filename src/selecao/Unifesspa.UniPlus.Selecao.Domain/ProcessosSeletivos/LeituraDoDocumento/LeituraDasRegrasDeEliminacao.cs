@@ -43,7 +43,7 @@ internal static class LeituraDasRegrasDeEliminacao
         return etapa switch
         {
             { RecusadaNaLeitura: true } => null,
-            { Inexistente: true } => Recusa(regra, "etapaRef", ReferenciaAEtapaInexistente.PelaEliminacaoNaPosicao(regra.PosicaoNoDocumento + 1)),
+            { Inexistente: true } => Recusa(regra, "etapaRef", ChaveCitadaInexistente.DaEtapa()),
             _ => Criar(regra, doCatalogo!.Referencia, etapa?.Id),
         };
     }
