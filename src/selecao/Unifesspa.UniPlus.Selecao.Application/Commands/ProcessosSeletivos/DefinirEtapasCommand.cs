@@ -103,12 +103,12 @@ public sealed record EtapaProcessoInput(
     [property: AceitaCodigosDe<TipoMotivoDeDecisao>] IReadOnlyList<string?>? TiposDeDecisao = null);
 
 /// <summary>Um item de avaliação (critério ou bloco) da etapa e a pontuação máxima que ele vale.</summary>
-public sealed record ItemDeAvaliacaoInput(Guid? Id, string Rotulo, decimal PontuacaoMaxima);
+public sealed record ItemDeAvaliacaoInput(Guid? Id, [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal PontuacaoMaxima);
 
 /// <summary>Um nível da escala de atendimento: o rótulo e a fração da pontuação do item que ele vale.</summary>
 /// <param name="Fracao">Fração da pontuação do item que o nível vale, de 0 a 1; ausente é recusada pelo domínio.</param>
 /// <param name="Chave">Informe a chave do nível que permanece.</param>
-public sealed record NivelDeAtendimentoInput(string Rotulo, decimal? Fracao, string? Chave = null);
+public sealed record NivelDeAtendimentoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal? Fracao, string? Chave = null);
 
 /// <summary>Uma banca requerida pela etapa — o id do tipo no cadastro de Configuração.</summary>
 /// <param name="TipoBancaId">Id do tipo de banca vivo no cadastro de Configuração.</param>
@@ -137,8 +137,8 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 public sealed record RecursoDaEtapaInput(
     [property: AceitaCodigosDe<EventoInicialDoPrazo>] string? Ancora,
-    string RegraCodigo,
-    string RegraVersao,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraCodigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraVersao,
     decimal? PrazoValor,
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoUnidade,
     string? AtoAncoraCodigo,
@@ -151,7 +151,7 @@ public sealed record RecursoDaEtapaInput(
 
 /// <summary>O que uma etapa publica: o código do tipo de ato e o papel no ciclo recursal.</summary>
 /// <param name="Papel">Código de <see cref="PapelDaPublicacaoPrevista"/>, como o produto da fase o recebe.</param>
-public sealed record ProdutoDaEtapaInput(string AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel);
+public sealed record ProdutoDaEtapaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel);
 
 /// <summary>
 /// Substitui integralmente as etapas pontuadas do processo (CA-02).

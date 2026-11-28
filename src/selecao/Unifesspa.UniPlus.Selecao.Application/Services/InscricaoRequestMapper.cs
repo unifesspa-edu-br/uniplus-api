@@ -7,6 +7,7 @@ using Domain.Errors;
 
 using DTOs;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 
@@ -27,8 +28,8 @@ public static class InscricaoRequestMapper
     /// Os grupos do corpo na forma do domínio. A anotação de nulidade não alcança os elementos de uma
     /// coleção genérica, então um corpo sintaticamente válido pode trazer a lista de um grupo nula ou
     /// uma ocorrência nula; ambas são recusadas aqui, no caminho do grupo (<c>GRUPO</c>) ou da
-    /// ocorrência (<c>GRUPO[i]</c>), antes de qualquer outro uso do corpo. Conferir o id da ocorrência cabe ao
-    /// agregado.
+    /// ocorrência (<c>GRUPO[i]</c>), antes de qualquer outro uso do corpo. A ocorrência sem id, ausente ou em branco, é recusada
+    /// no campo (<c>GRUPO[i].id</c>); o id repetido no grupo cabe ao agregado.
     /// </summary>
     public static Result<Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>> ParaGrupos(
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? grupos)
@@ -68,17 +69,31 @@ public static class InscricaoRequestMapper
         List<OcorrenciaDeGrupoInscricao> lidas = new(ocorrencias.Count);
         for (int i = 0; i < ocorrencias.Count; i++)
         {
-            if (ocorrencias[i] is { } ocorrencia)
+            if (LerOcorrencia(ocorrencias[i], codigo, i, recusas) is { } lida)
             {
-                lidas.Add(new OcorrenciaDeGrupoInscricao(ocorrencia.Id, ParaRespostas(ocorrencia.Respostas)));
-            }
-            else
-            {
-                recusas.Add(OcorrenciaNula(codigo, i));
+                lidas.Add(lida);
             }
         }
 
         return lidas;
+    }
+
+    private static OcorrenciaDeGrupoInscricao? LerOcorrencia(
+        OcorrenciaDeGrupoInscricaoInput? ocorrencia, string codigo, int posicao, List<FieldError> recusas)
+    {
+        if (ocorrencia is null)
+        {
+            recusas.Add(OcorrenciaNula(codigo, posicao));
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(ocorrencia.Id))
+        {
+            recusas.Add(OcorrenciaSemId(codigo, posicao));
+            return null;
+        }
+
+        return new OcorrenciaDeGrupoInscricao(ocorrencia.Id, ParaRespostas(ocorrencia.Respostas));
     }
 
     private static FieldError OcorrenciaNula(string codigo, int posicao) => new(
@@ -86,6 +101,12 @@ public static class InscricaoRequestMapper
         new DomainError(
             InscricaoErrorCodes.GrupoMalFormado,
             $"A ocorrência {posicao + 1} do grupo veio nula. Envie a ocorrência com id e respostas, ou remova-a da lista."));
+
+    private static FieldError OcorrenciaSemId(string codigo, int posicao) => new(
+        $"{codigo}[{posicao}].id",
+        new DomainError(
+            CodigosDeValidacao.Obrigatorio,
+            $"A ocorrência {posicao + 1} do grupo veio sem id. Envie o id que identifica a ocorrência, o mesmo em cada envio."));
 
     /// <summary>
     /// Os aceites do corpo na forma do domínio. A anotação de nulidade não alcança os elementos de uma
@@ -116,7 +137,7 @@ public static class InscricaoRequestMapper
         recusas.AddRange(doAceite);
         if (doAceite.Length == 0)
         {
-            lidos.Add(new AceiteDeTermo(aceite!.FormularioCodigo, aceite.Codigo, aceite.VersaoId, aceite.HashVersao));
+            lidos.Add(new AceiteDeTermo(aceite!.FormularioCodigo!, aceite.Codigo!, aceite.VersaoId, aceite.HashVersao!));
         }
     }
 

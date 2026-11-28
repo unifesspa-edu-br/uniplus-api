@@ -20,6 +20,8 @@ using Unifesspa.UniPlus.Regras.Services;
 /// </summary>
 public static class DefinirOpcoesDeclaradasCommandHandler
 {
+    private const string CampoDoFato = "fatoCodigo";
+
     public static async Task<Result> Handle(
         DefinirOpcoesDeclaradasCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
@@ -48,7 +50,7 @@ public static class DefinirOpcoesDeclaradasCommandHandler
     {
         Result<IReadOnlyList<OpcaoDeclaradaFato>> opcoes = ConferirOpcoes(command);
         FatoCandidatoView? fato = await fatoCandidatoReader.ObterPorCodigoAsync(command.FatoCodigo, cancellationToken).ConfigureAwait(false);
-        FieldError[] recusasDoFato = [.. RecusaDoFato(fato)?.Errors ?? [], .. RecusaDoFatoGeridoPeloAtendimento(command.FatoCodigo)];
+        FieldError[] recusasDoFato = [.. RecusaDoFato(fato), .. RecusaDoFatoGeridoPeloAtendimento(command.FatoCodigo)];
 
         // As opções e o fato dependem só do pedido: as conferências rodam e as recusas se somam.
         return opcoes.IsFailure || recusasDoFato.Length > 0
@@ -74,26 +76,25 @@ public static class DefinirOpcoesDeclaradasCommandHandler
 
     private static IEnumerable<FieldError> RecusaDoFatoGeridoPeloAtendimento(string fatoCodigo) =>
         AtendimentoEspecializado.GereOpcoesDoFato(fatoCodigo)
-            ? [new FieldError(null, new DomainError(
+            ? [new FieldError(CampoDoFato, new DomainError(
                 OpcaoDeclaradaFatoErrorCodes.GeridasPeloAtendimentoEspecializado,
                 "As opções deste fato vêm do atendimento especializado; defina-as nele."))]
             : [];
 
-    private static Result? RecusaDoFato(FatoCandidatoView? fato)
+    private static IEnumerable<FieldError> RecusaDoFato(FatoCandidatoView? fato)
     {
         if (fato is null || !VocabularioDeFatos.OpcoesDoProcesso(fato))
         {
-            return Result.Failure(new DomainError(
-                OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso,
-                "Só se declaram opções para um fato categórico cuja fonte dos valores é o processo."));
+            return [RecusaDaFonte("Só se declaram opções para um fato categórico cuja fonte dos valores é o processo.")];
         }
 
         return VinculoDeFato.Usa(fato.Binding, MecanismoDoVinculo.ResumoDeGrupo)
-            ? Result.Failure(new DomainError(
-                OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso,
-                "O fato é agregado sobre grupo repetível: as opções dele são as do fato de membro."))
-            : null;
+            ? [RecusaDaFonte("O fato é agregado sobre grupo repetível: as opções dele são as do fato de membro.")]
+            : [];
     }
+
+    private static FieldError RecusaDaFonte(string mensagem) =>
+        new(CampoDoFato, new DomainError(OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso, mensagem));
 
     private static async Task<Result> GravarAsync(
         ProcessoSeletivo processo,

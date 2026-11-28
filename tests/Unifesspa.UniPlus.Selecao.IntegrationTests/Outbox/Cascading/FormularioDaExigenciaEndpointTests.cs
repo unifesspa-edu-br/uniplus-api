@@ -28,14 +28,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// O formulário a que o documento exigido pertence, citado pelo código, pelo HTTP: na fase que divide a
 /// inscrição e a isenção, o gatilho do documento entregue pela inscrição não cita o fato que só o pedido de
 /// isenção, facultativo, coleta; o documento entregue pelo próprio pedido o cita. A condição do gatilho sem fato
-/// é recusada no envelope dos erros.
+/// é recusada com 422 pela conferência do domínio.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
 [Trait("Category", "OutboxCascading")]
 public sealed class FormularioDaExigenciaEndpointTests
 {
-    private const string CampoDoFatoDaCondicao = "[0].documento.aplicabilidade.condicoes[0].fato";
+    private const string CampoDoFatoDaCondicao = "regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].fato";
 
     private readonly CascadingFixture _fixture;
 
@@ -124,8 +124,8 @@ public sealed class FormularioDaExigenciaEndpointTests
             ("regrasDeComprovacao[0].documento.momento.faseId", "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo"));
     }
 
-    [Fact(DisplayName = "Fato omitido na condição do gatilho é recusado com 400 no envelope e o ponteiro com os índices")]
-    public async Task DefinirDocumentosExigidos_FatoOmitidoNaCondicao_Retorna400NoEnvelope()
+    [Fact(DisplayName = "Fato omitido na condição do gatilho é recusado com 422, no campo do fato da condição, com os índices do pedido")]
+    public async Task DefinirDocumentosExigidos_FatoOmitidoNaCondicao_Retorna422NoCampoDoFato()
     {
         (ProcessoSeletivo processo, Guid tipoDocumentoId, string _) = await SemearCenarioAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -133,7 +133,7 @@ public sealed class FormularioDaExigenciaEndpointTests
         HttpResponseMessage resposta = await PutDocumentosExigidosAsync(
             client, processo.Id, [RegraDoDocumentoComCondicao(new { clausula = 0, operador = "IGUAL", valor = "true" }, tipoDocumentoId, processo)]);
 
-        await RecusaDeCampoObrigatorioAusente.ConferirAsync(resposta, CampoDoFatoDaCondicao);
+        await RecusaDeObrigatorioDoDominio.ConferirAsync(resposta, CampoDoFatoDaCondicao);
     }
 
     [Fact(DisplayName = "Fato null na condição do gatilho dá a mesma resposta do omitido")]
@@ -145,7 +145,7 @@ public sealed class FormularioDaExigenciaEndpointTests
         HttpResponseMessage resposta = await PutDocumentosExigidosAsync(
             client, processo.Id, [RegraDoDocumentoComCondicao(new { clausula = 0, fato = (string?)null, operador = "IGUAL", valor = "true" }, tipoDocumentoId, processo)]);
 
-        await RecusaDeCampoObrigatorioAusente.ConferirAsync(resposta, CampoDoFatoDaCondicao);
+        await RecusaDeObrigatorioDoDominio.ConferirAsync(resposta, CampoDoFatoDaCondicao);
     }
 
     private static object RegraDoDocumentoComCondicao(object condicao, Guid tipoDocumentoId, ProcessoSeletivo processo) =>

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.ComponentModel;
 using System.Text.Json;
 
 using Domain.Entities;
@@ -7,6 +8,7 @@ using Domain.Enums;
 using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
@@ -33,14 +35,20 @@ public sealed record InscricaoRequest(
 /// Uma ocorrência de grupo repetível da inscrição, pelo id estável do membro — nunca pela posição,
 /// porque reordenar a lista no cliente não pode trocar a identidade de uma ocorrência já gravada.
 /// </summary>
-public sealed record OcorrenciaDeGrupoInscricaoInput(string Id, IReadOnlyDictionary<string, JsonElement>? Respostas);
+public sealed record OcorrenciaDeGrupoInscricaoInput(
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Id,
+    IReadOnlyDictionary<string, JsonElement>? Respostas);
 
 /// <summary>
 /// O aceite de um termo exigido por um formulário da inscrição: a versão e o hash são os que a inscrição carrega da
 /// versão do formulário da inscrição, nunca os do catálogo vivo — um termo ausente desta lista é um termo
 /// não aceito.
 /// </summary>
-public sealed record AceiteDeTermoInput(string FormularioCodigo, string Codigo, Guid VersaoId, string HashVersao);
+public sealed record AceiteDeTermoInput(
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? FormularioCodigo,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Codigo,
+    Guid VersaoId,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? HashVersao);
 
 /// <summary>
 /// A inscrição do dono do token, com formulário e escolhas da versão correspondente.

@@ -34,7 +34,7 @@ internal static class EscritaDasEtapasDoProcesso
         [.. erros.Select(erro => erro.NoCaminhoDe($"etapas[{indice}]"))];
 
     public static List<ItemDeAvaliacaoDeclarado> ItensDeclarados(EtapaProcessoInput input) =>
-        [.. (input.ItensDeAvaliacao ?? []).Select(static i => new ItemDeAvaliacaoDeclarado(i.Id, i.Rotulo, i.PontuacaoMaxima))];
+        [.. (input.ItensDeAvaliacao ?? []).Select(static i => new ItemDeAvaliacaoDeclarado(i.Id, i.Rotulo ?? string.Empty, i.PontuacaoMaxima))];
 
     public static List<NivelDeAtendimentoDeclarado> NiveisDeclarados(EtapaProcessoInput input) =>
         [.. (input.EscalaDeAtendimento ?? []).Select(static n => new NivelDeAtendimentoDeclarado(n.Rotulo, n.Fracao, n.Chave))];

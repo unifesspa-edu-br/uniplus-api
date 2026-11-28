@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -105,5 +106,54 @@ public sealed class InscricaoRequestMapperTests
 
         lido.Value.Should().ContainSingle().Which.Should().Be(new AceiteDeTermo(FormularioDeTeste.CodigoDaInscricao, "LGPD", versao, "hash"));
         ausente.Value.Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "ParaGrupos recusa a ocorrência sem id, nulo, vazio ou em branco, no campo do id, sem repetir o código do grupo")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ParaGrupos_OcorrenciaSemId_RecusaNoCampoDoId(string? id)
+    {
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> grupos = new(StringComparer.Ordinal)
+        {
+            ["DEPENDENTES"] = [new OcorrenciaDeGrupoInscricaoInput("a", null), new OcorrenciaDeGrupoInscricaoInput(id, null)],
+        };
+
+        Result<Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>> resultado = InscricaoRequestMapper.ParaGrupos(grupos);
+
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("DEPENDENTES[1].id");
+        resultado.Error!.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
+        resultado.Error.Message.Should().NotContain("DEPENDENTES");
+    }
+
+    [Fact(DisplayName = "ParaGrupos recusa o id ausente junto da ocorrência nula e da lista nula, na mesma resposta")]
+    public void ParaGrupos_IdAusenteEOutrasRecusas_Acumula()
+    {
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> grupos = new(StringComparer.Ordinal)
+        {
+            ["DEPENDENTES"] = [new OcorrenciaDeGrupoInscricaoInput(null, null), null!, new OcorrenciaDeGrupoInscricaoInput(null, null)],
+            ["OUTRO"] = null!,
+        };
+
+        Result<Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>> resultado = InscricaoRequestMapper.ParaGrupos(grupos);
+
+        resultado.Errors.Select(static e => e.Field).Should().Equal("DEPENDENTES[0].id", "DEPENDENTES[1]", "DEPENDENTES[2].id", "OUTRO");
+    }
+
+    [Fact(DisplayName = "O corpo da inscrição soma a recusa dos grupos e a dos aceites na mesma resposta, no rascunho e no envio")]
+    public void Corpo_GrupoEAceiteRecusados_SomaAsRecusas()
+    {
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> grupos = new(StringComparer.Ordinal)
+        {
+            ["DEPENDENTES"] = [new OcorrenciaDeGrupoInscricaoInput(null, null)],
+        };
+        InscricaoRequest request = new(null, null, grupos, [new AceiteDeTermoInput(null, "LGPD", Guid.NewGuid(), null)]);
+
+        Result<CorpoDoRascunho> rascunho = CorpoDoRascunho.De(request);
+        Result<CorpoDoEnvio> envio = CorpoDoEnvio.De(request);
+
+        string[] esperado = ["DEPENDENTES[0].id", "aceites[0].formularioCodigo", "aceites[0].hashVersao"];
+        rascunho.Errors.Select(static e => e.Field).Should().Equal(esperado);
+        envio.Errors.Select(static e => e.Field).Should().Equal(esperado);
     }
 }

@@ -81,4 +81,33 @@ public sealed class DefinirClassificacaoCommandValidatorTests
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "RegraArredondamentoVersao");
     }
+
+    [Theory(DisplayName = "Validator recusa o código e a versão da regra de eliminação ausentes, nulos, vazios ou em branco, no campo do item")]
+    [InlineData("RegraCodigo", null)]
+    [InlineData("RegraCodigo", "")]
+    [InlineData("RegraVersao", null)]
+    [InlineData("RegraVersao", "  ")]
+    public void Rejeita_RegraDeEliminacaoSemIdentificacao(string campo, string? valor)
+    {
+        RegraEliminacaoInput regra = new(
+            campo == "RegraCodigo" ? valor : "ELIMINACAO_ZERO_EM_AREA", campo == "RegraVersao" ? valor : "v1", null, null, null, null);
+
+        ValidationResult result = new DefinirClassificacaoCommandValidator().Validate(ComandoValido([regra]));
+
+        result.Errors.Select(static e => e.PropertyName).Should().Equal($"RegrasEliminacao[0].{campo}");
+    }
+
+    [Fact(DisplayName = "Validator recusa o código ausente de uma regra de eliminação junto do código de cálculo ausente, na mesma resposta")]
+    public void Rejeita_RegraDeEliminacaoSemCodigoEFormulaSemCodigo_Acumula()
+    {
+        DefinirClassificacaoCommand comando = ComandoValido([new RegraEliminacaoInput(null, null, null, null, null, null)]) with
+        {
+            RegraCalculoCodigo = null,
+        };
+
+        ValidationResult result = new DefinirClassificacaoCommandValidator().Validate(comando);
+
+        result.Errors.Select(static e => e.PropertyName).Should().Equal(
+            "RegraCalculoCodigo", "RegrasEliminacao[0].RegraCodigo", "RegrasEliminacao[0].RegraVersao");
+    }
 }

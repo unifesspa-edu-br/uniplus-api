@@ -21350,7 +21350,7 @@
         "UNI-REQ-0146"
       ],
       "oQueAconteceu": [
-        "Num grupo repetível enviado, a lista de ocorrências é obrigatória, mesmo que\nvazia, e cada item dela precisa ter id e respostas. O corpo traz o grupo sem a\nlista, ou com uma ocorrência nula, e a recusa indica o grupo e, no caso da\nocorrência, a posição dela. É um erro de quem montou o pedido, e não de\npreenchimento da pessoa."
+        "Num grupo repetível enviado, a lista de ocorrências é obrigatória, mesmo que\nvazia, e cada item dela precisa ter id e respostas. O corpo traz o grupo sem a\nlista, ou com uma ocorrência nula, e a recusa indica o grupo e, no caso da\nocorrência, a posição dela. A ocorrência sem id, ausente, nula ou em branco, não\né esta recusa: aparece como campo obrigatório\n([`uniplus.validacao.obrigatorio`](/erros/uniplus.validacao.obrigatorio)), com o\ncampo `id` da ocorrência. É um erro de quem montou o pedido, e não de\npreenchimento da pessoa."
       ],
       "comoResolver": [
         "Envie a lista de ocorrências do grupo, vazia se não houver nenhuma, ou remova\no grupo do corpo. Retire da lista a ocorrência nula, ou envie-a com id e\nrespostas."

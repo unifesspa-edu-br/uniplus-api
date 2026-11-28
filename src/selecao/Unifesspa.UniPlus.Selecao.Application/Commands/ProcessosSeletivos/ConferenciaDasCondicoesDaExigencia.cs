@@ -140,9 +140,15 @@ internal static class ConferenciaDasCondicoesDaExigencia
     }
 
     // Texto JSON válido (booleano, número, string entre aspas, array para ALGUM_DE) é interpretado como tal; o
-    // que não é JSON válido é o escalar de string que representa.
-    private static JsonElement InterpretarValor(string valor)
+    // que não é JSON válido é o escalar de string que representa. O valor ausente fica sem valor algum, e é a condição
+    // que o recusa, no campo, junto das demais recusas dela.
+    private static JsonElement InterpretarValor(string? valor)
     {
+        if (valor is null)
+        {
+            return default;
+        }
+
         try
         {
             using JsonDocument documento = JsonDocument.Parse(valor);

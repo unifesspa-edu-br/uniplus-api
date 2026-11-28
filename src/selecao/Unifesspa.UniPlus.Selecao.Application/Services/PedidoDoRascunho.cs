@@ -45,7 +45,7 @@ public sealed record CorpoDoRascunho(
         Result<List<AceiteDeTermo>> aceites = InscricaoRequestMapper.ParaAceites(request.Aceites);
         if (grupos.IsFailure || aceites.IsFailure)
         {
-            return Result<CorpoDoRascunho>.ValidationFailure(grupos.IsFailure ? grupos.Errors : aceites.Errors);
+            return Result<CorpoDoRascunho>.ValidationFailure([.. grupos.Errors, .. aceites.Errors]);
         }
 
         return Result<CorpoDoRascunho>.Success(new CorpoDoRascunho(InscricaoRequestMapper.ParaRespostas(request.Respostas), grupos.Value!, aceites.Value!));
