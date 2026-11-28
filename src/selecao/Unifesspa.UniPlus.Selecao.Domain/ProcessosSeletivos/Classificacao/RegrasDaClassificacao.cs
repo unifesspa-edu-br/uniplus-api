@@ -75,12 +75,14 @@ internal static class RegrasDaClassificacao
         DomainError? erroDaEtapaDoEnem,
         List<RegrasDoDesempate.ViolacaoDoDesempatePorArea> violacoes)
     {
-        if (!classificacao.CalculaPelosPesosPorAreaDoEnem && erroDaEtapaDoEnem is not null)
+        // Com cálculo pelos pesos por área o quadro vazio já foi recusado na criação da classificação.
+        if (classificacao.CalculaPelosPesosPorAreaDoEnem)
         {
-            return erroDaEtapaDoEnem;
+            return null;
         }
 
-        return violacoes.FirstOrDefault(static v => v.IndiceArea is null) is { Erro: { } semQuadro } ? semQuadro : null;
+        return erroDaEtapaDoEnem
+            ?? (violacoes.FirstOrDefault(static v => v.IndiceArea is null) is { Erro: { } semQuadro } ? semQuadro : null);
     }
 
     // As edições do ENEM só existem com classificação baseada em ENEM; uma condição viva que cite
@@ -129,15 +131,11 @@ internal static class RegrasDaClassificacao
     /// <summary>
     /// Os campos da classificação que impedem o cálculo local do ENEM — e com ele o quadro de pesos por
     /// área e a etapa de nota do ENEM: a declaração de ENEM e a fórmula, cada um que esteja em desacordo
-    /// com <see cref="ConfiguracaoClassificacao.ExigeQuadroPesoAreaEnem"/>. Com os dois de acordo, só
-    /// pode faltar o quadro, que se corrige pela resolução declarada.
+    /// com <see cref="ConfiguracaoClassificacao.ExigeQuadroPesoAreaEnem"/>.
     /// </summary>
     private static string[] CamposSemCalculoLocalDoEnem(ConfiguracaoClassificacao classificacao) =>
-        (classificacao.BaseadoEmEnem, ConfiguracaoClassificacao.ExigeQuadroPesoAreaEnem(classificacao.RegraCalculo, baseadoEmEnem: true)) switch
-        {
-            (false, false) => ["baseadoEmEnem", "regraCalculoCodigo"],
-            (false, true) => ["baseadoEmEnem"],
-            (true, false) => ["regraCalculoCodigo"],
-            (true, true) => [ConfiguracaoClassificacao.CampoResolucaoPesoAreaEnem],
-        };
+    [
+        .. classificacao.BaseadoEmEnem ? [] : new[] { "baseadoEmEnem" },
+        .. ConfiguracaoClassificacao.ExigeQuadroPesoAreaEnem(classificacao.RegraCalculo, baseadoEmEnem: true) ? [] : new[] { "regraCalculoCodigo" },
+    ];
 }
