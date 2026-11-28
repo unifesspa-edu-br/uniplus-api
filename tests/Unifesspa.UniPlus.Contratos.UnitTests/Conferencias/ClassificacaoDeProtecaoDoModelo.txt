@@ -1364,6 +1364,7 @@ selecao.condicoes_das_exigencias.created_at: Interno
 selecao.condicoes_das_exigencias.documento_exigido_id: Interno
 selecao.condicoes_das_exigencias.id: Interno
 selecao.condicoes_das_exigencias.operador: Interno
+selecao.condicoes_das_exigencias.posicao: Interno
 selecao.condicoes_das_exigencias.updated_at: Interno
 selecao.condicoes_das_exigencias.valor: Interno
 selecao.condicoes_de_exibicao_do_dado.alternativa: Interno
