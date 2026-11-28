@@ -18416,6 +18416,24 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.documento_da_configuracao.chave_inexistente",
+      "requisitos": [
+        "UNI-REQ-0422",
+        "UNI-REQ-0423"
+      ],
+      "oQueAconteceu": [
+        "Um campo do documento cita a chave local de uma parte (por exemplo, a fase ou a etapa de um motivo de decisão) e nenhuma parte do documento tem essa chave. A causa aponta o campo que cita a chave, e é esse campo que diz de qual parte se trata. A mensagem não repete o valor digitado.",
+        "A causa não impede salvar o rascunho: aparece no diagnóstico da resposta de criação e de substituição, e a publicação e a retificação a recusam."
+      ],
+      "comoResolver": [
+        "Cite a chave de uma parte que exista no documento ou inclua a parte que falta."
+      ],
+      "ondeAparece": [
+        "Criação de rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos`)",
+        "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.documento_da_configuracao.chave_repetida",
       "requisitos": [
         "UNI-REQ-0422",
@@ -22729,13 +22747,16 @@
         "UNI-REQ-0285"
       ],
       "oQueAconteceu": [
-        "O pedido de `PUT /api/selecao/processos-seletivos/{id}/motivos-de-decisao/{motivoId}` indicou um motivo que o processo já escolheu. A recusa sai com **409**, e nada é alterado."
+        "O pedido de `PUT /api/selecao/processos-seletivos/{id}/motivos-de-decisao/{motivoId}` indicou um motivo que o processo já escolheu. A recusa sai com **409**, e nada é alterado.",
+        "No documento do rascunho (criação e substituição), o mesmo motivo aparece mais de uma vez na mesma fase ou etapa e no mesmo tipo de decisão. A causa aponta o item da segunda ocorrência, não impede salvar o rascunho, e a publicação e a retificação a recusam."
       ],
       "comoResolver": [
-        "Nenhuma ação é necessária. A lista em `GET /api/selecao/processos-seletivos/{id}/motivos-de-decisao` mostra os motivos já escolhidos."
+        "No pedido de inclusão, nenhuma ação é necessária: a lista em `GET /api/selecao/processos-seletivos/{id}/motivos-de-decisao` mostra os motivos já escolhidos. No documento do rascunho, a causa aponta a segunda ocorrência do motivo no mesmo lugar e tipo de decisão: retire a entrada repetida do documento."
       ],
       "ondeAparece": [
-        "Inclusão de motivo no processo"
+        "Inclusão de motivo no processo",
+        "Criação de rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos`)",
+        "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)"
       ]
     },
     {
@@ -22841,17 +22862,20 @@
         "UNI-REQ-0283"
       ],
       "oQueAconteceu": [
-        "Não existe motivo de decisão com o identificador da rota, seja na consulta e na manutenção em `/api/selecao/motivos-de-decisao` e `/api/selecao/admin/motivos-de-decisao`, seja na inclusão do motivo no processo. A recusa sai com **404**."
+        "Não existe motivo de decisão com o identificador da rota, seja na consulta e na manutenção em `/api/selecao/motivos-de-decisao` e `/api/selecao/admin/motivos-de-decisao`, seja na inclusão do motivo no processo. A recusa sai com **404**.",
+        "No documento do rascunho (criação e substituição), o código do motivo não existe no catálogo para o tipo de decisão informado. A causa aponta o campo do código, não impede salvar o rascunho, e a publicação e a retificação a recusam."
       ],
       "comoResolver": [
-        "Confira o identificador. A lista em `GET /api/selecao/motivos-de-decisao`, com filtro por tipo e subclassificação, mostra os motivos existentes."
+        "Confira o identificador. A lista em `GET /api/selecao/motivos-de-decisao`, com filtro por tipo e subclassificação, mostra os motivos existentes. No documento do rascunho, troque o código por um motivo existente do mesmo tipo de decisão."
       ],
       "ondeAparece": [
         "Consulta do motivo",
         "Edição da descrição do motivo",
         "Ativação do motivo",
         "Desativação do motivo",
-        "Inclusão de motivo no processo"
+        "Inclusão de motivo no processo",
+        "Criação de rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos`)",
+        "Substituição do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)"
       ]
     },
     {

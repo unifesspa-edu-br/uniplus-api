@@ -96,7 +96,7 @@ internal sealed class CenarioDoRascunho
     public ConferenciaDaProvaPresencialDoDocumento ProvaPresencial =>
         new(new ConferenciaDosMunicipiosNoGeo(Geo), Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
 
-    public DiagnosticoDoRascunho Diagnostico => new(Resolucao, ProvaPresencial);
+    public DiagnosticoDoRascunho Diagnostico => new(Resolucao, ProvaPresencial, new LeituraDosCadastrosDosMotivosCitados(Motivos));
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 

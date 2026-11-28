@@ -211,10 +211,7 @@ public static class SelecaoApplicationServiceRegistration
     // e a leitura da identificação e do cronograma recebe as portas dos cadastros por construtor, sem service location.
     private static void AddRascunhoDoProcessoSeletivo(IServiceCollection services)
     {
-        services.AddScoped<LeituraDosCadastrosDaConfiguracaoCitados>();
-        services.AddScoped<LeituraDosCadastrosDasVagasCitados>();
-        services.AddScoped<LeituraDosCadastrosDoCatalogoCitados>();
-        services.AddScoped<LeituraDosCadastrosCitados>();
+        AddLeituraDosCadastrosCitados(services);
         services.AddScoped<LeituraDaIdentificacaoEDoCronograma>();
         services.AddSingleton<LeituraDoDocumentoDaConfiguracao>();
         services.AddSingleton<PreparacaoDoDocumentoDoRascunho>();
@@ -225,6 +222,15 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
         services.AddScoped<DiagnosticoDoRascunho>();
         AddExportacaoDoRascunho(services);
+    }
+
+    private static void AddLeituraDosCadastrosCitados(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDosCadastrosDaConfiguracaoCitados>();
+        services.AddScoped<LeituraDosCadastrosDasVagasCitados>();
+        services.AddScoped<LeituraDosCadastrosDoCatalogoCitados>();
+        services.AddScoped<LeituraDosCadastrosDosMotivosCitados>();
+        services.AddScoped<LeituraDosCadastrosCitados>();
     }
 
     private static void AddExportacaoDoRascunho(IServiceCollection services)

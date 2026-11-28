@@ -45,6 +45,9 @@ internal sealed record CodigosCitadosPorCadastro(
 
     /// <summary>O código da base legal do FADA que a declaração cita; ausente é nulo.</summary>
     public string? BaseLegalDoFada { get; init; }
+
+    /// <summary>Os motivos de decisão que o documento cita, cada um pelo código e pelo código do tipo de decisão; o motivo sem um dos dois não consulta nada.</summary>
+    public IReadOnlyList<(string Codigo, string TipoDeDecisao)> Motivos { get; init; } = [];
 }
 
 /// <summary>
@@ -56,7 +59,24 @@ internal sealed record CodigosCitadosPorCadastro(
 internal static class CodigosCitadosNoDocumento
 {
     internal static CodigosCitadosPorCadastro Em(DeclaracoesDoDocumento declaracoes) =>
-        Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes));
+        Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes)) with
+        {
+            Motivos = MotivosEm(declaracoes),
+        };
+
+    /// <summary>Os pares de código e tipo de decisão dos motivos do documento, sem repetição e na ordem em que aparecem; o motivo com um dos dois ausente não entra.</summary>
+    internal static IReadOnlyList<(string Codigo, string TipoDeDecisao)> MotivosEm(DeclaracoesDoDocumento declaracoes)
+    {
+        ArgumentNullException.ThrowIfNull(declaracoes);
+
+        return
+        [
+            .. declaracoes.MotivosDeDecisao
+                .Where(static motivo => motivo is { Codigo: not null, TipoDeDecisaoCodigo: not null })
+                .Select(static motivo => (motivo.Codigo!, motivo.TipoDeDecisaoCodigo!))
+                .Distinct(),
+        ];
+    }
 
     // A avaliação, as vagas e as exigências citam regras e outros códigos dos mesmos cadastros que as fases, e cada código vale uma vez.
     private static CodigosCitadosPorCadastro Unir(

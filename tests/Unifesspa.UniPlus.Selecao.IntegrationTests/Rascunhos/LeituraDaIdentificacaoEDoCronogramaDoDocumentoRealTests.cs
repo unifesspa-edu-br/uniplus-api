@@ -46,6 +46,7 @@ public sealed class LeituraDaIdentificacaoEDoCronogramaDoDocumentoRealTests
             new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, Substitute.For<IFatoCandidatoReader>()),
             CadastrosDaConfiguracao(),
             CadastrosDasVagas(),
+            new(Substitute.For<IMotivoDeDecisaoRepository>()),
             new(new RelogioFixo(new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.Zero)), CenarioDeInscricaoPublicada.Fuso())));
     }
 

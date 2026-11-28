@@ -13,6 +13,13 @@ public interface IMotivoDeDecisaoRepository : IRepository<MotivoDeDecisao>
         IReadOnlyCollection<(string Codigo, string? Complemento)> codigos, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lista os motivos que o documento cita, pelo código e pelo tipo de decisão, inclusive os desativados: quem lê o documento
+    /// entrega o desativado a quem confere a escolha, e não o confunde com o código que o catálogo não conhece.
+    /// </summary>
+    Task<IReadOnlyList<MotivoDeDecisao>> ListarPorCodigosAsync(
+        IReadOnlyCollection<(string Codigo, string? Complemento)> codigos, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lista motivos paginados por cursor keyset bidirecional (ADR-0026 + ADR-0089), com filtro
     /// opcional por tipo, por subclassificação e por situação. Ordenação estável por <c>Id</c>.
     /// </summary>
