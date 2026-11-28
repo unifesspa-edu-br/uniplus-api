@@ -88,15 +88,19 @@ public sealed record DadosEdital
         IReadOnlyList<AnexoDoEdital>? anexos = null)
     {
         IReadOnlyList<AnexoDoEdital> anexosDoEdital = anexos ?? [];
-        DomainError? recusa = RecusaDoPeriodo(periodoInscricaoInicio, periodoInscricaoFim)
-            ?? RecusaDosAnexos(anexosDoEdital, documentoEditalId);
-        return recusa is not null
-            ? Result<DadosEdital>.Failure(recusa)
+        FieldError[] recusas = [.. Recusas(periodoInscricaoInicio, periodoInscricaoFim, documentoEditalId, anexosDoEdital)];
+
+        return recusas.Length > 0
+            ? Result<DadosEdital>.ValidationFailure(recusas)
             : Result<DadosEdital>.Success(new DadosEdital(
                 numero.EmBrancoViraNulo(), periodoInscricaoInicio.ToUniversalTime(), periodoInscricaoFim.ToUniversalTime(), documentoEditalId, anexosDoEdital));
     }
 
-    private static DomainError? RecusaDoPeriodo(DateTimeOffset inicio, DateTimeOffset fim)
+    /// <summary>
+    /// A recusa do período, ou nula quando ele é coerente. É pública para quem confere o pedido apontar a recusa no campo do
+    /// pedido sem repetir a regra.
+    /// </summary>
+    public static DomainError? RecusaDoPeriodo(DateTimeOffset inicio, DateTimeOffset fim)
     {
         if (inicio == default || fim == default)
         {
@@ -108,27 +112,18 @@ public sealed record DadosEdital
             : null;
     }
 
-    /// <summary>
-    /// A regra dos anexos mora aqui, e não só no handler, porque este value object é o ponto por
-    /// onde passam a publicação e a decodificação do envelope: um envelope com anexo repetido não
-    /// sai do encoder, então achá-lo é sinal de bytes que não vieram desse caminho.
-    /// </summary>
-    private static DomainError? RecusaDosAnexos(IReadOnlyList<AnexoDoEdital> anexos, Guid documentoEditalId)
+    // As conferências são independentes e somam. A quantidade fica aqui porque a decodificação do envelope também passa por este ponto
+    // e não tem outro limite; quem confere o pedido a recusa antes, e então não chega a criar os dados.
+    private static IEnumerable<FieldError> Recusas(
+        DateTimeOffset inicio, DateTimeOffset fim, Guid documentoEditalId, IReadOnlyList<AnexoDoEdital> anexos)
     {
-        if (anexos.Count > AnexoDoEdital.QuantidadeMaxima)
-        {
-            return new DomainError(
-                AnexoDoEditalErrorCodes.QuantidadeExcedida,
-                $"O edital aceita no máximo {AnexoDoEdital.QuantidadeMaxima} anexos.");
-        }
+        DomainError?[] recusas =
+        [
+            AnexoDoEdital.RecusaDaQuantidade(anexos.Count),
+            AnexoDoEdital.RecusaDaRepeticao(anexos, documentoEditalId),
+            RecusaDoPeriodo(inicio, fim),
+        ];
 
-        bool repetido = anexos.Select(static a => a.Id).Distinct().Count() != anexos.Count
-            || anexos.Select(static a => a.DocumentoId).Distinct().Count() != anexos.Count
-            || anexos.Any(a => a.DocumentoId == documentoEditalId);
-        return repetido
-            ? new DomainError(
-                AnexoDoEditalErrorCodes.Repetido,
-                "O mesmo documento não pode constar duas vezes no edital, nem como anexo e como documento principal.")
-            : null;
+        return recusas.OfType<DomainError>().Select(static recusa => new FieldError(null, recusa));
     }
 }

@@ -59,10 +59,6 @@ public sealed record AnexoDoEdital(
         PapelDoDocumentoDivulgado.Anexo, NomeArquivo, TipoDeMidia, TamanhoBytes, HashSha256, urlDownload);
 
     /// <summary>
-    /// A cópia do documento sob o nome pedido; recusa o que ainda não foi confirmado e o nome que o
-    /// download não aceitaria.
-    /// </summary>
-    /// <summary>
     /// A recusa do nome para o documento, ou nula quando o nome é aceito: independe da finalidade e da confirmação dele, que
     /// <see cref="Criar"/> recusa primeiro, e deixa quem confere o pedido apontar o nome inválido junto da recusa do documento.
     /// </summary>
@@ -73,6 +69,34 @@ public sealed record AnexoDoEdital(
         return NomeDeArquivoEnviado.Normalizar(nome, documento.Extensao) is null ? NomeInvalido : null;
     }
 
+    /// <summary>A recusa da quantidade, ou nula quando ela cabe no limite do edital.</summary>
+    public static DomainError? RecusaDaQuantidade(int quantidade) =>
+        quantidade > QuantidadeMaxima
+            ? new DomainError(AnexoDoEditalErrorCodes.QuantidadeExcedida, $"O edital aceita no máximo {QuantidadeMaxima} anexos.")
+            : null;
+
+    /// <summary>
+    /// A recusa do mesmo documento duas vezes, ou do anexo que é o próprio documento principal do edital, ou nula. Vale para
+    /// os anexos aceitos: a decodificação do envelope e a conferência do pedido a usam.
+    /// </summary>
+    public static DomainError? RecusaDaRepeticao(IReadOnlyList<AnexoDoEdital> anexos, Guid documentoEditalId)
+    {
+        ArgumentNullException.ThrowIfNull(anexos);
+
+        bool repetido = anexos.Select(static a => a.Id).Distinct().Count() != anexos.Count
+            || anexos.Select(static a => a.DocumentoId).Distinct().Count() != anexos.Count
+            || anexos.Any(a => a.DocumentoId == documentoEditalId);
+        return repetido
+            ? new DomainError(
+                AnexoDoEditalErrorCodes.Repetido,
+                "O mesmo documento não pode constar duas vezes no edital, nem como anexo e como documento principal.")
+            : null;
+    }
+
+    /// <summary>
+    /// A cópia do documento sob o nome pedido; recusa o que ainda não foi confirmado e o nome que o
+    /// download não aceitaria.
+    /// </summary>
     public static Result<AnexoDoEdital> Criar(Guid id, DocumentoAPublicar documento, string? nome)
     {
         ArgumentNullException.ThrowIfNull(documento);

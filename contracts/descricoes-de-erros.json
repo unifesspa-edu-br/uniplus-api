@@ -17939,7 +17939,7 @@
       "codigo": "uniplus.selecao.dados_edital.periodo_inscricao_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O período de inscrição do edital tem o fim anterior ao início. Um período com fim\nigual ao início é aceito; só o fim anterior é recusado. A recusa sai com **422**,\nsem indicar campo.",
+        "O período de inscrição do edital tem o fim anterior ao início. Um período com fim\nigual ao início é aceito; só o fim anterior é recusado. A recusa sai com **422** e aponta\n`periodoInscricaoFim`; só fica sem campo quando o período vem da fase do cronograma.",
         "Há duas fontes para o período, e só uma delas permite este erro na publicação.\nQuando o processo tem fase do cronograma que coleta inscrição, o período é\nprojetado do período dessa fase e não pode ser informado no pedido; como o período\nda fase já é recusada quando termina antes de começar\n([`janela_invertida`](/erros/uniplus.selecao.fase_cronograma.janela_invertida)), a\ninversão não chega até aqui por esse caminho. Quando o processo não tem fase que\ncolete inscrição, como o de resultado importado, o início e o fim são informados\nno pedido de publicação (`PeriodoInscricaoInicio` e `PeriodoInscricaoFim`), e é\nesse par que pode vir invertido. A conferência vem depois da dos anexos do edital\ne antes da conferência de conformidade da configuração. Um extremo ausente ou\nzerado é recusado antes, com outro código\n([`periodo_inscricao_obrigatorio`](/erros/uniplus.selecao.dados_edital.periodo_inscricao_obrigatorio)).",
         "O mesmo valor é conferido quando uma versão congelada é lida de volta, na\nretificação em ato único."
       ],

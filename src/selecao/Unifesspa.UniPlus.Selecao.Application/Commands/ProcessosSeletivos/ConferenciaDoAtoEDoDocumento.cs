@@ -99,11 +99,11 @@ public sealed class ConferenciaDoAtoEDoDocumento(
             return [];
         }
 
-        Result<IReadOnlyList<AnexoDoEdital>> conferidos = await anexos
+        AnexosConferidos conferidos = await anexos
             .ConferirAsync(processoId, pedidos, [], cancellationToken)
             .ConfigureAwait(false);
 
-        return conferidos.IsSuccess ? [] : conferidos.Errors;
+        return conferidos.Recusas;
     }
 
     // Sem o documento no pedido, não há o que consultar: a ausência já saiu na forma.
