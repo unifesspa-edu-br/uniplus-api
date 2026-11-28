@@ -72,14 +72,22 @@ public sealed class MotivoDeDecisaoRepository : IMotivoDeDecisaoRepository
         return (page.Items, page.Previous, page.Next);
     }
 
-    public async Task<IReadOnlyList<MotivoDeDecisao>> ListarVivosPorCodigosAsync(
-        IReadOnlyCollection<(string Codigo, string? Complemento)> codigos, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<MotivoDeDecisao>> ListarVivosPorCodigosAsync(
+        IReadOnlyCollection<(string Codigo, string? Complemento)> codigos, CancellationToken cancellationToken = default) =>
+        ListarPorCodigosAsync(codigos, apenasAtivos: true, cancellationToken);
+
+    public Task<IReadOnlyList<MotivoDeDecisao>> ListarPorCodigosAsync(
+        IReadOnlyCollection<(string Codigo, string? Complemento)> codigos, CancellationToken cancellationToken = default) =>
+        ListarPorCodigosAsync(codigos, apenasAtivos: false, cancellationToken);
+
+    private async Task<IReadOnlyList<MotivoDeDecisao>> ListarPorCodigosAsync(
+        IReadOnlyCollection<(string Codigo, string? Complemento)> codigos, bool apenasAtivos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(codigos);
         CodigoMotivoDecisao[] validos = [.. codigos.Select(static par => CodigoMotivoDecisao.Criar(par.Codigo))
             .Where(static resultado => resultado.IsSuccess).Select(static resultado => resultado.Value!)];
         List<MotivoDeDecisao> encontrados = await _context.MotivosDeDecisao.AsNoTracking()
-            .Where(motivo => motivo.Ativo && validos.Contains(motivo.Codigo)).ToListAsync(cancellationToken).ConfigureAwait(false);
+            .Where(motivo => (!apenasAtivos || motivo.Ativo) && validos.Contains(motivo.Codigo)).ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. encontrados.Where(motivo => codigos.Contains((motivo.Codigo.Valor, motivo.Tipo.Codigo())))];
     }
 

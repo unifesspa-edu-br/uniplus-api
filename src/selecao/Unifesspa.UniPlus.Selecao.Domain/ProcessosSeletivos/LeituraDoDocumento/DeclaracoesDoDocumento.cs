@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 
 /// <summary>
 /// O que o documento da configuração declara, copiado do JSON sem conferir regra: a identificação, as fases do cronograma, o
-/// cadastro de reserva por chamada, a manifestação de interesse, a prova presencial, a importação do resultado, as etapas de avaliação, a classificação, as vagas, as exigências de documentos, os formulários, os cálculos dos dados, a referência temporal, a divulgação e a taxa, com a posição de cada parte no documento enviado e os códigos de
+/// cadastro de reserva por chamada, a manifestação de interesse, a prova presencial, a importação do resultado, as etapas de avaliação, a classificação, as vagas, as exigências de documentos, os formulários, os cálculos dos dados, a referência temporal, a divulgação, a taxa e os motivos de decisão, com a posição de cada parte no documento enviado e os códigos de
 /// catálogo como foram escritos.
 /// </summary>
 public sealed record DeclaracoesDoDocumento(IdentificacaoNoDocumento Identificacao, IReadOnlyList<FaseNoDocumento> Fases)
@@ -48,6 +48,9 @@ public sealed record DeclaracoesDoDocumento(IdentificacaoNoDocumento Identificac
 
     /// <summary>A taxa de inscrição como o documento a traz; o bloco ausente é nulo.</summary>
     public TaxaNoDocumento? Taxa { get; init; }
+
+    /// <summary>Os motivos de decisão na ordem do documento, cada um com a posição que tinha na lista enviada; o bloco ausente é a lista vazia.</summary>
+    public IReadOnlyList<MotivoNoDocumento> MotivosDeDecisao { get; init; } = [];
 }
 
 /// <summary>

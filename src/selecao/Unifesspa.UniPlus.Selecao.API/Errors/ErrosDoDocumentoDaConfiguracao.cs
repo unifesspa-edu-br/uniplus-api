@@ -40,6 +40,7 @@ internal static class ErrosDoDocumentoDaConfiguracao
     [
         new(DocumentoDaConfiguracaoErrorCodes.PropriedadeRepetida, new DomainErrorMapping(Invalido, "uniplus.selecao.documento_da_configuracao.propriedade_repetida", "Um objeto do documento repete uma propriedade")),
         new(DocumentoDaConfiguracaoErrorCodes.ChaveRepetida, new DomainErrorMapping(Invalido, "uniplus.selecao.documento_da_configuracao.chave_repetida", "Duas partes do mesmo tipo têm a mesma chave")),
+        new(DocumentoDaConfiguracaoErrorCodes.ChaveInexistente, new DomainErrorMapping(Invalido, "uniplus.selecao.documento_da_configuracao.chave_inexistente", "O documento cita uma chave que nenhuma parte dele tem")),
         new(DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite, new DomainErrorMapping(StatusCodes.Status413PayloadTooLarge, "uniplus.selecao.documento_da_configuracao.acima_do_limite", "O documento passa de um limite do formato")),
     ];
 }

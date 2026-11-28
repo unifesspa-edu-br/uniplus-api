@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -39,6 +40,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     private readonly IRegraCatalogoReader _regras = Substitute.For<IRegraCatalogoReader>();
     private readonly IConferenciaEnderecoGeo _geo = Substitute.For<IConferenciaEnderecoGeo>();
     private readonly IFatoCandidatoReader _dadosDoCandidato = Substitute.For<IFatoCandidatoReader>();
+    private readonly IMotivoDeDecisaoRepository _motivos = Substitute.For<IMotivoDeDecisaoRepository>();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
     private readonly LeituraDosCadastrosCitados _leitura;
 
@@ -52,8 +54,11 @@ public sealed class LeituraDosCadastrosCitadosTests
             CadastrosDoCatalogo(),
             CadastrosDaConfiguracaoSemRegistro(),
             CadastrosDasVagasSemRegistro(),
+            CadastrosDosMotivos(),
             new(_relogio, new ResolvedorFusoDeTeste()));
     }
+
+    private LeituraDosCadastrosDosMotivosCitados CadastrosDosMotivos() => new(_motivos);
 
     private LeituraDosCadastrosDoCatalogoCitados CadastrosDoCatalogo() => new(_regras, _tiposDeAto, _dadosDoCandidato);
 
@@ -124,6 +129,7 @@ public sealed class LeituraDosCadastrosCitadosTests
             _unidades, _geo, CadastrosDoCatalogo(),
             CadastrosDaConfiguracaoSemRegistro(),
             CadastrosDasVagasSemRegistro(),
+            CadastrosDosMotivos(),
             new(_relogio, new ResolvedorFusoIndisponivelDeTeste()));
 
         Result<CadastrosCitadosNoDocumento> lidos = await leitura.LerAsync(SemCodigos with { Unidades = ["CEPS"] }, CancellationToken.None);
@@ -289,5 +295,29 @@ public sealed class LeituraDosCadastrosCitadosTests
         lidos.IsSuccess.Should().BeTrue();
         lidos.Value!.Localidades.Should().BeEmpty();
         lidos.Value.LocalidadeNaoConferida!.Code.Should().Be(ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel);
+    }
+
+    [Fact(DisplayName = "Os motivos citados vão ao catálogo numa só consulta para o documento inteiro, e o ativo entra pelo tipo de decisão e pelo código")]
+    public async Task Motivos_SaoLidosNumaSoConsulta()
+    {
+        MotivoDeDecisao legivel = MotivoDeDecisao.Criar(new CamposDoMotivo(
+            "ISENCAO_DA_TAXA", "DOCUMENTO_LEGIVEL", "Descrição de teste", FundamentoIsencao.CadastroUnico.Codigo(), SentidoDoMotivo.Favoravel)).Value!;
+        _motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([legivel]);
+
+        Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with
+        {
+            Motivos = [("DOCUMENTO_LEGIVEL", "ISENCAO_DA_TAXA"), ("RENDA_COMPROVADA", "ISENCAO_DA_TAXA")],
+        });
+
+        lidos.Value!.MotivosDeDecisao.Keys.Should().Equal(("ISENCAO_DA_TAXA", "DOCUMENTO_LEGIVEL"));
+        await _motivos.Received(1).ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<(string Codigo, string? Complemento)>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sem motivo citado o catálogo de motivos não é consultado")]
+    public async Task SemMotivoCitado_NaoConsultaOCatalogoDeMotivos()
+    {
+        await Ler(SemCodigos);
+
+        await _motivos.DidNotReceiveWithAnyArgs().ListarPorCodigosAsync(default!, default);
     }
 }

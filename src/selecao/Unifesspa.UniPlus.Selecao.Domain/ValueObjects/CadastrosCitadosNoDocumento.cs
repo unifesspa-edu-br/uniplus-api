@@ -4,6 +4,7 @@ using System.Collections.Frozen;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -30,7 +31,14 @@ public sealed class CadastrosCitadosNoDocumento
         FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida>.Empty;
     private readonly FrozenSet<string> _tiposDeAto = FrozenSet<string>.Empty;
 
-    public CadastrosCitadosNoDocumento(DateTimeOffset lidoEm) => LidoEm = lidoEm;
+    /// <param name="lidoEm">O instante da leitura dos cadastros.</param>
+    /// <param name="motivosDeDecisao">Os motivos de decisão do catálogo que o documento cita, inclusive os desativados; ausente é nenhum.</param>
+    public CadastrosCitadosNoDocumento(
+        DateTimeOffset lidoEm, IReadOnlyDictionary<(string TipoDeDecisao, string Codigo), MotivoDoCatalogoCitado>? motivosDeDecisao = null)
+    {
+        LidoEm = lidoEm;
+        MotivosDeDecisao = (motivosDeDecisao ?? new Dictionary<(string TipoDeDecisao, string Codigo), MotivoDoCatalogoCitado>()).ToFrozenDictionary();
+    }
 
     /// <summary>O instante da leitura dos cadastros, único para o documento inteiro: a vigência do que se lê vale nele.</summary>
     public DateTimeOffset LidoEm { get; }
@@ -142,6 +150,9 @@ public sealed class CadastrosCitadosNoDocumento
         init => _tiposDeAto = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenSet(StringComparer.Ordinal);
     }
 
+    /// <summary>Os motivos de decisão do catálogo, ativos e desativados, pelo código do tipo de decisão e pelo código do motivo, como o documento os cita.</summary>
+    public IReadOnlyDictionary<(string TipoDeDecisao, string Codigo), MotivoDoCatalogoCitado> MotivosDeDecisao { get; }
+
     internal UnidadeCitada? Unidade(string? codigo) => Achado(_unidades, codigo);
 
     internal TipoProcessoSnapshot? TipoDeProcesso(string? codigo) => Achado(_tiposDeProcesso, codigo);
@@ -197,6 +208,10 @@ public sealed record UnidadeCitada(Guid OrigemId, UnidadeAdministradoraSnapshot 
 {
     internal UnidadeResponsavelSnapshot ComoResponsavel() => new(OrigemId, Cadastro.Codigo, Cadastro.Sigla, Cadastro.Nome);
 }
+
+/// <summary>O motivo de decisão do catálogo que o documento cita: o id dele e o que o catálogo diz, de onde a configuração declarada copia o descritivo.</summary>
+public sealed record MotivoDoCatalogoCitado(
+    Guid OrigemId, TipoMotivoDeDecisao Tipo, string Codigo, string Descricao, string? Subclassificacao, SentidoDoMotivo Sentido, bool Ativo);
 
 /// <summary>A categoria de documento que o documento cita nos candidatos atendidos por uma banca.</summary>
 public sealed record CategoriaDeDocumentoCitada(Guid OrigemId, string Codigo, string Nome);

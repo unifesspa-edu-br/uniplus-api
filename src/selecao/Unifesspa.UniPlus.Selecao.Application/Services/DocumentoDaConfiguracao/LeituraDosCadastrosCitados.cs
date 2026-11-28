@@ -31,6 +31,7 @@ public sealed class LeituraDosCadastrosCitados(
     LeituraDosCadastrosDoCatalogoCitados cadastrosDoCatalogo,
     LeituraDosCadastrosDaConfiguracaoCitados cadastrosDaConfiguracao,
     LeituraDosCadastrosDasVagasCitados cadastrosDasVagas,
+    LeituraDosCadastrosDosMotivosCitados cadastrosDosMotivos,
     LeituraDoInstanteDoComando leituraDoInstante)
 {
     private static readonly LocalidadeLida SemLocalidade = new(new Dictionary<string, LocalidadeRegente>(), null);
@@ -56,6 +57,7 @@ public sealed class LeituraDosCadastrosCitados(
         Result<CadastrosDaConfiguracaoCitados> daConfiguracao = await cadastrosDaConfiguracao.LerAsync(codigos, cancellationToken).ConfigureAwait(false);
         CadastrosDasVagasEDasExigenciasCitados dasVagas = await cadastrosDasVagas.LerAsync(codigos, cancellationToken).ConfigureAwait(false);
         CadastrosDoCatalogoCitados doCatalogo = await cadastrosDoCatalogo.LerAsync(codigos, instante.Dia, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<(string TipoDeDecisao, string Codigo), MotivoDoCatalogoCitado> motivos = await cadastrosDosMotivos.LerAsync(codigos.Motivos, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyDictionary<string, UnidadeCitada>> unidadesLidas = await UnidadesAsync(codigos.Unidades, cancellationToken).ConfigureAwait(false);
         LocalidadeLida localidade = await LocalidadeAsync(codigos.Localidade, cancellationToken).ConfigureAwait(false);
         DomainError? falha = daConfiguracao.Error ?? unidadesLidas.Error;
@@ -63,16 +65,14 @@ public sealed class LeituraDosCadastrosCitados(
         return falha is not null
             ? Result<CadastrosCitadosNoDocumento>.Failure(falha)
             : Result<CadastrosCitadosNoDocumento>.Success(Montar(
-                instante, daConfiguracao.Value!, dasVagas, doCatalogo, unidadesLidas.Value!, localidade));
+                instante, daConfiguracao.Value!, dasVagas, doCatalogo, motivos, unidadesLidas.Value!, localidade));
     }
 
     private static CadastrosCitadosNoDocumento Montar(
-        InstanteDoComando instante,
-        CadastrosDaConfiguracaoCitados daConfiguracao,
-        CadastrosDasVagasEDasExigenciasCitados dasVagas,
-        CadastrosDoCatalogoCitados doCatalogo,
-        IReadOnlyDictionary<string, UnidadeCitada> unidadesLidas,
-        LocalidadeLida localidade) => new(instante.Instante)
+        InstanteDoComando instante, CadastrosDaConfiguracaoCitados daConfiguracao,
+        CadastrosDasVagasEDasExigenciasCitados dasVagas, CadastrosDoCatalogoCitados doCatalogo,
+        IReadOnlyDictionary<(string TipoDeDecisao, string Codigo), MotivoDoCatalogoCitado> motivos,
+        IReadOnlyDictionary<string, UnidadeCitada> unidadesLidas, LocalidadeLida localidade) => new(instante.Instante, motivos)
         {
             Unidades = unidadesLidas,
             TiposDeProcesso = daConfiguracao.TiposDeProcesso,
