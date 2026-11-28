@@ -57,6 +57,7 @@ public sealed class ConferenciaDosProcedimentosDeRecursoTests
 
         faltas.Should().ContainSingle().Which.Error.Code.Should().Be(Codigos.AlvoInexistente);
         faltas[0].Field.Should().Be("procedimentosDeRecurso[0].alvo");
+        faltas[0].Error.Message.Should().StartWith("O alvo do procedimento não existe: o item de avaliação deve ser da etapa");
     }
 
     [Fact(DisplayName = "Alvo de item sem a identidade da etapa (identidade vazia) é recusado como alvo inexistente")]

@@ -83,7 +83,7 @@ public sealed class LeituraDasEtapasTests
 
         PartesRecusadas(lidas).Should().Equal(
             ("/etapas/0/tipoEtapaCodigo", ProcessoSeletivoErrorCodes.TipoEtapaNaoEncontradoOuInativo),
-            ("/etapas/0/faseChave", "ProcessoSeletivo.EtapaSemFaseNoCronograma"),
+            ("/etapas/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
             ("/etapas/0/bancas/0/tipoBancaCodigo", EtapaProcessoErrorCodes.TipoBancaNaoEncontradoOuInativo));
     }
 
@@ -93,7 +93,7 @@ public sealed class LeituraDasEtapasTests
         EtapasLidas lidas = Ler(Etapa(0, "etapa_a", fase: "chave_digitada"));
 
         lidas.Etapas.Should().ContainSingle().Which.FaseCodigo.Should().BeNull();
-        PartesRecusadas(lidas).Should().Equal(("/etapas/0/faseChave", "ProcessoSeletivo.EtapaSemFaseNoCronograma"));
+        PartesRecusadas(lidas).Should().Equal(("/etapas/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
         Caminhos(lidas).Should().Equal("etapas[0].faseCodigo");
     }
 

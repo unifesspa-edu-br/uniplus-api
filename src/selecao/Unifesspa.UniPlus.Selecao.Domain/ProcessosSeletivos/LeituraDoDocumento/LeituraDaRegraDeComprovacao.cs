@@ -14,7 +14,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class LeituraDaRegraDeComprovacao
 {
     private const string CampoDaExigencia = "exigenciaChave";
-    private const string CodigoDaCitacao = "RegraDeComprovacao.DocumentoObrigatorio";
 
     internal static RegraPropriaLida Ler(RegraDeComprovacaoNoDocumento regra, IReadOnlyList<NoLido> itens, DocumentosLidos documentos)
     {
@@ -67,7 +66,7 @@ internal static class LeituraDaRegraDeComprovacao
             null => ParteLida<DocumentoExigido>.Ausente,
             _ when documentos.PelaChave.TryGetValue(chave, out DocumentoExigido? exigencia) => ParteLida<DocumentoExigido>.Montada(exigencia),
             _ when documentos.ChavesRecusadas.Contains(chave) => ParteLida<DocumentoExigido>.CortadaSemCausa,
-            _ => ParteLida<DocumentoExigido>.Recusada([new(CampoDaExigencia, new DomainError(CodigoDaCitacao, "A regra de documento cita uma exigência que o documento não traz."))]),
+            _ => ParteLida<DocumentoExigido>.Recusada([new(CampoDaExigencia, ChaveCitadaInexistente.DaExigencia())]),
         };
 
     private static IEnumerable<FieldError> RecusasDoReenvio(RegraDeComprovacaoNoDocumento regra) =>

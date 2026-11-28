@@ -60,7 +60,11 @@ public sealed class ConferenciaDaImportacaoDoResultadoTests
         Conferir(Importado, LeiauteDeTeste.Declarar(Guid.CreateVersion7(), "CHAMADA_REGULAR")).Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
             Field = "importacao.primeiraFaseDepoisDaImportacao",
-            Error = new { Code = ImportacaoDoResultadoErrorCodes.PrimeiraFaseForaDoCronograma },
+            Error = new
+            {
+                Code = ImportacaoDoResultadoErrorCodes.PrimeiraFaseForaDoCronograma,
+                Message = "A primeira fase declarada depois da importação não é fase do cronograma do processo.",
+            },
         });
 
     [Fact(DisplayName = "As recusas dos relatórios e da primeira fase se acumulam")]

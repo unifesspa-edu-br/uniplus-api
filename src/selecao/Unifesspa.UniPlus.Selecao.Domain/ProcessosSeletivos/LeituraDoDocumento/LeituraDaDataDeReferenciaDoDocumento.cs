@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -48,5 +47,5 @@ internal static class LeituraDaDataDeReferenciaDoDocumento
 
     private static FieldError FaseInexistente(string campo) => new(
         $"{campo}.{CampoDaFase}",
-        new DomainError(DataDeReferenciaDoDocumentoErrorCodes.FaseNaoPertenceAoProcesso, "A fase da data de referência não está no cronograma deste processo."));
+        ChaveCitadaInexistente.DaFase());
 }

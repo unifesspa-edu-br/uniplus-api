@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
@@ -67,7 +68,7 @@ public sealed class LeituraDaImportacaoDoResultadoDoDocumentoTests
             """);
 
         lida.Declaracao.Should().BeNull();
-        lida.Origem.PartesRecusadas.Select(static parte => parte.Causa.Error.Code).Should().Equal(ImportacaoDoResultadoErrorCodes.PrimeiraFaseForaDoCronograma);
+        lida.Origem.PartesRecusadas.Select(static parte => parte.Causa.Error.Code).Should().Equal(DocumentoDaConfiguracaoErrorCodes.ChaveInexistente);
         Campos(lida).Should().Equal("/importacao/primeiraFaseDepoisDaImportacaoChave");
     }
 

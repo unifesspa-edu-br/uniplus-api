@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Xunit;
@@ -48,9 +49,18 @@ public sealed class LeituraDaArvoreDeComprovacaoTests
     {
         ExigenciasLidas lidas = Ler(DuasExigencias, Folha(0, "digitada"));
 
-        Causas(lidas).Should().Equal(("/documentosExigidos/regrasDeComprovacao/0/exigenciaChave", "RegraDeComprovacao.DocumentoObrigatorio"));
+        Causas(lidas).Should().Equal(("/documentosExigidos/regrasDeComprovacao/0/exigenciaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
         Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("digitada", StringComparison.Ordinal));
         lidas.Exigencias.RegrasDeComprovacao.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A chave inexistente na segunda regra aponta a posição enviada, com o código geral e sem repetir o texto digitado")]
+    public void Citacao_InexistenteNaSegundaRegra_ApontaAPosicaoEnviada()
+    {
+        ExigenciasLidas lidas = Ler(DuasExigencias, Folha(0, "identidade"), Folha(1, "digitada"));
+
+        Causas(lidas).Should().Equal(("/documentosExigidos/regrasDeComprovacao/1/exigenciaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+        Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("digitada", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "A exigência recusada na leitura corta a folha que a cita, sem causa nova")]
@@ -103,7 +113,7 @@ public sealed class LeituraDaArvoreDeComprovacaoTests
     {
         ExigenciasLidas lidas = Ler(DuasExigencias, Grupo(0, FormaDeComprovacao.TodosOsItens, Folha(0, "digitada")));
 
-        Causas(lidas).Should().Equal(($"{Raiz}/0/itens/0/exigenciaChave", "RegraDeComprovacao.DocumentoObrigatorio"));
+        Causas(lidas).Should().Equal(($"{Raiz}/0/itens/0/exigenciaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
     }
 
     [Fact(DisplayName = "O grupo sem a escolha de prazo para reenvio é recusado no campo dela, e a regra de documento sem ela é aceita")]

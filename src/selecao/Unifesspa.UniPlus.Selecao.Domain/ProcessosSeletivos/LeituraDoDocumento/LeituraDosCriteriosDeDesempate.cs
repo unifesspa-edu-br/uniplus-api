@@ -42,8 +42,7 @@ internal static class LeituraDosCriteriosDeDesempate
         return etapa switch
         {
             { RecusadaNaLeitura: true } => null,
-            { Inexistente: true } => Recusa(
-                criterio, new FieldError("etapaRef", ReferenciaAEtapaInexistente.PeloDesempateNaPosicao(criterio.PosicaoNoDocumento + 1))),
+            { Inexistente: true } => Recusa(criterio, new FieldError("etapaRef", ChaveCitadaInexistente.DaEtapa())),
             _ => Criar(criterio, ordem, doCatalogo!.Referencia, etapa?.Id, cadastros),
         };
     }

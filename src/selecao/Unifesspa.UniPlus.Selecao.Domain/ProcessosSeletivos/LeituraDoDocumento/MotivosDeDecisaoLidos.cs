@@ -41,12 +41,12 @@ public sealed record MotivosDeDecisaoLidos(IReadOnlyList<FieldError> Avisos)
     {
         if (motivo.FaseChave is { } fase && !fases.Contains(fase))
         {
-            yield return Aviso(motivo, "faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente, "A chave citada não é de nenhuma fase do cronograma deste documento.");
+            yield return Aviso(motivo, "faseChave", ChaveCitadaInexistente.DaFase());
         }
 
         if (motivo.EtapaChave is { } etapa && !etapas.Contains(etapa))
         {
-            yield return Aviso(motivo, "etapaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente, "A chave citada não é de nenhuma etapa deste documento.");
+            yield return Aviso(motivo, "etapaChave", ChaveCitadaInexistente.DaEtapa());
         }
     }
 
@@ -58,8 +58,7 @@ public sealed record MotivosDeDecisaoLidos(IReadOnlyList<FieldError> Avisos)
             yield return Aviso(
                 motivo,
                 "codigo",
-                MotivoDeDecisaoErrorCodes.NaoEncontrado,
-                "O motivo não existe no catálogo para o tipo de decisão informado; troque-o antes de publicar.");
+                new DomainError(MotivoDeDecisaoErrorCodes.NaoEncontrado, "O motivo não existe no catálogo para o tipo de decisão informado; troque-o antes de publicar."));
         }
     }
 
@@ -74,8 +73,8 @@ public sealed record MotivosDeDecisaoLidos(IReadOnlyList<FieldError> Avisos)
         }
     }
 
-    private static FieldError Aviso(MotivoNoDocumento motivo, string campo, string codigoDoErro, string mensagem) =>
-        new($"{Item(motivo)}/{campo}", new DomainError(codigoDoErro, mensagem));
+    private static FieldError Aviso(MotivoNoDocumento motivo, string campo, DomainError erro) =>
+        new($"{Item(motivo)}/{campo}", erro);
 
     private static string Item(MotivoNoDocumento motivo) =>
         string.Create(CultureInfo.InvariantCulture, $"{Colecao}/{motivo.PosicaoNoDocumento}");

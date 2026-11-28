@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraD
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -58,8 +59,8 @@ public sealed class LeituraDasRegrasDeEliminacaoTests
         ItensLidosDaClassificacao<Domain.Entities.RegraEliminacao> lidas = Ler(NotaMinima(0), NotaMinima(1, ChaveDigitada));
 
         lidas.Itens.Should().ContainSingle();
-        Causas(lidas.Recusadas).Should().Equal(("/classificacao/regrasEliminacao/1/parametros/etapaChave", "ProcessoSeletivo.EtapaRefEliminacaoInexistente"));
-        lidas.Recusadas.Single().Causa.Error.Message.Should().NotContain(ChaveDigitada).And.Contain("posição 2");
+        Causas(lidas.Recusadas).Should().Equal(("/classificacao/regrasEliminacao/1/parametros/etapaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+        lidas.Recusadas.Single().Causa.Error.Message.Should().Be(ChaveCitadaInexistente.DaEtapa().Message).And.NotContain(ChaveDigitada);
     }
 
     [Fact(DisplayName = "A regra que cita etapa que a leitura recusou fica fora sem causa nova")]

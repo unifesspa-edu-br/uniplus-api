@@ -59,7 +59,7 @@ public static class ConferenciaDaImportacaoDoResultado
             ? [Recusa(CampoDaPrimeiraFase, ImportacaoDoResultadoErrorCodes.PrimeiraFasePorDeclarar, "O processo ainda não declara a primeira fase depois da importação.")]
             : RecusaDaPrimeiraFaseForaDoCronograma(declaracao.PrimeiraFaseDepoisDaImportacaoId, cronograma);
 
-    internal static FieldError PrimeiraFaseForaDoCronograma() =>
+    private static FieldError PrimeiraFaseForaDoCronograma() =>
         Recusa(CampoDaPrimeiraFase, ImportacaoDoResultadoErrorCodes.PrimeiraFaseForaDoCronograma, "A primeira fase declarada depois da importação não é fase do cronograma do processo.");
 
     private static IEnumerable<FieldError> RecusaDaPrimeiraFaseForaDoCronograma(Guid? primeiraFaseId, IReadOnlyCollection<FaseCronograma> cronograma) =>

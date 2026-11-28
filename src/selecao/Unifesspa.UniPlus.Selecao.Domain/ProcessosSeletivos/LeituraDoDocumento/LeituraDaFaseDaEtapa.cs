@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 internal static class LeituraDaFaseDaEtapa
 {
     private const string CampoDaFase = "faseCodigo";
-    private const string CodigoDaRecusa = "ProcessoSeletivo.EtapaSemFaseNoCronograma";
 
     /// <summary>O código da fase que a etapa cita, nulo quando ela não cita fase ou a fase foi recusada, e a recusa da chave que nenhuma fase tem.</summary>
     internal static ValorLido<string?> Ler(EtapaNoDocumento etapa, FasesLidas fases)
@@ -33,5 +32,5 @@ internal static class LeituraDaFaseDaEtapa
         CampoDaFase,
         etapa.PosicaoNoDocumento,
         etapa.Chave,
-        new DomainError(CodigoDaRecusa, "A etapa declara uma fase que não está no cronograma deste processo."));
+        ChaveCitadaInexistente.DaFase());
 }
