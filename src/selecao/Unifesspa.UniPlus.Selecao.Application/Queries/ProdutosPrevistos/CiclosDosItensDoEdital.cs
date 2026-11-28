@@ -1,0 +1,67 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// O ciclo em que cada item que o edital declara publicar está: a mesma resposta para a consulta dos itens e para a
+/// publicação.
+/// </summary>
+/// <remarks>
+/// <para>
+/// O primeiro resultado do item é o ciclo 1. Uma retificação que declara novo resultado para um item já publicado abre o
+/// ciclo seguinte, que fica aberto até o item ser publicado de novo e substitui a publicação do ciclo anterior. Várias
+/// declarações antes da nova publicação abrem um só ciclo, e declaração de item que nunca saiu não abre ciclo.
+/// </para>
+/// <para>
+/// A declaração é posterior à publicação quando a ordem de registro do ato da retificação é maior que a do ato
+/// publicado. Instantes não servem: o relógio pode voltar.
+/// </para>
+/// </remarks>
+internal sealed class CiclosDosItensDoEdital
+{
+    private readonly ILookup<string, long> _ordensDasDeclaracoes;
+
+    public CiclosDosItensDoEdital(CadeiasDosProdutosPrevistos cadeias, IEnumerable<CicloNovoDeclaradoNaVersao> declaracoes)
+    {
+        ArgumentNullException.ThrowIfNull(cadeias);
+        ArgumentNullException.ThrowIfNull(declaracoes);
+
+        Cadeias = cadeias;
+        _ordensDasDeclaracoes = declaracoes.ToLookup(static d => d.Item.Chave, static d => d.OrdemDeRegistroDoAtoDaRetificacao);
+    }
+
+    /// <summary>Os atos do processo agrupados por item e ciclo, de onde os ciclos saem.</summary>
+    public CadeiasDosProdutosPrevistos Cadeias { get; }
+
+    public CicloVigenteDoItem CicloVigenteDe(IdentidadeDoItemDoEdital item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        IReadOnlyList<AtoDoProcesso> publicacoes = Cadeias.PublicacoesOriginaisDe(item);
+        if (publicacoes.Count == 0)
+        {
+            return new(PublicacaoDoItemDoEdital.PrimeiroCiclo, null, null);
+        }
+
+        AtoDoProcesso ultima = publicacoes[^1];
+
+        return DeclaradoDepoisDe(item, ultima)
+            ? new(ultima.CicloDoItem!.Value + 1, null, ultima)
+            : new(ultima.CicloDoItem!.Value, ultima, SubstituidaPor(publicacoes, ultima));
+    }
+
+    /// <summary>As publicações originais dos ciclos que o ciclo vigente do item substituiu, da mais antiga à mais nova.</summary>
+    public IReadOnlyList<AtoDoProcesso> PublicacoesSubstituidasDe(IdentidadeDoItemDoEdital item)
+    {
+        int vigente = CicloVigenteDe(item).Numero;
+
+        return [.. Cadeias.PublicacoesOriginaisDe(item).Where(a => a.CicloDoItem < vigente)];
+    }
+
+    private bool DeclaradoDepoisDe(IdentidadeDoItemDoEdital item, AtoDoProcesso publicacao) =>
+        _ordensDasDeclaracoes[item.Chave].Any(ordem => ordem > publicacao.OrdemDeRegistro);
+
+    private static AtoDoProcesso? SubstituidaPor(IReadOnlyList<AtoDoProcesso> publicacoes, AtoDoProcesso publicacao) =>
+        publicacoes.FirstOrDefault(a => a.CicloDoItem == publicacao.CicloDoItem - 1);
+}

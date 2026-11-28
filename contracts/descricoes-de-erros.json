@@ -14142,14 +14142,16 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.preliminar_nao_publicado",
       "requisitos": [
-        "UNI-REQ-0157"
+        "UNI-REQ-0157",
+        "UNI-REQ-0282"
       ],
       "oQueAconteceu": [
         "O item é um resultado **definitivo**, e o edital declara, para a mesma matéria, um resultado\n**preliminar** que ainda não foi publicado. O preliminar abre o ciclo de recurso e o\ndefinitivo o fecha; publicar o definitivo primeiro encerraria um ciclo que o candidato nem\nchegou a ver aberto.",
-        "A matéria é o tipo de ato: só o preliminar do mesmo tipo de ato libera o definitivo. O\npreliminar publicado de outro tipo de ato não o libera, e vale o preliminar da mesma fase ou\nda fase que abre o ciclo que este definitivo fecha."
+        "A matéria é o tipo de ato: só o preliminar do mesmo tipo de ato libera o definitivo. O\npreliminar publicado de outro tipo de ato não o libera, e vale o preliminar da mesma fase ou\nda fase que abre o ciclo que este definitivo fecha.",
+        "O definitivo espera o preliminar do **ciclo vigente** do item. Quando uma retificação exige\nnovo resultado preliminar para um item que já saiu, abre-se um ciclo novo, e o definitivo só\nsai depois que esse novo preliminar for publicado; o preliminar do ciclo anterior não o libera."
       ],
       "comoResolver": [
-        "Publique antes o resultado preliminar da mesma matéria, que a consulta dos itens previstos\naponta como aberto. Com o preliminar publicado, publique o definitivo. O\nsistema não controla ainda o prazo de recurso nem os julgamentos: depois do preliminar, cabe\na quem publica esperar o encerramento do prazo e o julgamento dos recursos antes de publicar\no definitivo."
+        "Publique antes o resultado preliminar da mesma matéria, inclusive o novo preliminar exigido\npela retificação, que a consulta dos itens previstos aponta como aberto no ciclo vigente. Com o\npreliminar do ciclo vigente publicado, publique o definitivo. O\nsistema não controla ainda o prazo de recurso nem os julgamentos: depois do preliminar, cabe\na quem publica esperar o encerramento do prazo e o julgamento dos recursos antes de publicar\no definitivo."
       ],
       "ondeAparece": [
         "Publicação de item do edital"
@@ -14159,14 +14161,15 @@
       "codigo": "uniplus.selecao.ato_do_processo.produto_ja_publicado",
       "requisitos": [
         "UNI-REQ-0157",
-        "UNI-REQ-0163"
+        "UNI-REQ-0163",
+        "UNI-REQ-0282"
       ],
       "oQueAconteceu": [
-        "O item indicado já tem a sua publicação original. Cada item que o edital declara é publicado\numa única vez; publicar de novo, como se fosse a primeira vez, daria ao candidato dois\ndocumentos originais para a mesma matéria, sem dizer qual vale.",
+        "O item indicado já tem a sua publicação original no ciclo vigente. Cada item que o edital\ndeclara é publicado uma única vez por ciclo; publicar de novo no mesmo ciclo, como se fosse a\nprimeira vez, daria ao candidato dois documentos originais para a mesma matéria, sem dizer\nqual vale. A retificação pode abrir um ciclo novo para o item, e o novo resultado\npreliminar é então a publicação original desse ciclo.",
         "A recusa também ocorre quando duas publicações do mesmo item chegam ao mesmo tempo: só a\nprimeira vale, e a outra recebe esta resposta."
       ],
       "comoResolver": [
-        "Para consertar o que foi publicado, publique um novo ato que **corrige** a publicação\nexistente: uma errata ou uma retificação do ato, informando a publicação corrigida e o motivo.\nA correção é um ato novo ligado ao original e não conta como segunda publicação do item. Se a\npublicação repetida era só um reenvio do mesmo documento, não há o que fazer: a publicação\noriginal continua válida."
+        "Para consertar o que foi publicado no mesmo ciclo, publique um novo ato que **corrige** a\npublicação existente: uma errata ou uma retificação do ato, informando a publicação corrigida e o motivo.\nA correção é um ato novo ligado ao original e não conta como segunda publicação do item. Se a\npublicação repetida era só um reenvio do mesmo documento, não há o que fazer: a publicação\noriginal continua válida."
       ],
       "ondeAparece": [
         "Publicação de item do edital"

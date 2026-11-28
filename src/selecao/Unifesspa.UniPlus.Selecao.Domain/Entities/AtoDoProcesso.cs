@@ -87,6 +87,18 @@ public sealed class AtoDoProcesso : EntityBase
     /// </summary>
     public string? ItemDoEdital { get; private set; }
 
+    /// <summary>
+    /// O ciclo do item do edital que esta publicação original abre, a partir de 1. Só a publicação original do
+    /// item tem ciclo; a correção não tem.
+    /// </summary>
+    public int? CicloDoItem { get; private set; }
+
+    /// <summary>
+    /// A publicação original do ciclo anterior do mesmo item que esta substitui; presente se e somente se o ciclo
+    /// é maior que 1. Por valor, sem chave estrangeira.
+    /// </summary>
+    public Guid? PublicacaoSubstituidaId { get; private set; }
+
     public Guid DocumentoPrincipalId { get; private set; }
 
     /// <summary>O ato que este corrige — por valor, sem chave estrangeira: o ato é do Publicações.</summary>
@@ -168,6 +180,7 @@ public sealed class AtoDoProcesso : EntityBase
         NovoAtoDoProcesso declarado = SemTextoOpcionalEmBranco(novo);
         GuardarTextosOpcionais(declarado);
         GuardarAutocorrecao(declarado);
+        GuardarCicloDoItem(declarado);
         GuardarDocumentos(declarado);
 
         return declarado;
@@ -203,7 +216,9 @@ public sealed class AtoDoProcesso : EntityBase
         Assinante = declarado.Assinante,
         IdentificadorNoEnderecoWebDaUnidadeAdministradora = declarado.IdentificadorNoEnderecoWebDaUnidadeAdministradora,
         IdentificadorLegivelDoProcesso = declarado.IdentificadorLegivelDoProcesso,
-        ItemDoEdital = declarado.ItemDoEdital?.Chave,
+        ItemDoEdital = declarado.PublicacaoDoItem?.Item.Chave,
+        CicloDoItem = declarado.PublicacaoDoItem?.Ciclo,
+        PublicacaoSubstituidaId = declarado.PublicacaoDoItem?.PublicacaoSubstituidaId,
     };
 
     private void VincularDocumentos(NovoAtoDoProcesso declarado)
@@ -264,6 +279,22 @@ public sealed class AtoDoProcesso : EntityBase
         }
 
         GuardarTextoOpcional(novo.MotivoDaCorrecao, MotivoDaCorrecaoMaxLength, nameof(novo.MotivoDaCorrecao));
+    }
+
+    // A publicação original do item tem ciclo; a correção, que aponta o ato corrigido, não tem.
+    private static void GuardarCicloDoItem(NovoAtoDoProcesso novo)
+    {
+        if (novo.PublicacaoDoItem is not { } publicacao)
+        {
+            return;
+        }
+
+        bool temCiclo = publicacao.Ciclo is not null;
+        bool corrigeAto = novo.AtoCorrigidoId is not null;
+        if (temCiclo == corrigeAto)
+        {
+            throw new ArgumentException("O ciclo do item existe na publicação original e não existe na correção.", nameof(novo));
+        }
     }
 
     private static void GuardarDocumentos(NovoAtoDoProcesso novo)

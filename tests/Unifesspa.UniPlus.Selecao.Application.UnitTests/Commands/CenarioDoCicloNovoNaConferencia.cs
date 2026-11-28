@@ -125,6 +125,6 @@ internal sealed class CenarioDoCicloNovoNaConferencia
     private static AtoDoProcesso PreliminarPublicado(Guid processoId, FaseCronograma fase, ProdutoDaFase preliminar) => AtoDoProcesso.Registrar(
         new NovoAtoDoProcesso(
             Guid.CreateVersion7(), processoId, TipoDoResultado, "Resultado da prova", "1/2026", new DateOnly(2026, 1, 20),
-            "Diretor do CEPS", "ceps", "ps-eixos", Guid.CreateVersion7(), [], ItemDoEdital: IdentidadeDoItemDoEdital.DaFase(fase, preliminar)),
+            "Diretor do CEPS", "ceps", "ps-eixos", Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaFase(fase, preliminar), 1)),
         new RelogioFixo(Agora).GetUtcNow()).Value!;
 }

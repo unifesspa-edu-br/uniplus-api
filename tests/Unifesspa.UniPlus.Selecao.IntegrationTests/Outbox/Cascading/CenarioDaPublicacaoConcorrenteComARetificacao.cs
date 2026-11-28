@@ -56,11 +56,11 @@ internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisp
         new(await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome));
 
     /// <summary>Retifica pelo comando real, prorrogando a fase, com ou sem o ciclo novo do preliminar da fase declarado.</summary>
-    internal async Task<Result> RetificarAsync(Guid documentoId, bool declarandoOCicloNovo)
+    internal async Task<Result> RetificarAsync(Guid documentoId, bool declarandoOCicloNovo, string numero = "001/2026-R1")
     {
         Conexoes.Marcar(documentoId);
         RetificarProcessoSeletivoCommand comando = await RetificacaoPeloBarramentoDeTeste.ComandoAsync(
-            Servicos, Processo.ProcessoId, "Prorrogação do prazo da fase", "001/2026-R1", documentoId, DadosDoAtoDeTeste.Retificacao, ProrrogarAPrimeiraFase);
+            Servicos, Processo.ProcessoId, "Prorrogação do prazo da fase", numero, documentoId, DadosDoAtoDeTeste.Retificacao, ProrrogarAPrimeiraFase);
         await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
 
         return await RetificacaoPeloBarramentoDeTeste.InvocarAsync(

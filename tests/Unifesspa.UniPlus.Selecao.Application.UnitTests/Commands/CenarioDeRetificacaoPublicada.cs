@@ -141,7 +141,7 @@ internal sealed class CenarioDeRetificacaoPublicada
         return AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), processoId, "RESULTADO_PROVA", "Resultado da prova", "1/2026", new DateOnly(2026, 1, 20),
-                "Diretor do CEPS", "ceps", "ps-eixos", Guid.CreateVersion7(), [], ItemDoEdital: IdentidadeDoItemDoEdital.DaFase(fase, preliminar)),
+                "Diretor do CEPS", "ceps", "ps-eixos", Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaFase(fase, preliminar), PublicacaoDoItemDoEdital.PrimeiroCiclo)),
             relogio.GetUtcNow()).Value!;
     }
 
