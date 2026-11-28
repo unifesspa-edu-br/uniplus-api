@@ -304,8 +304,10 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Configuracao.Application.UnitTests/Commands/ModeloFormularioCommandHandlerTests.cs` | modelo-codigo | 234,397,413 | manter |
 | `Configuracao.Application.UnitTests/Commands/ModeloFormularioCommandHandlerTests.cs` | finalidade-HABILITACAO | 397 | manter (ponto em aberto) |
 | `Configuracao.Application.UnitTests/Commands/AtualizarPrecedenciaFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 53,62 | renomear |
-| `Configuracao.Application.UnitTests/Commands/AlterarDefinicaoDoFatoCandidatoCommandHandlerTests.cs` | fase-HABILITACAO | 58,134,135,136,139,200 | manter (ponto em aberto) |
-| `Configuracao.Application.UnitTests/Commands/AlterarDefinicaoDoFatoCandidatoCommandHandlerTests.cs` | modelo-codigo | 71,114,226,310,323 | manter |
+| `Configuracao.Application.UnitTests/Commands/AlterarDefinicaoDoFatoCandidatoCommandHandlerTests.cs` | fase-HABILITACAO | 48,128 | manter (ponto em aberto) |
+| `Configuracao.Application.UnitTests/Commands/ConferenciaDasCitacoesDoFatoTests.cs` | fase-HABILITACAO | 29,98,100 | manter (ponto em aberto) |
+| `Configuracao.Application.UnitTests/Commands/ConferenciaDasCitacoesDoFatoTests.cs` | modelo-codigo | 40,91,117 | manter |
+| `Configuracao.Application.UnitTests/Cenarios/CitacoesDoFatoBuilder.cs` | modelo-codigo | 24 | manter |
 | `Publicacoes.Application.UnitTests/Conferencias/SeedTiposAtoTests.cs` | ato (cadastro) | catálogo de resultados e unicidade | manter |
 | `Publicacoes.Application.UnitTests/Conferencias/SeedTiposAtoTests.cs` | ato-HOMOLOGACAO_INSCRICOES | catálogo de resultados e unicidade | manter |
 
@@ -535,7 +537,7 @@ Origem: cadastro `configuracao.modelos_formulario.codigo`, semeado por `SementeP
 | Código | Definido em | Ação |
 |---|---|---|
 | `PSR_MEDICINA_2027_HABILITACAO` (`ModeloDeHabilitacao`) | `SementePsrMedicina2027.cs` (linha 93) | manter; é a chave de um modelo de habilitação, e não a fase |
-| `HABILITACAO_MEDICINA` | só em testes da API (`ModeloFormularioTests.cs`, `ModeloFormularioCommandHandlerTests.cs`, `PreVisualizarModeloFormularioQueryHandlerTests.cs`, `AlterarDefinicaoDoFatoCandidatoCommandHandlerTests.cs`) | manter |
+| `HABILITACAO_MEDICINA` | só em testes da API (`ModeloFormularioTests.cs`, `ModeloFormularioCommandHandlerTests.cs`, `PreVisualizarModeloFormularioQueryHandlerTests.cs`, `ConferenciaDasCitacoesDoFatoTests.cs`, `CitacoesDoFatoBuilder.cs`) | manter |
 | `HABILITACAO_POR_PROCURADOR` | código de um fato semeado (`SementePsrMedicina2027.cs`, linhas 202 e 532), não de fase nem de finalidade | manter |
 | `HABILITACAO_COMPLEMENTAR` | exemplo no portal | manter |
 

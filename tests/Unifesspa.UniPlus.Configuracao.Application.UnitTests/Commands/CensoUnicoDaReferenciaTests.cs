@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -92,7 +94,7 @@ public sealed class CensoUnicoDaReferenciaTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.ReferenciaDemograficaCensoAtivos)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.ReferenciaDemograficaCensoAtivos)));
 
         Result resultado = await CensoUnicoDaReferencia.GravarAsync(_unitOfWork, CancellationToken.None);
 
@@ -104,7 +106,7 @@ public sealed class CensoUnicoDaReferenciaTests
     public async Task Gravar_OutraConstraint_Propaga()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException("outra", PostgresExceptionFactory.Create("23505", "ix_outro")));
+            .ThrowsAsync(new DbUpdateException("outra", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => CensoUnicoDaReferencia.GravarAsync(_unitOfWork, CancellationToken.None);
 

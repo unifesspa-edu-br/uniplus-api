@@ -6,6 +6,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -160,7 +162,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
     {
         Modalidade existente = ExistenteNoRepositorio();
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException(
-            "violação sintética de teste", PostgresExceptionFactory.Create("23505", RestricoesDoBanco.ModalidadeNomeAtivos)));
+            "violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.ModalidadeNomeAtivos)));
 
         Result resultado = await Atualizar(ComandoComONome(existente.Id, "Nome novo"));
 
@@ -173,7 +175,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
     {
         Modalidade existente = ExistenteNoRepositorio();
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException(
-            "violação sintética de teste", PostgresExceptionFactory.Create("23505", "ix_outro")));
+            "violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => Atualizar(ComandoComONome(existente.Id, "Nome novo"));
 

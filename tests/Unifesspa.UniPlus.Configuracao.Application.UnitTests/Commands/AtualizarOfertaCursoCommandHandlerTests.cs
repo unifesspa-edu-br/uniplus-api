@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -147,7 +149,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.OfertaDeCursoCodigoAtivos)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.OfertaDeCursoCodigoAtivos)));
 
         Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
             Comando(oferta.Id), _repository, _unitOfWork, CancellationToken.None);

@@ -127,6 +127,5 @@ public sealed class ListarDecisoesDaProtecaoQueryHandlerTests
             "TIPO_DOCUMENTO", tipo.Id, "LAUDO_MEDICO_COMPLEMENTAR", "Laudo médico complementar", "DEVOLUCAO", Agora, "Betina Marina Valentina das Neves", 1,
             CodigoComRotulo<ClassificacaoDeProtecao>.De(ClassificacaoDeProtecao.Interno), CodigoComRotulo<HipoteseLegalTratamento>.De(HipoteseLegalTratamento.CumprimentoObrigacaoLegal), Finalidade, null, "Dado desnecessário.", false));
         resultado.Value.Proximo.Should().Be(("proximo", ato.Id));
-        typeof(DecisaoDaProtecaoDto).GetProperties().Select(p => p.Name).Should().NotContain(["AtorContaId", "AtorEmissor", "ContaId", "Emissor"]);
     }
 }

@@ -29,6 +29,10 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly List<AtoDaProtecaoDoCatalogo> _registrados = [];
+
+    public SolicitarAprovacaoDaProtecaoCommandHandlerTests() =>
+        _atos.Adicionar(Arg.Do<AtoDaProtecaoDoCatalogo>(_registrados.Add));
 
     // O repositório devolve, dos ids pedidos, só os que estão pendentes.
     private void PendentesDeTipo(params TipoDocumento[] pendentes) =>
@@ -210,8 +214,9 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 
     private static IEnumerable<string> NegativasRegistradas(IVerificadorDeAcesso verificador) =>
         verificador.ReceivedCalls()
-            .Where(static c => c.GetMethodInfo().Name == nameof(IVerificadorDeAcesso.RegistrarDesfechoAsync))
-            .SelectMany(static c => (IReadOnlyCollection<DecisaoDeAcesso>)c.GetArguments()[0]!)
+            .Select(static c => c.GetArguments()[0])
+            .OfType<IReadOnlyCollection<DecisaoDeAcesso>>()
+            .SelectMany(static decisoes => decisoes)
             .OfType<DecisaoNegada>()
             .Select(static d => d.Registro.Permissao);
 
@@ -299,10 +304,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
             [(CadastroDoCatalogo.TipoDocumento, laudo.Id, "LAUDO_MEDICO_COMPLEMENTAR"), (CadastroDoCatalogo.TipoDocumento, comprovante.Id, "COMPROVANTE_RESIDENCIA"), (CadastroDoCatalogo.Fato, fato.Id, "TEM_RENDA")]);
     }
 
-    private AtoDaProtecaoDoCatalogo[] AtosRegistrados() =>
-        [.. _atos.ReceivedCalls()
-            .Where(static c => c.GetMethodInfo().Name == nameof(IAtoDaProtecaoDoCatalogoRepository.Adicionar))
-            .Select(static c => (AtoDaProtecaoDoCatalogo)c.GetArguments()[0]!)];
+    private AtoDaProtecaoDoCatalogo[] AtosRegistrados() => [.. _registrados];
 
     private static bool EhASolicitacaoDaIsabella(AtoDaProtecaoDoCatalogo ato) =>
         (ato.Ato, ato.AtorContaId, ato.AtorEmissor, ato.AtorNome, ato.Instante) == (AtoDaProtecao.Solicitacao, Isabella, Emissor, "Isabella Figueiredo", Agora)

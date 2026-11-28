@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.FasesCanonicas;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -91,6 +93,42 @@ public sealed class FaseCanonicaReaderPorCodigosTests : IAsyncLifetime
         IReadOnlyList<FaseCanonicaView> fases = await ListarAsync();
 
         fases.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A fase entregue pelo leitor não traz a unidade sugerida gravada, nem o identificador, a sigla ou o nome dela")]
+    public async Task ListarVivasPorCodigosAsync_FaseComUnidadeSugerida_NaoEntregaAUnidade()
+    {
+        UnidadeSugerida unidade = new(Guid.CreateVersion7(), "SIGLA-SUGERIDA", "Unidade sugerida de teste");
+        Guid id = await GravarComUnidadeSugeridaAsync(unidade);
+
+        await ConferirSugestaoGravadaAsync(id, unidade);
+        FaseCanonicaView entregue = (await ListarAsync(Ensalamento)).Single();
+
+        string json = JsonSerializer.Serialize(entregue, JsonSerializerOptions.Web);
+        json.Should().NotContainAny(unidade.OrigemId.ToString(), unidade.Sigla, unidade.Nome);
+        using JsonDocument documento = JsonDocument.Parse(json);
+        documento.RootElement.EnumerateObject().Select(static p => p.Name)
+            .Should().BeEquivalentTo(
+                ["id", "codigo", "nome", "descricao", "agrupaEtapas", "permiteComplementacao", "baseLegal", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "origemData"],
+                "campo novo no contrato exige decidir se a unidade sugerida deve ser entregue");
+    }
+
+    private async Task ConferirSugestaoGravadaAsync(Guid id, UnidadeSugerida unidade)
+    {
+        await using UniPlusDbContext leitura = _fixture.CreateDbContext(userId: null);
+        FaseCanonica gravada = await leitura.FasesCanonicas.AsNoTracking().SingleAsync(f => f.Id == id);
+
+        gravada.UnidadeSugerida.Should().Be(unidade, "a fase foi gravada com a sugestão");
+    }
+
+    private async Task<Guid> GravarComUnidadeSugeridaAsync(UnidadeSugerida unidade)
+    {
+        FaseCanonica fase = Fase(Ensalamento);
+        fase.DefinirUnidadeSugerida(unidade);
+        await using UniPlusDbContext escrita = _fixture.CreateDbContext(Admin);
+        escrita.FasesCanonicas.Add(fase);
+        await escrita.SaveChangesAsync();
+        return fase.Id;
     }
 
     private async Task<IReadOnlyList<FaseCanonicaView>> ListarAsync(params string[] codigos)

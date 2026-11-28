@@ -21,7 +21,16 @@ internal sealed class RelogioDeTeste : TimeProvider
     public IDisposable Congelar()
     {
         DateTimeOffset agora = base.GetUtcNow();
-        Interlocked.Exchange(ref _congeladoEmTicks, agora.UtcTicks - (agora.UtcTicks % TimeSpan.TicksPerSecond));
+        return CongelarEm(new DateTimeOffset(agora.UtcTicks - (agora.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero));
+    }
+
+    /// <summary>
+    /// Congela num instante escolhido pelo teste; chamar de novo com outro instante move o relógio, para gravações seguidas
+    /// terem instantes distintos. O relógio volta a andar quando o retorno é descartado.
+    /// </summary>
+    public IDisposable CongelarEm(DateTimeOffset instante)
+    {
+        Interlocked.Exchange(ref _congeladoEmTicks, instante.UtcTicks);
         return new Descongelamento(this);
     }
 

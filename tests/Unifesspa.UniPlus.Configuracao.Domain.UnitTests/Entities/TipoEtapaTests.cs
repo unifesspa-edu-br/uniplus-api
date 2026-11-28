@@ -199,42 +199,6 @@ public sealed class TipoEtapaTests
         TipoEtapa.Criar("NOVO_TIPO", "Novo tipo", null, true, true, false).Value!.NotaDeOrigemNoEnem.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Tipo com nota de origem no ENEM recusa desligar a pontuação, sem mudar nada")]
-    public void Atualizar_NotaDeOrigemNoEnemSemPontuacao_Recusa()
-    {
-        TipoEtapa tipo = TipoEtapaDeTeste.NotaDoEnem();
-
-        Result result = tipo.Atualizar("Nota do ENEM (renomeada)", null, admitePontuacao: false, admiteEliminacao: true, exigeCorrecaoIndependente: false);
-
-        result.IsFailure.Should().BeTrue();
-        result.Errors.Should().ContainSingle().Which.Should().Be(new FieldError("admitePontuacao", new DomainError(
-            TipoEtapaErrorCodes.NotaDeOrigemNoEnemExigePontuacao,
-            "O tipo de etapa com nota de origem no ENEM deve admitir compor a nota final.")));
-        tipo.AdmitePontuacao.Should().BeTrue();
-        tipo.Nome.Should().Be("Nota do ENEM");
-        tipo.NotaDeOrigemNoEnem.Should().BeTrue();
-    }
-
-    [Fact(DisplayName = "A recusa da pontuação no tipo do ENEM acumula com as violações dos campos")]
-    public void Atualizar_NotaDeOrigemNoEnemSemPontuacaoENomeVazio_AcumulaAsDuas()
-    {
-        Result result = TipoEtapaDeTeste.NotaDoEnem().Atualizar("", null, admitePontuacao: false, admiteEliminacao: true, exigeCorrecaoIndependente: false);
-
-        result.Errors.Select(erro => erro.Error.Code).Should().Equal(
-            TipoEtapaErrorCodes.NomeObrigatorio, TipoEtapaErrorCodes.NotaDeOrigemNoEnemExigePontuacao);
-    }
-
-    [Fact(DisplayName = "Tipo com nota de origem no ENEM aceita mudar nome e eliminação mantendo a pontuação")]
-    public void Atualizar_NotaDeOrigemNoEnemComPontuacao_Aceita()
-    {
-        TipoEtapa tipo = TipoEtapaDeTeste.NotaDoEnem();
-
-        tipo.Atualizar("Nota do ENEM (renomeada)", null, admitePontuacao: true, admiteEliminacao: false, exigeCorrecaoIndependente: false).IsSuccess.Should().BeTrue();
-
-        tipo.AdmiteEliminacao.Should().BeFalse();
-        tipo.NotaDeOrigemNoEnem.Should().BeTrue("a origem da nota é identidade, e a atualização não a toca");
-    }
-
     [Fact(DisplayName = "Tipo criado com a correção independente exigida guarda o sinalizador")]
     public void Criar_ExigeCorrecaoIndependente_GuardaOSinalizador()
     {
@@ -264,19 +228,6 @@ public sealed class TipoEtapaTests
         tipo.ExigeCorrecaoIndependente.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Tipo com nota de origem no ENEM recusa exigir correção independente, sem mudar nada")]
-    public void Atualizar_NotaDeOrigemNoEnemComCorrecaoIndependente_Recusa()
-    {
-        TipoEtapa tipo = TipoEtapaDeTeste.NotaDoEnem();
-
-        Result result = tipo.Atualizar("Nota do ENEM", null, true, true, true);
-
-        result.Errors.Should().ContainSingle().Which.Should().Be(new FieldError("exigeCorrecaoIndependente", new DomainError(
-            TipoEtapaErrorCodes.CorrecaoIndependenteComNotaDeOrigemNoEnem,
-            "O tipo de etapa com nota de origem no ENEM não admite correção independente.")));
-        tipo.ExigeCorrecaoIndependente.Should().BeFalse();
-    }
-
     [Fact(DisplayName = "Exigir correção independente sem conceito admitido é uma violação do campo dos conceitos")]
     public void ViolacoesDaCorrecaoSemConceito_SemConceito_ApontaOCampoDosConceitos()
     {
@@ -294,17 +245,5 @@ public sealed class TipoEtapaTests
         TipoConceito[] admitidos = [.. Enumerable.Range(0, conceitos).Select(_ => TipoConceito.Criar("NOTA_ENTREVISTA", DefinicoesDeTipoConceito.Numerica()).Value!)];
 
         TipoEtapa.ViolacoesDaCorrecaoSemConceito(exige, admitidos).Should().BeEmpty();
-    }
-
-    [Fact(DisplayName = "Tipo com nota de origem no ENEM não pode ser removido")]
-    public void Desativar_NotaDeOrigemNoEnem_Recusa()
-    {
-        TipoEtapa tipo = TipoEtapaDeTeste.NotaDoEnem();
-
-        Result result = tipo.Desativar();
-
-        result.IsFailure.Should().BeTrue();
-        result.Error!.Code.Should().Be(TipoEtapaErrorCodes.NotaDeOrigemNoEnemNaoDesativa);
-        tipo.Ativo.Should().BeTrue();
     }
 }

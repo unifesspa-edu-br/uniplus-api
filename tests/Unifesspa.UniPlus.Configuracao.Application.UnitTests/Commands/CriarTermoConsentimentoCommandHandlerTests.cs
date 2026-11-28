@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -70,7 +72,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.TermoDeConsentimentoCodigoAtivos)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.TermoDeConsentimentoCodigoAtivos)));
 
         Result<Guid> resultado = await CriarTermoConsentimentoCommandHandler.Handle(
             new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null, null), _repository, _unitOfWork, CancellationToken.None);
@@ -83,7 +85,7 @@ public sealed class CriarTermoConsentimentoCommandHandlerTests
     public async Task Handle_OutraConstraint_Propaga()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException("outra", PostgresExceptionFactory.Create("23505", "ix_outro")));
+            .ThrowsAsync(new DbUpdateException("outra", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => CriarTermoConsentimentoCommandHandler.Handle(
             new CriarTermoConsentimentoCommand("Declaração de veracidade", null, null, null), _repository, _unitOfWork, CancellationToken.None);

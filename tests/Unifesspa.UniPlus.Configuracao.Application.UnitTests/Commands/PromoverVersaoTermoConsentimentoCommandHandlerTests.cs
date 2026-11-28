@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -81,7 +83,7 @@ public sealed class PromoverVersaoTermoConsentimentoCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.VersaoDoTermoNumeroUnico)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.VersaoDoTermoNumeroUnico)));
 
         Result resultado = await PromoverVersaoTermoConsentimentoCommandHandler.Handle(
             new PromoverVersaoTermoConsentimentoCommand(termo.Id),

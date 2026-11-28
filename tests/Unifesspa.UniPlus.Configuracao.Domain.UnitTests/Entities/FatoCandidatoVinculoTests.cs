@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;

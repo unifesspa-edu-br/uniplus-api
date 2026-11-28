@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -198,7 +200,7 @@ public sealed class CriarFaseCanonicaCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.FaseCanonicaCodigoAtivos)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.FaseCanonicaCodigoAtivos)));
 
         Result<Guid> resultado = await CriarFaseCanonicaCommandHandler.Handle(
             Comando(), _repository, _unidadeReader, _unitOfWork, CancellationToken.None);

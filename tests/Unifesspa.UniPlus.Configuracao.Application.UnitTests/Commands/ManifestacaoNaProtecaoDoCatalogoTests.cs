@@ -28,6 +28,10 @@ public sealed class ManifestacaoNaProtecaoDoCatalogoTests
     private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
     private readonly IManifestacaoDaProtecaoRepository _manifestacoes = Substitute.For<IManifestacaoDaProtecaoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly List<ManifestacaoDaProtecaoDoCatalogo> _gravadas = [];
+
+    public ManifestacaoNaProtecaoDoCatalogoTests() =>
+        _manifestacoes.Adicionar(Arg.Do<ManifestacaoDaProtecaoDoCatalogo>(_gravadas.Add));
 
     [Fact(DisplayName = "A manifestação no tipo solicitado grava o evento de quem se manifestou e marca o circuito, sem decidir")]
     public async Task Tipo_RegistraEGrava()
@@ -110,9 +114,7 @@ public sealed class ManifestacaoNaProtecaoDoCatalogoTests
         return fato;
     }
 
-    private ManifestacaoDaProtecaoDoCatalogo EventoGravado() =>
-        (ManifestacaoDaProtecaoDoCatalogo)_manifestacoes.ReceivedCalls()
-            .Should().ContainSingle(c => c.GetMethodInfo().Name == nameof(IManifestacaoDaProtecaoRepository.Adicionar)).Which.GetArguments()[0]!;
+    private ManifestacaoDaProtecaoDoCatalogo EventoGravado() => _gravadas.Should().ContainSingle().Which;
 
     private Task<Result> ManifestarAsync(string cadastro, Guid id, int? ciclo, string parecer, string? texto) =>
         RegistrarManifestacaoDaProtecaoCommandHandler.Handle(

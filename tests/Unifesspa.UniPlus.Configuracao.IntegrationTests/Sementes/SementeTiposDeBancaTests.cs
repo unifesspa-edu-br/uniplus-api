@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Sementes;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -106,13 +104,9 @@ public sealed class SementeTiposDeBancaTests
         ctx.Database.SqlQueryRaw<T>(sql).ToListAsync();
 
     private static async Task ReaplicarOScriptAsync(UniPlusDbContext ctx) =>
-        await ctx.Database.ExecuteSqlRawAsync(ScriptDeSemente());
+        await ctx.Database.ExecuteSqlRawAsync(await ScriptDeSementeAsync());
 
-    private static string ScriptDeSemente()
-    {
-        Assembly infra = typeof(ConfiguracaoDbSets).Assembly;
-        string recurso = infra.GetManifestResourceNames().Single(static n => n.Contains("007_semente_dos_tipos_de_banca", StringComparison.Ordinal));
-        using var leitor = new StreamReader(infra.GetManifestResourceStream(recurso)!);
-        return leitor.ReadToEnd();
-    }
+    // O script é o mesmo da carga do módulo, copiado para a saída dos testes.
+    private static Task<string> ScriptDeSementeAsync() =>
+        File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sementes", "Scripts", "007_semente_dos_tipos_de_banca.sql"));
 }

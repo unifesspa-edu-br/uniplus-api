@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -149,7 +151,7 @@ public sealed class CriarTipoDocumentoCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.TipoDeDocumentoCodigoAtivos)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.TipoDeDocumentoCodigoAtivos)));
 
         Result<Guid> resultado = await CriarTipoDocumentoCommandHandler.Handle(ComandoValido(), _gravacao, CancellationToken.None);
 
@@ -162,7 +164,7 @@ public sealed class CriarTipoDocumentoCommandHandlerTests
     {
         _repository.CodigoExisteEntreVivosAsync(Codigo("LAUDO_MEDICO"), null, Arg.Any<CancellationToken>()).Returns(false);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException("violação sintética de teste", PostgresExceptionFactory.Create("23505", "ix_outro")));
+            .ThrowsAsync(new DbUpdateException("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => CriarTipoDocumentoCommandHandler.Handle(ComandoValido(), _gravacao, CancellationToken.None);
 

@@ -66,11 +66,12 @@ public sealed class DecisoesDaProtecaoEndpointTests : HistoricoDaProtecaoTestBas
         (string marca, _, _, Guid ajustado) = await RegistrarTresDecisoesAsync();
         using HttpClient client = Fixture.Factory.CreateClient();
 
-        JsonElement ajuste = (await ListarDecisoesAsync(client, Betina, $"busca={marca}")).Single(d => d.GetProperty("itemId").GetGuid() == ajustado);
+        IReadOnlyList<JsonElement> decisoes = await ListarDecisoesAsync(client, Betina, $"busca={marca}");
+        JsonElement ajuste = decisoes.Single(d => d.GetProperty("itemId").GetGuid() == ajustado);
 
         (ajuste.GetProperty("cadastro").GetString(), ajuste.GetProperty("ato").GetString()).Should().Be(("TIPO_DOCUMENTO", "AJUSTE_RECOMENDADO"));
         (ajuste.GetProperty("classificacaoRecomendada").GetProperty("codigo").GetString(), ajuste.GetProperty("atorNome").GetString()).Should().Be(("SENSIVEL", Caroline.Nome));
-        ajuste.EnumerateObject().Select(p => p.Name).Should().NotContain(["contaId", "atorContaId", "emissor", "atorEmissor"]);
+        NaoExporQuemAgiu(decisoes, Isabella, Betina, Caroline);
     }
 
     [Theory(DisplayName = "A busca compara nome e código sem distinguir maiúsculas nem acentos")]

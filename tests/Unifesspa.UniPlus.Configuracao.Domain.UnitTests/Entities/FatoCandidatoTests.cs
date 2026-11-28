@@ -291,8 +291,7 @@ public sealed class FatoCandidatoTests
     [Fact(DisplayName = "FatoCandidato deriva de EntityBase puro — não é soft-deletable")]
     public void FatoCandidato_EhEntityBasePuro()
     {
-        typeof(EntityBase).IsAssignableFrom(typeof(FatoCandidato)).Should().BeTrue();
-        typeof(ISoftDeletable).IsAssignableFrom(typeof(FatoCandidato)).Should().BeFalse(
+        Criar().Value.Should().BeAssignableTo<EntityBase>().And.NotBeAssignableTo<ISoftDeletable>(
             "o fato é desativado, nunca removido logicamente");
     }
 }
