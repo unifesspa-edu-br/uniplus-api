@@ -11958,6 +11958,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("operador")
                         .HasComment("Comparação aplicada ao valor. Códigos: IGUAL, ALGUM_DE, MAIOR_IGUAL, MENOR_IGUAL, DIFERENTE, NENHUM_DE.");
 
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição da condição dentro da alternativa, na ordem em que foi declarada.");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
@@ -14969,13 +14974,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("deleted_by")
                         .HasComment("Identificador do responsável pela exclusão lógica, quando disponível.");
 
-                    b.Property<string>("IdentificadorLegivel")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("identificador_legivel")
-                        .HasComment("Identificador legível escolhido no cadastro; dele derivam o endereço público do certame e a chave no acervo.");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted")
@@ -14987,24 +14985,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("manifestacao_de_interesse")
                         .HasComment("Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA.");
 
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("nome")
-                        .HasComment("Nome do processo seletivo informado no cadastro.");
-
                     b.Property<int?>("NumeroDeOpcoesDeCurso")
                         .HasColumnType("integer")
                         .HasColumnName("numero_de_opcoes_de_curso")
                         .HasComment("Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado.");
-
-                    b.Property<string>("OrigemCandidatos")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("origem_candidatos")
-                        .HasComment("Como os candidatos chegam ao processo. Códigos: INSCRICAO_PROPRIA, IMPORTACAO_EXTERNA.");
 
                     b.Property<string>("Situacao")
                         .IsRequired()
@@ -15025,10 +15009,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_processos_seletivos");
-
-                    b.HasIndex("IdentificadorLegivel")
-                        .IsUnique()
-                        .HasDatabaseName("ux_processos_seletivos_identificador_legivel");
 
                     b.ToTable("processos_seletivos", "selecao", t =>
                         {
@@ -22325,6 +22305,156 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Navigation("Municipios");
                         });
 
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.IdentidadeDoProcessoDeclarada", "Identidade", b1 =>
+                        {
+                            b1.Property<Guid>("ProcessoSeletivoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("IdentificadorLegivel")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("identificador_legivel")
+                                .HasComment("Identificador legível escolhido no cadastro; dele derivam o endereço público do certame e a chave no acervo.");
+
+                            b1.Property<string>("Nome")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("nome")
+                                .HasComment("Nome do processo seletivo informado no cadastro.");
+
+                            b1.Property<string>("OrigemCandidatos")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("origem_candidatos")
+                                .HasComment("Como os candidatos chegam ao processo. Códigos: INSCRICAO_PROPRIA, IMPORTACAO_EXTERNA.");
+
+                            b1.HasKey("ProcessoSeletivoId");
+
+                            b1.HasIndex("IdentificadorLegivel")
+                                .IsUnique()
+                                .HasDatabaseName("ux_processos_seletivos_identificador_legivel");
+
+                            b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProcessoSeletivoId")
+                                .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.TipoProcessoSnapshot", "TipoProcesso", b2 =>
+                                {
+                                    b2.Property<Guid>("IdentidadeDoProcessoDeclaradaProcessoSeletivoId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<string>("Codigo")
+                                        .IsRequired()
+                                        .HasMaxLength(80)
+                                        .HasColumnType("character varying(80)")
+                                        .HasColumnName("tipo_processo_codigo")
+                                        .HasComment("Código do tipo de processo copiado do cadastro na criação.");
+
+                                    b2.Property<string>("Nome")
+                                        .IsRequired()
+                                        .HasMaxLength(200)
+                                        .HasColumnType("character varying(200)")
+                                        .HasColumnName("tipo_processo_nome")
+                                        .HasComment("Nome do tipo de processo copiado do cadastro na criação.");
+
+                                    b2.Property<Guid>("OrigemId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("tipo_processo_origem_id")
+                                        .HasComment("Identificador do tipo de processo no cadastro de origem, copiado na criação.");
+
+                                    b2.HasKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId");
+
+                                    b2.ToTable("processos_seletivos", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId")
+                                        .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
+                                });
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot", "UnidadeAdministradora", b2 =>
+                                {
+                                    b2.Property<Guid>("IdentidadeDoProcessoDeclaradaProcessoSeletivoId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<string>("CidadeCodigoIbge")
+                                        .HasMaxLength(7)
+                                        .HasColumnType("character(7)")
+                                        .HasColumnName("unidade_administradora_cidade_codigo_ibge")
+                                        .IsFixedLength()
+                                        .HasComment("Cópia do código IBGE da cidade da Unidade administradora no momento da criação, quando a unidade a informa.");
+
+                                    b2.Property<string>("CidadeNome")
+                                        .HasMaxLength(150)
+                                        .HasColumnType("character varying(150)")
+                                        .HasColumnName("unidade_administradora_cidade_nome")
+                                        .HasComment("Cópia do nome de exibição da cidade da Unidade administradora no momento da criação.");
+
+                                    b2.Property<string>("CidadeUf")
+                                        .HasMaxLength(2)
+                                        .HasColumnType("character(2)")
+                                        .HasColumnName("unidade_administradora_cidade_uf")
+                                        .IsFixedLength()
+                                        .HasComment("Cópia da UF da cidade da Unidade administradora no momento da criação.");
+
+                                    b2.Property<string>("Codigo")
+                                        .IsRequired()
+                                        .HasMaxLength(50)
+                                        .HasColumnType("character varying(50)")
+                                        .HasColumnName("unidade_administradora_codigo")
+                                        .HasComment("Cópia do código da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
+
+                                    b2.Property<string>("IdentificadorNoEnderecoWeb")
+                                        .IsRequired()
+                                        .HasMaxLength(64)
+                                        .HasColumnType("character varying(64)")
+                                        .HasColumnName("unidade_administradora_identificador_no_endereco_web")
+                                        .HasComment("Cópia do identificador no endereço web da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
+
+                                    b2.Property<string>("Nome")
+                                        .IsRequired()
+                                        .HasMaxLength(250)
+                                        .HasColumnType("character varying(250)")
+                                        .HasColumnName("unidade_administradora_nome")
+                                        .HasComment("Cópia do nome da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
+
+                                    b2.Property<string>("Sigla")
+                                        .IsRequired()
+                                        .HasMaxLength(50)
+                                        .HasColumnType("character varying(50)")
+                                        .HasColumnName("unidade_administradora_sigla")
+                                        .HasComment("Cópia da sigla da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
+
+                                    b2.Property<string>("Tipo")
+                                        .IsRequired()
+                                        .HasMaxLength(30)
+                                        .HasColumnType("character varying(30)")
+                                        .HasColumnName("unidade_administradora_tipo")
+                                        .HasComment("Código do tipo da unidade administradora copiado na criação: REITORIA, PRO_REITORIA, CENTRO, INSTITUTO, FACULDADE, DEPARTAMENTO, COORDENACAO, DIRETORIA, DIVISAO, NUCLEO ou OUTRO.");
+
+                                    b2.HasKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId");
+
+                                    b2.ToTable("processos_seletivos", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("IdentidadeDoProcessoDeclaradaProcessoSeletivoId")
+                                        .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
+                                });
+
+                            b1.Navigation("TipoProcesso")
+                                .IsRequired();
+
+                            b1.Navigation("UnidadeAdministradora")
+                                .IsRequired();
+                        });
+
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.LocalidadeRegente", "Localidade", b1 =>
                         {
                             b1.Property<Guid>("ProcessoSeletivoId")
@@ -22395,111 +22525,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
                         });
 
-                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.TipoProcessoSnapshot", "TipoProcesso", b1 =>
-                        {
-                            b1.Property<Guid>("ProcessoSeletivoId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("id");
-
-                            b1.Property<string>("Codigo")
-                                .IsRequired()
-                                .HasMaxLength(80)
-                                .HasColumnType("character varying(80)")
-                                .HasColumnName("tipo_processo_codigo")
-                                .HasComment("Código do tipo de processo copiado do cadastro na criação.");
-
-                            b1.Property<string>("Nome")
-                                .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("character varying(200)")
-                                .HasColumnName("tipo_processo_nome")
-                                .HasComment("Nome do tipo de processo copiado do cadastro na criação.");
-
-                            b1.Property<Guid>("OrigemId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("tipo_processo_origem_id")
-                                .HasComment("Identificador do tipo de processo no cadastro de origem, copiado na criação.");
-
-                            b1.HasKey("ProcessoSeletivoId");
-
-                            b1.ToTable("processos_seletivos", "selecao");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProcessoSeletivoId")
-                                .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
-                        });
-
-                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot", "UnidadeAdministradora", b1 =>
-                        {
-                            b1.Property<Guid>("ProcessoSeletivoId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("id");
-
-                            b1.Property<string>("CidadeCodigoIbge")
-                                .HasMaxLength(7)
-                                .HasColumnType("character(7)")
-                                .HasColumnName("unidade_administradora_cidade_codigo_ibge")
-                                .IsFixedLength()
-                                .HasComment("Cópia do código IBGE da cidade da Unidade administradora no momento da criação, quando a unidade a informa.");
-
-                            b1.Property<string>("CidadeNome")
-                                .HasMaxLength(150)
-                                .HasColumnType("character varying(150)")
-                                .HasColumnName("unidade_administradora_cidade_nome")
-                                .HasComment("Cópia do nome de exibição da cidade da Unidade administradora no momento da criação.");
-
-                            b1.Property<string>("CidadeUf")
-                                .HasMaxLength(2)
-                                .HasColumnType("character(2)")
-                                .HasColumnName("unidade_administradora_cidade_uf")
-                                .IsFixedLength()
-                                .HasComment("Cópia da UF da cidade da Unidade administradora no momento da criação.");
-
-                            b1.Property<string>("Codigo")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
-                                .HasColumnName("unidade_administradora_codigo")
-                                .HasComment("Cópia do código da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-
-                            b1.Property<string>("IdentificadorNoEnderecoWeb")
-                                .IsRequired()
-                                .HasMaxLength(64)
-                                .HasColumnType("character varying(64)")
-                                .HasColumnName("unidade_administradora_identificador_no_endereco_web")
-                                .HasComment("Cópia do identificador no endereço web da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-
-                            b1.Property<string>("Nome")
-                                .IsRequired()
-                                .HasMaxLength(250)
-                                .HasColumnType("character varying(250)")
-                                .HasColumnName("unidade_administradora_nome")
-                                .HasComment("Cópia do nome da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-
-                            b1.Property<string>("Sigla")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
-                                .HasColumnName("unidade_administradora_sigla")
-                                .HasComment("Cópia da sigla da Unidade administradora no momento da criação — não reflete edições posteriores no cadastro de origem.");
-
-                            b1.Property<string>("Tipo")
-                                .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
-                                .HasColumnName("unidade_administradora_tipo")
-                                .HasComment("Código do tipo da unidade administradora copiado na criação: REITORIA, PRO_REITORIA, CENTRO, INSTITUTO, FACULDADE, DEPARTAMENTO, COORDENACAO, DIRETORIA, DIVISAO, NUCLEO ou OUTRO.");
-
-                            b1.HasKey("ProcessoSeletivoId");
-
-                            b1.ToTable("processos_seletivos", "selecao");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProcessoSeletivoId")
-                                .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
-                        });
-
                     b.Navigation("AlgoritmoContagemPrazo");
+
+                    b.Navigation("Identidade")
+                        .IsRequired();
 
                     b.Navigation("ImportacaoDoResultado");
 
@@ -22509,12 +22538,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("ProvaPresencial");
 
                     b.Navigation("ReferenciaTemporalFatos");
-
-                    b.Navigation("TipoProcesso")
-                        .IsRequired();
-
-                    b.Navigation("UnidadeAdministradora")
-                        .IsRequired();
 
                     b.Navigation("_cadastroDeReserva");
                 });
