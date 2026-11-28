@@ -41,7 +41,7 @@ public sealed class PerfilSituacaoDoAcessoTests
     [Fact(DisplayName = "Perfil de governança está em vigor, sem versão")]
     public void PerfilDeGovernanca_EstaEmVigor()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], _catalogo);
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         perfil.VersaoVigente.Should().BeNull();
         perfil.SituacaoDoAcesso.Should().Be(SituacaoDoAcessoDoPerfil.EmVigor);

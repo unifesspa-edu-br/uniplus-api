@@ -17,13 +17,9 @@ internal static class TermosDeTeste
         $"Termo de responsabilidade ({marca}). Declaro que usarei o acesso concedido somente para as finalidades da minha função, "
         + "que guardarei sigilo sobre os dados pessoais a que tiver acesso e que comunicarei à unidade responsável qualquer incidente de segurança.";
 
-    /// <summary>O registro da vigência sem versão publicada, como a carga inicial o deixa.</summary>
-    public static TermoDeResponsabilidade RegistroSemVersao() =>
-        (TermoDeResponsabilidade)Activator.CreateInstance(typeof(TermoDeResponsabilidade), nonPublic: true)!;
-
     /// <summary>A primeira versão publicada de um registro novo.</summary>
     public static VersaoDoTermo Publicada(string marca = "primeira versão") =>
-        RegistroSemVersao().Publicar(Conteudo(marca), Autor, null, null, PublicadoEm).Value!;
+        TermoDeResponsabilidade.RegistroInicial().Publicar(Conteudo(marca), Autor, null, null, PublicadoEm).Value!;
 
     public static ConteudoDoTermo Conteudo(string marca = "primeira versão") => ConteudoDoTermo.Criar(Texto(marca), Ato).Value!;
 }

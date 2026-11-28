@@ -29,7 +29,7 @@ public sealed class ConcessaoMappingTests
     [Fact(DisplayName = "A concessão de governança, no escopo da instituição e por instalação, mostra o escopo Instituição e a origem Instalação")]
     public void ToDto_ConcessaoDaInstituicaoPorInstalacao_MostraCodigoERotulo()
     {
-        Concessao concessao = ConcessaoBuilder.DoPerfil(PerfilDeGovernanca(), Catalogo)
+        Concessao concessao = ConcessaoBuilder.DoPerfil(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), Catalogo)
             .DaOrigem(new OrigemDaConcessao(TipoDeOrigem.Instalacao, Guid.NewGuid()))
             .Construir();
 

@@ -99,9 +99,9 @@ public sealed class PedidoDeConcessaoTermoNaCriacaoTests
     [Fact(DisplayName = "O perfil de governança exige o termo e declara sempre o documento de designação")]
     public void Criar_Governanca_ExigeTermoEDocumento()
     {
-        PedidoDeConcessao pedido = Pedido().DoPerfil(PerfilDeGovernanca()).ComVigente(Vigente).Criado();
+        PedidoDeConcessao pedido = Pedido().DoPerfil(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos)).ComVigente(Vigente).Criado();
 
-        ExigenciaDoTermo.Do(PerfilDeGovernanca(), Catalogo).Should().BeTrue();
+        ExigenciaDoTermo.Do(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), Catalogo).Should().BeTrue();
         ExigenciaDoTermo.Do(PerfilComum(), Catalogo).Should().BeFalse();
         pedido.Declaracao.AnexaraDocumento.Should().BeTrue();
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoDocumento);

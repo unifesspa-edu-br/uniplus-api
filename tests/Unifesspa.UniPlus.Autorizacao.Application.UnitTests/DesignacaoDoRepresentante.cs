@@ -17,10 +17,7 @@ internal static class DesignacaoDoRepresentante
 
     public static Concessao De(Identidade pessoa, string? email, DateTimeOffset instante)
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca(
-            "Representante do controlador", "Decide em nome da instituição.", ["autorizacao:revisoes:conduzir"], new CatalogoLivre(),
-            TipoDeGovernanca.RepresentanteDoControlador);
-        typeof(Perfil).GetProperty(nameof(Perfil.Id))!.SetValue(perfil, PerfisDeSistema.RepresentanteDoControladorId);
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.RepresentanteDoControlador);
 
         return ConcessaoBuilder.DoPerfil(perfil, new CatalogoLivre())
             .Para(pessoa, email)

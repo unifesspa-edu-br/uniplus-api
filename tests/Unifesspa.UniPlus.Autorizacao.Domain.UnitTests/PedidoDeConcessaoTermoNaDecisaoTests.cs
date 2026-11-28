@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
@@ -42,17 +40,6 @@ public sealed class PedidoDeConcessaoTermoNaDecisaoTests
     public void Aprovar_DocumentoPendente_Recusa() =>
         Codigos(Pedido().ParaSiMesmo().DeclarandoDocumento().Protegido().Criado().Aprovar(Diogo.Identidade, Sensivel, Contexto, Agora))
             .Should().Equal(PedidoErrorCodes.SituacaoInvalida);
-
-    [Fact(DisplayName = "Pedido com termo fixado e sem aceite não se aprova, mesmo que o estado gravado o permitisse")]
-    public void Aprovar_TermoSemAceite_Recusa()
-    {
-        PedidoDeConcessao pedido = Pedido().Protegido().Criado();
-        typeof(AndamentoDoPedido).GetProperty(nameof(AndamentoDoPedido.Situacao))!
-            .SetValue(pedido.Andamento, SituacaoDoPedido.AguardandoGestor, BindingFlags.NonPublic, null, null, null);
-
-        Codigos(pedido.Aprovar(Diogo.Identidade, Sensivel, Contexto, Agora)).Should().Equal(PedidoErrorCodes.SituacaoInvalida);
-        pedido.Decisoes.Should().BeEmpty();
-    }
 
     [Fact(DisplayName = "Perfil que passou a exigir o termo depois da criação devolve o pedido na aprovação do gestor")]
     public void Aprovar_PerfilPassouAProtegido_Devolve()

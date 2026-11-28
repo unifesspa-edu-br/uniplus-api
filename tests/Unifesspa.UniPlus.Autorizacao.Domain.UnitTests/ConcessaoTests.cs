@@ -56,13 +56,13 @@ public sealed class ConcessaoTests
     [Fact(DisplayName = "Perfil de governança com escopo de unidade é recusado")]
     public void Conceder_GovernancaNaUnidade_Recusa() =>
         CodigosDaRecusa(Concessao.Conceder(
-            DeIsabella, PerfilDeGovernanca(), EscopoDaConcessao.DaUnidade(Guid.NewGuid()), Origem, DeDiogo, Catalogo))
+            DeIsabella, Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), EscopoDaConcessao.DaUnidade(Guid.NewGuid()), Origem, DeDiogo, Catalogo))
             .Should().Equal(ConcessaoErrorCodes.EscopoInvalido);
 
     [Fact(DisplayName = "Perfil de governança aceita o escopo da instituição")]
     public void Conceder_GovernancaNaInstituicao_Aceita() =>
         Concessao.Conceder(
-            DeIsabella, PerfilDeGovernanca(), EscopoDaConcessao.DaInstituicao(), Origem, DeDiogo, Catalogo)
+            DeIsabella, Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), EscopoDaConcessao.DaInstituicao(), Origem, DeDiogo, Catalogo)
             .IsSuccess.Should().BeTrue();
 
     [Fact(DisplayName = "Perfil sem versão em vigor não se concede")]
@@ -100,7 +100,7 @@ public sealed class ConcessaoTests
             DeLeandro, PerfilComum(), new EscopoDaConcessao(TipoDeEscopo.Unidade, null), Origem, DeDiogo, Catalogo))
             .Should().Equal(ConcessaoErrorCodes.EscopoInvalido);
         CodigosDaRecusa(Concessao.Conceder(
-            DeIsabella, PerfilDeGovernanca(), new EscopoDaConcessao(TipoDeEscopo.Instituicao, Guid.NewGuid()), Origem, DeDiogo, Catalogo))
+            DeIsabella, Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), new EscopoDaConcessao(TipoDeEscopo.Instituicao, Guid.NewGuid()), Origem, DeDiogo, Catalogo))
             .Should().Equal(ConcessaoErrorCodes.EscopoInvalido);
     }
 
@@ -116,7 +116,7 @@ public sealed class ConcessaoTests
     public void Conceder_GestorDeAcessosComValidade_Recusa()
     {
         Result<Concessao> resultado = Concessao.Conceder(
-            DeIsabella, PerfilDeGovernanca(), EscopoDaConcessao.DaInstituicao(), Origem, DeDiogo, Catalogo, Agora.AddDays(30));
+            DeIsabella, Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), EscopoDaConcessao.DaInstituicao(), Origem, DeDiogo, Catalogo, Agora.AddDays(30));
 
         CodigosDaRecusa(resultado).Should().Equal(ConcessaoErrorCodes.ValidadeInvalida);
         resultado.Errors.Single().Error.Message.Should().Be(MensagensDoPrazo.PerfilSemPrazo);
@@ -222,11 +222,6 @@ public sealed class ConcessaoTests
 
     private static Perfil PerfilComum() =>
         PerfisDeTeste.Vigente("Analista", "Descrição válida.", ["selecao:processos:consultar"], Catalogo);
-
-    private static Perfil PerfilDeGovernanca()
-    {
-        return PerfisDeTeste.DeGovernanca("Gestão de acessos", "Opera as concessões de acesso.", ["autorizacao:concessoes:administrar"], Catalogo, TipoDeGovernanca.GestorDeAcessos);
-    }
 
     private static string[] CodigosDaRecusa(Result resultado) => [.. resultado.Errors.Select(e => e.Error.Code)];
 

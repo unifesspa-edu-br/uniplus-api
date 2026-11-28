@@ -307,7 +307,7 @@ public sealed class PerfilAprovacaoTests
     [Fact(DisplayName = "O perfil de governança não decide nem cancela versão")]
     public void Governanca_Imutavel()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], _catalogo);
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         Decidir(perfil, EtapaDaVersao.GestaoDeAcessos, PerfisDeTeste.AutoriaDoGestor, versaoId: Guid.NewGuid())
             .Erro!.Code.Should().Be(PerfilErrorCodes.GovernancaImutavel);

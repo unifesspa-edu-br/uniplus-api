@@ -103,8 +103,7 @@ public sealed class ConcessaoVersaoTests
 
     private static Concessao ConcessaoDeGovernanca()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca(
-            "Gestão de acessos", "Opera as concessões de acesso.", ["autorizacao:concessoes:administrar"], Catalogo);
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         return ConcessaoBuilder.DoPerfil(governanca, Catalogo).Construir();
     }

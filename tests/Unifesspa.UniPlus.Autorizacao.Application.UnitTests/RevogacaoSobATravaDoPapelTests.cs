@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Apoio;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Concessoes;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
@@ -39,7 +40,7 @@ public sealed class RevogacaoSobATravaDoPapelTests
     [Fact(DisplayName = "A revogação do Representante trava o papel antes de travar a concessão")]
     public async Task Revogar_Representante_TravaOPapelAntesDaConcessao()
     {
-        Concessao concessao = Preparar(PerfisDeSistema.RepresentanteDoControladorId);
+        Concessao concessao = Preparar(Perfil.DaCargaInicial(TipoDeGovernanca.RepresentanteDoControlador));
         _papel.HaOutroVigenteAsync(Leandro, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
 
         Result resultado = await RevogarAsync(concessao);
@@ -58,7 +59,7 @@ public sealed class RevogacaoSobATravaDoPapelTests
     [Fact(DisplayName = "A revogação da única designação vigente de Representante é recusada sob a trava do papel, e nada é gravado")]
     public async Task Revogar_UnicoRepresentante_RecusaSemGravar()
     {
-        Concessao concessao = Preparar(PerfisDeSistema.RepresentanteDoControladorId);
+        Concessao concessao = Preparar(Perfil.DaCargaInicial(TipoDeGovernanca.RepresentanteDoControlador));
 
         Result resultado = await RevogarAsync(concessao);
 
@@ -76,7 +77,7 @@ public sealed class RevogacaoSobATravaDoPapelTests
     [Fact(DisplayName = "A revogação do Gestor de proteção de dados trava a pessoa do beneficiário antes da concessão, sem o papel de Representante")]
     public async Task Revogar_GestorDeProtecaoDeDados_TravaAPessoaSemOPapel()
     {
-        Concessao concessao = Preparar(PerfisDeSistema.GestorDeProtecaoDeDadosId);
+        Concessao concessao = Preparar(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeProtecaoDeDados));
 
         (await RevogarAsync(concessao)).IsSuccess.Should().BeTrue();
 
@@ -91,7 +92,7 @@ public sealed class RevogacaoSobATravaDoPapelTests
     [Fact(DisplayName = "A revogação de concessão de perfil comum não toma a trava do papel nem a da pessoa")]
     public async Task Revogar_PerfilComum_NaoTravaOPapel()
     {
-        Concessao concessao = Preparar(Guid.CreateVersion7());
+        Concessao concessao = Preparar(PerfisDeTeste.Vigente("Perfil de teste", "Perfil de teste.", ["autorizacao:revisoes:conduzir"], new CatalogoLivre()));
 
         (await RevogarAsync(concessao)).IsSuccess.Should().BeTrue();
 
@@ -102,17 +103,15 @@ public sealed class RevogacaoSobATravaDoPapelTests
     [Fact(DisplayName = "A concessão inexistente responde não encontrada sem tomar a trava do papel")]
     public async Task Revogar_ConcessaoInexistente_NaoTravaOPapel()
     {
-        Result resultado = await RevogarAsync(Preparar(PerfisDeSistema.RepresentanteDoControladorId), Guid.CreateVersion7());
+        Result resultado = await RevogarAsync(Preparar(Perfil.DaCargaInicial(TipoDeGovernanca.RepresentanteDoControlador)), Guid.CreateVersion7());
 
         resultado.IsFailure.Should().BeTrue();
         await _papel.DidNotReceive().TravarAsync(Arg.Any<CancellationToken>());
     }
 
-    private Concessao Preparar(Guid perfilId)
+    private Concessao Preparar(Perfil perfil)
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Perfil de teste", "Perfil de teste.", ["autorizacao:revisoes:conduzir"], new CatalogoLivre());
         Concessao concessao = ConcessaoBuilder.DoPerfil(perfil, new CatalogoLivre()).Para(Leandro, EmailDoBeneficiario).ConcedidaPor(Diogo).Construir();
-        typeof(Concessao).GetProperty(nameof(Concessao.PerfilId))!.SetValue(concessao, perfilId);
         _repositorio.ObterComPerfilAsync(concessao.Id, Arg.Any<CancellationToken>()).Returns(new ConcessaoComPerfil(concessao, NomeDoPerfil.Reidratar(perfil.Nome), null));
         _repositorio.ObterParaAlterarAsync(concessao.Id, Arg.Any<CancellationToken>()).Returns(concessao);
         return concessao;

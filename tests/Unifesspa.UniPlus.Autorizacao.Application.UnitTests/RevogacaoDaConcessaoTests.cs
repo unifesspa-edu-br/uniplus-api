@@ -59,21 +59,10 @@ public sealed class RevogacaoDaConcessaoTests
         await _concessoes.DidNotReceiveWithAnyArgs().ObterGovernancaDoPerfilAsync(default);
     }
 
-    [Fact(DisplayName = "Revogar a designação já vencida, anterior à regra, não consulta o papel")]
-    public async Task Aplicar_DesignacaoVencida_NaoConsultaOPapel()
-    {
-        Concessao designacao = DesignacaoDoRepresentante.De(Isabella, null, Agora);
-        typeof(Concessao).GetProperty(nameof(Concessao.ValidaAte))!.SetValue(designacao, Agora.AddMinutes(-1));
-
-        (await AplicarAsync(designacao)).IsSuccess.Should().BeTrue();
-
-        await _papel.DidNotReceiveWithAnyArgs().HaOutroVigenteAsync(default, default);
-    }
-
     [Fact(DisplayName = "Revogar a concessão de gestor confere o mínimo de gestores sob a trava deles, sem consultar o papel")]
     public async Task Aplicar_Gestor_ConfereOMinimoDeGestores()
     {
-        Concessao gestor = ConcessaoBuilder.DoPerfil(Perfil(TipoDeGovernanca.GestorDeAcessos), new CatalogoLivre()).Para(Isabella).Em(Agora.AddDays(-1)).Construir();
+        Concessao gestor = ConcessaoBuilder.DoPerfil(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), new CatalogoLivre()).Para(Isabella).Em(Agora.AddDays(-1)).Construir();
         _concessoes.ObterGovernancaDoPerfilAsync(gestor.PerfilId, Arg.Any<CancellationToken>()).Returns(TipoDeGovernanca.GestorDeAcessos);
         _concessoes.ContarGestoresAtivosAsync(default, default, default, default).ReturnsForAnyArgs(1);
 
@@ -86,7 +75,7 @@ public sealed class RevogacaoDaConcessaoTests
     [Fact(DisplayName = "Revogar a concessão de Gestor de proteção de dados não confere mínimo nenhum")]
     public async Task Aplicar_GestorDeProtecaoDeDados_NaoConfereMinimo()
     {
-        Concessao gestorDeProtecaoDeDados = ConcessaoBuilder.DoPerfil(Perfil(TipoDeGovernanca.GestorDeProtecaoDeDados), new CatalogoLivre()).Para(Isabella).Em(Agora.AddDays(-1)).Construir();
+        Concessao gestorDeProtecaoDeDados = ConcessaoBuilder.DoPerfil(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeProtecaoDeDados), new CatalogoLivre()).Para(Isabella).Em(Agora.AddDays(-1)).Construir();
         _concessoes.ObterGovernancaDoPerfilAsync(gestorDeProtecaoDeDados.PerfilId, Arg.Any<CancellationToken>()).Returns(TipoDeGovernanca.GestorDeProtecaoDeDados);
 
         (await AplicarAsync(gestorDeProtecaoDeDados)).IsSuccess.Should().BeTrue();
@@ -98,7 +87,4 @@ public sealed class RevogacaoDaConcessaoTests
     private Task<Result> AplicarAsync(Concessao concessao, string motivo = "Deixou a função.") =>
         new RevogacaoDaConcessao(_concessoes, _papel, _unidade)
             .AplicarAsync(concessao, Agora, () => concessao.Revogar(new AtoDoAgente(Diogo, Agora), motivo), CancellationToken.None);
-
-    private static Perfil Perfil(TipoDeGovernanca governanca) =>
-        PerfisDeTeste.DeGovernanca("Perfil de governança", "Perfil de teste.", ["autorizacao:revisoes:conduzir"], new CatalogoLivre(), governanca);
 }

@@ -49,10 +49,11 @@ public sealed class PerfilTests
     [Fact(DisplayName = "Perfil de governança tem composição em vigor sem versão")]
     public void PerfilDeGovernanca_TemComposicaoSemVersao()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], Catalogo);
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         perfil.TemComposicaoEmVigor.Should().BeTrue();
-        perfil.ComposicaoEmVigor.Should().Equal(Consultar);
+        perfil.ComposicaoEmVigor.Should().NotBeEmpty().And.Contain("autorizacao:perfis:manter");
+        perfil.VersaoVigente.Should().BeNull();
     }
 
     [Fact(DisplayName = "Lista de permissões vazia é recusada")]
@@ -176,7 +177,7 @@ public sealed class PerfilTests
     [Fact(DisplayName = "Perfil de governança recusa criar versão, reativação e desativação")]
     public void Governanca_RecusaAlteracao()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], Catalogo);
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         CodigosDaRecusa(PerfisDeTeste.CriarVersao(perfil,
             PerfisDeTeste.Conteudo("Outro", Descricao, [Consultar], Catalogo),

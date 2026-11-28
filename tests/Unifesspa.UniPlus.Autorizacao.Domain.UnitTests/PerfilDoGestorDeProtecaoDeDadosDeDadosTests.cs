@@ -26,7 +26,7 @@ public sealed class PerfilDoGestorDeProtecaoDeDadosTests
     [InlineData(TipoDeGovernanca.GestorDeProtecaoDeDados)]
     public void Governanca_RecusaVersaoDesativacaoEReativacao(TipoDeGovernanca tipo)
     {
-        Perfil perfil = DeGovernanca(tipo);
+        Perfil perfil = Perfil.DaCargaInicial(tipo);
 
         Codigo(PerfisDeTeste.CriarVersao(perfil, PerfisDeTeste.Conteudo("Outro", Descricao, [Consultar], _catalogo), PerfisDeTeste.SemContexto, PerfisDeTeste.AutoriaDoAutor, PerfisDeTeste.Instante, _catalogo).Errors)
             .Should().Be(PerfilErrorCodes.GovernancaImutavel);
@@ -38,15 +38,16 @@ public sealed class PerfilDoGestorDeProtecaoDeDadosTests
     [Fact(DisplayName = "O perfil de Gestor de proteção de dados não se suspende, não perde permissão por remoção nem cancela versão")]
     public void GestorDeProtecaoDeDados_RecusaSuspensaoRemocaoECancelamento()
     {
-        Perfil perfil = DeGovernanca(TipoDeGovernanca.GestorDeProtecaoDeDados);
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeProtecaoDeDados);
+        string[] composicao = [.. perfil.ComposicaoEmVigor];
 
         Codigo(perfil.Suspender(PerfisDeTeste.Gestor, EtapaDaVersao.GestaoDeAcessos, "Incidente.", PerfisDeTeste.Instante, _catalogo).Errors)
             .Should().Be(PerfilErrorCodes.GovernancaImutavel);
-        ProposicaoDaVersao.Remover(perfil, new PedidoDeRemocao([Consultar], MotivoInformado.Normalizar("Incidente."), CategoriaDaRemocao.Incidente, PerfisDeTeste.AutoriaDoGestor, PerfisDeTeste.Instante), _catalogo)
+        ProposicaoDaVersao.Remover(perfil, new PedidoDeRemocao([composicao[0]], MotivoInformado.Normalizar("Incidente."), CategoriaDaRemocao.Incidente, PerfisDeTeste.AutoriaDoGestor, PerfisDeTeste.Instante), _catalogo)
             .Erro!.Code.Should().Be(PerfilErrorCodes.GovernancaImutavel);
         perfil.CancelarVersao(Guid.NewGuid(), PerfisDeTeste.Gestor, "Motivo.", PerfisDeTeste.Instante)
             .Erro!.Code.Should().Be(PerfilErrorCodes.GovernancaImutavel);
-        perfil.ComposicaoEmVigor.Should().Equal(Consultar);
+        perfil.ComposicaoEmVigor.Should().Equal(composicao);
     }
 
     [Theory(DisplayName = "Os perfis de gestor de acessos e de Representante não admitem prazo; o Gestor de proteção de dados e o perfil comum admitem")]
@@ -56,9 +57,6 @@ public sealed class PerfilDoGestorDeProtecaoDeDadosTests
     [InlineData(null, true)]
     public void AdmitePrazo_GestorERepresentanteNaoAdmitem(TipoDeGovernanca? governanca, bool admite) =>
         Perfil.AdmitePrazoCom(governanca).Should().Be(admite);
-
-    private Perfil DeGovernanca(TipoDeGovernanca tipo) =>
-        PerfisDeTeste.DeGovernanca("Perfil de governança", Descricao, [Consultar], _catalogo, tipo);
 
     private static string Codigo(IReadOnlyList<FieldError> erros) => erros.Single().Error.Code;
 }

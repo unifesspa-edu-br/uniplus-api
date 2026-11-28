@@ -110,8 +110,7 @@ public sealed class OfertaDePerfisTests
     [Fact(DisplayName = "O perfil de governança sai com a governança em código e rótulo")]
     public async Task Listar_PerfilDeGovernanca_GovernancaComCodigoERotulo()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca(
-            "Gestão de acessos", "Governa os acessos.", ["geral:pedidos:consultar"], new CatalogoInstitucional());
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         Result<ListarPerfisParaPedirResult> resultado = await Oferta(Substitute.For<IPerfilRepository>(), null, governanca)
             .ListarAsync(Consulta, Institucional, Substitute.For<IVerificadorDeAcesso>(), CancellationToken.None);

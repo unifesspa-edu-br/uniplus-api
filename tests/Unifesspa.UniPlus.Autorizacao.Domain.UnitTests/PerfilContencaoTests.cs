@@ -52,7 +52,7 @@ public sealed class PerfilContencaoTests
     [Fact(DisplayName = "Suspender recusa, nesta ordem: governança, motivo e perfil já suspenso")]
     public void Suspender_Recusas()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], _catalogo);
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         Perfil suspenso = Comum();
         Suspender(suspenso, Motivo);
 
@@ -79,7 +79,7 @@ public sealed class PerfilContencaoTests
     [Fact(DisplayName = "Desativar recusa perfil de governança e motivo vazio")]
     public void Desativar_Recusas()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], _catalogo);
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         Perfil comum = Comum();
 
         Codigo(PerfisDeTeste.Desativar(governanca, _catalogo)).Should().Be(PerfilErrorCodes.GovernancaImutavel);

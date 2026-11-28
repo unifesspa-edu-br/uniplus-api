@@ -112,7 +112,7 @@ public sealed class PedidoDeConcessaoCriacaoTests
 
     [Fact(DisplayName = "Perfil de governança só se pede no escopo da instituição")]
     public void Criar_GovernancaNaUnidade_Recusa() =>
-        Codigos(CriacaoDoPedido.Criar(new PartesDoPedido(Betina, "isabellapriscilafigueiredo@uniplus-test.local"), PerfilDeGovernanca(), EscopoDaConcessao.DaUnidade(Guid.NewGuid()), new DeclaracaoDoPedido(Justificativa), Dominios, Catalogo, Agora))
+        Codigos(CriacaoDoPedido.Criar(new PartesDoPedido(Betina, "isabellapriscilafigueiredo@uniplus-test.local"), Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), EscopoDaConcessao.DaUnidade(Guid.NewGuid()), new DeclaracaoDoPedido(Justificativa), Dominios, Catalogo, Agora))
             .Should().Equal(PedidoErrorCodes.EscopoInvalido);
 
     [Fact(DisplayName = "Perfil sem versão em vigor não aceita pedido")]

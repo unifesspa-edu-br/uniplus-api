@@ -21,8 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Unifesspa.UniPlus.Autorizacao.Domain.UnitTests\PerfisDeTeste.cs" Link="Apoio\PerfisDeTeste.cs" />
-    <Compile Include="..\Unifesspa.UniPlus.Autorizacao.Domain.UnitTests\ConcessaoBuilder.cs" Link="Apoio\ConcessaoBuilder.cs" />
+    <Compile Include="../Shared/Autorizacao/Cenarios/PerfisDeTeste.cs" Link="Apoio/PerfisDeTeste.cs" />
+    <Compile Include="../Shared/Autorizacao/Cenarios/ConcessaoBuilder.cs" Link="Apoio/ConcessaoBuilder.cs" />
     <Using Include="Xunit" />
     <Using Include="Unifesspa.UniPlus.Autorizacao.Apoio" />
   </ItemGroup>

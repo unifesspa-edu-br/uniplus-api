@@ -32,6 +32,9 @@ public sealed class TermoDeResponsabilidade : EntityBase
     {
     }
 
+    /// <summary>O registro único como a carga inicial o grava: sem versão vigente e com a numeração em zero.</summary>
+    public static TermoDeResponsabilidade RegistroInicial() => new() { Id = RegistroUnicoId, UltimoNumero = 0 };
+
     /// <summary>
     /// Publica a versão seguinte e a torna vigente. Recusa com conflito se a vigente não é a que o publicador viu, e recusa
     /// o texto igual ao da vigente, que não teria o que publicar.

@@ -41,11 +41,6 @@ internal static class ApoioDoPedido
     internal static Perfil PerfilComum() =>
         PerfisDeTeste.Vigente("Análise de atendimento", "Analisa os pedidos de atendimento.", ["selecao:processos:consultar"], Catalogo);
 
-    internal static Perfil PerfilDeGovernanca(TipoDeGovernanca governanca = TipoDeGovernanca.GestorDeAcessos)
-    {
-        return PerfisDeTeste.DeGovernanca("Gestão de acessos", "Opera as concessões de acesso.", ["autorizacao:concessoes:administrar"], Catalogo, governanca);
-    }
-
     internal static string[] Codigos(Result resultado) => [.. resultado.Errors.Select(e => e.Error.Code)];
 
     internal static string[] Codigos<T>(Result<T> resultado) => [.. resultado.Errors.Select(e => e.Error.Code)];

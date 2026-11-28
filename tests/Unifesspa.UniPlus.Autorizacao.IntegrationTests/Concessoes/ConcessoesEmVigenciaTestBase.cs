@@ -82,7 +82,7 @@ public abstract class ConcessoesEmVigenciaTestBase : ConcessaoEndpointTestBase
     }
 
     // A concessão nasce no passado para a validade, mesmo vencida, ser posterior à concessão (restrição do banco).
-    private async Task DefinirValidadeAsync(Guid id, DateTimeOffset validaAte)
+    private protected async Task DefinirValidadeAsync(Guid id, DateTimeOffset validaAte)
     {
         await using AsyncServiceScope scope = Fixture.Factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database.ExecuteSqlRawAsync(
