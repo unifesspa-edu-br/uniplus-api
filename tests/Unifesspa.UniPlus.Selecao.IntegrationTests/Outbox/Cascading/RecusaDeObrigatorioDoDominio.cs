@@ -19,7 +19,6 @@ internal static class RecusaDeObrigatorioDoDominio
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        problema.RootElement.GetProperty("code").GetString().Should().Be(Codigo);
         JsonElement[] erros = [.. problema.RootElement.GetProperty("errors").EnumerateArray()];
         erros.Select(static e => e.GetProperty("field").GetString()).Should().Equal(campos);
         erros.Should().OnlyContain(static e => e.GetProperty("code").GetString() == Codigo);

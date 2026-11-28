@@ -26,4 +26,35 @@ public sealed class CondicaoGatilhoInputValidatorTests
     [InlineData(-1)]
     public void ClausulaInformada_Aceita(int clausula) =>
         Validar(clausula).IsValid.Should().BeTrue();
+
+    [Theory(DisplayName = "O fato da condição ausente, nulo, vazio ou em branco é recusado no campo do fato")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void FatoAusente_RecusaOCampo(string? fato)
+    {
+        ValidationResult resultado = new CondicaoGatilhoInputValidator().Validate(new CondicaoGatilhoInput(0, fato, "IGUAL", "AC"));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal(nameof(CondicaoGatilhoInput.Fato));
+    }
+
+    [Theory(DisplayName = "O valor da condição ausente, nulo, vazio ou em branco é recusado no campo do valor")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ValorAusente_RecusaOCampo(string? valor)
+    {
+        ValidationResult resultado = new CondicaoGatilhoInputValidator().Validate(new CondicaoGatilhoInput(0, "MODALIDADE", "IGUAL", valor));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal(nameof(CondicaoGatilhoInput.Valor));
+    }
+
+    [Fact(DisplayName = "Cláusula, fato, operador e valor ausentes são recusados na mesma resposta, um por campo")]
+    public void CamposAusentes_Acumulam()
+    {
+        ValidationResult resultado = new CondicaoGatilhoInputValidator().Validate(new CondicaoGatilhoInput(null, null, "XPTO", null));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal(
+            nameof(CondicaoGatilhoInput.Clausula), nameof(CondicaoGatilhoInput.Fato), nameof(CondicaoGatilhoInput.Operador), nameof(CondicaoGatilhoInput.Valor));
+    }
 }

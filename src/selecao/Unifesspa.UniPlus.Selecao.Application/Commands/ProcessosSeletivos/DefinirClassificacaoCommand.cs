@@ -22,8 +22,12 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// </list>
 /// </summary>
 public sealed record RegraEliminacaoInput(
-    string RegraCodigo,
-    string RegraVersao,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? RegraCodigo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? RegraVersao,
     Guid? EtapaRef,
     decimal? NotaMinima,
     decimal? Minimo,

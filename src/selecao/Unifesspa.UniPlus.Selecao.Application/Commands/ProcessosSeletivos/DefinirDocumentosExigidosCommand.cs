@@ -20,7 +20,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// (códigos declarados em <see cref="Regras.Enums.Operador"/>; <see cref="Valor"/> é texto,
 /// interpretado como JSON quando possível). A cláusula ausente é recusada; a cláusula negativa é recusada pelo domínio.
 /// </summary>
-public sealed record CondicaoGatilhoInput(int? Clausula, string Fato, [AceitaCodigosDe<Operador>] string? Operador, string Valor)
+public sealed record CondicaoGatilhoInput(
+    int? Clausula,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Fato,
+    [AceitaCodigosDe<Operador>] string? Operador,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Valor)
 {
     /// <summary>O caminho do dado do candidato da condição, dentro dela, no pedido.</summary>
     public const string CaminhoDoFato = "fato";
@@ -37,7 +41,15 @@ public sealed record CondicaoGatilhoInput(int? Clausula, string Fato, [AceitaCod
 /// RESOLVIDO por exigência que determina resultado) é da publicação, não deste PUT —
 /// aqui só a forma de cada item é validada. No pedido, use os códigos de abrangência e situação lidos no GET.
 /// </summary>
-public sealed record BaseLegalInput(string Referencia, [property: AceitaCodigosDe<TipoAbrangencia>] string Abrangencia, [property: AceitaCodigosDe<StatusBaseLegal>] string Situacao, string? Observacao)
+public sealed record BaseLegalInput(
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Referencia,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<TipoAbrangencia>]
+    string? Abrangencia,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<StatusBaseLegal>]
+    string? Situacao,
+    string? Observacao)
 {
     /// <summary>O caminho da lista de bases legais no pedido, igual na exigência de documento e no grupo.</summary>
     public const string CaminhoDaLista = "indeferimento.basesLegais";

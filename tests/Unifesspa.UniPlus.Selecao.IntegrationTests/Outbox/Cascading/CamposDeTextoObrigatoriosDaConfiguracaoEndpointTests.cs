@@ -58,12 +58,24 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
     [InlineData("""{ "opcoes": [{ "codigo": "", "rotulo": "" }] }""")]
     public async Task Opcao_SemCodigoNemRotulo_RecusaOsCampos(string corpo)
     {
-        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/CATEGORIA_RENDA/opcoes", corpo);
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/EDICAO_ENEM/opcoes", corpo);
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
             ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_fato.codigo_invalido"),
             ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_fato.rotulo_invalido"));
+    }
+
+    [Fact(DisplayName = "A opção sem código e sem rótulo, em fato cuja fonte não é o processo, é recusada nos dois campos e no fato")]
+    public async Task Opcao_EmFatoDeFonteDoCatalogo_RecusaOsCamposEOFato()
+    {
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/CATEGORIA_RENDA/opcoes", """{ "opcoes": [{ }] }""");
+
+        await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
+            resposta,
+            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_fato.codigo_invalido"),
+            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_fato.rotulo_invalido"),
+            ("fatoCodigo", "uniplus.selecao.opcao_declarada_fato.fonte_nao_eh_do_processo"));
     }
 
     [Theory(DisplayName = "A aplicação do modelo sem o código do formulário, omitido, nulo, vazio ou só com espaços, é recusada junto do modelo inexistente")]
@@ -97,6 +109,24 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
             resposta,
             ("distribuicaoVagas[0].regraDistribuicaoCodigo", Obrigatorio),
             ("distribuicaoVagas[0].regraDistribuicaoVersao", Obrigatorio));
+    }
+
+    [Theory(DisplayName = "A regra de eliminação sem código e sem versão, omitidos, nulos ou em branco, é recusada nos dois campos do item, junto da ordem de alocação ausente")]
+    [InlineData("{ }")]
+    [InlineData("""{ "regraCodigo": null, "regraVersao": null }""")]
+    [InlineData("""{ "regraCodigo": "   ", "regraVersao": "" }""")]
+    public async Task Classificacao_RegraDeEliminacaoSemIdentificacao_RecusaOsCampos(string regra)
+    {
+        string corpo = $$"""{ "regraCalculoCodigo": "FORMULA_MEDIA_PONDERADA", "regraCalculoVersao": "v1", "regrasEliminacao": [{{regra}}], "baseadoEmEnem": false }""";
+
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "classificacao", corpo);
+
+        await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
+            resposta,
+            ("regraOrdemAlocacaoCodigo", Obrigatorio),
+            ("regraOrdemAlocacaoVersao", Obrigatorio),
+            ("regrasEliminacao[0].regraCodigo", Obrigatorio),
+            ("regrasEliminacao[0].regraVersao", Obrigatorio));
     }
 
     private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string recurso, string corpo, string raiz = Raiz)

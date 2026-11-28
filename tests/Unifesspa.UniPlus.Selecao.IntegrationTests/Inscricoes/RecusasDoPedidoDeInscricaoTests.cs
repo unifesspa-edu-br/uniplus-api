@@ -5,6 +5,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -59,6 +60,24 @@ public sealed class RecusasDoPedidoDeInscricaoTests
         Result<ReciboDaInscricaoDto> enviarOcorrenciaNula = await _cenario.EnviarAsync(db, processoId, ocorrenciaNula, etag, "00000105");
 
         ConferirRecusaDeGrupoMalFormado(salvarListaNula, salvarOcorrenciaNula, enviarListaNula, enviarOcorrenciaNula);
+    }
+
+    [Fact(DisplayName = "Salvar e enviar recusam a ocorrência sem id, no campo do id, sem lançar")]
+    public async Task Grupo_ComOcorrenciaSemId_ERecusado()
+    {
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        ProcessoSeletivo processo = ProcessoComAMatrizNormativa(nameof(Grupo_ComOcorrenciaSemId_ERecusado));
+        (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo, OpcoesDaOrigemEscolar());
+        string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
+        InscricaoRequest pedido = PedidoDeEnvio(processo, RespostasDaOrigemEDasCotas(OrigemEscolar.SomentePublica, ep: true, ppi: true, renda: true));
+        InscricaoRequest semId = ComComposicaoFamiliar(pedido, [new OcorrenciaDeGrupoInscricaoInput(null, null)]);
+
+        Result<InscricaoDto> salvar = await _cenario.SalvarAsync(db, processoId, semId, etag);
+        Result<ReciboDaInscricaoDto> envio = await _cenario.EnviarAsync(db, processoId, semId, etag, "00000150");
+
+        salvar.Errors.Should().ContainSingle().Which.Field.Should().Be("COMPOSICAO_FAMILIAR[0].id");
+        envio.Errors.Should().ContainSingle().Which.Field.Should().Be("COMPOSICAO_FAMILIAR[0].id");
+        new[] { salvar.Error, envio.Error }.Should().OnlyContain(static e => e!.Code == CodigosDeValidacao.Obrigatorio);
     }
 
     [Fact(DisplayName = "Salvar e enviar recusam o aceite nulo e o aceite sem código ou sem hash com o caminho do campo, sem lançar")]

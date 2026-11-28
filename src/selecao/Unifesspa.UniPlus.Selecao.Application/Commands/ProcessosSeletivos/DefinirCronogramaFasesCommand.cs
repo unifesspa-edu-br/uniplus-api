@@ -35,11 +35,17 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 /// <param name="Procedimentos">Como o recurso de cada matéria que a fase produz é revisado.</param>
 public sealed record RegraRecursoFaseInput(
-    string RegraCodigo,
-    string RegraVersao,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? RegraCodigo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? RegraVersao,
     decimal? PrazoValor,
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoUnidade,
-    string AtoAncoraCodigo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? AtoAncoraCodigo,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     bool? AdmiteInstanciaSuperior,
@@ -58,7 +64,11 @@ public sealed record RegraRecursoFaseInput(
 /// resultado: a fase publica um aviso sem que isso a torne produtora de resultado. O papel
 /// só é aceito em tipo de ato que o catálogo declara resultado — o handler resolve.
 /// </param>
-public sealed record ProdutoDaFaseInput(string AtoCodigo, [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel);
+public sealed record ProdutoDaFaseInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? AtoCodigo,
+    [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string? Papel);
 
 /// <summary>
 /// Entrada de uma banca requerida pela fase, usada por <see cref="FaseCronogramaInput"/>.

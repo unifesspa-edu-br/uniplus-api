@@ -39,7 +39,7 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
         CancellationToken cancellationToken)
     {
         string campo = $"fases[{indice}].regraRecurso";
-        ProdutoDaFase? ancora = ProdutoAncora(produtos, declarada.AtoAncoraCodigo);
+        ProdutoDaFase? ancora = ProdutoAncora(produtos, declarada.AtoAncoraCodigo!);
         Result<RegraRecursoFase> regra = await RegraDeclaradaAsync(declarada, campo, ancora, tiposDeDecisao, cancellationToken)
             .ConfigureAwait(false);
         if (regra.IsFailure || ancora is null)
@@ -111,7 +111,7 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
         RegraRecursoFaseInput declarada, string campo, CancellationToken cancellationToken)
     {
         RegraCatalogo? regra = await regraCatalogoReader
-            .ObterAsync(declarada.RegraCodigo, declarada.RegraVersao, cancellationToken).ConfigureAwait(false);
+            .ObterAsync(declarada.RegraCodigo!, declarada.RegraVersao!, cancellationToken).ConfigureAwait(false);
         if (regra is null
             || regra.Tipo != TipoRegra.RegraPrazoRecurso
             || regra.Codigo != RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo())

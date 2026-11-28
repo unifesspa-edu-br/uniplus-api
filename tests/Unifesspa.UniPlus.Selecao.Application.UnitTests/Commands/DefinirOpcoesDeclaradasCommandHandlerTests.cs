@@ -98,7 +98,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("opcoes[0].rotulo", OpcaoDeclaradaFatoErrorCodes.RotuloInvalido),
-            (null, OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso));
+            ("fatoCodigo", OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso));
     }
 
     [Fact(DisplayName = "Opção sem rótulo e fato gerido pelo atendimento especializado são recusados juntos")]
@@ -113,7 +113,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain([
             ("opcoes[0].rotulo", OpcaoDeclaradaFatoErrorCodes.RotuloInvalido),
-            (null, OpcaoDeclaradaFatoErrorCodes.GeridasPeloAtendimentoEspecializado)]);
+            ("fatoCodigo", OpcaoDeclaradaFatoErrorCodes.GeridasPeloAtendimentoEspecializado)]);
     }
 
     [Fact(DisplayName = "Processo inexistente é recusado antes da conferência das opções, sem ler o catálogo de dados do candidato")]

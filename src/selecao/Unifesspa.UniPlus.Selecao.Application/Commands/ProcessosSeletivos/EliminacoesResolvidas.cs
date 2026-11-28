@@ -73,7 +73,7 @@ internal sealed class EliminacoesResolvidas
     private static Result<RegraEliminacao> Criar(RegraCatalogo regra, RegraEliminacaoInput input)
     {
         Result<ParametrosRegraEliminacao> parametros = ParametrosDeclaradosDaEliminacao.Montar(
-            input.RegraCodigo, input.EtapaRef, input.NotaMinima, input.Minimo, input.AreaCodigo);
+            input.RegraCodigo!, input.EtapaRef, input.NotaMinima, input.Minimo, input.AreaCodigo);
         return parametros.IsFailure
             ? Result<RegraEliminacao>.Failure(parametros.Error!)
             : RegraEliminacao.Criar(regra.Referencia(), parametros.Value!);

@@ -80,7 +80,7 @@ internal sealed class CadastrosDaClassificacao(IRegraCatalogoReader regraCatalog
         for (int posicao = 0; posicao < entradas.Count; posicao++)
         {
             RegraCatalogo? regra = await regraCatalogoReader.ObterAsync(
-                entradas[posicao].RegraCodigo, entradas[posicao].RegraVersao, cancellationToken).ConfigureAwait(false);
+                entradas[posicao].RegraCodigo!, entradas[posicao].RegraVersao!, cancellationToken).ConfigureAwait(false);
             resolvidas.Acrescentar(posicao, regra, entradas[posicao]);
         }
 

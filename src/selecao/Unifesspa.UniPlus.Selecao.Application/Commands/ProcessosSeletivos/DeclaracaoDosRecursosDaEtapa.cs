@@ -20,6 +20,8 @@ internal sealed class DeclaracaoDosRecursosDaEtapa(
     LeituraMemoizada<(string Codigo, string Versao), RegraCatalogo> regras,
     bool processoTemNotaDoEnem)
 {
+    private const string RegraCatalogoInvalida = "RecursoDaEtapa.RegraCatalogoInvalida";
+
     private readonly ConferenciaDaAncoraDoRecurso _conferenciaDaAncora = new(atos);
 
     private readonly DeclaracaoDosProcedimentosDeRecurso _procedimentos = new(
@@ -64,7 +66,7 @@ internal sealed class DeclaracaoDosRecursosDaEtapa(
             return Result<RecursoDaEtapa>.Failure(recusaDaAncora);
         }
 
-        Result<ReferenciaRegra> regra = await ReferenciaDaRegraAsync(declarado, cancellationToken).ConfigureAwait(false);
+        Result<ReferenciaRegra> regra = await ReferenciaDaRegraAsync(declarado, posicao, cancellationToken).ConfigureAwait(false);
         return regra.IsFailure
             ? Result<RecursoDaEtapa>.ValidationFailure(regra.Errors)
             : await RecursoComRegraAsync(etapa, input, posicao, produtoAncora, regra.Value!, cancellationToken).ConfigureAwait(false);
@@ -133,16 +135,41 @@ internal sealed class DeclaracaoDosRecursosDaEtapa(
 
     // A referência é montada a partir dos valores RESOLVIDOS do catálogo, nunca ecoados do payload, e a
     // recusa é de validação, nunca exceção: catálogo que não respondeu chega aqui com código em branco, e o
-    // cliente precisa da mensagem, não de um 500.
-    private async Task<Result<ReferenciaRegra>> ReferenciaDaRegraAsync(RecursoDaEtapaInput declarado, CancellationToken cancellationToken)
+    // cliente precisa da mensagem, não de um 500. O código ou a versão ausente não chega ao catálogo: é recusado no
+    // campo, com a mesma recusa da regra que o catálogo não reconhece.
+    private async Task<Result<ReferenciaRegra>> ReferenciaDaRegraAsync(
+        RecursoDaEtapaInput declarado, int posicao, CancellationToken cancellationToken)
     {
-        RegraCatalogo? regra = await regras.ObterAsync((declarado.RegraCodigo, declarado.RegraVersao), cancellationToken)
+        List<FieldError> ausentes = IdentificacaoAusenteDaRegra(declarado, posicao);
+        if (ausentes.Count > 0)
+        {
+            return Result<ReferenciaRegra>.ValidationFailure(ausentes);
+        }
+
+        RegraCatalogo? regra = await regras.ObterAsync((declarado.RegraCodigo!, declarado.RegraVersao!), cancellationToken)
             .ConfigureAwait(false);
         return regra is null || regra.Tipo != TipoRegra.RegraPrazoRecurso
             ? Result<ReferenciaRegra>.Failure(new DomainError(
-                "RecursoDaEtapa.RegraCatalogoInvalida",
-                $"A regra {declarado.RegraCodigo}/{declarado.RegraVersao} não é uma regra de prazo de recurso do catálogo."))
+                RegraCatalogoInvalida,
+                "A regra informada não consta do catálogo como regra de prazo de recurso."))
             : Result<ReferenciaRegra>.Success(regra.Referencia());
+    }
+
+    private static List<FieldError> IdentificacaoAusenteDaRegra(RecursoDaEtapaInput declarado, int posicao)
+    {
+        DomainError recusa = new(RegraCatalogoInvalida, "O código e a versão da regra de prazo de recurso são obrigatórios.");
+        List<FieldError> ausentes = [];
+        if (string.IsNullOrWhiteSpace(declarado.RegraCodigo))
+        {
+            ausentes.Add(new($"recursos[{posicao}].regraCodigo", recusa));
+        }
+
+        if (string.IsNullOrWhiteSpace(declarado.RegraVersao))
+        {
+            ausentes.Add(new($"recursos[{posicao}].regraVersao", recusa));
+        }
+
+        return ausentes;
     }
 
     private static ParametrosDeclaradosDoRecurso ParametrosDeclarados(RecursoDaEtapaInput declarado) =>

@@ -223,4 +223,30 @@ public sealed class DefinirEtapasCommandValidatorTests
         result.Errors.Select(static e => e.PropertyName).Should().BeEquivalentTo(
             "Etapas[0].ItensDeAvaliacao[0]", "Etapas[0].EscalaDeAtendimento[0]");
     }
+
+    [Theory(DisplayName = "Validator recusa o código do ato do produto da etapa ausente, nulo, vazio ou em branco, apontando o campo")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Rejeita_CodigoDoAtoDoProdutoAusente(string? atoCodigo)
+    {
+        EtapaProcessoInput etapa = EtapaValida() with { Produtos = [new ProdutoDaEtapaInput(atoCodigo, null)] };
+
+        ValidationResult resultado = new DefinirEtapasCommandValidator().Validate(new DefinirEtapasCommand(Guid.CreateVersion7(), [etapa]));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal("Etapas[0].Produtos[0].AtoCodigo");
+    }
+
+    [Fact(DisplayName = "Validator recusa o código do ato ausente de dois produtos na mesma resposta")]
+    public void Rejeita_CodigoDoAtoAusenteEmDoisProdutos_Acumula()
+    {
+        EtapaProcessoInput etapa = EtapaValida() with
+        {
+            Produtos = [new ProdutoDaEtapaInput(null, null), new ProdutoDaEtapaInput("RESULTADO", null), new ProdutoDaEtapaInput(null, null)],
+        };
+
+        ValidationResult resultado = new DefinirEtapasCommandValidator().Validate(new DefinirEtapasCommand(Guid.CreateVersion7(), [etapa]));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal("Etapas[0].Produtos[0].AtoCodigo", "Etapas[0].Produtos[2].AtoCodigo");
+    }
 }

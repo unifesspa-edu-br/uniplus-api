@@ -53,7 +53,7 @@ public sealed class GrupoComIdRepetidoNoPedidoTests
         envio.Errors.Should().Contain(static e => e.Error.Code == InscricaoErrorCodes.GrupoIdDuplicado);
     }
 
-    [Fact(DisplayName = "Salvar recusa a ocorrência de grupo com id em branco com o código de id duplicado, sem lançar")]
+    [Fact(DisplayName = "Salvar recusa a ocorrência de grupo com id em branco como campo obrigatório, sem lançar")]
     public async Task Salvar_ComIdDeOcorrenciaEmBranco_RecusaSemLancar()
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
@@ -64,7 +64,7 @@ public sealed class GrupoComIdRepetidoNoPedidoTests
 
         Result<InscricaoDto> salvar = await _cenario.SalvarAsync(db, processoId, pedido, etag);
 
-        salvar.Errors.Should().Contain(static e => e.Error.Code == InscricaoErrorCodes.GrupoIdDuplicado);
+        salvar.Errors.Should().Contain(static e => e.Error.Code == CodigosDeValidacao.Obrigatorio);
     }
 
     [Fact(DisplayName = "Recusa de forma que não é de identidade segue depois da precondição: com If-Match desatualizado, a precondição prevalece")]

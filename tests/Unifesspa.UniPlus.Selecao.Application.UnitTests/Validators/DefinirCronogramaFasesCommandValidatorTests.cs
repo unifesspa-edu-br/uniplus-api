@@ -134,4 +134,57 @@ public sealed class DefinirCronogramaFasesCommandValidatorTests
 
         resultado.IsValid.Should().BeTrue(string.Join("; ", resultado.Errors));
     }
+
+    [Theory(DisplayName = "Validator recusa o código do ato do produto ausente, nulo, vazio ou em branco, apontando o campo")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Rejeita_CodigoDoAtoDoProdutoAusente(string? atoCodigo)
+    {
+        FaseCronogramaInput fase = FaseValida() with { Produtos = [new ProdutoDaFaseInput(atoCodigo, null)] };
+
+        ValidationResult resultado = new DefinirCronogramaFasesCommandValidator()
+            .Validate(new DefinirCronogramaFasesCommand(Guid.CreateVersion7(), [fase]));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal("Fases[0].Produtos[0].AtoCodigo");
+    }
+
+    [Theory(DisplayName = "Validator recusa cada identificação da regra de recurso ausente, nula, vazia ou em branca, apontando o campo")]
+    [InlineData("RegraCodigo", null)]
+    [InlineData("RegraCodigo", "")]
+    [InlineData("RegraVersao", null)]
+    [InlineData("RegraVersao", "   ")]
+    [InlineData("AtoAncoraCodigo", null)]
+    [InlineData("AtoAncoraCodigo", "  ")]
+    public void Rejeita_IdentificacaoDaRegraDeRecursoAusente(string campo, string? valor)
+    {
+        RegraRecursoFaseInput regra = RegraRecurso() with
+        {
+            RegraCodigo = campo == "RegraCodigo" ? valor : "REGRA",
+            RegraVersao = campo == "RegraVersao" ? valor : "v1",
+            AtoAncoraCodigo = campo == "AtoAncoraCodigo" ? valor : "RESULTADO_CLASSIFICACAO",
+        };
+
+        ValidationResult resultado = new DefinirCronogramaFasesCommandValidator().Validate(Comando(regra));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal($"Fases[0].RegraRecurso.{campo}");
+    }
+
+    [Fact(DisplayName = "Validator recusa numa resposta só o ato do produto e as três identificações da regra de recurso ausentes")]
+    public void Rejeita_CodigosAusentesDoProdutoEDaRegra_Acumula()
+    {
+        RegraRecursoFaseInput regra = RegraRecurso() with { RegraCodigo = null, RegraVersao = null, AtoAncoraCodigo = null };
+        FaseCronogramaInput fase = FaseValida(regra) with { Produtos = [new ProdutoDaFaseInput(null, null)] };
+
+        ValidationResult resultado = new DefinirCronogramaFasesCommandValidator()
+            .Validate(new DefinirCronogramaFasesCommand(Guid.CreateVersion7(), [fase]));
+
+        resultado.Errors.Select(static e => e.PropertyName).Should().BeEquivalentTo(
+        [
+            "Fases[0].Produtos[0].AtoCodigo",
+            "Fases[0].RegraRecurso.RegraCodigo",
+            "Fases[0].RegraRecurso.RegraVersao",
+            "Fases[0].RegraRecurso.AtoAncoraCodigo",
+        ]);
+    }
 }
