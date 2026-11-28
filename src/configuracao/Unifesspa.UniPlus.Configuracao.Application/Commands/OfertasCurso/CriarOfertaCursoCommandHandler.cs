@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Handler do <see cref="CriarOfertaCursoCommand"/> (convention-based Wolverine): valida a declaração sem I/O (422 — validação
-/// sempre vence I/O), confere o curso, o local e a unidade e congela a unidade por cópia (ADR-0061), e só então confere o
+/// Handler do <see cref="CriarOfertaCursoCommand"/> (convention-based Wolverine): confere a declaração, o curso, o local e a
+/// unidade juntos, acumulando as recusas (422, ADR-0125), e congela a unidade por cópia (ADR-0061); só então confere o
 /// código contra as ofertas vivas (409). A corrida entre dois cadastros com o mesmo código cai no índice único parcial e
 /// recebe o mesmo 409.
 /// </summary>
@@ -22,30 +22,31 @@ public static class CriarOfertaCursoCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<OfertaCurso> oferta = await MontarAsync(command, referencias, cancellationToken).ConfigureAwait(false);
+        Result<OfertaCurso> oferta = await MontarAsync(command, referencias, repository, cancellationToken).ConfigureAwait(false);
 
         return oferta.IsFailure
             ? Result<Guid>.ValidationFailure(oferta.Errors)
             : await GravarAsync(oferta.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
+    // As referências e a declaração são conferidas juntas: a ausência ou o erro de uma não impede a conferência das outras. O
+    // código em uso entra na mesma lista quando há outra recusa e o próprio código foi aceito; sozinho, mantém o status próprio.
     private static async Task<Result<OfertaCurso>> MontarAsync(
-        CriarOfertaCursoCommand command, ConferenciaDasReferenciasDaOferta referencias, CancellationToken cancellationToken)
+        CriarOfertaCursoCommand command, ConferenciaDasReferenciasDaOferta referencias, IOfertaCursoRepository repository, CancellationToken cancellationToken)
     {
         DeclaracaoDaOfertaDeCurso declaracao = command.Declaracao();
-        Result validada = OfertaCurso.ValidarDeclaracao(declaracao);
-        if (validada.IsFailure)
-        {
-            return Result<OfertaCurso>.ValidationFailure(validada.Errors);
-        }
-
         Result<UnidadeOfertante> unidade = await referencias
             .ConferirAsync(command.CursoId, command.LocalOfertaId, command.UnidadeOfertanteOrigemId, cancellationToken)
             .ConfigureAwait(false);
+        FieldError[] recusas = [.. unidade.Errors, .. OfertaCurso.ValidarDeclaracao(declaracao).Errors];
+        if (recusas.Length == 0)
+        {
+            // Sem recusa, os três identificadores vieram preenchidos e foram encontrados.
+            return OfertaCurso.Criar(command.CursoId!.Value, command.LocalOfertaId!.Value, unidade.Value!, declaracao);
+        }
 
-        return unidade.IsFailure
-            ? Result<OfertaCurso>.ValidationFailure(unidade.Errors)
-            : OfertaCurso.Criar(command.CursoId, command.LocalOfertaId, unidade.Value!, declaracao);
+        FieldError[] doCodigo = await CodigoDaOfertaEmUso.ConsultarAsync(declaracao.Codigo, null, repository, cancellationToken).ConfigureAwait(false);
+        return Result<OfertaCurso>.ValidationFailure([.. recusas, .. doCodigo]);
     }
 
     private static async Task<Result<Guid>> GravarAsync(
@@ -53,7 +54,7 @@ public static class CriarOfertaCursoCommandHandler
     {
         if (await repository.CodigoExisteEntreVivosAsync(oferta.Codigo, null, cancellationToken).ConfigureAwait(false))
         {
-            return Result<Guid>.Failure(CodigoDaOfertaEmUso.Recusa());
+            return Result<Guid>.ValidationFailure([CodigoDaOfertaEmUso.NoCampo()]);
         }
 
         await repository.AdicionarAsync(oferta, cancellationToken).ConfigureAwait(false);
@@ -72,7 +73,7 @@ public static class CriarOfertaCursoCommandHandler
         {
             // Sem descartar, a inserção continua rastreada e o SaveChanges do outbox a repete fora deste catch (500 em vez de 409).
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result<Guid>.Failure(CodigoDaOfertaEmUso.Recusa());
+            return Result<Guid>.ValidationFailure([CodigoDaOfertaEmUso.NoCampo()]);
         }
     }
 }

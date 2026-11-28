@@ -230,6 +230,8 @@ internal class PedidosComAnexo(AnexoDoPedido? anexo, PedidoDeConcessao? pedido =
 
     public Task<Guid?> ObterPerfilIdAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
 
+    public Task<bool> ExisteAtivoIgualAsync(string email, Guid perfilId, Guid? unidadeId, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
+
     public Task<IReadOnlyList<PedidoDeConcessao>> ListarAtivosDoPerfilParaAlterarAsync(Guid perfilId, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public Task<PedidoDeConcessao?> ObterParaLeituraAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public Task AdicionarLeituraAsync(LeituraDoAnexoDoPedido leitura, CancellationToken cancellationToken = default) => throw new InvalidOperationException();

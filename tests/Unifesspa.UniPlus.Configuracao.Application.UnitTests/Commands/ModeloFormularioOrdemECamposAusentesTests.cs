@@ -69,4 +69,38 @@ public sealed class ModeloFormularioOrdemECamposAusentesTests
         Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Termos = [termo] }))
             .Should().Contain(("conteudo.termos[0].ordem", CodigosDeValidacao.Obrigatorio));
     }
+
+    private static TermoExigidoInput TermoCom(VersaoDoTermoInput? versao, string? obrigatoriedade = "SEMPRE") =>
+        new("TERMO_LGPD", 0, versao, new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput(obrigatoriedade)));
+
+    [Theory(DisplayName = "O termo e a versão omitidos ou nulos são recusados como obrigatórios, cada um no seu campo")]
+    [InlineData(true, false, "conteudo.termos[0].termo.termoId")]
+    [InlineData(false, true, "conteudo.termos[0].termo.versaoId")]
+    public async Task Criar_TermoOuVersaoAusente_RecusaComoObrigatorio(bool semTermo, bool semVersao, string campo)
+    {
+        var versao = new VersaoDoTermoInput(semTermo ? null : Guid.CreateVersion7(), semVersao ? null : Guid.CreateVersion7());
+
+        Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Termos = [TermoCom(versao)] }))
+            .Should().Equal((campo, CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact(DisplayName = "O termo exigido sem a versão do termo recusa o termo e a versão juntos")]
+    public async Task Criar_TermoSemVersaoDoTermo_RecusaOsDois()
+    {
+        Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Termos = [TermoCom(null)] })).Should().Equal(
+            ("conteudo.termos[0].termo.termoId", CodigosDeValidacao.Obrigatorio),
+            ("conteudo.termos[0].termo.versaoId", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact(DisplayName = "A versão do termo ausente e a obrigatoriedade inválida saem juntas, na ordem do corpo")]
+    public async Task Criar_VersaoAusenteEObrigatoriedadeInvalida_AcumulaAsDuas()
+    {
+        var versao = new VersaoDoTermoInput(Guid.CreateVersion7(), null);
+
+        (string? Campo, string Codigo)[] recusas =
+            Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Termos = [TermoCom(versao, "TALVEZ")] }));
+
+        recusas.Select(static r => r.Campo).Should().Equal("conteudo.termos[0].termo.versaoId", "conteudo.termos[0].regras.obrigatoriedade");
+        recusas[0].Codigo.Should().Be(CodigosDeValidacao.Obrigatorio);
+    }
 }

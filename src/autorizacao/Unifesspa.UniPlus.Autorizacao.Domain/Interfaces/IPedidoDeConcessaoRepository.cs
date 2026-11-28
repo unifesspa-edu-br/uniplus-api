@@ -60,6 +60,12 @@ public interface IPedidoDeConcessaoRepository : IRepository<PedidoDeConcessao>
     Task<IReadOnlyList<PedidoDeConcessao>> ListarAtivosDoPerfilParaAlterarAsync(
         Guid perfilId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Existe pedido ativo do mesmo beneficiário (pelo e-mail normalizado), perfil e unidade; a unidade nula, o escopo da
+    /// instituição, é igual a outra nula. Sem trava: é a conferência da criação, e a corrida fica com o índice único.
+    /// </summary>
+    Task<bool> ExisteAtivoIgualAsync(string email, Guid perfilId, Guid? unidadeId, CancellationToken cancellationToken = default);
+
     /// <summary>O pedido com decisões, anexos e trocas de versão, sem rastreamento.</summary>
     Task<PedidoDeConcessao?> ObterParaLeituraAsync(Guid id, CancellationToken cancellationToken = default);
 

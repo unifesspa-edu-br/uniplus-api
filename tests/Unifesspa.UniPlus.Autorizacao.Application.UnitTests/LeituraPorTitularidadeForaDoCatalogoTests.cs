@@ -66,7 +66,7 @@ public sealed class LeituraPorTitularidadeForaDoCatalogoTests
         return versao;
     }
 
-    private static Result<PedidoDeConcessao> PedidoDoPerfil(Perfil perfil) =>
+    private static ResultadoDaCriacaoDoPedido PedidoDoPerfil(Perfil perfil) =>
         CriacaoDoPedido.Criar(
             new PartesDoPedido(new PessoaNoToken(new Identidade(Emissor, "betina.neves"), "Betina das Neves", "betina-dasneves81@uniplus-test.local", true), null),
             perfil,

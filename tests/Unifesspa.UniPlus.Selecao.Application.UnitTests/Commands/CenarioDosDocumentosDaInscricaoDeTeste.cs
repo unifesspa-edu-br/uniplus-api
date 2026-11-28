@@ -100,6 +100,15 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
                 new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo)),
             UnidadeDeTrabalho, CancellationToken.None);
 
+    /// <summary>O início do envio com a exigência e o tamanho do pedido tais como informados, inclusive ausentes.</summary>
+    public Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarComCamposDoPedido(
+        Guid? exigenciaId, long? tamanhoBytes, string tipoDeMidia = "application/pdf", string? ocorrenciaId = null, Guid? apresentacaoId = null) =>
+        IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigenciaId, ocorrenciaId, apresentacaoId, tipoDeMidia, tamanhoBytes),
+            Acesso(relogio: new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(_certame, Processos, Codecs),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            UnidadeDeTrabalho, CancellationToken.None);
+
     public Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(
         Guid arquivoId, IUserContext? usuario = null, string etag = "\"etag-do-put\"") =>
         ConfirmarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new ConfirmarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, arquivoId, etag),

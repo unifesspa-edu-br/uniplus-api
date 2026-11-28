@@ -28,9 +28,13 @@ public sealed class ConferenciaDaNovaInstalacao
     internal async Task<Result<Instalacao>> ConferirAsync(
         IniciarInstalacaoCommand command, Identidade executor, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        if (GestoresDesignados.AlgumEmailForaDoDominioInstitucional(command.Gestores, _dominios))
+        if (GestoresDesignados.AlgumEmailForaDoDominioInstitucional(command.Gestores ?? [], _dominios))
         {
-            return Result<Instalacao>.ValidationFailure([new("gestores", InstalacaoHandlerErros.GestorComEmailNaoInstitucional())]);
+            // O documento não depende dos gestores: a recusa dele sai junto com a do e-mail.
+            Result<DocumentoDeDesignacao> documento = DocumentoDeDesignacao.Conferir(command.NumeroDoDocumento, command.TamanhoDoPdf);
+
+            return Result<Instalacao>.ValidationFailure(
+                [new("gestores", InstalacaoHandlerErros.GestorComEmailNaoInstitucional()), .. documento.Errors]);
         }
 
         return await HaGestorAtivoAsync(agora, cancellationToken).ConfigureAwait(false)

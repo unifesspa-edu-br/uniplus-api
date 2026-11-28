@@ -30,27 +30,28 @@ public sealed class PreparacaoDoEnvioDaInscricao(
     private async Task<Result<EnvioPreparado>> PrepararNaVersaoAsync(
         Inscricao inscricao, SubmeterInscricaoCommand command, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        Result adotada = await versao.AdotarAsync(inscricao, cancellationToken).ConfigureAwait(false);
-        if (adotada.IsFailure)
+        // O corpo é lido antes de adotar a versão: a recusa dele não deixa a inscrição trocada de formulário nem com a revisão avançada.
+        Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(command.Request);
+        if (corpo.IsFailure)
         {
-            return Result<EnvioPreparado>.Failure(adotada.Error!);
+            return Result<EnvioPreparado>.ValidationFailure(corpo.Errors);
         }
 
-        Result<ContextoDaVersaoFixada> fixado = await contexto.ResolverAsync(
-            inscricao.Formulario.VersaoFormularioId, command.ProcessoSeletivoId,
-            command.Request.OfertaCursoId, command.Request.OfertaCursoSegundaOpcaoId, cancellationToken).ConfigureAwait(false);
+        Result<ContextoDaVersaoFixada> fixado = await FixarAVersaoAsync(inscricao, command, cancellationToken).ConfigureAwait(false);
         return fixado.IsFailure
             ? Result<EnvioPreparado>.Failure(fixado.Error!)
-            : LerCorpo(inscricao, command, instante, fixado.Value!);
+            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value!, instante, command.Request, corpo.Value!));
     }
 
-    private static Result<EnvioPreparado> LerCorpo(
-        Inscricao inscricao, SubmeterInscricaoCommand command, DateTimeOffset instante, ContextoDaVersaoFixada contexto)
+    private async Task<Result<ContextoDaVersaoFixada>> FixarAVersaoAsync(
+        Inscricao inscricao, SubmeterInscricaoCommand command, CancellationToken cancellationToken)
     {
-        Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(command.Request);
-        return corpo.IsFailure
-            ? Result<EnvioPreparado>.ValidationFailure(corpo.Errors)
-            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, contexto, instante, command.Request, corpo.Value!));
+        Result adotada = await versao.AdotarAsync(inscricao, cancellationToken).ConfigureAwait(false);
+        return adotada.IsFailure
+            ? Result<ContextoDaVersaoFixada>.Failure(adotada.Error!)
+            : await contexto.ResolverAsync(
+                inscricao.Formulario.VersaoFormularioId, command.ProcessoSeletivoId,
+                command.Request.OfertaCursoId, command.Request.OfertaCursoSegundaOpcaoId, cancellationToken).ConfigureAwait(false);
     }
 }
 

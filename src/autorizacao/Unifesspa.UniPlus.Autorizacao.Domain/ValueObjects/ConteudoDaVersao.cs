@@ -41,7 +41,7 @@ public sealed record ConteudoDaVersao
         string? descricao,
         IEnumerable<string>? permissoes,
         string? protocolo,
-        long tamanhoDoDocumento,
+        long? tamanhoDoDocumento,
         ICatalogoDePermissoesConsultavel catalogo)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
@@ -53,14 +53,14 @@ public sealed record ConteudoDaVersao
         return erros.Count > 0
             ? Result<ConteudoDaVersao>.ValidationFailure(erros)
             : Result<ConteudoDaVersao>.Success(new ConteudoDaVersao(
-                textos.Nome!.Valor, textos.Descricao!, Catalogar(codigos, catalogo), textos.Protocolo!, tamanhoDoDocumento));
+                textos.Nome!.Valor, textos.Descricao!, Catalogar(codigos, catalogo), textos.Protocolo!, tamanhoDoDocumento!.Value));
     }
 
     internal static FieldError Erro(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
 
     /// <summary>A ordem dos erros do lote: textos, permissões, tamanho do documento (ADR-0125).</summary>
     private static List<FieldError> ErrosDoConteudo(
-        TextosDaVersao textos, string[] codigos, long tamanhoDoDocumento, ICatalogoDePermissoesConsultavel catalogo) =>
+        TextosDaVersao textos, string[] codigos, long? tamanhoDoDocumento, ICatalogoDePermissoesConsultavel catalogo) =>
         [
             .. textos.Erros(),
             .. ValidarPermissoes(codigos, catalogo),

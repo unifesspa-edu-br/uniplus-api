@@ -94,6 +94,20 @@ public sealed class Providencia : EntityBase
     }
 
     /// <summary>
+    /// A recusa da solicitação sem concessão: a concessão ausente é obrigatória, e o tipo e o fundamento acumulam na mesma
+    /// resposta, sem que a concessão seja procurada.
+    /// </summary>
+    public static Result<Providencia> RecusarSemConcessao(SolicitacaoDaProvidencia solicitacao)
+    {
+        ArgumentNullException.ThrowIfNull(solicitacao);
+
+        List<FieldError> erros = [new("concessaoId", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe a concessão."))];
+        solicitacao.Validar(erros);
+
+        return Result<Providencia>.ValidationFailure(erros);
+    }
+
+    /// <summary>
     /// Responde com motivo, sem revogar. Recusas, uma de cada vez e nesta ordem: providência já respondida ou atendida,
     /// concessão que não está ativa no instante do ato, quem responde impedido; só então o motivo.
     /// </summary>

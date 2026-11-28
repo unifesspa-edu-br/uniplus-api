@@ -42,7 +42,8 @@ public sealed class DecisoesDaRevisao
     {
         ArgumentNullException.ThrowIfNull(dados);
 
-        PedidoDoEnvio pedido = new(Itens(dados.Decisoes), dados.ConfirmacaoDeExclusao);
+        IReadOnlyList<DecisaoDaMigracaoRequest?> decisoes = dados.Decisoes ?? [];
+        PedidoDoEnvio pedido = new(Itens(decisoes), dados.ConfirmacaoDeExclusao, SemConcessao(decisoes));
 
         return ExecutarAsync(
             perfilId,
@@ -74,7 +75,8 @@ public sealed class DecisoesDaRevisao
     {
         ArgumentNullException.ThrowIfNull(dados);
 
-        PedidoDaEtapaDaProtecao pedido = new(Itens(dados.Decisoes), dados.ConfirmacaoDeExclusao);
+        IReadOnlyList<DecisaoDaMigracaoRequest?> decisoes = dados.Decisoes ?? [];
+        PedidoDaEtapaDaProtecao pedido = new(Itens(decisoes), dados.ConfirmacaoDeExclusao, SemConcessao(decisoes));
 
         return ExecutarAsync(
             perfilId,
@@ -99,8 +101,15 @@ public sealed class DecisoesDaRevisao
             cancellationToken);
     }
 
-    private static List<ItemDoEnvio> Itens(IReadOnlyList<DecisaoDaMigracaoRequest>? decisoes) =>
-        [.. (decisoes ?? []).Select(static d => new ItemDoEnvio(d.ConcessaoId, LerDecisaoDaPessoa(d.Decisao)))];
+    private static List<ItemDoEnvio> Itens(IReadOnlyList<DecisaoDaMigracaoRequest?> decisoes) =>
+        [.. decisoes.OfType<DecisaoDaMigracaoRequest>().Where(static d => d.ConcessaoId is not null)
+            .Select(static d => new ItemDoEnvio(d.ConcessaoId!.Value, LerDecisaoDaPessoa(d.Decisao)))];
+
+    // A decisão nula também não traz concessão: a posição dela é recusada como a de qualquer outra sem concessão, e a decisão
+    // de cada uma segue conferida.
+    private static List<ItemSemConcessao> SemConcessao(IReadOnlyList<DecisaoDaMigracaoRequest?> decisoes) =>
+        [.. decisoes.Select(static (d, posicao) => (d, posicao)).Where(static x => x.d?.ConcessaoId is null)
+            .Select(static x => new ItemSemConcessao(x.posicao, LerDecisaoDaPessoa(x.d?.Decisao)))];
 
     // A decisão avisa quem migrou, quem foi recusado e quem decide o que vem depois; o envio de decisões retém as concessões do gestor
     // que o enviou, e quem pode decidi-las precisa saber que o prazo corre; o encerramento da revisão avisa o fim.
@@ -170,8 +179,8 @@ public sealed class DecisoesDaRevisao
 
         return new DesfechoDaOperacao<RevisaoDasConcessoesDto>(Result<RevisaoDasConcessoesDto>.Success(dto), Avisos: avisos);
     }
+
     private static ResultadoDaMigracao? LerDecisaoDaPessoa(string? codigo) =>
         CatalogoDe<ResultadoDaMigracao>.TentarObter(codigo, out ResultadoDaMigracao resultado)
             && resultado is ResultadoDaMigracao.Migrar or ResultadoDaMigracao.Recusar ? resultado : null;
-
 }

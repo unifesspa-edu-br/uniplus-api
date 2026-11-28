@@ -240,6 +240,24 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
             .Which.Field.Should().Be("regrasDeComprovacao[0].documento.requisitos.modelo.modeloId");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_ModeloCitadoSemOId_RecusaComoCampoObrigatorio(bool semFormatos)
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+        ItemDocumentoExigidoInput documento = cenario.ItemGeral().Construir();
+        documento = documento with { Requisitos = documento.Requisitos! with { FormatosPermitidos = semFormatos ? null : documento.Requisitos.FormatosPermitidos, Modelo = new(null) } };
+
+        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", documento)]));
+
+        string[] esperados = semFormatos
+            ? ["regrasDeComprovacao[0].documento.requisitos.formatosPermitidos", "regrasDeComprovacao[0].documento.requisitos.modelo.modeloId"]
+            : ["regrasDeComprovacao[0].documento.requisitos.modelo.modeloId"];
+        resultado.Errors.Select(e => e.Field).Should().Equal(esperados);
+        resultado.Errors[^1].Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
+    }
+
     [Fact]
     public async Task Handle_RestricoesInvalidas_AcumulaNaOrdem()
     {

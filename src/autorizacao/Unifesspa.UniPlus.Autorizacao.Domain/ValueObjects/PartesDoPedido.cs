@@ -37,34 +37,42 @@ public sealed record PartesDoPedido(PessoaNoToken Solicitante, string? EmailDoBe
     internal BeneficiarioIndicado ResolverBeneficiario(IDominiosInstitucionais dominios, List<FieldError> erros) =>
         new(ParaSiMesmo ? ResolverParaSiMesmo(dominios, erros) : ResolverParaOutraPessoa(dominios, erros), ParaSiMesmo);
 
+    // O e-mail devolvido é o aceito: nulo quando o beneficiário foi recusado por ele.
     private string? ResolverParaSiMesmo(IDominiosInstitucionais dominios, List<FieldError> erros)
     {
         string? doToken = Solicitante.EmailVerificadoNormalizado;
-        if (doToken is null || !EmailDaPessoa.Institucional(doToken, dominios))
+        string? aceito = doToken is not null && EmailDaPessoa.Institucional(doToken, dominios) ? doToken : null;
+        if (aceito is null)
         {
             erros.Add(new("beneficiarioEmail", new DomainError(
                 PedidoErrorCodes.BeneficiarioInvalido,
                 "Para pedir para si, o e-mail da sessão deve ser institucional e verificado; para outra pessoa, informe o e-mail institucional dela.")));
         }
 
+        ConferirNomeDoSolicitante(erros);
+
+        return aceito;
+    }
+
+    private void ConferirNomeDoSolicitante(List<FieldError> erros)
+    {
         if (NomeDeExibicao.Normalizar(Solicitante.Nome) is null)
         {
             erros.Add(new("beneficiario", BeneficiarioDoPedido.SemNome()));
         }
-
-        return doToken;
     }
 
     private string? ResolverParaOutraPessoa(IDominiosInstitucionais dominios, List<FieldError> erros)
     {
         string? informado = EmailDaPessoa.Normalizar(EmailDoBeneficiario);
-        if (informado is null || !EmailDaPessoa.Institucional(informado, dominios))
+        string? aceito = informado is not null && EmailDaPessoa.Institucional(informado, dominios) ? informado : null;
+        if (aceito is null)
         {
             erros.Add(new("beneficiarioEmail", new DomainError(
                 PedidoErrorCodes.BeneficiarioInvalido,
                 "O beneficiário é identificado pelo e-mail institucional dele.")));
         }
 
-        return informado;
+        return aceito;
     }
 }

@@ -14,21 +14,32 @@ public readonly record struct ItemDaProtecao(CadastroDoCatalogo Cadastro, Guid I
 {
     /// <summary>
     /// O item que o pedido aponta. O cadastro ausente ou fora do vocabulário (<c>TIPO_DOCUMENTO</c> ou <c>DADO_DO_CANDIDATO</c>,
-    /// comparado sem os espaços das pontas) é recusado no campo <c>cadastro</c>, junto das demais recusas do lote
-    /// (ADR-0125), e devolve <see langword="null"/>.
+    /// comparado sem os espaços das pontas) é recusado no campo <c>cadastro</c>, e o identificador ausente ou nulo, no
+    /// campo <c>itemId</c>, junto das demais recusas do lote (ADR-0125); com qualquer recusa, devolve <see langword="null"/>.
+    /// O identificador informado que não existe é recusado depois, como não encontrado.
     /// </summary>
-    public static ItemDaProtecao? Ler(string? cadastro, Guid itemId, List<FieldError> erros)
+    public static ItemDaProtecao? Ler(string? cadastro, Guid? itemId, List<FieldError> erros)
     {
         ArgumentNullException.ThrowIfNull(erros);
 
-        if (CadastrosDoCatalogo.TryAnalisar(cadastro, out CadastroDoCatalogo lido))
+        bool cadastroLido = CadastrosDoCatalogo.TryAnalisar(cadastro, out CadastroDoCatalogo lido);
+        erros.AddRange(RecusasDoItem(cadastroLido, itemId));
+
+        return cadastroLido && itemId is { } id ? new ItemDaProtecao(lido, id) : null;
+    }
+
+    private static IEnumerable<FieldError> RecusasDoItem(bool cadastroLido, Guid? itemId)
+    {
+        if (!cadastroLido)
         {
-            return new ItemDaProtecao(lido, itemId);
+            yield return new("cadastro", new DomainError(
+                ProtecaoDoCatalogoErrorCodes.CadastroInvalido,
+                $"O cadastro do item deve ser {string.Join(" ou ", CadastrosDoCatalogo.TokensCanonicos)}."));
         }
 
-        erros.Add(new("cadastro", new DomainError(
-            ProtecaoDoCatalogoErrorCodes.CadastroInvalido,
-            $"O cadastro do item deve ser {string.Join(" ou ", CadastrosDoCatalogo.TokensCanonicos)}.")));
-        return null;
+        if (itemId is null)
+        {
+            yield return new("itemId", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o identificador do item."));
+        }
     }
 }

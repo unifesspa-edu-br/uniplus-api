@@ -112,8 +112,8 @@ public static class InscricaoRequestMapper
     /// Os aceites do corpo na forma do domínio. A anotação de nulidade não alcança os elementos de uma
     /// coleção genérica, nem os campos de texto de um registro desserializado: um corpo sintaticamente
     /// válido pode trazer um aceite nulo, ou um aceite sem o código do formulário, sem o código do termo ou
-    /// sem hash. Cada um é recusado no caminho do aceite (<c>aceites[i]</c>) ou do campo
-    /// (<c>aceites[i].formularioCodigo</c>, <c>aceites[i].codigo</c>, <c>aceites[i].hashVersao</c>), antes de
+    /// sem hash, ou sem o id da versão (esta com o código genérico de campo obrigatório). Cada um é recusado no caminho do aceite (<c>aceites[i]</c>) ou do campo
+    /// (<c>aceites[i].formularioCodigo</c>, <c>aceites[i].codigo</c>, <c>aceites[i].versaoId</c>, <c>aceites[i].hashVersao</c>), antes de
     /// qualquer outro uso do corpo — um texto nulo chegaria à gravação, cujas colunas o exigem. Conferir se o
     /// termo é exigido pelo formulário e se a versão é a fixada cabe ao veredito da submissão.
     /// </summary>
@@ -137,7 +137,7 @@ public static class InscricaoRequestMapper
         recusas.AddRange(doAceite);
         if (doAceite.Length == 0)
         {
-            lidos.Add(new AceiteDeTermo(aceite!.FormularioCodigo!, aceite.Codigo!, aceite.VersaoId, aceite.HashVersao!));
+            lidos.Add(new AceiteDeTermo(aceite!.FormularioCodigo!, aceite.Codigo!, aceite.VersaoId!.Value, aceite.HashVersao!));
         }
     }
 
@@ -152,29 +152,21 @@ public static class InscricaoRequestMapper
 
         return CamposAusentesDoAceite(aceite).Select(ausente => RecusaDoAceite(
             $"aceites[{posicao}].{ausente.Campo}",
-            $"O aceite {posicao + 1} veio sem {ausente.Descricao}. Envie {ausente.Orientacao}, ou remova o aceite da lista."));
+            $"O aceite {posicao + 1} veio sem {ausente.Descricao}. Envie {ausente.Orientacao}, ou remova o aceite da lista.",
+            ausente.Codigo));
     }
 
-    private static IEnumerable<(string Campo, string Descricao, string Orientacao)> CamposAusentesDoAceite(AceiteDeTermoInput aceite)
-    {
-        if (aceite.FormularioCodigo is null)
+    private static IEnumerable<(string Campo, string Descricao, string Orientacao, string Codigo)> CamposAusentesDoAceite(AceiteDeTermoInput aceite) =>
+        new (bool Ausente, string Campo, string Descricao, string Orientacao, string Codigo)[]
         {
-            yield return ("formularioCodigo", "o código do formulário", "o código do formulário que exige o termo");
-        }
+            (aceite.FormularioCodigo is null, "formularioCodigo", "o código do formulário", "o código do formulário que exige o termo", InscricaoErrorCodes.AceiteMalFormado),
+            (aceite.Codigo is null, "codigo", "o código do termo", "o código do termo aceito", InscricaoErrorCodes.AceiteMalFormado),
+            (aceite.VersaoId is null, "versaoId", "o id da versão do termo", "o id da versão que o formulário apresentou", CodigosDeValidacao.Obrigatorio),
+            (aceite.HashVersao is null, "hashVersao", "o hash da versão do termo", "o hash da versão que o formulário apresentou", InscricaoErrorCodes.AceiteMalFormado),
+        }.Where(static campo => campo.Ausente).Select(static campo => (campo.Campo, campo.Descricao, campo.Orientacao, campo.Codigo));
 
-        if (aceite.Codigo is null)
-        {
-            yield return ("codigo", "o código do termo", "o código do termo aceito");
-        }
-
-        if (aceite.HashVersao is null)
-        {
-            yield return ("hashVersao", "o hash da versão do termo", "o hash da versão que o formulário apresentou");
-        }
-    }
-
-    private static FieldError RecusaDoAceite(string campo, string mensagem) =>
-        new(campo, new DomainError(InscricaoErrorCodes.AceiteMalFormado, mensagem));
+    private static FieldError RecusaDoAceite(string campo, string mensagem, string codigo = InscricaoErrorCodes.AceiteMalFormado) =>
+        new(campo, new DomainError(codigo, mensagem));
 
     /// <summary>Os grupos de domínio, na forma que o avaliador de <c>Unifesspa.UniPlus.Regras</c> espera.</summary>
     public static Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> ParaAvaliacao(

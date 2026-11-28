@@ -31,9 +31,10 @@ internal static class PedidoHandlerErros
     public static DomainError UnidadeInexistente(Guid unidadeId) =>
         new(PedidoErrorCodes.UnidadeInexistente, $"A unidade {unidadeId} do escopo não existe.");
 
-    public static DomainError PedidoDuplicado() =>
+    // O texto diz o que se repete pelo nome do perfil e do escopo; o e-mail do beneficiário é dado pessoal e não entra.
+    public static DomainError PedidoDuplicado(string perfil, string escopo) =>
         new(PedidoErrorCodes.PedidoDuplicado,
-            "Já existe pedido ativo igual para este beneficiário, perfil e escopo.");
+            $"Já existe pedido ativo igual para este beneficiário, com o perfil {perfil} e o escopo {escopo}.");
 
     public static DomainError JaTemConcessao() =>
         new(PedidoErrorCodes.JaTemConcessao,

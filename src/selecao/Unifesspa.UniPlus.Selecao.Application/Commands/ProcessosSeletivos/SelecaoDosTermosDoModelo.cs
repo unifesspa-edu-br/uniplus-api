@@ -52,9 +52,9 @@ internal sealed class SelecaoDosTermosDoModelo(ITermoConsentimentoReader termoCo
 
     private bool VersaoVigente(TermoExigidoInput termo, Dictionary<Guid, VersaoTermoConsentimentoView> versaoPorId)
     {
-        if (termo.Termo is { } versaoDoTermo
-            && versaoPorId.TryGetValue(versaoDoTermo.VersaoId, out VersaoTermoConsentimentoView? versao)
-            && versao.TermoId == versaoDoTermo.TermoId)
+        if (termo.Termo is { VersaoId: { } versaoId, TermoId: { } termoId }
+            && versaoPorId.TryGetValue(versaoId, out VersaoTermoConsentimentoView? versao)
+            && versao.TermoId == termoId)
         {
             return true;
         }

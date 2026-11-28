@@ -7,6 +7,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>O fim de vigência do pedido: o que o solicitante sugere na criação e o que o gestor define ao aprovar.</summary>
 internal static class ValidadeDoPedido
 {
+    private const string MensagemDaDataVencida = "O fim da vigência deve ser posterior ao instante atual.";
+
     internal static void Conferir(
         DateTimeOffset? data, bool admitePrazo, DateTimeOffset instante, string campo, List<FieldError> erros)
     {
@@ -14,6 +16,15 @@ internal static class ValidadeDoPedido
         if (mensagem is not null)
         {
             erros.Add(new(campo, new DomainError(PedidoErrorCodes.ValidadeInvalida, mensagem)));
+        }
+    }
+
+    /// <summary>A data que já passou é inválida qualquer que seja o perfil; se o perfil admite prazo só se sabe com o perfil.</summary>
+    internal static void ConferirSeVencida(DateTimeOffset? data, DateTimeOffset instante, string campo, List<FieldError> erros)
+    {
+        if (data is { } fim && fim <= instante)
+        {
+            erros.Add(new(campo, new DomainError(PedidoErrorCodes.ValidadeInvalida, MensagemDaDataVencida)));
         }
     }
 
@@ -51,6 +62,6 @@ internal static class ValidadeDoPedido
             return MensagensDoPrazo.PerfilSemPrazo;
         }
 
-        return fim <= instante ? "O fim da vigência deve ser posterior ao instante atual." : null;
+        return fim <= instante ? MensagemDaDataVencida : null;
     }
 }

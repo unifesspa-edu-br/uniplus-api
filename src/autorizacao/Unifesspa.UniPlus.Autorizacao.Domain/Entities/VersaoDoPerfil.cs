@@ -140,7 +140,7 @@ public sealed class VersaoDoPerfil : EntityBase
     }
 
     /// <summary>Novo documento instituidor; vale só enquanto o vivo foi recusado ou a versão ainda não tem documento.</summary>
-    internal Result<DocumentoDaVersao> NovoDocumento(long tamanhoDeclarado)
+    internal Result<DocumentoDaVersao> NovoDocumento(long? tamanhoDeclarado)
     {
         Result<DocumentoDaVersao> criado = DocumentoDaVersao.Criar(PerfilId, Id, tamanhoDeclarado);
         if (criado.IsSuccess)

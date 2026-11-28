@@ -164,7 +164,7 @@ public sealed class AtoNormativo : IForensicEntity
     {
         Orgao = essencia.Numeracao.Orgao;
         Serie = essencia.Numeracao.Serie;
-        Ano = essencia.Numeracao.Ano;
+        Ano = essencia.Numeracao.Ano!.Value;
         Numero = essencia.Numeracao.Numero;
         TipoCodigo = essencia.Tipo.Codigo;
         TipoNome = essencia.Tipo.Nome;

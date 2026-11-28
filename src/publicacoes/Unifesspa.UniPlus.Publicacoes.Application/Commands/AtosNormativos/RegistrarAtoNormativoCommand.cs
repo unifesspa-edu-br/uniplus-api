@@ -19,8 +19,8 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 /// do catálogo.
 /// </summary>
 /// <remarks>
-/// <para><see cref="DataDoAto"/> é <c>DateOnly?</c> sem valor padrão: ausente ou nula é recusada com 422, em
-/// vez de gravar o ano 1 em silêncio.</para>
+/// <para><see cref="Ano"/> e <see cref="DataDoAto"/> são anuláveis sem valor padrão: ausentes ou nulos são recusados com 422, em
+/// vez de virarem a faixa do ano zero ou a data 01/01/0001.</para>
 /// <para>O par <see cref="VersaoDoObjetoId"/>/<see cref="VersaoDoObjetoHash"/> é
 /// recebido por valor, completo ou ausente: Publicações não resolve a
 /// versão do objeto — ela vive no módulo dono do objeto e chega já resolvida.</para>
@@ -58,7 +58,9 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 public sealed record RegistrarAtoNormativoCommand(
     string? Orgao,
     string? Serie,
-    int Ano,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Deve ser maior que zero.")]
+    int? Ano,
     string? Numero,
     [property: NoFormatoDoCodigo(TipoAtoPublicado.TamanhoMaximoDoCodigo)] string? TipoCodigo,
     [property: ObrigatorioNoContrato]

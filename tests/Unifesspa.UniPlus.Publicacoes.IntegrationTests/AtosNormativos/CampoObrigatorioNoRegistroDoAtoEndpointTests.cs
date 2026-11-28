@@ -31,21 +31,27 @@ public sealed class CampoObrigatorioNoRegistroDoAtoEndpointTests
         _apoio = new AtoNormativoApoio(fixture);
     }
 
-    public static TheoryData<string, string, bool> CamposDoAto => new()
+    public static TheoryData<string, string, bool> CamposDoAto => NasDuasFormas(
+        ("orgao", Prefixo + "texto_invalido"),
+        ("serie", Prefixo + "texto_invalido"),
+        ("ano", "uniplus.validacao.obrigatorio"),
+        ("tipoCodigo", "uniplus.publicacoes.tipo_ato.codigo_obrigatorio"),
+        ("dataDoAto", "uniplus.validacao.obrigatorio"),
+        ("documentoHash", Prefixo + "hash_do_documento_invalido"),
+        ("assinante", Prefixo + "texto_invalido"));
+
+    // Cada campo é conferido ausente e nulo: o booleano diz se o campo vem como nulo (verdadeiro) ou é omitido (falso).
+    private static TheoryData<string, string, bool> NasDuasFormas(params (string Campo, string Codigo)[] campos)
     {
-        { "orgao", Prefixo + "texto_invalido", true },
-        { "orgao", Prefixo + "texto_invalido", false },
-        { "serie", Prefixo + "texto_invalido", true },
-        { "serie", Prefixo + "texto_invalido", false },
-        { "tipoCodigo", "uniplus.publicacoes.tipo_ato.codigo_obrigatorio", true },
-        { "tipoCodigo", "uniplus.publicacoes.tipo_ato.codigo_obrigatorio", false },
-        { "dataDoAto", "uniplus.validacao.obrigatorio", true },
-        { "dataDoAto", "uniplus.validacao.obrigatorio", false },
-        { "documentoHash", Prefixo + "hash_do_documento_invalido", true },
-        { "documentoHash", Prefixo + "hash_do_documento_invalido", false },
-        { "assinante", Prefixo + "texto_invalido", true },
-        { "assinante", Prefixo + "texto_invalido", false },
-    };
+        TheoryData<string, string, bool> dados = [];
+        foreach ((string campo, string codigo) in campos)
+        {
+            dados.Add(campo, codigo, true);
+            dados.Add(campo, codigo, false);
+        }
+
+        return dados;
+    }
 
     public static TheoryData<string, string, bool> CamposDoVinculoEDoAnexo => new()
     {
@@ -81,6 +87,32 @@ public sealed class CampoObrigatorioNoRegistroDoAtoEndpointTests
         Ausentar(corpo, caminho, omitido);
 
         await ExigirUnicaRecusaAsync(corpo, caminho, codigo);
+    }
+
+    [Fact(DisplayName = "Ano ausente e órgão ausente são recusados juntos, cada um com o seu código")]
+    public async Task Registrar_AnoEOrgaoAusentes_AcumulaAsDuasRecusas()
+    {
+        Dictionary<string, object?> corpo = await CorpoValidoAsync();
+        corpo.Remove("ano");
+        corpo.Remove("orgao");
+        using HttpClient client = _fixture.Factory.CreateClient();
+
+        HttpResponseMessage resposta = await PostAtoAsync(client, corpo);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))
+            .Should().Equal(("orgao", Prefixo + "texto_invalido"), ("ano", "uniplus.validacao.obrigatorio"));
+    }
+
+    [Fact(DisplayName = "Ano zero informado segue recusado pelo código de faixa, e não como obrigatório")]
+    public async Task Registrar_AnoZero_RecusaPelaFaixa()
+    {
+        Dictionary<string, object?> corpo = await CorpoValidoAsync();
+        corpo["ano"] = 0;
+
+        await ExigirUnicaRecusaAsync(corpo, "ano", Prefixo + "ano_invalido");
     }
 
     [Fact(DisplayName = "Corpo completo continua sendo registrado com 201")]

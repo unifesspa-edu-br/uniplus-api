@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
@@ -114,7 +117,9 @@ public sealed record LeituraDoAnexoDto(Uri Url, DateTimeOffset ExpiraEm);
 /// </param>
 public sealed record CriarPedidoDeConcessaoRequest(
     string? BeneficiarioEmail,
-    Guid PerfilId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? PerfilId,
     Guid? UnidadeId,
     string? Justificativa,
     DateTimeOffset? ValidaAteSugerida = null,
@@ -129,7 +134,10 @@ public sealed record CriarPedidoDeConcessaoRequest(
 public sealed record AceitarPedidoDeConcessaoRequest(Guid? TermoVersaoApresentadaId = null);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/pedidos-de-concessao/{id}/anexos</c>.</summary>
-public sealed record EnviarAnexoDoPedidoRequest(long TamanhoDoPdf);
+public sealed record EnviarAnexoDoPedidoRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
+    long? TamanhoDoPdf);
 
 /// <summary>Corpo da confirmação do anexo.</summary>
 public sealed record ConfirmarAnexoDoPedidoRequest(string? Etag);

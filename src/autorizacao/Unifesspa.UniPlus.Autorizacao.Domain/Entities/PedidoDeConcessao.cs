@@ -206,14 +206,16 @@ public sealed class PedidoDeConcessao : EntityBase
 
     /// <summary>
     /// Cria o anexo e devolve-o para o handler emitir a URL de envio. Só antes da primeira decisão e, no pedido protegido,
-    /// só o documento declarado na criação, enquanto o pedido o aguarda.
+    /// só o documento declarado na criação, enquanto o pedido o aguarda. A recusa pela situação do pedido e a do tamanho
+    /// do PDF se somam.
     /// </summary>
-    public Result<AnexoDoPedido> NovoAnexo(long tamanhoDoPdf)
+    public Result<AnexoDoPedido> NovoAnexo(long? tamanhoDoPdf)
     {
         DomainError? recusa = PodeSerAlteradoPeloSolicitante
             ? Declaracao.RecusaDoDocumento(Termo, Andamento.Situacao)
             : SituacaoInvalida("O anexo só se envia antes da primeira decisão.");
-        return recusa is null ? _anexos.Novo(Id, tamanhoDoPdf) : Result<AnexoDoPedido>.Failure(recusa);
+
+        return _anexos.Novo(Id, tamanhoDoPdf, recusa);
     }
 
     /// <summary>Põe o anexo em verificação, com o ETag que o PUT devolveu. Só antes da primeira decisão.</summary>

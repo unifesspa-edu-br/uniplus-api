@@ -127,4 +127,198 @@ public sealed class IniciarEnvioDeDocumentoDaInscricaoCommandHandlerTests
 
         resultado.Error!.Code.Should().Be(InscricaoErrorCodes.ForaDoPeriodo);
     }
+
+    [Theory(DisplayName = "Exigência ou tamanho ausentes são recusados como campos obrigatórios, juntos, e a inscrição não é alterada")]
+    [InlineData(false, true, "exigenciaId")]
+    [InlineData(true, false, "tamanhoBytes")]
+    [InlineData(false, false, "exigenciaId", "tamanhoBytes")]
+    public async Task Iniciar_CamposAusentes_RecusaComoObrigatoriosSemAlterarAInscricao(bool comExigencia, bool comTamanho, params string[] ausentes)
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(
+            comExigencia ? _cenario.Laudo.Id : null, comTamanho ? 2048 : null);
+
+        resultado.Errors.Select(static e => e.Field).Should().Equal(ausentes);
+        resultado.Errors.Should().OnlyContain(static e => e.Error.Code == CodigosDeValidacao.Obrigatorio);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
+        await _cenario.Documentos.DidNotReceive().AdicionarArquivoAsync(Arg.Any<ArquivoDaApresentacao>(), Arg.Any<CancellationToken>());
+        await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Tamanho zero informado continua recusado como arquivo vazio, e exigência informada que não existe, como inexistente")]
+    public async Task Iniciar_TamanhoZeroEExigenciaInexistente_ContinuamComOMotivoProprio()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> vazio = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, 0);
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> inexistente = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), 2048);
+
+        vazio.Errors.Should().ContainSingle().Which.Field.Should().Be("tamanhoBytes");
+        vazio.Errors[0].Error.Code.Should().Be(DocumentoDaInscricaoErrorCodes.ArquivoVazio);
+        inexistente.Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada);
+    }
+
+    [Fact(DisplayName = "Tamanho ausente e tipo de mídia que a exigência não aceita saem juntos, e a inscrição não é alterada")]
+    public async Task Iniciar_TamanhoAusenteEFormatoRecusado_RecusaOsDoisSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, null, "image/png");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tamanhoBytes", CodigosDeValidacao.Obrigatorio),
+            ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia));
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
+        await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Exigência e tamanho ausentes com tipo de mídia inválido saem só com as duas ausências, pois o formato depende da exigência")]
+    public async Task Iniciar_ExigenciaETamanhoAusentes_NaoAvaliaOFormato()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(null, null, "image/png");
+
+        resultado.Errors.Select(static e => e.Field).Should().Equal("exigenciaId", "tamanhoBytes");
+    }
+
+    [Fact(DisplayName = "Exigência ausente com tamanho zero saem juntas, a ausência e o arquivo vazio, e a inscrição não é alterada")]
+    public async Task Iniciar_ExigenciaAusenteETamanhoZero_RecusaAsDuasSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(null, 0);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("exigenciaId", CodigosDeValidacao.Obrigatorio),
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.ArquivoVazio));
+        await ConferirInscricaoIntactaAsync();
+    }
+
+    [Fact(DisplayName = "Exigência ausente com tipo de mídia que a API nunca aceita saem juntas, e a inscrição não é alterada")]
+    public async Task Iniciar_ExigenciaAusenteEMidiaInaceitavel_RecusaAsDuasSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(null, 2048, "text/plain");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("exigenciaId", CodigosDeValidacao.Obrigatorio),
+            ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia));
+        await ConferirInscricaoIntactaAsync();
+    }
+
+    [Fact(DisplayName = "Exigência informada que não existe e tamanho ausente saem juntos, e a inscrição não é alterada")]
+    public async Task Iniciar_ExigenciaInexistenteETamanhoAusente_RecusaOsDoisSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), null);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tamanhoBytes", CodigosDeValidacao.Obrigatorio),
+            ("exigenciaId", DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada));
+        await ConferirInscricaoIntactaAsync();
+    }
+
+    [Fact(DisplayName = "Tamanho ausente e ocorrência informada para exigência que não se repete saem juntos, e a inscrição não é alterada")]
+    public async Task Iniciar_TamanhoAusenteEOcorrenciaInvalida_RecusaOsDoisSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, null, ocorrenciaId: "ocorrencia-que-nao-existe");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tamanhoBytes", CodigosDeValidacao.Obrigatorio),
+            ("ocorrenciaId", DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida));
+        await ConferirInscricaoIntactaAsync();
+    }
+
+    [Fact(DisplayName = "Pedido completo com ocorrência inválida, formato que a exigência não aceita e tamanho zero recusa os três juntos")]
+    public async Task Iniciar_PedidoCompletoComTresRecusasIndependentes_RecusaOsTres()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, 0, "image/png", "ocorrencia-que-nao-existe");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("ocorrenciaId", DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida),
+            ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia),
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.ArquivoVazio));
+    }
+
+    [Fact(DisplayName = "Pedido completo com exigência inexistente, tipo de mídia que a API nunca aceita e tamanho zero recusa os três juntos")]
+    public async Task Iniciar_PedidoCompletoComExigenciaInexistente_SomaMidiaETamanho()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(Guid.CreateVersion7(), 0, "text/plain");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("exigenciaId", DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada),
+            ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia),
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.ArquivoVazio));
+    }
+
+    [Fact(DisplayName = "Tamanho ausente e apresentação que não existe saem juntos, e a inscrição não é alterada")]
+    public async Task Iniciar_TamanhoAusenteEApresentacaoInexistente_RecusaOsDoisSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, null, apresentacaoId: Guid.CreateVersion7());
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tamanhoBytes", CodigosDeValidacao.Obrigatorio),
+            ("apresentacaoId", DocumentoDaInscricaoErrorCodes.ApresentacaoNaoEncontrada));
+        await ConferirInscricaoIntactaAsync();
+    }
+
+    [Fact(DisplayName = "Exigência ausente com tamanho acima do teto absoluto de 20 MB saem juntas, e a inscrição não é alterada")]
+    public async Task Iniciar_ExigenciaAusenteETamanhoAcimaDoTeto_RecusaAsDuasSemAlterarAInscricao()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(null, ArquivoDaApresentacao.TetoAbsolutoBytes + 1);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("exigenciaId", CodigosDeValidacao.Obrigatorio),
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.TamanhoExcedido));
+        await ConferirInscricaoIntactaAsync();
+    }
+
+    [Fact(DisplayName = "Formato que a exigência não aceita recusa só o formato: o tamanho não é conferido contra um limite que o formato recusado não tem")]
+    public async Task Iniciar_FormatoRecusadoETamanhoGrande_RecusaSoOFormato()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(_cenario.Laudo.Id, 15L * 1024 * 1024, "image/png");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia));
+    }
+
+    [Fact(DisplayName = "Formato recusado com tamanho acima do teto do sistema recusa o formato e o teto, sem citar limite da exigência")]
+    public async Task Iniciar_FormatoRecusadoETamanhoAcimaDoTeto_RecusaFormatoETeto()
+    {
+        _cenario.Rascunho();
+
+        Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.IniciarComCamposDoPedido(
+            _cenario.Laudo.Id, ArquivoDaApresentacao.TetoAbsolutoBytes + 1, "image/png");
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("tipoDeMidia", DocumentoDaInscricaoErrorCodes.FormatoNaoAceitoPelaExigencia),
+            ("tamanhoBytes", DocumentoDaInscricaoErrorCodes.TamanhoExcedido));
+        resultado.Errors[1].Error.Message.Should().Contain("20 MB").And.NotContain("exigência");
+    }
+
+    private async Task ConferirInscricaoIntactaAsync()
+    {
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().AtualizarAsync(default!, default);
+        await _cenario.Inscricoes.DidNotReceiveWithAnyArgs().TentarAvancarRevisaoAsync(default, default, default, default);
+        await _cenario.Documentos.DidNotReceive().AdicionarArquivoAsync(Arg.Any<ArquivoDaApresentacao>(), Arg.Any<CancellationToken>());
+        await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
 }

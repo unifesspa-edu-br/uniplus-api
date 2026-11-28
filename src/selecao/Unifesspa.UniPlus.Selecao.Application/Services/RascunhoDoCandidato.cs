@@ -45,10 +45,20 @@ public sealed class RascunhoDoCandidato(
             return Result<PedidoDoRascunho>.ValidationFailure(inscricao.Errors);
         }
 
-        Result<ContextoDaVersaoFixada> contexto = await ContextoDaVersaoAsync(processoSeletivoId, request, inscricao.Value!.Inscricao, cancellationToken).ConfigureAwait(false);
+        // O corpo é lido antes de adotar a versão: a recusa dele não deixa a inscrição trocada de formulário nem com a revisão avançada.
+        Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(request);
+        return corpo.IsFailure
+            ? Result<PedidoDoRascunho>.ValidationFailure(corpo.Errors)
+            : await PedidoNaVersaoAsync(processoSeletivoId, request, inscricao.Value!, corpo.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<PedidoDoRascunho>> PedidoNaVersaoAsync(
+        Guid processoSeletivoId, InscricaoRequest request, InscricaoNoPeriodo inscricao, CorpoDoRascunho corpo, CancellationToken cancellationToken)
+    {
+        Result<ContextoDaVersaoFixada> contexto = await ContextoDaVersaoAsync(processoSeletivoId, request, inscricao.Inscricao, cancellationToken).ConfigureAwait(false);
         Result<PedidoDoRascunho> pedido = contexto.IsFailure
             ? Result<PedidoDoRascunho>.ValidationFailure(contexto.Errors)
-            : PedidoDoCorpo(request, inscricao.Value!, contexto.Value!);
+            : PedidoDoCorpo(corpo, inscricao, contexto.Value!);
         return pedido.IsFailure ? pedido : ComAIdentidadeDasOcorrenciasConferida(pedido.Value!);
     }
 
@@ -81,7 +91,7 @@ public sealed class RascunhoDoCandidato(
             : await contexto.ResolverAsync(inscricao.Formulario.VersaoFormularioId, processoSeletivoId, request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId, cancellationToken).ConfigureAwait(false);
     }
 
-    private Result<PedidoDoRascunho> PedidoDoCorpo(InscricaoRequest request, InscricaoNoPeriodo inscricao, ContextoDaVersaoFixada contexto)
+    private Result<PedidoDoRascunho> PedidoDoCorpo(CorpoDoRascunho corpo, InscricaoNoPeriodo inscricao, ContextoDaVersaoFixada contexto)
     {
         Result<TimeZoneInfo> fusoInstitucional = fuso.Resolver();
         if (fusoInstitucional.IsFailure)
@@ -89,11 +99,8 @@ public sealed class RascunhoDoCandidato(
             return Result<PedidoDoRascunho>.ValidationFailure(fusoInstitucional.Errors);
         }
 
-        Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(request);
-        return corpo.IsFailure
-            ? Result<PedidoDoRascunho>.ValidationFailure(corpo.Errors)
-            : Result<PedidoDoRascunho>.Success(new PedidoDoRascunho(
-                inscricao.Inscricao, contexto, new EnvioDasRespostas(inscricao.Instante, fusoInstitucional.Value!), corpo.Value!));
+        return Result<PedidoDoRascunho>.Success(new PedidoDoRascunho(
+            inscricao.Inscricao, contexto, new EnvioDasRespostas(inscricao.Instante, fusoInstitucional.Value!), corpo));
     }
 
     /// <summary>

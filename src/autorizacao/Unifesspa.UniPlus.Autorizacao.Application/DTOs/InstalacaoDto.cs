@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>Instalação como a API a expõe a quem a iniciou. Nunca traz o código nem o resumo dele.</summary>
 /// <param name="Situacao">Em que ponto a instalação está, do envio do documento à confirmação.</param>
@@ -44,9 +47,13 @@ public sealed record IdentidadeInformadaDto(string? Emissor, string? ContaId, st
 
 /// <summary>Corpo do <c>POST /api/autorizacao/instalacao</c>.</summary>
 public sealed record IniciarInstalacaoRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Informe exatamente dois gestores distintos.")]
     IReadOnlyList<IdentidadeInformadaDto?>? Gestores,
     string? NumeroDoDocumento,
-    long TamanhoDoPdf);
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
+    long? TamanhoDoPdf);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/instalacao/{id}/documento/confirmacao</c>.</summary>
 public sealed record ConfirmarDocumentoDaInstalacaoRequest(string? Etag);

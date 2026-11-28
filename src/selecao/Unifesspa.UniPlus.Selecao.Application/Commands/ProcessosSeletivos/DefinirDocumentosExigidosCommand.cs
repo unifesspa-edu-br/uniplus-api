@@ -111,8 +111,11 @@ public sealed record IndeferimentoDoDocumentoInput(bool? Obrigatorio, [property:
 }
 
 /// <summary>O modelo de documento que a exigência oferece ao candidato; o handler lê dele só a identidade.</summary>
-/// <param name="ModeloId">Identidade do modelo, que precisa ser deste processo.</param>
-public sealed record ModeloDaExigenciaInput(Guid ModeloId);
+/// <param name="ModeloId">Identidade do modelo, que precisa ser deste processo. Obrigatório quando o modelo é citado.</param>
+public sealed record ModeloDaExigenciaInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? ModeloId);
 
 /// <summary>
 /// O que restringe o arquivo que o candidato envia: formatos, tamanho, prazo de emissão, validade e modelo.

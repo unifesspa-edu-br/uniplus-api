@@ -49,8 +49,8 @@ public sealed record ItemDaProtecaoDoCatalogoDto(
 /// Um tipo de documento ou fato do candidato que o administrador do cadastro escolheu enviar à proteção de dados.
 /// </summary>
 /// <param name="Cadastro"><c>TIPO_DOCUMENTO</c> ou <c>DADO_DO_CANDIDATO</c>; comparado sem os espaços das pontas.</param>
-/// <param name="Id">Identificador do tipo de documento ou do fato.</param>
-public sealed record ItemParaSolicitarDto(string? Cadastro, Guid Id);
+/// <param name="Id">Identificador do tipo de documento ou do fato; ausente ou nulo é recusado como obrigatório.</param>
+public sealed record ItemParaSolicitarDto(string? Cadastro, Guid? Id);
 
 /// <summary>O que a solicitação levou à proteção de dados: a quantidade de itens de cada cadastro.</summary>
 public sealed record SolicitacaoDaProtecaoDto(int TiposDeDocumento, int Fatos);

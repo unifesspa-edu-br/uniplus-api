@@ -106,10 +106,10 @@ public sealed class Instalacao : EntityBase
     /// <param name="emissorAceito">O único emissor de token que a API aceita; o gestor de outro emissor nunca poderia entrar.</param>
     public static Result<Instalacao> Iniciar(
         Identidade executor,
-        IReadOnlyList<IdentidadeInformada> gestores,
+        IReadOnlyList<IdentidadeInformada>? gestores,
         string emissorAceito,
         string? numeroDoDocumento,
-        long tamanhoDoPdf,
+        long? tamanhoDoPdf,
         DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(executor);

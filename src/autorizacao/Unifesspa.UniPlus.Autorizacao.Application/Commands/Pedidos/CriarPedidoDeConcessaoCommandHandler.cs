@@ -18,7 +18,7 @@ public static class CriarPedidoDeConcessaoCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(previa);
 
-        return previa.GarantirAsync(command.PerfilId, cancellationToken);
+        return command.PerfilId is { } perfilId ? previa.GarantirAsync(perfilId, cancellationToken) : Task.CompletedTask;
     }
 
     public static async Task<(Result<PedidoDeConcessaoDto> Resposta, IEnumerable<object> Mensagens)> Handle(

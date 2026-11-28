@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Assertions;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -92,6 +93,46 @@ public sealed class AplicarModeloFormularioEndpointTests
         problema.RootElement.GetProperty("errors").EnumerateArray()
             .Select(static e => e.GetProperty("message").GetString()).Should().OnlyContain(m => !m!.Contains("FORMULARIO_QUE_NAO_EXISTE", StringComparison.Ordinal));
         (await LerProcessoAsync(processoId)).FormularioDoCodigo("FORMULARIO_QUE_NAO_EXISTE").Should().BeNull();
+    }
+
+    [Theory(DisplayName = "Aplicar sem o modelo, omitido ou nulo, é recusado com 422 como campo obrigatório e nada é criado")]
+    [InlineData("""{ "formularioCodigo": "INSCRICAO" }""")]
+    [InlineData("""{ "modeloId": null, "formularioCodigo": "INSCRICAO" }""")]
+    public async Task AplicarModelo_SemModelo_422_Obrigatorio(string corpoJson)
+    {
+        Guid processoId = await SemearProcessoAsync($"{nameof(AplicarModelo_SemModelo_422_Obrigatorio)}-{Guid.CreateVersion7():N}");
+
+        HttpResponseMessage resposta = await AplicarCorpoAsync(processoId, corpoJson);
+
+        await RecusaDeCampoObrigatorioNoDominio.ConferirAsync(resposta, "modeloId");
+        (await LerProcessoAsync(processoId)).FormularioDoCodigo(FormulariosDoProcessoDeTeste.Inscricao)!.ModeloDeOrigem.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Aplicar sem o modelo a um formulário que o processo não tem devolve as duas recusas na mesma resposta")]
+    public async Task AplicarModelo_SemModeloEFormularioInexistente_422_AsDuasRecusas()
+    {
+        Guid processoId = await SemearProcessoAsync(nameof(AplicarModelo_SemModeloEFormularioInexistente_422_AsDuasRecusas));
+
+        HttpResponseMessage resposta = await AplicarCorpoAsync(processoId, """{ "formularioCodigo": "FORMULARIO_QUE_NAO_EXISTE" }""");
+
+        await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
+            resposta,
+            ("formularioCodigo", "uniplus.selecao.formulario_processo.formulario_inexistente"),
+            ("modeloId", RecusaDeCampoObrigatorioNoDominio.Code));
+    }
+
+    [Fact(DisplayName = "Aplicar o modelo informado que não existe continua recusado como modelo inexistente")]
+    public async Task AplicarModelo_ModeloInformadoInexistente_422_Inexistente()
+    {
+        Guid processoId = await SemearProcessoAsync(nameof(AplicarModelo_ModeloInformadoInexistente_422_Inexistente));
+
+        HttpResponseMessage resposta = await AplicarAsync(processoId, Guid.CreateVersion7(), FormulariosDoProcessoDeTeste.Inscricao);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("errors").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("field").GetString().Should().Be("modeloId");
+        problema.RootElement.GetProperty("code").GetString().Should().NotBe(RecusaDeCampoObrigatorioNoDominio.Code);
     }
 
     [Fact(DisplayName = "O grupo repetível do modelo é gravado no processo, e reaplicar o modelo o substitui na mesma gravação")]
@@ -193,13 +234,16 @@ public sealed class AplicarModeloFormularioEndpointTests
             .SingleAsync(p => p.Id == processoId);
     }
 
-    private async Task<HttpResponseMessage> AplicarAsync(Guid processoId, Guid modeloId, string formularioCodigo)
+    private Task<HttpResponseMessage> AplicarAsync(Guid processoId, Guid modeloId, string formularioCodigo) =>
+        AplicarCorpoAsync(processoId, JsonSerializer.Serialize(new { modeloId, formularioCodigo }));
+
+    private async Task<HttpResponseMessage> AplicarCorpoAsync(Guid processoId, string corpoJson)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpRequestMessage request = new(
             HttpMethod.Post, new Uri($"/api/selecao/admin/processos-seletivos/{processoId}/formularios/aplicacoes-de-modelo", UriKind.Relative))
         {
-            Content = JsonContent.Create(new { modeloId, formularioCodigo }),
+            Content = new StringContent(corpoJson, System.Text.Encoding.UTF8, "application/json"),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         request.Headers.TryAddWithoutValidation(TestAuthHandler.RolesHeader, "plataforma-admin");

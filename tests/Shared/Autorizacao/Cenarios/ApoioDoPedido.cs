@@ -45,6 +45,8 @@ internal static class ApoioDoPedido
 
     internal static string[] Codigos<T>(Result<T> resultado) => [.. resultado.Errors.Select(e => e.Error.Code)];
 
+    internal static string[] Codigos(ResultadoDaCriacaoDoPedido resultado) => [.. resultado.Errors.Select(e => e.Error.Code)];
+
     private sealed class FakeCatalogo : ICatalogoDePermissoesConsultavel
     {
         public bool Existe(string codigo) => true;

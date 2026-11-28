@@ -27,7 +27,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     [Fact(DisplayName = "O termo com obrigatoriedade inválida e código inválido recusa os dois")]
     public void Ler_TermoComObrigatoriedadeInvalidaECodigoInvalido_RecusaOsDois()
     {
-        TermoExigidoInput termo = EntradaDoTermoExigidoDeTeste.Exigindo("TERMO RUIM").ComObrigatoriedade("TALVEZ").Construir();
+        TermoExigidoInput termo = EntradaDoTermoExigidoDeTeste.Exigindo("TERMO RUIM").DaVersao(Guid.CreateVersion7(), Guid.CreateVersion7()).ComObrigatoriedade("TALVEZ").Construir();
 
         IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, null, null, [termo], null));
 

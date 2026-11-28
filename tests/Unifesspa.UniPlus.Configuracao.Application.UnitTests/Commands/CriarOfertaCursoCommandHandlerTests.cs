@@ -84,7 +84,7 @@ public sealed class CriarOfertaCursoCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Curso inexistente ou removido retorna CursoInexistenteOuRemovido sem consultar o reader")]
+    [Fact(DisplayName = "Curso inexistente ou removido retorna CursoInexistenteOuRemovido sem persistir")]
     public async Task Handle_CursoInexistente_RetornaErro()
     {
         Guid cursoId = Guid.CreateVersion7();
@@ -95,7 +95,6 @@ public sealed class CriarOfertaCursoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.CursoInexistenteOuRemovido);
-        await _unidadeReader.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<OfertaCurso>(), Arg.Any<CancellationToken>());
     }
 
@@ -151,11 +150,12 @@ public sealed class CriarOfertaCursoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido no payload propaga o erro sem consultar curso, local ou unidade — validação vence I/O")]
-    public async Task Handle_CampoInvalido_RetornaErroSemConsultarNadaNemPersistir()
+    [Fact(DisplayName = "Campo inválido no payload é recusado sem persistir; as referências informadas também são conferidas")]
+    public async Task Handle_CampoInvalido_RetornaErroSemPersistir()
     {
+        PrepararReferenciasVivas(out Guid cursoId, out Guid localId, out Guid unidadeId);
         var comando = new CriarOfertaCursoCommand(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "ENF_BACHARELADO_MARABA",
+            cursoId, localId, unidadeId, "ENF_BACHARELADO_MARABA",
             ProgramaDeOferta: "PROUNI", RegimeDeFuncionamento: "EXTENSIVO",
             RegimeDeTurno: "REGULAR", Turnos: ["MATUTINO"]);
 
@@ -163,8 +163,8 @@ public sealed class CriarOfertaCursoCommandHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.ProgramaDeOfertaInvalido);
-        await _cursoRepository.DidNotReceive().ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _unidadeReader.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _cursoRepository.Received(1).ObterPorIdParaLeituraAsync(cursoId, Arg.Any<CancellationToken>());
+        await _unidadeReader.Received(1).ObterPorIdAsync(unidadeId, Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -179,22 +179,22 @@ public sealed class CriarOfertaCursoCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.CodigoJaEmUso);
         resultado.Error.Message.Should().NotContain("ENF_BACHARELADO_MARABA");
-        resultado.Errors.Single().Field.Should().BeNull();
+        resultado.Errors.Single().Field.Should().Be("codigo");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<OfertaCurso>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Código com formato inválido é recusado em erro de campo codigo, sem consultar curso, local ou unidade")]
-    public async Task Handle_CodigoInvalido_RetornaErroDeCampoSemConsultarNada()
+    [Fact(DisplayName = "Código com formato inválido é recusado em erro de campo codigo, sem conferir o código entre as ofertas vivas")]
+    public async Task Handle_CodigoInvalido_RetornaErroDeCampoSemConferirOCodigoEntreVivos()
     {
+        PrepararReferenciasVivas(out Guid cursoId, out Guid localId, out Guid unidadeId);
         var comando = new CriarOfertaCursoCommand(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "enf-maraba",
+            cursoId, localId, unidadeId, "enf-maraba",
             ProgramaDeOferta: "REGULAR", RegimeDeFuncionamento: "EXTENSIVO", RegimeDeTurno: "REGULAR", Turnos: ["MATUTINO"]);
 
         Result<Guid> resultado = await HandleAsync(comando);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == "codigo" && e.Error.Code == OfertaCursoErrorCodes.CodigoFormatoInvalido);
-        await _cursoRepository.DidNotReceive().ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 

@@ -21,7 +21,7 @@ internal sealed record EscritaDasRestricoesDoDocumento(
         Result<PrazoDeEmissao?> prazo = EscritaDoPrazoEDaValidadeDoDocumento.Prazo(documento.PrazoDeEmissao());
         Result<ValidadeDoDocumento?> validade = EscritaDoPrazoEDaValidadeDoDocumento.Validade(documento.Validade());
         Result<FormatosPermitidos> formatos = EscritaDosFormatosPermitidos.Resolver(documento.FormatosPermitidos());
-        Result<ModeloDaExigencia?> modelo = ModeloDaRegra(documento.ModeloId(), modelosDoProcesso);
+        Result<ModeloDaExigencia?> modelo = ModeloDaRegra(documento.Requisitos?.Modelo, modelosDoProcesso);
         List<FieldError> recusa = [.. prazo.Errors, .. validade.Errors,
             .. formatos.Errors.Select(erro => erro.NoCaminhoDoItem("requisitos.formatosPermitidos")),
             .. modelo.Errors.Select(erro => erro.NoCaminhoDoItem("requisitos.modelo.modeloId"))];
@@ -30,17 +30,20 @@ internal sealed record EscritaDasRestricoesDoDocumento(
             : Result<EscritaDasRestricoesDoDocumento>.Success(new EscritaDasRestricoesDoDocumento(prazo.Value, validade.Value, formatos.Value!, modelo.Value));
     }
 
-    private static Result<ModeloDaExigencia?> ModeloDaRegra(Guid? modeloId, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelosDoProcesso)
-    {
-        if (modeloId is not { } id)
+    private static Result<ModeloDaExigencia?> ModeloDaRegra(ModeloDaExigenciaInput? informado, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelosDoProcesso) =>
+        informado switch
         {
-            return Result<ModeloDaExigencia?>.Success(null);
-        }
+            null => Result<ModeloDaExigencia?>.Success(null),
+            { ModeloId: null } => Result<ModeloDaExigencia?>.ValidationFailure([new(string.Empty, new DomainError(
+                CodigosDeValidacao.Obrigatorio, "Informe o modelo de documento citado pela exigência."))]),
+            { ModeloId: { } id } => ModeloCitado(id, modelosDoProcesso),
+        };
 
+    private static Result<ModeloDaExigencia?> ModeloCitado(Guid id, IReadOnlyDictionary<Guid, ModeloDeDocumento> modelosDoProcesso)
+    {
         Result<ModeloDaExigencia> citado = ModeloDaExigencia.DoCitado(id, modelosDoProcesso);
         return citado.IsFailure
             ? Result<ModeloDaExigencia?>.ValidationFailure(citado.Errors)
             : Result<ModeloDaExigencia?>.Success(citado.Value);
     }
-
 }

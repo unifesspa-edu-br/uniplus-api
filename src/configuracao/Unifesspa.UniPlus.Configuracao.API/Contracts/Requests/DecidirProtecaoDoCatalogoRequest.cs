@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -24,7 +26,9 @@ using Unifesspa.UniPlus.Regras.Enums;
 public sealed record DecidirProtecaoDoCatalogoRequest(
     [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Fato)]
     string? Cadastro,
-    Guid ItemId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? ItemId,
     [property: VocabularioFechado(
         AtosDaProtecao.TokenAprovacao,
         AtosDaProtecao.TokenAjusteRecomendado,

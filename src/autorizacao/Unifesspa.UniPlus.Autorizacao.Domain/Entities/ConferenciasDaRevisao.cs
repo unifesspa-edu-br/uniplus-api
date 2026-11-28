@@ -11,7 +11,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 internal static class ConferenciasDaRevisao
 {
-    public static DomainError? DoEnvioDaGestao(
+    public static Result? DoEnvioDaGestao(
+        RevisaoDasConcessoesDoPerfil revisao, PedidoDoEnvio pedido, Identidade quem, ContextoDaRevisao contexto) =>
+        AusenciasDeConcessao(pedido.SemConcessao, pedido.Itens)
+        ?? Recusada(RecusaDoEnvioDaGestao(revisao, pedido, quem, contexto));
+
+    private static DomainError? RecusaDoEnvioDaGestao(
         RevisaoDasConcessoesDoPerfil revisao, PedidoDoEnvio pedido, Identidade quem, ContextoDaRevisao contexto) =>
         revisao.EnvioDaGestao is not null ? RevisaoDasConcessoesErros.DecisoesJaEnviadas()
         : ItensInvalidos(revisao, pedido.Itens, contexto)
@@ -26,7 +31,12 @@ internal static class ConferenciasDaRevisao
         ?? DecidiuAPropria([new ItemDoEnvio(pedido.ConcessaoId, pedido.Decisao)], quem, contexto)
         ?? (pedido.Decisao == ResultadoDaMigracao.Recusar && !pedido.ConfirmouExclusao ? RevisaoDasConcessoesErros.ExclusaoNaoConfirmada() : null);
 
-    public static DomainError? DaEtapaDaProtecao(
+    public static Result? DaEtapaDaProtecao(
+        RevisaoDasConcessoesDoPerfil revisao, PedidoDaEtapaDaProtecao pedido, Identidade quem, ContextoDaRevisao contexto) =>
+        AusenciasDeConcessao(pedido.SemConcessao, pedido.Itens)
+        ?? Recusada(RecusaDaEtapaDaProtecao(revisao, pedido, quem, contexto));
+
+    private static DomainError? RecusaDaEtapaDaProtecao(
         RevisaoDasConcessoesDoPerfil revisao, PedidoDaEtapaDaProtecao pedido, Identidade quem, ContextoDaRevisao contexto) =>
         ItensDaEtapaInvalidos(revisao, pedido.Itens)
         ?? ForaDaEtapa(revisao, [.. pedido.Itens.Select(static i => i.ConcessaoId)], SituacaoDaMigracao.AguardandoProtecaoDeDados, RevisaoDasConcessoesErros.DecisoesInvalidas())
@@ -35,6 +45,31 @@ internal static class ConferenciasDaRevisao
         ?? (pedido.Itens.Any(static i => i.Decisao == ResultadoDaMigracao.Recusar) && !pedido.ConfirmouExclusao
             ? RevisaoDasConcessoesErros.ExclusaoNaoConfirmada()
             : null);
+
+    private static Result? Recusada(DomainError? recusa) => recusa is null ? null : Result.Failure(recusa);
+
+    // A decisão sem concessão é recusada como campo obrigatório, na posição dela, e acumula com a recusa das decisões que vieram
+    // inválidas ou repetidas, inclusive a decisão inválida do próprio item sem concessão; o resto da conferência depende da
+    // lista inteira e fica de fora.
+    private static Result? AusenciasDeConcessao(IReadOnlyList<ItemSemConcessao>? semConcessao, IReadOnlyList<ItemDoEnvio> itens)
+    {
+        if (semConcessao is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        FieldError[] ausentes = [.. semConcessao.Select(static item => new FieldError(
+            $"decisoes[{item.Posicao}].concessaoId", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe a concessão da decisão.")))];
+
+        return Result.ValidationFailure([.. ausentes, .. ItensDaListaInvalidos(itens, semConcessao)]);
+    }
+
+    private static IEnumerable<FieldError> ItensDaListaInvalidos(IReadOnlyList<ItemDoEnvio> itens, IReadOnlyList<ItemSemConcessao> semConcessao) =>
+        itens.Any(static i => !DecisaoDePessoa(i.Decisao))
+            || semConcessao.Any(static i => !DecisaoDePessoa(i.Decisao))
+            || itens.Select(static i => i.ConcessaoId).Distinct().Count() != itens.Count
+            ? [new FieldError(null, RevisaoDasConcessoesErros.DecisoesInvalidas())]
+            : [];
 
     private static bool DecisaoDePessoa(ResultadoDaMigracao? decisao) =>
         decisao is ResultadoDaMigracao.Migrar or ResultadoDaMigracao.Recusar;

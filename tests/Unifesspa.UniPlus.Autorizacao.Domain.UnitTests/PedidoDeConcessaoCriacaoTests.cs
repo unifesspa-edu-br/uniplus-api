@@ -87,7 +87,7 @@ public sealed class PedidoDeConcessaoCriacaoTests
         Perfil perfil = PerfilComum();
         PerfisDeTeste.Desativar(perfil, Catalogo);
 
-        Result<PedidoDeConcessao> resultado = CriacaoDoPedido.Criar(new PartesDoPedido(Betina, "leandro@gmail.com"), perfil, EscopoDaConcessao.DaInstituicao(), new DeclaracaoDoPedido("curta"), Dominios, Catalogo, Agora);
+        ResultadoDaCriacaoDoPedido resultado = CriacaoDoPedido.Criar(new PartesDoPedido(Betina, "leandro@gmail.com"), perfil, EscopoDaConcessao.DaInstituicao(), new DeclaracaoDoPedido("curta"), Dominios, Catalogo, Agora);
 
         Codigos(resultado).Should().BeEquivalentTo(
             PedidoErrorCodes.PerfilInativo,
@@ -182,7 +182,7 @@ public sealed class PedidoDeConcessaoCriacaoTests
 
     private static PedidoDeConcessao Criar(PessoaNoToken solicitante, string? email) => CriarResultado(solicitante, email).Value!;
 
-    private static Result<PedidoDeConcessao> CriarResultado(PessoaNoToken solicitante, string? email) =>
+    private static ResultadoDaCriacaoDoPedido CriarResultado(PessoaNoToken solicitante, string? email) =>
         CriacaoDoPedido.Criar(
             new PartesDoPedido(solicitante, email), PerfilComum(), EscopoDaConcessao.DaUnidade(Guid.NewGuid()), new DeclaracaoDoPedido(Justificativa), Dominios, Catalogo, Agora);
 }
