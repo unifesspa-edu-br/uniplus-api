@@ -35,7 +35,7 @@ public sealed class NomeNaPublicacaoTests
     [Fact]
     public void Canonicalizar_RetificacaoComNomeAlterado_MudaResumo()
     {
-        EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada() with { Retificacao = new(Guid.NewGuid(), "Correção") };
+        EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada() with { Retificacao = new(Guid.NewGuid(), "Correção", []) };
         SnapshotPublicacaoCanonicalizer canonicalizador = new();
         byte[] primeiro = canonicalizador.Canonicalizar(ConfiguracaoPublicavelBuilder.Criar(entrada, "Seleção anterior")).Bytes;
         byte[] segundo = canonicalizador.Canonicalizar(ConfiguracaoPublicavelBuilder.Criar(entrada, "Seleção alterada")).Bytes;

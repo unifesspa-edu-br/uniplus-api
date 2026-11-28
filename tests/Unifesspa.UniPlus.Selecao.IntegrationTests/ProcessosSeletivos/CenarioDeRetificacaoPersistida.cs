@@ -181,7 +181,7 @@ internal sealed class CenarioDeRetificacaoPersistida
         DadosEdital dados = NovosDados(documento.Id);
         SnapshotCanonico canonico = Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(
             carregado, dados, documento.HashSha256!, FusoInstitucional.ZoneId,
-            new RetificacaoDoEdital(versaoAtual.AtoCriadorId, "Correção do prazo de inscrição"), null,
+            new RetificacaoDoEdital(versaoAtual.AtoCriadorId, "Correção do prazo de inscrição", []), null,
             new DadosDeCatalogoDaConfiguracaoPublicada(
                 ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
                 TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(carregado),

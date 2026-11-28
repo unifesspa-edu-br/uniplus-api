@@ -60,7 +60,7 @@ public sealed class MotivosNoCongelamentoTests
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
         MotivoDeDecisaoDeclarado[] motivos = Motivos();
         VersaoConfiguracao anterior = ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, Congelar(processo, [motivos[1]]).Bytes);
-        EntradaCanonicalizacao entrada = ExemploDeProcessoSeletivoEntrada.Entrada(processo, new RetificacaoDoEdital(anterior.AtoCriadorId, "Inclusão de motivo"))
+        EntradaCanonicalizacao entrada = ExemploDeProcessoSeletivoEntrada.Entrada(processo, new RetificacaoDoEdital(anterior.AtoCriadorId, "Inclusão de motivo", []))
             with
         { Configuracao = processo.Declaracao(motivos) };
         SnapshotCanonico snapshot = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(entrada);

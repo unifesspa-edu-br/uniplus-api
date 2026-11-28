@@ -62,7 +62,7 @@ public sealed class OrigemDoCongelamentoTests
         (_, VersaoConfiguracao vigente) = ProcessoPublicado();
         OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()), ConfiguracaoDeTeste.SemAlteracoes);
 
-        origem.Retificacao.Should().Be(new RetificacaoDoEdital(vigente.AtoCriadorId, MotivoDaRetificacao));
+        origem.Retificacao.Should().Be(new RetificacaoDoEdital(vigente.AtoCriadorId, MotivoDaRetificacao, []));
     }
 
     [Fact(DisplayName = "A versão vigente que o codec não lê não congela nada e recusa com o erro do codec")]

@@ -14,8 +14,8 @@ public sealed class ConferenciaDosFormulariosComEnvioTests
     private static FatosDaExecucao ComEnvio(params string[] codigos) => new()
     {
         Instante = FaseDaRetificacaoDeTeste.Instante,
-        ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>(),
         FasesIniciadas = FasesIniciadas.Nenhuma,
+        ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>(),
         FormulariosComEnvio = new HashSet<CodigoDoFormulario>(codigos.Select(Codigo)),
     };
 

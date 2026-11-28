@@ -144,10 +144,17 @@ internal sealed record DocumentoDaRetificacao(AlteracoesDoDocumento Alteracoes, 
 
 /// <summary>
 /// A retificação pelo envio único do documento: parte da versão vigente, e os fatos já coletados saem das versões publicadas.
-/// Hoje o documento só muda o início e o fim de fases e de etapas.
+/// Hoje o documento só muda o início e o fim de fases e de etapas. Os ciclos novos vêm do pedido, e não do documento: só chega
+/// à gravação quem passou na conferência deles.
 /// </summary>
-internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, DocumentoDaRetificacao Documento) : OrigemDoCongelamento
+internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, DocumentoDaRetificacao Documento, CiclosNovosDeclarados CiclosNovos) : OrigemDoCongelamento
 {
+    /// <summary>A retificação que não declara ciclo novo.</summary>
+    public RetificacaoPeloDocumento(BaseDaRetificacao baseDaRetificacao, DocumentoDaRetificacao documento)
+        : this(baseDaRetificacao, documento, CiclosNovosDeclarados.Nenhum)
+    {
+    }
+
     public override string DescricaoDaOperacao => "na retificação";
 
     public override Result ConferirPrecondicao() =>
@@ -169,7 +176,20 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     public override Result<InstanteDoComando> LerOInstante(LeituraDoInstanteDoComando instantes) =>
         instantes.LerNaSucessaoDe(Base.VersaoVigente);
 
-    public override RetificacaoDoEdital? Retificacao => new(Base.VersaoVigente.AtoCriadorId, Base.Motivo);
+    public override RetificacaoDoEdital? Retificacao => new(Base.VersaoVigente.AtoCriadorId, Base.Motivo, CiclosNovosNaVersaoBase());
+
+    // As identidades dos itens na versão base, ordenadas pela chave, como o documento congelado as grava.
+    private IReadOnlyList<IdentidadeDoItemDoEdital> CiclosNovosNaVersaoBase()
+    {
+        if (CiclosNovos.Itens.Count == 0)
+        {
+            return [];
+        }
+
+        ConfiguracaoPublicada daBase = Base.VersaoReidratada.Value!.Configuracao;
+
+        return [.. CiclosNovos.ItensNaVersao(daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas).OrderBy(static item => item.Chave, StringComparer.Ordinal)];
+    }
 
     public override int NumeroDaVersaoQueNasce => VersaoConfiguracao.NumeroDaSucessora(Base.VersaoVigente.NumeroVersao);
 

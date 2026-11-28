@@ -28,9 +28,9 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         FaseCronograma[] publicadas = Cronograma(out ProdutoDaFase preliminar);
         FaseCronograma[] novas = [publicadas[0], ComTiposDeDecisao(publicadas[1], TipoMotivoDeDecisao.Classificacao.Codigo())];
 
-        ResultadoDoCicloNovo resultado = Conferir(publicadas, novas, Item(publicadas[1], preliminar));
+        IReadOnlyList<FieldError> resultado = Conferir(publicadas, novas, Item(publicadas[1], preliminar));
 
-        resultado.Recusas.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
+        resultado.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
     }
 
     [Fact(DisplayName = "Mudar só os tipos de decisão de fase anterior à do preliminar exige declarar o novo ciclo")]
@@ -39,9 +39,9 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         FaseCronograma[] publicadas = Cronograma(out ProdutoDaFase preliminar);
         FaseCronograma[] novas = [ComTiposDeDecisao(publicadas[0], TipoMotivoDeDecisao.Classificacao.Codigo()), publicadas[1]];
 
-        ResultadoDoCicloNovo resultado = Conferir(publicadas, novas, Item(publicadas[1], preliminar));
+        IReadOnlyList<FieldError> resultado = Conferir(publicadas, novas, Item(publicadas[1], preliminar));
 
-        resultado.Recusas.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
+        resultado.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
     }
 
     [Fact(DisplayName = "Mudar só os tipos de decisão de fase posterior à do preliminar não exige declarar o novo ciclo")]
@@ -50,7 +50,7 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         FaseCronograma[] publicadas = Cronograma(out ProdutoDaFase preliminar, comPosterior: true);
         FaseCronograma[] novas = [publicadas[0], publicadas[1], ComTiposDeDecisao(publicadas[2], TipoMotivoDeDecisao.Classificacao.Codigo())];
 
-        Conferir(publicadas, novas, Item(publicadas[1], preliminar)).Recusas.Should().BeEmpty();
+        Conferir(publicadas, novas, Item(publicadas[1], preliminar)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Declarar os mesmos tipos de decisão da fase em outra ordem não exige declarar o novo ciclo")]
@@ -60,7 +60,7 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         FaseCronograma publicada = ComTiposDeDecisao(Fase(2, "PROVA", produtos: [preliminar]), TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo());
         FaseCronograma permutada = ComTiposDeDecisao(publicada, TipoMotivoDeDecisao.AnaliseDocumental.Codigo(), TipoMotivoDeDecisao.Classificacao.Codigo());
 
-        Conferir([publicada], [permutada], Item(publicada, preliminar)).Recusas.Should().BeEmpty();
+        Conferir([publicada], [permutada], Item(publicada, preliminar)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Mudar só os tipos de decisão da etapa do preliminar publicado exige declarar o novo ciclo, e só o dela")]
@@ -71,9 +71,9 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         EtapaProcesso objetivaComTipos = EtapaDaProva(objetiva.Id, Materia, TipoMotivoDeDecisao.Classificacao.Codigo());
         FaseCronograma prova = Fase(1, "PROVA");
 
-        ResultadoDoCicloNovo resultado = ConferirEtapas(prova, [objetiva, analise], [objetivaComTipos, analise], ItemPreliminarDaEtapa(objetiva), ItemPreliminarDaEtapa(analise));
+        IReadOnlyList<FieldError> resultado = ConferirEtapas(prova, [objetiva, analise], [objetivaComTipos, analise], ItemPreliminarDaEtapa(objetiva), ItemPreliminarDaEtapa(analise));
 
-        FieldError recusa = resultado.Recusas.Should().ContainSingle().Which;
+        FieldError recusa = resultado.Should().ContainSingle().Which;
         recusa.Error.Message.Should().Contain("'Resultado da prova'").And.NotContain("'Resultado da análise'").And.NotContain(Materia);
     }
 
@@ -84,9 +84,9 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         EtapaProcesso publicada = EtapaDaProva(id, Materia, TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo());
         EtapaProcesso permutada = EtapaDaProva(id, Materia, TipoMotivoDeDecisao.AnaliseDocumental.Codigo(), TipoMotivoDeDecisao.Classificacao.Codigo());
 
-        ResultadoDoCicloNovo resultado = ConferirEtapas(Fase(1, "PROVA"), [publicada], [permutada], ItemPreliminarDaEtapa(publicada));
+        IReadOnlyList<FieldError> resultado = ConferirEtapas(Fase(1, "PROVA"), [publicada], [permutada], ItemPreliminarDaEtapa(publicada));
 
-        resultado.Recusas.Should().BeEmpty();
+        resultado.Should().BeEmpty();
     }
 
     private static FaseCronograma[] Cronograma(out ProdutoDaFase preliminar, bool comPosterior = false)
@@ -98,14 +98,14 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
         return comPosterior ? [inscricao, prova, Fase(3, "RESULTADO")] : [inscricao, prova];
     }
 
-    private static ResultadoDoCicloNovo Conferir(FaseCronograma[] publicadas, FaseCronograma[] novas, IdentidadeDoItemDoEdital publicado) =>
+    private static IReadOnlyList<FieldError> Conferir(FaseCronograma[] publicadas, FaseCronograma[] novas, IdentidadeDoItemDoEdital publicado) =>
         ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            publicadas, [], novas, [], new HashSet<IdentidadeDoItemDoEdital>(), Fatos(Iniciadas(), publicado), NomesDaVersaoPublicada);
+            publicadas, [], novas, [], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), publicado), NomesDaVersaoPublicada);
 
-    private static ResultadoDoCicloNovo ConferirEtapas(
+    private static IReadOnlyList<FieldError> ConferirEtapas(
         FaseCronograma fase, EtapaProcesso[] publicadas, EtapaProcesso[] novas, params IdentidadeDoItemDoEdital[] publicados) =>
         ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            [fase], publicadas, [fase], novas, new HashSet<IdentidadeDoItemDoEdital>(), Fatos(Iniciadas(), publicados), NomesDaVersaoPublicada);
+            [fase], publicadas, [fase], novas, CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), publicados), NomesDaVersaoPublicada);
 
     private static IdentidadeDoItemDoEdital ItemPreliminarDaEtapa(EtapaProcesso etapa) =>
         IdentidadeDoItemDoEdital.DaEtapa(etapa, etapa.Produtos.Single(static p => p.Papel == PapelDaPublicacaoPrevista.Preliminar));

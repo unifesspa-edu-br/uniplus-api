@@ -90,7 +90,7 @@ public sealed class EnvelopeLidoFormulariosTests
     public void RoundTrip_VersaoRetificada()
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
-        RetificacaoDoEdital retificacao = new(ExemploDeProcessoSeletivo.AtoAbertura, "Correção do quadro de vagas do curso de Direito");
+        RetificacaoDoEdital retificacao = new(ExemploDeProcessoSeletivo.AtoAbertura, "Correção do quadro de vagas do curso de Direito", []);
 
         SnapshotCanonico abertura = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo, retificacao));

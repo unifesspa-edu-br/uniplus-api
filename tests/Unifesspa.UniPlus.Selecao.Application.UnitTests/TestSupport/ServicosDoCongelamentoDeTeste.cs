@@ -277,6 +277,9 @@ internal sealed class ServicosDoCongelamentoDeTeste
         return this;
     }
 
+    private LeituraDoPedidoDaRetificacao LeituraDoPedido(IEsquemaDoDocumentoDaConfiguracao esquema) =>
+        new(new LeituraDoDocumentoDaConfiguracao(esquema), AtoEDocumento(), Repositorio, LeituraDoInstante());
+
     public LeituraDoInstanteDoComando LeituraDoInstante() => new(Relogio, FusoDoInstante ?? Fuso);
 
     public ConferenciaDoAtoEDoDocumento AtoEDocumento() => new(Documentos, Repositorio, new ConferenciaDoTipoDeAto(TiposDeAto), Anexos(), LeituraDoInstante());
@@ -362,7 +365,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(documentoDaBase);
 
         (Result<string> resposta, IEnumerable<object> eventos) = await RetificarProcessoSeletivoCommandHandler.Handle(
-            comando, Repositorio, Congelamento(), LeituraDaBase(), new LeituraDoDocumentoDaConfiguracao(esquema),
+            comando, Repositorio, Congelamento(), LeituraDaBase(), LeituraDoPedido(esquema),
             new ComparacaoComAVersaoBase(projecao, esquema), CancellationToken.None).ConfigureAwait(false);
 
         return (resposta.IsSuccess ? Result.Success() : Result.ValidationFailure(resposta.Errors), eventos);

@@ -65,7 +65,7 @@ public sealed class ConferenciaDoAtoEDoDocumento(
         CancellationToken cancellationToken)
     {
         IReadOnlyList<FieldError> ausentes = AusenciasNaDeclaracaoDoEdital.Listar(edital.DocumentoEditalId, ato, edital.Anexos);
-        Result<DocumentoAPublicar>? documento = await ConferirODocumentoAsync(processoId, edital, origem, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoAPublicar>? documento = await ConferirODocumentoAsync(processoId, edital, origem.DescricaoDaOperacao, cancellationToken).ConfigureAwait(false);
         Result<TipoAtoPublicadoView>? tipoDoAto = await ConferirOTipoAsync(ato, instante, cancellationToken).ConfigureAwait(false);
         FieldError[] causas = [.. ausentes, .. documento?.Errors ?? [], .. tipoDoAto?.Errors ?? []];
 
@@ -74,6 +74,19 @@ public sealed class ConferenciaDoAtoEDoDocumento(
             : await ReunirALinhagemAsync(
                 processoId, AusenciasNaDeclaracaoDoEdital.Completar(ato)!, documento!.Value!, tipoDoAto!.Value!, instante, cancellationToken)
                 .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// As recusas dos valores que o pedido traz do edital quando a forma do pedido já foi recusada: o documento de outro processo, o
+    /// tipo do ato e os anexos não dependem do que foi recusado, e saem nessa ordem. Sem o instante, o tipo do ato não se confere.
+    /// </summary>
+    internal async Task<IReadOnlyList<FieldError>> ConferirOPresenteAsync(
+        Guid processoId, EditalDeclarado edital, DadosDoAto? ato, InstanteDoComando? instante, CancellationToken cancellationToken)
+    {
+        Result<DocumentoAPublicar>? documento = await ConferirODocumentoAsync(processoId, edital, "na retificação", cancellationToken).ConfigureAwait(false);
+        Result<TipoAtoPublicadoView>? tipo = instante is { } lido ? await ConferirOTipoAsync(ato, lido, cancellationToken).ConfigureAwait(false) : null;
+
+        return [.. documento?.Errors ?? [], .. tipo?.Errors ?? [], .. await ConferirOsAnexosAsync(processoId, edital, cancellationToken).ConfigureAwait(false)];
     }
 
     // Os anexos não dependem do documento do edital nem do tipo do ato: com qualquer outra recusa, a deles sai junto. Sem recusa, a
@@ -95,10 +108,10 @@ public sealed class ConferenciaDoAtoEDoDocumento(
 
     // Sem o documento no pedido, não há o que consultar: a ausência já saiu na forma.
     private async Task<Result<DocumentoAPublicar>?> ConferirODocumentoAsync(
-        Guid processoId, EditalDeclarado edital, OrigemDoCongelamento origem, CancellationToken cancellationToken) =>
+        Guid processoId, EditalDeclarado edital, string descricaoDaOperacao, CancellationToken cancellationToken) =>
         edital.DocumentoEditalId is { } id
             ? await ConferenciaDoDocumentoDoEdital
-                .ConferirAsync(documentos, processoId, id, origem.DescricaoDaOperacao, cancellationToken)
+                .ConferirAsync(documentos, processoId, id, descricaoDaOperacao, cancellationToken)
                 .ConfigureAwait(false)
             : null;
 

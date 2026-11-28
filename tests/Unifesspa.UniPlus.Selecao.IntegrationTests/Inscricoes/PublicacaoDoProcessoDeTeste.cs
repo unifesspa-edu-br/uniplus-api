@@ -126,7 +126,7 @@ internal static class PublicacaoDoProcessoDeTeste
         string hash = new('4', 64);
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         VersaoConfiguracao anterior = (await processos.ObterVersoesAsync(processoId, CancellationToken.None)).MaxBy(static v => v.NumeroVersao)!;
-        SnapshotCanonico congelado = CongelarProcesso(retificado, dados, hash, valoresDosCampos: null, new RetificacaoDoEdital(anterior.AtoCriadorId, "Retificação de teste"));
+        SnapshotCanonico congelado = CongelarProcesso(retificado, dados, hash, valoresDosCampos: null, new RetificacaoDoEdital(anterior.AtoCriadorId, "Retificação de teste", []));
         VersaoConfiguracao sucessora = VersaoConfiguracao.Suceder(
             anterior, new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash),
             Guid.CreateVersion7(), "integration-test-user", TimeProvider.System.GetUtcNow());

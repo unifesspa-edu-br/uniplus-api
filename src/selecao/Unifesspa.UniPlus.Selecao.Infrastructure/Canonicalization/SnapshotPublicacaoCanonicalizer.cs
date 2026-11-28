@@ -106,11 +106,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
             return;
         }
 
-        payload["retificacao"] = new JsonObject
-        {
-            ["editalRetificadoId"] = retificacao.EditalRetificadoId,
-            ["motivo"] = HashCanonicalComputer.NormalizeNfc(retificacao.Motivo),
-        };
+        payload["retificacao"] = SerializacaoDaRetificacao.Serializar(retificacao);
     }
 
     private static void ProjetarVagas(JsonObject payload, ProcessoSeletivo processo)

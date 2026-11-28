@@ -44,6 +44,12 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
         "O corpo passa de 2 MiB (uniplus.requisicao.corpo_acima_do_limite), ou o documento passa do limite de profundidade ou de nós do formato "
         + "(uniplus.selecao.documento_da_configuracao.acima_do_limite).";
 
+    private const string DescricaoDasRecusasDoCicloNovo =
+        "Todas as causas conferíveis voltam juntas em errors[]. Sobre os ciclos novos: a retificação que exige novo ciclo do resultado preliminar "
+        + "e não o declara em ciclosNovos (uniplus.selecao.retificacao.ciclo_novo_nao_declarado, sem campo) e o item declarado sem preliminar "
+        + "publicado e com o ciclo aberto, declarado como definitivo ou inexistente na versão publicada, apontado em ciclosNovos[i] "
+        + "(uniplus.selecao.retificacao.ciclo_novo_de_item_sem_preliminar_aberto).";
+
     private readonly ICommandBus _commandBus;
     private readonly IQueryBus _queryBus;
     private readonly IDomainErrorMapper _mapper;
@@ -90,7 +96,8 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge,
         Description = DescricaoDoCorpoAcimaDoLimite)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity,
+        Description = DescricaoDasRecusasDoCicloNovo)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Retificar(
         Guid id,

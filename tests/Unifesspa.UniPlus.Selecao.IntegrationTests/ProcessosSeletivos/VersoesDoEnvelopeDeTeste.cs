@@ -29,7 +29,7 @@ internal static class VersoesDoEnvelopeDeTeste
     public static byte[] BytesComRetificacaoDe(Guid atoRetificadoId, string motivo) =>
         ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(
             ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(),
-            new RetificacaoDoEdital(atoRetificadoId, motivo))).Bytes;
+            new RetificacaoDoEdital(atoRetificadoId, motivo, []))).Bytes;
 
     public static JsonObject EnvelopeDosBytes(byte[] bytes) =>
         JsonNode.Parse(Encoding.UTF8.GetString(bytes))!.AsObject();

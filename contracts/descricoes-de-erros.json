@@ -28034,11 +28034,11 @@
       ],
       "oQueAconteceu": [
         "A retificação que muda a regra ou os dados de entrada de um resultado preliminar já publicado exige um novo resultado preliminar, em novo ciclo, antes do definitivo. O pedido de retificação declara os itens que terão novo ciclo, e um dos itens declarados não tem resultado preliminar publicado com o ciclo ainda aberto.",
-        "Isso acontece quando o preliminar do item ainda não foi publicado, quando o resultado definitivo que fecha o ciclo já foi publicado, ou quando o item não existe na versão publicada vigente. A recusa é **422**, não aponta campo, e a mensagem diz que o ciclo declarado não tem preliminar publicado com o ciclo aberto; ela não identifica o item.",
+        "Isso acontece quando o preliminar do item ainda não foi publicado, quando o resultado definitivo que fecha o ciclo já foi publicado, quando o item foi declarado como definitivo (só o preliminar abre ciclo novo) ou quando o item não existe na versão publicada vigente. A recusa é **422** e aponta o item do pedido pela posição que ele tem na lista, por exemplo `ciclosNovos[1]`; a mensagem cita o nome do tipo de ato do resultado, o nome guardado na versão publicada, e não o do catálogo vigente; quando o tipo de ato declarado não existe na versão publicada, a mensagem diz apenas \"um resultado\". Se houver mais de um item nessa condição, vem uma recusa para cada um, em ordem da posição no pedido.",
         "Se houver mais de um problema na retificação, as recusas são devolvidas juntas, e as de ciclo não declarado vêm antes destas."
       ],
       "comoResolver": [
-        "Retire do pedido de retificação o item declarado como novo ciclo que não tem preliminar publicado com o ciclo aberto. Se o definitivo já foi publicado, o ciclo está encerrado e a retificação não o reabre. Se o item deveria existir, confira com a equipe do processo se o preliminar dele foi publicado."
+        "Retire do pedido de retificação o item apontado em `ciclosNovos[i]`, que não tem preliminar publicado com o ciclo aberto. Se o definitivo já foi publicado, o ciclo está encerrado e a retificação não o reabre. Se o item foi declarado como definitivo, declare o preliminar do mesmo tipo de ato. Se o item deveria existir, confira a fase ou a etapa, o tipo de ato e o papel, e se o preliminar dele foi publicado."
       ]
     },
     {
@@ -28049,7 +28049,7 @@
       ],
       "oQueAconteceu": [
         "A retificação muda a regra ou os dados de entrada de um resultado preliminar que já foi publicado, e o pedido não declara o novo ciclo desse resultado. O novo resultado preliminar precisa ser publicado antes do definitivo, e por isso o pedido declara o novo ciclo de cada resultado nessa condição.",
-        "A recusa é **422** e não aponta campo: a mensagem cita o nome do tipo de ato do resultado preliminar que ficou sem declaração, o nome guardado na versão publicada, e não o do catálogo vigente. Se a versão publicada não guarda o nome, a mensagem diz só que a retificação muda um resultado preliminar. Uma recusa é devolvida para cada resultado nessa condição, em ordem do identificador do item, e as recusas de ciclo declarado sem preliminar aberto vêm depois."
+        "A recusa é **422** e não aponta campo: a mensagem cita o nome do tipo de ato do resultado preliminar que ficou sem declaração, o nome guardado na versão publicada, e não o do catálogo vigente, e a fase ou a etapa em que o resultado foi publicado. Se a versão publicada não guarda o nome, a mensagem diz só que a retificação muda um resultado preliminar. Uma recusa é devolvida para cada resultado nessa condição, em ordem do código do tipo de ato e depois da identidade do item, e as recusas de ciclo declarado sem preliminar aberto vêm depois."
       ],
       "comoResolver": [
         "Declare, no pedido de retificação, o novo ciclo de cada resultado preliminar citado na mensagem. Se a mudança não deveria alterar o resultado já publicado, ajuste a retificação para não mexer na regra nem nos dados de entrada daquele resultado."

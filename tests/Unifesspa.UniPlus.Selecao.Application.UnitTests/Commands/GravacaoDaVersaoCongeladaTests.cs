@@ -87,7 +87,7 @@ public sealed class GravacaoDaVersaoCongeladaTests
     public async Task Retificacao_OAtoGravadoEmendaOAnterior()
     {
         Preparo preparo = await Preparo.NovoAsync();
-        var retificacao = new RetificacaoDoEdital(Guid.CreateVersion7(), "Correção do prazo");
+        var retificacao = new RetificacaoDoEdital(Guid.CreateVersion7(), "Correção do prazo", []);
 
         await preparo.GravarAsync(retificacao);
 
@@ -101,7 +101,7 @@ public sealed class GravacaoDaVersaoCongeladaTests
     {
         Preparo preparo = await Preparo.NovoAsync();
 
-        (Result resposta, IEnumerable<object> eventos) = await preparo.GravarAsync(new RetificacaoDoEdital(Guid.Empty, "Correção do prazo"));
+        (Result resposta, IEnumerable<object> eventos) = await preparo.GravarAsync(new RetificacaoDoEdital(Guid.Empty, "Correção do prazo", []));
 
         resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("atoCorrigidoId");
         eventos.Should().BeEmpty();

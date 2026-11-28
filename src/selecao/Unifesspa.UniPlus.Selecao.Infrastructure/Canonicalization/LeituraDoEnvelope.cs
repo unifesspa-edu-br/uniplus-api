@@ -27,7 +27,9 @@ internal static class LeituraDoEnvelope
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.CronogramaFases);
         BlocosDosDocumentos documentos = LerDocumentos(leitor, payload, cronograma);
         BlocosDaPublicacao publicacao = LerPublicacao(leitor, payload, configuracao);
-        RetificacaoDoEdital? retificacao = temRetificacao ? LeituraDaRetificacao.LerRetificacao(leitor, payload) : null;
+        RetificacaoDoEdital? retificacao = temRetificacao
+            ? LeituraDaRetificacao.LerRetificacao(leitor, payload, configuracao.CronogramaFases, configuracao.Etapas)
+            : null;
         if (leitor.Falhou)
         {
             return null;

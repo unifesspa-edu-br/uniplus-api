@@ -109,6 +109,6 @@ public sealed class VersoesDoDocumentoPersistidasTests(ProcessoSeletivoDbFixture
         processo.Id, Congelar(processo), Guid.CreateVersion7(), "teste", new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 
     private static VersaoConfiguracao Suceder(ProcessoSeletivo processo, VersaoConfiguracao anterior) => VersaoConfiguracao.Suceder(
-        anterior, Congelar(processo, new RetificacaoDoEdital(anterior.AtoCriadorId, "Correção da configuração")),
+        anterior, Congelar(processo, new RetificacaoDoEdital(anterior.AtoCriadorId, "Correção da configuração", [])),
         Guid.CreateVersion7(), "teste", new DateTimeOffset(2026, 3, 2, 12, 0, 0, TimeSpan.Zero));
 }

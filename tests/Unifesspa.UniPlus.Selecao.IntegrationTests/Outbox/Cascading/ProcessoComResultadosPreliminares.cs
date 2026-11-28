@@ -1,0 +1,154 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Os identificadores dos itens que o edital declara publicar na fase e na etapa do processo de teste.</summary>
+internal sealed record ItensDoProcesso(Guid PreliminarDaFase, Guid DefinitivoDaFase, Guid PreliminarDaEtapa, Guid DefinitivoDaEtapa);
+
+/// <summary>
+/// Um processo publicado pelo endpoint cujo cronograma declara o resultado preliminar e o definitivo da fase de resultado e os da
+/// etapa de classificação final. É o cenário em que a retificação que prorroga o fim da fase atinge o que entra no resultado
+/// preliminar, e em que cada item pode ou não já ter sido publicado.
+/// </summary>
+internal sealed class ProcessoComResultadosPreliminares
+{
+    internal const string ChaveDaFase = "fase_resultado_final";
+    internal const string ChaveDaEtapa = "etapa_classificacao_final";
+    internal const string TipoDaFase = DadosDoAtoDeTeste.TipoResultado;
+    internal const string NomeDoTipoDaFase = "Resultado da homologação";
+    internal const string TipoDaEtapa = DadosDoAtoDeTeste.TipoResultadoDaClassificacao;
+    internal const string NomeDoTipoDaEtapa = "Resultado final";
+
+    private const string CodigoDaFase = "RESULTADO_FINAL";
+    private const string NomeDaEtapa = "Classificação final";
+
+    private ProcessoComResultadosPreliminares(CascadingFixture fixture, HttpClient client, Guid processoId, ItensDoProcesso itens)
+    {
+        Fixture = fixture;
+        Client = client;
+        ProcessoId = processoId;
+        Itens = itens;
+    }
+
+    internal CascadingFixture Fixture { get; }
+
+    internal HttpClient Client { get; }
+
+    internal Guid ProcessoId { get; }
+
+    internal ItensDoProcesso Itens { get; }
+
+    internal CascadingApiFactory Api => Fixture.Factory;
+
+    /// <summary>Semeia o processo, publica a versão 1 pelo endpoint e espera o registro e a divulgação da abertura.</summary>
+    internal static async Task<ProcessoComResultadosPreliminares> PublicadoAsync(CascadingFixture fixture, string nome)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+        CascadingApiFactory api = fixture.Factory;
+        await TiposDeAtoSeeder.SemearAsync(api.Services);
+        HttpClient client = api.CreateClient();
+        (Guid processoId, Guid documentoDaAbertura) = await SemearAsync(api, nome);
+        await PublicarAAberturaAsync(api, client, processoId, documentoDaAbertura);
+
+        return new(fixture, client, processoId, await ItensAsync(client, processoId));
+    }
+
+    /// <summary>Um documento do edital confirmado, para a retificação que o cita.</summary>
+    internal Task<Guid> NovoDocumentoAsync() => PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(Api, ProcessoId);
+
+    /// <summary>Um documento confirmado para o ato de um item do edital.</summary>
+    internal Task<Guid> DocumentoDoItemAsync() =>
+        PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(Api, ProcessoId, TiposDeMidiaDeDocumento.Pdf, "lista.pdf");
+
+    /// <summary>Publica o item pelo endpoint e espera o registro do ato e a cópia dos documentos na página pública.</summary>
+    internal async Task<Guid> PublicarOItemAsync(Guid itemId)
+    {
+        Guid documento = await DocumentoDoItemAsync();
+        using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(Client, ProcessoId, itemId, documento);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        Guid atoId = (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("atoId").GetGuid();
+        await AtoNoRegistroCentral.LerAsync(Api, atoId);
+        await PublicarAtoAvulsoEndpointTests.AguardarNaPaginaPublicaAsync(Client, ProcessoId, atoId);
+
+        return atoId;
+    }
+
+    /// <summary>A identidade que o ato publicado do item grava, lida do cronograma do processo.</summary>
+    internal Task<IdentidadeDoItemDoEdital> IdentidadeAsync(Guid itemId) =>
+        IdentidadeDoItemNoBanco.DoItemAsync(Api.Services, ProcessoId, itemId);
+
+    private static async Task PublicarAAberturaAsync(CascadingApiFactory api, HttpClient client, Guid processoId, Guid documento)
+    {
+        using HttpResponseMessage publicacao = await PublicacaoPeloEndpointDeTeste.PublicarAsync(client, processoId, documento);
+        publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
+        await AtoNoRegistroCentral.LerAsync(api, await PublicacaoPeloEndpointDeTeste.ObterAtoIdAsync(api, processoId));
+        await PublicarAtoAvulsoEndpointTests.ExigirDivulgacaoAsync(api, processoId);
+    }
+
+    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(CascadingApiFactory api, string nome)
+    {
+        await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(),
+            new OpcoesDoProcessoSeletivoPublicavel
+            {
+                Nome = $"{nome} {Guid.CreateVersion7()}",
+                ProdutosDaFase = PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao(),
+                EtapasAdicionais = [EtapaDeClassificacao()],
+            });
+
+        return (processo.Id, documento.Id);
+    }
+
+    private static EtapaProcesso EtapaDeClassificacao()
+    {
+        EtapaProcesso etapa = EtapaProcesso.Criar(
+            Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar(ChaveDaEtapa).Value!,
+            new IdentificacaoDaEtapa(NomeDaEtapa, CaraterEtapa.Classificatoria, TipoDaEtapaDeTeste(), Ordem: 2, CodigoDaFase),
+            new DeclaracaoDaAvaliacaoDaEtapa(
+                Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null,
+                FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
+        etapa.DefinirProdutos(
+        [
+            ProdutoDaEtapa.Criar(TipoDaEtapa, PapelDaPublicacaoPrevista.Preliminar),
+            ProdutoDaEtapa.Criar(TipoDaEtapa, PapelDaPublicacaoPrevista.Definitivo),
+        ]).IsSuccess.Should().BeTrue();
+
+        return etapa;
+    }
+
+    private static TipoEtapaSnapshot TipoDaEtapaDeTeste() =>
+        TipoEtapaSnapshot.Criar(
+            Guid.CreateVersion7(), "PROVA_DISCURSIVA", "Prova Discursiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!;
+
+    private static async Task<ItensDoProcesso> ItensAsync(HttpClient client, Guid processoId)
+    {
+        JsonElement fases = (await PublicarProdutoDoEditalEndpointTests.ConsultarItensAsync(client, processoId)).GetProperty("fases");
+        JsonElement[] daFase = [.. fases.EnumerateArray().SelectMany(static fase => fase.GetProperty("produtos").EnumerateArray())];
+        JsonElement[] daEtapa =
+        [
+            .. fases.EnumerateArray().SelectMany(static fase => fase.GetProperty("etapas").EnumerateArray())
+                .SelectMany(static etapa => etapa.GetProperty("produtos").EnumerateArray()),
+        ];
+
+        return new(
+            IdDo(daFase, TipoDaFase, "PRELIMINAR"), IdDo(daFase, TipoDaFase, "DEFINITIVO"),
+            IdDo(daEtapa, TipoDaEtapa, "PRELIMINAR"), IdDo(daEtapa, TipoDaEtapa, "DEFINITIVO"));
+    }
+
+    private static Guid IdDo(JsonElement[] produtos, string tipo, string papel) =>
+        produtos.Single(produto => produto.GetProperty("tipoCodigo").GetString() == tipo
+            && produto.GetProperty("papel").GetProperty("codigo").GetString() == papel).GetProperty("id").GetGuid();
+}
