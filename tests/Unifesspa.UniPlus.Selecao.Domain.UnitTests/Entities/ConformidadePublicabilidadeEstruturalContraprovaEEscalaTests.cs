@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
-using System.Reflection;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -121,13 +120,9 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     public void ContagemDePrazos_AlgoritmoNaoDeclarado()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        ContagemDePrazosDeTeste.RetirarConvencao(processo);
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).SemAlgoritmoDeContagem().Montar();
 
-        SoEstesItensVermelhos(processo, ContagemDePrazosDeTeste.ComCalendarioVigente, "algoritmo_contagem_prazo_nao_declarado");
-
-        Result<VersaoConfiguracao> resultado = Publicar(processo, ContagemDePrazosDeTeste.ComCalendarioVigente);
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.AlgoritmoContagemPrazoNaoDeclarado");
+        AfirmarRecusaDaConfiguracaoLida(processo, lida, "ProcessoSeletivo.AlgoritmoContagemPrazoNaoDeclarado", "algoritmo_contagem_prazo_nao_declarado");
     }
 
     [Fact(DisplayName = "Localidade ausente — item vermelho e Publicar recusa com LocalidadeAusente")]
@@ -135,16 +130,29 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     {
         ProcessoSeletivo processo = ProcessoConforme();
 
-        // A localidade é exigida desde a criação, então o fluxo público não alcança este
-        // estado — o que se prova aqui é a defesa da raiz contra um caminho de escrita que a
-        // contorne, incluindo a materialização de um registro gravado antes de o campo existir.
-        // Sem essa prova, a projeção do item ficaria verde por construção e nunca exercitada.
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.Localidade))!
-            .SetValue(processo, null);
+        // A localidade é exigida desde a criação, então o fluxo público não alcança este estado: o documento lido, que não passa
+        // pela criação, é que pode entregar a configuração sem ela.
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).SemLocalidade().Montar();
 
-        SoEstesItensVermelhos(processo, "localidade_nao_declarada");
+        AfirmarRecusaDaConfiguracaoLida(processo, lida, "ProcessoSeletivo.LocalidadeAusente", "localidade_nao_declarada");
+    }
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.LocalidadeAusente");
+    private static CadastrosDaConfiguracao CadastrosDoProcesso(ProcessoSeletivo processo) =>
+        CadastrosDeTeste.Com(ContagemDePrazosDeTeste.ComCalendarioVigente, motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
+
+    private static Result<VersaoConfiguracao> PublicarConfiguracaoLida(ProcessoSeletivo processo, ConfiguracaoDeclarada lida, CadastrosDaConfiguracao cadastros) =>
+        processo.Publicar(
+            new CenarioDeCongelamento { Dados = Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste" }, lida, cadastros);
+
+    private static void AfirmarRecusaDaConfiguracaoLida(ProcessoSeletivo processo, ConfiguracaoDeclarada lida, string codigoDaRecusa, params string[] itensVermelhos)
+    {
+        CadastrosDaConfiguracao cadastros = CadastrosDoProcesso(processo);
+
+        ChecklistDeConformidade.AvaliarConformidade(lida, cadastros).Where(static i => !i.Ok).Select(static i => i.Codigo)
+            .Should().Equal(itensVermelhos);
+        Result<VersaoConfiguracao> resultado = PublicarConfiguracaoLida(processo, lida, cadastros);
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be(codigoDaRecusa);
     }
 
     private static FaseCronograma FasePreliminarDeGabaritoSemDefinitivo() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
@@ -157,19 +165,14 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
             Produtos: [ProdutoDaFase.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar)], EmiteParecerIndividual: false, RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
-    // Entrega as fases à lista do processo como a hidratação do EF faz, sem passar pela gravação do cronograma.
-    private static void MaterializarFases(ProcessoSeletivo processo, params FaseCronograma[] fases) =>
-        typeof(ProcessoSeletivo).GetField("_cronogramaFases", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(processo).Should().BeAssignableTo<List<FaseCronograma>>().Which
-            .AddRange(fases);
-
     [Fact(DisplayName = "Fase que publica o preliminar de um tipo de ato sem o definitivo do mesmo tipo — item vermelho e Publicar recusa")]
     public void FechamentoDoCiclo_PreliminarSemDefinitivoDoMesmoTipo_ReprovaNoChecklistENaPublicacao()
     {
         ProcessoSeletivo processo = ProcessoConforme();
 
-        // O fechamento do ciclo é conferido só na publicação; a fase entra como a hidratação do EF a entrega.
-        MaterializarFases(processo, FasePreliminarDeGabaritoSemDefinitivo(), FaseFinal(3, "CONCLUSAO_DO_CICLO"));
+        // O fechamento do ciclo é conferido só na publicação: a gravação do cronograma aceita a fase com preliminar sem definitivo.
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, FasePreliminarDeGabaritoSemDefinitivo(), FaseFinal(3, "CONCLUSAO_DO_CICLO")], [])
+            .IsSuccess.Should().BeTrue();
 
         SoEstesItensVermelhos(processo, "cronograma_conclusao_do_ciclo_recursal");
 
@@ -179,10 +182,9 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     // Duas pendências ao mesmo tempo, de conferências que Publicar() avalia em ordem conhecida: a convenção de contagem (2º) e a
     // taxa de inscrição, que é item estrutural e cai no agregador genérico (3º). Quem lê o checklist de cima para baixo
     // tem de encontrar a causa que efetivamente bloqueia antes da que só apareceria depois dela.
-    private static ProcessoSeletivo ProcessoComContagemETaxaPendentes()
+    private static ProcessoSeletivo ProcessoComTaxaPendente()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        ContagemDePrazosDeTeste.RetirarConvencao(processo);
         processo.DefinirTaxaInscricao(null!);
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
 
@@ -192,9 +194,11 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     [Fact(DisplayName = "Com duas pendências simultâneas, o checklist lista a que bloqueia a publicação antes da outra")]
     public void ContagemDePrazos_PrecedenciaDoChecklistSegueAsConferencias()
     {
-        ProcessoSeletivo processo = ProcessoComContagemETaxaPendentes();
+        ProcessoSeletivo processo = ProcessoComTaxaPendente();
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).SemAlgoritmoDeContagem().Montar();
+        CadastrosDaConfiguracao cadastros = CadastrosDoProcesso(processo);
 
-        string[] vermelhos = [.. ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Com(ContagemDePrazosDeTeste.ComCalendarioVigente, motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo)).Where(static i => !i.Ok).Select(static i => i.Codigo)];
+        string[] vermelhos = [.. ChecklistDeConformidade.AvaliarConformidade(lida, cadastros).Where(static i => !i.Ok).Select(static i => i.Codigo)];
 
         // Equal, não BeEquivalentTo: aqui a ORDEM é o que está sendo provado.
         vermelhos.Should().Equal(
@@ -202,10 +206,8 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
             "a convenção de contagem é conferência anterior ao agregador de itens estruturais, e o " +
             "checklist reproduz a precedência de Publicar()");
 
-        Result<VersaoConfiguracao> resultado = Publicar(processo, ContagemDePrazosDeTeste.ComCalendarioVigente);
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.AlgoritmoContagemPrazoNaoDeclarado",
-            "a publicação recusa pela primeira causa da mesma precedência");
+        PublicarConfiguracaoLida(processo, lida, cadastros).Error!.Code.Should().Be(
+            "ProcessoSeletivo.AlgoritmoContagemPrazoNaoDeclarado", "a publicação recusa pela primeira causa da mesma precedência");
     }
 
     [Fact(DisplayName = "Contraprova: sem fase que aceite recurso, a convenção de contagem não é exigida")]

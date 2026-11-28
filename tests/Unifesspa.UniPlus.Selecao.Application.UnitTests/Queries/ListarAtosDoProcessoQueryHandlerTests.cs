@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-using System.Reflection;
 
 using AwesomeAssertions;
 
@@ -54,14 +53,17 @@ public sealed class ListarAtosDoProcessoQueryHandlerTests
     private AtoDoProcesso Registro(
         DocumentoAPublicar principal, DateTimeOffset publicadoEm, IReadOnlyList<AnexoDeclarado>? anexos = null)
     {
-        AtoDoProcesso ato = AtoDoProcesso.Registrar(
+        return AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), _processoId, "AVISO", "Aviso", "3/2026", new DateOnly(2026, 12, 10),
                 "Diretor do CEPS", "ceps", "psm-medicina-2027", principal.Id, anexos ?? []),
             publicadoEm).Value!;
-        typeof(AtoDoProcesso).GetProperty(nameof(AtoDoProcesso.CreatedAt))!
-            .SetValue(ato, publicadoEm);
-        return ato;
+    }
+
+    private void Servir(IReadOnlyList<AtoDoProcesso> atos, IReadOnlyList<DocumentoAPublicar> documentos)
+    {
+        _atos.ListarDoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(atos);
+        _documentos.ListarDoProcessoAsync(_processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(documentos);
     }
 
     [Fact(DisplayName = "Os atos voltam na ordem do repositório, com o principal e os anexos pelo nome de exibição")]
@@ -72,9 +74,7 @@ public sealed class ListarAtosDoProcessoQueryHandlerTests
         DocumentoAPublicar principalDoMaisAntigo = Confirmado(new string('c', 64));
         AtoDoProcesso maisNovo = Registro(principalDoMaisNovo, Agora.AddMinutes(-1), anexos: [new AnexoDeclarado(anexo.Id, "Anexo I")]);
         AtoDoProcesso maisAntigo = Registro(principalDoMaisAntigo, Agora.AddDays(-2));
-        _atos.ListarDoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns([maisNovo, maisAntigo]);
-        _documentos.ListarDoProcessoAsync(_processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns([principalDoMaisNovo, anexo, principalDoMaisAntigo]);
+        Servir([maisNovo, maisAntigo], [principalDoMaisNovo, anexo, principalDoMaisAntigo]);
 
         Result<ListarAtosDoProcessoResult> resultado = await Consultar();
 

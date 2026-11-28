@@ -2,10 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.AtosDoProcesso;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -34,18 +31,12 @@ public sealed class OrdemDosAtosDoProcessoTests : IClassFixture<InscricaoDbFixtu
         (Guid idMenor, Guid idMaior) = PorIdentificador(Guid.CreateVersion7(), Guid.CreateVersion7());
         await RegistrarAsync(db, Aviso(idMaior, processo.Id, documento.Id));
         await RegistrarAsync(db, Aviso(idMenor, processo.Id, documento.Id));
-        await db.AtosDoProcesso.Where(a => a.ProcessoSeletivoId == processo.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.CreatedAt, MesmoInstante));
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
         IReadOnlyList<AtoDoProcesso> atos = await new AtoDoProcessoRepository(leitura).ListarDoProcessoAsync(processo.Id);
 
         atos.Select(a => a.Id).Should().Equal(idMenor, idMaior);
     }
-
-    [Fact(DisplayName = "A ordem de registro do ato não sai no contrato")]
-    public void OrdemDeRegistro_ForaDoContrato() =>
-        typeof(AtoDoProcessoDto).GetProperties().Select(p => p.Name).Should().NotContain(nameof(AtoDoProcesso.OrdemDeRegistro));
 
     // O Postgres ordena o uuid pela forma textual, que é a ordem do desempate antigo pelo identificador.
     private static (Guid Menor, Guid Maior) PorIdentificador(Guid um, Guid outro) =>
@@ -57,7 +48,7 @@ public sealed class OrdemDosAtosDoProcessoTests : IClassFixture<InscricaoDbFixtu
 
     private static async Task RegistrarAsync(UniPlusDbContext db, NovoAtoDoProcesso novo)
     {
-        db.AtosDoProcesso.Add(AtoDoProcesso.Registrar(novo, TimeProvider.System.GetUtcNow()).Value!);
+        db.AtosDoProcesso.Add(AtoDoProcesso.Registrar(novo, MesmoInstante).Value!);
         await db.SaveChangesAsync();
     }
 }

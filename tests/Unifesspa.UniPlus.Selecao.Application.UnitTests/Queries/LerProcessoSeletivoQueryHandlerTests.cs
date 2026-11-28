@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-using System.Reflection;
-using System.Runtime.CompilerServices;
+using System.Text;
 
 using AwesomeAssertions;
 
@@ -12,9 +11,11 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -99,13 +100,13 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
 
     private static ICertameDivulgadoRepository Divulgacao(IProcessoSeletivoRepository repositorio, Guid processoId, string envelope)
     {
-        VersaoConfiguracao versao = (VersaoConfiguracao)RuntimeHelpers.GetUninitializedObject(typeof(VersaoConfiguracao));
-        typeof(VersaoConfiguracao).GetProperty(nameof(VersaoConfiguracao.ConfiguracaoCongelada), BindingFlags.Public | BindingFlags.Instance)!
-            .SetValue(versao, envelope);
-        Guid ato = Guid.CreateVersion7();
-        CertameDivulgado divulgado = (CertameDivulgado)RuntimeHelpers.GetUninitializedObject(typeof(CertameDivulgado));
-        typeof(CertameDivulgado).GetProperty(nameof(CertameDivulgado.AtoCriadorId), BindingFlags.Public | BindingFlags.Instance)!
-            .SetValue(divulgado, ato);
+        CertamePublicadoDto projecao = CertameDivulgadoDeTeste.Projecao(processoId);
+        Guid ato = projecao.AtoCriadorId;
+        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
+            processoId,
+            new DocumentoCongelado(Encoding.UTF8.GetBytes(envelope), "1.1", "canonical-json/sha256@v1", new string('a', 64)),
+            ato, "user-conta-1", CertameDivulgadoDeTeste.Agora);
+        CertameDivulgado divulgado = CertameDivulgadoDeTeste.Divulgado(processoId, projecao);
         ICertameDivulgadoRepository divulgacoes = Substitute.For<ICertameDivulgadoRepository>();
         divulgacoes.ObterParaLeituraAsync(processoId, Arg.Any<CancellationToken>()).Returns(divulgado);
         repositorio.ObterVersoesPorAtoCriadorAsync(Arg.Is<IReadOnlyCollection<Guid>>(a => a.Contains(ato)), Arg.Any<CancellationToken>())

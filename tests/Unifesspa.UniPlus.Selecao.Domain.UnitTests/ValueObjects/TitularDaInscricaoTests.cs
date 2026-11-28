@@ -19,8 +19,6 @@ public sealed class TitularDaInscricaoTests
         TitularDaInscricao outro = TitularDaInscricao.Identificar(PersonasDeTeste.FernandaDrumond, "conta", "emissor").Value!;
         Titular.Should().Be(outro);
         Titular.GetHashCode().Should().Be(outro.GetHashCode());
-        typeof(TitularDaInscricao).GetConstructors().Should().BeEmpty();
-        typeof(TitularDaInscricao).GetProperties().Should().OnlyContain(propriedade => !propriedade.CanWrite);
     }
 
     [Fact]

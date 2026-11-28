@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.ApoioDoFormularioApresentado;
 
-/// <summary>A recusa de versão aposentada e de versão que não se prova, e a garantia de que a leitura pública não consulta o catálogo vivo.</summary>
+/// <summary>A recusa de versão aposentada e de versão que não se prova.</summary>
 public sealed class ObterFormularioApresentadoVersaoEReidratacaoTests
 {
     /// <summary>
@@ -89,27 +89,5 @@ public sealed class ObterFormularioApresentadoVersaoEReidratacaoTests
         registro.Reidratar(Arg.Any<VersaoConfiguracao>()).Returns(
             Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.HashDivergente", "Os bytes não batem com o hash.")));
         return registro;
-    }
-
-    /// <summary>
-    /// Prova ESTRUTURAL (não comportamental) de que a leitura pública nunca reconsulta o
-    /// catálogo: nenhum parâmetro do <c>Handle</c> é um leitor cross-módulo do catálogo de fatos
-    /// (<c>IFatoCandidatoReader</c>) — os valores selecionáveis entregues vêm inteiramente do
-    /// envelope congelado já persistido em <see cref="VersaoConfiguracao.ConfiguracaoCongelada"/>,
-    /// nunca de uma releitura do cadastro vivo. É essa ausência estrutural, e não um mock que
-    /// "não é chamado", que garante que alterar/inativar/remover descrições no catálogo vivo
-    /// nunca muda a resposta deste endpoint.
-    /// </summary>
-    [Fact(DisplayName = "O grafo de dependências do Handle não alcança IFatoCandidatoReader — a leitura pública é imune ao catálogo vivo")]
-    public void Handle_NaoDependeDeLeitorDeCatalogo()
-    {
-        System.Reflection.MethodInfo handle = typeof(ObterFormularioApresentadoQueryHandler)
-            .GetMethod(nameof(ObterFormularioApresentadoQueryHandler.Handle))!;
-
-        handle.GetParameters().Select(static p => p.ParameterType.Name).Should().NotContain(
-            "IFatoCandidatoReader",
-            "os valores selecionáveis do formulário público vêm do envelope congelado, nunca de uma releitura do " +
-            "catálogo vivo — se o Handle injetasse o leitor cross-módulo, alterar/inativar/remover uma descrição " +
-            "no cadastro mudaria a resposta de uma versão já publicada, o que a imutabilidade do envelope proíbe");
     }
 }

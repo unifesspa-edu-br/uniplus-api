@@ -34,12 +34,6 @@ internal static class VersoesDoEnvelopeDeTeste
     public static JsonObject EnvelopeDosBytes(byte[] bytes) =>
         JsonNode.Parse(Encoding.UTF8.GetString(bytes))!.AsObject();
 
-    public static (VersaoConfiguracao Versao, byte[] Bytes) VersaoRica()
-    {
-        byte[] bytes = BytesDoExemplo();
-        return (ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(ProcessoPublicado(), bytes), bytes);
-    }
-
     public static VersaoConfiguracao VersaoComSchema(string schemaVersion) =>
         AbrirVersaoDoExemplo(schemaVersion, PerfilCanonicoV1.Instancia.Algoritmo, ExemploDeProcessoSeletivo.HashDocumento);
 
@@ -56,27 +50,6 @@ internal static class VersoesDoEnvelopeDeTeste
     {
         VersaoConfiguracao v1 = ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(ProcessoPublicado(), abertura);
         return ExemploDeProcessoSeletivo.Registro.Reidratar(ExemploDeProcessoSeletivoEntrada.VersaoDeRetificacao(v1, sucessora));
-    }
-
-    /// <summary>
-    /// Troca os bytes preservando <b>o hash original</b> — é o único jeito de simular a
-    /// coluna adulterada sem que a linha forense acompanhe.
-    /// </summary>
-    public static VersaoConfiguracao ComBytes(VersaoConfiguracao original, byte[] bytes)
-    {
-        VersaoConfiguracao comprometida = (VersaoConfiguracao)System.Runtime.CompilerServices.RuntimeHelpers
-            .GetUninitializedObject(typeof(VersaoConfiguracao));
-
-        foreach (System.Reflection.PropertyInfo propriedade in typeof(VersaoConfiguracao).GetProperties())
-        {
-            propriedade.SetValue(comprometida, propriedade.GetValue(original));
-        }
-
-        typeof(VersaoConfiguracao)
-            .GetProperty(nameof(VersaoConfiguracao.ConfiguracaoCongeladaCanonica))!
-            .SetValue(comprometida, bytes);
-
-        return comprometida;
     }
 
     private static VersaoConfiguracao AbrirVersaoDoExemplo(string schemaVersion, string algoritmoHash, string atoCriadorHash) =>

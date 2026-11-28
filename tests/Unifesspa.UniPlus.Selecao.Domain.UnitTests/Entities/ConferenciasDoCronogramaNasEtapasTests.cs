@@ -7,9 +7,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -100,29 +104,34 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
         publicar.Error!.Code.Should().Be("ProcessoSeletivo.CalendarioVigenteAusente");
     }
 
-    [Fact(DisplayName = "Etapa com a janela ancorada fora dos preliminares dela, montada sem a fábrica: item vermelho e a publicação recusa")]
+    [Fact(DisplayName = "Etapa com a janela ancorada fora dos preliminares dela, como o documento a entrega: item vermelho e a conferência de publicação recusa")]
     public void AncoraDaEtapaForaDosPreliminares_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         EtapaProcesso etapa = ComRecursoNaEtapa(processo);
         processo.DefinirAlgoritmoContagemPrazo(Algoritmo()).IsSuccess.Should().BeTrue();
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).SemEtapas().ComEtapa(AncoradaNoResultadoDefinitivo(etapa)).Montar();
+        CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Com(ComCalendario(), motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
 
-        AdicionarRecursoNoResultadoDefinitivo(etapa);
+        ChecklistDeConformidade.AvaliarConformidade(lida, cadastros).Where(static i => !i.Ok).Select(static i => i.Codigo)
+            .Should().Equal("cronograma_ancora_do_recurso_da_etapa");
 
-        Vermelhos(processo, ComCalendario()).Should().Equal("cronograma_ancora_do_recurso_da_etapa");
-
-        Result<VersaoConfiguracao> publicar = Publicar(processo, ComCalendario());
+        Result<VersaoConfiguracao> publicar = processo.Publicar(
+            new CenarioDeCongelamento { Dados = ProcessoConformeFactory.Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste" }, lida, cadastros);
 
         publicar.IsFailure.Should().BeTrue();
         publicar.Error!.Code.Should().Be("EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa");
     }
 
-    private static void AcrescentarRecursoComProdutoDefinitivo(EtapaProcesso etapa)
+    // O documento lido entrega a etapa sem a conferência da gravação, que recusa a âncora que não é produto preliminar.
+    private static EtapaProcesso AncoradaNoResultadoDefinitivo(EtapaProcesso etapa) => new ModeloDeEtapa(etapa.Nome)
     {
-        Guid definitivo = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).Id;
-        typeof(EtapaProcesso).GetField("_recursos", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(etapa).Should().BeAssignableTo<List<RecursoDaEtapa>>().Which.Add(Janela(definitivo));
-    }
+        Ordem = etapa.Ordem,
+        FaseCodigo = etapa.FaseCodigo,
+        Produtos = [.. etapa.Produtos],
+        Recursos = [Janela(etapa.Produtos.Single(static p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).Id)],
+        Bancas = [.. etapa.Bancas],
+    }.Adotada();
 
     [Fact(DisplayName = "Etapa que publica o preliminar sem o definitivo do mesmo tipo: a gravação das etapas aceita, e o fechamento do ciclo é conferido na publicação")]
     public void EtapaComPreliminarSemDefinitivo_GravacaoAceita()
@@ -219,14 +228,4 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
             .Should().BeEmpty();
         Vermelhos(processo, ContagemDePrazosDeTeste.ComCalendarioVigente).Should().BeEmpty();
     }
-
-    private static void AdicionarRecursoNoResultadoDefinitivo(EtapaProcesso etapa)
-    {
-        // O estado só existe em processo carregado do banco: DefinirRecursos o recusa na gravação.
-        Guid definitivo = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).Id;
-        typeof(EtapaProcesso).GetField("_recursos", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(etapa).Should().BeAssignableTo<List<RecursoDaEtapa>>().Which
-            .Add(Janela(definitivo));
-    }
-
 }

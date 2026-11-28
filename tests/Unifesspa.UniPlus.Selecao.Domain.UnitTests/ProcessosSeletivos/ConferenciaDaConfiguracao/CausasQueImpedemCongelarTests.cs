@@ -109,7 +109,8 @@ public sealed class CausasQueImpedemCongelarTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(
             fase: FaseDeColeta(RegraDeHomologacaoDasInscricoes.Declarar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, [])));
-        ApoioDoDesempatePorAreaEnem.AdicionarEtapasDeNotaDoEnem(processo, 1);
+        processo.DefinirClassificacao(ApoioDoDesempatePorAreaEnem.ClassificacaoEnem()).IsSuccess.Should().BeTrue();
+        ApoioDoDesempatePorAreaEnem.DeclararEtapaDeNotaDoEnem(processo);
 
         VermelhosDaHomologacao(processo).Should().Equal(ItemDoInep);
         CausasDaCompletude(processo).Select(static causa => causa.Error.Code).Should().Contain(HomologacaoDasInscricoesErrorCodes.ConfirmacaoDoInepAusente);

@@ -76,12 +76,15 @@ internal static class ApoioDoDesempatePorAreaEnem
             ]).Value!,
     ];
 
-    internal static void AdicionarEtapasDeNotaDoEnem(ProcessoSeletivo processo, int quantidade)
+    /// <summary>O processo passa a declarar, pela gravação das etapas, uma etapa cuja nota vem do ENEM, depois das que já tinha.</summary>
+    internal static void DeclararEtapaDeNotaDoEnem(ProcessoSeletivo processo)
     {
-        EtapaProcesso Etapa(int ordem) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
-            new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!, Ordem: ordem, FaseCodigo: null),
-            new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
-        System.Reflection.FieldInfo etapas = typeof(ProcessoSeletivo).GetField("_etapas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        ((List<EtapaProcesso>)etapas.GetValue(processo)!).AddRange(Enumerable.Range(1, quantidade).Select(Etapa));
+        Result gravacao = processo.DefinirEtapas([.. processo.Etapas, EtapaDeNotaDoEnem(processo.Etapas.Count + 1)]);
+
+        gravacao.IsSuccess.Should().BeTrue(string.Join("; ", gravacao.Errors.Select(static e => e.Error.Code)));
     }
+
+    private static EtapaProcesso EtapaDeNotaDoEnem(int ordem) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
+        new IdentificacaoDaEtapa(Nome: "Nota do ENEM", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "NOTA_ENEM", "Nota do ENEM", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: true).Value!, Ordem: ordem, FaseCodigo: null),
+        new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: null, PassoDoLancamento: null, FormaDeAvaliacao: null, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 }

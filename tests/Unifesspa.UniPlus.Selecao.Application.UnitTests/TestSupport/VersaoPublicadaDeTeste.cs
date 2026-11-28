@@ -36,21 +36,34 @@ internal static class VersaoPublicadaDeTeste
         ProcessoSeletivo processoDeOrigem,
         IProcessoSeletivoRepository repositorio,
         IRegistroCodecsEnvelope codecs,
+        params TipoDeAtoCongelado[] congelados) =>
+        Publicar(processo, processoDeOrigem, [.. processoDeOrigem.Etapas], repositorio, codecs, congelados);
+
+    /// <summary>
+    /// Como a anterior, mas com as etapas publicadas dadas: instâncias à parte, com a identidade das etapas vivas, como o
+    /// codec as repõe do envelope.
+    /// </summary>
+    public static void Publicar(
+        ProcessoSeletivo processo,
+        ProcessoSeletivo processoDeOrigem,
+        IReadOnlyList<EtapaProcesso> etapasPublicadas,
+        IProcessoSeletivoRepository repositorio,
+        IRegistroCodecsEnvelope codecs,
         params TipoDeAtoCongelado[] congelados)
     {
         VersaoConfiguracao versao = Abrir(processo, repositorio);
         codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new EnvelopeReidratado(
-            ConfiguracaoDoProcesso(processoDeOrigem),
+            ConfiguracaoDoProcesso(processoDeOrigem, etapasPublicadas),
             DadosEdital.Criar("001/2027", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(30), Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: congelados.ToDictionary(static c => c.Codigo, StringComparer.Ordinal)))));
     }
 
-    private static ConfiguracaoPublicada ConfiguracaoDoProcesso(ProcessoSeletivo processoDeOrigem) => new(
+    private static ConfiguracaoPublicada ConfiguracaoDoProcesso(ProcessoSeletivo processoDeOrigem, IReadOnlyList<EtapaProcesso> etapas) => new(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoDeOrigem.CronogramaFases]),
-            new AvaliacaoDeclarada([.. processoDeOrigem.Etapas], [.. processoDeOrigem.CriteriosDesempate], ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+            new AvaliacaoDeclarada([.. etapas], [.. processoDeOrigem.CriteriosDesempate], ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
             {
-                RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "v1", new string('b', 64)),
-                RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", new string('d', 64)),
+                RegraCalculo = RegrasDoCatalogoDeTeste.ClassificacaoImportada.Referencia(),
+                RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
             }).Value!),
             new VagasDeclaradas([.. processoDeOrigem.DistribuicaoVagas], 1, processoDeOrigem.Fada is not null,
                 processoDeOrigem.Fada, null, AtendimentoEspecializado.Criar([], [], []).Value!),

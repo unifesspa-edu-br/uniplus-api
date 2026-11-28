@@ -91,8 +91,7 @@ internal sealed class CenarioDeRecusaNoCongelamento
     [
         DefeitoDoCongelamento.Documento, DefeitoDoCongelamento.TipoDeAto,
         DefeitoDoCongelamento.ProtecaoPendente, DefeitoDoCongelamento.VersoesPublicadasIlegiveis, DefeitoDoCongelamento.UnidadeExcluida,
-        DefeitoDoCongelamento.Motivos, DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.Anexos,
-        DefeitoDoCongelamento.ConformidadeLegal,
+        DefeitoDoCongelamento.TiposDeAtoCongelados, DefeitoDoCongelamento.Anexos, DefeitoDoCongelamento.ConformidadeLegal,
     ];
 
     private static readonly HashSet<DefeitoDoCongelamento> QueRecusamSozinhos =

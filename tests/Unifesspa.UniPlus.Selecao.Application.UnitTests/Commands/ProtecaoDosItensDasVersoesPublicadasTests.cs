@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
 
@@ -83,12 +84,11 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
     private static async Task DivergirProtecaoDaPrimeiraVersaoAsync(CenarioDeRetificacaoPublicada cenario, EnvelopeReidratado vigente)
     {
         IReadOnlyList<VersaoConfiguracao> versoes = await cenario.Servicos.Repositorio.ObterVersoesAsync(cenario.Processo.Id, CancellationToken.None);
-        ProcessoSeletivo antigo = ProcessoSoComOItemPublicado(Unifesspa.UniPlus.Regras.Enums.TipoDeCampo.SimOuNao);
-        FatoColetado item = antigo.FatosColetados.Single(static f => f.FatoCodigo == Fato);
-        typeof(FatoColetado).GetProperty(nameof(FatoColetado.HipoteseLegal))!.SetValue(item, HipoteseAtual);
-        typeof(FatoColetado).GetProperty(nameof(FatoColetado.FinalidadeTratamento))!.SetValue(item, FinalidadeAtual);
+        ProcessoSeletivo antigo = ProcessoSeletivoConformeBuilder.Criar("PS Item publicado");
+        FatoColetado item = FatoColetadoDeTeste.Como(Item(TipoDeCampo.SimOuNao)).ComProtecao(HipoteseAtual, FinalidadeAtual).Construir();
+        antigo.DefinirItens([item]).IsSuccess.Should().BeTrue();
         EnvelopeReidratado historico = new(
-            Unifesspa.UniPlus.Testes.Compartilhado.VersoesPublicadasDeTeste.DoProcesso(antigo),
+            VersoesPublicadasDeTeste.DoProcesso(antigo),
             vigente.Dados, vigente.HashDocumento, vigente.FusoHorario, null, null,
             new DadosDeCatalogoDaConfiguracaoPublicada(vigente.DadosDeCatalogo.MetadadosFatosCongelados));
         cenario.Servicos.Codecs.Reidratar(versoes[0]).Returns(Result<EnvelopeReidratado>.Success(historico));

@@ -110,20 +110,17 @@ public sealed class DefinirFadaEndpointTests
     }
 
     /// <summary>
-    /// Um rascunho publicável cujo FADA está por declarar: o seeder declara "não aplica" para o
-    /// processo ser publicável, e o <c>complementar</c> desfaz a declaração.
+    /// Um rascunho publicável cujo FADA está por declarar: o seeder deixa de declarar o FADA
+    /// que, por padrão, declara "não aplica" para o processo ser publicável.
     /// </summary>
     private async Task<(HttpClient Client, Guid ProcessoId)> SemearRascunhoAsync(string nome)
     {
         CascadingApiFactory api = _fixture.Factory;
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        OpcoesDoProcessoSeletivoPublicavel opcoes = new() { Nome = $"{nome} {Guid.CreateVersion7()}", Complementar = DeixarOFadaPorDeclarar };
+        OpcoesDoProcessoSeletivoPublicavel opcoes = new() { Nome = $"{nome} {Guid.CreateVersion7()}", DeclaraOFada = false };
         (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, opcoes);
 
         return (api.CreateClient(), processo.Id);
     }
-
-    private static void DeixarOFadaPorDeclarar(ProcessoSeletivo processo) =>
-        typeof(ProcessoSeletivo).GetProperty(nameof(ProcessoSeletivo.AplicaFada))!.SetValue(processo, null);
 }

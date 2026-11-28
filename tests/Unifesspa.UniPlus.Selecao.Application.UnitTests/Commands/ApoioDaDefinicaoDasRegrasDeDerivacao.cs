@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -103,7 +104,7 @@ internal static class ApoioDaDefinicaoDasRegrasDeDerivacao
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoComModalidades(params ModalidadeSelecionada[] modalidades)
     {
-        ReferenciaRegra regraDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", HashFixo);
+        ReferenciaRegra regraDistribuicao = RegrasDoCatalogoDeTeste.DistribuicaoInstitucional.Referencia();
 
         return ConfiguracaoDistribuicaoVagas.Criar(
             Guid.CreateVersion7(),

@@ -8,6 +8,7 @@ using NSubstitute.ExceptionExtensions;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -202,6 +203,24 @@ public sealed class FormaDasRecusasAoCongelarTests
         await cenario.Servicos.TiposDeAto.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default!, default, default);
         _ = cenario.Servicos.Canonicalizer.DidNotReceive().Canonicalizar(Arg.Any<EntradaCanonicalizacao>());
         await cenario.Servicos.Repositorio.DidNotReceive().AdicionarVersaoConfiguracaoAsync(Arg.Any<VersaoConfiguracao>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Publicar processo já publicado recusa pela situação, antes de ler o ato e os cadastros, e não congela de novo")]
+    public async Task PublicarJaPublicado_RecusaPelaSituacaoAntesDoAtoEDosCadastros()
+    {
+        DependenciasDosHandlersQueCongelam cenario = DependenciasDosHandlersQueCongelam.Para(NovoProcessoConforme());
+        (Result primeira, _) = await cenario.PublicarAsync();
+        primeira.IsSuccess.Should().BeTrue();
+        IReadOnlyList<object> leitores = cenario.ZerarOsLeitoresDeCadastro();
+
+        (Result resposta, IEnumerable<object> eventos) = await cenario.PublicarAsync();
+
+        resposta.Errors.Should().ContainSingle().Which.Field.Should().BeNull();
+        resposta.Error!.Code.Should().Be("ProcessoSeletivo.TransicaoInvalida");
+        eventos.Should().BeEmpty();
+        leitores.Should().OnlyContain(static leitor => !leitor.ReceivedCalls().Any());
+        _ = cenario.Servicos.Canonicalizer.Received(1).Canonicalizar(Arg.Any<EntradaCanonicalizacao>());
+        await cenario.Servicos.Repositorio.Received(1).AdicionarVersaoConfiguracaoAsync(Arg.Any<VersaoConfiguracao>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A unicidade violada no flush chega como erro único, sem eventos, e o rastreamento com a remoção do rascunho é descartado")]

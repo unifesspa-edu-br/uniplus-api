@@ -31,7 +31,8 @@ internal static class ProcessoConformeFactory
     /// Uma oferta de curso da distribuição: ampla concorrência única, com as vagas todas nela.
     /// Duas chamadas com ids distintos dão ao processo os dois cursos que a segunda opção exige.
     /// </summary>
-    internal static ConfiguracaoDistribuicaoVagas Oferta(Guid? ofertaCursoOrigemId = null, PredicadoDnf? regraDeAplicabilidade = null) =>
+    internal static ConfiguracaoDistribuicaoVagas Oferta(
+        Guid? ofertaCursoOrigemId = null, PredicadoDnf? regraDeAplicabilidade = null, ModalidadeSelecionada? modalidade = null) =>
         ConfiguracaoDistribuicaoVagas.Criar(ofertaCursoOrigemId ?? Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada
             {
@@ -39,7 +40,7 @@ internal static class ProcessoConformeFactory
                 PercentualDaReservaLegal = 1m,
                 RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "a"),
                 Modalidades = [
-                AmplaConcorrencia(regraDeAplicabilidade),
+                modalidade ?? AmplaConcorrencia(regraDeAplicabilidade),
             ]
             },
             new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;

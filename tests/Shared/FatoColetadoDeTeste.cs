@@ -57,7 +57,8 @@ internal sealed record FatoColetadoDeTeste
             Secao = fato.PaginaCodigo,
             Ajuda = fato.Ajuda,
             Confirmacao = fato.PedirConfirmacao,
-            Copia = ProtecaoDoFatoDeTeste.Copia(fato.ClassificacaoProtecao, fato.OrigemValores, fato.Formato, fato.ComponenteExibicao),
+            Copia = new CopiaDoItemNoCatalogo(
+                fato.OrigemValores, fato.Formato, fato.ClassificacaoProtecao, fato.HipoteseLegal, fato.FinalidadeTratamento, fato.Descricao, fato.ComponenteExibicao),
         };
 
     public FatoColetadoDeTeste ComRotulo(string rotulo) => this with { Rotulo = rotulo };
@@ -94,6 +95,10 @@ internal sealed record FatoColetadoDeTeste
     public FatoColetadoDeTeste ComOrigem(OrigemValoresColeta origem) => this with { Copia = Copia with { OrigemValores = origem } };
 
     public FatoColetadoDeTeste ComComponente(string? componenteExibicao) => this with { Copia = Copia with { ComponenteExibicao = componenteExibicao } };
+
+    /// <summary>A hipótese legal e a finalidade da cópia do catálogo, para o teste que as faz divergir das de hoje.</summary>
+    public FatoColetadoDeTeste ComProtecao(string hipoteseLegal, string finalidade) =>
+        this with { Copia = Copia with { HipoteseLegal = hipoteseLegal, FinalidadeTratamento = finalidade } };
 
     /// <summary>Toda a cópia do catálogo, para o teste que discute a hipótese legal, a finalidade ou a descrição.</summary>
     public FatoColetadoDeTeste ComCopia(CopiaDoItemNoCatalogo copia) => this with { Copia = copia };

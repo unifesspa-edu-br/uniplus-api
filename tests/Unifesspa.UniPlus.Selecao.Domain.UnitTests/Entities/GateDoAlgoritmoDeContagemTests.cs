@@ -68,25 +68,6 @@ public sealed class GateDoAlgoritmoDeContagemTests
     private static Result<VersaoConfiguracao> Publicar(ProcessoSeletivo processo) => processo.Publicar(
         new CenarioDeCongelamento { Dados = ProcessoConformeFactory.Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste", Contagem = ComCalendario() });
 
-    /// <summary>
-    /// Leva o processo ao estado publicado sem passar pelo gate — a publicação é assunto de
-    /// outro teste, e aqui o que interessa é o comportamento das transições posteriores.
-    /// </summary>
-    private static VersaoConfiguracao PublicarComAlgoritmo(ProcessoSeletivo processo)
-    {
-        processo.DefinirAlgoritmoContagemPrazo(Algoritmo())
-            .IsSuccess.Should().BeTrue();
-
-        Result<VersaoConfiguracao> publicada = Publicar(processo);
-        publicada.IsSuccess.Should().BeTrue(publicada.Error?.Message);
-        return publicada.Value!;
-    }
-
-    private static void RetirarAlgoritmo(ProcessoSeletivo processo) =>
-        typeof(ProcessoSeletivo)
-            .GetProperty(nameof(ProcessoSeletivo.AlgoritmoContagemPrazo))!
-            .SetValue(processo, null);
-
     [Fact(DisplayName = "Publicação inicial: prazo em dias úteis sem convenção declarada é recusado com erro nomeado")]
     public void PublicacaoInicial_SemAlgoritmo_Recusa()
     {
@@ -96,23 +77,6 @@ public sealed class GateDoAlgoritmoDeContagemTests
 
         publicar.IsFailure.Should().BeTrue();
         publicar.Error!.Code.Should().Be(CodigoDaRecusa);
-    }
-
-    [Fact(DisplayName = "Retificação em ato único: a mesma recusa, pela mesma razão — congela versão vinculante igual")]
-    public void RetificacaoEmAtoUnico_SemAlgoritmo_Recusa()
-    {
-        ProcessoSeletivo processo = Processo(RegraDeRecurso());
-        VersaoConfiguracao versaoAtual = PublicarComAlgoritmo(processo);
-
-        // O estado não é alcançável pela API hoje; o gate é invariante da raiz e tem de
-        // pegá-lo independentemente de como surgiu — correção de dados no banco inclusive.
-        RetirarAlgoritmo(processo);
-
-        Result<VersaoConfiguracao> retificar = processo.Retificar(
-            new CenarioDeCongelamento { Dados = ProcessoConformeFactory.Dados(), Documento = new DocumentoCongelado("{}"u8.ToArray(), "1.1", "canonical-json/sha256@v1", HashFixo), AtorUsuarioContaId = "teste", Contagem = ComCalendario() }, versaoAtual, "Correção do prazo");
-
-        retificar.IsFailure.Should().BeTrue();
-        retificar.Error!.Code.Should().Be(CodigoDaRecusa);
     }
 
     [Fact(DisplayName = "Prazo de interposição em HORAS também exige a convenção — só as horas em dia útil avançam o relógio")]

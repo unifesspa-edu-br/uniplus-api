@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Hosting;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Infrastructure;
@@ -56,15 +54,9 @@ public sealed class DocumentoAPublicarIdempotencyTtlSentinelTests : IClassFixtur
         atributo.TtlSeconds.Should().Be(-1, because: "sem override, usa IdempotencyOptions.Ttl");
     }
 
-    private static RequiresIdempotencyKeyAttribute ObterIdempotencia(EndpointDataSource dataSource, string acao)
-    {
-        MethodInfo metodo = AcoesDosControllers.Obter(dataSource)
-            .Where(descriptor => descriptor.ControllerTypeInfo == typeof(DocumentosAPublicarController)
-                && descriptor.MethodInfo.Name == acao)
-            .Select(descriptor => descriptor.MethodInfo)
+    private static RequiresIdempotencyKeyAttribute ObterIdempotencia(EndpointDataSource dataSource, string acao) =>
+        AcoesDosControllers.Obter(dataSource)
+            .Where(descriptor => descriptor.ControllerTypeInfo == typeof(DocumentosAPublicarController) && descriptor.ActionName == acao)
             .Should().ContainSingle(because: "o endpoint deve estar registrado pelo MVC")
-            .Subject;
-
-        return metodo.GetCustomAttribute<RequiresIdempotencyKeyAttribute>(inherit: true)!;
-    }
+            .Subject.EndpointMetadata.OfType<RequiresIdempotencyKeyAttribute>().Single();
 }

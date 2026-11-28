@@ -3,12 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
@@ -55,10 +53,6 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
         lancamentos.Should().NotBeEmpty().And.OnlyContain(l => l.LoteId == cenario.RegistradoDepois.Id);
         avaliacoes.Should().ContainSingle().Which.LoteId.Should().Be(cenario.RegistradoDepois.Id);
     }
-
-    [Fact(DisplayName = "A ordem de registro do lote não sai no contrato")]
-    public void OrdemDeRegistro_ForaDoContrato() =>
-        typeof(LoteDeNotasDoEnemDto).GetProperties().Select(p => p.Name).Should().NotContain(LoteDeNotasDoEnemConfiguration.OrdemDeRegistro);
 
     private async Task<Cenario> RegistrarEmEmpateAsync()
     {

@@ -17,7 +17,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             origem.Nome, origem.TipoProcesso, origem.OrigemCandidatos,
             origem.UnidadeAdministradoraOrigemId, origem.UnidadeAdministradora,
-            grafo.Cronograma.Localidade ?? origem.Localidade, grafo.IdentificadorLegivel ?? origem.IdentificadorLegivel!.Value);
+            grafo.Cronograma.Localidade ?? origem.Localidade, grafo.IdentificadorLegivel!.Value);
         DefinirCronogramaEOferta(processo, grafo);
         DefinirClassificacao(processo, grafo);
         DefinirFormularios(processo, grafo);
@@ -109,11 +109,6 @@ internal static class ProcessoDoGrafoLidoDeTeste
         if (grafo.Cronograma.AlgoritmoContagemPrazo is { } algoritmo)
         {
             Aceita(processo.DefinirAlgoritmoContagemPrazo(algoritmo));
-        }
-
-        if (grafo.IdentificadorLegivel is null)
-        {
-            IdentificadoresDeTeste.Retirar(processo);
         }
     }
 }

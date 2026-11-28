@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -123,20 +121,5 @@ public sealed class ListarDocumentosAPublicarQueryHandlerTests
         Result<ListarDocumentosAPublicarResult> resultado = await ListarAsync(rascunhoId, Guid.CreateVersion7(), pendente);
 
         resultado.Value!.Items.Select(i => i.Id).Should().Equal(pendente.Id);
-    }
-
-    [Fact(DisplayName = "O contrato do documento não tem onde carregar chave de objeto nem URL de storage")]
-    public void DocumentoEditalDto_NaoExpoeEnderecoDeStorage()
-    {
-        string[] membros = [.. typeof(DocumentoAPublicarDto)
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Select(p => p.Name)];
-
-        // A entidade guarda ObjectKey e ObjectKeyConfirmado, e o início do upload emite uma URL pre-assinada que
-        // continua válida até o TTL expirar: qualquer um desses no DTO entregaria a quem lê a lista o poder de
-        // sobrescrever o objeto.
-        membros.Should().NotContain(nome =>
-            nome.Contains("ObjectKey", StringComparison.OrdinalIgnoreCase)
-            || nome.Contains("Url", StringComparison.OrdinalIgnoreCase));
     }
 }

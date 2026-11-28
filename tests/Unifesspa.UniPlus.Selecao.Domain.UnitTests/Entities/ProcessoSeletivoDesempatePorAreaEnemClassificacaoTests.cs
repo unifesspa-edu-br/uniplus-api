@@ -56,7 +56,7 @@ public sealed class ProcessoSeletivoDesempatePorAreaEnemClassificacaoTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirCriteriosDesempate([PorArea(1, "REDACAO")]).IsSuccess.Should().BeTrue();
-        AdicionarEtapasDeNotaDoEnem(processo, 1);
+        DeclararEtapaDeNotaDoEnem(processo);
 
         Result result = processo.DefinirClassificacao(ClassificacaoImportadaSemEnem());
 
