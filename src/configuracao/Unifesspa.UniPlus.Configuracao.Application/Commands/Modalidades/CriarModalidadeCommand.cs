@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.Modalidades;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Predicados;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
@@ -28,7 +30,9 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// mesmo padrão de Curso, TipoDeficiencia e Campus.
 /// </remarks>
 public sealed record CriarModalidadeCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
     string? Descricao = null,
     [property: AceitaCodigosDe<NaturezaLegal>] string? NaturezaLegal = null,

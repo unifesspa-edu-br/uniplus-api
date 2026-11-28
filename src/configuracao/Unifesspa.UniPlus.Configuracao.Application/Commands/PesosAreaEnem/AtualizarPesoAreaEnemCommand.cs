@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.PesosAreaEnem;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -16,5 +19,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed record AtualizarPesoAreaEnemCommand(
     Guid Id,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IReadOnlyList<PesoAreaEnemAreaCommand>? Areas,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? BaseLegal) : ICommand<Result>;

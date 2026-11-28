@@ -85,8 +85,8 @@ public static class ModeloFormularioMapping
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         return new ConteudoDoModeloInput(
-            conteudo.Titulo,
             [.. conteudo.Paginas.Select(PaginaParaEntrada)],
+            conteudo.Titulo,
             [.. conteudo.Itens.Select(ItemParaEntrada)],
             [.. conteudo.Termos.Select(TermoParaEntrada)],
             conteudo.Pressupostos,

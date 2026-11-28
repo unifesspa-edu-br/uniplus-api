@@ -256,8 +256,8 @@ public sealed class ModeloFormularioMappingTests
     private static GrupoDeDocumentosDoModelo GrupoDeDocumentosSemIndeferimento() => new(null, null, [DocumentoCompleto()]);
 
     private static ConteudoDoModeloInput EntradaCompleta() => new(
-        "Inscrição Medicina",
         [PaginaCompletaNaEntrada(), EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir()],
+        "Inscrição Medicina",
         [ItemCompletoNaEntrada()],
         [
             EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoId, VersaoId).ExibidoQuando(QuandoNaEntrada("QUILOMBOLA", true))
@@ -271,15 +271,15 @@ public sealed class ModeloFormularioMappingTests
             .Construir());
 
     private static ConteudoDoModeloInput EntradaMinima() => new(
-        null,
         [EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir()],
+        null,
         [ItemMinimoNaEntrada("QUILOMBOLA", 0)],
         [EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoId, VersaoId).Construir()],
         [],
         [EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA").ComRotulo("Família").ComOcorrencias(1)
             .ComCampos(ItemMinimoNaEntrada("PARENTESCO", 0)).Construir()],
         ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
-            new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", null, new IndeferimentoDoDocumentoDoModeloInput(true, "ELIMINA_DO_PROCESSO", [], false), NenhumaEscolha)));
+            new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", new IndeferimentoDoDocumentoDoModeloInput(true, false, "ELIMINA_DO_PROCESSO", []), null, NenhumaEscolha)));
 
     private static PaginaDoFormularioInput PaginaCompletaNaEntrada() =>
         EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ComDescricao("Dados do candidato").ComAviso("Confira os dados")
@@ -304,10 +304,14 @@ public sealed class ModeloFormularioMappingTests
             .ComCampos(ItemMinimoNaEntrada("PARENTESCO", 0), ItemMinimoNaEntrada("RENDA_MEMBRO", 1)).Construir();
 
     private static DocumentoExigidoDoModeloInput DocumentoCompletoNaEntrada() => new(
-        "HABILITACAO", "CERTIDAO", QuandoNaEntrada("QUILOMBOLA", true),
+        "HABILITACAO",
+        "CERTIDAO",
         new IndeferimentoDoDocumentoDoModeloInput(
-            false, "RETIRA_A_MODALIDADE",
-            [new BaseLegalDoModeloInput("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3"), new BaseLegalDoModeloInput("Portaria 18/2012", "NACIONAL", "VIGENTE", null)], false),
+            false,
+            false,
+            "RETIRA_A_MODALIDADE",
+            [new BaseLegalDoModeloInput("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3"), new BaseLegalDoModeloInput("Portaria 18/2012", "NACIONAL", "VIGENTE", null)]),
+        QuandoNaEntrada("QUILOMBOLA", true),
         NenhumaEscolha,
         new ExigenciaPorOpcaoInput("OPCAO_DE_CURSO", ["MEDICINA"]));
 

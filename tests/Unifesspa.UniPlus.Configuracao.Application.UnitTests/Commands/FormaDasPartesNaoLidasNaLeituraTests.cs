@@ -39,7 +39,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("PAGINA RUIM").ComTitulo("Dados").Construir() with { Tipo = "secao" };
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [pagina], null, null, null));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([pagina], null, null, null, null));
 
         campos.Should().Equal("paginas[0].tipo", "paginas[0].codigo");
     }
@@ -50,7 +50,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
         PaginaDoFormularioInput comExibicao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(Quando("CERTIFICADO", true)).Construir();
         PaginaDoFormularioInput pagina = comExibicao with { Tipo = "secao" };
 
-        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [pagina], null, null, null));
+        IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput([pagina], null, null, null, null));
 
         campos.Should().Equal("paginas[0].tipo");
     }

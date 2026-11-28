@@ -72,7 +72,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir() with { Tipo = "secao" };
 
-        DaLeitura(new ConteudoDoModeloInput(null, [pagina], [.. Itens(201)], null, null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput([pagina], null, [.. Itens(201)], null, null)).Should().Equal(
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
             ("itens", ItemFormularioErrorCodes.ItensEmExcesso));
     }

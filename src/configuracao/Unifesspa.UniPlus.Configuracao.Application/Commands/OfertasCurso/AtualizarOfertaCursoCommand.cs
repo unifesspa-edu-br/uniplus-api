@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.OfertasCurso;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
@@ -25,10 +27,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed record AtualizarOfertaCursoCommand(
     Guid Id,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<ProgramaDeOferta>] string? ProgramaDeOferta,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<RegimeDeFuncionamento>] string? RegimeDeFuncionamento,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<RegimeDeTurno>] string? RegimeDeTurno,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<TurnoOferta>] IReadOnlyList<string?>? Turnos,
     [property: AceitaCodigosDe<FormatoPedagogico>] string? FormatoPedagogico = null,
     string? CodigoEmec = null,

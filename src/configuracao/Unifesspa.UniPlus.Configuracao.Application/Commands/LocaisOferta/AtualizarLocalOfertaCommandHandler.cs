@@ -44,17 +44,13 @@ public static class AtualizarLocalOfertaCommandHandler
 
     private static Result ConferirDeclaracao(AtualizarLocalOfertaCommand command, DateTimeOffset agora)
     {
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? endereco) =
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, existente: null, agora);
 
-        Result declaracao = LocalOferta.ValidarDeclaracao(command.Declaracao(enderecoErro is null ? endereco : null));
-        List<FieldError> erros = [.. declaracao.Errors];
-        if (enderecoErro is not null)
-        {
-            erros.Add(new FieldError("endereco", enderecoErro));
-        }
+        Result declaracao = LocalOferta.ValidarDeclaracao(command.Declaracao(enderecoErros.Count == 0 ? endereco : null));
+        FieldError[] erros = [.. declaracao.Errors, .. enderecoErros];
 
-        return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
+        return erros.Length > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
     private static async Task<Result> AtualizarAsync(
@@ -105,9 +101,9 @@ public static class AtualizarLocalOfertaCommandHandler
     private static ReferenciaEnderecoGeo? EnderecoPreservandoOInstante(
         AtualizarLocalOfertaCommand command, LocalOferta local, DateTimeOffset agora)
     {
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? endereco) =
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? endereco) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, local.Endereco, agora);
 
-        return enderecoErro is null ? endereco : null;
+        return enderecoErros.Count == 0 ? endereco : null;
     }
 }

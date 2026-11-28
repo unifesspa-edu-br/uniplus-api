@@ -114,11 +114,11 @@ internal sealed class CenarioDoHandlerDoModelo
     public static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
 
     public static ConteudoDoModeloInput Conteudo(params FatoColetadoInput[] itens) => new(
-        "Habilitação",
         [
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
+        "Habilitação",
         itens,
         [],
         []);

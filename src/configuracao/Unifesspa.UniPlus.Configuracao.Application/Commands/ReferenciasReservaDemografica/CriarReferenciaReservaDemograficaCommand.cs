@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// valor válido, então a ausência não pode virar zero em silêncio; ausente ou nulo é recusado com 422.
 /// </remarks>
 public sealed record CriarReferenciaReservaDemograficaCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? CensoReferencia,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Zero é um valor válido.")]
@@ -29,4 +30,5 @@ public sealed record CriarReferenciaReservaDemograficaCommand(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Zero é um valor válido.")]
     decimal? PcdPercentual,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? BaseLegal) : ICommand<Result<Guid>>;

@@ -99,7 +99,7 @@ public sealed class CalendarioDiasUteisConcorrenciaTests
         int pidDbB = await TrancarCalendarioComRemocaoAsync(dbB, id);
         await using AsyncServiceScope scopeA = api.Services.CreateAsyncScope();
         IMessageBus busA = scopeA.ServiceProvider.GetRequiredService<IMessageBus>();
-        var itemA = new DiaNaoUtilCommandItem("NACIONAL", null, null, null, novaData, "Feriado incluído durante a corrida");
+        var itemA = new DiaNaoUtilCommandItem("NACIONAL", novaData, "Feriado incluído durante a corrida", null, null, null);
         Task<Result<CalendarioDiasUteisDto>> taskA = busA.InvokeAsync<Result<CalendarioDiasUteisDto>>(new IncluirDiaNaoUtilCommand(id, itemA));
         await ConcorrenciaTestHelpers.WaitForBlockedBackendAsync(api, taskA, [pidDbB]);
         await txB.CommitAsync();
@@ -136,7 +136,7 @@ public sealed class CalendarioDiasUteisConcorrenciaTests
         int pidDbB = await ConcorrenciaTestHelpers.GetConnectionPidAsync(dbB);
         await using AsyncServiceScope scopeA = api.Services.CreateAsyncScope();
         IMessageBus busA = scopeA.ServiceProvider.GetRequiredService<IMessageBus>();
-        DiaNaoUtilCommandItem itemA = new("ESTADUAL", null, null, null, novaData, "Feriado estadual (busA)", "PA");
+        DiaNaoUtilCommandItem itemA = new("ESTADUAL", novaData, "Feriado estadual (busA)", null, null, null, "PA");
         Task<Result<CalendarioDiasUteisDto>> taskA = busA.InvokeAsync<Result<CalendarioDiasUteisDto>>(
             new IncluirDiaNaoUtilCommand(id, itemA));
         await ConcorrenciaTestHelpers.WaitForBlockedBackendAsync(api, taskA, [pidDbB]);

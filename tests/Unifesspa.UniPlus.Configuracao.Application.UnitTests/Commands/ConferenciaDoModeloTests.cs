@@ -79,11 +79,11 @@ public sealed class ConferenciaDoModeloTests
         new LeituraDoConteudo(_catalogo.Formatos).Ler(entrada), _catalogo, new Dictionary<Guid, VersaoTermoConsentimentoView>(), _existentes);
 
     private static ConteudoDoModeloInput EntradaComSubitemQueRecusaRestricoesEImpedimento() => new(
-        "Habilitação",
         [
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
+        "Habilitação",
         [],
         [],
         [],
@@ -107,11 +107,11 @@ public sealed class ConferenciaDoModeloTests
     ];
 
     private static ConteudoDoModeloInput EntradaQueRecusaEmTodasAsPartes() => new(
-        "Habilitação",
         [
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(CitandoFatoInexistente).Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
+        "Habilitação",
         ItensQueRecusam(),
         [
             EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoDesconhecido, VersaoJaVinculada).ExibidoQuando(CitandoFatoInexistente)
@@ -158,18 +158,18 @@ public sealed class ConferenciaDoModeloTests
     private static ConjuntoDeDocumentosDoModeloInput ConjuntoQueRecusa() => ConjuntoDeDocumentosDoModeloBuilder.Vazio()
         .ComDocumentos(DocumentosQueRecusam())
         .ComGrupos(
-            ConjuntoDeDocumentosDoModeloBuilder.Grupo(1, new DocumentoExigidoDoModeloInput("INSCRICAO", "LAUDO_MEDICO", null, Indeferimento())),
-            ConjuntoDeDocumentosDoModeloBuilder.Grupo(2, new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", null, Indeferimento()), new DocumentoExigidoDoModeloInput("INSCRICAO", "LAUDO_MEDICO", CitandoFatoInexistente, Indeferimento())))
+            ConjuntoDeDocumentosDoModeloBuilder.Grupo(1, new DocumentoExigidoDoModeloInput("INSCRICAO", "LAUDO_MEDICO", Indeferimento(), null)),
+            ConjuntoDeDocumentosDoModeloBuilder.Grupo(2, new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", Indeferimento(), null), new DocumentoExigidoDoModeloInput("INSCRICAO", "LAUDO_MEDICO", Indeferimento(), CitandoFatoInexistente)))
         .Construir();
 
     private static DocumentoExigidoDoModeloInput[] DocumentosQueRecusam() =>
     [
-        new(string.Empty, "LAUDO_MEDICO", null, Indeferimento()),
-        new("INSCRICAO", "LAUDO_MEDICO", CitandoFatoInexistente, Indeferimento(), PorOpcao: new ExigenciaPorOpcaoInput("CERTIFICADO", [])),
-        new("INSCRICAO", "LAUDO_MEDICO", null, Indeferimento(), PorOpcao: new ExigenciaPorOpcaoInput("NAO_EXISTE", [])),
+        new(string.Empty, "LAUDO_MEDICO", Indeferimento(), null),
+        new("INSCRICAO", "LAUDO_MEDICO", Indeferimento(), CitandoFatoInexistente, PorOpcao: new ExigenciaPorOpcaoInput("CERTIFICADO", [])),
+        new("INSCRICAO", "LAUDO_MEDICO", Indeferimento(), null, PorOpcao: new ExigenciaPorOpcaoInput("NAO_EXISTE", [])),
     ];
 
-    private static IndeferimentoDoDocumentoDoModeloInput Indeferimento() => new(true, "RETIRA_O_ACRESCIMO", [], false);
+    private static IndeferimentoDoDocumentoDoModeloInput Indeferimento() => new(true, false, "RETIRA_O_ACRESCIMO", []);
 
     private static Recusa[] RecusasEsperadas() =>
     [

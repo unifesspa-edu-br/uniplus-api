@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.FatosCandidato;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -14,6 +16,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 public sealed record CriarFatoAgregadoCommand(
     string Codigo,
     string Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Descricao,
     string FatoDeMembro,
     string PontoResolucao,

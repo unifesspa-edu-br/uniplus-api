@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TermosConsentimento;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -17,7 +19,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// domínio.
 /// </remarks>
 public sealed record CriarTermoConsentimentoCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
-    string? TextoRascunho,
-    string? BaseLegalRascunho,
-    [property: AceitaCodigosDe<FormaAceite>] string? FormaAceiteRascunho) : ICommand<Result<Guid>>;
+    string? TextoRascunho = null,
+    string? BaseLegalRascunho = null,
+    [property: AceitaCodigosDe<FormaAceite>] string? FormaAceiteRascunho = null) : ICommand<Result<Guid>>;

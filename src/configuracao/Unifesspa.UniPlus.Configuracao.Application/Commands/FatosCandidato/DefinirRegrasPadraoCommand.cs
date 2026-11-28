@@ -14,8 +14,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// incondicional.
 /// </summary>
 public sealed record RegraPadraoInput(
-    string? Contribui,
-    IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>? Quando);
+    string? Contribui = null,
+    IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>? Quando = null);
 
 /// <summary>Substitui as regras padrão de um derivado por regra do administrador (ADR-0136).</summary>
 public sealed record DefinirRegrasPadraoCommand(Guid Id, IReadOnlyList<RegraPadraoInput>? Regras) : ICommand<Result>;

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.CalendariosDiasUteis;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
@@ -17,10 +19,12 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// ausente/nulo com um 400 genérico do ASP.NET, antes de o domínio rodar.
 /// </remarks>
 public sealed record DiaNaoUtilCommandItem(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<Abrangencia>] string? Abrangencia,
-    string? MunicipioIbge,
-    string? MunicipioNome,
-    string? MunicipioUf,
     DateOnly Data,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Descricao,
+    string? MunicipioIbge = null,
+    string? MunicipioNome = null,
+    string? MunicipioUf = null,
     string? Uf = null);

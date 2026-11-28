@@ -21,8 +21,8 @@ internal static class DocumentosNoLimite
     private static DocumentoExigidoDoModeloInput Documento(DimensoesDasSementesDoModelo dimensoes, int indice) => new(
         Codigo(TamanhoDoCodigo, indice),
         Codigo(TamanhoDoCodigo, indice),
+        new IndeferimentoDoDocumentoDoModeloInput(true, true, MaiorCodigo<ConsequenciaDoDescumprimento>(), [BaseLegal()]),
         Predicado(dimensoes, TamanhoDoCodigo),
-        new IndeferimentoDoDocumentoDoModeloInput(true, MaiorCodigo<ConsequenciaDoDescumprimento>(), [BaseLegal()], true),
         Requisitos(),
         new ExigenciaPorOpcaoInput(Codigo(TamanhoDoCodigo, indice), [.. Enumerable.Range(0, dimensoes.ValoresPorOpcao).Select(i => Codigo(TamanhoDoCodigo, i))]));
 

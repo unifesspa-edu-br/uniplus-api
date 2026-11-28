@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposDocumento;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -20,8 +22,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// campo ausente/nulo com um 400 genérico do ASP.NET, antes de o domínio rodar.
 /// </remarks>
 public sealed record CriarTipoDocumentoCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Categoria,
     string? Descricao = null,
     string? FormatosAceitos = null,

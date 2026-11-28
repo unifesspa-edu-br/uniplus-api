@@ -238,10 +238,13 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
             .Should().Be($"#/components/schemas/{resposta}");
     }
 
+    // O campo obrigatório referencia o componente direto; o opcional o referencia numa das alternativas, ao lado do nulo.
     private static IEnumerable<string?> ReferenciasDe(JsonElement propriedade) =>
-        propriedade.GetProperty("oneOf").EnumerateArray()
-            .Where(alternativa => alternativa.TryGetProperty("$ref", out _))
-            .Select(alternativa => alternativa.GetProperty("$ref").GetString());
+        propriedade.TryGetProperty("$ref", out JsonElement direta)
+            ? [direta.GetString()]
+            : propriedade.GetProperty("oneOf").EnumerateArray()
+                .Where(alternativa => alternativa.TryGetProperty("$ref", out _))
+                .Select(alternativa => alternativa.GetProperty("$ref").GetString());
 
     private async Task<JsonElement> ObterSchemasAsync()
     {

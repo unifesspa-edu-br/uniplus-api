@@ -113,12 +113,11 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
         ConjuntoDeDocumentosDoModeloInput? documentos = null) =>
         new(Guid.NewGuid(), "MODELO", "Modelo", null, DeclaracaoDoPapel(papel), null, true,
             new ConteudoDoModeloInput(
-                "Formulário",
                 [
                     EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
                     EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
                 ],
-                itens, termos ?? [], pressupostos ?? [], grupos ?? [], documentos));
+                "Formulário", itens, termos ?? [], pressupostos ?? [], grupos ?? [], documentos));
 
     // O modelo declara o que serve e se é obrigatório; a aplicação não o lê, porque o formulário que recebe a cópia já existe no processo.
     private static DeclaracaoDoFormulario DeclaracaoDoPapel(PapelDoFormularioDeTeste papel) =>
@@ -134,12 +133,10 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
             documentos: conjunto);
 
     public static DocumentoExigidoDoModeloInput DocumentoDoModelo(string tipo, string condicao) =>
-        new("INSCRICAO", tipo,
-            [[
+        new("INSCRICAO", tipo, new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", []), [[
                 new CondicaoPrecondicaoInput("SOLICITA_ATENDIMENTO_ESPECIALIZADO", "IGUAL", JsonSerializer.SerializeToElement(true)),
                 new CondicaoPrecondicaoInput("CONDICAO_ATENDIMENTO", "IGUAL", JsonSerializer.SerializeToElement(condicao)),
-            ]],
-            new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", [], false));
+            ]]);
 
     public static GrupoColetadoInput Composicao(params FatoColetadoInput[] campos) =>
         EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO_FAMILIAR", 1).ComRotulo("Composição familiar").NaSecao("DADOS")

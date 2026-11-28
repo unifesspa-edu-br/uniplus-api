@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposEtapa;
 
+using System.ComponentModel;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -18,9 +21,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <param name="ExigeCorrecaoIndependente">Se as etapas do tipo são corrigidas por mais de um corretor, cada um independente dos outros.</param>
 /// <param name="ConceitosAdmitidos">Os códigos dos tipos de conceito com que as etapas do tipo podem ser avaliadas.</param>
 public sealed record AvaliacaoDasEtapasInput(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     bool? AdmitePontuacao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     bool? AdmiteEliminacao,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     bool? ExigeCorrecaoIndependente,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IReadOnlyList<string>? ConceitosAdmitidos)
 {
     /// <summary>A avaliação de um tipo enviado sem ela: todos os campos ausentes.</summary>

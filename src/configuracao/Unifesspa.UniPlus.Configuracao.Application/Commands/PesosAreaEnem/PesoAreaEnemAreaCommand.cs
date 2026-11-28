@@ -1,5 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.PesosAreaEnem;
 
+using System.ComponentModel;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+
 /// <summary>
 /// Peso e corte de uma área na gravação de Pesos por Área. O <c>Codigo</c> só identifica
 /// a área que recebe os valores; o rótulo não faz parte do contrato de gravação e é
@@ -12,6 +16,8 @@ namespace Unifesspa.UniPlus.Configuracao.Application.Commands.PesosAreaEnem;
 /// "sem corte" (ADR-0125).
 /// </remarks>
 public sealed record PesoAreaEnemAreaCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     decimal? Peso,
     decimal? Corte = null);

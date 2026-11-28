@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.CondicoesAtendimento;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -16,6 +19,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// ausente/nulo com um 400 genérico do ASP.NET, antes de o domínio rodar.
 /// </remarks>
 public sealed record CriarCondicaoAtendimentoCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
     string? Descricao = null) : ICommand<Result<Guid>>;

@@ -40,7 +40,7 @@ public sealed class TipoDeCampoDoItemDoModeloTests
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("DEPENDENTES", 1).ComRotulo("Dependentes")
             .ComObrigatoriedade("SEMPRE").ComCampos(Item("NENHUMA")).Construir();
         LeituraDoConteudo leitura = new(SemFormatos);
-        leitura.Ler(new ConteudoDoModeloInput("Habilitação", null, [Item("NENHUMA")], null, null, [grupo]));
+        leitura.Ler(new ConteudoDoModeloInput(null, "Habilitação", [Item("NENHUMA")], null, null, [grupo]));
 
         leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("itens[0].apresentacao.tipoDeCampo", "ItemFormulario.TipoDeCampoInvalido"),
@@ -82,7 +82,7 @@ public sealed class TipoDeCampoDoItemDoModeloTests
     }
 
     private static ConteudoDoModeloInput Conteudo(FatoColetadoInput item) =>
-        new("Habilitação", null, [item], null, null);
+        new(null, "Habilitação", [item], null, null);
 
     private static FatoColetadoInput Item(string? tipoDeCampo) => Campo(tipoDeCampo).Construir();
 

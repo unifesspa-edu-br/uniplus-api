@@ -29,8 +29,7 @@ public sealed class ConjuntoLidoDeDocumentosTests
     }
 
     private static DocumentoExigidoDoModeloInput Documento(string tipo = "RG") =>
-        new("INSCRICAO", tipo, [[new CondicaoPrecondicaoInput("CERTIFICADO", "IGUAL", JsonSerializer.SerializeToElement(true))]],
-            new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [], false));
+        new("INSCRICAO", tipo, new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), [[new CondicaoPrecondicaoInput("CERTIFICADO", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
 
     private static Grupo GrupoQueIndefere(string consequenciaDoDescumprimento, params DocumentoExigidoDoModeloInput[] documentos) =>
         new(2, new IndeferimentoDoGrupoDeDocumentosDoModeloInput(consequenciaDoDescumprimento, [new BaseLegalDoModeloInput("Lei 12.711/2012", "FEDERAL", "RESOLVIDO", null)], false), documentos);

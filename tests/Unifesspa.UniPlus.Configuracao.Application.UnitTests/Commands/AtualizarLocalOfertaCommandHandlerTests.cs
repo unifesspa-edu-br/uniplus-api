@@ -26,7 +26,7 @@ public sealed class AtualizarLocalOfertaCommandHandlerTests
             TimeProvider.System.GetUtcNow()).ValorEsperado();
 
     private static AtualizarLocalOfertaCommand Comando(Guid id, Guid? campusId = null) =>
-        new(id, "POLO_DE_EDUCACAO_A_DISTANCIA", campusId, "1504208", "Marabá", "PA", null, null);
+        new(id, "POLO_DE_EDUCACAO_A_DISTANCIA", "1504208", "Marabá", "PA", campusId, null, null);
 
     [Fact(DisplayName = "Local inexistente retorna NaoEncontrado (404)")]
     public async Task Handle_Inexistente_RetornaNaoEncontrado()
@@ -59,7 +59,7 @@ public sealed class AtualizarLocalOfertaCommandHandlerTests
     public async Task Handle_TipoInvalido_RetornaErroSemBuscarPorIdNemPersistir()
     {
         var comando = new AtualizarLocalOfertaCommand(
-            Guid.CreateVersion7(), "INEXISTENTE", null, "1504208", "Marabá", "PA", null, null);
+            Guid.CreateVersion7(), "INEXISTENTE", "1504208", "Marabá", "PA", null, null, null);
 
         Result resultado = await AtualizarLocalOfertaCommandHandler.Handle(
             comando, _repository, _campusRepository, _unitOfWork, TimeProvider.System, CancellationToken.None);

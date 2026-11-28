@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposProcesso;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -8,4 +11,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// não <c>string</c> (ADR-0125) — ver justificativa equivalente em
 /// <see cref="CriarTipoProcessoCommand"/>.
 /// </summary>
-public sealed record AtualizarTipoProcessoCommand(Guid Id, string? Nome, string? Descricao = null) : ICommand<Result>;
+public sealed record AtualizarTipoProcessoCommand(
+    Guid Id,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    string? Nome,
+    string? Descricao = null) : ICommand<Result>;

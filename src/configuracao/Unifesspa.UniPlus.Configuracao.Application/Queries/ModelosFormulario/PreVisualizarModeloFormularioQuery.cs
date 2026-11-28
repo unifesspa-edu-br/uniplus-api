@@ -24,9 +24,9 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// repetível, pela identidade de cada uma.
 /// </summary>
 public sealed record PreVisualizacaoDoModeloInput(
-    IReadOnlyDictionary<string, JsonElement>? Respostas,
-    IReadOnlyList<string>? PaginasConcluidas,
-    IReadOnlyDictionary<string, JsonElement>? Pressupostos,
+    IReadOnlyDictionary<string, JsonElement>? Respostas = null,
+    IReadOnlyList<string>? PaginasConcluidas = null,
+    IReadOnlyDictionary<string, JsonElement>? Pressupostos = null,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRecebida>?>? Grupos = null);
 
 /// <summary>

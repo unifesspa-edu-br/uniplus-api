@@ -21,11 +21,11 @@ public sealed class CriarCalendarioDiasUteisCommandHandlerTests
             "2027.1",
             [new DiaNaoUtilCommandItem(
                 "MUNICIPAL",
+                new DateOnly(2027, 5, 8),
+                "Aniversário de Marabá",
                 "1504208",
                 "Marabá",
-                "PA",
-                new DateOnly(2027, 5, 8),
-                "Aniversário de Marabá")]);
+                "PA")]);
 
     [Fact(DisplayName = "Cria o calendário, persiste e retorna o Id")]
     public async Task Handle_ComandoValido_CriaEPersiste()

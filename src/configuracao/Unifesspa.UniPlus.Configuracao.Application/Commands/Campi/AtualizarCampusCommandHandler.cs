@@ -27,75 +27,52 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class AtualizarCampusCommandHandler
 {
     public static async Task<Result> Handle(
-        AtualizarCampusCommand command,
-        ICampusRepository repository,
-        IUnitOfWork unitOfWork,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken)
+        AtualizarCampusCommand command, ICampusRepository repository, IUnitOfWork unitOfWork, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        DateTimeOffset agora = timeProvider.GetUtcNow();
+        return await ConferirEAtualizarAsync(command, repository, unitOfWork, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+    }
 
-        // Resolvido sem "existente" — a essa altura ainda não se sabe se o Campus
-        // existe. O erro de formato/coerência do endereço não depende de
-        // "existente" (só a escolha de instância entre novo/preservado depende,
-        // e essa otimização é refeita mais abaixo, já com o agregado em mãos).
-        (DomainError? enderecoErro, ReferenciaEnderecoGeo? enderecoValidado) =
+    private static async Task<Result> ConferirEAtualizarAsync(
+        AtualizarCampusCommand command, ICampusRepository repository, IUnitOfWork unitOfWork, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        Result campos = ConferirCampos(command, agora);
+        Campus? campus = campos.IsSuccess ? await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false) : null;
+
+        return campos.IsFailure ? campos
+            : campus is null ? Result.Failure(new DomainError(CampusErrorCodes.NaoEncontrado, "Campus não encontrado."))
+            : await AtualizarAsync(command, campus, repository, unitOfWork, agora, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Resolvido sem "existente" — a essa altura ainda não se sabe se o Campus
+    // existe. O erro de formato/coerência do endereço não depende de
+    // "existente" (só a escolha de instância entre novo/preservado depende,
+    // e essa otimização é refeita depois, já com o agregado em mãos).
+    private static Result ConferirCampos(AtualizarCampusCommand command, DateTimeOffset agora)
+    {
+        (IReadOnlyList<FieldError> enderecoErros, ReferenciaEnderecoGeo? enderecoValidado) =
             EnderecoGeoInputMapping.Resolver(command.Endereco, existente: null, agora);
 
         Result validacaoCampos = Campus.ValidarAtualizacao(
-            command.Sigla,
-            command.Nome,
-            command.CidadeCodigoIbge,
-            command.CidadeNome,
-            command.CidadeUf,
-            enderecoErro is null ? enderecoValidado : null,
-            command.CodigoEmec);
+            command.Sigla, command.Nome, command.CidadeCodigoIbge, command.CidadeNome, command.CidadeUf,
+            enderecoErros.Count == 0 ? enderecoValidado : null, command.CodigoEmec);
 
-        if (enderecoErro is not null || validacaoCampos.IsFailure)
-        {
-            List<FieldError> erros = [.. validacaoCampos.Errors];
-            if (enderecoErro is not null)
-            {
-                erros.Add(new FieldError("endereco", enderecoErro));
-            }
+        return enderecoErros.Count > 0 || validacaoCampos.IsFailure
+            ? Result.ValidationFailure([.. validacaoCampos.Errors, .. enderecoErros])
+            : Result.Success();
+    }
 
-            return Result.ValidationFailure(erros);
-        }
-
-        Campus? campus = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
-        if (campus is null)
-        {
-            return Result.Failure(new DomainError(
-                CampusErrorCodes.NaoEncontrado,
-                "Campus não encontrado."));
-        }
-
-        string siglaAntiga = campus.Sigla;
-
-        // Só recarimba a proveniência/frescura do display cache quando o trio de
-        // cidade efetivamente muda — decidido com os valores antigos, antes de
-        // Atualizar mutar o agregado.
-        bool cidadeMudou = CidadeReferenciaMudou(command, campus);
-        string? cidadeOrigem = cidadeMudou ? ReferenciaCidadeGeo.OrigemGeoApi : campus.CidadeOrigem;
-        DateTimeOffset? cidadeAtualizadoEm = cidadeMudou ? agora : campus.CidadeDisplayAtualizadoEm;
-
-        // Re-resolve agora com o endereço existente real, só para a otimização de
-        // preservar o carimbo do display cache quando o conteúdo não muda — o
-        // resultado de erro já é conhecido (mesmo input, mesmo agora) e não pode
-        // divergir do calculado acima, então não há necessidade de validar de novo.
-        (_, ReferenciaEnderecoGeo? endereco) =
-            EnderecoGeoInputMapping.Resolver(command.Endereco, campus.Endereco, agora);
-
-        // Unicidade consultada com a sigla já normalizada (mesma transformação que
-        // Atualizar aplicaria), sem mutar o agregado rastreado ainda — só consulta
-        // o repositório quando a sigla de fato muda.
+    // Unicidade consultada com a sigla já normalizada (mesma transformação que Atualizar aplicaria), sem mutar o agregado
+    // rastreado ainda — só consulta o repositório quando a sigla de fato muda.
+    private static async Task<Result> AtualizarAsync(
+        AtualizarCampusCommand command, Campus campus, ICampusRepository repository, IUnitOfWork unitOfWork, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
         string siglaNormalizada = command.Sigla!.Trim().ToUpperInvariant();
-        if (!string.Equals(siglaAntiga, siglaNormalizada, StringComparison.OrdinalIgnoreCase)
+        if (!string.Equals(campus.Sigla, siglaNormalizada, StringComparison.OrdinalIgnoreCase)
             && await repository.SiglaExisteEntreLivosAsync(siglaNormalizada, command.Id, cancellationToken).ConfigureAwait(false))
         {
             return Result.Failure(new DomainError(
@@ -103,24 +80,25 @@ public static class AtualizarCampusCommandHandler
                 $"Já existe um Campus vivo com a sigla '{siglaNormalizada}'."));
         }
 
-        // Só muta o agregado rastreado pelo EF depois de confirmar campos e
-        // unicidade — Atualizar valida de novo internamente (sem I/O, barato) com
-        // exatamente os mesmos argumentos já confirmados acima, então sempre
-        // terá sucesso aqui; esta chamada só serve para aplicar a mutação.
-        campus.Atualizar(
-            command.Sigla,
-            command.Nome,
-            command.CidadeCodigoIbge,
-            command.CidadeNome,
-            command.CidadeUf,
-            cidadeOrigem,
-            cidadeAtualizadoEm,
-            endereco,
-            command.CodigoEmec);
-
+        Aplicar(command, campus, agora);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
+    }
+
+    // Só muta o agregado rastreado pelo EF depois de confirmar campos e unicidade — Atualizar valida de novo
+    // internamente (sem I/O, barato) com os mesmos argumentos já confirmados, então sempre terá sucesso aqui.
+    // Só recarimba a proveniência/frescura do display cache quando o trio de cidade efetivamente muda (decidido com os
+    // valores antigos, antes de mutar), e preserva o carimbo do endereço quando o conteúdo dele não muda.
+    private static void Aplicar(AtualizarCampusCommand command, Campus campus, DateTimeOffset agora)
+    {
+        bool cidadeMudou = CidadeReferenciaMudou(command, campus);
+        (_, ReferenciaEnderecoGeo? endereco) = EnderecoGeoInputMapping.Resolver(command.Endereco, campus.Endereco, agora);
+
+        campus.Atualizar(
+            command.Sigla, command.Nome, command.CidadeCodigoIbge, command.CidadeNome, command.CidadeUf,
+            cidadeMudou ? ReferenciaCidadeGeo.OrigemGeoApi : campus.CidadeOrigem, cidadeMudou ? agora : campus.CidadeDisplayAtualizadoEm,
+            endereco, command.CodigoEmec);
     }
 
     // Null-safe (?.Trim()) de propósito: um comando com cidade nula/ausente ainda

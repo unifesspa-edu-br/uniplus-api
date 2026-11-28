@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.TiposBanca;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -19,6 +21,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// do ASP.NET, antes de o domínio rodar.
 /// </remarks>
 public sealed record CriarTipoBancaCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<TipoDeBanca>] string? Codigo,
     string? Nome = null,
     string? FaseTipica = null,

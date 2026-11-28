@@ -27,9 +27,7 @@ public sealed class AtualizarCampusCommandHandlerTests
             ReferenciaCidadeGeo.OrigemGeoApi, CidadeCarimbadaEm, endereco, null).Value!;
 
     private static EnderecoGeoInput EnderecoInput() =>
-        new("68507590", "Folha 31", "s/n", null, "Nova Marabá", null,
-            new CidadeReferenciaInput("1504208", "Marabá", "PA"),
-            -5.3m, -49.1m, NivelResolucaoEndereco.Logradouro, "logradouro");
+        new("68507590", new CidadeReferenciaInput("1504208", "Marabá", "PA"), NivelResolucaoEndereco.Logradouro, "logradouro", "Folha 31", "s/n", null, "Nova Marabá", null, -5.3m, -49.1m);
 
     [Fact(DisplayName = "PUT para Id inexistente com campos válidos devolve NaoEncontrado")]
     public async Task Handle_IdInexistente_RetornaNaoEncontrado()
@@ -192,7 +190,7 @@ public sealed class AtualizarCampusCommandHandlerTests
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(2);
         resultado.Errors[0].Error.Code.Should().Be(CampusErrorCodes.NomeObrigatorio);
-        resultado.Errors[1].Field.Should().Be("endereco");
+        resultado.Errors[1].Field.Should().Be("endereco.cep");
     }
 
     /// <summary>

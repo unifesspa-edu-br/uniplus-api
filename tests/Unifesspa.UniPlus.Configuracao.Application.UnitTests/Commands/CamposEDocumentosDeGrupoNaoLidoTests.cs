@@ -59,7 +59,7 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     public async Task Criar_DocumentoLidoDeGrupoRecusado_ConfereNoCatalogo()
     {
         DocumentoExigidoDoModeloInput documento = new(
-            "INSCRICAO", "LAUDO_MEDICO", Quando("FATO_FORA_DO_CATALOGO", true), new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [], false));
+            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), Quando("FATO_FORA_DO_CATALOGO", true));
         GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", [], false), [documento]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(
@@ -96,7 +96,7 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     }
 
     private static DocumentoExigidoDoModeloInput DocumentoComFatoForaDoCatalogo(string fato) =>
-        new("INSCRICAO", "LAUDO_MEDICO", Quando(fato, true), new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [], false));
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), Quando(fato, true));
 
     private static GrupoColetadoInput GrupoNomeado(string codigo, int ordem, string obrigatoriedade, FatoColetadoInput campo) =>
         EntradaDoGrupoColetadoDeTeste.Compondo(codigo, ordem).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10)

@@ -33,8 +33,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <param name="BaseLegal">Base legal opcional.</param>
 /// <param name="UnidadeSugeridaId">Id da unidade sugerida, opcional.</param>
 public sealed record CriarFaseCanonicaCommand(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Codigo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     string? Nome,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<OrigemDataFase>] string? OrigemData,
     [property: ObrigatorioNoContrato]
     [property: Description(DescricoesDosSinalizadoresDoTipoDeFase.AgrupaEtapas)] bool? AgrupaEtapas,

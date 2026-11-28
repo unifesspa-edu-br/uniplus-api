@@ -12,12 +12,15 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <param name="Ciclo">O ciclo de aprovação lido em <c>aprovacao.ciclo</c> do item.</param>
 /// <param name="Texto">Até 2.000 caracteres; obrigatório em <c>RECOMENDA_AJUSTE</c> e <c>RECOMENDA_NAO_USO</c>.</param>
 public sealed record RegistrarManifestacaoDaProtecaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Fato)]
     string? Cadastro,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? ItemId,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     int? Ciclo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: VocabularioFechado(
         PareceresDaManifestacaoDoCatalogo.RecomendaAprovacao,
         PareceresDaManifestacaoDoCatalogo.RecomendaAjuste,

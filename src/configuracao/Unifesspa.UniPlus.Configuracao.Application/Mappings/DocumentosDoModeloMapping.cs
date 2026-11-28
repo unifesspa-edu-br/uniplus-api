@@ -75,11 +75,11 @@ internal static class DocumentosDoModeloMapping
         porOpcao is null ? null : new ExigenciaPorOpcaoDto(porOpcao.FatoCodigo, [.. porOpcao.Exceto]);
 
     private static DocumentoExigidoDoModeloInput DocumentoParaEntrada(DocumentoExigidoDoModelo documento) => new(
-        documento.FaseCodigo, documento.TipoDocumentoCodigo, EntradaDeRegras.ParaEntrada(documento.Quando),
-        IndeferimentoParaEntrada(documento.Indeferimento), RequisitosParaEntrada(documento.Requisitos), PorOpcaoParaEntrada(documento.PorOpcao));
+        documento.FaseCodigo, documento.TipoDocumentoCodigo, IndeferimentoParaEntrada(documento.Indeferimento),
+        EntradaDeRegras.ParaEntrada(documento.Quando), RequisitosParaEntrada(documento.Requisitos), PorOpcaoParaEntrada(documento.PorOpcao));
 
     private static IndeferimentoDoDocumentoDoModeloInput IndeferimentoParaEntrada(IndeferimentoDoDocumentoDoModelo indeferimento) =>
-        new(indeferimento.Obrigatorio, indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaEntrada)], indeferimento.AbrePrazoParaReenvio);
+        new(indeferimento.Obrigatorio, indeferimento.AbrePrazoParaReenvio, indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaEntrada)]);
 
     private static BaseLegalDoModeloInput BaseLegalParaEntrada(BaseLegalDoModelo baseLegal) =>
         new(baseLegal.Referencia, baseLegal.Abrangencia, baseLegal.Situacao, baseLegal.Observacao);

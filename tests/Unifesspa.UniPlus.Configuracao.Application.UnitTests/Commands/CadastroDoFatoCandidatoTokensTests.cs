@@ -143,7 +143,7 @@ public sealed class CadastroDoFatoCandidatoTokensTests
     }
 
     private static CriarFatoCandidatoCommand Declarado() => new(
-        "FATO_NOVO", "Fato novo", "Descrição do fato.", "SIM_OU_NAO", "VALOR_UNICO", null, null, "INSCRICAO", "CANDIDATO", "PESSOAL", Finalidade,
+        "FATO_NOVO", "Fato novo", "Descrição do fato.", "SIM_OU_NAO", "VALOR_UNICO", "INSCRICAO", "CANDIDATO", "PESSOAL", Finalidade,
         "CUMPRIMENTO_OBRIGACAO_LEGAL");
 
     private static CriarFatoDerivadoCommand Derivado() => new(
