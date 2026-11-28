@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
@@ -14,7 +12,7 @@ using static Unifesspa.UniPlus.Autorizacao.Domain.UnitTests.PedidoDeConcessaoBui
 
 /// <summary>
 /// A aprovação do gestor que a proteção de dados confere é a última registrada. Com o gestor aprovando de novo no mesmo
-/// instante, o que decide é a ordem de registro, e a decisão ainda não gravada é a mais recente.
+/// instante, a decisão ainda não gravada é a mais recente; a ordem gerada pelo banco é provada na integração.
 /// </summary>
 public sealed class PedidoDeConcessaoUltimaAprovacaoTests
 {
@@ -31,22 +29,6 @@ public sealed class PedidoDeConcessaoUltimaAprovacaoTests
         pedido.Aprovar(Marlene.Identidade, Ampliado, Contexto, Agora).IsSuccess.Should().BeTrue();
     }
 
-    [Theory(DisplayName = "Entre decisões gravadas no mesmo instante vale a de maior ordem de registro, qualquer que seja a posição na lista")]
-    [InlineData(9, 3, false)]
-    [InlineData(3, 9, true)]
-    public void MesmoInstante_ValeAMaiorOrdemDeRegistro(long ordemDaPrimeira, long ordemDaSegunda, bool proteDeDadosAprova)
-    {
-        PedidoDeConcessao pedido = Pedido().Protegido().AguardandoGestor();
-        pedido.Aprovar(Isabella.Identidade, Sensivel, Contexto, Agora);
-        pedido.Aprovar(Marlene.Identidade, Ampliado, Contexto, Agora);
-        pedido.Aprovar(Diogo.Identidade, Ampliado, Contexto, Agora);
-        DecisaoDoPedido[] aprovacoesDoGestor = [.. pedido.Decisoes.Where(d => d.Etapa == EtapaDoPedido.Gestor)];
-        Numerar(aprovacoesDoGestor[0], ordemDaPrimeira);
-        Numerar(aprovacoesDoGestor[1], ordemDaSegunda);
-
-        pedido.Aprovar(Marlene.Identidade, Ampliado, Contexto, Agora).IsSuccess.Should().Be(proteDeDadosAprova);
-    }
-
     [Fact(DisplayName = "Com o relógio que regride, a aprovação do gestor de maior instante continua sendo a última")]
     public void RelogioQueRegride_ValeOInstante()
     {
@@ -57,9 +39,4 @@ public sealed class PedidoDeConcessaoUltimaAprovacaoTests
 
         Codigos(pedido.Aprovar(Marlene.Identidade, Ampliado, Contexto, Agora.AddMinutes(7))).Should().Equal(PedidoErrorCodes.PerfilAlterado);
     }
-
-    // A ordem de registro é do banco: o teste simula a decisão relida com o número que o banco lhe deu.
-    private static void Numerar(DecisaoDoPedido decisao, long ordem) =>
-        typeof(DecisaoDoPedido).GetProperty(nameof(DecisaoDoPedido.OrdemDeRegistro), BindingFlags.Public | BindingFlags.Instance)!
-            .SetValue(decisao, ordem);
 }

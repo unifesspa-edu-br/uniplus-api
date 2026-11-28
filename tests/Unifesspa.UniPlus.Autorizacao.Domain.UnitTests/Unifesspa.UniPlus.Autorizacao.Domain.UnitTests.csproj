@@ -11,6 +11,11 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="TngTech.ArchUnitNET" />
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="../../BannedSymbols.txt" />
   </ItemGroup>
 
   <ItemGroup>
@@ -19,9 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-  </ItemGroup>
-
-  <ItemGroup>
+    <Compile Include="../Shared/Autorizacao/Cenarios/*.cs" Link="Cenarios/%(Filename)%(Extension)" />
     <Using Include="Xunit" />
     <Using Include="Unifesspa.UniPlus.Autorizacao.Apoio" />
   </ItemGroup>

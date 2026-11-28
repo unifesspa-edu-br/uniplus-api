@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Autorizacao.Apoio;
 
-using System.Reflection;
-
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
@@ -164,26 +162,6 @@ public static class PerfisDeTeste
             new PedidoDeDecisaoDaVersao(versao.Id, etapa, ResultadoDaDecisao.Aprovado, null, autoria, Instante), SemContexto, catalogo);
     }
 
-    /// <summary>
-    /// Perfil de governança: as permissões são as próprias do perfil, sem versão, como a carga inicial as grava. O
-    /// catálogo informado só precisa conhecer os códigos.
-    /// </summary>
-    public static Perfil DeGovernanca(
-        string nome,
-        string descricao,
-        IEnumerable<string> permissoes,
-        ICatalogoDePermissoesConsultavel catalogo,
-        TipoDeGovernanca tipo = TipoDeGovernanca.GestorDeAcessos)
-    {
-        string[] codigos = [.. permissoes];
-        Perfil perfil = Pendente(nome, descricao, codigos, catalogo);
-        Atribuir(perfil, nameof(Perfil.Governanca), tipo);
-        List<PermissaoDoPerfil> proprias = ListaPrivada<PermissaoDoPerfil>(perfil, "_permissoes");
-        proprias.AddRange(codigos.Select(NovaPermissaoDoPerfil));
-
-        return perfil;
-    }
-
     public static T Garantir<T>(Result<T> resultado)
     {
         ArgumentNullException.ThrowIfNull(resultado);
@@ -192,14 +170,4 @@ public static class PerfisDeTeste
             ? resultado.Value!
             : throw new InvalidOperationException(string.Join("; ", resultado.Errors.Select(e => e.Error.Code)));
     }
-
-    private static PermissaoDoPerfil NovaPermissaoDoPerfil(string codigo) =>
-        (PermissaoDoPerfil)Activator.CreateInstance(
-            typeof(PermissaoDoPerfil), BindingFlags.Instance | BindingFlags.NonPublic, null, [CodigoDePermissao.De(codigo)], null)!;
-
-    private static List<T> ListaPrivada<T>(Perfil perfil, string campo) =>
-        (List<T>)typeof(Perfil).GetField(campo, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(perfil)!;
-
-    private static void Atribuir(Perfil perfil, string propriedade, object valor) =>
-        typeof(Perfil).GetProperty(propriedade)!.SetValue(perfil, valor);
 }

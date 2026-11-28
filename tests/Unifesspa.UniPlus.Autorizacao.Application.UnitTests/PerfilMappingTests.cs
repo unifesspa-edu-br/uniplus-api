@@ -38,13 +38,13 @@ public sealed class PerfilMappingTests
     [Fact(DisplayName = "O perfil de governança expõe o tipo de governança e as permissões próprias como composição")]
     public void ToDto_PerfilDeGovernanca_ExpoeOTipoEAComposicao()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestão de acessos", "Governa os acessos.", ["teste:itens:ler"], new DoublesDePerfis.CatalogoDeTeste());
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         PerfilDto dto = PerfilMapping.ToDto(perfil, Catalogo);
 
         (dto.Governanca!.Codigo, dto.Governanca.Rotulo).Should().Be(("GESTOR_DE_ACESSOS", "Gestor de acessos"));
         dto.ComposicaoEmVigor!.VersaoId.Should().BeNull();
-        dto.ComposicaoEmVigor.Permissoes.Select(static p => p.Codigo).Should().Equal("teste:itens:ler");
+        dto.ComposicaoEmVigor.Permissoes.Select(static p => p.Codigo).Should().Equal(perfil.ComposicaoEmVigor);
     }
 
     [Fact(DisplayName = "O perfil sem governança não traz tipo de governança")]

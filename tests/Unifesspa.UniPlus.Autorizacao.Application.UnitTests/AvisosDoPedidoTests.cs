@@ -183,21 +183,10 @@ public sealed class AvisosDoPedidoTests
     [Fact(DisplayName = "O pedido que aguarda o documento não avisa ninguém")]
     public async Task AguardandoDocumento_NaoAvisa()
     {
-        PedidoDeConcessao pedido = Pedido(paraSiMesmo: false, perfil: PerfilDeGovernanca());
+        PedidoDeConcessao pedido = Pedido(paraSiMesmo: false, perfil: Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos));
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoDocumento);
 
         (await Avisar(pedido, situacaoAnterior: null)).Should().BeEmpty();
-    }
-
-    [Fact(DisplayName = "O pedido sem e-mail do solicitante avisa só o beneficiário no desfecho")]
-    public async Task Aprovado_SemEmailDoSolicitante_AvisaOBeneficiario()
-    {
-        PedidoDeConcessao pedido = PedidoDecidido(aprovar: true);
-        typeof(SolicitanteDoPedido).GetProperty(nameof(SolicitanteDoPedido.Email))!.SetValue(pedido.Solicitante, null);
-
-        IReadOnlyList<EnviarEmail> avisos = await Avisar(pedido, SituacaoDoPedido.AguardandoGestor);
-
-        avisos.Should().ContainSingle().Which.Destinatario.Should().Be(Leandro.Email);
     }
 
     [Fact(DisplayName = "O e-mail do solicitante é o verificado do token, em minúsculas")]
@@ -265,10 +254,6 @@ public sealed class AvisosDoPedidoTests
 
     private static Perfil PerfilComum(bool deUnidade = false) =>
         PerfisDeTeste.Vigente("Análise de atendimento", "Analisa os pedidos de atendimento.", [deUnidade ? "selecao:processos:consultar" : "geral:pedidos:consultar"], new Catalogo());
-
-    private static Perfil PerfilDeGovernanca() =>
-        PerfisDeTeste.DeGovernanca(
-            "Análise de atendimento", "Analisa os pedidos de atendimento.", ["geral:pedidos:consultar"], new Catalogo());
 
     private sealed class Link : ILinkDoPedido
     {

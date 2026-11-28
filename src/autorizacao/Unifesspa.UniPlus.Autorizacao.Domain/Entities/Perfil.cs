@@ -164,6 +164,19 @@ public sealed class Perfil : EntityBase
     }
 
     /// <summary>
+    /// O perfil de governança como a carga inicial o grava: identidade, texto e permissões próprias, ativo e sem versão. É
+    /// a única origem desses registros, que a carga inicial projeta e que os cenários reutilizam.
+    /// </summary>
+    public static Perfil DaCargaInicial(TipoDeGovernanca governanca)
+    {
+        DadosDoPerfilDeSistema dados = PerfisDeSistema.De(governanca);
+        Perfil perfil = new() { Id = dados.Id, Nome = dados.Nome, Descricao = dados.Descricao, Governanca = governanca };
+        perfil._permissoes.AddRange(ComposicaoDaGovernanca.CodigosDe(dados.Id).Select(static c => new PermissaoDoPerfil(c)));
+
+        return perfil;
+    }
+
+    /// <summary>
     /// O alcance em que o perfil se concede: unidade quando todas as permissões em vigor são de unidade, instituição
     /// quando nenhuma é. Nulo quando mistura os dois.
     /// </summary>

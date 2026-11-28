@@ -60,7 +60,7 @@ public sealed class PerfilListadoMappingTests
     [Fact(DisplayName = "O perfil de governança é listado em vigor, sem suspensão nem desativação")]
     public void ToListadoDto_PerfilDeGovernanca_ListaEmVigor()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestão de acessos", "Governa os acessos.", ["teste:itens:ler"], new DoublesDePerfis.CatalogoDeTeste());
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         PerfilListadoDto dto = PerfilMapping.ToListadoDto(perfil, Catalogo);
 
@@ -106,7 +106,7 @@ public sealed class PerfilListadoMappingTests
     [Fact(DisplayName = "O perfil de governança expõe o tipo de governança")]
     public void ToListadoDto_PerfilDeGovernanca_ExpoeOTipo()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestão de acessos", "Governa os acessos.", ["teste:itens:ler"], new DoublesDePerfis.CatalogoDeTeste());
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         CodigoComRotulo<TipoDeGovernanca>? governanca = PerfilMapping.ToListadoDto(perfil, Catalogo).Governanca;
 

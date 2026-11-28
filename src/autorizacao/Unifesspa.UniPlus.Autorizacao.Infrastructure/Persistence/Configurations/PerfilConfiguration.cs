@@ -23,10 +23,6 @@ internal sealed class PerfilConfiguration : IEntityTypeConfiguration<Perfil>
     private const int GovernancaMaxLength = 40;
     private const int CodigoPermissaoMaxLength = 120;
 
-    // Perfis de sistema, com identificador fixo, para que a conferência do catálogo e os testes os alcancem.
-    private static readonly Guid GestorDeAcessosId = PerfisDeSistema.GestorDeAcessosId;
-    private static readonly Guid RepresentanteDoControladorId = PerfisDeSistema.RepresentanteDoControladorId;
-    private static readonly Guid GestorDeProtecaoDeDadosId = PerfisDeSistema.GestorDeProtecaoDeDadosId;
     private static readonly DateTimeOffset CargaInicial = new(2026, 10, 28, 0, 0, 0, TimeSpan.Zero);
 
     // A contenção é evidência: o perfil não se exclui, e nenhum registro dela some em cascata.
@@ -103,33 +99,17 @@ internal sealed class PerfilConfiguration : IEntityTypeConfiguration<Perfil>
             permissao.HasData(ComposicaoDaGovernanca.Esperada.Select(static p => new { p.PerfilId, p.Codigo }));
         });
 
-        builder.HasData(
-            new
-            {
-                Id = GestorDeAcessosId,
-                Nome = "Gestor de acessos",
-                Descricao = "Opera as concessões de acesso, mantém os perfis de acesso e publica o termo de responsabilidade.",
-                Ativo = true,
-                Governanca = (TipoDeGovernanca?)TipoDeGovernanca.GestorDeAcessos,
-                CreatedAt = CargaInicial,
-            },
-            new
-            {
-                Id = RepresentanteDoControladorId,
-                Nome = "Representante do controlador",
-                Descricao = "Decide, em nome da Unifesspa, a segunda etapa dos pedidos com dado pessoal, as versões protegidas de perfil, a revisão das concessões e a proteção do catálogo, e conduz a revisão periódica dos acessos.",
-                Ativo = true,
-                Governanca = (TipoDeGovernanca?)TipoDeGovernanca.RepresentanteDoControlador,
-                CreatedAt = CargaInicial,
-            },
-            new
-            {
-                Id = GestorDeProtecaoDeDadosId,
-                Nome = "Gestor de proteção de dados",
-                Descricao = "Acompanha o tratamento de dados pessoais na gestão de acessos: consulta pedidos, concessões, revisões, versões de perfil, revisão das concessões e catálogo, registra manifestação técnica na proteção do catálogo e solicita providências sobre concessões, sem aprovar, recusar nem revogar.",
-                Ativo = true,
-                Governanca = (TipoDeGovernanca?)TipoDeGovernanca.GestorDeProtecaoDeDados,
-                CreatedAt = CargaInicial,
-            });
+        builder.HasData(Enum.GetValues<TipoDeGovernanca>().Select(static governanca => DaCarga(Perfil.DaCargaInicial(governanca))));
     }
+
+    private static object DaCarga(Perfil perfil) =>
+        new
+        {
+            perfil.Id,
+            perfil.Nome,
+            perfil.Descricao,
+            perfil.Ativo,
+            perfil.Governanca,
+            CreatedAt = CargaInicial,
+        };
 }

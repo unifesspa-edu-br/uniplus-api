@@ -39,10 +39,11 @@ public sealed class TermoDeResponsabilidadeConfiguration : IEntityTypeConfigurat
         // Concorrência otimista pela coluna de sistema xmin (ADR-0119), além da trava pessimista da publicação.
         builder.Property<uint>("Version").IsRowVersion();
 
+        TermoDeResponsabilidade inicial = TermoDeResponsabilidade.RegistroInicial();
         builder.HasData(new
         {
-            Id = TermoDeResponsabilidade.RegistroUnicoId,
-            UltimoNumero = 0,
+            inicial.Id,
+            inicial.UltimoNumero,
             CreatedAt = CargaInicial,
         });
     }

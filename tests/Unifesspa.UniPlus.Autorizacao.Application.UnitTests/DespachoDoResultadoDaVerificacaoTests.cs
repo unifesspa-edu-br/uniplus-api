@@ -41,7 +41,7 @@ public sealed class DespachoDoResultadoDaVerificacaoTests
     [Fact(DisplayName = "O documento verificado libera o pedido que esperava a designação, na mesma gravação")]
     public async Task Resultado_DeAnexoVerificado_LiberaOPedidoQueEsperavaODocumento()
     {
-        PedidoDeConcessao pedido = PedidoComAnexoEmVerificacao(PerfilDeGovernanca());
+        PedidoDeConcessao pedido = PedidoComAnexoEmVerificacao(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos));
         AnexoDoPedido anexo = pedido.Anexos.Single();
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoDocumento);
         PedidosComAnexo pedidos = new(anexo, pedido);
@@ -60,7 +60,7 @@ public sealed class DespachoDoResultadoDaVerificacaoTests
     [Fact(DisplayName = "O documento recusado mantém o pedido aguardando a designação")]
     public async Task Resultado_DeAnexoRecusado_MantemOPedidoAguardandoODocumento()
     {
-        PedidoDeConcessao pedido = PedidoComAnexoEmVerificacao(PerfilDeGovernanca());
+        PedidoDeConcessao pedido = PedidoComAnexoEmVerificacao(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos));
         AnexoDoPedido anexo = pedido.Anexos.Single();
         PedidosComAnexo pedidos = new(anexo, pedido);
 
@@ -136,10 +136,6 @@ public sealed class DespachoDoResultadoDaVerificacaoTests
 
     private static ResultadoDaVerificacaoDeArquivo ResultadoVerificado(Guid id) =>
         new(id, VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, Sha, 1024, FormatoDoArquivo.Pdf);
-
-    private static Perfil PerfilDeGovernanca() =>
-        PerfisDeTeste.DeGovernanca(
-            "Gestão de acessos", "Opera as concessões de acesso.", ["autorizacao:concessoes:administrar"], new Catalogo());
 
     // Com o perfil de governança o pedido é para outra pessoa, e o desfecho do documento verificado é o aceite dela.
     private static PedidoDeConcessao PedidoComAnexoEmVerificacao(Perfil? perfilPedido = null)

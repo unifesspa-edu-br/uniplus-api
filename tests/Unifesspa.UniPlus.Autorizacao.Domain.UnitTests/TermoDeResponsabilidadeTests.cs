@@ -12,7 +12,7 @@ public sealed class TermoDeResponsabilidadeTests
     [Fact(DisplayName = "A primeira publicação, sem vigente esperada, vira a versão 1 e a vigente, com o autor gravado")]
     public void Publicar_Primeira_VersaoUm()
     {
-        TermoDeResponsabilidade termo = TermosDeTeste.RegistroSemVersao();
+        TermoDeResponsabilidade termo = TermoDeResponsabilidade.RegistroInicial();
 
         VersaoDoTermo versao = termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, null, null, TermosDeTeste.PublicadoEm).Value!;
 
@@ -26,7 +26,7 @@ public sealed class TermoDeResponsabilidadeTests
     [Fact(DisplayName = "A segunda publicação com a vigente certa vira a versão 2 e a nova vigente")]
     public void Publicar_Segunda_VersaoDois()
     {
-        TermoDeResponsabilidade termo = TermosDeTeste.RegistroSemVersao();
+        TermoDeResponsabilidade termo = TermoDeResponsabilidade.RegistroInicial();
         VersaoDoTermo primeira = termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, null, null, TermosDeTeste.PublicadoEm).Value!;
 
         VersaoDoTermo segunda = termo.Publicar(TermosDeTeste.Conteudo("segunda"), TermosDeTeste.Autor, primeira, primeira.Id, TermosDeTeste.PublicadoEm).Value!;
@@ -38,7 +38,7 @@ public sealed class TermoDeResponsabilidadeTests
     [Fact(DisplayName = "A publicação que não viu a vigente atual é recusada com conflito, sem versão nova")]
     public void Publicar_VigenteEsperadaErrada_Recusa()
     {
-        TermoDeResponsabilidade termo = TermosDeTeste.RegistroSemVersao();
+        TermoDeResponsabilidade termo = TermoDeResponsabilidade.RegistroInicial();
         VersaoDoTermo primeira = termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, null, null, TermosDeTeste.PublicadoEm).Value!;
 
         Result<VersaoDoTermo> resultado = termo.Publicar(TermosDeTeste.Conteudo("segunda"), TermosDeTeste.Autor, primeira, null, TermosDeTeste.PublicadoEm);
@@ -51,7 +51,7 @@ public sealed class TermoDeResponsabilidadeTests
     [Fact(DisplayName = "O texto igual ao da vigente não se publica de novo")]
     public void Publicar_TextoIgualAoVigente_Recusa()
     {
-        TermoDeResponsabilidade termo = TermosDeTeste.RegistroSemVersao();
+        TermoDeResponsabilidade termo = TermoDeResponsabilidade.RegistroInicial();
         VersaoDoTermo primeira = termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, null, null, TermosDeTeste.PublicadoEm).Value!;
 
         Result<VersaoDoTermo> resultado = termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, primeira, primeira.Id, TermosDeTeste.PublicadoEm);
@@ -63,7 +63,7 @@ public sealed class TermoDeResponsabilidadeTests
     [Fact(DisplayName = "A versão vigente informada tem de ser a do registro: outra é defeito de quem lê")]
     public void Publicar_VigenteDivergenteDoRegistro_Lanca()
     {
-        TermoDeResponsabilidade termo = TermosDeTeste.RegistroSemVersao();
+        TermoDeResponsabilidade termo = TermoDeResponsabilidade.RegistroInicial();
 
         Action publicar = () => termo.Publicar(TermosDeTeste.Conteudo(), TermosDeTeste.Autor, TermosDeTeste.Publicada(), null, TermosDeTeste.PublicadoEm);
 

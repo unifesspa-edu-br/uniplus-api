@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -43,15 +44,24 @@ public abstract class PerfilEndpointTestBase
 
     internal static string Nome() => $"Perfil {Guid.NewGuid():N}";
 
-    internal static object Corpo(string nome, string[] permissoes) =>
-        new { nome, descricao = Descricao, permissoes, protocolo = "23479.000123/2026-11", tamanhoDoDocumento = 2048 };
-
-    internal static object ComMotivoDaRemocao(object corpo) =>
-        new Dictionary<string, object?>(
-            corpo.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(corpo)))
+    internal static JsonObject Corpo(string nome, string[] permissoes) =>
+        new()
         {
-            ["motivoDaRemocao"] = "Retirada de permissão que o perfil não usa mais.",
+            ["nome"] = nome,
+            ["descricao"] = Descricao,
+            ["permissoes"] = JsonSerializer.SerializeToNode(permissoes),
+            ["protocolo"] = "23479.000123/2026-11",
+            ["tamanhoDoDocumento"] = 2048,
         };
+
+    internal static JsonObject ComMotivoDaRemocao(JsonObject corpo)
+    {
+        ArgumentNullException.ThrowIfNull(corpo);
+        JsonObject com = (JsonObject)corpo.DeepClone();
+        com["motivoDaRemocao"] = "Retirada de permissão que o perfil não usa mais.";
+
+        return com;
+    }
 
     internal static Envio LerEnvio(string json)
     {

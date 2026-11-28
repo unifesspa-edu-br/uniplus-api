@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.RevisoesDasConcessoes;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
@@ -23,7 +24,7 @@ public sealed class ValidacaoEmDoisPassosTests
     public async Task CampoInvalido_ETermoInvalido_SoErrosDeCampo_TermoNaoConferido_PorDecisao()
     {
         ITermoDeResponsabilidadeRepository termos = Substitute.For<ITermoDeResponsabilidadeRepository>();
-        Perfil perfil = ApoioDoPedido.PerfilDeGovernanca();
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         CriarPedidoDeConcessaoCommand comando = new(ApoioDoPedido.Leandro.Email, perfil.Id, null, "curta", TermoVersaoApresentadaId: Guid.NewGuid());
 
         Result<NovoPedido> resultado = await Conferencia(perfil, termos).ConferirAsync(comando, ApoioDoPedido.Betina, CancellationToken.None);

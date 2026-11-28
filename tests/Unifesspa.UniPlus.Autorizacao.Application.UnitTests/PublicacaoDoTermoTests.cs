@@ -23,7 +23,7 @@ public sealed class PublicacaoDoTermoTests
     private readonly UnidadeDeTrabalho _unidade = new();
 
     public PublicacaoDoTermoTests() =>
-        _termos.ObterParaPublicarAsync(Arg.Any<CancellationToken>()).Returns((TermosDeTeste.RegistroSemVersao(), (VersaoDoTermo?)null));
+        _termos.ObterParaPublicarAsync(Arg.Any<CancellationToken>()).Returns((TermoDeResponsabilidade.RegistroInicial(), (VersaoDoTermo?)null));
 
     [Fact(DisplayName = "A primeira publicação grava a versão 1, vigente, com o resumo do texto devolvido")]
     public async Task Publicar_Primeira_Grava()

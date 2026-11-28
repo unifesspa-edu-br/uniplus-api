@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.UnitTests;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -26,8 +24,8 @@ public sealed class FilaDeRevisoesDasConcessoesDaEtapaTests
     [InlineData(EtapaProtecao, Gestao)]
     public async Task SemPermissaoDaEtapa_RecusaAntesDeQualquerLeitura(string etapa, string permissaoDeOutraEtapa)
     {
-        IRevisaoDasConcessoesRepository revisoes = EspiaoDeConsultas<IRevisaoDasConcessoesRepository>.Criar(out Func<int> consultasARevisoes);
-        IPerfilRepository perfis = EspiaoDeConsultas<IPerfilRepository>.Criar(out Func<int> consultasAPerfis);
+        IRevisaoDasConcessoesRepository revisoes = Substitute.For<IRevisaoDasConcessoesRepository>();
+        IPerfilRepository perfis = Substitute.For<IPerfilRepository>();
 
         Result<IReadOnlyList<ItemDaListaDeRevisoesDto>> fila = await ListarFilaDeRevisoesDasConcessoesQueryHandler.Handle(
             new ListarFilaDeRevisoesDasConcessoesQuery(etapa),
@@ -37,14 +35,14 @@ public sealed class FilaDeRevisoesDasConcessoesDaEtapaTests
             CancellationToken.None);
 
         fila.Errors.Single().Error.Code.Should().Be(PerfilErrorCodes.SemPermissaoNaEtapa);
-        consultasARevisoes().Should().Be(0);
-        consultasAPerfis().Should().Be(0);
+        revisoes.ReceivedCalls().Should().BeEmpty();
+        perfis.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A etapa inválida é recusada sem consultar nada")]
     public async Task EtapaInvalida_RecusaSemConsultar()
     {
-        IRevisaoDasConcessoesRepository revisoes = EspiaoDeConsultas<IRevisaoDasConcessoesRepository>.Criar(out Func<int> consultas);
+        IRevisaoDasConcessoesRepository revisoes = Substitute.For<IRevisaoDasConcessoesRepository>();
 
         Result<IReadOnlyList<ItemDaListaDeRevisoesDto>> fila = await ListarFilaDeRevisoesDasConcessoesQueryHandler.Handle(
             new ListarFilaDeRevisoesDasConcessoesQuery("outra"),
@@ -54,7 +52,7 @@ public sealed class FilaDeRevisoesDasConcessoesDaEtapaTests
             CancellationToken.None);
 
         fila.Errors.Single().Error.Code.Should().Be(PerfilErrorCodes.EtapaInvalida);
-        consultas().Should().Be(0);
+        revisoes.ReceivedCalls().Should().BeEmpty();
     }
 
     [Theory(DisplayName = "A fila de revisões recusada registra a negativa da permissão da etapa na operação")]
@@ -126,27 +124,4 @@ public sealed class FilaDeRevisoesDasConcessoesDaEtapaTests
             new FilaDeRevisoesDasConcessoesDaEtapa(new DoublesDePerfis.RevisoesNaMemoria(), new DoublesDePerfis.PerfisNaMemoria(), new RelogioFixo(PerfisDeTeste.Instante)),
             new DoublesDePerfis.Usuario(PerfisDeTeste.Gestor),
             CancellationToken.None);
-
-    /// <summary>Repositório substituto que conta as chamadas e devolve o valor padrão do retorno.</summary>
-    public class EspiaoDeConsultas<T> : DispatchProxy
-        where T : class
-    {
-        private int _chamadas;
-
-        public static T Criar(out Func<int> chamadas)
-        {
-            T proxy = Create<T, EspiaoDeConsultas<T>>();
-            EspiaoDeConsultas<T> espiao = (EspiaoDeConsultas<T>)(object)proxy;
-            chamadas = () => espiao._chamadas;
-
-            return proxy;
-        }
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            _chamadas++;
-
-            throw new InvalidOperationException($"{targetMethod?.Name} não deveria ser consultado.");
-        }
-    }
 }

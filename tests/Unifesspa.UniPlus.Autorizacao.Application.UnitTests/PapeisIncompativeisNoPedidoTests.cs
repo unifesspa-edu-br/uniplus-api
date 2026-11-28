@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Mappings;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
@@ -58,7 +59,7 @@ public sealed class PapeisIncompativeisNoPedidoTests
         IConcessaoRepository concessoes = Substitute.For<IConcessaoRepository>();
 
         Result concedida = await new ConcessaoDoPedidoAprovado(concessoes, new CatalogoInstitucional(), new PapeisDeTeste(travas, Betina.Identidade))
-            .ConcederAsync(Decisao(PerfisDeSistema.GestorDeProtecaoDeDadosId), DateTimeOffset.UtcNow, CancellationToken.None);
+            .ConcederAsync(Decisao(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeProtecaoDeDados)), DateTimeOffset.UtcNow, CancellationToken.None);
 
         concedida.Error!.Code.Should().Be(PedidoErrorCodes.PapeisIncompativeis);
         travas.Should().Equal("pessoa:" + Betina.Identidade.ContaId);
@@ -69,7 +70,7 @@ public sealed class PapeisIncompativeisNoPedidoTests
     public async Task Aprovacao_PerfilComum_NaoTrava()
     {
         List<string> travas = [];
-        DecisaoDaEtapa decisao = Decisao(Guid.CreateVersion7());
+        DecisaoDaEtapa decisao = Decisao(PerfilComum());
         IConcessaoRepository concessoes = Substitute.For<IConcessaoRepository>();
         Concessao ativa = ConcessaoBuilder.DoPerfil(decisao.Perfil, new CatalogoInstitucional()).Para(Betina.Identidade, Betina.Email).Construir();
         concessoes.ObterNaoRevogadaIgualAsync(default!, default, default!, default).ReturnsForAnyArgs(ativa);
@@ -87,14 +88,9 @@ public sealed class PapeisIncompativeisNoPedidoTests
     private static PedidoDeConcessao Pedido(bool paraSiMesmo) =>
         CriacaoDoPedido.Criar(new PartesDoPedido(Betina, paraSiMesmo ? null : Leandro.Email), PerfilComum(), EscopoDaConcessao.DaInstituicao(), new DeclaracaoDoPedido("Atende o setor de matrículas."), new DominiosDeTeste(), new CatalogoInstitucional(), DateTimeOffset.UtcNow).Value!;
 
-    // O pedido é de Betina para si mesma; o perfil decidido recebe o id do perfil de sistema que a aprovação concederia.
-    private static DecisaoDaEtapa Decisao(Guid perfilId)
-    {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Perfil decidido", "Perfil decidido no teste.", ["geral:pedidos:consultar"], new CatalogoInstitucional());
-        typeof(Perfil).GetProperty(nameof(Perfil.Id))!.SetValue(perfil, perfilId);
-
-        return new DecisaoDaEtapa(Pedido(paraSiMesmo: true), perfil, PerfilMapping.Avaliar(perfil, new CatalogoDaAplicacao([])), Leandro.Identidade);
-    }
+    // O pedido é de Betina para si mesma; o perfil decidido é o que a aprovação concederia.
+    private static DecisaoDaEtapa Decisao(Perfil perfil) =>
+        new DecisaoDaEtapa(Pedido(paraSiMesmo: true), perfil, PerfilMapping.Avaliar(perfil, new CatalogoDaAplicacao([])), Leandro.Identidade);
 
     private static Perfil PerfilComum() =>
         PerfisDeTeste.Vigente("Análise de atendimento", "Analisa os pedidos de atendimento.", ["geral:pedidos:consultar"], new CatalogoInstitucional());

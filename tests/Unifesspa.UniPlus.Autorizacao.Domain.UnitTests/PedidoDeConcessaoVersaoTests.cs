@@ -40,8 +40,7 @@ public sealed class PedidoDeConcessaoVersaoTests
     [Fact(DisplayName = "O pedido de perfil de governança não tem versão")]
     public void Criar_Governanca_SemVersao()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca(
-            "Gestão de acessos", "Opera as concessões de acesso.", ["autorizacao:concessoes:administrar"], Catalogo);
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
 
         PedidoDeConcessao pedido = CriacaoDoPedido.Criar(new PartesDoPedido(Betina, null), governanca, EscopoDaConcessao.DaInstituicao(), new DeclaracaoDoPedido(Justificativa), Dominios, Catalogo, Agora).Value!;
 
@@ -97,8 +96,7 @@ public sealed class PedidoDeConcessaoVersaoTests
     [Fact(DisplayName = "O pedido de governança que espera o documento só passa para a versão nova e continua esperando")]
     public void AoEntrarEmVigor_SemAcrescimo_AguardandoDocumento_TrocaAVersao()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca(
-            "Gestão de acessos", "Opera as concessões de acesso.", ["autorizacao:concessoes:administrar"], Catalogo);
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         PedidoDeConcessao pedido = CriacaoDoPedido.Criar(new PartesDoPedido(Betina, null), governanca, EscopoDaConcessao.DaInstituicao(), new DeclaracaoDoPedido(Justificativa), Dominios, Catalogo, Agora).Value!;
         TrocaDeVigencia troca = NovaTroca(comAcrescimo: false);
 

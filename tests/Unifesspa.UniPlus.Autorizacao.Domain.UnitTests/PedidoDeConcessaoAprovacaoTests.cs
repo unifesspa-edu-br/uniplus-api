@@ -65,7 +65,7 @@ public sealed class PedidoDeConcessaoAprovacaoTests
 
     [Fact(DisplayName = "Sugerir fim de vigência para perfil de governança é recusado")]
     public void Criar_ComSugestaoParaGovernanca_Recusa() =>
-        CriarComSugestao(PerfilDeGovernanca(), Agora.AddMonths(6)).Errors.Should().ContainSingle()
+        CriarComSugestao(Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos), Agora.AddMonths(6)).Errors.Should().ContainSingle()
             .Which.Should().Match<FieldError>(e => e.Field == "validaAteSugerida" && e.Error.Code == PedidoErrorCodes.ValidadeInvalida);
 
     [Fact(DisplayName = "Sugerir fim de vigência que não é posterior ao instante é recusado")]

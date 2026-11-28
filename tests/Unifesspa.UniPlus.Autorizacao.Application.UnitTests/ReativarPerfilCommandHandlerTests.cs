@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Autorizacao.Application.Commands.Perfis;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
+using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -55,7 +56,7 @@ public sealed class ReativarPerfilCommandHandlerTests
     [Fact(DisplayName = "Perfil de governança recusa a reativação, descarta o rastreamento e não grava")]
     public async Task Handle_PerfilDeGovernanca_RecusaEDescarta()
     {
-        Perfil perfil = PerfisDeTeste.DeGovernanca("Gestor de acessos", "Governa os acessos.", [Consultar], new CatalogoDeTeste());
+        Perfil perfil = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         CenarioDaGovernancaDaVersao cenario = new(perfil, PerfisDeTeste.ProtecaoDeDados, []);
 
         Result resultado = await Reativar(cenario, perfil.Id);

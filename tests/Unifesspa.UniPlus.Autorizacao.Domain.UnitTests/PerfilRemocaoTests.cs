@@ -115,7 +115,7 @@ public sealed class PerfilRemocaoTests
     [Fact(DisplayName = "As recusas da remoção seguem a ordem: governança, perfil inativo, sem vigente, permissões e motivo")]
     public void Remover_Recusas()
     {
-        Perfil governanca = PerfisDeTeste.DeGovernanca("Gestor de acessos", Descricao, [Consultar], _catalogo);
+        Perfil governanca = Perfil.DaCargaInicial(TipoDeGovernanca.GestorDeAcessos);
         Perfil inativo = PerfisDeTeste.Vigente("Inativo", Descricao, [Consultar], _catalogo);
         PerfisDeTeste.Desativar(inativo, _catalogo);
         Perfil semVigente = PerfisDeTeste.Pendente("Pendente", Descricao, [Consultar], _catalogo);
