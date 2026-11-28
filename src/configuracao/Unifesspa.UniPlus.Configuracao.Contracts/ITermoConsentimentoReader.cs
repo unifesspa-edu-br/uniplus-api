@@ -21,6 +21,13 @@ public interface ITermoConsentimentoReader
     /// </summary>
     Task<VersaoTermoConsentimentoView?> ObterVersaoPorCodigoENumeroAsync(
         string codigo, int numero, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As versões dos termos vivos para vários pares de código e número, com uma consulta por número de versão distinto. Par
+    /// inexistente, com código malformado ou de termo removido não volta; lista vazia não consulta o banco.
+    /// </summary>
+    Task<IReadOnlyList<VersaoTermoConsentimentoView>> ListarVersoesPorCodigoENumeroAsync(
+        IReadOnlyCollection<(string Codigo, int Numero)> pares, CancellationToken cancellationToken);
 }
 
 /// <summary>

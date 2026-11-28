@@ -63,6 +63,38 @@ internal sealed class TermoConsentimentoReader : ITermoConsentimentoReader
         return linha is null ? null : ParaVisao(linha);
     }
 
+    public async Task<IReadOnlyList<VersaoTermoConsentimentoView>> ListarVersoesPorCodigoENumeroAsync(
+        IReadOnlyCollection<(string Codigo, int Numero)> pares, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pares);
+        HashSet<(string Codigo, int Numero)> pedidos = [.. pares.Where(static p => CodigoTermoConsentimento.Criar(p.Codigo).IsSuccess)];
+        if (pedidos.Count == 0)
+        {
+            return [];
+        }
+
+        List<VersaoTermoConsentimentoView> versoes = [];
+        foreach (IGrouping<int, string> doNumero in pedidos.GroupBy(static p => p.Numero, static p => p.Codigo))
+        {
+            versoes.AddRange(await ListarDoNumeroAsync(doNumero.Key, doNumero, cancellationToken).ConfigureAwait(false));
+        }
+
+        return versoes;
+    }
+
+    private async Task<IEnumerable<VersaoTermoConsentimentoView>> ListarDoNumeroAsync(
+        int numero, IEnumerable<string> codigosPedidos, CancellationToken cancellationToken)
+    {
+        List<CodigoTermoConsentimento> codigos = [.. codigosPedidos.Select(static c => CodigoTermoConsentimento.Criar(c).Value!)];
+        List<LinhaDaVersao> linhas = await ConsultarNumero(numero, codigos).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return linhas.Select(static l => ParaVisao(l));
+    }
+
+    private IQueryable<LinhaDaVersao> ConsultarNumero(int numero, List<CodigoTermoConsentimento> codigos) =>
+        Juntar(
+            _dbContext.VersoesTermoConsentimento.AsNoTracking().Where(v => v.Numero == numero),
+            _dbContext.TermosConsentimento.AsNoTracking().Where(t => codigos.Contains(t.Codigo)));
+
     private static IQueryable<LinhaDaVersao> Juntar(IQueryable<TermoConsentimentoVersao> versoes, IQueryable<TermoConsentimento> termos) =>
         versoes.Join(termos, v => v.TermoConsentimentoId, t => t.Id, (v, t) => new LinhaDaVersao(
             t.Id, v.Id, t.Codigo, v.Numero, t.Nome, v.Texto, v.BaseLegal, v.FormaAceite, v.Hash));
