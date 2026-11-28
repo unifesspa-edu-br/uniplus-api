@@ -171,6 +171,24 @@ public sealed class FatoCandidatoAdminDefinicaoEndpointTests(ConfiguracaoEndpoin
         Em(fato, "definicao", "dominio", "codigo").GetString().Should().Be("SIM_OU_NAO");
     }
 
+    [Fact(DisplayName = "Alteração da definição recusada por citação de outro fato responde 422 na citação e não grava")]
+    public async Task AlterarDefinicao_RecusadaPorCitacao_Retorna422NaCitacaoENaoGrava()
+    {
+        using HttpClient client = Fixture.Factory.CreateClient();
+        string renda = CodigoUnico();
+        Guid idDaRenda = await CadastrarAsync(client, FatoBooleano(renda));
+        Guid idDoPerfil = await CadastrarDerivadoComRegraSobreAsync(client, renda);
+        string perfil = await CodigoDoFatoAsync(client, idDoPerfil);
+
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{idDaRenda}/definicao", DefinicaoCategorica());
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("errors").EnumerateArray().Select(static erro => erro.GetProperty("field").GetString())
+            .Should().Contain($"citacoes.regrasPadrao.{perfil}");
+        (await DominioRelidoEmOutroClienteAsync(idDaRenda)).Should().Be("SIM_OU_NAO", "a recusa descarta a alteração");
+    }
+
     [Fact(DisplayName = "Alterar a definição de fato de sistema é recusado e fato inexistente é 404")]
     public async Task AlterarDefinicao_SistemaEInexistente()
     {
@@ -205,6 +223,30 @@ public sealed class FatoCandidatoAdminDefinicaoEndpointTests(ConfiguracaoEndpoin
         Guid id = await CadastrarAsync(client, DerivadoCategorico(), "/derivados");
         await AcrescentarValorAsync(client, id, "EJA", "Educação de jovens e adultos", 0);
         return id;
+    }
+
+    private static async Task<Guid> CadastrarDerivadoComRegraSobreAsync(HttpClient client, string dependencia)
+    {
+        Guid id = await CadastrarDerivadoComValorEjaAsync(client);
+        object regras = new
+        {
+            regras = new[] { new { contribui = "EJA", quando = new[] { new[] { new { fato = dependencia, operador = "IGUAL", valor = true } } } } },
+        };
+        await ConferirAsync(client, HttpMethod.Put, $"{Base}/{id}/regras-padrao", regras, HttpStatusCode.NoContent);
+        return id;
+    }
+
+    private async Task<string?> DominioRelidoEmOutroClienteAsync(Guid id)
+    {
+        using HttpClient outroCliente = Fixture.Factory.CreateClient();
+        using JsonDocument fato = await ObterAsync(outroCliente, id);
+        return Em(fato, "definicao", "dominio", "codigo").GetString();
+    }
+
+    private static async Task<string> CodigoDoFatoAsync(HttpClient client, Guid id)
+    {
+        using JsonDocument fato = await ObterAsync(client, id);
+        return Em(fato, "codigo").GetString()!;
     }
 
     private static void ConferirRegraEja(JsonDocument fato, string dependencia)

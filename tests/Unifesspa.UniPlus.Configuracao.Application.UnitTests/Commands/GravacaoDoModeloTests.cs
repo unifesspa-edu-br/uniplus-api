@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -190,7 +192,7 @@ public sealed class GravacaoDoModeloTests
     }
 
     private static DbUpdateException ViolacaoDeUnicidade(string indice) =>
-        new("violação sintética de teste", PostgresExceptionFactory.Create("23505", indice));
+        new("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: indice));
 
     private Task<Result<Guid>> CriarAsync() =>
         CriarModeloFormularioCommandHandler.Handle(

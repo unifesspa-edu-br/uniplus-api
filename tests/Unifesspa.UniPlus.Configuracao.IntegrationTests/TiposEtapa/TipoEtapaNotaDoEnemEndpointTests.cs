@@ -53,6 +53,60 @@ public sealed class TipoEtapaNotaDoEnemEndpointTests
         problema.RootElement.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("avaliacao.admitePontuacao");
     }
 
+    [Fact(DisplayName = "PUT que tira a pontuação do tipo NOTA_ENEM e troca os conceitos recusa com 422 e deixa os conceitos como estavam")]
+    public async Task Atualizar_TipoDoEnemSemPontuacaoComOutrosConceitos_RecusaEMantemOsConceitos()
+    {
+        await using TipoDoEnemRestauradoNoFim restauracao = await TipoDoEnemRestauradoNoFim.GuardarAsync(_fixture.ConnectionString);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        (Guid id, string nome, string? descricao) = await TipoDoEnem(client);
+        string conceito = await CadastrarConceitoAsync(client);
+        string?[] antes = await ConceitosAdmitidosAsync(client, id);
+
+        HttpResponseMessage resposta = await EnviarPutAdmin(
+            client, id, Corpo(("id", id), ("nome", nome), ("descricao", descricao), ("admitePontuacao", false), ("conceitosAdmitidos", new[] { conceito })));
+
+        await ConferirRecusaAsync(resposta, "nota_de_origem_no_enem_exige_pontuacao", "avaliacao.admitePontuacao");
+        (await ConceitosAdmitidosAsync(client, id)).Should().Equal(antes, "a recusa do tipo não troca a lista de conceitos");
+    }
+
+    [Fact(DisplayName = "PUT que exige correção independente do tipo NOTA_ENEM, mesmo com um conceito admitido, recusa com 422")]
+    public async Task Atualizar_TipoDoEnemComCorrecaoIndependente_Recusa()
+    {
+        await using TipoDoEnemRestauradoNoFim restauracao = await TipoDoEnemRestauradoNoFim.GuardarAsync(_fixture.ConnectionString);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        (Guid id, string nome, string? descricao) = await TipoDoEnem(client);
+        string conceito = await CadastrarConceitoAsync(client);
+
+        HttpResponseMessage resposta = await EnviarPutAdmin(
+            client, id, Corpo(("id", id), ("nome", nome), ("descricao", descricao), ("exigeCorrecaoIndependente", true), ("conceitosAdmitidos", new[] { conceito })));
+
+        await ConferirRecusaAsync(resposta, "correcao_independente_com_nota_de_origem_no_enem", "avaliacao.exigeCorrecaoIndependente");
+        using JsonDocument tipo = await ObterTipo(client, id);
+        tipo.RootElement.GetProperty("avaliacao").GetProperty("exigeCorrecaoIndependente").GetBoolean().Should().BeFalse();
+    }
+
+    private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, string codigo, string campo)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        problema.RootElement.GetProperty("code").GetString().Should().Be($"uniplus.configuracao.tipo_etapa.{codigo}");
+        problema.RootElement.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be(campo);
+    }
+
+    private static async Task<string> CadastrarConceitoAsync(HttpClient client)
+    {
+        string codigo = TiposConceitoHttpDeTeste.CodigoUnico();
+        await TiposConceitoHttpDeTeste.CriarAsync(client, TiposConceitoHttpDeTeste.Numerico(codigo));
+        return codigo;
+    }
+
+    private static async Task<string?[]> ConceitosAdmitidosAsync(HttpClient client, Guid id)
+    {
+        using JsonDocument tipo = await ObterTipo(client, id);
+        return [.. tipo.RootElement.GetProperty("avaliacao").GetProperty("conceitosAdmitidos").EnumerateArray()
+            .Select(static conceito => conceito.GetProperty("codigo").GetString())];
+    }
+
     [Fact(DisplayName = "DELETE recusa com 422 desativar o tipo NOTA_ENEM")]
     public async Task Desativar_TipoDoEnem_Recusa()
     {

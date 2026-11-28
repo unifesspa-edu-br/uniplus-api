@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -119,7 +121,7 @@ public sealed class CriarBaseLegalDoFadaCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", RestricoesDoBanco.BaseLegalDoFadaCodigoAtivos)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.BaseLegalDoFadaCodigoAtivos)));
 
         Result<Guid> resultado = await CriarBaseLegalDoFadaCommandHandler.Handle(
             ComandoValido(), _repository, _unitOfWork, CancellationToken.None);
@@ -132,7 +134,7 @@ public sealed class CriarBaseLegalDoFadaCommandHandlerTests
     public async Task Handle_OutraConstraint_Propaga()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException("outra", PostgresExceptionFactory.Create("23505", "ix_outro")));
+            .ThrowsAsync(new DbUpdateException("outra", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => CriarBaseLegalDoFadaCommandHandler.Handle(
             ComandoValido(), _repository, _unitOfWork, CancellationToken.None);

@@ -1,10 +1,11 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.OfertasCurso;
 
-using System.Diagnostics.CodeAnalysis;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+using Npgsql;
 
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Configuracao.Application.Persistence;
@@ -32,10 +33,6 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.OfertasCurso.ApoioD
 /// o congelamento com Unidade real é coberto nos endpoint tests.
 /// </remarks>
 [Collection(ConfiguracaoDbCollection.Name)]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit collection fixture exige tipo de teste público.")]
 public sealed class OfertaCursoPersistenceTests
 {
     private readonly ConfiguracaoDbFixture _fixture;
@@ -75,18 +72,42 @@ public sealed class OfertaCursoPersistenceTests
         await _apoio.GravarAsync(OfertaComCodigo(cursoId, localId, primeira.Codigo));
     }
 
-    [Fact(DisplayName = "O CHECK do banco recusa código fora do formato em insert cru")]
-    public async Task Insert_CodigoForaDoFormato_RecusadoPeloCheck()
+    [Fact(DisplayName = "O CHECK do banco recusa código fora do formato numa gravação direta")]
+    public async Task Update_CodigoForaDoFormato_RecusadoPeloCheck()
+    {
+        Guid ofertaId = await GravarOfertaValidaAsync();
+
+        PostgresException violacao = (await FluentActions.Awaiting(() => AtualizarCodigoSemConfirmarAsync(ofertaId, "minusculo"))
+            .Should().ThrowAsync<PostgresException>()).Which;
+
+        violacao.SqlState.Should().Be(PostgresErrorCodes.CheckViolation);
+        violacao.ConstraintName.Should().Be("ck_ofertas_de_curso_codigo_formato");
+    }
+
+    [Fact(DisplayName = "Contraprova: a mesma gravação direta com código no formato e inédito é aceita pelo banco")]
+    public async Task Update_CodigoNoFormato_AceitoPeloBanco()
+    {
+        Guid ofertaId = await GravarOfertaValidaAsync();
+
+        int linhas = await AtualizarCodigoSemConfirmarAsync(ofertaId, $"OFERTA_{Guid.CreateVersion7():N}".ToUpperInvariant());
+
+        linhas.Should().Be(1, "só a restrição do formato distingue as duas gravações");
+    }
+
+    private async Task<Guid> GravarOfertaValidaAsync()
     {
         (Guid cursoId, Guid localId) = await _apoio.SemearCursoELocalAsync();
         OfertaCurso oferta = NovaOferta(cursoId, localId, NovaUnidade());
-        typeof(OfertaCurso).GetProperty(nameof(OfertaCurso.Codigo))!.SetValue(oferta, "minusculo");
+        await _apoio.GravarAsync(oferta);
+        return oferta.Id;
+    }
 
+    // A transação não é confirmada: ao ser descartada, desfaz a gravação.
+    private async Task<int> AtualizarCodigoSemConfirmarAsync(Guid ofertaId, string codigo)
+    {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(AdminA);
-        ctx.OfertasCurso.Add(oferta);
-
-        DbUpdateException violacao = (await FluentActions.Awaiting(() => ctx.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>()).Which;
-        ConstraintVioladaNaGravacao.NomeDaConstraintViolada(violacao).Should().Be("ck_ofertas_de_curso_codigo_formato");
+        await using IDbContextTransaction transacao = await ctx.Database.BeginTransactionAsync();
+        return await ctx.Database.ExecuteSqlAsync($"UPDATE configuracao.ofertas_de_curso SET codigo = {codigo} WHERE id = {ofertaId}");
     }
 
     [Fact(DisplayName = "Campos opcionais nulos persistem nulos e reidratam como nulos")]

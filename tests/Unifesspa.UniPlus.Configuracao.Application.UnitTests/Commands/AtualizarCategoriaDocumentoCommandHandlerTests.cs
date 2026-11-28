@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -110,9 +112,7 @@ public sealed class AtualizarCategoriaDocumentoCommandHandlerTests
         _repository.CodigoExisteEntreVivosAsync("ESCOLARIDADE", categoria.Id, Arg.Any<CancellationToken>())
             .Returns(false);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException(
-                "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", CodigoVivoConstraint)));
+            .ThrowsAsync(ViolacaoDeUnicidade(CodigoVivoConstraint));
 
         Result resultado = await AtualizarCategoriaDocumentoCommandHandler.Handle(
             new AtualizarCategoriaDocumentoCommand(categoria.Id, "ESCOLARIDADE", "Escolaridade", null, 0),
@@ -122,4 +122,7 @@ public sealed class AtualizarCategoriaDocumentoCommandHandlerTests
         resultado.Error!.Code.Should().Be(CategoriaDocumentoErrorCodes.CodigoJaExiste);
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
+
+    private static DbUpdateException ViolacaoDeUnicidade(string restricao) =>
+        new("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: restricao));
 }

@@ -6,6 +6,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -167,7 +169,7 @@ public sealed class CriarModalidadeCommandHandlerTests
     public async Task Handle_CorridaPeloIndiceDoNome_RetornaNomeJaExisteEDescarta()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException(
-            "violação sintética de teste", PostgresExceptionFactory.Create("23505", RestricoesDoBanco.ModalidadeNomeAtivos)));
+            "violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.ModalidadeNomeAtivos)));
 
         Result<Guid> resultado = await Criar(ComandoAmpla());
 
@@ -179,7 +181,7 @@ public sealed class CriarModalidadeCommandHandlerTests
     public async Task Handle_CorridaPeloIndiceDoCodigo_RetornaCodigoJaExisteEDescarta()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException(
-            "violação sintética de teste", PostgresExceptionFactory.Create("23505", RestricoesDoBanco.ModalidadeCodigoAtivos)));
+            "violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: RestricoesDoBanco.ModalidadeCodigoAtivos)));
 
         Result<Guid> resultado = await Criar(ComandoAmpla());
 
@@ -191,7 +193,7 @@ public sealed class CriarModalidadeCommandHandlerTests
     public async Task Handle_CorridaPorOutroIndice_Propaga()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateException(
-            "violação sintética de teste", PostgresExceptionFactory.Create("23505", "ix_outro")));
+            "violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ix_outro")));
 
         Func<Task> acao = () => Criar(ComandoAmpla());
 

@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -97,9 +99,7 @@ public sealed class CriarCategoriaDocumentoCommandHandlerTests
         _repository.CodigoExisteEntreVivosAsync("DOCUMENTO_PROCESSUAL", null, Arg.Any<CancellationToken>())
             .Returns(false);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException(
-                "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", CodigoVivoConstraint)));
+            .ThrowsAsync(ViolacaoDeUnicidade(CodigoVivoConstraint));
 
         Result<Guid> resultado = await CriarCategoriaDocumentoCommandHandler.Handle(
             ComandoValido(), _repository, _unitOfWork, CancellationToken.None);
@@ -115,13 +115,14 @@ public sealed class CriarCategoriaDocumentoCommandHandlerTests
         _repository.CodigoExisteEntreVivosAsync("DOCUMENTO_PROCESSUAL", null, Arg.Any<CancellationToken>())
             .Returns(false);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException(
-                "violação sintética de teste",
-                PostgresExceptionFactory.Create("23505", "outra_constraint_qualquer")));
+            .ThrowsAsync(ViolacaoDeUnicidade("outra_constraint_qualquer"));
 
         Func<Task> act = () => CriarCategoriaDocumentoCommandHandler.Handle(
             ComandoValido(), _repository, _unitOfWork, CancellationToken.None);
 
         await act.Should().ThrowAsync<DbUpdateException>();
     }
+
+    private static DbUpdateException ViolacaoDeUnicidade(string restricao) =>
+        new("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: restricao));
 }

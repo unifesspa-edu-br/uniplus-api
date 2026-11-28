@@ -35,7 +35,6 @@ public sealed class ListarManifestacoesDoItemDaProtecaoQueryHandlerTests
         resultado.Value!.Select(m => (m.Parecer, m.Situacao, m.AutorNome, m.Ciclo)).Should().Equal(
             ("RECOMENDA_NAO_USO", "SUBSTITUIDA", "Kevin Anderson Carvalho", 1),
             ("RECOMENDA_AJUSTE", "VIGENTE", "Kevin Anderson Carvalho", 1));
-        typeof(ManifestacaoDaProtecaoDto).GetProperties().Select(p => p.Name).Should().NotContain(["AutorContaId", "AutorEmissor", "ContaId", "Emissor"]);
     }
 
     [Fact(DisplayName = "A manifestação de ciclo anterior ao corrente sai encerrada")]

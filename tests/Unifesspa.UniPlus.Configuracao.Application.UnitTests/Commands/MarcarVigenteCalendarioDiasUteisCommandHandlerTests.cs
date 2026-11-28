@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -98,7 +100,7 @@ public sealed class MarcarVigenteCalendarioDiasUteisCommandHandlerTests
         // externo do outbox do Wolverine, fora do try do handler).
         CalendarioDiasUteis calendario = PrepararCalendarioSemVigente();
         _unitOfWork.ForcarChecagemImediataDeConstraintsAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(PostgresExceptionFactory.Create("23P01", RestricoesDoBanco.CalendarioDeDiasUteisVigenteUnico));
+            .ThrowsAsync(new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.ExclusionViolation, constraintName: RestricoesDoBanco.CalendarioDeDiasUteisVigenteUnico));
 
         Result resultado = await MarcarVigenteCalendarioDiasUteisCommandHandler.Handle(
             new MarcarVigenteCalendarioDiasUteisCommand(calendario.Id), _repository, _unitOfWork, CancellationToken.None);
@@ -133,7 +135,7 @@ public sealed class MarcarVigenteCalendarioDiasUteisCommandHandlerTests
         _repository.ObterPorIdAsync(calendario.Id, Arg.Any<CancellationToken>()).Returns(calendario);
         _repository.ObterVigenteAsync(Arg.Any<CancellationToken>()).Returns((CalendarioDiasUteis?)null);
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(PostgresExceptionFactory.Create("23505", "outra_constraint_qualquer"));
+            .ThrowsAsync(new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "outra_constraint_qualquer"));
 
         Func<Task> act = () => MarcarVigenteCalendarioDiasUteisCommandHandler.Handle(
             new MarcarVigenteCalendarioDiasUteisCommand(calendario.Id), _repository, _unitOfWork, CancellationToken.None);

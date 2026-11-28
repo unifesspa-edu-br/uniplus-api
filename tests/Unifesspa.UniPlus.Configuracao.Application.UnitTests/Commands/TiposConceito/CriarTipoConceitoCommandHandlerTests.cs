@@ -4,6 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -90,7 +92,7 @@ public sealed class CriarTipoConceitoCommandHandlerTests
     public async Task Handle_CorridaNoIndiceUnico_TraduzEDescartaRastreamento()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException("violação sintética de teste", PostgresExceptionFactory.Create("23505", "ux_tipos_conceito_codigo")));
+            .ThrowsAsync(new DbUpdateException("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "ux_tipos_conceito_codigo")));
 
         Result<Guid> resultado = await Criar(TiposConceitoDeTeste.CriarNumerico());
 
@@ -102,7 +104,7 @@ public sealed class CriarTipoConceitoCommandHandlerTests
     public async Task Handle_OutraViolacaoDeConstraint_Propaga()
     {
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new DbUpdateException("violação sintética de teste", PostgresExceptionFactory.Create("23505", "outra_constraint")));
+            .ThrowsAsync(new DbUpdateException("violação sintética de teste", new PostgresException("violação sintética de teste", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation, constraintName: "outra_constraint")));
 
         Func<Task> act = () => Criar(TiposConceitoDeTeste.CriarNumerico());
 

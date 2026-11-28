@@ -84,35 +84,21 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         resultado.Errors[1].Field.Should().Be("descricao");
     }
 
-    [Fact(DisplayName = "Desligar a pontuação do tipo de nota do ENEM devolve a recusa do tipo e não persiste")]
-    public async Task Handle_NotaDeOrigemNoEnemSemPontuacao_RecusaSemPersistir()
-    {
-        TipoEtapa existente = TipoEtapaDeTeste.NotaDoEnem();
-        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
-
-        Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(existente.Id, "Nome novo", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(false).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos().Construir()));
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(TipoEtapaErrorCodes.NotaDeOrigemNoEnemExigePontuacao);
-        existente.AdmitePontuacao.Should().BeTrue();
-        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
-    }
-
     /// <summary>
     /// A recusa que depende do tipo só aparece com os campos válidos: com campo inválido o
     /// handler não busca o tipo (ADR-0125, item 5).
     /// </summary>
-    [Fact(DisplayName = "Campo inválido e pontuação desligada no tipo do ENEM devolvem só a violação de campo, sem buscar o tipo")]
-    public async Task Handle_CampoInvalidoESemPontuacaoNoTipoDoEnem_DevolveSoOCampo()
+    [Fact(DisplayName = "Campo inválido e pontuação desligada devolvem só a violação de campo, sem buscar o tipo")]
+    public async Task Handle_CampoInvalidoESemPontuacao_DevolveSoOCampo()
     {
-        TipoEtapa existente = TipoEtapaDeTeste.NotaDoEnem();
+        TipoEtapa existente = Existente();
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
 
         Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(existente.Id, "", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(false).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos().Construir()));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(erro => (erro.Field, erro.Error.Code)).Should().Equal(("nome", TipoEtapaErrorCodes.NomeObrigatorio));
-        existente.Nome.Should().Be("Nota do ENEM");
+        existente.Nome.Should().Be("Nome original");
         existente.AdmitePontuacao.Should().BeTrue();
         await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -158,20 +144,6 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
         await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Recusa do tipo de nota do ENEM não altera os conceitos admitidos")]
-    public async Task Handle_RecusaDoTipo_NaoSubstituiOsConceitos()
-    {
-        TipoEtapa existente = TipoEtapaDeTeste.NotaDoEnem();
-        TipoConceito nota = TiposConceitoDeTeste.Numerico();
-        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
-        CatalogoTem(nota);
-
-        Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(existente.Id, "Nome", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(false).ComEliminacao(true).ComCorrecaoIndependente(false).ComConceitos(nota.Codigo).Construir()));
-
-        resultado.IsFailure.Should().BeTrue();
-        existente.ConceitosAdmitidos.Should().BeEmpty();
-    }
-
     [Fact(DisplayName = "DbUpdateConcurrencyException (xmin) ao substituir os conceitos descarta o rastreamento e devolve o conflito")]
     public async Task Handle_ConflitoDeConcorrencia_DescartaRastreamentoEDevolveConflito()
     {
@@ -213,19 +185,5 @@ public sealed class AtualizarTipoEtapaCommandHandlerTests
 
         resultado.IsSuccess.Should().BeTrue();
         existente.ExigeCorrecaoIndependente.Should().BeTrue();
-    }
-
-    [Fact(DisplayName = "Tipo com nota de origem no ENEM recusa exigir correção independente, mesmo com conceito admitido")]
-    public async Task Handle_NotaDeOrigemNoEnemComCorrecaoIndependente_Recusa()
-    {
-        TipoConceito nota = TiposConceitoDeTeste.Numerico();
-        CatalogoTem(nota);
-        TipoEtapa existente = TipoEtapaDeTeste.NotaDoEnem();
-        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
-
-        Result resultado = await Atualizar(new AtualizarTipoEtapaCommand(existente.Id, "Nome", AvaliacaoDasEtapasDeTeste.Padrao().ComPontuacao(true).ComEliminacao(true).ComCorrecaoIndependente(true).ComConceitos(nota.Codigo).Construir()));
-
-        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(TipoEtapaErrorCodes.CorrecaoIndependenteComNotaDeOrigemNoEnem);
-        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 }

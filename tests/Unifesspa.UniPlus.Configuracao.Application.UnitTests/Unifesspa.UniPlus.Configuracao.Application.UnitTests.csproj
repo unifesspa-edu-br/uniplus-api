@@ -5,6 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="../../BannedSymbols.txt" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
@@ -31,7 +33,6 @@
 
   <ItemGroup>
     <Compile Include="../Shared/ResultadoDeTeste.cs" Link="ResultadoDeTeste.cs" />
-    <Compile Include="../Shared/TipoEtapaDeTeste.cs" Link="TipoEtapaDeTeste.cs" />
     <Compile Include="../Shared/AvaliacaoDasEtapasDeTeste.cs" Link="AvaliacaoDasEtapasDeTeste.cs" />
     <Compile Include="../Shared/ItemDoModeloDeTeste.cs" Link="ItemDoModeloDeTeste.cs" />
     <Compile Include="../Shared/GrupoDoModeloDeTeste.cs" Link="GrupoDoModeloDeTeste.cs" />

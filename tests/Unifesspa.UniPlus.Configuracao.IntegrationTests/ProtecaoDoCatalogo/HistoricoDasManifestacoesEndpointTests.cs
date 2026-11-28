@@ -69,7 +69,7 @@ public sealed class HistoricoDasManifestacoesEndpointTests : ManifestacaoDaProte
 
         historico.Select(static m => (m.GetProperty("ciclo").GetInt32(), m.GetProperty("situacao").GetString())).Should().Equal(
             (1, "ENCERRADA"), (2, "SUBSTITUIDA"), (2, "VIGENTE"));
-        historico.SelectMany(static m => m.EnumerateObject().Select(p => p.Name)).Should().NotContain(["autorContaId", "autorEmissor", "contaId", "emissor"]);
+        NaoExporQuemAgiu(historico, Isabella, Betina, Caroline, Kevin, Lucia);
         Registro.Registrados.Skip(antes).Should().Contain(r =>
             r.AtorContaId == Lucia.ContaId && r.Permissao == "configuracao:protecao-do-catalogo:consultar" && r.Permitido);
     }

@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Idempotency;
 
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -8,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -48,14 +48,14 @@ internal sealed class CenarioDeIdempotencia
         http.Request.Body = new MemoryStream(_corpo);
         http.Request.ContentLength = _corpo.Length;
         http.Response.Body = new MemoryStream();
-        return new ResourceExecutingContext(new ActionContext(http, new RouteData(), CriarAction()), [], []);
+        return new ResourceExecutingContext(new ActionContext(http, new RouteData(), AcaoDeRevisarTermo()), [], []);
     }
 
-    private static ControllerActionDescriptor CriarAction() => new()
-    {
-        MethodInfo = typeof(TermosConsentimentoController).GetMethod(nameof(TermosConsentimentoController.MarcarRevisado))!,
-        ControllerTypeInfo = typeof(TermosConsentimentoController).GetTypeInfo(),
-    };
+    private ControllerActionDescriptor AcaoDeRevisarTermo() =>
+        _services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>()
+            .Single(acao => acao.ControllerTypeInfo.AsType() == typeof(TermosConsentimentoController)
+                && acao.ActionName == nameof(TermosConsentimentoController.MarcarRevisado));
 
     public async Task<IdempotencyLookupResult> ConsultarReservaAsync()
     {

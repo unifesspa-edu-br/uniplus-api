@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Idempotency;
 
-using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
@@ -11,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -21,6 +21,7 @@ using Npgsql;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Configuracao.API.Controllers;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
@@ -39,11 +40,11 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixture fixture)
 {
     [Theory(DisplayName = "A espera esgotada guarda a recusa: 503 sem Retry-After, e a mesma chave recebe a mesma resposta")]
-    [InlineData(nameof(Rota.ComDeclaracao))]
-    [InlineData(nameof(Rota.SemDeclaracao))]
-    public async Task EsperaEsgotada_GuardaARecusa(string acao)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EsperaEsgotada_GuardaARecusa(bool comDeclaracao)
     {
-        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, acao);
+        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, comDeclaracao);
 
         RespostaObservada primeira = await filtro.ExecutarComFalhaAsync(EsperaEsgotada());
         IdempotencyOutcome depois = await filtro.EstadoDaChaveAsync();
@@ -58,7 +59,7 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
     [Fact(DisplayName = "A espera esgotada embrulhada em outra exceção também guarda a recusa")]
     public async Task EsperaEsgotadaEmbrulhada_GuardaARecusa()
     {
-        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, nameof(Rota.ComDeclaracao));
+        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, comDeclaracao: true);
 
         await filtro.ExecutarComFalhaAsync(new InvalidOperationException("envoltório", EsperaEsgotada()));
 
@@ -68,7 +69,7 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
     [Fact(DisplayName = "A exceção genérica não libera a reserva: a mutação pode já ter sido gravada")]
     public async Task ExcecaoGenerica_MantemAReserva()
     {
-        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, nameof(Rota.ComDeclaracao));
+        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, comDeclaracao: true);
 
         await filtro.ExecutarComFalhaAsync(new InvalidOperationException("falha qualquer"));
 
@@ -78,7 +79,7 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
     [Fact(DisplayName = "O erro 55P03 do banco, sem a conversão feita na trava do processo, não libera a reserva")]
     public async Task LockNotAvailableSemConversao_MantemAReserva()
     {
-        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, nameof(Rota.ComDeclaracao));
+        await using FiltroComFalhaPendente filtro = FiltroComFalhaPendente.Criar(fixture.Factory.Services, comDeclaracao: true);
         PostgresException crua = new("ERROR", "ERROR", "canceling statement due to lock timeout", PostgresErrorCodes.LockNotAvailable);
 
         await filtro.ExecutarComFalhaAsync(crua);
@@ -100,20 +101,6 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
 
     private sealed record RespostaObservada(int Status, StringValues RetryAfter, string Corpo);
 
-    private sealed class Rota
-    {
-        [RequiresIdempotencyKey]
-        [EmiteEsperaEsgotadaPelaTrava]
-        public static void ComDeclaracao()
-        {
-        }
-
-        [RequiresIdempotencyKey]
-        public static void SemDeclaracao()
-        {
-        }
-    }
-
     private sealed class FiltroComFalhaPendente : IAsyncDisposable
     {
         private const string Caminho = "/api/selecao/processos-seletivos/00000000-0000-0000-0000-000000000001/motivos-de-decisao/00000000-0000-0000-0000-000000000002";
@@ -126,19 +113,15 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
         private readonly ControllerActionDescriptor _acao;
         private readonly string _chave = Guid.NewGuid().ToString();
 
-        private FiltroComFalhaPendente(AsyncServiceScope escopo, string acao)
+        private FiltroComFalhaPendente(AsyncServiceScope escopo, bool comDeclaracao)
         {
             _escopo = escopo;
-            _acao = new ControllerActionDescriptor
-            {
-                MethodInfo = typeof(Rota).GetMethod(acao)!,
-                ControllerTypeInfo = typeof(Rota).GetTypeInfo(),
-            };
+            _acao = AcaoDoHost(escopo.ServiceProvider, comDeclaracao);
             _store = ActivatorUtilities.CreateInstance<EfCoreIdempotencyStore>(escopo.ServiceProvider);
             _filtro = CriarFiltro(escopo.ServiceProvider, _store);
         }
 
-        internal static FiltroComFalhaPendente Criar(IServiceProvider servicos, string acao) => new(servicos.CreateAsyncScope(), acao);
+        internal static FiltroComFalhaPendente Criar(IServiceProvider servicos, bool comDeclaracao) => new(servicos.CreateAsyncScope(), comDeclaracao);
 
         /// <summary>Roda o filtro com a falha pendente no <c>next()</c> e devolve a resposta que o cliente recebeu.</summary>
         internal async Task<RespostaObservada> ExecutarComFalhaAsync(Exception falha)
@@ -178,6 +161,28 @@ public sealed class FalhaAnteriorAMutacaoNoFiltroTests(ConfiguracaoEndpointFixtu
         }
 
         public ValueTask DisposeAsync() => _escopo.DisposeAsync();
+
+        // As ações são as que o host registrou: a declaração de espera esgotada é a de uma ação real, e a ação sem ela é a de
+        // revisão do termo de consentimento, que exige a chave de idempotência e não emite a espera esgotada.
+        private static ControllerActionDescriptor AcaoDoHost(IServiceProvider servicos, bool comDeclaracao)
+        {
+            IEnumerable<ControllerActionDescriptor> acoes = servicos.GetRequiredService<IActionDescriptorCollectionProvider>()
+                .ActionDescriptors.Items.OfType<ControllerActionDescriptor>();
+            if (comDeclaracao)
+            {
+                return acoes.FirstOrDefault(DeclaraAEsperaEsgotada)
+                    ?? throw new InvalidOperationException("Nenhuma ação do host exige a chave de idempotência e declara a espera esgotada pela trava.");
+            }
+
+            ControllerActionDescriptor semDeclaracao = acoes.Single(acao =>
+                acao.ControllerTypeInfo.AsType() == typeof(TermosConsentimentoController) && acao.ActionName == nameof(TermosConsentimentoController.MarcarRevisado));
+            DeclaraAEsperaEsgotada(semDeclaracao).Should().BeFalse("a ação sem declaração é a que não emite a espera esgotada");
+            return semDeclaracao;
+        }
+
+        private static bool DeclaraAEsperaEsgotada(ControllerActionDescriptor acao) =>
+            acao.EndpointMetadata.OfType<RequiresIdempotencyKeyAttribute>().Any()
+            && acao.EndpointMetadata.OfType<EmiteEsperaEsgotadaPelaTravaAttribute>().Any();
 
         private static IdempotencyFilter CriarFiltro(IServiceProvider servicos, EfCoreIdempotencyStore store)
         {

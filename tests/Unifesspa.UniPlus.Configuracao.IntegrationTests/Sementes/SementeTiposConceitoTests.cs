@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.Sementes;
 
-using System.Reflection;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -73,7 +71,7 @@ public sealed class SementeTiposConceitoTests
     }
 
     private static async Task ReaplicarOScriptAsync(UniPlusDbContext ctx) =>
-        await ctx.Database.ExecuteSqlRawAsync(ScriptDeSemente().Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal));
+        await ctx.Database.ExecuteSqlRawAsync((await ScriptDeSementeAsync()).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal));
 
     private static async Task<int> VinculosDoAptoInaptoAsync(UniPlusDbContext ctx) =>
         await ctx.Database.SqlQueryRaw<int>(
@@ -83,11 +81,7 @@ public sealed class SementeTiposConceitoTests
         await ctx.Database.SqlQueryRaw<string>(
             $"SELECT codigo || '|' || rotulo AS \"Value\" FROM configuracao.opcoes_do_tipo_de_conceito WHERE tipo_conceito_id = {TipoAptoInapto} ORDER BY posicao").ToListAsync();
 
-    private static string ScriptDeSemente()
-    {
-        Assembly infra = typeof(ConfiguracaoDbSets).Assembly;
-        string recurso = infra.GetManifestResourceNames().Single(static n => n.Contains("006_semente_dos_tipos_de_conceito", StringComparison.Ordinal));
-        using var leitor = new StreamReader(infra.GetManifestResourceStream(recurso)!);
-        return leitor.ReadToEnd();
-    }
+    // O script é o mesmo da carga do módulo, copiado para a saída dos testes.
+    private static Task<string> ScriptDeSementeAsync() =>
+        File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sementes", "Scripts", "006_semente_dos_tipos_de_conceito.sql"));
 }

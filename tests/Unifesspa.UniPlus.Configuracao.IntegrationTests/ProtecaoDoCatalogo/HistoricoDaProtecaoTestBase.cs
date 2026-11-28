@@ -32,6 +32,23 @@ public abstract class HistoricoDaProtecaoTestBase
 
     private protected ConfiguracaoEndpointFixture Fixture { get; }
 
+    /// <summary>
+    /// A representação entregue não traz quem agiu: nenhum campo da identidade e nenhum valor com o identificador da conta
+    /// ou o emissor do token.
+    /// </summary>
+    private protected static void NaoExporQuemAgiu(IReadOnlyList<JsonElement> itens, params Persona[] autores)
+    {
+        string corpo = string.Concat(itens.Select(static item => item.GetRawText()));
+
+        itens.SelectMany(static item => item.EnumerateObject().Select(p => p.Name))
+            .Should().NotContain(["contaId", "atorContaId", "emissor", "atorEmissor", "autorContaId", "autorEmissor"]);
+        corpo.Should().NotContain(TestAuthHandler.DefaultIssuer);
+        foreach (Persona autor in autores)
+        {
+            corpo.Should().NotContain(autor.ContaId);
+        }
+    }
+
     private protected static string Marca() => $"Hz{Guid.NewGuid().ToString("N")[..8]}";
 
     // Um tipo aprovado por Betina, um fato devolvido por Betina e um tipo com ajuste recomendado por Caroline, nessa ordem.
