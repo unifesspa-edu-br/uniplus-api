@@ -21,8 +21,8 @@ public sealed class FormulariosDoEsquemaDaConfiguracaoTests
         {
           "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição",
           "paginas": [
-            { "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" },
-            { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE" }
+            { "codigo": "DADOS", "tipo": "SECAO", "titulo": "Dados" },
+            { "codigo": "REVISAO", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE" }
           ],
           "itens": [
             { "codigoDoDado": "RENDA_PER_CAPITA", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Renda",
@@ -37,7 +37,7 @@ public sealed class FormulariosDoEsquemaDaConfiguracaoTests
               "subitens": [ { "codigoDoDado": "NOME_MEMBRO", "ordem": 0 } ] }
           ],
           "termos": [
-            { "codigo": "LGPD", "ordem": 0, "termoCodigo": "TERMO_LGPD", "versaoNumero": 2, "obrigatoriedade": { "tipo": "SEMPRE" } }
+            { "codigo": "LGPD", "termoCodigo": "TERMO_LGPD", "versaoNumero": 2, "obrigatoriedade": { "tipo": "SEMPRE" } }
           ]
         }
         """;
@@ -48,6 +48,17 @@ public sealed class FormulariosDoEsquemaDaConfiguracaoTests
         Atribuir(formulario, ponteiro, valor!);
         return formulario;
     }
+
+    [Theory(DisplayName = "A ordem escrita na página ou no termo é recusada: a posição na lista é a ordem")]
+    [InlineData("/paginas/0/ordem")]
+    [InlineData("/termos/0/ordem")]
+    public void PaginaETermo_ComOrdem_Recusa(string ponteiro) =>
+        CaminhosComErro(Alterado(ponteiro, 1), Formulario).Should().Contain(ponteiro);
+
+    [Fact(DisplayName = "A ordem escrita na regra de cálculo é recusada: a posição na lista é a ordem")]
+    public void RegraDeCalculo_ComOrdem_Recusa() =>
+        CaminhosComErro(Documento("""{ "calculosDosDados": [ { "codigoDoDado": "RENDA_FAIXA", "regras": [ { "ordem": 0, "contribui": "ACIMA" } ] } ] }"""), Coleta)
+            .Should().Contain("/calculosDosDados/0/regras/0/ordem");
 
     [Fact(DisplayName = "O formulário completo, com termo pelo código e pelo número da versão, valida")]
     public void Formulario_Completo_Valida() =>
@@ -190,8 +201,8 @@ public sealed class FormulariosDoEsquemaDaConfiguracaoTests
     public void RegrasDeDerivacao_Valida() =>
         CaminhosComErro(Documento("""
             { "calculosDosDados": [ { "codigoDoDado": "RENDA_FAIXA", "regras": [
-                { "ordem": 0, "contribui": "ATE_1", "quando": [[ { "codigoDoDado": "RENDA_PER_CAPITA", "operador": "MENOR_IGUAL", "valor": 1000 } ]] },
-                { "ordem": 1, "contribui": "ACIMA" } ] } ] }
+                { "contribui": "ATE_1", "quando": [[ { "codigoDoDado": "RENDA_PER_CAPITA", "operador": "MENOR_IGUAL", "valor": 1000 } ]] },
+                { "contribui": "ACIMA" } ] } ] }
             """), Coleta).Should().BeEmpty();
 
     [Fact(DisplayName = "A derivação sem o fato ou com valor contribuído acima de sessenta caracteres é recusada")]

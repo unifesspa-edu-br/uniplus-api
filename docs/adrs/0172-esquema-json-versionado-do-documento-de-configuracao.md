@@ -263,3 +263,11 @@ A `v1` ganha a propriedade `manifestacaoDeInteresse` em `documento.schema.json`,
 - Rascunho: ao salvar e importar, a recusa da manifestação não impede o salvamento; aparece como diagnóstico no ponteiro `/manifestacaoDeInteresse`, pela mesma regra de domínio da gravação por dimensão; a recusa (422) vem na publicação/retificação.
 
 **Confirmação:** o teste de contrato valida o exemplo publicado e os três envelopes de referência convertidos contra a `v1`, que agora inclui a manifestação de interesse, e o teste de paridade confere que a lista do esquema é a do catálogo do domínio.
+
+## Emenda (2026-11-28) — páginas, termos, opções e regras de cálculo seguem a posição na lista, dentro da `v1`
+
+**Contexto.** Em um formulário, os itens e os grupos compartilham a mesma sequência de `ordem`, e a posição em duas listas separadas não expressa um grupo entre dois itens. As demais listas do formulário e da coleta não têm essa intercalação.
+
+**Decisão.** Páginas, termos, opções e regras de cálculo seguem a posição na lista, como já diz a emenda de 2026-11-17. Itens e grupos mantêm `ordem`, única no formulário.
+
+**Consequência.** O esquema perde o campo `ordem` da página, do termo e da regra de cálculo; a opção já não o tinha. O documento que ainda o traz nesses lugares é recusado como propriedade desconhecida. Como a `v1` ainda não congelou, o esquema e o envelope 0.0.57 são editados no lugar (ADR-0109), sem versão nova.

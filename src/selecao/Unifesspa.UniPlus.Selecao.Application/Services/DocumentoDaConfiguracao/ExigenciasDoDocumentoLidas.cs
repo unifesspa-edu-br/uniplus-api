@@ -59,9 +59,12 @@ internal static class ExigenciasDoDocumentoLidas
         Texto(baseLegal, "observacao"));
 
     // Cada alternativa é uma lista de condições; o item que não é lista ou condição fica de fora, e o esquema já o recusou.
-    private static CondicaoSobreDadoNoDocumento[][] Condicoes(JsonNode? alternativas) => alternativas is JsonArray lista
+    internal static CondicaoSobreDadoNoDocumento[][] Condicoes(JsonNode? alternativas) => alternativas is JsonArray lista
         ? [.. lista.OfType<JsonArray>().Select(static alternativa => alternativa.OfType<JsonObject>().Select(Condicao).ToArray())]
         : [];
+
+    // A condição ausente ou nula é nula, e vale sempre; a lista vazia enviada fica vazia, e nunca é verdadeira.
+    internal static CondicaoSobreDadoNoDocumento[][]? CondicoesOuNulas(JsonNode? alternativas) => alternativas is JsonArray ? Condicoes(alternativas) : null;
 
     // O valor ausente fica nulo; o "valor": null escrito no documento é um valor presente, que o esquema aceita nos operadores escalares.
     private static CondicaoSobreDadoNoDocumento Condicao(JsonObject condicao) => new(
