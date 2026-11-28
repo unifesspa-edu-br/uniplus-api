@@ -11,8 +11,8 @@ using Kernel.Results;
 using Services;
 
 /// <summary>
-/// A escrita das etapas do processo que só olha o payload, sem cadastro nem agregado: o <c>Id</c> repetido
-/// e a forma de TODAS as etapas, acumulada (ADR-0125). Roda antes de qualquer leitura externa — a validação
+/// A escrita das etapas do processo que só olha o payload, sem cadastro nem agregado: a forma de TODAS as etapas
+/// e, depois dela, os <c>id</c> repetidos, tudo acumulado na mesma resposta (ADR-0125). Roda antes de qualquer leitura externa — a validação
 /// vence o I/O —, para que uma etapa com nome vazio não fique escondida atrás da recusa de catálogo de
 /// outra. Também lê uma etapa do payload na forma que o domínio recebe.
 /// </summary>
@@ -20,15 +20,11 @@ internal static class EscritaDasEtapasDoProcesso
 {
     public static Result Conferir(IReadOnlyList<EtapaProcessoInput> etapas)
     {
-        if (EtapasDoProcesso.PosicoesComIdRepetido(etapas.Select(static etapa => etapa.Id)).Count > 0)
-        {
-            return Result.Failure(EtapasDoProcesso.IdRepetido());
-        }
-
         List<List<FieldError>> formas = [.. etapas.Select(FormaDaEtapa)];
-        bool formaRecusada = formas.Exists(static forma => forma.Count > 0);
+        IReadOnlyList<FieldError> idsRepetidos = EtapasDoProcesso.RecusasDosIdentificadoresRepetidos(etapas.Select(static etapa => etapa.Id));
+        bool pedidoRecusado = idsRepetidos.Count > 0 || formas.Exists(static forma => forma.Count > 0);
         List<FieldError> erros = [.. etapas.SelectMany((etapa, indice) => ComIndice(
-            formaRecusada ? formas[indice].Concat(PeriodoInvertido(etapa)) : formas[indice], indice))];
+            pedidoRecusado ? formas[indice].Concat(PeriodoInvertido(etapa)) : formas[indice], indice)), .. idsRepetidos];
 
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
@@ -56,9 +52,9 @@ internal static class EscritaDasEtapasDoProcesso
             etapa.Nome, CodigoLidoDoPedido.Ler<CaraterEtapa>(etapa.Carater), etapa.Ordem,
             DeclaracaoDaAvaliacao(etapa, forma: null, regraConsolidacao: null), ItensDeclarados(etapa));
 
-    // Com a forma de alguma etapa recusada, o pedido não segue para a conferência do tipo, que é quem recusa o período
-    // invertido; por isso ele é somado aqui, para vir junto das outras recusas. Sem recusa de forma, segue adiante e
-    // é somado às recusas do tipo, no mesmo lugar de sempre.
+    // Com qualquer recusa desta conferência (forma ou id repetido), o pedido não segue para a conferência do tipo, que é
+    // quem recusa o período invertido; por isso ele é somado aqui, para vir junto das outras recusas. Sem recusa,
+    // segue adiante e é somado às recusas do tipo, no mesmo lugar de sempre.
     private static IEnumerable<FieldError> PeriodoInvertido(EtapaProcessoInput etapa) =>
         ConferenciaDaDeclaracaoDaEtapa.JanelaInvertida(new JanelaDeTempo(etapa.Inicio, etapa.Fim)) is { } invertida
             ? [new FieldError("fim", invertida)]
