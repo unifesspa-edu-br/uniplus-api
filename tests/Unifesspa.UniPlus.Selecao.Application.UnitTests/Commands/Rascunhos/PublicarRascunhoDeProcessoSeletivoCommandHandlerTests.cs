@@ -198,7 +198,8 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandHandlerTests
             ("/identificacao/unidadeAdministradoraCodigo", ProcessoSeletivoErrorCodes.UnidadeAdministradoraNaoEncontrada),
             ("/provaPresencial", ProvaPresencialErrorCodes.PorDeclarar),
             ("/importacao", ImportacaoDoResultadoErrorCodes.PorDeclarar),
-            (null, PeriodoSemFaseDeColeta),
+            ("periodoInscricaoInicio", PeriodoSemFaseDeColeta),
+            ("periodoInscricaoFim", PeriodoSemFaseDeColeta),
     ];
 
     private static string DocumentoComIdentificacaoECronogramaInvalidos() => """

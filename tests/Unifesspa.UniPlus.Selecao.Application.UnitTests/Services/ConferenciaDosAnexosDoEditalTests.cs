@@ -28,10 +28,10 @@ public sealed class ConferenciaDosAnexosDoEditalTests
         AnexoDoEdital vigente = AnexoVigente(Documento("Quadro", TiposDeMidiaDeDocumento.Pdf));
         IDocumentoAPublicarRepository repositorio = Substitute.For<IDocumentoAPublicarRepository>();
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await new ConferenciaDosAnexosDoEdital(repositorio)
+        AnexosConferidos resultado = await new ConferenciaDosAnexosDoEdital(repositorio)
             .ConferirAsync(ProcessoId, null, [vigente], CancellationToken.None);
 
-        resultado.Value.Should().Equal(vigente);
+        resultado.Aceitos.Should().Equal(vigente);
         await repositorio.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default!, default);
     }
 
@@ -40,9 +40,9 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         AnexoDoEdital vigente = AnexoVigente(Documento("Quadro", TiposDeMidiaDeDocumento.Pdf));
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync([], [vigente]);
+        AnexosConferidos resultado = await ConferirAsync([], [vigente]);
 
-        resultado.Value.Should().BeEmpty();
+        resultado.Aceitos.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Anexo com o mesmo documento e o mesmo nome mantém a identidade; trocado ou renomeado ganha outra")]
@@ -52,12 +52,12 @@ public sealed class ConferenciaDosAnexosDoEditalTests
         (DocumentoAPublicar cronograma, AnexoDoEdital vigenteCronograma) = DocumentoEAnexoVigente("Cronograma");
         DocumentoAPublicar quadroNovo = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             AnexosSolicitadosNaRetificacao(quadro, cronograma, quadroNovo),
             [vigenteQuadro, vigenteCronograma],
             quadro, cronograma, quadroNovo);
 
-        IReadOnlyList<AnexoDoEdital> anexos = resultado.Value!;
+        IReadOnlyList<AnexoDoEdital> anexos = resultado.Aceitos;
         anexos[0].Id.Should().Be(vigenteQuadro.Id, "mesmo documento e mesmo nome: o endereço divulgado continua o mesmo anexo");
         anexos[1].Id.Should().NotBe(vigenteCronograma.Id, "renomeado é outro anexo");
         anexos[2].Id.Should().NotBe(vigenteQuadro.Id, "documento trocado é outro anexo");
@@ -67,10 +67,10 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     [Fact(DisplayName = "Documento inexistente ou de outro processo é recusado com erro nomeado")]
     public async Task DocumentoInexistente_Recusa()
     {
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), "Quadro")], []);
 
-        FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
+        FieldError recusa = resultado.Recusas.Should().ContainSingle().Subject;
         recusa.Field.Should().Be("anexos[0].documentoId");
         recusa.Error.Code.Should().Be(AnexoDoEditalErrorCodes.NaoEncontrado);
         recusa.Error.Message.Should().Be("O documento do anexo deve ser um dos documentos deste processo.");
@@ -81,7 +81,7 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         DocumentoAPublicar existente = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [
                 new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), "Primeiro"),
                 new AnexoSolicitadoDoEdital(existente.Id, "Quadro"),
@@ -90,8 +90,8 @@ public sealed class ConferenciaDosAnexosDoEditalTests
             [],
             existente);
 
-        resultado.Errors.Select(static e => e.Field).Should().Equal("anexos[0].documentoId", "anexos[2].documentoId");
-        resultado.Errors.Should().OnlyContain(static e => e.Error.Code == AnexoDoEditalErrorCodes.NaoEncontrado);
+        resultado.Recusas.Select(static e => e.Field).Should().Equal("anexos[0].documentoId", "anexos[2].documentoId");
+        resultado.Recusas.Should().OnlyContain(static e => e.Error.Code == AnexoDoEditalErrorCodes.NaoEncontrado);
     }
 
     [Fact(DisplayName = "Documento ainda pendente é recusado com erro nomeado")]
@@ -99,10 +99,10 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         DocumentoAPublicar pendente = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(pendente.Id, "Quadro")], [], pendente);
 
-        resultado.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.NaoConfirmado);
+        resultado.Recusas.Select(static e => e.Error.Code).Should().Equal(AnexoDoEditalErrorCodes.NaoConfirmado);
     }
 
     [Theory(DisplayName = "Documento enviado como edital ou como documento de ato não é aceito como anexo")]
@@ -112,10 +112,10 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, finalidade: finalidade);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(documento.Id, "Quadro")], [], documento);
 
-        resultado.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.FinalidadeIncompativel);
+        resultado.Recusas.Select(static e => e.Error.Code).Should().Equal(AnexoDoEditalErrorCodes.FinalidadeIncompativel);
     }
 
     [Fact(DisplayName = "Finalidade incompatível prevalece sobre documento não confirmado e nome com substituto isolado")]
@@ -153,10 +153,10 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         DocumentoAPublicar documento = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(documento.Id, "a/b")], [], documento);
 
-        resultado.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.NomeInvalido);
+        resultado.Recusas.Select(static e => e.Error.Code).Should().Equal(AnexoDoEditalErrorCodes.NomeInvalido);
     }
 
     [Fact(DisplayName = "As recusas de nome e de documento apontam o campo do anexo na posição em que ele veio no pedido")]
@@ -166,18 +166,10 @@ public sealed class ConferenciaDosAnexosDoEditalTests
         DocumentoAPublicar segundo = Documento("Cronograma", TiposDeMidiaDeDocumento.Pdf);
         DocumentoAPublicar pendente = Documento("Pendente", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
-            [
-                new AnexoSolicitadoDoEdital(primeiro.Id, "a/b"),
-                new AnexoSolicitadoDoEdital(pendente.Id, "Pendente"),
-                new AnexoSolicitadoDoEdital(segundo.Id, "c/d"),
-            ],
-            [],
-            primeiro,
-            segundo,
-            pendente);
+        AnexosConferidos resultado = await ConferirAsync(
+            [new(primeiro.Id, "a/b"), new(pendente.Id, "Pendente"), new(segundo.Id, "c/d")], [], primeiro, segundo, pendente);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido),
             ("anexos[1].documentoId", AnexoDoEditalErrorCodes.NaoConfirmado),
             ("anexos[2].nome", AnexoDoEditalErrorCodes.NomeInvalido));
@@ -188,12 +180,12 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         DocumentoAPublicar segundo = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(null, "Primeiro"), new AnexoSolicitadoDoEdital(segundo.Id, "a/b")],
             [],
             segundo);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("anexos[1].nome", AnexoDoEditalErrorCodes.NomeInvalido));
     }
 
     [Fact(DisplayName = "O documento recusado e o nome inválido do mesmo anexo saem juntos, cada um no seu campo")]
@@ -201,26 +193,45 @@ public sealed class ConferenciaDosAnexosDoEditalTests
     {
         DocumentoAPublicar pendente = Documento("Quadro", TiposDeMidiaDeDocumento.Pdf, confirmado: false);
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(
+        AnexosConferidos resultado = await ConferirAsync(
             [new AnexoSolicitadoDoEdital(pendente.Id, "a/b")], [], pendente);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoConfirmado),
             ("anexos[0].nome", AnexoDoEditalErrorCodes.NomeInvalido));
     }
 
-    [Fact(DisplayName = "Mais anexos que o limite são recusados antes de consultar documento")]
-    public async Task AcimaDoLimite_Recusa()
+    [Fact(DisplayName = "Mais anexos que o limite apontam o campo anexos e somam com a recusa de cada anexo, inclusive dos acima do máximo")]
+    public async Task AcimaDoLimite_SomaComAsRecusasDeCadaAnexo()
     {
-        AnexoSolicitadoDoEdital[] pedidos = [.. Enumerable.Range(0, AnexoDoEdital.QuantidadeMaxima + 1)
-            .Select(static _ => new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), "Anexo"))];
+        DocumentoAPublicar[] documentos = DocumentosAcimaDoLimite(primeiroPendente: true);
+        AnexoSolicitadoDoEdital[] pedidos = [.. documentos.Select(static d => new AnexoSolicitadoDoEdital(d.Id, d.NomeArquivo))];
+        pedidos[^1] = pedidos[^1] with { Nome = "a/b" };
 
-        Result<IReadOnlyList<AnexoDoEdital>> resultado = await ConferirAsync(pedidos, []);
+        AnexosConferidos resultado = await ConferirAsync(pedidos, [], documentos);
 
-        resultado.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.QuantidadeExcedida);
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida),
+            ("anexos[0].documentoId", AnexoDoEditalErrorCodes.NaoConfirmado),
+            ($"anexos[{AnexoDoEdital.QuantidadeMaxima}].nome", AnexoDoEditalErrorCodes.NomeInvalido));
+        resultado.Aceitos.Should().HaveCount(AnexoDoEdital.QuantidadeMaxima - 1, "o anexo só com nome inválido sai dos aceitos, como o não confirmado");
     }
 
-    private static Task<Result<IReadOnlyList<AnexoDoEdital>>> ConferirAsync(
+    [Fact(DisplayName = "Mais anexos que o limite, todos válidos, recusam só a quantidade, no campo anexos")]
+    public async Task AcimaDoLimite_TodosValidos_RecusaSoAQuantidade()
+    {
+        DocumentoAPublicar[] documentos = DocumentosAcimaDoLimite(primeiroPendente: false);
+
+        AnexosConferidos resultado = await ConferirAsync([.. documentos.Select(static d => new AnexoSolicitadoDoEdital(d.Id, d.NomeArquivo))], [], documentos);
+
+        resultado.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("anexos", AnexoDoEditalErrorCodes.QuantidadeExcedida));
+    }
+
+    private static DocumentoAPublicar[] DocumentosAcimaDoLimite(bool primeiroPendente) =>
+        [.. Enumerable.Range(0, AnexoDoEdital.QuantidadeMaxima + 1)
+            .Select(i => Documento($"Anexo {i}", TiposDeMidiaDeDocumento.Pdf, confirmado: !(primeiroPendente && i == 0)))];
+
+    private static Task<AnexosConferidos> ConferirAsync(
         IReadOnlyList<AnexoSolicitadoDoEdital> pedidos,
         IReadOnlyList<AnexoDoEdital> vigentes,
         params DocumentoAPublicar[] armazenados)

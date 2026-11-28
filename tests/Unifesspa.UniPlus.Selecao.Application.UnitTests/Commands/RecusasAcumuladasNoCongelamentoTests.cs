@@ -124,14 +124,17 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
     {
         CenarioDeRecusaNoCongelamento cenario = Para(OperacaoQueCongela.Publicar);
         Result controle = await PublicarComPeriodoAsync(cenario, anexos: null);
-        controle.Errors.Select(static e => e.Error.Code).Should().Contain(PeriodoNaoInformavel);
+        controle.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("periodoInscricaoInicio", PeriodoNaoInformavel), ("periodoInscricaoFim", PeriodoNaoInformavel));
 
         CenarioDeRecusaNoCongelamento comAnexo = Para(OperacaoQueCongela.Publicar).Com(DefeitoDoCongelamento.ConformidadeLegal);
         Result resposta = await PublicarComPeriodoAsync(comAnexo, anexos: [new AnexoSolicitadoDoEdital(Guid.CreateVersion7(), null)]);
 
-        resposta.Errors.Select(static e => e.Error.Code).Should().Contain(CodigoDa(DefeitoDoCongelamento.Anexos))
-            .And.Contain(PeriodoNaoInformavel)
-            .And.NotContain(CodigoDa(DefeitoDoCongelamento.ConformidadeLegal));
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("anexos[0].documentoId", CodigoDa(DefeitoDoCongelamento.Anexos)),
+            ("periodoInscricaoInicio", PeriodoNaoInformavel),
+            ("periodoInscricaoFim", PeriodoNaoInformavel));
+        resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.Anexos));
         ConformidadeLegalNaoFoiLida(comAnexo);
     }
 
@@ -142,8 +145,8 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
 
         Result resposta = await PublicarComPeriodoAsync(cenario, anexos: null);
 
-        resposta.Errors.Select(static e => e.Error.Code).Should().Contain(PeriodoNaoInformavel)
-            .And.NotContain(CodigoDa(DefeitoDoCongelamento.ConformidadeLegal));
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("periodoInscricaoInicio", PeriodoNaoInformavel), ("periodoInscricaoFim", PeriodoNaoInformavel));
         ConformidadeLegalNaoFoiLida(cenario);
     }
 

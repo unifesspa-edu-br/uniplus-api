@@ -16,6 +16,9 @@ using Kernel.Results;
 /// </summary>
 public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository repositorio)
 {
+    /// <summary>O campo do pedido que traz a lista de anexos, onde a quantidade excedida e a repetição se corrigem.</summary>
+    public const string CampoDosAnexos = "anexos";
+
     /// <summary>
     /// Os anexos da versão que nasce.
     /// </summary>
@@ -31,7 +34,7 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
     /// identidade nova. Mesmo o anexo que continua tem endereço novo na versão nova, porque a chave
     /// inclui o ato; os endereços da versão anterior seguem servindo o que serviam.
     /// </remarks>
-    public async Task<Result<IReadOnlyList<AnexoDoEdital>>> ConferirAsync(
+    public async Task<AnexosConferidos> ConferirAsync(
         Guid processoSeletivoId,
         IReadOnlyList<AnexoSolicitadoDoEdital>? solicitados,
         IReadOnlyList<AnexoDoEdital> vigentes,
@@ -40,32 +43,29 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
         ArgumentNullException.ThrowIfNull(vigentes);
 
         return solicitados is null
-            ? Result<IReadOnlyList<AnexoDoEdital>>.Success(vigentes)
+            ? new AnexosConferidos(vigentes, [])
             : await ConferirOsSolicitadosAsync(processoSeletivoId, solicitados, vigentes, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<IReadOnlyList<AnexoDoEdital>>> ConferirOsSolicitadosAsync(
+    // A quantidade excedida não depende de cada anexo, nem o contrário: as duas recusas somam, e os anexos acima do máximo também são conferidos.
+    private async Task<AnexosConferidos> ConferirOsSolicitadosAsync(
         Guid processoSeletivoId,
         IReadOnlyList<AnexoSolicitadoDoEdital> solicitados,
         IReadOnlyList<AnexoDoEdital> vigentes,
         CancellationToken cancellationToken)
     {
-        if (solicitados.Count > AnexoDoEdital.QuantidadeMaxima)
-        {
-            return Result<IReadOnlyList<AnexoDoEdital>>.Failure(new DomainError(
-                AnexoDoEditalErrorCodes.QuantidadeExcedida,
-                $"O edital aceita no máximo {AnexoDoEdital.QuantidadeMaxima} anexos."));
-        }
-
         // O anexo sem documento é recusado como ausente na conferência do ato e não é consultado aqui; os demais seguem conferidos.
         IReadOnlyList<DocumentoAPublicar> documentos = await repositorio
             .ListarDoProcessoAsync(processoSeletivoId, [.. solicitados.Select(static s => s.DocumentoId).OfType<Guid>().Distinct()], cancellationToken)
             .ConfigureAwait(false);
+        AnexosConferidos dosPedidos = AnexosDosPedidos(solicitados, documentos, vigentes);
 
-        return AnexosDosPedidos(solicitados, documentos, vigentes);
+        return AnexoDoEdital.RecusaDaQuantidade(solicitados.Count) is { } daQuantidade
+            ? dosPedidos with { Recusas = [new FieldError(CampoDosAnexos, daQuantidade), .. dosPedidos.Recusas] }
+            : dosPedidos;
     }
 
-    private static Result<IReadOnlyList<AnexoDoEdital>> AnexosDosPedidos(
+    private static AnexosConferidos AnexosDosPedidos(
         IReadOnlyList<AnexoSolicitadoDoEdital> solicitados, IReadOnlyList<DocumentoAPublicar> documentos, IReadOnlyList<AnexoDoEdital> vigentes)
     {
         Result<AnexoDoEdital>[] conferidos =
@@ -75,11 +75,10 @@ public sealed class ConferenciaDosAnexosDoEdital(IDocumentoAPublicarRepository r
                 .Where(static par => par.pedido.DocumentoId is not null)
                 .Select(par => AnexoDoPedido(par.pedido, par.posicao, documentos)),
         ];
-        FieldError[] recusas = [.. conferidos.SelectMany(static c => c.Errors)];
 
-        return recusas.Length > 0
-            ? Result<IReadOnlyList<AnexoDoEdital>>.ValidationFailure(recusas)
-            : Result<IReadOnlyList<AnexoDoEdital>>.Success([.. conferidos.Select(c => ComAIdentidadeDoQueContinua(c.Value!, vigentes))]);
+        return new AnexosConferidos(
+            [.. conferidos.Where(static c => c.IsSuccess).Select(c => ComAIdentidadeDoQueContinua(c.Value!, vigentes))],
+            [.. conferidos.SelectMany(static c => c.Errors)]);
     }
 
     private static Result<AnexoDoEdital> AnexoDoPedido(

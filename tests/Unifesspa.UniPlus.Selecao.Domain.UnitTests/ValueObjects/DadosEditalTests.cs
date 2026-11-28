@@ -33,6 +33,7 @@ public sealed class DadosEditalTests
             Guid.CreateVersion7());
 
         resultado.IsFailure.Should().BeTrue();
+        Sequencia(resultado).Should().Equal(((string?)null, "DadosEdital.PeriodoInscricaoInvalido"));
         resultado.Error!.Code.Should().Be("DadosEdital.PeriodoInscricaoInvalido");
     }
 
@@ -49,6 +50,7 @@ public sealed class DadosEditalTests
             Guid.CreateVersion7());
 
         resultado.IsFailure.Should().BeTrue();
+        Sequencia(resultado).Should().Equal(((string?)null, "DadosEdital.PeriodoInscricaoObrigatorio"));
         resultado.Error!.Code.Should().Be("DadosEdital.PeriodoInscricaoObrigatorio");
     }
 
@@ -104,8 +106,9 @@ public sealed class DadosEditalTests
         Result<DadosEdital> repetido = Dados(principal, [anexo, anexo with { Id = Guid.CreateVersion7() }]);
         Result<DadosEdital> comoPrincipal = Dados(principal, [Anexo(principal)]);
 
+        Sequencia(repetido).Should().Equal(((string?)null, AnexoDoEditalErrorCodes.Repetido));
+        Sequencia(comoPrincipal).Should().Equal(((string?)null, AnexoDoEditalErrorCodes.Repetido));
         repetido.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.Repetido);
-        comoPrincipal.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.Repetido);
     }
 
     [Fact(DisplayName = "Mais anexos que o limite são recusados")]
@@ -113,8 +116,52 @@ public sealed class DadosEditalTests
     {
         AnexoDoEdital[] anexos = [.. Enumerable.Range(0, AnexoDoEdital.QuantidadeMaxima + 1).Select(static _ => Anexo(Guid.CreateVersion7()))];
 
-        Dados(Guid.CreateVersion7(), anexos).Error!.Code.Should().Be(AnexoDoEditalErrorCodes.QuantidadeExcedida);
+        Result<DadosEdital> resultado = Dados(Guid.CreateVersion7(), anexos);
+
+        Sequencia(resultado).Should().Equal(((string?)null, AnexoDoEditalErrorCodes.QuantidadeExcedida));
+        resultado.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.QuantidadeExcedida);
     }
+
+    [Fact(DisplayName = "A repetição de anexos e o período inválido somam, nessa ordem, e o código principal é o da repetição")]
+    public void AnexoRepetidoEPeriodoInvalido_SomamAsRecusas()
+    {
+        Guid principal = Guid.CreateVersion7();
+        AnexoDoEdital anexo = Anexo(Guid.CreateVersion7());
+
+        Result<DadosEdital> resultado = DadosEdital.Criar(
+            "001/2026", InstanteEmBelem.Em(2026, 2, 1), InstanteEmBelem.Em(2026, 1, 2), principal, [anexo, anexo with { Id = Guid.CreateVersion7() }]);
+
+        Sequencia(resultado).Should().Equal(
+            ((string?)null, AnexoDoEditalErrorCodes.Repetido),
+            ((string?)null, "DadosEdital.PeriodoInscricaoInvalido"));
+        resultado.Error!.Code.Should().Be(AnexoDoEditalErrorCodes.Repetido);
+    }
+
+    [Fact(DisplayName = "O período zerado e o anexo que repete o documento principal somam, repetição primeiro")]
+    public void AnexoComoPrincipalEPeriodoZerado_SomamAsRecusas()
+    {
+        Guid principal = Guid.CreateVersion7();
+
+        Result<DadosEdital> resultado = DadosEdital.Criar("001/2026", default, InstanteEmBelem.Em(2026, 1, 31), principal, [Anexo(principal)]);
+
+        Sequencia(resultado).Should().Equal(
+            ((string?)null, AnexoDoEditalErrorCodes.Repetido),
+            ((string?)null, "DadosEdital.PeriodoInscricaoObrigatorio"));
+    }
+
+    [Fact(DisplayName = "As regras públicas do período e da repetição dão a mesma recusa que a criação")]
+    public void RegrasPublicas_DaoARecusaDaCriacao()
+    {
+        Guid principal = Guid.CreateVersion7();
+
+        DadosEdital.RecusaDoPeriodo(InstanteEmBelem.Em(2026, 2, 1), InstanteEmBelem.Em(2026, 1, 2))!.Code.Should().Be("DadosEdital.PeriodoInscricaoInvalido");
+        DadosEdital.RecusaDoPeriodo(InstanteEmBelem.Em(2026, 1, 1), InstanteEmBelem.Em(2026, 1, 2)).Should().BeNull();
+        AnexoDoEdital.RecusaDaRepeticao([Anexo(principal)], principal)!.Code.Should().Be(AnexoDoEditalErrorCodes.Repetido);
+        AnexoDoEdital.RecusaDaRepeticao([Anexo(Guid.CreateVersion7())], principal).Should().BeNull();
+    }
+
+    private static IEnumerable<(string? Campo, string Codigo)> Sequencia(Result<DadosEdital> resultado) =>
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code));
 
     private static Result<DadosEdital> Dados(Guid principal, IReadOnlyList<AnexoDoEdital> anexos) =>
         DadosEdital.Criar("001/2026", InstanteEmBelem.Em(2026, 1, 1), InstanteEmBelem.Em(2026, 1, 31, 23, 59, 59), principal, anexos);
