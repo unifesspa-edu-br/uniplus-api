@@ -6,7 +6,9 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class MontagemDaRegraDeDeliberacaoTests
 {
@@ -116,5 +118,33 @@ public sealed class MontagemDaRegraDeDeliberacaoTests
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Suplentes.Should().Be(0);
+    }
+
+    [Theory(DisplayName = "O modo ausente ou nulo é recusado com o código do modo de deliberação, no campo da banca, sem repetir mais nada")]
+    [InlineData(false, "bancas[0]")]
+    [InlineData(true, "bancas[0]")]
+    [InlineData(false, "fases[1].bancasRequeridas[2]")]
+    [InlineData(true, "fases[1].bancasRequeridas[2]")]
+    public void Montar_ModoAusenteOuNulo_RecusaComOCodigoDoModo(bool nulo, string campoDaBanca)
+    {
+        RegraDeDeliberacaoInput regra = RegrasDeDeliberacaoDeTeste.SemOModo(nulo);
+
+        Result<RegraDeDeliberacao?> resultado = MontagemDaRegraDeDeliberacao.Montar(regra, campoDaBanca);
+
+        FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
+        recusa.Field.Should().Be($"{campoDaBanca}.regraDeDeliberacao.modo");
+        recusa.Error.Code.Should().Be(BancaErrorCodes.ModoDeDeliberacaoInvalido);
+        recusa.Error.Message.Should().Be("Informe o modo de deliberação.");
+    }
+
+    [Fact(DisplayName = "O modo ausente sai junto das demais violações da regra, cada uma no seu campo")]
+    public void Montar_ModoAusenteEOutrasViolacoes_SaemJuntos()
+    {
+        RegraDeDeliberacaoInput regra = CorpoJsonDeTeste.LerSem(RegrasDeDeliberacaoDeTeste.ComTresViolacoes(), "modo");
+
+        Result<RegraDeDeliberacao?> resultado = MontagemDaRegraDeDeliberacao.Montar(regra, "bancas[0]");
+
+        resultado.Errors.Select(static erro => erro.Field).Should().Contain("bancas[0].regraDeDeliberacao.modo")
+            .And.Contain("bancas[0].regraDeDeliberacao.integrantes");
     }
 }

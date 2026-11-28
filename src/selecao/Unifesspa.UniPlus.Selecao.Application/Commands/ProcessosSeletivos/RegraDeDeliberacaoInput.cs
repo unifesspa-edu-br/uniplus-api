@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using System.ComponentModel;
-using System.Text.Json.Serialization;
 
 using Domain.Enums;
 using Domain.ValueObjects;
@@ -11,11 +10,13 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <summary>
 /// A regra de deliberação que o edital declara para uma banca: composição e campos da votação.
 /// A votação colegiada vale para todas as decisões; no ato individual, pode ser declarada para o julgamento do recurso,
-/// com quórum, critério e encerramento juntos, ou nenhum deles.
+/// com quórum, critério e encerramento juntos, ou nenhum deles. O modo ausente ou nulo chega ao domínio, que o recusa (422) com o
+/// código do modo de deliberação, junto das demais recusas da banca.
 /// </summary>
 public sealed record RegraDeDeliberacaoInput
 {
-    [JsonRequired]
+    [ObrigatorioNoContrato]
+    [Description("Obrigatório; ausente ou nulo é recusado (422).")]
     [AceitaCodigosDe<ModoDeDeliberacao>]
     public string? Modo { get; init; }
 

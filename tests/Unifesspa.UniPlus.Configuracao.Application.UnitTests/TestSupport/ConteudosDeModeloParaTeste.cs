@@ -47,10 +47,11 @@ internal static class ConteudosDeModeloParaTeste
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
-        "Habilitação",
         itens,
         [],
-        []);
+        [],
+        [],
+        "Habilitação");
 
     public static FatoColetadoInput Item(string fato, int ordem, string tipo = "SIM_OU_NAO") =>
         EntradaDoFatoColetadoDeTeste.Coletando(fato, ordem).DoTipo(tipo).NaSecao("DADOS").Construir();

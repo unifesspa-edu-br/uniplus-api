@@ -24,7 +24,7 @@ public sealed class ExibicaoDaPaginaNaoLidaTests
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão")
             .ExibidaQuando(CondicaoMalformada).Construir();
 
-        DaLeitura(new ConteudoDoModeloInput([pagina], null, null, null, null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput([pagina], [], [], [], [])).Should().Equal(
             ("paginas[0].exibicao[0]", "ClausulaDnf.ClausulaVazia"),
             ("paginas[0].exibicao", EstruturaFormularioErrorCodes.ExibicaoForaDeSecao));
     }
@@ -34,7 +34,7 @@ public sealed class ExibicaoDaPaginaNaoLidaTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(CondicaoMalformada).Construir();
 
-        DaLeitura(new ConteudoDoModeloInput([pagina], null, null, null, null)).Should().Equal(("paginas[0].exibicao[0]", "ClausulaDnf.ClausulaVazia"));
+        DaLeitura(new ConteudoDoModeloInput([pagina], [], [], [], [])).Should().Equal(("paginas[0].exibicao[0]", "ClausulaDnf.ClausulaVazia"));
     }
 
     [Fact(DisplayName = "O bloco de sistema sem exibição e com bloco inválido não recusa exibição fora de seção")]
@@ -42,6 +42,6 @@ public sealed class ExibicaoDaPaginaNaoLidaTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "BLOCO_INEXISTENTE").ComTitulo("Revisão").Construir();
 
-        DaLeitura(new ConteudoDoModeloInput([pagina], null, null, null, null)).Select(static r => r.Campo).Should().Equal("paginas[0].bloco");
+        DaLeitura(new ConteudoDoModeloInput([pagina], [], [], [], [])).Select(static r => r.Campo).Should().Equal("paginas[0].bloco");
     }
 }

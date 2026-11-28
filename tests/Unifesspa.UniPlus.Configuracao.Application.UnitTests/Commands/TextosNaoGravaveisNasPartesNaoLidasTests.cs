@@ -36,7 +36,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     {
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ComDescricao($"Descrição{Nulo}").Construir() with { Tipo = "secao" };
 
-        DaLeitura(new ConteudoDoModeloInput([pagina], null, null, null, null)).Should().Equal(
+        DaLeitura(new ConteudoDoModeloInput([pagina], [], [], [], [])).Should().Equal(
             ("paginas[0].tipo", EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio),
             ("paginas[0].apresentacao.descricao", ModeloFormularioErrorCodes.TextoNaoGravavel));
     }

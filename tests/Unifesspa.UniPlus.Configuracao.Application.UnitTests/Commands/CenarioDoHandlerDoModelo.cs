@@ -118,10 +118,11 @@ internal sealed class CenarioDoHandlerDoModelo
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir(),
         ],
-        "Habilitação",
         itens,
         [],
-        []);
+        [],
+        [],
+        "Habilitação");
 
     public static ConteudoDoModeloInput ComComposicao(params FatoColetadoInput[] campos) =>
         Conteudo(Item("CERTIFICADO", 0)) with

@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class DeclaracaoDasBancasDaEtapaTests
 {
@@ -224,6 +225,27 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         etapa.Bancas.Should().BeEmpty();
     }
 
+    [Theory(DisplayName = "A banca da etapa sem o modo de deliberação, ausente ou nulo, é recusada junto das demais, e nada é gravado")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Declarar_ModoAusenteOuNulo_RecusaComOCodigoDoModoJuntoDasDemais(bool nulo)
+    {
+        EtapaProcesso etapa = NovaEtapa();
+
+        Result resultado = await Declaracao().DeclararAsync(
+            etapa, EntradaComUmaBancaSemOModoEOutraComTresViolacoes(nulo), CancellationToken.None);
+
+        resultado.Errors.Select(static erro => erro.Field).Should().BeEquivalentTo(
+        [
+            "bancas[0].regraDeDeliberacao.modo",
+            "bancas[1].regraDeDeliberacao.integrantes",
+            "bancas[1].regraDeDeliberacao.criterio",
+            "bancas[1].regraDeDeliberacao.encerramento",
+        ]);
+        resultado.Errors[0].Error.Code.Should().Be(BancaErrorCodes.ModoDeDeliberacaoInvalido);
+        etapa.Bancas.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "A banca nova do tipo de 2ª instância copia do cadastro o tipo e o papel que julga o recurso em 2ª instância")]
     public async Task Declarar_BancaNovaDeSegundaInstancia_CopiaOPapel()
     {
@@ -326,6 +348,10 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         (tipoId, _) => Task.FromResult<TipoBancaView?>(new[] { TipoDeEntrevista, TipoDeRecursos, TipoDeSegundaInstancia }.FirstOrDefault(tipo => tipo.Id == tipoId))), new ChavesDasBancasDoProcesso());
 
     private static BancaDaEtapaInput Banca(TipoBancaView tipo, RegraDeDeliberacaoInput? regra, Guid? id = null) => new(tipo.Id, regra, id);
+
+    private static EtapaProcessoInput EntradaComUmaBancaSemOModoEOutraComTresViolacoes(bool modoNulo) => Entrada(
+        Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.SemOModo(modoNulo)),
+        Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.ComTresViolacoes()));
 
     private static EtapaProcessoInput Entrada(params BancaDaEtapaInput[] bancas) => new(
         "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoDaProva, 1, 1m, null, Produtos: [], Bancas: bancas, Recursos: []);

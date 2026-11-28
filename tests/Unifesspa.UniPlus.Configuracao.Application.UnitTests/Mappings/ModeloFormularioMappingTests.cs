@@ -257,7 +257,6 @@ public sealed class ModeloFormularioMappingTests
 
     private static ConteudoDoModeloInput EntradaCompleta() => new(
         [PaginaCompletaNaEntrada(), EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão").Construir()],
-        "Inscrição Medicina",
         [ItemCompletoNaEntrada()],
         [
             EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoId, VersaoId).ExibidoQuando(QuandoNaEntrada("QUILOMBOLA", true))
@@ -265,6 +264,7 @@ public sealed class ModeloFormularioMappingTests
         ],
         ["COR_RACA"],
         [GrupoCompletoNaEntrada()],
+        "Inscrição Medicina",
         ConjuntoDeDocumentosDoModeloBuilder.Vazio()
             .ComDocumentos(DocumentoCompletoNaEntrada())
             .ComGrupos(GrupoDeDocumentosCompletoNaEntrada(), ConjuntoDeDocumentosDoModeloBuilder.Grupo(null, DocumentoCompletoNaEntrada()))
@@ -272,13 +272,12 @@ public sealed class ModeloFormularioMappingTests
 
     private static ConteudoDoModeloInput EntradaMinima() => new(
         [EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir()],
-        null,
         [ItemMinimoNaEntrada("QUILOMBOLA", 0)],
         [EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoId, VersaoId).Construir()],
         [],
         [EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA").ComRotulo("Família").ComOcorrencias(1)
             .ComCampos(ItemMinimoNaEntrada("PARENTESCO", 0)).Construir()],
-        ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
+        ConjuntoDeDocumentos: ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
             new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", new IndeferimentoDoDocumentoDoModeloInput(true, false, "ELIMINA_DO_PROCESSO", []), null, NenhumaEscolha)));
 
     private static PaginaDoFormularioInput PaginaCompletaNaEntrada() =>

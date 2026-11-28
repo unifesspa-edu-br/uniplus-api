@@ -35,17 +35,17 @@ internal static class ApoioDoConteudoLido
     internal static IReadOnlyList<string> CamposRecusadosDoItemCom(RestricaoValorInput restricao)
     {
         LeituraDoConteudo leitura = new(Formatos);
-        leitura.Ler(new ConteudoDoModeloInput(null, null, [Item("MAIOR_IDADE", 0).ComRestricoes(restricao).Construir()], null, null));
+        leitura.Ler(new ConteudoDoModeloInput(null, [Item("MAIOR_IDADE", 0).ComRestricoes(restricao).Construir()], [], [], []));
         return [.. leitura.Recusas.Select(static e => e.Field!)];
     }
 
     internal static ConteudoDoModeloInput ComPartesRecusadasNoMeio() => new(
         [PaginaValida(), ElementoNulo<PaginaDoFormularioInput>(), PaginaValida() with { Exibicao = PredicadoSemCondicao }, PaginaValida()],
-        "Habilitação",
         [ItemValido(), ElementoNulo<FatoColetadoInput>(), ItemValido()],
         [ElementoNulo<TermoExigidoInput>(), TermoValido()],
         [],
         [GrupoValido(), GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("TALVEZ"), null) }, GrupoValido()],
+        "Habilitação",
         ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
             DocumentoValido(), ElementoNulo<DocumentoExigidoDoModeloInput>(), DocumentoValido() with { FaseCodigo = string.Empty }, DocumentoValido()));
 

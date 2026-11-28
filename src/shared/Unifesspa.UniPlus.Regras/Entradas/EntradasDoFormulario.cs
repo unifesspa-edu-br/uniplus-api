@@ -61,7 +61,9 @@ public sealed record EnvioSimuladoInput(
 /// condição, vale sempre.
 /// </summary>
 public sealed record OpcoesCondicionadasInput(
-    IReadOnlyList<string> Valores,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422); envie [] quando não houver nenhum.")]
+    IReadOnlyList<string>? Valores,
     IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando = null);
 
 /// <summary>

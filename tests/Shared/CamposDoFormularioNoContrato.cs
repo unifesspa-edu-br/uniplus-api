@@ -19,12 +19,18 @@ public static class CamposDoFormularioNoContrato
         ("ExibicaoEObrigatoriedadeInput", ["obrigatoriedade"]),
         ("FatoColetadoInput", ["apresentacao", "regras"]),
         ("GrupoColetadoInput", ["ocorrencias", "regras"]),
+        ("GrupoPortavel", ["ocorrencias", "regras", "subitens"]),
         ("ImpedimentoInput", ["mensagem", "quando"]),
+        ("ItemPortavel", ["regras"]),
         ("ObrigatoriedadeInput", ["tipo"]),
         ("OcorrenciasDoGrupoInput", ["incluiCandidato", "minimo"]),
+        ("OpcoesCondicionadasInput", ["valores"]),
         ("PaginaDoFormularioInput", ["apresentacao"]),
+        ("PaginaPortavel", ["grupos", "itens"]),
+        ("RegraDerivacaoPortavel", ["quando"]),
         ("RegrasDoCampoInput", ["obrigatoriedade"]),
         ("TermoExigidoInput", ["regras"]),
+        ("TermoPortavel", ["regras"]),
     ];
 
     private static readonly (string Pedido, string[] Campos)[] Aceitos =

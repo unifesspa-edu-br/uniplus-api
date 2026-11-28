@@ -24,11 +24,11 @@ internal static class PiorCasoDoModeloDeFormulario
 
     private static ConteudoDoModeloInput Conteudo(DimensoesDasSementesDoModelo dimensoes, int documentos) => new(
         [.. Enumerable.Range(0, dimensoes.Paginas).Select(i => Pagina(dimensoes, i))],
-        Texto(FormaDoCabecalho.TituloMaxLength),
         [.. Enumerable.Range(0, ItensForaDeGrupo(dimensoes)).Select(i => Item(dimensoes, i, Codigo(FormaDaPagina.CodigoMaxLength, 0)))],
         [.. Enumerable.Range(0, dimensoes.Termos).Select(i => Termo(dimensoes, i))],
         [.. Enumerable.Range(0, dimensoes.Pressupostos).Select(i => Codigo(FormaDoItem.FatoCodigoMaxLength, i))],
         [.. Enumerable.Range(0, dimensoes.Grupos).Select(i => Grupo(dimensoes, i))],
+        Texto(FormaDoCabecalho.TituloMaxLength),
         DocumentosNoLimite.Conjunto(dimensoes, documentos));
 
     private static int ItensForaDeGrupo(DimensoesDasSementesDoModelo dimensoes) =>

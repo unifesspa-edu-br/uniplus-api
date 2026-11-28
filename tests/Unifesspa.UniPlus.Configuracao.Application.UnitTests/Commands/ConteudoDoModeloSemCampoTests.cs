@@ -2,9 +2,13 @@ namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
@@ -14,7 +18,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// O conteúdo do modelo de formulário, lido do corpo JSON: o campo que o contrato publica como obrigatório continua recusado,
 /// ausente ou nulo, com o código e o caminho de sempre, e o campo que o contrato não exige continua aceito, ausente ou nulo,
-/// sem recusa.
+/// sem recusa. As quatro listas do conteúdo (itens, termos, pressupostos e grupos) são recusadas, ausentes ou nulas, e a lista vazia
+/// declara nenhum.
 /// </summary>
 public sealed class ConteudoDoModeloSemCampoTests
 {
@@ -102,6 +107,8 @@ public sealed class ConteudoDoModeloSemCampoTests
 
     public static TheoryData<string, bool> TermosAceitos => Dobrar("regras.exibicao");
 
+    public static TheoryData<string, bool> ListasObrigatorias => Dobrar("itens", "termos", "pressupostos", "grupos");
+
     private static TheoryData<string, string, string, bool> Dobrar(params (string Ausente, string Campo, string Codigo)[] casos)
     {
         TheoryData<string, string, string, bool> dados = [];
@@ -140,11 +147,11 @@ public sealed class ConteudoDoModeloSemCampoTests
         PaginaDoFormularioInput? pagina = null, FatoColetadoInput? item = null, TermoExigidoInput? termo = null, GrupoColetadoInput? grupo = null) =>
         new(
             pagina is null ? [] : [pagina],
-            "Modelo",
             item is null ? [] : [item],
             termo is null ? [] : [termo],
             [],
-            grupo is null ? [] : [grupo]);
+            grupo is null ? [] : [grupo],
+            "Modelo");
 
     [Theory(DisplayName = "O item do modelo sem o campo que o contrato exige continua recusado com o código e o caminho de sempre")]
     [MemberData(nameof(ItensRecusados))]
@@ -218,5 +225,68 @@ public sealed class ConteudoDoModeloSemCampoTests
     public void Termo_SemCampoOpcional_ContinuaAceito(string ausente, bool nulo)
     {
         Recusas(Conteudo(termo: Ler<TermoExigidoInput>(Termo, ausente, nulo))).Should().BeEmpty();
+    }
+
+    private static ConteudoDoModeloInput ConteudoSemALista(string lista, bool nulo) =>
+        nulo
+            ? CorpoJsonDeTeste.LerComNulo(CenarioDoHandlerDoModelo.Conteudo(CenarioDoHandlerDoModelo.Item("CERTIFICADO", 0)), lista)
+            : CorpoJsonDeTeste.LerSem(CenarioDoHandlerDoModelo.Conteudo(CenarioDoHandlerDoModelo.Item("CERTIFICADO", 0)), lista);
+
+    [Theory(DisplayName = "A lista do conteúdo ausente ou nula é recusada como obrigatória, no campo dela")]
+    [MemberData(nameof(ListasObrigatorias))]
+    public void Lista_AusenteOuNula_RecusadaComoObrigatoria(string lista, bool nulo)
+    {
+        Recusas(ConteudoSemALista(lista, nulo)).Should().ContainSingle().Which.Should().Match<FieldError>(
+            e => e.Field == lista && e.Error.Code == CodigosDeValidacao.Obrigatorio);
+    }
+
+    [Fact(DisplayName = "As quatro listas ausentes voltam em quatro recusas, na ordem do conteúdo, e a página e o título seguem como estavam")]
+    public void Listas_TodasAusentes_VoltamNaOrdemDoConteudo()
+    {
+        ConteudoDoModeloInput conteudo = CenarioDoHandlerDoModelo.Conteudo() with { Itens = null, Termos = null, Pressupostos = null, Grupos = null };
+
+        Recusas(conteudo).Select(static e => e.Field).Should().Equal("itens", "termos", "pressupostos", "grupos");
+    }
+
+    [Fact(DisplayName = "As quatro listas do conteúdo vazias declaram nenhum, sem recusa")]
+    public void Listas_Vazias_DeclaramNenhumSemRecusa()
+    {
+        LeituraDoConteudo leitura = new(new Dictionary<string, string>(StringComparer.Ordinal));
+
+        ConteudoLido lido = leitura.Ler(CenarioDoHandlerDoModelo.Conteudo());
+
+        leitura.Recusas.Should().BeEmpty();
+        lido.ParaConteudo().Should().Match<ConteudoDoModelo>(c => c.Itens.Count == 0 && c.Termos.Count == 0 && c.Pressupostos.Count == 0 && c.Grupos.Count == 0);
+    }
+
+    [Theory(DisplayName = "Ao criar, a lista ausente ou nula sai junto da outra recusa, e o modelo não é gravado")]
+    [MemberData(nameof(ListasObrigatorias))]
+    public async Task Criar_ListaAusenteOuNula_SaiJuntoDaOutraRecusa(string lista, bool nulo)
+    {
+        ConteudoDoModeloInput conteudo = CenarioDoHandlerDoModelo.ComSegundaPagina(ConteudoSemALista(lista, nulo), "PAGINA RUIM");
+
+        Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ($"conteudo.{lista}", CodigosDeValidacao.Obrigatorio),
+            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido));
+        await _cenario.Repository.DidNotReceive().AdicionarAsync(Arg.Any<ModeloFormulario>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory(DisplayName = "Ao atualizar, a lista ausente ou nula sai junto da outra recusa, e o modelo não muda")]
+    [MemberData(nameof(ListasObrigatorias))]
+    public async Task Atualizar_ListaAusenteOuNula_SaiJuntoDaOutraRecusa(string lista, bool nulo)
+    {
+        ModeloFormulario existente = CenarioDoHandlerDoModelo.Existente(tipo: null);
+        ConteudoDoModelo conteudoAntes = existente.Conteudo;
+        ConteudoDoModeloInput conteudo = CenarioDoHandlerDoModelo.ComSegundaPagina(ConteudoSemALista(lista, nulo), "PAGINA RUIM");
+
+        Result resultado = await _cenario.AtualizarAsync(existente, conteudo, tipo: null);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ($"conteudo.{lista}", CodigosDeValidacao.Obrigatorio),
+            ("conteudo.paginas[1].codigo", EstruturaFormularioErrorCodes.PaginaCodigoInvalido));
+        existente.Conteudo.Should().BeSameAs(conteudoAntes);
+        await _cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 }

@@ -23,7 +23,7 @@ public sealed class ReenvioEObrigatoriedadeLidosDoModeloTests
     private static ConteudoLido Ler(ConjuntoDeDocumentosDoModeloInput conjunto, out LeituraDoConteudo leitura)
     {
         leitura = new LeituraDoConteudo(new Dictionary<string, string>(StringComparer.Ordinal));
-        return leitura.Ler(new ConteudoDoModeloInput(null, null, null, null, null, null, conjunto));
+        return leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, conjunto));
     }
 
     private static DocumentoExigidoDoModeloInput DocumentoCom(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>

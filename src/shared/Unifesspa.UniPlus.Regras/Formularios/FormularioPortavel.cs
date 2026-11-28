@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
-using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -129,7 +128,7 @@ public sealed record FormularioPortavel(
     private static GrupoPortavel Grupo(DefinicaoGrupo grupo, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertados) =>
         new(
             grupo.Codigo,
-            new OcorrenciasDoGrupo(grupo.Minimo, grupo.Maximo, grupo.IncluiCandidato).ToDto(),
+            EntradaDeRegras.ParaEntrada(new OcorrenciasDoGrupo(grupo.Minimo, grupo.Maximo, grupo.IncluiCandidato)),
             EntradaDeRegras.ParaEntrada(new ExibicaoEObrigatoriedade(grupo.Exibicao, grupo.Obrigatoriedade)),
             [.. grupo.Subitens.Select(s => Item(s, ofertados))]);
 

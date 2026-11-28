@@ -23,13 +23,6 @@ internal static class ConversaoDaDerivacaoPortavel
 
     private static Result<RegraDerivacao> Regra(bool booleano, RegraDerivacaoPortavel regra)
     {
-        if (regra.Quando is null)
-        {
-            return Result<RegraDerivacao>.ValidationFailure([new FieldError("quando", new DomainError(
-                FormularioPortavelErrorCodes.DerivacaoInvalida,
-                "Uma regra da derivação não diz quando ativa; a regra sempre ativa tem a lista vazia."))]);
-        }
-
         RecusasDoElemento recusas = new();
         PredicadoDnf? quando = recusas.Parte(RegrasDoPortavel.Predicado(regra.Quando), "quando");
 
