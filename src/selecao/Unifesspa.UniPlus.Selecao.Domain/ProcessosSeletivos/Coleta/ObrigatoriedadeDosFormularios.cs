@@ -101,7 +101,11 @@ public static class ObrigatoriedadeDosFormularios
             .OrderBy(static par => par.fase.Ordem)
             .Select(static par => new FieldError($"fases[{par.posicao}]", new DomainError(
                 FormularioProcessoErrorCodes.ChamadasSemFormularioObrigatorio,
-                $"{CitacaoDaFase.ComArtigo(par.fase.Citacao)} é organizada em chamadas e precisa de ao menos um formulário obrigatório.")));
+                MensagemDaFaseEmChamadasSemObrigatorio(par.fase))));
+
+    private static string MensagemDaFaseEmChamadasSemObrigatorio(FaseCronograma fase) =>
+        $"A{CitacaoDaFase.ComArtigo(fase.Citacao)[1..]} é organizada em chamadas e precisa de ao menos um formulário obrigatório. "
+        + "Grave um formulário obrigatório ligado a essa fase e repita a operação; em processo já publicado, grave-o numa retificação.";
 
     private static IEnumerable<FieldError> RecusaDaPrimeiraFaseDepoisDaImportacao(
         ProcessoDosFormularios processo, IReadOnlyList<ColetaDoFormulario> coletas, IReadOnlyCollection<FaseCronograma> cronograma) =>
