@@ -14,7 +14,7 @@ public sealed class ProjecaoDaImportacaoDoResultadoTests
 
     [Fact]
     public void Projetar_PorDeclarar_DevolveNull() =>
-        ProjecaoDoProcessoSeletivo.Projetar(Processo()).ImportacaoDoResultado.Should().BeNull();
+        ProjecaoDoProcessoSeletivo.Projetar(Processo(), QuantidadesDeTeste.Nenhuma).ImportacaoDoResultado.Should().BeNull();
 
     [Fact]
     public void Projetar_SoComRelatorios_DevolveRelatoriosSemFase()
@@ -22,7 +22,7 @@ public sealed class ProjecaoDaImportacaoDoResultadoTests
         ProcessoSeletivo processo = Processo();
         processo.DefinirImportacaoDoResultado([new("INEP_RETORNO_ENEM", "v1"), new("INEP_RETORNO_SISU", "v2")], null).IsSuccess.Should().BeTrue();
 
-        ImportacaoDoResultadoDto importacao = ProjecaoDoProcessoSeletivo.Projetar(processo).ImportacaoDoResultado!;
+        ImportacaoDoResultadoDto importacao = ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).ImportacaoDoResultado!;
 
         importacao.Relatorios.Should().Equal(new RelatorioDaImportacaoDto("INEP_RETORNO_ENEM", "v1"), new RelatorioDaImportacaoDto("INEP_RETORNO_SISU", "v2"));
         importacao.PrimeiraFaseDepoisDaImportacaoId.Should().BeNull();

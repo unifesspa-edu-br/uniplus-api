@@ -4,22 +4,27 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 public static class ListarModalidadesQueryHandler
 {
     public static async Task<ListarModalidadesResult> Handle(
         ListarModalidadesQuery query,
         IModalidadeRepository repository,
+        IFatoCandidatoRepository fatos,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(fatos);
 
         (IReadOnlyList<Modalidade> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) = await repository
             .ListarPaginadoAsync(query.AfterSortKey, query.AfterId, query.Limit, query.Direction, cancellationToken)
             .ConfigureAwait(false);
 
-        ModalidadeDto[] items = [.. itens.Select(m => m.ToDto())];
+        QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
+            .LerAsync(fatos, itens.SelectMany(static m => m.RegraDeAplicabilidade.FatosCitados), cancellationToken).ConfigureAwait(false);
+        ModalidadeDto[] items = [.. itens.Select(m => m.ToDto(quantidades))];
         return new ListarModalidadesResult(items, anterior, proximo);
     }
 }

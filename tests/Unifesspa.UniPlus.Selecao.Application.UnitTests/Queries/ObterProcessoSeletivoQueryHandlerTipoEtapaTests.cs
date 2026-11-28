@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -26,13 +27,9 @@ public sealed class ObterProcessoSeletivoQueryHandlerTipoEtapaTests
         ProcessoSeletivo processo = ProcessoComAsEtapas(
             EtapaDoTipo("Nota do ENEM", 1, "NOTA_ENEM", notaDeOrigemNoEnem: true),
             EtapaDoTipo("Redação", 2, "REDACAO", notaDeOrigemNoEnem: false));
-        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
+        ProcessoSeletivoDto dto = await QuantidadesDeTeste.LerDoRascunhoAsync(processo);
 
-        ProcessoSeletivoDto? dto = await ObterProcessoSeletivoQueryHandler.Handle(
-            new ObterProcessoSeletivoQuery(processo.Id), repository, CancellationToken.None);
-
-        dto!.Etapas.Select(etapa => (etapa.Identificacao.Nome, etapa.Identificacao.TipoEtapa.NotaDeOrigemNoEnem))
+        dto.Etapas.Select(etapa => (etapa.Identificacao.Nome, etapa.Identificacao.TipoEtapa.NotaDeOrigemNoEnem))
             .Should().Equal(("Nota do ENEM", true), ("Redação", false));
     }
 

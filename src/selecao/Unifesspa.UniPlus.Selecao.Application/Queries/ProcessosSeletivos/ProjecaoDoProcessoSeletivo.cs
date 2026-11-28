@@ -11,6 +11,7 @@ using Domain.ValueObjects;
 using DTOs;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 /// <summary>
 /// Projeta o agregado do processo seletivo para o contrato REST de leitura. Cada bloco é montado pela
@@ -19,22 +20,35 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 /// </summary>
 internal static class ProjecaoDoProcessoSeletivo
 {
-    internal static ProcessoSeletivoDto Projetar(ProcessoSeletivo processo) => new(
+    internal static ProcessoSeletivoDto Projetar(ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) => new(
         processo.Id, processo.Nome, processo.IdentificadorLegivel?.Valor, ProjetarTipoDoProcesso(processo), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao), CodigoComRotulo<OrigemCandidatos>.De(processo.OrigemCandidatos),
         ProjetarUnidadeAdministradora(processo), ProjetarLocalidade(processo),
         ProjecaoDaEtapaDoProcesso.ProjetarEtapas(processo),
-        ProjecaoDasVagas.ProjetarAtendimento(processo.AtendimentoEspecializado), ProjecaoDasVagas.ProjetarDistribuicoes(processo),
+        ProjecaoDasVagas.ProjetarAtendimento(processo.AtendimentoEspecializado), ProjecaoDasVagas.ProjetarDistribuicoes(processo, quantidades),
         ProjecaoDasVagas.ProjetarFada(processo.Fada), processo.AplicaFada,
         processo.NumeroDeOpcoesDeCurso is { } opcoesDeCurso ? new OpcoesDeCursoDto(opcoesDeCurso) : null,
         ProjetarProvaPresencial(processo.ProvaPresencial), ProjetarImportacaoDoResultado(processo.ImportacaoDoResultado), ProjetarCadastroDeReserva(processo.CadastroDeReserva),
         ProjetarManifestacaoDeInteresse(processo.ManifestacaoDeInteresse), ProjecaoDasVagas.ProjetarCascata(processo.Cascata),
-        ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo), ProjecaoDaClassificacao.Projetar(processo),
-        ProjecaoDaFaseDoCronograma.ProjetarCronograma(processo),
-        ProjecaoDaColeta.ProjetarDocumentosExigidos(processo), ProjecaoDaColeta.ProjetarRegrasDeComprovacaoSemGrupo(processo),
-        ProjecaoDaColeta.ProjetarReferenciaTemporal(processo.ReferenciaTemporalFatos), ProjecaoDaColeta.ProjetarDerivacoes(processo),
-        ProjecaoDaColeta.ProjetarFormularios(processo), ProjecaoDaColeta.ProjetarOpcoesDeclaradas(processo),
+        ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo, quantidades), ProjecaoDaClassificacao.Projetar(processo),
+        ProjecaoDaFaseDoCronograma.ProjetarCronograma(processo, quantidades),
+        ProjecaoDaColeta.ProjetarDocumentosExigidos(processo, quantidades), ProjecaoDaColeta.ProjetarRegrasDeComprovacaoSemGrupo(processo, quantidades),
+        ProjecaoDaColeta.ProjetarReferenciaTemporal(processo.ReferenciaTemporalFatos), ProjecaoDaColeta.ProjetarDerivacoes(processo, quantidades),
+        ProjecaoDaColeta.ProjetarFormularios(processo, quantidades), ProjecaoDaColeta.ProjetarOpcoesDeclaradas(processo),
         ProjetarDivulgacao(processo.ConfiguracaoDivulgacao), ProjetarTaxaDeInscricao(processo.ConfiguracaoTaxaInscricao),
         processo.AlgoritmoContagemPrazo is { } algoritmo ? Referencia(algoritmo) : null, processo.CreatedAt);
+
+    /// <summary>
+    /// Só a identificação do processo, com a localidade informada: o que quem não configura recebe. A montagem é por inclusão:
+    /// campo novo do contrato nasce vazio aqui até alguém decidir expô-lo. Não depende do catálogo nem do envelope.
+    /// </summary>
+    internal static ProcessoSeletivoDto ProjetarIdentificacao(ProcessoSeletivo processo, LocalidadeRegenteDto localidade) => new(
+        processo.Id, processo.Nome, IdentificadorLegivel: null, ProjetarTipoDoProcesso(processo), CodigoComRotulo<SituacaoDoProcessoSeletivo>.De(processo.Situacao),
+        CodigoComRotulo<OrigemCandidatos>.De(processo.OrigemCandidatos), ProjetarUnidadeAdministradora(processo), localidade,
+        Etapas: [], AtendimentoEspecializado: null, DistribuicaoVagas: [], Fada: null, AplicaFada: null, OpcoesDeCurso: null,
+        ProvaPresencial: null, ImportacaoDoResultado: null, CadastroDeReserva: [], ManifestacaoDeInteresse: null, Cascata: null,
+        CriteriosDesempate: [], Classificacao: null, CronogramaFases: [], DocumentosExigidos: [], RegrasDeComprovacao: [],
+        ReferenciaTemporalFatos: null, RegrasDerivacao: [], Formularios: [], OpcoesDeclaradas: [], ConfiguracaoDivulgacao: null,
+        ConfiguracaoTaxaInscricao: null, AlgoritmoContagemPrazo: null, processo.CreatedAt);
 
     /// <summary>A referência a uma regra versionada, no formato do contrato.</summary>
     internal static ReferenciaRegraDto Referencia(ReferenciaRegra regra) => new(regra.Codigo, regra.Versao, regra.Hash);

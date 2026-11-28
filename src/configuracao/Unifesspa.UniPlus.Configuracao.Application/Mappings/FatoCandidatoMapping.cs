@@ -6,21 +6,29 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 internal static class FatoCandidatoMapping
 {
-    public static FatoDeManutencaoDto ToDto(this FatoCandidato fato)
+    /// <summary>Os dados que as regras padrão do fato citam em condição.</summary>
+    public static IEnumerable<string> DadosCitadosNasRegrasPadrao(this FatoCandidato fato)
     {
         ArgumentNullException.ThrowIfNull(fato);
-        return new FatoDeManutencaoDto(FatoDe(fato), OperadoresAdmitidosDoFato.De(fato));
+        return fato.RegrasPadrao.SelectMany(static r => r.Quando.FatosCitados);
     }
 
-    private static FatoCandidatoDto FatoDe(FatoCandidato fato) => new(
+    public static FatoDeManutencaoDto ToDto(this FatoCandidato fato, QuantidadesDosDadosCitados quantidades)
+    {
+        ArgumentNullException.ThrowIfNull(fato);
+        return new FatoDeManutencaoDto(FatoDe(fato, quantidades), OperadoresAdmitidosDoFato.De(fato));
+    }
+
+    private static FatoCandidatoDto FatoDe(FatoCandidato fato, QuantidadesDosDadosCitados quantidades) => new(
         fato.Id,
         fato.Codigo,
         DescritivoDe(fato),
         DefinicaoDe(fato),
-        [.. fato.RegrasPadrao.Select(static r => new RegraPadraoDto(r.Contribui, r.Quando.ToDto()))],
+        [.. fato.RegrasPadrao.Select(r => new RegraPadraoDto(r.Contribui, r.Quando.ToDto(quantidades)))],
         fato.SemeadoPeloSistema,
         fato.Ativo);
 

@@ -169,7 +169,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             CriterioDesempate.Criar(2, Regra(RegraDeDesempate.MaiorNotaNaEtapa.Codigo(), 'd'), new ParametrosDesempateMaiorNotaEtapa(EtapaId(1, variante))).Value!,
             CriterioDesempate.Criar(3, Regra(RegraDeDesempate.MaiorNotaNaEtapa.Codigo(), 'd'), new ParametrosDesempateMaiorNotaEtapa(EtapaId(2, variante))).Value!,
             CriterioDesempate.Criar(4, Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), 'e'), new ParametrosDesempatePredicadoFato(
-                CondicaoDnf.Criar("escola_publica", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!,
+                CondicaoDnf.Criar(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!,
             CriterioDesempate.Criar(5, Regra(RegraDeDesempate.MaiorIdade.Codigo(), 'f'), new ParametrosDesempateMaiorIdade()).Value!,
             CriterioDesempate.Criar(6, Regra(RegraDeDesempate.MaiorNotaPorAreaDoEnem.Codigo(), '8'), new ParametrosDesempateMaiorNotaAreaEnem(["REDACAO", "MATEMATICA", "LINGUAGENS"])).Value!,
         ], permutar)).IsSuccess.Should().BeTrue();

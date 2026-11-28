@@ -31,7 +31,7 @@ public sealed class CodigoERotuloNasRespostasTests
     [MemberData(nameof(RestricoesComSeuCodigo))]
     public void ToDto_RestricaoDeCadaTipo_LevaOCodigoEORotuloDoCatalogo(RestricaoValor restricao, string codigo)
     {
-        CodigoComRotulo<TipoRestricaoValor> tipo = restricao.ToDto().Tipo;
+        CodigoComRotulo<TipoRestricaoValor> tipo = restricao.ToDto(new QuantidadesDosDadosCitados(new Dictionary<string, QuantidadeDeValores> { ["ANTERIOR"] = QuantidadeDeValores.ValorUnico })).Tipo;
 
         tipo.Codigo.Should().Be(codigo);
         tipo.Rotulo.Should().Be(CatalogoDe<TipoRestricaoValor>.Todos().Single(c => c.Codigo == codigo).Rotulo);
@@ -114,7 +114,7 @@ public sealed class CodigoERotuloNasRespostasTests
     [MemberData(nameof(ObrigatoriedadesComSeuCodigo))]
     public void ToDto_Obrigatoriedade_LevaOCodigoEORotuloDoTipo(Obrigatoriedade obrigatoriedade, string codigo)
     {
-        CodigoComRotulo<TipoObrigatoriedade> tipo = obrigatoriedade.ToDto().Tipo;
+        CodigoComRotulo<TipoObrigatoriedade> tipo = obrigatoriedade.ToDto(new QuantidadesDosDadosCitados(new Dictionary<string, QuantidadeDeValores> { ["ANTERIOR"] = QuantidadeDeValores.ValorUnico })).Tipo;
 
         tipo.Codigo.Should().Be(codigo);
         tipo.Rotulo.Should().Be(CatalogoDe<TipoObrigatoriedade>.Todos().Single(c => c.Codigo == codigo).Rotulo);

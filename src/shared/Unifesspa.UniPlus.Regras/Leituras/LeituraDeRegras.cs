@@ -15,12 +15,12 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 public static class LeituraDeRegras
 {
-    public static ObrigatoriedadeDto ToDto(this Obrigatoriedade obrigatoriedade)
+    public static ObrigatoriedadeDto ToDto(this Obrigatoriedade obrigatoriedade, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(obrigatoriedade);
         return new ObrigatoriedadeDto(
             CodigoComRotulo<TipoObrigatoriedade>.De(obrigatoriedade.Tipo),
-            obrigatoriedade.Predicado?.ToDto());
+            obrigatoriedade.Predicado?.ToDto(quantidades));
     }
 
     /// <summary>
@@ -34,7 +34,7 @@ public static class LeituraDeRegras
     public static CodigoComRotulo<BlocoSistema>? BlocoLido(BlocoSistema? bloco) =>
         bloco is { } valor ? CodigoComRotulo<BlocoSistema>.De(valor) : null;
 
-    public static RestricaoValorDto ToDto(this RestricaoValor restricao)
+    public static RestricaoValorDto ToDto(this RestricaoValor restricao, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(restricao);
         CodigoComRotulo<TipoRestricaoValor> tipo = CodigoComRotulo<TipoRestricaoValor>.De(restricao.Tipo);
@@ -42,7 +42,7 @@ public static class LeituraDeRegras
         {
             FaixaNumerica faixa => new RestricaoValorDto(tipo, faixa.Minimo, faixa.Maximo, null, null, null, null),
             TamanhoTexto tamanho => new RestricaoValorDto(tipo, tamanho.Minimo, tamanho.Maximo, null, null, null, null),
-            OpcoesPermitidas opcoes => new RestricaoValorDto(tipo, null, null, opcoes.ParaOpcoesCondicionadas(), null, null, null),
+            OpcoesPermitidas opcoes => new RestricaoValorDto(tipo, null, null, opcoes.ParaOpcoesCondicionadas(quantidades), null, null, null),
             OpcoesDasRespostas respostas => new RestricaoValorDto(tipo, null, null, null, respostas.Fatos, null, null),
             MunicipiosDaUf daUf => new RestricaoValorDto(tipo, null, null, null, [daUf.FatoUf], null, null),
             FaixaDeData faixaDeData => faixaDeData.ParaRestricao(tipo),
@@ -50,9 +50,9 @@ public static class LeituraDeRegras
         };
     }
 
-    private static List<OpcoesCondicionadasDto> ParaOpcoesCondicionadas(this OpcoesPermitidas opcoes) =>
-        [.. opcoes.Entradas.Select(static e =>
-            new OpcoesCondicionadasDto(e.Quando?.ToDto(), [.. e.Valores.Order(StringComparer.Ordinal)]))];
+    private static List<OpcoesCondicionadasDto> ParaOpcoesCondicionadas(this OpcoesPermitidas opcoes, QuantidadesDosDadosCitados quantidades) =>
+        [.. opcoes.Entradas.Select(e =>
+            new OpcoesCondicionadasDto(e.Quando?.ToDto(quantidades), [.. e.Valores.Order(StringComparer.Ordinal)]))];
 
     private static RestricaoValorDto ParaRestricao(this FaixaDeData faixa, CodigoComRotulo<TipoRestricaoValor> tipo) =>
         new(tipo, null, null, null, null, faixa.Minima?.ToDto(), faixa.Maxima?.ToDto());
@@ -65,18 +65,18 @@ public static class LeituraDeRegras
             : new LimiteDeDataDto(RestricaoValorJson.AncoraEnvio, null, limite.Anos, limite.Dias);
     }
 
-    public static ImpedimentoDto ToDto(this Impedimento impedimento)
+    public static ImpedimentoDto ToDto(this Impedimento impedimento, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(impedimento);
-        return new(impedimento.Quando.ToDto(), impedimento.Mensagem);
+        return new(impedimento.Quando.ToDto(quantidades), impedimento.Mensagem);
     }
 
     /// <summary>O predicado na forma de leitura; o predicado sem cláusula vira a lista vazia.</summary>
-    public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>> ToDto(this PredicadoDnf predicado)
+    public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>> ToDto(this PredicadoDnf predicado, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(predicado);
-        return [.. predicado.Clausulas.Select(static c => (IReadOnlyList<CondicaoPrecondicaoDto>)
-            [.. c.Condicoes.Select(static d => new CondicaoPrecondicaoDto(d.Fato, d.Operador.Codigo(), d.Valor))])];
+        return [.. predicado.Clausulas.Select(c => (IReadOnlyList<CondicaoPrecondicaoDto>)
+            [.. c.Condicoes.Select(d => new CondicaoPrecondicaoDto(d.Fato, quantidades.Operador(d.Fato, d.Operador), d.Valor))])];
     }
 
     public static ApresentacaoDoCampoDto ToDto(this ApresentacaoDoCampo apresentacao)
@@ -85,20 +85,20 @@ public static class LeituraDeRegras
         return new(apresentacao.Rotulo, CodigoComRotulo<TipoDeCampo>.De(apresentacao.TipoDeCampo), apresentacao.Ajuda, apresentacao.PedirConfirmacao);
     }
 
-    public static RegrasDoCampoDto ToDto(this RegrasDoCampo regras)
+    public static RegrasDoCampoDto ToDto(this RegrasDoCampo regras, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(regras);
         return new(
-            regras.Exibicao?.ToDto(),
-            regras.Obrigatoriedade.ToDto(),
-            [.. regras.Restricoes.Select(static r => r.ToDto())],
-            regras.Impedimento?.ToDto());
+            regras.Exibicao?.ToDto(quantidades),
+            regras.Obrigatoriedade.ToDto(quantidades),
+            [.. regras.Restricoes.Select(r => r.ToDto(quantidades))],
+            regras.Impedimento?.ToDto(quantidades));
     }
 
-    public static ExibicaoEObrigatoriedadeDto ToDto(this ExibicaoEObrigatoriedade regras)
+    public static ExibicaoEObrigatoriedadeDto ToDto(this ExibicaoEObrigatoriedade regras, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(regras);
-        return new(regras.Exibicao?.ToDto(), regras.Obrigatoriedade.ToDto());
+        return new(regras.Exibicao?.ToDto(quantidades), regras.Obrigatoriedade.ToDto(quantidades));
     }
 
     public static OcorrenciasDoGrupoDto ToDto(this OcorrenciasDoGrupo ocorrencias)

@@ -10,11 +10,11 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Uma condição de um predicado do formulário na forma de leitura. Tem a forma flat de
-/// <see cref="CondicaoPrecondicaoInput"/>, que a escrita aceita: fecha a volta da leitura à escrita sem
-/// transformação do cliente. O <see cref="Valor"/> é o valor JSON já tipado (texto, booleano, número ou
+/// <see cref="CondicaoPrecondicaoInput"/>, salvo o operador: a leitura traz o código e o rótulo no sentido da
+/// quantidade de valores do dado, e a escrita aceita só o código (<c>operador.codigo</c>). O <see cref="Valor"/> é o valor JSON já tipado (texto, booleano, número ou
 /// lista), não um texto.
 /// </summary>
-public sealed record CondicaoPrecondicaoDto(string Fato, [property: AceitaCodigosDe<Operador>] string Operador, JsonElement Valor);
+public sealed record CondicaoPrecondicaoDto(string Fato, CodigoComRotulo<Operador> Operador, JsonElement Valor);
 
 /// <summary>
 /// A obrigatoriedade na leitura: <c>SEMPRE</c>, <c>NUNCA</c> ou <c>QUANDO</c>, com o predicado só em

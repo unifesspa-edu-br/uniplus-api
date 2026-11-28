@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 public sealed class OperadoresDoFatoTests
 {
     private static string[] RotulosDe(TipoDominioFato dominio, QuantidadeDeValores quantidade) =>
-        [.. OperadoresDoFato.Admitidos(dominio, quantidade).Select(operador => OperadoresDoFato.Rotulo(operador, quantidade))];
+        [.. OperadoresDoFato.Admitidos(dominio).Select(operador => OperadoresDoFato.Rotulo(operador, quantidade))];
 
     [Fact(DisplayName = "Os operadores admitidos por domínio seguem a matriz da ADR-0111")]
     public void Admitidos_DeCadaDominio_SeguemAMatriz()
@@ -40,12 +40,6 @@ public sealed class OperadoresDoFatoTests
     [Fact(DisplayName = "Booleano admite só igualdade e diferença, lidas sobre um valor")]
     public void Rotulo_Booleano_LeSobreUmValor() =>
         RotulosDe(TipoDominioFato.Booleano, QuantidadeDeValores.ValorUnico).Should().Equal("é igual a", "é diferente de");
-
-    [Theory(DisplayName = "Fato não categórico com mais de um valor não admite operador")]
-    [InlineData(TipoDominioFato.Booleano)]
-    [InlineData(TipoDominioFato.Numerico)]
-    public void Admitidos_NaoCategoricoMultivalorado_NaoAdmiteOperador(TipoDominioFato dominio) =>
-        OperadoresDoFato.Admitidos(dominio, QuantidadeDeValores.VariosValores).Should().BeEmpty();
 
     [Theory(DisplayName = "Operador que só vale sobre um valor não tem rótulo de conjunto")]
     [InlineData(Operador.MaiorIgual)]

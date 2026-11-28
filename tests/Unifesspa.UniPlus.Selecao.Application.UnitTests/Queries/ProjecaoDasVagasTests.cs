@@ -3,8 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
@@ -21,7 +23,7 @@ public sealed class ProjecaoDasVagasTests
         ConfiguracaoDistribuicaoVagas configuracao = DistribuicaoFixadaNoEdital(
             ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), versaoCongelada, new string(caractereDoHash, 64)));
 
-        ConfiguracaoDistribuicaoVagasDto dto = ProjecaoDasVagas.ProjetarDistribuicao(configuracao);
+        ConfiguracaoDistribuicaoVagasDto dto = ProjecaoDasVagas.ProjetarDistribuicao(configuracao, QuantidadesDeTeste.Nenhuma);
 
         dto.RamoDaDistribuicao.Should().Be(ModoDeMontagemDoQuadroDeVagas.QuadroFixadoNoEdital.Codigo());
         dto.RegraDistribuicao.Versao.Should().Be(versaoCongelada);
@@ -35,7 +37,7 @@ public sealed class ProjecaoDasVagasTests
         ConfiguracaoDistribuicaoVagas configuracao = DistribuicaoDaLeiDeCotas(
             ReferenciaRegra.De(codigoCongelado, versaoCongelada, new string('c', 64)));
 
-        ConfiguracaoDistribuicaoVagasDto dto = ProjecaoDasVagas.ProjetarDistribuicao(configuracao);
+        ConfiguracaoDistribuicaoVagasDto dto = ProjecaoDasVagas.ProjetarDistribuicao(configuracao, QuantidadesDeTeste.DeUmValor(OpcaoPelasCotasDaLei.Fato));
 
         dto.RamoDaDistribuicao.Should().Be(ModoDeMontagemDoQuadroDeVagas.LeiDeCotas.Codigo());
         dto.RegraDistribuicao.Codigo.Should().Be(codigoCongelado);

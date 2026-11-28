@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -27,6 +29,10 @@ public sealed class BancasCarregadasForaDeOrdemTests
         return (naOrdemDeChegada, foraDeOrdem);
     }
 
+    /// <summary>O processo rico cita dados nas condições da regra de homologação: cada um tem um valor, como o catálogo informa.</summary>
+    private static readonly QuantidadesDosDadosCitados QuantidadesDosDadosDoProcessoRico =
+        new(new Dictionary<string, QuantidadeDeValores> { ["COR_RACA"] = QuantidadeDeValores.ValorUnico });
+
     private static byte[] Congelado(ProcessoSeletivo processo) =>
         ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo)).Bytes;
 
@@ -35,9 +41,9 @@ public sealed class BancasCarregadasForaDeOrdemTests
     {
         (ProcessoSeletivo naOrdemDeChegada, ProcessoSeletivo foraDeOrdem) = DoisProcessos();
 
-        IReadOnlyList<BancaRequeridaDto> esperadas = ProjecaoDaFaseDoCronograma.ProjetarCronograma(naOrdemDeChegada)
+        IReadOnlyList<BancaRequeridaDto> esperadas = ProjecaoDaFaseDoCronograma.ProjetarCronograma(naOrdemDeChegada, QuantidadesDosDadosDoProcessoRico)
             .Single(f => f.Codigo == FaseComVariasBancas).BancasRequeridas;
-        IReadOnlyList<BancaRequeridaDto> projetadas = ProjecaoDaFaseDoCronograma.ProjetarCronograma(foraDeOrdem)
+        IReadOnlyList<BancaRequeridaDto> projetadas = ProjecaoDaFaseDoCronograma.ProjetarCronograma(foraDeOrdem, QuantidadesDosDadosDoProcessoRico)
             .Single(f => f.Codigo == FaseComVariasBancas).BancasRequeridas;
 
         esperadas.Should().HaveCountGreaterThan(1);

@@ -10,6 +10,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Smoke + caminho de escrita dos endpoints de <c>Modalidade</c> (UNI-REQ-0011):
@@ -21,8 +22,6 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 public sealed class ModalidadeEndpointTests
 {
     private const string BaseLegalDaRedacao = "Lei 12.711/2012, art. 3º (red. Lei 14.723/2023)";
-    private const string RegraDeAplicabilidadeDaCota =
-        """[[{"fato":"OPTOU_PELAS_COTAS_DA_LEI","operador":"IGUAL","valor":true}]]""";
 
     private readonly ConfiguracaoEndpointFixture _fixture;
 
@@ -92,6 +91,15 @@ public sealed class ModalidadeEndpointTests
         (await criar.Content.ReadFromJsonAsync<Guid>()).Should().NotBe(Guid.Empty);
     }
 
+    private static void ConferirRegraDeAplicabilidadeDaCota(JsonElement regra)
+    {
+        JsonElement condicao = regra.EnumerateArray().Single().EnumerateArray().Single();
+        condicao.GetProperty("fato").GetString().Should().Be("OPTOU_PELAS_COTAS_DA_LEI");
+        condicao.GetProperty("operador").GetProperty("codigo").GetString().Should().Be("IGUAL");
+        condicao.GetProperty("operador").GetProperty("rotulo").GetString().Should().Be(OperadoresDoFato.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        condicao.GetProperty("valor").GetBoolean().Should().BeTrue();
+    }
+
     [Fact(DisplayName = "GET da modalidade criada retorna os campos, o código dos enums e os links HATEOAS")]
     public async Task Obter_ModalidadeCriada_RetornaCamposELinks()
     {
@@ -106,7 +114,7 @@ public sealed class ModalidadeEndpointTests
         root.GetProperty("codigo").GetString().Should().Be(codigo);
         root.GetProperty("nome").GetString().Should().Be(corpo.Nome);
         ConferirEstruturaDaCota(root);
-        root.GetProperty("regraDeAplicabilidade").GetRawText().Should().Be(RegraDeAplicabilidadeDaCota);
+        ConferirRegraDeAplicabilidadeDaCota(root.GetProperty("regraDeAplicabilidade"));
         root.TryGetProperty("_links", out _).Should().BeTrue("HATEOAS Level 1 expõe _links.self (ADR-0029)");
     }
 

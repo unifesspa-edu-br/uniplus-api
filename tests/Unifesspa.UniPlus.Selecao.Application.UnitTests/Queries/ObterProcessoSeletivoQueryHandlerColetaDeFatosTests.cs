@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -30,15 +31,9 @@ public sealed class ObterProcessoSeletivoQueryHandlerColetaDeFatosTests
     private static ProcessoSeletivo NovoProcesso() =>
         ProcessoSeletivo.Criar("PS Query", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static async Task<ProcessoSeletivoDto> ProjetarAsync(ProcessoSeletivo processo)
+    private static async Task<ProcessoSeletivoDto> ProjetarAsync(ProcessoSeletivo processo, params (string Dado, QuantidadeDeValores Quantidade)[] catalogo)
     {
-        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-
-        ProcessoSeletivoDto? dto = await ObterProcessoSeletivoQueryHandler.Handle(
-            new ObterProcessoSeletivoQuery(processo.Id), repository, CancellationToken.None);
-        dto.Should().NotBeNull();
-        return dto!;
+        return await QuantidadesDeTeste.LerDoRascunhoAsync(processo, catalogo);
     }
 
     [Fact(DisplayName = "Fatos coletados são ordenados por ordem e projetam a apresentação e as regras no código canônico da escrita")]
@@ -68,13 +63,13 @@ public sealed class ObterProcessoSeletivoQueryHandlerColetaDeFatosTests
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>> exibicao = fatos[1].Regras.Exibicao!;
         CondicaoPrecondicaoDto condicao = exibicao.Should().ContainSingle().Which.Should().ContainSingle().Subject;
         condicao.Fato.Should().Be("BAIXA_RENDA");
-        condicao.Operador.Should().Be("IGUAL");
+        condicao.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         condicao.Valor.GetBoolean().Should().BeTrue();
     }
 
     private static async Task<IReadOnlyList<FatoColetadoDto>> ProjetarFatosAsync(ProcessoSeletivo processo)
     {
-        ProcessoSeletivoDto dto = await ProjetarAsync(processo);
+        ProcessoSeletivoDto dto = await ProjetarAsync(processo, ("BAIXA_RENDA", QuantidadeDeValores.ValorUnico), ("COR_RACA", QuantidadeDeValores.ValorUnico));
         return dto.Formularios.Should().ContainSingle().Which.Coleta.Itens;
     }
 
@@ -108,7 +103,7 @@ public sealed class ObterProcessoSeletivoQueryHandlerColetaDeFatosTests
         regraCondicional.Contribui.Should().Be("LB_PPI");
         CondicaoDerivacaoDto condicao = regraCondicional.Quando!.Should().ContainSingle().Which.Should().ContainSingle().Subject;
         condicao.Fato.Should().Be("COR_RACA");
-        condicao.Operador.Should().Be("IGUAL");
+        condicao.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         condicao.Valor.GetString().Should().Be("PRETA");
     }
 
@@ -120,7 +115,7 @@ public sealed class ObterProcessoSeletivoQueryHandlerColetaDeFatosTests
         RegraDerivacaoConfigurada condicional = RegraDerivacaoConfigurada.Criar(1, "LB_PPI", [CondicaoRegra(0, "COR_RACA", Operador.Igual, "PRETA")]).Value!;
         processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA", [condicional, ancora]).Value!]).IsSuccess.Should().BeTrue();
 
-        return (await ProjetarAsync(processo)).RegrasDerivacao.Should().ContainSingle().Which;
+        return (await ProjetarAsync(processo, ("COR_RACA", QuantidadeDeValores.ValorUnico))).RegrasDerivacao.Should().ContainSingle().Which;
     }
 
     [Fact(DisplayName = "Processo sem coleta nem derivação projeta listas vazias (não null)")]

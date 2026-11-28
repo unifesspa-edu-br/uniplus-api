@@ -268,7 +268,6 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
 
         CodigosDeEnumNoContrato.CamposComTextoCru(spec.RootElement).Should().BeEmpty(
             "o campo que leva código de enum de contrato publica o componente dos códigos do enum (ADR-0176)");
-        CodigosDeEnumNoContrato.ReferenciaOsCodigos(spec.RootElement, "CondicaoDoPredicadoDto", "operador").Should().BeTrue();
     }
 
     [Fact(DisplayName = "O tipo de campo da apresentação é o par código e rótulo, e o código referencia o componente dos códigos")]

@@ -107,9 +107,9 @@ public sealed class DefinirDistribuicaoVagasCongelamentoTests
     }
 
     /// <summary>A leitura passa pela mesma rota do GET, que não recebe o reader de ofertas: só devolve o que foi congelado na definição.</summary>
-    private static Task<ProcessoSeletivoDto?> LerPeloGetAsync(Mocks mocks, ProcessoSeletivo processo)
+    private static async Task<ProcessoSeletivoDto> LerPeloGetAsync(Mocks mocks, ProcessoSeletivo processo)
     {
         mocks.Repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        return ObterProcessoSeletivoQueryHandler.Handle(new ObterProcessoSeletivoQuery(processo.Id), mocks.Repository, CancellationToken.None);
+        return await QuantidadesDeTeste.LerAsync(processo, mocks.Repository, QuantidadesDeTeste.LeitorDoCatalogo()).ConfigureAwait(false);
     }
 }

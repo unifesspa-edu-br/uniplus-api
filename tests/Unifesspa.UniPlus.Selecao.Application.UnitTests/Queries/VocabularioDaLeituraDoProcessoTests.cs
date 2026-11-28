@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -113,7 +114,7 @@ public sealed class VocabularioDaLeituraDoProcessoTests
             RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
             [modalidadeId], [new QuantidadeVagaInput(modalidadeId, 60)]);
         return await SimularDistribuicaoVagasQueryHandler.Handle(
-            new SimularDistribuicaoVagasQuery(processoId, [input]), repository, resolver, CancellationToken.None);
+            new SimularDistribuicaoVagasQuery(processoId, [input]), repository, resolver, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
     }
 
     private static ConfiguracaoDistribuicaoVagasResolver CriarResolver(Guid ofertaId, Guid modalidadeId)
@@ -150,14 +151,9 @@ public sealed class VocabularioDaLeituraDoProcessoTests
 
     private static async Task<JsonElement> ProjetarERSerializarAsync(ProcessoSeletivo processo)
     {
-        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
+        ProcessoSeletivoDto dto = await QuantidadesDeTeste.LerDoRascunhoAsync(processo);
 
-        ProcessoSeletivoDto? dto = await ObterProcessoSeletivoQueryHandler.Handle(
-            new ObterProcessoSeletivoQuery(processo.Id), repository, CancellationToken.None);
-        dto.Should().NotBeNull();
-
-        return Serializar(dto!);
+        return Serializar(dto);
     }
 
     private static JsonElement Serializar<T>(T valor)

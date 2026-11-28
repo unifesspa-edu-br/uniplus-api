@@ -23,15 +23,17 @@ using Unifesspa.UniPlus.Regras.Leituras;
 /// </summary>
 internal static class ProjecaoDasVagas
 {
-    internal static IReadOnlyList<ConfiguracaoDistribuicaoVagasDto> ProjetarDistribuicoes(ProcessoSeletivo processo) =>
-        [.. processo.DistribuicaoVagas.Select(ProjetarDistribuicao)];
+    internal static IReadOnlyList<ConfiguracaoDistribuicaoVagasDto> ProjetarDistribuicoes(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. processo.DistribuicaoVagas.Select(d => ProjetarDistribuicao(d, quantidades))];
 
     /// <summary>
     /// A distribuição de vagas de uma oferta de curso. É <c>internal</c> porque a simulação e a escrita
     /// da distribuição devolvem exatamente o mesmo formato da leitura persistida, sem uma segunda
     /// definição que poderia divergir em silêncio.
     /// </summary>
-    internal static ConfiguracaoDistribuicaoVagasDto ProjetarDistribuicao(ConfiguracaoDistribuicaoVagas configuracao) => new(
+    internal static ConfiguracaoDistribuicaoVagasDto ProjetarDistribuicao(
+        ConfiguracaoDistribuicaoVagas configuracao, QuantidadesDosDadosCitados quantidades) => new(
         configuracao.Id, configuracao.OfertaCursoOrigemId, configuracao.VagasOfertadasBase, configuracao.PercentualDaReservaLegal,
         ProjecaoDoProcessoSeletivo.Referencia(configuracao.RegraDistribuicao),
         PoliticaDaDistribuicaoDeVagas.ModoDeMontagemDe(configuracao.RegraDistribuicao.Codigo),
@@ -39,7 +41,7 @@ internal static class ProjecaoDasVagas
         configuracao.AjusteDoQuadro,
         configuracao.ReferenciaDemografica is { } demografica ? ProjetarReferenciaDemografica(demografica) : null,
         configuracao.GrupoAreaEnem is { } grupo ? new GrupoAreaEnemSnapshotDto(grupo.Codigo, grupo.Rotulo) : null,
-        [.. configuracao.Modalidades.Select(ProjetarModalidade)],
+        [.. configuracao.Modalidades.Select(m => ProjetarModalidade(m, quantidades))],
         [.. configuracao.VagasOfertadas.Select(v => new VagaOfertadaDto(v.Id, v.ModalidadeOrigemId, v.ModalidadeCodigo, v.Quantidade))],
         configuracao.TotalDeVagasDoEdital,
         ConferenciaDoQuadro(configuracao.Quadro),
@@ -67,10 +69,10 @@ internal static class ProjecaoDasVagas
         demografica.PcdPercentual,
         demografica.BaseLegal);
 
-    private static ModalidadeSelecionadaDto ProjetarModalidade(ModalidadeSelecionada m) => new(
+    private static ModalidadeSelecionadaDto ProjetarModalidade(ModalidadeSelecionada m, QuantidadesDosDadosCitados quantidades) => new(
         m.Id, m.ModalidadeOrigemId, m.Codigo, m.Nome, m.Descricao, CodigoComRotulo<NaturezaLegalModalidade>.De(m.NaturezaLegal), CodigoComRotulo<ComposicaoVagasModalidade>.De(m.ComposicaoVagas),
         m.ComposicaoOrigemCodigo, m.RegraRemanejamento is { } regra ? CodigoComRotulo<RegraRemanejamentoModalidade>.De(regra) : null, m.RemanejamentoDestino, m.RemanejamentoPar, m.RemanejamentoFallback,
-        m.RegraDeAplicabilidade.ToDto(), m.AcaoQuandoIndeferido, m.BaseLegal, m.QuantidadeDeclarada);
+        m.RegraDeAplicabilidade.ToDto(quantidades), m.AcaoQuandoIndeferido, m.BaseLegal, m.QuantidadeDeclarada);
 
     internal static AtendimentoEspecializadoDto? ProjetarAtendimento(AtendimentoEspecializado? atendimento) =>
         atendimento is null

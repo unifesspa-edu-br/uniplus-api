@@ -124,7 +124,7 @@ internal static class ModeloFormularioHttp
 
     internal static string CodigoUnico() => CodigoDe("MODELO", 12);
 
-    private static readonly string[] ChavesComCodigoERotulo = ["tipo", "bloco", "tipoDeCampo"];
+    private static readonly string[] ChavesComCodigoERotulo = ["tipo", "bloco", "tipoDeCampo", "operador"];
 
     private static JsonNode? SoComOCodigo(JsonNode? no) => no switch
     {

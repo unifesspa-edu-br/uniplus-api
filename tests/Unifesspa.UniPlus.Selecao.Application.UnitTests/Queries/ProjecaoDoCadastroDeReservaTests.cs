@@ -12,7 +12,7 @@ public sealed class ProjecaoDoCadastroDeReservaTests
 {
     [Fact(DisplayName = "Sem declaração, a leitura devolve a lista vazia")]
     public void Projetar_SemDeclaracao_DevolveListaVazia() =>
-        ProjecaoDoProcessoSeletivo.Projetar(Processo()).CadastroDeReserva.Should().BeEmpty();
+        ProjecaoDoProcessoSeletivo.Projetar(Processo(), QuantidadesDeTeste.Nenhuma).CadastroDeReserva.Should().BeEmpty();
 
     [Fact(DisplayName = "Com declaração, a leitura devolve as chamadas em ordem crescente, com a chamada sem reserva incluída")]
     public void Projetar_ComDeclaracao_DevolveEmOrdemCrescente()
@@ -20,7 +20,7 @@ public sealed class ProjecaoDoCadastroDeReservaTests
         ProcessoSeletivo processo = Processo();
         processo.DefinirCadastroDeReserva([new(2, 1, "ASSUME_NA_MESMA_CHAMADA"), new(1, 0, null)]).IsSuccess.Should().BeTrue();
 
-        ProjecaoDoProcessoSeletivo.Projetar(processo).CadastroDeReserva.Select(static c => (c.NumeroDaChamada, c.PessoasDaReservaPorVaga))
+        ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).CadastroDeReserva.Select(static c => (c.NumeroDaChamada, c.PessoasDaReservaPorVaga))
             .Should().Equal((1, 0), (2, 1));
     }
 
@@ -30,7 +30,7 @@ public sealed class ProjecaoDoCadastroDeReservaTests
         ProcessoSeletivo processo = Processo();
         processo.DefinirCadastroDeReserva([new(1, 0, null), new(2, 2, "ANTECIPA_A_HABILITACAO"), new(3, 1, "ASSUME_NA_MESMA_CHAMADA")]).IsSuccess.Should().BeTrue();
 
-        IReadOnlyList<CadastroDeReservaDaChamadaDto> leitura = ProjecaoDoProcessoSeletivo.Projetar(processo).CadastroDeReserva;
+        IReadOnlyList<CadastroDeReservaDaChamadaDto> leitura = ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).CadastroDeReserva;
 
         leitura.Select(static c => c.ParticipacaoDaReserva is { } p ? (p.Codigo, p.Rotulo) : default).Should().Equal(
             default,

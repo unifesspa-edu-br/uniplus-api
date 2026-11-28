@@ -16,21 +16,22 @@ using Unifesspa.UniPlus.Regras.Leituras;
 internal static class DocumentosDoModeloMapping
 {
     /// <summary>O conjunto na forma de leitura da manutenção.</summary>
-    public static ConjuntoDeDocumentosDoModeloDto ParaLeitura(this ConjuntoDeDocumentosDoModelo conjunto) => new(
-        [.. conjunto.DocumentosExigidos.Select(DocumentoParaLeitura)],
-        [.. conjunto.GruposDeDocumentos.Select(GrupoParaLeitura)]);
+    public static ConjuntoDeDocumentosDoModeloDto ParaLeitura(
+        this ConjuntoDeDocumentosDoModelo conjunto, QuantidadesDosDadosCitados quantidades) => new(
+        [.. conjunto.DocumentosExigidos.Select(d => DocumentoParaLeitura(d, quantidades))],
+        [.. conjunto.GruposDeDocumentos.Select(g => GrupoParaLeitura(g, quantidades))]);
 
     /// <summary>O conjunto na forma de entrada da escrita.</summary>
     public static ConjuntoDeDocumentosDoModeloInput ParaEntrada(this ConjuntoDeDocumentosDoModelo conjunto) => new(
         [.. conjunto.DocumentosExigidos.Select(DocumentoParaEntrada)],
         [.. conjunto.GruposDeDocumentos.Select(GrupoParaEntrada)]);
 
-    private static GrupoDeDocumentosDoModeloDto GrupoParaLeitura(GrupoDeDocumentosDoModelo grupo) => new(
+    private static GrupoDeDocumentosDoModeloDto GrupoParaLeitura(GrupoDeDocumentosDoModelo grupo, QuantidadesDosDadosCitados quantidades) => new(
         grupo.QuantidadeMinima,
         grupo.Indeferimento is { } indeferimento
             ? new IndeferimentoDoGrupoDeDocumentosDoModeloDto(indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaLeitura)], indeferimento.AbrePrazoParaReenvio)
             : null,
-        [.. grupo.Documentos.Select(DocumentoParaLeitura)]);
+        [.. grupo.Documentos.Select(d => DocumentoParaLeitura(d, quantidades))]);
 
     private static GrupoDeDocumentosDoModeloInput GrupoParaEntrada(GrupoDeDocumentosDoModelo grupo) => new(
         grupo.QuantidadeMinima,
@@ -39,8 +40,8 @@ internal static class DocumentosDoModeloMapping
             : null,
         [.. grupo.Documentos.Select(DocumentoParaEntrada)]);
 
-    private static DocumentoExigidoDoModeloDto DocumentoParaLeitura(DocumentoExigidoDoModelo documento) => new(
-        documento.FaseCodigo, documento.TipoDocumentoCodigo, documento.Quando is { } quando ? LeituraDeRegras.ToDto(quando) : null,
+    private static DocumentoExigidoDoModeloDto DocumentoParaLeitura(DocumentoExigidoDoModelo documento, QuantidadesDosDadosCitados quantidades) => new(
+        documento.FaseCodigo, documento.TipoDocumentoCodigo, documento.Quando is { } quando ? LeituraDeRegras.ToDto(quando, quantidades) : null,
         IndeferimentoParaLeitura(documento.Indeferimento), RequisitosParaLeitura(documento.Requisitos), PorOpcaoParaLeitura(documento.PorOpcao));
 
     private static IndeferimentoDoDocumentoDoModeloDto IndeferimentoParaLeitura(IndeferimentoDoDocumentoDoModelo indeferimento) =>

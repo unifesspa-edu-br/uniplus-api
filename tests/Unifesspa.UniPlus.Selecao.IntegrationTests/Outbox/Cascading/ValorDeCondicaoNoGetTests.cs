@@ -80,12 +80,36 @@ public sealed class ValorDeCondicaoNoGetTests
 
         object[] devolta = CriterioPorPredicado(
             parametros.GetProperty("fato").GetString(),
-            parametros.GetProperty("operador").GetString(),
+            parametros.GetProperty("operador").GetProperty("codigo").GetString(),
             parametros.GetProperty("valor").GetString());
 
         (await PutAsync(client, processoId, "criterios-desempate", devolta))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact(DisplayName = "O operador enviado como objeto com código e rótulo é recusado como pedido malformado, sem repetir o rótulo")]
+    public async Task Put_OperadorComoObjeto_RecusaComoMalformadoSemRepetirOValor()
+    {
+        const string rotuloEnviado = "texto-ficticio-do-operador";
+        (HttpClient client, Guid processoId) = await SemearAsync();
+        object[] criterio = CriterioComOperadorComoObjeto(rotuloEnviado);
+
+        HttpResponseMessage resposta = await PutAsync(client, processoId, "criterios-desempate", criterio);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest, corpo);
+        corpo.Should().Contain("uniplus.requisicao.malformada").And.NotContain(rotuloEnviado);
+    }
+
+    private static object[] CriterioComOperadorComoObjeto(string rotulo) =>
+    [
+        new
+        {
+            ordem = 1,
+            regra = new { codigo = "DESEMPATE_CONDICAO_SOBRE_DADO", versao = "v1" },
+            parametros = new { fato = "COR_RACA", operador = new { codigo = "IGUAL", rotulo }, valor = "PRETA" },
+        },
+    ];
 
     private static async Task<HttpResponseMessage> PutAsync(
         HttpClient client, Guid processoId, string recurso, object corpo)

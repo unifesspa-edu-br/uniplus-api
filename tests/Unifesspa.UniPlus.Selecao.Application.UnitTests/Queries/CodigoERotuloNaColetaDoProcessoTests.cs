@@ -12,7 +12,9 @@ using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -114,6 +116,10 @@ public sealed class CodigoERotuloNaColetaDoProcessoTests
         _ => fato,
     };
 
+    /// <summary>Cada dado que o processo cita tem um valor, como o catálogo informa: o formulário de teste cita dados na condição das páginas e dos fatos.</summary>
+    private static QuantidadesDosDadosCitados QuantidadesDosDadosDoProcessoDeTeste(ProcessoSeletivo processo) =>
+        QuantidadesDeTeste.DeUmValor([.. FatosCitadosNoProcesso.De(processo)]);
+
     private static FatoColetadoDeTeste Fato(string codigo, int ordem) =>
         FatoColetadoDeTeste.Coletando(codigo, ordem).NaSecao(FormularioDeTeste.Secao);
 
@@ -124,7 +130,7 @@ public sealed class CodigoERotuloNaColetaDoProcessoTests
         FatoColetadoDeTeste anterior = Fato(Anterior, 0).ComObrigatoriedade(Obrigatoriedade.Sempre);
         processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [anterior.Construir(), fato.Construir()]).IsSuccess.Should().BeTrue();
 
-        return ProjecaoDaColeta.ProjetarFormularios(processo).Single().Coleta.Itens.Single(static f => f.FatoCodigo == "FATO_DO_TIPO");
+        return ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDosDadosDoProcessoDeTeste(processo)).Single().Coleta.Itens.Single(static f => f.FatoCodigo == "FATO_DO_TIPO");
     }
 
     /// <summary>
@@ -144,7 +150,7 @@ public sealed class CodigoERotuloNaColetaDoProcessoTests
 
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, faseDaInscricao, null, paginas).IsSuccess.Should().BeTrue();
 
-        return ProjecaoDaColeta.ProjetarFormularios(processo).Single().Paginas;
+        return ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDosDadosDoProcessoDeTeste(processo)).Single().Paginas;
     }
 
     private static PaginaDoFormulario Bloco(BlocoSistema bloco, int ordem) =>

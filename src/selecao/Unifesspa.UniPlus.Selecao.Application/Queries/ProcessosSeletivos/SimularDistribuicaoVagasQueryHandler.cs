@@ -11,6 +11,9 @@ using Kernel.Results;
 
 using Services;
 
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Regras.Leituras;
+
 /// <summary>
 /// Handler do <see cref="SimularDistribuicaoVagasQuery"/> (issue #1282):
 /// resolve cada oferta contra os mesmos cadastros vivos e o mesmo catálogo
@@ -26,6 +29,7 @@ public static class SimularDistribuicaoVagasQueryHandler
         SimularDistribuicaoVagasQuery query,
         IProcessoSeletivoRepository processoSeletivoRepository,
         ConfiguracaoDistribuicaoVagasResolver resolvedor,
+        IFatoCandidatoReader fatoCandidatoReader,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -38,7 +42,19 @@ public static class SimularDistribuicaoVagasQueryHandler
         return simulada.IsFailure
             ? Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>.ValidationFailure(simulada.Errors)
             : Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>.Success(
-                [.. simulada.Value!.Select(ProjecaoDasVagas.ProjetarDistribuicao)]);
+                await ProjetarAsync(simulada.Value!, fatoCandidatoReader, cancellationToken).ConfigureAwait(false));
+    }
+
+    // A simulação nunca é de um processo publicado: as regras de aplicabilidade vêm do cadastro vivo das modalidades, e a
+    // quantidade de valores dos dados que elas citam vem do catálogo vivo.
+    private static async Task<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> ProjetarAsync(
+        IReadOnlyList<ConfiguracaoDistribuicaoVagas> simuladas, IFatoCandidatoReader fatoCandidatoReader, CancellationToken cancellationToken)
+    {
+        QuantidadesDosDadosCitados quantidades = await QuantidadesDosDadosDoProcesso.DoCatalogoAsync(
+            fatoCandidatoReader,
+            simuladas.SelectMany(static d => d.Modalidades).SelectMany(static m => m.RegraDeAplicabilidade.FatosCitados),
+            cancellationToken).ConfigureAwait(false);
+        return [.. simuladas.Select(d => ProjecaoDasVagas.ProjetarDistribuicao(d, quantidades))];
     }
 
     private static async Task<Result<IReadOnlyList<ConfiguracaoDistribuicaoVagas>>> SimularAsync(

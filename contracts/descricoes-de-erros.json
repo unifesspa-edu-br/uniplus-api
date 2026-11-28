@@ -4103,7 +4103,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4120,7 +4120,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4137,7 +4137,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4154,7 +4154,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4222,8 +4222,8 @@
         "O fato derivado por regra e o resumo de grupo não informam a cardinalidade: ela é inferida do tipo de dado, e quem a envia recebe [a recusa de eixo que o tipo do fato não permite alterar](/erros/uniplus.configuracao.fato_candidato.eixo_nao_editavel_no_tipo_do_fato)."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4240,8 +4240,8 @@
         "Informe `VALOR_UNICO` (uma única resposta) ou `VARIOS_VALORES` (várias respostas). O fato derivado por regra e o resumo de grupo não informam a cardinalidade, e por isso não recebem esta recusa."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4279,7 +4279,7 @@
       "ondeAparece": [
         "Cadastro de um fato do catálogo que resume respostas de grupo",
         "Definição das regras padrão de um fato derivado por regra",
-        "Alteração da definição de um fato do catálogo",
+        "Alteração da definição de um dado do catálogo",
         "Aceite da recomendação de ajuste da proteção de dados de um fato do catálogo"
       ]
     },
@@ -4300,7 +4300,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo",
+        "Alteração da definição de um dado do catálogo",
         "Decisão sobre a proteção de dados de um fato do catálogo"
       ]
     },
@@ -4323,7 +4323,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4341,7 +4341,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4420,7 +4420,7 @@
       ],
       "ondeAparece": [
         "Alteração de um fato do catálogo",
-        "Alteração da definição de um fato do catálogo",
+        "Alteração da definição de um dado do catálogo",
         "Definição das regras padrão de um fato derivado por regra",
         "Desativação de um fato do catálogo",
         "Reativação de um fato do catálogo",
@@ -4447,7 +4447,7 @@
         "Altere só o nome, a descrição, a forma de exibição ou a proteção de dados (classificação, finalidade e base legal). A mudança da proteção deixa o fato pendente até a aprovação da proteção de dados."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo",
+        "Alteração da definição de um dado do catálogo",
         "Definição das regras padrão de um fato derivado por regra",
         "Desativação de um fato do catálogo",
         "Reativação de um fato do catálogo",
@@ -4473,7 +4473,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato derivado por regra do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4523,9 +4523,9 @@
         "Envie um destes domínios, escrito exatamente assim, em maiúsculas: `SIM_OU_NAO`, `OPCAO`, `NUMERICO`, `TEXTO`, `DATA` ou `ENDERECO`. O fato derivado por regra aceita só `SIM_OU_NAO` e `OPCAO`, e o resumo de grupo não informa o domínio, porque o infere do fato de membro."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
+        "Cadastro de um dado declarado do catálogo",
         "Cadastro de um fato derivado por regra do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4542,7 +4542,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4559,9 +4559,9 @@
         "Informe o domínio: `SIM_OU_NAO`, `OPCAO`, `NUMERICO`, `TEXTO`, `DATA` ou `ENDERECO`. No fato derivado por regra, só `SIM_OU_NAO` e `OPCAO`. O resumo de grupo não informa o domínio, e por isso não recebe esta recusa."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
+        "Cadastro de um dado declarado do catálogo",
         "Cadastro de um fato derivado por regra do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4578,7 +4578,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4596,8 +4596,8 @@
         "- `CANDIDATO`: o próprio candidato responde, uma única vez;\n- `MEMBRO_GRUPO`: cada membro de um grupo repetível responde."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4617,9 +4617,9 @@
         "- `CANDIDATO`: o próprio candidato responde, uma única vez;\n- `MEMBRO_GRUPO`: cada membro de um grupo repetível responde."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
+        "Cadastro de um dado declarado do catálogo",
         "Cadastro de um fato derivado por regra do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4650,7 +4650,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4668,7 +4668,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4685,7 +4685,7 @@
         "A definição corrigida vale para os rascunhos e para os processos novos; a versão já publicada de um processo não muda."
       ],
       "ondeAparece": [
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4702,8 +4702,8 @@
         "Retire a `fonteValores` do corpo, ou mude o `dominio` para `OPCAO` se o fato é mesmo uma lista de opções."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4720,8 +4720,8 @@
         "Informe uma destas fontes, escrita exatamente assim, em maiúsculas: `CATALOGO`, `OPCOES_DO_PROCESSO`, `MODALIDADE`, `MUNICIPIOS_DO_FADA`, `UNIDADES_FEDERATIVAS`, `MUNICIPIOS`, `TIPOS_DE_DEFICIENCIA` ou `MUNICIPIOS_PROVA_PRESENCIAL`. Com `CATALOGO`, as opções são cadastradas no próprio fato (`POST /api/configuracao/admin/fatos-candidato/{id}/valores`); nas demais, vêm do processo ou de outro cadastro, e o fato não guarda valores. O fato derivado por regra categórico usa a fonte `CATALOGO`, inferida, e o resumo de grupo herda a do fato de membro."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4739,8 +4739,8 @@
         "Informe uma destas fontes, escrita exatamente assim, em maiúsculas: `CATALOGO`, `OPCOES_DO_PROCESSO`, `MODALIDADE`, `MUNICIPIOS_DO_FADA`, `UNIDADES_FEDERATIVAS`, `MUNICIPIOS`, `TIPOS_DE_DEFICIENCIA` ou `MUNICIPIOS_PROVA_PRESENCIAL`. Com `CATALOGO`, as opções são cadastradas no próprio fato (`POST /api/configuracao/admin/fatos-candidato/{id}/valores`); nas demais, vêm do processo ou de outro cadastro, e o fato não guarda valores. O fato derivado por regra categórico usa a fonte `CATALOGO`, inferida, e o resumo de grupo herda a do fato de membro."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4757,8 +4757,8 @@
         "Retire o `formato` do corpo, ou mude o `dominio` para `TEXTO` se o fato é mesmo um texto."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4775,8 +4775,8 @@
         "Informe um destes formatos, escrito exatamente assim, em maiúsculas: `LIVRE`, `CPF`, `EMAIL`, `TELEFONE`, `CEP` ou `NOME_PESSOA`. Um fato de texto nunca fica abaixo de `PESSOAL` na proteção de dados, o que vale também para o formato `LIVRE`, que pode conter qualquer coisa: veja [a classificação incompatível com o domínio do fato](/erros/uniplus.configuracao.fato_candidato.classificacao_abaixo_do_minimo_do_dominio)."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4794,8 +4794,8 @@
         "Informe um destes formatos, escrito exatamente assim, em maiúsculas: `LIVRE`, `CPF`, `EMAIL`, `TELEFONE`, `CEP` ou `NOME_PESSOA`. Um fato de texto nunca fica abaixo de `PESSOAL` na proteção de dados, o que vale também para o formato `LIVRE`, que pode conter qualquer coisa: veja [a classificação incompatível com o domínio do fato](/erros/uniplus.configuracao.fato_candidato.classificacao_abaixo_do_minimo_do_dominio)."
       ],
       "ondeAparece": [
-        "Cadastro de um fato declarado do catálogo",
-        "Alteração da definição de um fato do catálogo"
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4814,7 +4814,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4835,7 +4835,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4853,7 +4853,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4900,7 +4900,7 @@
       ],
       "ondeAparece": [
         "Alteração de um fato do catálogo",
-        "Alteração da definição de um fato do catálogo",
+        "Alteração da definição de um dado do catálogo",
         "Definição das regras padrão de um fato derivado por regra",
         "Desativação de um fato do catálogo",
         "Reativação de um fato do catálogo",
@@ -4968,7 +4968,7 @@
       "ondeAparece": [
         "Cadastro de um fato do catálogo que resume respostas de grupo",
         "Definição das regras padrão de um fato derivado por regra",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -4985,7 +4985,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -5002,7 +5002,7 @@
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
-        "Alteração da definição de um fato do catálogo"
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -5086,6 +5086,24 @@
       ],
       "ondeAparece": [
         "Definição das regras padrão de um fato derivado por regra"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.fato_candidato.varios_valores_fora_de_opcao",
+      "requisitos": [
+        "UNI-REQ-0143",
+        "UNI-REQ-0159"
+      ],
+      "oQueAconteceu": [
+        "A cardinalidade diz se o dado aceita uma resposta ou várias. Só o dado de tipo `OPCAO`, escolhido numa lista, pode ter vários valores (UNI-REQ-0143). O cadastro de um dado declarado (`POST /api/configuracao/admin/fatos-candidato`) ou a alteração da definição (`PUT /api/configuracao/admin/fatos-candidato/{id}/definicao`) trouxe a `cardinalidade` `VARIOS_VALORES` junto de um `dominio` que não é `OPCAO`.",
+        "A recusa vem na lista `errors` da resposta, com `field` igual a `cardinalidade`. Ela só é dada quando o domínio é válido. Nada é gravado."
+      ],
+      "comoResolver": [
+        "Envie a cardinalidade `VALOR_UNICO`, ou mude o `dominio` para `OPCAO` se o dado é mesmo uma lista de opções em que a pessoa escolhe mais de uma."
+      ],
+      "ondeAparece": [
+        "Cadastro de um dado declarado do catálogo",
+        "Alteração da definição de um dado do catálogo"
       ]
     },
     {
@@ -13121,7 +13139,7 @@
         "Uma regra de derivação contribui para o fato derivado um código que não está entre os valores dele, ou contribui um código num fato derivado booleano, que não recebe código (UNI-REQ-0075). Há dois casos, e a mensagem diz qual ocorreu, com o código do fato no lugar de `{fato}` e o código enviado no lugar de `{codigo}`:",
         "- fato derivado categórico: `A regra que contribui '{codigo}' cita um código fora do domínio de '{fato}'.` Vale também para a regra sem `contribui`, caso em que a mensagem traz as aspas vazias;\n- fato derivado booleano: `A derivação booleana de '{fato}' não contribui código: a regra ativa torna o derivado verdadeiro.`",
         "As operações que a emitem são:",
-        "- Definição das regras padrão de um fato derivado por regra: a API confere todas as regras e devolve as recusas juntas em `errors`, cada uma com `field` igual a `regras[i]`. A mesma regra pode ter, na mesma resposta, recusas das suas condições (fato, operador ou valor) e esta, de contribuição. A conferência da estrutura de cada regra vem depois das conferências das condições e para na primeira recusa da regra: a contribuição fora dos valores do fato vem antes da de [derivação que cita o próprio fato](/erros/uniplus.regras_derivacao_fato.derivacao_autorreferente), e por isso uma regra que tem os dois problemas só mostra este até ser corrigida. O fato categórico é conferido contra os valores declarados dele.\n- Alteração da definição de um fato do catálogo: ao trocar o domínio de um fato derivado por regra de booleano para categórico, as regras padrão que ele já tem não contribuem código e deixam de valer. Só entra a recusa que a alteração causa, e o `field` é `dominio`.\n- Definição de regras de derivação de fatos do processo seletivo: vale para o fato derivado categórico, conferido contra os valores que o fato tem no processo, conforme a origem deles (as modalidades ofertadas, as opções declaradas, os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) ou os valores do catálogo); a origem que o servidor não enumera (UFs e municípios do Geo) não é conferida. A API para na primeira configuração ou regra que falhar, e a resposta traz o código e a mensagem, sem apontar um campo. Dentro de uma configuração, esta conferência vem depois das conferências das condições de todas as suas regras. O fato derivado booleano que recebe regra com código é recusado antes, por outro código da própria configuração de derivação do processo.\n- Publicação inicial e retificação em ato único: antes de congelar a configuração, a API confere de novo cada derivação do processo contra os valores que o fato tem naquele momento, porque eles podem ter mudado depois que a regra foi definida (por exemplo, uma modalidade que saiu da oferta). O código que deixou de pertencer aos valores do fato é recusado, a resposta traz o código e a mensagem, sem apontar um campo, e nada é congelado. Esta é a última conferência da configuração, e só aparece depois que as anteriores passam.\n- Pré-visualização do processo seletivo e formulário apresentado do rascunho: montam a definição do formulário com a mesma conferência das derivações e devolvem a mesma recusa, com o código e a mensagem, sem apontar um campo.",
+        "- Definição das regras padrão de um fato derivado por regra: a API confere todas as regras e devolve as recusas juntas em `errors`, cada uma com `field` igual a `regras[i]`. A mesma regra pode ter, na mesma resposta, recusas das suas condições (fato, operador ou valor) e esta, de contribuição. A conferência da estrutura de cada regra vem depois das conferências das condições e para na primeira recusa da regra: a contribuição fora dos valores do fato vem antes da de [derivação que cita o próprio fato](/erros/uniplus.regras_derivacao_fato.derivacao_autorreferente), e por isso uma regra que tem os dois problemas só mostra este até ser corrigida. O fato categórico é conferido contra os valores declarados dele.\n- Alteração da definição de um dado do catálogo: ao trocar o domínio de um fato derivado por regra de booleano para categórico, as regras padrão que ele já tem não contribuem código e deixam de valer. Só entra a recusa que a alteração causa, e o `field` é `dominio`.\n- Definição de regras de derivação de fatos do processo seletivo: vale para o fato derivado categórico, conferido contra os valores que o fato tem no processo, conforme a origem deles (as modalidades ofertadas, as opções declaradas, os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) ou os valores do catálogo); a origem que o servidor não enumera (UFs e municípios do Geo) não é conferida. A API para na primeira configuração ou regra que falhar, e a resposta traz o código e a mensagem, sem apontar um campo. Dentro de uma configuração, esta conferência vem depois das conferências das condições de todas as suas regras. O fato derivado booleano que recebe regra com código é recusado antes, por outro código da própria configuração de derivação do processo.\n- Publicação inicial e retificação em ato único: antes de congelar a configuração, a API confere de novo cada derivação do processo contra os valores que o fato tem naquele momento, porque eles podem ter mudado depois que a regra foi definida (por exemplo, uma modalidade que saiu da oferta). O código que deixou de pertencer aos valores do fato é recusado, a resposta traz o código e a mensagem, sem apontar um campo, e nada é congelado. Esta é a última conferência da configuração, e só aparece depois que as anteriores passam.\n- Pré-visualização do processo seletivo e formulário apresentado do rascunho: montam a definição do formulário com a mesma conferência das derivações e devolvem a mesma recusa, com o código e a mensagem, sem apontar um campo.",
         "Nada é gravado."
       ],
       "comoResolver": [
@@ -13131,7 +13149,7 @@
       "ondeAparece": [
         "Definição de regras de derivação de fatos do processo seletivo",
         "Definição das regras padrão de um fato derivado por regra",
-        "Alteração da definição de um fato do catálogo",
+        "Alteração da definição de um dado do catálogo",
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
         "Pré-visualização do processo seletivo",

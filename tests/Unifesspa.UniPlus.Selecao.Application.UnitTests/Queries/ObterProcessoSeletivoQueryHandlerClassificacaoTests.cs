@@ -91,13 +91,9 @@ public sealed class ObterProcessoSeletivoQueryHandlerClassificacaoTests
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
         processo.DefinirClassificacao(ClassificacaoDeTeste(baseadoEmEnem)).IsSuccess.Should().BeTrue();
-        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
+        ProcessoSeletivoDto dto = await QuantidadesDeTeste.LerDoRascunhoAsync(processo);
 
-        ProcessoSeletivoDto? dto = await ObterProcessoSeletivoQueryHandler.Handle(
-            new ObterProcessoSeletivoQuery(processo.Id), repository, CancellationToken.None);
-
-        return dto?.Classificacao;
+        return dto.Classificacao;
     }
 
     private static ConfiguracaoClassificacao ClassificacaoDeTeste(bool baseadoEmEnem) =>

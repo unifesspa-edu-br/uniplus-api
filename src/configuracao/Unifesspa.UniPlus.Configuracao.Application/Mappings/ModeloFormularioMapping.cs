@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Regras.Leituras;
 public static class ModeloFormularioMapping
 {
     /// <summary>O modelo na forma de leitura da manutenção, que volta à escrita sem transformação.</summary>
-    public static ModeloFormularioDto ToDto(this ModeloFormulario modelo)
+    public static ModeloFormularioDto ToDto(this ModeloFormulario modelo, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(modelo);
         return new ModeloFormularioDto(
@@ -27,36 +27,43 @@ public static class ModeloFormularioMapping
             new DeclaracaoDoModeloDto(modelo.ServeAFaseDeInscricao, modelo.Obrigatorio),
             modelo.Ativo,
             new DescritivoDoModeloDto(modelo.Nome, modelo.Descricao, modelo.TipoProcessoCodigo),
-            modelo.Conteudo.ToDto());
+            modelo.Conteudo.ToDto(quantidades));
     }
 
     /// <summary>O conteúdo do modelo na forma de leitura da manutenção.</summary>
-    public static ConteudoDoModeloDto ToDto(this ConteudoDoModelo conteudo)
+    public static ConteudoDoModeloDto ToDto(this ConteudoDoModelo conteudo, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         return new ConteudoDoModeloDto(
             conteudo.Titulo,
-            [.. conteudo.Paginas.Select(PaginaParaLeitura)],
-            [.. conteudo.Itens.Select(ItemParaLeitura)],
-            [.. conteudo.Termos.Select(TermoParaLeitura)],
+            [.. conteudo.Paginas.Select(p => PaginaParaLeitura(p, quantidades))],
+            [.. conteudo.Itens.Select(i => ItemParaLeitura(i, quantidades))],
+            [.. conteudo.Termos.Select(t => TermoParaLeitura(t, quantidades))],
             conteudo.Pressupostos,
-            [.. conteudo.Grupos.Select(GrupoParaLeitura)],
-            conteudo.Documentos.ParaLeitura());
+            [.. conteudo.Grupos.Select(g => GrupoParaLeitura(g, quantidades))],
+            conteudo.Documentos.ParaLeitura(quantidades));
     }
 
-    private static PaginaDoFormularioDto PaginaParaLeitura(PaginaDoModelo pagina) => new(
+    /// <summary>Os dados que as condições das regras do modelo citam, sem repetição.</summary>
+    public static IEnumerable<string> DadosCitadosNasCondicoes(this ConteudoDoModelo conteudo)
+    {
+        ArgumentNullException.ThrowIfNull(conteudo);
+        return conteudo.CondicoesDasRegras().Select(static c => c.Fato).Distinct(StringComparer.Ordinal);
+    }
+
+    private static PaginaDoFormularioDto PaginaParaLeitura(PaginaDoModelo pagina, QuantidadesDosDadosCitados quantidades) => new(
         pagina.Codigo, pagina.Ordem, CodigoComRotulo<TipoPaginaFormulario>.De(pagina.Tipo), LeituraDeRegras.BlocoLido(pagina.Bloco),
-        new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso), pagina.Exibicao is { } exibicao ? LeituraDeRegras.ToDto(exibicao) : null);
+        new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso), pagina.Exibicao is { } exibicao ? LeituraDeRegras.ToDto(exibicao, quantidades) : null);
 
-    private static ItemDoModeloDto ItemParaLeitura(ItemDoModelo item) => new(
-        item.FatoCodigo, item.Ordem, item.PaginaCodigo, item.Apresentacao.ToDto(), item.Regras.ToDto());
+    private static ItemDoModeloDto ItemParaLeitura(ItemDoModelo item, QuantidadesDosDadosCitados quantidades) => new(
+        item.FatoCodigo, item.Ordem, item.PaginaCodigo, item.Apresentacao.ToDto(), item.Regras.ToDto(quantidades));
 
-    private static TermoDoModeloDto TermoParaLeitura(TermoDoModelo termo) => new(
-        termo.Codigo, termo.Ordem, new VersaoDoTermoDoModeloDto(termo.TermoId, termo.VersaoId), termo.Regras.ToDto());
+    private static TermoDoModeloDto TermoParaLeitura(TermoDoModelo termo, QuantidadesDosDadosCitados quantidades) => new(
+        termo.Codigo, termo.Ordem, new VersaoDoTermoDoModeloDto(termo.TermoId, termo.VersaoId), termo.Regras.ToDto(quantidades));
 
-    private static GrupoDoModeloDto GrupoParaLeitura(GrupoDoModelo grupo) => new(
-        grupo.Codigo, grupo.Ordem, grupo.PaginaCodigo, grupo.Rotulo, grupo.Ocorrencias.ToDto(), grupo.Regras.ToDto(),
-        [.. grupo.Subitens.Select(ItemParaLeitura)]);
+    private static GrupoDoModeloDto GrupoParaLeitura(GrupoDoModelo grupo, QuantidadesDosDadosCitados quantidades) => new(
+        grupo.Codigo, grupo.Ordem, grupo.PaginaCodigo, grupo.Rotulo, grupo.Ocorrencias.ToDto(), grupo.Regras.ToDto(quantidades),
+        [.. grupo.Subitens.Select(i => ItemParaLeitura(i, quantidades))]);
 
     /// <summary>O modelo na forma do leitor entre módulos, com o conteúdo na forma de entrada da escrita.</summary>
     public static ModeloFormularioView ToView(this ModeloFormulario modelo)

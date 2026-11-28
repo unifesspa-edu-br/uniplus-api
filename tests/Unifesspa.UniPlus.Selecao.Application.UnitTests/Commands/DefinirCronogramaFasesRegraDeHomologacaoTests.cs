@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -65,7 +66,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];
 
     private static RegraDeHomologacaoDto? RegraGravada(CenarioDoCronogramaDeFases cenario) =>
-        ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single()).Publicacoes.RegraDeHomologacao;
+        ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.DeUmValor(FatoDoVocabulario)).Publicacoes.RegraDeHomologacao;
 
     private static RegraDeHomologacaoInput RegraComDuasAlternativas() => Regra(
         AtoDaClassificacao,
@@ -97,7 +98,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         CondicaoPrecondicaoDto enquadramento = RegraGravada(cenario)!.Alternativas[0].Condicoes[1].Enquadramento!.Single().Single();
         semEnquadramento.Tipo.Should().Be(TipoDoRetornoDoInep);
         semEnquadramento.Enquadramento.Should().BeNull();
-        (enquadramento.Fato, enquadramento.Operador).Should().Be((FatoDoVocabulario, "IGUAL"));
+        (enquadramento.Fato, enquadramento.Operador).Should().Be((FatoDoVocabulario, OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico)));
     }
 
     [Fact(DisplayName = "A regra sem alternativa é aceita e devolvida vazia: a fase homologa toda inscrição enviada")]

@@ -135,3 +135,9 @@ O formato e as regras da emenda 5 valem também para o código da página, do gr
 **Decisão.** O texto marcado com `AceitaCodigosDe<T>` chega à consulta como foi enviado. Nulo ou vazio significa ausência de filtro; qualquer outro texto é lido exatamente e recusado se não estiver cadastrado. Texto não marcado continua como está.
 
 **Consequência.** Todo filtro marcado é lido pelo leitor único de código de pedido.
+
+## Emenda 8 (2026-11-28) — de onde vem a quantidade que decide o rótulo do operador
+
+**Decisão.** A quantidade que decide o rótulo vem do catálogo na Configuração e no rascunho da Seleção. No processo publicado, vem do conteúdo congelado: do tipo de campo do item coletado, do dado derivado congelado e do metadado do gatilho; nunca do catálogo vivo. O formulário portável e as regras do formulário apresentado levam só o código. Só o dado de opção tem vários valores, e o catálogo recusa o contrário.
+
+**Consequência.** Complementa a emenda 1. O congelamento não guarda a quantidade de cada dado: ela se deduz do que já é congelado.

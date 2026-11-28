@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Configuracao.Contracts;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
@@ -25,6 +26,15 @@ public interface IFatoCandidatoReader
     /// </summary>
     Task<FatoCandidatoView?> ObterPorCodigoAsync(
         string codigo,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A quantidade de valores (um ou vários) de cada dado pedido, por código, lida do catálogo: de onde a Seleção tira o
+    /// sentido do rótulo do operador nas respostas do processo em rascunho. Só os dados que existem no catálogo vêm no
+    /// resultado.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, QuantidadeDeValores>> ListarQuantidadesPorCodigoAsync(
+        IReadOnlyCollection<string> codigos,
         CancellationToken cancellationToken = default);
 
     /// <summary>

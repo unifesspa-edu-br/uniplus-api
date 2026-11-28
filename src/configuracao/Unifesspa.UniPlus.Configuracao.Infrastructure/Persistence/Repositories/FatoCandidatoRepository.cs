@@ -60,6 +60,18 @@ public sealed class FatoCandidatoRepository : IFatoCandidatoRepository
         await _dbContext.FatosCandidato.AsNoTracking().Include(f => f.ValoresDominioDeclarados)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyDictionary<string, QuantidadeDeValores>> ListarQuantidadesPorCodigoAsync(
+        IReadOnlyCollection<string> codigos, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(codigos);
+        return await _dbContext.FatosCandidato
+            .AsNoTracking()
+            .Where(f => codigos.Contains(f.Codigo))
+            .Select(static f => new { f.Codigo, f.Cardinalidade })
+            .ToDictionaryAsync(static f => f.Codigo, static f => f.Cardinalidade, StringComparer.Ordinal, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<FatoCandidato>> ListarPendentesPorIdAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         await _dbContext.FatosCandidato
             .Where(f => ids.Contains(f.Id) && f.Aprovacao.Situacao == SituacaoDaAprovacao.Pendente)

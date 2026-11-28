@@ -18,7 +18,7 @@ public sealed class FatoCandidatoMappingTests
         FatoCandidato fato = FatosCandidatoDeTeste.Declarado(
             TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo, ComponenteDeExibicao.Situacao);
 
-        FatoCandidatoDto dto = fato.ToDto().Fato;
+        FatoCandidatoDto dto = fato.ToDto(QuantidadesDeTeste.DeUmValor()).Fato;
 
         dto.Id.Should().Be(fato.Id);
         dto.Codigo.Should().Be("FATO_DE_TESTE");
@@ -32,7 +32,7 @@ public sealed class FatoCandidatoMappingTests
     public void ToDto_CategoricoDeFonteGlobal_AgrupaOsEixosNaDefinicao()
     {
         DefinicaoDoFatoDto definicao = FatosCandidatoDeTeste
-            .Declarado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo).ToDto().Fato.Definicao;
+            .Declarado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo).ToDto(QuantidadesDeTeste.DeUmValor()).Fato.Definicao;
 
         definicao.Dominio.Codigo.Should().Be("OPCAO");
         definicao.Cardinalidade.Codigo.Should().Be("VALOR_UNICO");
@@ -45,7 +45,7 @@ public sealed class FatoCandidatoMappingTests
     [Fact(DisplayName = "A classificação, a finalidade e a hipótese legal saem agrupadas na proteção")]
     public void ToDto_Fato_AgrupaAProtecao()
     {
-        ProtecaoDoFatoDto protecao = FatosCandidatoDeTeste.Declarado(TipoDoDado.SimOuNao).ToDto().Fato.Definicao.Protecao;
+        ProtecaoDoFatoDto protecao = FatosCandidatoDeTeste.Declarado(TipoDoDado.SimOuNao).ToDto(QuantidadesDeTeste.DeUmValor()).Fato.Definicao.Protecao;
 
         protecao.Classificacao.Codigo.Should().Be("PESSOAL");
         protecao.Finalidade.Should().Be("Verificação dos requisitos do processo seletivo.");
@@ -59,7 +59,7 @@ public sealed class FatoCandidatoMappingTests
         fato.AdicionarValorDominio("REGULAR", "Regular", 2, ativo: true);
         fato.AdicionarValorDominio("EJA", "Educação de jovens e adultos", 1, ativo: false, "Cursou o supletivo.");
 
-        IReadOnlyList<FatoValorDominioDto> declarados = fato.ToDto().Fato.Definicao.Valores.Declarados;
+        IReadOnlyList<FatoValorDominioDto> declarados = fato.ToDto(QuantidadesDeTeste.DeUmValor()).Fato.Definicao.Valores.Declarados;
 
         declarados.Should().Equal(
             new FatoValorDominioDto("EJA", "Educação de jovens e adultos", 1, false, "Cursou o supletivo."),
@@ -69,7 +69,7 @@ public sealed class FatoCandidatoMappingTests
     [Fact(DisplayName = "O fato de texto sai com o formato, sem fonte nem valores e sem operadores")]
     public void ToDto_Texto_SaiComOFormatoESemOperadores()
     {
-        FatoDeManutencaoDto dto = FatosCandidatoDeTeste.Declarado(TipoDoDado.Texto).ToDto();
+        FatoDeManutencaoDto dto = FatosCandidatoDeTeste.Declarado(TipoDoDado.Texto).ToDto(QuantidadesDeTeste.DeUmValor());
 
         dto.Fato.Definicao.Formato!.Codigo.Should().Be("LIVRE");
         dto.Fato.Definicao.Valores.Fonte.Should().BeNull();
@@ -82,7 +82,7 @@ public sealed class FatoCandidatoMappingTests
     {
         FatoCandidato fato = FatosCandidatoDeTeste.Declarado(TipoDoDado.SimOuNao);
 
-        FatoDeManutencaoDto dto = fato.ToDto();
+        FatoDeManutencaoDto dto = fato.ToDto(QuantidadesDeTeste.DeUmValor());
 
         dto.OperadoresAdmitidos.Should().Equal(OperadoresAdmitidosDoFato.De(fato));
         dto.OperadoresAdmitidos.Select(static o => o.Codigo).Should().Equal("IGUAL", "DIFERENTE");
