@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Verificador.Hosting;
 
 using Wolverine.Runtime;
 using Wolverine.Runtime.Serialization;
@@ -60,7 +61,7 @@ public sealed class SerializacaoDosCodigosNasMensagensDoVerificadorTests
 
     private static IMessageSerializer ResolverODoVerificador()
     {
-        using IHost host = PontoDeEntradaDoVerificador.ConstruirSemIniciar(PontoDeEntradaDoVerificador.ConfiguracaoMinima);
+        using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
 
         return host.Services.GetRequiredService<IWolverineRuntime>().Options.DefaultSerializer;
     }

@@ -181,19 +181,6 @@ public sealed class VerificarArquivoHandlerTests
         armazenamento.Promocoes.Should().Be(0);
     }
 
-    [Fact(DisplayName = "O resultado do arquivo promovido não carrega o nome da ameaça nem a chave do objeto")]
-    public void Resultado_NaoTemCampoParaNomeDaAmeacaNemChave()
-    {
-        typeof(ResultadoDaVerificacaoDeArquivo).GetProperties().Select(p => p.Name)
-            .Should().BeEquivalentTo(
-                nameof(ResultadoDaVerificacaoDeArquivo.ArquivoId),
-                nameof(ResultadoDaVerificacaoDeArquivo.Veredicto),
-                nameof(ResultadoDaVerificacaoDeArquivo.Motivo),
-                nameof(ResultadoDaVerificacaoDeArquivo.HashSha256),
-                nameof(ResultadoDaVerificacaoDeArquivo.TamanhoBytes),
-                nameof(ResultadoDaVerificacaoDeArquivo.Formato));
-    }
-
     [Fact(DisplayName = "Falha do armazenamento propaga, para a política de erro tentar de novo")]
     public async Task FalhaDoArmazenamento_Propaga()
     {

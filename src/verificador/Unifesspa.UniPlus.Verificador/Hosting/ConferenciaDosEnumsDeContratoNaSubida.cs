@@ -23,8 +23,8 @@ public sealed class ConferenciaDosEnumsDeContratoNaSubida : IHostedLifecycleServ
 
     /// <summary>Cria a conferência do executável informado.</summary>
     /// <param name="executavel">
-    /// O assembly do ponto de entrada. Vai por parâmetro porque a construção do host sem iniciá-lo, nos testes, roda o
-    /// ponto de entrada dentro do processo do executor de testes, onde o assembly em execução não é o do produto.
+    /// O assembly do ponto de entrada. Vai por parâmetro para que o teste informe um assembly com enums defeituosos
+    /// no lugar do executável.
     /// </param>
     /// <exception cref="ArgumentNullException">O executável é nulo.</exception>
     public ConferenciaDosEnumsDeContratoNaSubida(Assembly executavel)

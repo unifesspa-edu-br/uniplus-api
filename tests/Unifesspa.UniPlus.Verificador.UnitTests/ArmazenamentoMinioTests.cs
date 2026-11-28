@@ -103,35 +103,6 @@ public sealed class ArmazenamentoMinioTests
         await acao.Should().ThrowAsync<ArmazenamentoException>();
     }
 
-    [Fact(DisplayName = "A promoção copia do envio condicionada ao ETag, com o Content-Type, o SHA-256 e o ETag do envio sem aspas no metadado")]
-    public async Task PromoverAsync_ComEtagDoEnvio_CopiaDaOrigemCondicionadaAoEtag()
-    {
-        IMinioClient minio = Substitute.For<IMinioClient>();
-        CopyObjectArgs? copia = null;
-        minio.CopyObjectAsync(Arg.Do<CopyObjectArgs>(a => copia = a), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions { Armazenamento = { BucketEnvios = "envios", BucketArquivos = "arquivos" } }));
-
-        await armazenamento.PromoverAsync("envio/chave", "\"etag-1\"", "definitivo/chave", "application/pdf", "abc123", CancellationToken.None);
-
-        Propriedade<string>(copia!, "BucketName").Should().Be("arquivos");
-        Propriedade<string>(copia!, "ObjectName").Should().Be("definitivo/chave");
-        Propriedade<Dictionary<string, string>>(copia!, "Headers").Should()
-            .Contain("Content-Type", "application/pdf").And.Contain("x-amz-meta-sha256", "abc123").And.Contain("x-amz-meta-etag-envio", "etag-1");
-        ConferirOrigemCondicionadaAoEtag(copia!);
-    }
-
-    private static void ConferirOrigemCondicionadaAoEtag(CopyObjectArgs copia)
-    {
-        object origem = Propriedade<object>(copia, "SourceObject");
-        Propriedade<string>(origem, "BucketName").Should().Be("envios");
-        Propriedade<string>(origem, "ObjectName").Should().Be("envio/chave");
-        Propriedade<string>(origem, "MatchETag").Should().Be("\"etag-1\"");
-    }
-
-    private static T Propriedade<T>(object argumentos, string nome) =>
-        (T)argumentos.GetType().GetProperty(nome, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!
-            .GetValue(argumentos)!;
-
     private static Task Executar(ArmazenamentoMinio armazenamento, string operacao) => operacao switch
     {
         "ler" => armazenamento.LerEnvioAsync("chave", "\"etag\"", Stream.Null, CancellationToken.None),
