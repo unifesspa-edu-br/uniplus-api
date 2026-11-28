@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
@@ -26,7 +27,7 @@ public sealed class DeclaracaoDoModeloMappingTests
     {
         ModeloFormulario modelo = ModeloDeOutraFase(new DeclaracaoDoFormulario(serveAFaseDeInscricao, obrigatorio));
 
-        ModeloFormularioDto dto = modelo.ToDto();
+        ModeloFormularioDto dto = modelo.ToDto(QuantidadesDeTeste.DeUmValor());
 
         dto.Declaracao.Should().Be(new DeclaracaoDoModeloDto(serveAFaseDeInscricao, obrigatorio));
         JsonSerializer.Serialize(dto.Declaracao, JsonSerializerOptions.Web).Should().Be(

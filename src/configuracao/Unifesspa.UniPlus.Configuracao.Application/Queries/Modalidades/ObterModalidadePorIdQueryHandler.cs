@@ -6,16 +6,19 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 public static class ObterModalidadePorIdQueryHandler
 {
     public static async Task<Result<ModalidadeDto>> Handle(
         ObterModalidadePorIdQuery query,
         IModalidadeRepository repository,
+        IFatoCandidatoRepository fatos,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(fatos);
 
         Modalidade? modalidade = await repository
             .ObterPorIdParaLeituraAsync(query.Id, cancellationToken)
@@ -23,6 +26,14 @@ public static class ObterModalidadePorIdQueryHandler
 
         return modalidade is null
             ? Result<ModalidadeDto>.Failure(new DomainError(ModalidadeErrorCodes.NaoEncontrada, "Modalidade não encontrada."))
-            : Result<ModalidadeDto>.Success(modalidade.ToDto());
+            : await LerComQuantidadesAsync(modalidade, fatos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<ModalidadeDto>> LerComQuantidadesAsync(
+        Modalidade modalidade, IFatoCandidatoRepository fatos, CancellationToken cancellationToken)
+    {
+        QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
+            .LerAsync(fatos, modalidade.RegraDeAplicabilidade.FatosCitados, cancellationToken).ConfigureAwait(false);
+        return Result<ModalidadeDto>.Success(modalidade.ToDto(quantidades));
     }
 }

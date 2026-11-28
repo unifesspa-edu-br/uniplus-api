@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -20,7 +21,7 @@ public sealed class ProjecaoDaConsequenciaDaFaltaDeEnvioTests
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, null, null, FormularioDeTeste.Paginas(), null, ConsequenciaDoDescumprimento.RetiraAModalidade)
             .IsSuccess.Should().BeTrue();
 
-        FormularioDto formulario = ProjecaoDaColeta.ProjetarFormularios(processo).Single(static f => f.Codigo == "HABILITACAO");
+        FormularioDto formulario = ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDeTeste.Nenhuma).Single(static f => f.Codigo == "HABILITACAO");
 
         formulario.ConsequenciaDaFaltaDeEnvio!.Codigo.Should().Be("RETIRA_A_MODALIDADE");
         formulario.ConsequenciaDaFaltaDeEnvio.Rotulo.Should().Be("Retirada da modalidade");
@@ -32,7 +33,7 @@ public sealed class ProjecaoDaConsequenciaDaFaltaDeEnvioTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, null, null, FormularioDeTeste.Paginas()).IsSuccess.Should().BeTrue();
 
-        ProjecaoDaColeta.ProjetarFormularios(processo).Single(static f => f.Codigo == "HABILITACAO")
+        ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDeTeste.Nenhuma).Single(static f => f.Codigo == "HABILITACAO")
             .ConsequenciaDaFaltaDeEnvio.Should().BeNull();
     }
 }

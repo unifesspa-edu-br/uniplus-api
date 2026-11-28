@@ -34,6 +34,13 @@ public static class CoerenciaDoCampo
         };
     }
 
+    /// <summary>
+    /// A quantidade de valores que o tipo de campo recolhe: só a escolha múltipla recolhe vários. É a inversa de
+    /// <see cref="TipoDoFato"/> para o dado de opção, e a única que um operador de regra distingue.
+    /// </summary>
+    public static QuantidadeDeValores QuantidadeDoCampo(TipoDeCampo tipoDeCampo) =>
+        tipoDeCampo == TipoDeCampo.EscolhaMultipla ? QuantidadeDeValores.VariosValores : QuantidadeDeValores.ValorUnico;
+
     private static TipoDeCampo? TipoDaOpcao(bool municipio, bool variosValores) => (municipio, variosValores) switch
     {
         (true, true) => null,

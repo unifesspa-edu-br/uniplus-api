@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
@@ -150,7 +151,7 @@ public sealed class ProjecaoDaClassificacaoTests
     {
         ProcessoSeletivo processo = CenariosDeDefinirEtapas.ProcessoSemEtapas();
 
-        ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo).Should().BeEmpty();
+        ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo, QuantidadesDeTeste.Nenhuma).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Os critérios de desempate saem pela ordem declarada, mesmo guardados fora de ordem")]
@@ -164,7 +165,7 @@ public sealed class ProjecaoDaClassificacaoTests
             Criterio(2, RegraDeDesempate.MaiorNotaNaEtapa.Codigo(), new ParametrosDesempateMaiorNotaEtapa(processo.Etapas.Single().Id)),
         ]).IsSuccess.Should().BeTrue();
 
-        IReadOnlyList<CriterioDesempateDto> dtos = ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo);
+        IReadOnlyList<CriterioDesempateDto> dtos = ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo, QuantidadesDeTeste.Nenhuma);
 
         dtos.Select(static d => (d.Ordem, d.Regra.Codigo)).Should().Equal(
             (1, RegraDeDesempate.MaiorIdade.Codigo()), (2, RegraDeDesempate.MaiorNotaNaEtapa.Codigo()), (3, RegraDeDesempate.Idoso.Codigo()));
@@ -204,16 +205,18 @@ public sealed class ProjecaoDaClassificacaoTests
         dto.Parametros.IdadeMinima.Should().Be(60);
         dto.Parametros.EtapaRef.Should().BeNull();
         dto.Parametros.Fato.Should().BeNull();
+        dto.Parametros.Operador.Should().BeNull();
     }
 
     [Fact(DisplayName = "O desempate por predicado de fato devolve o fato, o operador e o valor")]
     public void ProjetarCriteriosDeDesempate_PredicadoDeFato_DevolveFatoOperadorEValor()
     {
         CriterioDesempateDto dto = ProjetarUnicoCriterio(
-            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("PROFESSOR_RURAL", Operador.Igual, true));
+            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("PROFESSOR_RURAL", Operador.Igual, true),
+            QuantidadesDeTeste.DeUmValor("PROFESSOR_RURAL"));
 
         dto.Parametros.Fato.Should().Be("PROFESSOR_RURAL");
-        dto.Parametros.Operador.Should().Be("IGUAL");
+        dto.Parametros.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         dto.Parametros.Valor.Should().Be("true");
         dto.Parametros.EtapaRef.Should().BeNull();
     }
@@ -227,7 +230,8 @@ public sealed class ProjecaoDaClassificacaoTests
     public void ProjetarCriteriosDeDesempate_ValorDaCondicao_MantemOTipoNoTextoJson(object valor, string textoEsperado)
     {
         CriterioDesempateDto dto = ProjetarUnicoCriterio(
-            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("FATO_DE_TESTE", Operador.Igual, valor));
+            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("FATO_DE_TESTE", Operador.Igual, valor),
+            QuantidadesDeTeste.DeUmValor("FATO_DE_TESTE"));
 
         dto.Parametros.Valor.Should().Be(textoEsperado);
     }
@@ -236,9 +240,10 @@ public sealed class ProjecaoDaClassificacaoTests
     public void ProjetarCriteriosDeDesempate_OperadorEm_DevolveOValorComoListaJson()
     {
         CriterioDesempateDto dto = ProjetarUnicoCriterio(
-            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("MODALIDADE", Operador.AlgumDe, new[] { "LB_PPI", "AC" }));
+            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("MODALIDADE", Operador.AlgumDe, new[] { "LB_PPI", "AC" }),
+            QuantidadesDeTeste.DeUmValor("MODALIDADE"));
 
-        dto.Parametros.Operador.Should().Be("ALGUM_DE");
+        dto.Parametros.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.AlgumDe, QuantidadeDeValores.ValorUnico));
         dto.Parametros.Valor.Should().Be("[\"LB_PPI\",\"AC\"]");
     }
 
@@ -273,11 +278,11 @@ public sealed class ProjecaoDaClassificacaoTests
         return dto!;
     }
 
-    private static CriterioDesempateDto ProjetarUnicoCriterio(ProcessoSeletivo processo, CriterioDesempate criterio)
+    private static CriterioDesempateDto ProjetarUnicoCriterio(ProcessoSeletivo processo, CriterioDesempate criterio, QuantidadesDosDadosCitados? quantidades = null)
     {
         processo.DefinirCriteriosDesempate([criterio]).IsSuccess.Should().BeTrue();
 
-        return ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo).Should().ContainSingle().Which;
+        return ProjecaoDaClassificacao.ProjetarCriteriosDeDesempate(processo, quantidades ?? QuantidadesDeTeste.Nenhuma).Should().ContainSingle().Which;
     }
 
     private static DeclaracaoDaClassificacao Declaracao(bool baseadoEmEnem) => new()

@@ -10,9 +10,12 @@ using Kernel.Results;
 
 using Queries.ProcessosSeletivos;
 
+using Services;
+
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 /// <summary>
 /// Handler do <see cref="DefinirDistribuicaoVagasCommand"/> (Story #773):
@@ -32,26 +35,30 @@ public static class DefinirDistribuicaoVagasCommandHandler
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
 
-        Result<ProcessoSeletivo> definido = await DefinirNoProcessoAsync(
+        Result<DistribuicaoDefinida> definido = await DefinirNoProcessoAsync(
             command, processoSeletivoRepository, resolvedor, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
         return definido.IsFailure
             ? Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>.ValidationFailure(definido.Errors)
             : await PersistirAsync(definido.Value!, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
+    // O processo com a distribuição definida e a quantidade de valores dos dados que as regras de aplicabilidade citam, lida
+    // do mesmo catálogo que a definição já leu: a resposta mostra o operador pelo catálogo do rascunho, sem nova leitura.
+    private sealed record DistribuicaoDefinida(ProcessoSeletivo Processo, QuantidadesDosDadosCitados Quantidades);
+
     // Agregado tracked (ObterParaMutacaoAsync): a nova coleção e suas filhas (Guid v7 já preenchido) são persistidas
     // por change detection. NÃO chamar DbSet.Update — marcaria os filhos novos como Modified, emitindo UPDATE de
     // linhas nunca inseridas.
     private static async Task<Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>> PersistirAsync(
-        ProcessoSeletivo processo, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        DistribuicaoDefinida definida, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>.Success(Persistida(processo));
+        return Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>.Success(Persistida(definida));
     }
 
-    private static async Task<Result<ProcessoSeletivo>> DefinirNoProcessoAsync(
+    private static async Task<Result<DistribuicaoDefinida>> DefinirNoProcessoAsync(
         DefinirDistribuicaoVagasCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
         ConfiguracaoDistribuicaoVagasResolver resolvedor,
@@ -62,7 +69,7 @@ public static class DefinirDistribuicaoVagasCommandHandler
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         if (processo.IsFailure)
         {
-            return processo;
+            return Result<DistribuicaoDefinida>.Failure(processo.Error!);
         }
 
         ArgumentNullException.ThrowIfNull(resolvedor);
@@ -70,13 +77,13 @@ public static class DefinirDistribuicaoVagasCommandHandler
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagas>> resolvidas = await resolvedor
             .ResolverTodasAsync(command.DistribuicaoVagas, cancellationToken).ConfigureAwait(false);
         return resolvidas.IsFailure
-            ? Result<ProcessoSeletivo>.ValidationFailure(resolvidas.Errors)
+            ? Result<DistribuicaoDefinida>.ValidationFailure(resolvidas.Errors)
             : await DefinirAsync(command, processo.Value!, resolvidas.Value!, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
     }
 
     // Uma modalidade retirada da oferta não pode deixar sem valor válido a condição viva sobre qualquer fato cujos
     // valores são modalidades — a fonte vem do catálogo, não do código.
-    private static async Task<Result<ProcessoSeletivo>> DefinirAsync(
+    private static async Task<Result<DistribuicaoDefinida>> DefinirAsync(
         DefinirDistribuicaoVagasCommand command,
         ProcessoSeletivo processo,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicoes,
@@ -85,15 +92,16 @@ public static class DefinirDistribuicaoVagasCommandHandler
     {
         ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
 
-        FatosDeModalidade fatosDeModalidade = VocabularioDeFatos.ComValoresDeModalidade(
-            await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false));
-        Result definido = processo.DefinirDistribuicaoVagas(distribuicoes, fatosDeModalidade);
-        return definido.IsFailure ? Result<ProcessoSeletivo>.Failure(definido.Error!) : Result<ProcessoSeletivo>.Success(processo);
+        IReadOnlyList<FatoCandidatoView> catalogo = await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
+        Result definido = processo.DefinirDistribuicaoVagas(distribuicoes, VocabularioDeFatos.ComValoresDeModalidade(catalogo));
+        return definido.IsFailure
+            ? Result<DistribuicaoDefinida>.Failure(definido.Error!)
+            : Result<DistribuicaoDefinida>.Success(new(processo, QuantidadesDosDadosDoProcesso.DoCatalogo(catalogo)));
     }
 
     // Reprojeta do agregado (não da lista local): DefinirDistribuicaoVagas substitui a coleção inteira, então
     // processo.DistribuicaoVagas já reflete exatamente o que foi persistido — mesma projeção do GET, para o corpo
     // da resposta nunca divergir do que um GET mostraria em seguida.
-    private static IReadOnlyList<ConfiguracaoDistribuicaoVagasDto> Persistida(ProcessoSeletivo processo) =>
-        ProjecaoDasVagas.ProjetarDistribuicoes(processo);
+    private static IReadOnlyList<ConfiguracaoDistribuicaoVagasDto> Persistida(DistribuicaoDefinida definida) =>
+        ProjecaoDasVagas.ProjetarDistribuicoes(definida.Processo, definida.Quantidades);
 }

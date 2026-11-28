@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -38,7 +39,7 @@ public sealed class ProjecaoDaConsequenciaTests
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, "ELIMINA_DO_PROCESSO"), 0, [], [primeiro, segundo]).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
 
-        RegraDeComprovacaoDto projetado = ProjecaoDaColeta.ProjetarRegrasDeComprovacaoSemGrupo(processo).Should().ContainSingle().Which;
+        RegraDeComprovacaoDto projetado = ProjecaoDaColeta.ProjetarRegrasDeComprovacaoSemGrupo(processo, QuantidadesDeTeste.Nenhuma).Should().ContainSingle().Which;
         projetado.Indeferimento.ConsequenciaDoDescumprimento!.Codigo.Should().Be("ELIMINA_DO_PROCESSO");
         projetado.Indeferimento.ConsequenciaDoDescumprimento.Rotulo.Should().Be("Eliminação do processo");
         projetado.Itens[0].Indeferimento.ConsequenciaDoDescumprimento.Should().BeNull();

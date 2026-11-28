@@ -45,11 +45,11 @@ public sealed class ObterProcessoSeletivoQueryHandlerDocumentosExigidosTests
         projetado.Aplicabilidade.Condicoes.Should().HaveCount(2);
 
         CondicaoGatilhoDto escalarDto = projetado.Aplicabilidade.Condicoes.Should().ContainSingle(c => c.Fato == "SEXO").Which;
-        escalarDto.Operador.Should().Be("IGUAL");
+        escalarDto.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         escalarDto.Valor.Should().Be("\"MASCULINO\"", "GetRawText preserva o JSON canônico — o mesmo PUT reinterpreta como JSON válido");
 
         CondicaoGatilhoDto emDto = projetado.Aplicabilidade.Condicoes.Should().ContainSingle(c => c.Fato == "MODALIDADE").Which;
-        emDto.Operador.Should().Be("ALGUM_DE");
+        emDto.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.AlgumDe, QuantidadeDeValores.VariosValores));
         JsonDocument.Parse(emDto.Valor).RootElement.EnumerateArray().Select(e => e.GetString())
             .Should().BeEquivalentTo(["LB_PPI", "AC"]);
     }

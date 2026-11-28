@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -90,7 +91,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
                 ofertaCursoId, vagas, 1m, RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", null, null, null,
                 [modalidadeId], [new QuantidadeVagaInput(modalidadeId, vagas)])]);
 
-        return SimularDistribuicaoVagasQueryHandler.Handle(query, mocks.Repository, mocks.Resolvedor, CancellationToken.None);
+        return SimularDistribuicaoVagasQueryHandler.Handle(query, mocks.Repository, mocks.Resolvedor, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
     }
 
     private static void ConfigurarCatalogoInstitucional(Mocks mocks, Guid ofertaCursoId, Guid modalidadeId)
@@ -115,7 +116,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
                 RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo(), "v1", referenciaId,
                 modalidadeIds, [])]);
 
-        return SimularDistribuicaoVagasQueryHandler.Handle(query, mocks.Repository, mocks.Resolvedor, CancellationToken.None);
+        return SimularDistribuicaoVagasQueryHandler.Handle(query, mocks.Repository, mocks.Resolvedor, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
     }
 
     private static void ConfigurarRegrasDaLei12711(Mocks mocks, Guid ofertaCursoId, Guid referenciaId)
@@ -299,7 +300,7 @@ public sealed class SimularDistribuicaoVagasQueryHandlerTests
     private static async Task<Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>> SimularAsync(
         Mocks mocks, Guid processoId, ConfiguracaoDistribuicaoVagasInput pedido) =>
         await SimularDistribuicaoVagasQueryHandler.Handle(
-            new SimularDistribuicaoVagasQuery(processoId, [pedido]), mocks.Repository, mocks.Resolvedor, CancellationToken.None);
+            new SimularDistribuicaoVagasQuery(processoId, [pedido]), mocks.Repository, mocks.Resolvedor, QuantidadesDeTeste.LeitorDoCatalogo(), CancellationToken.None);
 
     [Fact(DisplayName = "A lista de modalidades vazia é recusada antes do cadastro, e o cadastro também é conferido")]
     public async Task Handle_ModalidadeIdsVazioComOfertaInexistente_RecusaComModalidadesVaziasAntesDoCadastro()

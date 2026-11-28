@@ -76,12 +76,12 @@ public sealed record ModeloDaExigenciaDto(Guid ModeloId, string NomeArquivo, Cod
 
 /// <summary>
 /// DTO de leitura de <see cref="Domain.Entities.CondicaoGatilho"/>.
-/// <see cref="Operador"/>/<see cref="Valor"/> seguem o mesmo formato flat de
-/// <c>CondicaoGatilhoInput</c> (comando de escrita) — <see cref="Valor"/> é o texto JSON
+/// <see cref="Operador"/> sai com código e rótulo; a escrita (<c>CondicaoGatilhoInput</c>) recebe só o código.
+/// <see cref="Valor"/> segue o mesmo formato da escrita — é o texto JSON
 /// canônico (<c>JsonElement.GetRawText()</c>), round-tripável direto de volta pelo mesmo
 /// PUT (<c>ConferenciaDasCondicoesDaExigencia</c> o reparseia como JSON).
 /// </summary>
-public sealed record CondicaoGatilhoDto(Guid Id, int Clausula, string Fato, [property: AceitaCodigosDe<Operador>] string Operador, string Valor);
+public sealed record CondicaoGatilhoDto(Guid Id, int Clausula, string Fato, CodigoComRotulo<Operador> Operador, string Valor);
 
 /// <summary>
 /// DTO de leitura de <see cref="Domain.Entities.DocumentoExigidoBaseLegal"/>.

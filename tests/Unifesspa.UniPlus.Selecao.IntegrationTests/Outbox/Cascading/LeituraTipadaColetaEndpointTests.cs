@@ -86,7 +86,7 @@ public sealed class LeituraTipadaColetaEndpointTests
         exibicao.ValueKind.Should().Be(JsonValueKind.Array);
         JsonElement condicao = exibicao[0][0];
         condicao.GetProperty("fato").GetString().Should().Be("COR_RACA");
-        condicao.GetProperty("operador").GetString().Should().Be("IGUAL");
+        condicao.GetProperty("operador").GetProperty("codigo").GetString().Should().Be("IGUAL");
         condicao.GetProperty("valor").GetString().Should().Be("PRETA");
     }
 

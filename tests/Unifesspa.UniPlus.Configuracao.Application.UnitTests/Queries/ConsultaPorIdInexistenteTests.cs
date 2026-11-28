@@ -133,7 +133,7 @@ public sealed class ConsultaPorIdInexistenteTests
         repository.ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Modalidade?)null);
 
         Kernel.Results.Result<ModalidadeDto> resultado = await ObterModalidadePorIdQueryHandler.Handle(
-            new ObterModalidadePorIdQuery(Guid.NewGuid()), repository, CancellationToken.None);
+            new ObterModalidadePorIdQuery(Guid.NewGuid()), repository, Substitute.For<IFatoCandidatoRepository>(), CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Modalidade.NaoEncontrada");

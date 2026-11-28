@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
 using System.Text.Json;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -30,10 +31,10 @@ public sealed record OpcaoDoProcessoDto(string Codigo, string Rotulo, int Ordem)
 public sealed record OpcoesDeclaradasDoFatoDto(string FatoCodigo, IReadOnlyList<OpcaoDoProcessoDto> Opcoes);
 
 /// <summary>
-/// DTO de leitura de uma condição do predicado <c>quando</c> de uma regra de derivação.
-/// Mesma forma da escrita (<c>CondicaoDerivacaoInput</c>).
+/// DTO de leitura de uma condição do predicado <c>quando</c> de uma regra de derivação. O operador sai com código e
+/// rótulo, e a escrita (<c>CondicaoDerivacaoInput</c>) recebe só o código.
 /// </summary>
-public sealed record CondicaoDerivacaoDto(string Fato, [property: AceitaCodigosDe<Operador>] string Operador, JsonElement Valor);
+public sealed record CondicaoDerivacaoDto(string Fato, CodigoComRotulo<Operador> Operador, JsonElement Valor);
 
 /// <summary>
 /// DTO de leitura de uma regra de derivação. A regra incondicional tem

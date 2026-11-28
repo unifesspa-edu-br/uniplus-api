@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Contrato HTTP da manutenção do catálogo de fatos pela permissão de manter
@@ -255,7 +256,8 @@ public sealed class FatoCandidatoAdminDefinicaoEndpointTests(ConfiguracaoEndpoin
         regra.GetProperty("contribui").GetString().Should().Be("EJA");
         JsonElement condicao = regra.GetProperty("quando").EnumerateArray().Single().EnumerateArray().Single();
         condicao.GetProperty("fato").GetString().Should().Be(dependencia);
-        condicao.GetProperty("operador").GetString().Should().Be("IGUAL");
+        condicao.GetProperty("operador").GetProperty("codigo").GetString().Should().Be("IGUAL");
+        condicao.GetProperty("operador").GetProperty("rotulo").GetString().Should().Be(OperadoresDoFato.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         condicao.GetProperty("valor").GetBoolean().Should().BeTrue();
     }
 

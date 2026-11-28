@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.Text.Json.Serialization;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 
@@ -34,6 +37,6 @@ public sealed record ParametrosDoCriterioDesempateDto(
     Guid? EtapaRef,
     int? IdadeMinima,
     string? Fato,
-    [property: AceitaCodigosDe<Operador>] string? Operador,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CodigoComRotulo<Operador>? Operador,
     string? Valor,
     IReadOnlyList<string>? Areas);

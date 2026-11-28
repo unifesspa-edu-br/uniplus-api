@@ -17,14 +17,14 @@ public sealed class ProjecaoDaProvaPresencialTests
 {
     [Fact]
     public void Projetar_PorDeclarar_DevolveNull() =>
-        ProjecaoDoProcessoSeletivo.Projetar(Processo()).ProvaPresencial.Should().BeNull();
+        ProjecaoDoProcessoSeletivo.Projetar(Processo(), QuantidadesDeTeste.Nenhuma).ProvaPresencial.Should().BeNull();
 
     [Fact]
     public void Projetar_SemProva_DevolveDeclaracaoVazia()
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirProvaPresencial(false, [], 100).IsSuccess.Should().BeTrue();
-        ProvaPresencialDto prova = ProjecaoDoProcessoSeletivo.Projetar(processo).ProvaPresencial!;
+        ProvaPresencialDto prova = ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).ProvaPresencial!;
         prova.TemProvaPresencial.Should().BeFalse();
         prova.Municipios.Should().BeEmpty();
     }
@@ -34,10 +34,10 @@ public sealed class ProjecaoDaProvaPresencialTests
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirProvaPresencial(true, [new("1508159", "PA"), new("1504208", "PA")], 100).IsSuccess.Should().BeTrue();
-        ProjecaoDoProcessoSeletivo.Projetar(processo).ProvaPresencial!.Municipios.Should().Equal(
+        ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).ProvaPresencial!.Municipios.Should().Equal(
             new MunicipioDeProvaDto("1508159", "PA", null), new MunicipioDeProvaDto("1504208", "PA", null));
         CopiarNome(processo);
-        ProjecaoDoProcessoSeletivo.Projetar(processo).ProvaPresencial!.Municipios.Should().Equal(
+        ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).ProvaPresencial!.Municipios.Should().Equal(
             new MunicipioDeProvaDto("1508159", "PA", "Xinguara"), new MunicipioDeProvaDto("1504208", "PA", null));
     }
 

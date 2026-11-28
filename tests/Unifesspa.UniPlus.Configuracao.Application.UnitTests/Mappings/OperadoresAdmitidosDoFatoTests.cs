@@ -58,16 +58,12 @@ public sealed class OperadoresAdmitidosDoFatoTests
     public void De_Texto_NaoDevolveOperador() =>
         Operadores(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico).Should().BeEmpty();
 
-    [Fact(DisplayName = "Fato não categórico com mais de um valor não devolve operador")]
-    public void De_NumericoComVariosValores_NaoDevolveOperador() =>
-        Operadores(TipoDoDado.Numerico, QuantidadeDeValores.VariosValores).Should().BeEmpty();
-
     [Fact(DisplayName = "Categórico de conjunto devolve os operadores admitidos pela regra, cada um com o rótulo sobre o conjunto")]
     public void De_CategoricoDeConjunto_DevolveOsAdmitidosComORotuloSobreOConjunto()
     {
         CodigoComRotulo<Operador>[] operadores = Operadores(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresFato.OpcoesDoProcesso);
 
-        IReadOnlyList<Operador> admitidos = OperadoresDoFato.Admitidos(TipoDominioFato.CategoricoDinamico, QuantidadeDeValores.VariosValores);
+        IReadOnlyList<Operador> admitidos = OperadoresDoFato.Admitidos(TipoDominioFato.CategoricoDinamico);
         operadores.Select(static o => o.Codigo).Should().Equal(admitidos.Select(static o => o.Codigo()));
         operadores.Select(static o => o.Rotulo).Should().Equal(
             admitidos.Select(static o => OperadoresDoFato.Rotulo(o, QuantidadeDeValores.VariosValores)));

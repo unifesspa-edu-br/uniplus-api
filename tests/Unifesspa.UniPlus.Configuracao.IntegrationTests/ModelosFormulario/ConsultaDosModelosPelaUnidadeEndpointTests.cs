@@ -105,7 +105,7 @@ public sealed class ConsultaDosModelosPelaUnidadeEndpointTests : IAsyncLifetime
         await ConcederNaUnidadeAsync(ConsultarModelosNaUnidade);
 
         using HttpResponseMessage recusada = await EnviarComoLeandroAsync(
-            new Pedido(HttpMethod.Put, $"{Base}/{id}", Edicao("Nome que não deve ficar", antes["conteudo"])));
+            new Pedido(HttpMethod.Put, $"{Base}/{id}", Edicao("Nome que não deve ficar", ParaEscrita(antes["conteudo"]!))));
 
         recusada.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         JsonNode.DeepEquals(await ObterAsync(administrador, id), antes).Should().BeTrue();

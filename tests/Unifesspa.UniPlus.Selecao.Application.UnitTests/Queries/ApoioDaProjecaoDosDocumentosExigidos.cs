@@ -9,7 +9,9 @@ using NSubstitute;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -74,16 +76,16 @@ internal static class ApoioDaProjecaoDosDocumentosExigidos
         return (processo, fase);
     }
 
+    /// <summary>
+    /// Cada dado que o processo cita tem um valor, menos a modalidade, que tem vários: assim o rótulo do operador
+    /// sobre a modalidade sai no sentido de conjunto.
+    /// </summary>
+    private static (string Dado, QuantidadeDeValores Quantidade)[] CatalogoDosDadosCitados(ProcessoSeletivo processo) =>
+        [.. FatosCitadosNoProcesso.De(processo).Select(static dado => (dado, dado == "MODALIDADE" ? QuantidadeDeValores.VariosValores : QuantidadeDeValores.ValorUnico))];
+
     internal static async Task<ProcessoSeletivoDto> ProjetarAsync(ProcessoSeletivo processo)
     {
-        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-
-        ProcessoSeletivoDto? dto = await ObterProcessoSeletivoQueryHandler.Handle(
-            new ObterProcessoSeletivoQuery(processo.Id), repository, CancellationToken.None);
-        dto.Should().NotBeNull();
-
-        return dto!;
+        return await QuantidadesDeTeste.LerDoRascunhoAsync(processo, CatalogoDosDadosCitados(processo));
     }
 
     internal static async Task<DocumentoExigidoDto> ProjetarAUnicaExigenciaAsync(ExigenciaParaProjetar exigencia)

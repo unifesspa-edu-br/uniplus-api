@@ -86,6 +86,31 @@ public sealed class AlteracaoDaDefinicaoDoFatoTests
             Escopo = EscopoFato.Candidato,
         });
 
+    [Theory(DisplayName = "Só dado de opção tem vários valores: a redefinição para os demais tipos é recusada no campo da cardinalidade")]
+    [InlineData(TipoDoDado.Numerico, null)]
+    [InlineData(TipoDoDado.SimOuNao, null)]
+    [InlineData(TipoDoDado.Texto, FormatoTexto.Livre)]
+    [InlineData(TipoDoDado.Data, null)]
+    [InlineData(TipoDoDado.Endereco, null)]
+    public void Declarado_VariosValoresForaDeOpcao_RecusaNaCardinalidade(TipoDoDado dominio, FormatoTexto? formato)
+    {
+        FatoCandidato fato = Declarado("TEM_RENDA");
+
+        fato.AlterarDefinicao(Definicao(dominio, QuantidadeDeValores.VariosValores, formato: formato), Catalogo(fato))
+            .Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+                ("cardinalidade", FatoCandidatoErrorCodes.VariosValoresForaDeOpcao));
+        fato.Cardinalidade.Should().Be(QuantidadeDeValores.ValorUnico);
+    }
+
+    [Fact(DisplayName = "Dado de opção aceita vários valores na redefinição")]
+    public void Declarado_OpcaoComVariosValores_Aceita()
+    {
+        FatoCandidato fato = Declarado("TEM_RENDA");
+
+        fato.AlterarDefinicao(Definicao(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresFato.Catalogo), Catalogo(fato))
+            .IsSuccess.Should().BeTrue();
+    }
+
     [Fact(DisplayName = "Fato de sistema recusa a alteração dos eixos")]
     public void Sistema_Recusa()
     {

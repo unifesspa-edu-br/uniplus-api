@@ -15,8 +15,7 @@ public static class OperadoresAdmitidosDoFato
 {
     /// <summary>
     /// Os operadores do fato, na ordem em que a tela os oferece; o primeiro é o padrão da condição nova. Vazia
-    /// quando o fato não é citável em regra (texto, data, endereço) ou quando não é categórico e tem mais de
-    /// um valor.
+    /// quando o fato não é citável em regra (texto, data, endereço).
     /// </summary>
     public static IReadOnlyList<CodigoComRotulo<Operador>> De(FatoCandidato fato)
     {
@@ -26,7 +25,7 @@ public static class OperadoresAdmitidosDoFato
             return [];
         }
 
-        return [.. OperadoresDoFato.Admitidos(dominio, fato.Cardinalidade)
-            .Select(operador => CodigoComRotulo<Operador>.De(operador, OperadoresDoFato.Rotulo(operador, fato.Cardinalidade)))];
+        return [.. OperadoresDoFato.Admitidos(dominio)
+            .Select(operador => OperadoresDoFato.ComRotulo(operador, fato.Cardinalidade))];
     }
 }

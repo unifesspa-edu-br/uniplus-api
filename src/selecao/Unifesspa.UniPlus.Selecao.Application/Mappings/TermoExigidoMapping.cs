@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 internal static class TermoExigidoMapping
 {
-    public static TermoExigidoDto ToDto(this TermoExigidoFormulario termo) =>
+    public static TermoExigidoDto ToDto(this TermoExigidoFormulario termo, QuantidadesDosDadosCitados quantidades) =>
         new(
             termo.Codigo,
             termo.Ordem,
@@ -18,5 +18,5 @@ internal static class TermoExigidoMapping
                 termo.TermoCodigo,
                 termo.VersaoNumero,
                 new ConteudoDoTermoExigidoDto(termo.Nome, termo.Texto, termo.BaseLegal, CodigoComRotulo<FormaAceite>.De(termo.FormaAceite), termo.HashVersao)),
-            new ExibicaoEObrigatoriedadeDto(termo.Exibicao?.ToDto(), termo.Obrigatoriedade.ToDto()));
+            new ExibicaoEObrigatoriedadeDto(termo.Exibicao?.ToDto(quantidades), termo.Obrigatoriedade.ToDto(quantidades)));
 }

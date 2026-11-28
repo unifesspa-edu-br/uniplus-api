@@ -4,10 +4,11 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 public static class ModalidadeMapping
 {
-    public static ModalidadeDto ToDto(this Modalidade modalidade)
+    public static ModalidadeDto ToDto(this Modalidade modalidade, QuantidadesDosDadosCitados quantidades)
     {
         ArgumentNullException.ThrowIfNull(modalidade);
         return new ModalidadeDto(
@@ -19,7 +20,7 @@ public static class ModalidadeMapping
             CodigoComRotulo<ComposicaoVagas>.De(modalidade.ComposicaoVagas),
             modalidade.ComposicaoOrigem,
             RemanejamentoDasVagas(modalidade),
-            modalidade.RegraDeAplicabilidade.ToDto(),
+            modalidade.RegraDeAplicabilidade.ToDto(quantidades),
             modalidade.AcaoQuandoIndeferido is { } acao ? CodigoComRotulo<AcaoQuandoIndeferido>.De(acao) : null,
             modalidade.BaseLegal,
             modalidade.CreatedAt);

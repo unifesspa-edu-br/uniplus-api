@@ -13,7 +13,7 @@ public sealed class ProjecaoDaManifestacaoDeInteresseTests
 {
     [Fact(DisplayName = "Sem declaração, a leitura devolve a manifestação não prevista, nula")]
     public void Projetar_SemDeclaracao_DevolveNulo() =>
-        ProjecaoDoProcessoSeletivo.Projetar(Processo()).ManifestacaoDeInteresse.Should().BeNull();
+        ProjecaoDoProcessoSeletivo.Projetar(Processo(), QuantidadesDeTeste.Nenhuma).ManifestacaoDeInteresse.Should().BeNull();
 
     [Theory(DisplayName = "Com declaração, a leitura traz o código com o rótulo")]
     [InlineData("UMA_VEZ", "Manifesta interesse uma só vez")]
@@ -23,7 +23,7 @@ public sealed class ProjecaoDaManifestacaoDeInteresseTests
         ProcessoSeletivo processo = Processo();
         processo.DefinirManifestacaoDeInteresse(codigo).IsSuccess.Should().BeTrue();
 
-        CodigoComRotulo<ManifestacaoDeInteresse>? leitura = ProjecaoDoProcessoSeletivo.Projetar(processo).ManifestacaoDeInteresse;
+        CodigoComRotulo<ManifestacaoDeInteresse>? leitura = ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma).ManifestacaoDeInteresse;
 
         leitura.Should().NotBeNull();
         (leitura!.Codigo, leitura.Rotulo).Should().Be((codigo, rotulo));

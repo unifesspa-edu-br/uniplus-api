@@ -26,6 +26,10 @@ public interface IFatoCandidatoRepository
     /// <summary>O catálogo inteiro, com os valores de domínio, sem rastreamento.</summary>
     Task<IReadOnlyList<FatoCandidato>> ListarTodosAsync(CancellationToken cancellationToken);
 
+    /// <summary>A quantidade de valores de cada dado pedido, por código, lida do catálogo sem rastreamento; só os dados que existem.</summary>
+    Task<IReadOnlyDictionary<string, QuantidadeDeValores>> ListarQuantidadesPorCodigoAsync(
+        IReadOnlyCollection<string> codigos, CancellationToken cancellationToken);
+
     /// <summary>
     /// Dos ids pedidos, os fatos pendentes de solicitação (criados ou com a proteção alterada e ainda fora de
     /// qualquer solicitação), rastreados para a solicitação os enviar.

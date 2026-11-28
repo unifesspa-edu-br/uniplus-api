@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
@@ -86,7 +87,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     {
         FaseCronograma fase = FaseCompleta();
 
-        FaseCronogramaDto dto = ProjecaoDaFaseDoCronograma.ProjetarFase(fase);
+        FaseCronogramaDto dto = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma);
 
         dto.Id.Should().Be(FaseId);
         dto.Codigo.Should().Be("RESULTADO_PRELIMINAR");
@@ -96,7 +97,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     [Fact(DisplayName = "A banca da fase projeta a cópia do tipo: o código e o papel com rótulo, as marcas e os tipos de decisão julgados")]
     public void ProjetarFase_Banca_ProjetaACopiaDoTipo()
     {
-        BancaRequeridaDto banca = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseCompleta()).BancasRequeridas.Single();
+        BancaRequeridaDto banca = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseCompleta(), QuantidadesDeTeste.Nenhuma).BancasRequeridas.Single();
 
         banca.Chave.Should().Be("banca");
         banca.Codigo.Should().BeEquivalentTo(CodigoComRotulo<TipoDeBanca>.De(TipoDeBanca.AnaliseDeRecursos));
@@ -115,7 +116,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     {
         FaseCronograma fase = FaseCompleta(agrupaEtapas, permiteComplementacao, coletaInscricao, coletaIsencao);
 
-        FaseCanonicaCongeladaDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase).FaseCanonica;
+        FaseCanonicaCongeladaDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).FaseCanonica;
 
         grupo.Should().BeEquivalentTo(new FaseCanonicaCongeladaDto(
             OrigemId: OrigemId,
@@ -134,13 +135,13 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     {
         FaseCronograma fase = FaseCompleta(noMesmoMomentoDaAnterior: marcada);
 
-        ProjecaoDaFaseDoCronograma.ProjetarFase(fase).Cronograma.NoMesmoMomentoDaAnterior.Should().Be(marcada);
+        ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).Cronograma.NoMesmoMomentoDaAnterior.Should().Be(marcada);
     }
 
     [Fact(DisplayName = "O cronograma projeta a posição, o período e a unidade responsável")]
     public void ProjetarFase_Cronograma_ProjetaCadaCampo()
     {
-        CronogramaDaFaseDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseCompleta()).Cronograma;
+        CronogramaDaFaseDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseCompleta(), QuantidadesDeTeste.Nenhuma).Cronograma;
 
         grupo.Should().BeEquivalentTo(new CronogramaDaFaseDto(
             Ordem: 3,
@@ -155,7 +156,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     {
         FaseCronograma fase = FaseCompleta();
 
-        PublicacoesDaFaseDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase).Publicacoes;
+        PublicacoesDaFaseDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).Publicacoes;
 
         grupo.Should().BeEquivalentTo(
             PublicacoesEsperadas(fase.RegraRecurso!),
@@ -165,7 +166,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     [Fact(DisplayName = "Os tipos de decisão da fase saem com código e rótulo, em ordem alfabética do código")]
     public void ProjetarFase_TiposDeDecisao_SaemComCodigoERotulo()
     {
-        IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> tipos = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseCompleta()).Publicacoes.TiposDeDecisao;
+        IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> tipos = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseCompleta(), QuantidadesDeTeste.Nenhuma).Publicacoes.TiposDeDecisao;
 
         tipos.Select(static t => t.Codigo).Should().Equal(
             TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo());
@@ -176,7 +177,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     [Fact(DisplayName = "A fase sem unidade, sem produto e sem regra de recurso mantém os grupos e anula só o que é ausente")]
     public void ProjetarFase_SemUnidadeNemPublicacoes_GruposNuncaNulos()
     {
-        FaseCronogramaDto dto = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseSemUnidadeNemPublicacoes());
+        FaseCronogramaDto dto = ProjecaoDaFaseDoCronograma.ProjetarFase(FaseSemUnidadeNemPublicacoes(), QuantidadesDeTeste.Nenhuma);
 
         dto.Cronograma.UnidadeResponsavel.Should().BeNull();
         dto.Publicacoes.RegraRecurso.Should().BeNull();
@@ -192,7 +193,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     {
         FaseCronograma fase = FaseCompleta(regraDeHomologacao: RegraDeHomologacao());
 
-        RegraDeHomologacaoDto regra = ProjecaoDaFaseDoCronograma.ProjetarFase(fase).Publicacoes.RegraDeHomologacao!;
+        RegraDeHomologacaoDto regra = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.De(("MODALIDADE", QuantidadeDeValores.ValorUnico))).Publicacoes.RegraDeHomologacao!;
 
         regra.ResultadoAtoCodigo.Should().Be("RESULTADO_CLASSIFICACAO");
         CondicaoDeHomologacaoDto[] condicoes = [.. regra.Alternativas.Single().Condicoes];
@@ -200,7 +201,8 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             ("RESULTADO_NO_RETORNO_DO_INEP", 2025, "MOTIVO_B"), ("RESULTADO_NO_RETORNO_DO_INEP", 2024, null));
         condicoes[0].Enquadramento.Should().BeNull();
         CondicaoPrecondicaoDto enquadramento = condicoes[1].Enquadramento!.Single().Single();
-        (enquadramento.Fato, enquadramento.Operador, enquadramento.Valor.GetString()).Should().Be(("MODALIDADE", "IGUAL", "AMPLA"));
+        (enquadramento.Fato, enquadramento.Operador, enquadramento.Valor.GetString()).Should().Be(
+            ("MODALIDADE", OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico), "AMPLA"));
     }
 
     private static PublicacoesDaFaseDto PublicacoesEsperadas(RegraRecursoFase regra) => new(

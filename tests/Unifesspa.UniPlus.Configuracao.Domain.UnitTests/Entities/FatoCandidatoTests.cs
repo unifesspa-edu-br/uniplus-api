@@ -36,6 +36,29 @@ public sealed class FatoCandidatoTests
             sistema: false)
             .Error!.Code.Should().Be(FatoCandidatoErrorCodes.FonteValoresForaDeCategorico);
 
+    [Theory(DisplayName = "Só dado de opção tem vários valores: os demais tipos são recusados no campo da cardinalidade")]
+    [InlineData(TipoDoDado.Numerico, null)]
+    [InlineData(TipoDoDado.SimOuNao, null)]
+    [InlineData(TipoDoDado.Texto, FormatoTexto.Livre)]
+    [InlineData(TipoDoDado.Data, null)]
+    [InlineData(TipoDoDado.Endereco, null)]
+    public void Criar_VariosValoresForaDeOpcao_RecusaNaCardinalidade(TipoDoDado dominio, FormatoTexto? formato) =>
+        Criar(definicao: Definicao with
+        {
+            Dominio = dominio,
+            Cardinalidade = QuantidadeDeValores.VariosValores,
+            FonteValores = null,
+            Formato = formato,
+            ClassificacaoProtecao = ClassificacaoDeProtecao.Pessoal,
+            HipoteseLegal = HipoteseLegalTratamento.ExecucaoPoliticasPublicas,
+        })
+            .Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+                ("cardinalidade", FatoCandidatoErrorCodes.VariosValoresForaDeOpcao));
+
+    [Fact(DisplayName = "Dado de opção aceita vários valores")]
+    public void Criar_OpcaoComVariosValores_Aceita() =>
+        Criar(definicao: Definicao with { Cardinalidade = QuantidadeDeValores.VariosValores }).IsSuccess.Should().BeTrue();
+
     [Theory(DisplayName = "Escopo ausente ou fora do vocabulário é recusado")]
     [InlineData(null, FatoCandidatoErrorCodes.EscopoObrigatorio)]
     [InlineData("  ", FatoCandidatoErrorCodes.EscopoObrigatorio)]

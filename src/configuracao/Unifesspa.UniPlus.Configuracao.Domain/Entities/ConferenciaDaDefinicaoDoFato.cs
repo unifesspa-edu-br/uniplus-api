@@ -49,9 +49,8 @@ internal static class ConferenciaDaDefinicaoDoFato
         CodigoInformado<FormatoTexto> formato)
     {
         bool tipoValido = RegistrarRecusa(erros, "dominio", RecusaDoDominio(tipo));
-        ConferirQuantidadeDeValores(erros, quantidade);
-
         TipoDoDado? tipoConferido = tipoValido ? tipo.Valor : null;
+        ConferirQuantidadeDeValores(erros, tipoConferido, quantidade);
         ConferirFonteDosValores(erros, tipoConferido, fonteValores);
         ConferirFormato(erros, tipoConferido, formato);
     }
@@ -64,12 +63,15 @@ internal static class ConferenciaDaDefinicaoDoFato
         _ => null,
     };
 
-    private static void ConferirQuantidadeDeValores(List<FieldError> erros, CodigoInformado<QuantidadeDeValores> quantidade)
+    private static void ConferirQuantidadeDeValores(
+        List<FieldError> erros, TipoDoDado? tipoConferido, CodigoInformado<QuantidadeDeValores> quantidade)
     {
-        (string Codigo, string Mensagem)? recusa = quantidade switch
+        (string Codigo, string Mensagem)? recusa = (tipoConferido, quantidade) switch
         {
-            { Informado: false } => (FatoCandidatoErrorCodes.CardinalidadeObrigatoria, "Cardinalidade do fato é obrigatória."),
-            { Desconhecido: true } => (FatoCandidatoErrorCodes.CardinalidadeInvalida, "Cardinalidade do fato fora do vocabulário fechado."),
+            (_, { Informado: false }) => (FatoCandidatoErrorCodes.CardinalidadeObrigatoria, "Cardinalidade do fato é obrigatória."),
+            (_, { Desconhecido: true }) => (FatoCandidatoErrorCodes.CardinalidadeInvalida, "Cardinalidade do fato fora do vocabulário fechado."),
+            ({ } tipo, { Valor: QuantidadeDeValores.VariosValores }) when tipo != TipoDoDado.Opcao =>
+                (FatoCandidatoErrorCodes.VariosValoresForaDeOpcao, "Só dado de opção pode ter vários valores."),
             _ => null,
         };
 

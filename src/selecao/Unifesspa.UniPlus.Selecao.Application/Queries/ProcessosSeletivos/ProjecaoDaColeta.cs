@@ -27,8 +27,9 @@ internal static class ProjecaoDaColeta
 {
     private static readonly JsonSerializerOptions OpcoesDaProjecao = new(JsonSerializerDefaults.Web);
 
-    internal static IReadOnlyList<FormularioDto> ProjetarFormularios(ProcessoSeletivo processo) =>
-        [.. processo.Formularios.OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal).Select(f => ProjetarFormulario(processo, f))];
+    internal static IReadOnlyList<FormularioDto> ProjetarFormularios(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. processo.Formularios.OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal).Select(f => ProjetarFormulario(processo, f, quantidades))];
 
     internal static IReadOnlyList<OpcoesDeclaradasDoFatoDto> ProjetarOpcoesDeclaradas(ProcessoSeletivo processo) =>
         [.. processo.OpcoesDeclaradas
@@ -36,61 +37,68 @@ internal static class ProjecaoDaColeta
             .OrderBy(static g => g.Key, StringComparer.Ordinal)
             .Select(ProjetarOpcoesDoFato)];
 
-    internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(ProcessoSeletivo processo) =>
-        [.. processo.RegrasDerivacao.OrderBy(static c => c.CodigoFato, StringComparer.Ordinal).Select(ProjetarDerivacao)];
+    internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. processo.RegrasDerivacao.OrderBy(static c => c.CodigoFato, StringComparer.Ordinal).Select(c => ProjetarDerivacao(c, quantidades))];
 
-    internal static IReadOnlyList<DocumentoExigidoDto> ProjetarDocumentosExigidos(ProcessoSeletivo processo) =>
-        [.. processo.DocumentosExigidos.OrderBy(static d => d.Id).Select(ProjetarDocumento)];
+    internal static IReadOnlyList<DocumentoExigidoDto> ProjetarDocumentosExigidos(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. processo.DocumentosExigidos.OrderBy(static d => d.Id).Select(d => ProjetarDocumento(d, quantidades))];
 
-    internal static IReadOnlyList<RegraDeComprovacaoDto> ProjetarRegrasDeComprovacaoSemGrupo(ProcessoSeletivo processo) =>
-        [.. processo.RegrasDeComprovacaoSemGrupo.OrderBy(static n => n.Ordem).ThenBy(static n => n.Id).Select(ProjetarRegra)];
+    internal static IReadOnlyList<RegraDeComprovacaoDto> ProjetarRegrasDeComprovacaoSemGrupo(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. processo.RegrasDeComprovacaoSemGrupo.OrderBy(static n => n.Ordem).ThenBy(static n => n.Id).Select(r => ProjetarRegra(r, quantidades))];
 
-    private static FormularioDto ProjetarFormulario(ProcessoSeletivo processo, FormularioProcesso formulario) => new(
+    private static FormularioDto ProjetarFormulario(
+        ProcessoSeletivo processo, FormularioProcesso formulario, QuantidadesDosDadosCitados quantidades) => new(
         formulario.Codigo.Valor,
         formulario.FaseId,
         formulario.Obrigatorio,
         formulario.Titulo,
         formulario.ModeloDeOrigem is { } origem ? new ModeloDeOrigemDto(origem.Id, origem.Codigo) : null,
-        [.. formulario.Paginas.OrderBy(static e => e.Ordem).Select(ProjetarPagina)],
-        ProjetarColeta(processo, formulario.Id),
-        [.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id).OrderBy(static t => t.Ordem).Select(static t => t.ToDto())])
-    {
-        ConsequenciaDaFaltaDeEnvio = formulario.ConsequenciaDaFaltaDeEnvio is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
-    };
+        [.. formulario.Paginas.OrderBy(static e => e.Ordem).Select(p => ProjetarPagina(p, quantidades))],
+        ProjetarColeta(processo, formulario.Id, quantidades),
+        [.. processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id).OrderBy(static t => t.Ordem).Select(t => t.ToDto(quantidades))])
+        {
+            ConsequenciaDaFaltaDeEnvio = formulario.ConsequenciaDaFaltaDeEnvio is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null,
+        };
 
-    private static PaginaDoFormularioDto ProjetarPagina(PaginaDoFormulario pagina) => new(
+    private static PaginaDoFormularioDto ProjetarPagina(PaginaDoFormulario pagina, QuantidadesDosDadosCitados quantidades) => new(
         pagina.Codigo,
         pagina.Ordem,
         CodigoComRotulo<TipoPaginaFormulario>.De(pagina.Tipo),
         LeituraDeRegras.BlocoLido(pagina.Bloco),
         new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso),
-        pagina.Exibicao?.ToDto());
+        pagina.Exibicao?.ToDto(quantidades));
 
-    private static ColetaDoFormularioDto ProjetarColeta(ProcessoSeletivo processo, Guid formularioId) => new(
-        [.. processo.FatosColetados.Where(f => f.FormularioId == formularioId).OrderBy(static f => f.Ordem).Select(f => ProjetarFato(processo, f))],
-        [.. processo.GruposColetados.Where(g => g.FormularioId == formularioId).OrderBy(static g => g.Ordem).Select(g => ProjetarGrupo(processo, g))]);
+    private static ColetaDoFormularioDto ProjetarColeta(
+        ProcessoSeletivo processo, Guid formularioId, QuantidadesDosDadosCitados quantidades) => new(
+        [.. processo.FatosColetados.Where(f => f.FormularioId == formularioId).OrderBy(static f => f.Ordem).Select(f => ProjetarFato(processo, f, quantidades))],
+        [.. processo.GruposColetados.Where(g => g.FormularioId == formularioId).OrderBy(static g => g.Ordem).Select(g => ProjetarGrupo(processo, g, quantidades))]);
 
-    private static GrupoColetadoDto ProjetarGrupo(ProcessoSeletivo processo, GrupoColetado g) => new(
+    private static GrupoColetadoDto ProjetarGrupo(
+        ProcessoSeletivo processo, GrupoColetado g, QuantidadesDosDadosCitados quantidades) => new(
         g.Codigo, g.Ordem, g.PaginaCodigo, g.Rotulo,
         new OcorrenciasDoGrupoDto(g.Minimo, g.Maximo, g.IncluiCandidato),
-        new ExibicaoEObrigatoriedadeDto(g.Exibicao?.ToDto(), g.Obrigatoriedade.ToDto()),
-        [.. g.Subitens.OrderBy(static s => s.Ordem).Select(s => ProjetarFato(processo, s))]);
+        new ExibicaoEObrigatoriedadeDto(g.Exibicao?.ToDto(quantidades), g.Obrigatoriedade.ToDto(quantidades)),
+        [.. g.Subitens.OrderBy(static s => s.Ordem).Select(s => ProjetarFato(processo, s, quantidades))]);
 
-    private static FatoColetadoDto ProjetarFato(ProcessoSeletivo processo, FatoColetado fato) => new(
+    private static FatoColetadoDto ProjetarFato(
+        ProcessoSeletivo processo, FatoColetado fato, QuantidadesDosDadosCitados quantidades) => new(
         fato.FatoCodigo,
         fato.Ordem,
         fato.PaginaCodigo,
         new ApresentacaoDoCampoDto(fato.Rotulo, CodigoComRotulo<TipoDeCampo>.De(fato.TipoDeCampo), fato.Ajuda, fato.PedirConfirmacao),
-        ProjetarRegras(fato),
+        ProjetarRegras(fato, quantidades),
         fato.Formato,
         ProjetarOpcoesDoFato(processo, fato));
 
-    private static RegrasDoCampoDto ProjetarRegras(FatoColetado fato) => new(
-        ProjetarPredicado(fato.Precondicoes, static c => (c.Clausula, c.Fato, c.Operador, c.Valor),
+    private static RegrasDoCampoDto ProjetarRegras(FatoColetado fato, QuantidadesDosDadosCitados quantidades) => new(
+        ProjetarPredicado(fato.Precondicoes, quantidades, static c => (c.Clausula, c.Fato, c.Operador, c.Valor),
             static (f, o, v) => new CondicaoPrecondicaoDto(f, o, v)),
-        fato.Obrigatoriedade.ToDto(),
-        [.. fato.Restricoes.Select(static r => r.ToDto())],
-        fato.Impedimento?.ToDto());
+        fato.Obrigatoriedade.ToDto(quantidades),
+        [.. fato.Restricoes.Select(r => r.ToDto(quantidades))],
+        fato.Impedimento?.ToDto(quantidades));
 
     private static IReadOnlyList<OpcaoDoProcessoDto>? ProjetarOpcoesDoFato(ProcessoSeletivo processo, FatoColetado fato) =>
         Domain.ProcessosSeletivos.Opcoes.RegrasDasOpcoesDeclaradas.OrigemDasOpcoes(fato) == OrigemValoresColeta.OpcoesDoProcesso
@@ -103,14 +111,14 @@ internal static class ProjecaoDaColeta
     private static OpcoesDeclaradasDoFatoDto ProjetarOpcoesDoFato(IGrouping<string, OpcaoDeclaradaFato> opcoes) => new(
         opcoes.Key, [.. opcoes.OrderBy(static o => o.Ordem).Select(ProjetarOpcao)]);
 
-    private static ConfiguracaoDerivacaoDto ProjetarDerivacao(ConfiguracaoDerivacaoFato config) => new(
+    private static ConfiguracaoDerivacaoDto ProjetarDerivacao(ConfiguracaoDerivacaoFato config, QuantidadesDosDadosCitados quantidades) => new(
         config.CodigoFato,
-        [.. config.Regras.OrderBy(r => r.Ordem).Select(ProjetarRegraDeDerivacao)]);
+        [.. config.Regras.OrderBy(r => r.Ordem).Select(r => ProjetarRegraDeDerivacao(r, quantidades))]);
 
-    private static RegraDerivacaoDto ProjetarRegraDeDerivacao(RegraDerivacaoConfigurada regra) => new(
+    private static RegraDerivacaoDto ProjetarRegraDeDerivacao(RegraDerivacaoConfigurada regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.Ordem,
         regra.Contribui,
-        ProjetarPredicado(regra.Condicoes, static c => (c.Clausula, c.Fato, c.Operador, c.Valor),
+        ProjetarPredicado(regra.Condicoes, quantidades, static c => (c.Clausula, c.Fato, c.Operador, c.Valor),
             static (f, o, v) => new CondicaoDerivacaoDto(f, o, v)));
 
     /// <summary>
@@ -121,8 +129,9 @@ internal static class ProjecaoDaColeta
     /// </summary>
     private static IReadOnlyList<IReadOnlyList<TCondicao>>? ProjetarPredicado<TLinha, TCondicao>(
         IReadOnlyCollection<TLinha> linhas,
+        QuantidadesDosDadosCitados quantidades,
         Func<TLinha, (int Clausula, string Fato, Operador Operador, JsonElement Valor)> extrair,
-        Func<string, string, JsonElement, TCondicao> criar)
+        Func<string, CodigoComRotulo<Operador>, JsonElement, TCondicao> criar)
     {
         if (linhas.Count == 0)
         {
@@ -137,7 +146,7 @@ internal static class ProjecaoDaColeta
                 .OrderBy(static c => c.Fato, StringComparer.Ordinal)
                 .ThenBy(static c => c.Operador.Codigo(), StringComparer.Ordinal)
                 .ThenBy(static c => c.Valor.GetRawText(), StringComparer.Ordinal)
-                .Select(c => criar(c.Fato, c.Operador.Codigo(), c.Valor))])];
+                .Select(c => criar(c.Fato, quantidades.Operador(c.Fato, c.Operador), c.Valor))])];
     }
 
     // Sem a referência temporal, um FIM_FASE ou DATA_ESPECIFICA salvo desapareceria do agregado, e o
@@ -146,7 +155,7 @@ internal static class ProjecaoDaColeta
     internal static ReferenciaTemporalFatosDto? ProjetarReferenciaTemporal(ReferenciaTemporalFatos? referencia) =>
         referencia is null ? null : new ReferenciaTemporalFatosDto(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data, referencia.FaseId);
 
-    private static DocumentoExigidoDto ProjetarDocumento(DocumentoExigido documento) => new(
+    private static DocumentoExigidoDto ProjetarDocumento(DocumentoExigido documento, QuantidadesDosDadosCitados quantidades) => new(
         documento.Id,
         new TipoDocumentoDaExigenciaDto(
             documento.TipoDocumentoOrigemId, documento.TipoDocumentoCodigo, documento.TipoDocumentoNome, documento.TipoDocumentoCategoria,
@@ -155,7 +164,7 @@ internal static class ProjecaoDaColeta
         ProjetarMomento(documento),
         new AplicabilidadeDaExigenciaDto(
             CodigoComRotulo<Aplicabilidade>.De(documento.Aplicabilidade),
-            [.. documento.Condicoes.OrderBy(c => c.Clausula).ThenBy(c => c.Id).Select(ProjetarCondicaoDoGatilho)]),
+            [.. documento.Condicoes.OrderBy(c => c.Clausula).ThenBy(c => c.Id).Select(c => ProjetarCondicaoDoGatilho(c, quantidades))]),
         new IndeferimentoDoDocumentoDto(
             documento.Obrigatorio, ProjetarConsequencia(documento.ConsequenciaDoDescumprimento), [.. documento.BasesLegais.OrderBy(b => b.Id).Select(ProjetarBaseLegal)], documento.AbrePrazoParaReenvio),
         ProjetarRequisitos(documento),
@@ -177,13 +186,13 @@ internal static class ProjecaoDaColeta
     private static ModeloDaExigenciaDto? ProjetarModelo(ModeloDaExigencia? modelo) => modelo is null ? null
         : new ModeloDaExigenciaDto(modelo.ModeloId, modelo.NomeArquivo, CodigoComRotulo<FormatoDeDocumento>.De(modelo.Formato), modelo.HashSha256);
 
-    private static RegraDeComprovacaoDto ProjetarRegra(RegraDeComprovacao regra) => new(
+    private static RegraDeComprovacaoDto ProjetarRegra(RegraDeComprovacao regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.Id,
         CodigoComRotulo<FormaDeComprovacao>.De(regra.Forma),
-        regra.Forma == FormaDeComprovacao.Documento ? ProjetarDocumento(regra.DocumentoExigido!) : null,
+        regra.Forma == FormaDeComprovacao.Documento ? ProjetarDocumento(regra.DocumentoExigido!, quantidades) : null,
         new CardinalidadeQualificadaDto(regra.QuantidadeMinima, ProjetarDistincao(regra.Distincao)),
         new IndeferimentoDoGrupoDto(ProjetarConsequencia(regra.ConsequenciaDoDescumprimento), [.. regra.BasesLegais.OrderBy(static b => b.Id).Select(ProjetarBaseLegalDaRegra)], regra.AbrePrazoParaReenvio),
-        [.. regra.Itens.OrderBy(static f => f.Ordem).ThenBy(static f => f.Id).Select(ProjetarRegra)],
+        [.. regra.Itens.OrderBy(static f => f.Ordem).ThenBy(static f => f.Id).Select(i => ProjetarRegra(i, quantidades))],
         regra.GrupoDoFormularioParaRepeticao);
 
     private static CodigoComRotulo<ConsequenciaDoDescumprimento>? ProjetarConsequencia(ConsequenciaDoDescumprimento? valor) =>
@@ -219,10 +228,10 @@ internal static class ProjecaoDaColeta
 
     // O valor vai como texto JSON canônico (GetRawText): o mesmo PUT que aceita este DTO de volta
     // reparseia texto JSON válido como tal, fechando o round-trip sem perda de tipo.
-    private static CondicaoGatilhoDto ProjetarCondicaoDoGatilho(CondicaoGatilho condicao) => new(
+    private static CondicaoGatilhoDto ProjetarCondicaoDoGatilho(CondicaoGatilho condicao, QuantidadesDosDadosCitados quantidades) => new(
         condicao.Id,
         condicao.Clausula,
         condicao.Fato,
-        condicao.Operador.Codigo(),
+        quantidades.Operador(condicao.Fato, condicao.Operador),
         condicao.Valor.GetRawText());
 }

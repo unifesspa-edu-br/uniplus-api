@@ -96,6 +96,12 @@ internal static class FatoCandidatoErrorMappings
                 "uniplus.configuracao.fato_candidato.fonte_valores_fora_de_categorico",
                 "Só fato categórico declara a fonte dos seus valores")),
 
+        new(FatoCandidatoErrorCodes.VariosValoresForaDeOpcao,
+            new DomainErrorMapping(
+                StatusCodes.Status422UnprocessableEntity,
+                "uniplus.configuracao.fato_candidato.varios_valores_fora_de_opcao",
+                "Só dado de opção pode ter vários valores")),
+
         new(FatoCandidatoErrorCodes.FormatoInvalido,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,

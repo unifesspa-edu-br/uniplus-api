@@ -25,7 +25,7 @@ public sealed class ProjecaoDoProcessoSeletivoComposicaoTests
     [Fact(DisplayName = "As etapas saem todas, cada uma uma vez, pela ordem declarada")]
     public void Projetar_VariasEtapas_TodasUmaVezNaOrdemDeclarada()
     {
-        ProcessoSeletivoDto dto = ProjecaoDoProcessoSeletivo.Projetar(ProcessoComListasForaDeOrdem());
+        ProcessoSeletivoDto dto = ProjecaoDoProcessoSeletivo.Projetar(ProcessoComListasForaDeOrdem(), QuantidadesDeTeste.Nenhuma);
 
         dto.Etapas.Select(static e => e.Identificacao.Nome)
             .Should().Equal("Prova objetiva", "Prova discursiva", "Entrevista", "Análise de histórico");
@@ -34,7 +34,7 @@ public sealed class ProjecaoDoProcessoSeletivoComposicaoTests
     [Fact(DisplayName = "As fases do cronograma saem todas, cada uma uma vez, pela ordem declarada")]
     public void Projetar_VariasFases_TodasUmaVezNaOrdemDeclarada()
     {
-        ProcessoSeletivoDto dto = ProjecaoDoProcessoSeletivo.Projetar(ProcessoComListasForaDeOrdem());
+        ProcessoSeletivoDto dto = ProjecaoDoProcessoSeletivo.Projetar(ProcessoComListasForaDeOrdem(), QuantidadesDeTeste.Nenhuma);
 
         dto.CronogramaFases.Select(static f => f.Codigo).Should().Equal("INSCRICAO", "HOMOLOGACAO_INSCRICOES", "RESULTADO_FINAL");
         dto.CronogramaFases.Select(static f => f.Cronograma.Ordem).Should().Equal(1, 2, 3);
@@ -45,7 +45,7 @@ public sealed class ProjecaoDoProcessoSeletivoComposicaoTests
     {
         ProcessoSeletivo processo = ProcessoComListasForaDeOrdem();
 
-        ProcessoSeletivoDto dto = ProjecaoDoProcessoSeletivo.Projetar(processo);
+        ProcessoSeletivoDto dto = ProjecaoDoProcessoSeletivo.Projetar(processo, QuantidadesDeTeste.Nenhuma);
 
         dto.DistribuicaoVagas.Select(static d => d.OfertaCursoOrigemId)
             .Should().Equal(processo.DistribuicaoVagas.Select(static d => d.OfertaCursoOrigemId))

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -19,7 +20,7 @@ public sealed class ChavesNasProjecoesTests
             new DecisoesDeCronogramaDaFase(1, null, null, null),
             new PublicacoesDaFase([], false, null), []);
 
-        ProjecaoDaFaseDoCronograma.ProjetarFase(fase).Chave.Should().Be("fase_avaliacao_2");
+        ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).Chave.Should().Be("fase_avaliacao_2");
     }
 
     [Fact]

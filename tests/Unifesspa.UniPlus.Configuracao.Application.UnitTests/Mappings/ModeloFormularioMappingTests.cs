@@ -7,6 +7,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -20,6 +21,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class ModeloFormularioMappingTests
 {
     private static readonly Guid TermoId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly QuantidadesDosDadosCitados DadosDeUmValor = QuantidadesDeTeste.DeUmValor("QUILOMBOLA", "BAIXA_RENDA");
     private static readonly Guid VersaoId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     [Fact(DisplayName = "O conteúdo com todos os opcionais presentes vira a entrada com cada parte no seu campo")]
@@ -53,7 +55,7 @@ public sealed class ModeloFormularioMappingTests
         ConteudoDoModelo conteudo = ConteudoMinimo() with { ConjuntoDeDocumentos = new([], [GrupoDeDocumentosCompleto(), GrupoDeDocumentosSemIndeferimento()]) };
 
         ConjuntoDeDocumentosDoModeloInput entrada = conteudo.ParaEntrada().ConjuntoDeDocumentos!;
-        ConjuntoDeDocumentosDoModeloDto leitura = conteudo.ToDto().ConjuntoDeDocumentos;
+        ConjuntoDeDocumentosDoModeloDto leitura = conteudo.ToDto(DadosDeUmValor).ConjuntoDeDocumentos;
 
         entrada.GruposDeDocumentos!.Select(static g => (g.QuantidadeMinima, g.Indeferimento?.ConsequenciaDoDescumprimento, g.Documentos!.Count)).Should().Equal((2, "RETIRA_A_MODALIDADE", 2), (null, null, 1));
         entrada.GruposDeDocumentos![0].Indeferimento!.BasesLegais!.Should().ContainSingle().Which!.Referencia.Should().Be("Lei 12.711/2012");
@@ -64,7 +66,7 @@ public sealed class ModeloFormularioMappingTests
     [Fact(DisplayName = "O conteúdo completo na leitura tem o mesmo JSON da entrada que a escrita recebe")]
     public void ToDto_ConteudoCompleto_TemOMesmoJsonDaEntradaDaEscrita()
     {
-        ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto();
+        ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto(DadosDeUmValor);
 
         JsonNode? lida = ComSoOCodigoNoLugarDeCodigoERotulo(JsonSerializer.SerializeToNode(leitura));
 
@@ -74,7 +76,7 @@ public sealed class ModeloFormularioMappingTests
     [Fact(DisplayName = "O tipo de cada restrição do conteúdo lido sai com o código e o rótulo do catálogo")]
     public void ToDto_RestricoesDoItem_LevamOCodigoEORotuloDoCatalogo()
     {
-        ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto();
+        ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto(DadosDeUmValor);
 
         IReadOnlyList<RestricaoValorDto> restricoes = leitura.Itens.SelectMany(static i => i.Regras.Restricoes).ToList();
 
@@ -86,7 +88,7 @@ public sealed class ModeloFormularioMappingTests
     [Fact(DisplayName = "O tipo e o bloco de cada página do conteúdo lido saem com o código e o rótulo do catálogo; a seção sai sem bloco")]
     public void ToDto_PaginasDoModelo_LevamOTipoEOBlocoComRotuloDoCatalogo()
     {
-        IReadOnlyList<PaginaDoFormularioDto> paginas = ConteudoCompleto().ToDto().Paginas;
+        IReadOnlyList<PaginaDoFormularioDto> paginas = ConteudoCompleto().ToDto(DadosDeUmValor).Paginas;
 
         paginas.Select(static p => p.Tipo.Codigo).Should().Equal("SECAO", "BLOCO");
         paginas.Select(static p => p.Tipo.Rotulo).Should().Equal(RotulosDoCatalogo<TipoPaginaFormulario>("SECAO", "BLOCO"));
@@ -98,7 +100,7 @@ public sealed class ModeloFormularioMappingTests
     [Fact(DisplayName = "O tipo de campo e o tipo da obrigatoriedade de cada item lido saem com o código e o rótulo do catálogo")]
     public void ToDto_ItemDoModelo_LevaOTipoDeCampoEODaObrigatoriedadeComRotuloDoCatalogo()
     {
-        ItemDoModeloDto item = ConteudoCompleto().ToDto().Itens.Single();
+        ItemDoModeloDto item = ConteudoCompleto().ToDto(DadosDeUmValor).Itens.Single();
 
         item.Apresentacao.TipoDeCampo.Codigo.Should().Be("NUMERO");
         item.Apresentacao.TipoDeCampo.Rotulo.Should().Be(RotulosDoCatalogo<TipoDeCampo>("NUMERO").Single());
@@ -122,7 +124,7 @@ public sealed class ModeloFormularioMappingTests
     [Fact(DisplayName = "O conteúdo mínimo na leitura traz os blocos presentes: listas vazias, exibição nula e documentos sem condição")]
     public void ToDto_ConteudoMinimo_TrazOsBlocosPresentes()
     {
-        ConteudoDoModeloDto leitura = ConteudoMinimo().ToDto();
+        ConteudoDoModeloDto leitura = ConteudoMinimo().ToDto(DadosDeUmValor);
 
         leitura.Pressupostos.Should().BeEmpty();
         leitura.Itens.Single().Regras.Exibicao.Should().BeNull();
@@ -147,7 +149,7 @@ public sealed class ModeloFormularioMappingTests
     {
         ConteudoDoModelo conteudo = ConteudoComRequisitosEscolhidos();
 
-        RequisitosDoDocumentoDoModeloDto requisitos = conteudo.ToDto().ConjuntoDeDocumentos.DocumentosExigidos.Single().Requisitos;
+        RequisitosDoDocumentoDoModeloDto requisitos = conteudo.ToDto(DadosDeUmValor).ConjuntoDeDocumentos.DocumentosExigidos.Single().Requisitos;
 
         requisitos.PrazoDeEmissao!.Escolha.Codigo.Should().Be("COM_PRAZO");
         requisitos.PrazoDeEmissao.Escolha.Rotulo.Should().NotBeNullOrWhiteSpace();
@@ -163,7 +165,7 @@ public sealed class ModeloFormularioMappingTests
     [Fact(DisplayName = "Os requisitos ainda não escolhidos na leitura trazem o prazo e a validade nulos")]
     public void ToDto_RequisitosAindaNaoEscolhidos_TrazPrazoEValidadeNulos()
     {
-        RequisitosDoDocumentoDoModeloDto requisitos = ConteudoMinimo().ToDto().ConjuntoDeDocumentos.DocumentosExigidos.Single().Requisitos;
+        RequisitosDoDocumentoDoModeloDto requisitos = ConteudoMinimo().ToDto(DadosDeUmValor).ConjuntoDeDocumentos.DocumentosExigidos.Single().Requisitos;
 
         requisitos.PrazoDeEmissao.Should().BeNull();
         requisitos.Validade.Should().BeNull();

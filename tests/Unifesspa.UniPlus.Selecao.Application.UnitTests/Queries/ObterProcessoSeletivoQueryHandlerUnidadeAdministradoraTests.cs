@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -25,14 +26,9 @@ public sealed class ObterProcessoSeletivoQueryHandlerUnidadeAdministradoraTests
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             "PS Query", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, unidadeId,
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
-        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
-        repository.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
+        ProcessoSeletivoDto dto = await QuantidadesDeTeste.LerDoRascunhoAsync(processo);
 
-        ProcessoSeletivoDto? dto = await ObterProcessoSeletivoQueryHandler.Handle(
-            new ObterProcessoSeletivoQuery(processo.Id), repository, CancellationToken.None);
-
-        dto.Should().NotBeNull();
-        ConferirUnidade(dto!, unidadeId);
+        ConferirUnidade(dto, unidadeId);
     }
     private static void ConferirUnidade(ProcessoSeletivoDto dto, Guid unidadeId)
     {

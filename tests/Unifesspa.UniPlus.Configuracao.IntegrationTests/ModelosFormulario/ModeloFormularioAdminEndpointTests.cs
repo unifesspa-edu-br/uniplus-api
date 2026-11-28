@@ -8,6 +8,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -145,7 +146,7 @@ public sealed class ModeloFormularioAdminEndpointTests
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         Guid id = await CriarAsync(client, Habilitacao(CodigoUnico()));
-        JsonNode conteudo = (await ObterAsync(client, id))["conteudo"]!.DeepClone();
+        JsonNode conteudo = ParaEscrita((await ObterAsync(client, id))["conteudo"]!);
         conteudo["termos"] = TermosDeCadastroInexistente();
 
         (await StatusAsync(client, HttpMethod.Put, $"{Base}/{id}", Edicao("Nome que não deve ficar", conteudo))).Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -210,7 +211,7 @@ public sealed class ModeloFormularioAdminEndpointTests
         using HttpClient client = _fixture.Factory.CreateClient();
         Guid id = await CriarAsync(client, Habilitacao(CodigoUnico()));
         JsonObject antes = await ObterAsync(client, id);
-        JsonNode conteudo = ComItemNaoLidoEItemSemRotulo(new JsonObject { ["conteudo"] = antes["conteudo"]!.DeepClone() })["conteudo"]!;
+        JsonNode conteudo = ComItemNaoLidoEItemSemRotulo(new JsonObject { ["conteudo"] = ParaEscrita(antes["conteudo"]!) })["conteudo"]!;
 
         HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Put, $"{Base}/{id}", Edicao("Nome que não deve ficar", conteudo));
 
@@ -273,6 +274,8 @@ public sealed class ModeloFormularioAdminEndpointTests
         lido["declaracao"]!["obrigatorio"]!.GetValue<bool>().Should().BeTrue();
         JsonNode condicao = lido["conteudo"]!["itens"]![1]!["regras"]!["exibicao"]![0]![0]!;
         condicao["fato"]!.GetValue<string>().Should().Be("QUILOMBOLA");
+        condicao["operador"]!["codigo"]!.GetValue<string>().Should().Be("IGUAL");
+        condicao["operador"]!["rotulo"]!.GetValue<string>().Should().Be(OperadoresDoFato.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         condicao["valor"]!.GetValue<bool>().Should().BeTrue();
     }
 
@@ -304,7 +307,7 @@ public sealed class ModeloFormularioAdminEndpointTests
 
     private static JsonNode ComCorRacaDispensada(JsonNode conteudo)
     {
-        JsonNode alterado = conteudo.DeepClone();
+        JsonNode alterado = ParaEscrita(conteudo);
         Item(alterado["itens"]!.AsArray(), "COR_RACA")["regras"]!["obrigatoriedade"]!["tipo"] = "NUNCA";
         return alterado;
     }

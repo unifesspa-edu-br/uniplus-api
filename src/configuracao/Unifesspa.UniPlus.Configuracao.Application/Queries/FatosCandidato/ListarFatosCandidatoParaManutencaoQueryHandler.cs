@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 public static class ListarFatosCandidatoParaManutencaoQueryHandler
 {
@@ -26,6 +27,8 @@ public static class ListarFatosCandidatoParaManutencaoQueryHandler
 
         (IReadOnlyList<FatoCandidato> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) = await repository.ListarPaginadoAsync(
             query.AfterSortKey, query.AfterId, query.Limit, query.Direction, origem.Value, query.Ativo, cancellationToken).ConfigureAwait(false);
-        return Result<ListarFatosCandidatoParaManutencaoResult>.Success(new([.. itens.Select(static f => f.ToDto())], anterior, proximo));
+        QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
+            .LerAsync(repository, itens.SelectMany(static f => f.DadosCitadosNasRegrasPadrao()), cancellationToken).ConfigureAwait(false);
+        return Result<ListarFatosCandidatoParaManutencaoResult>.Success(new([.. itens.Select(f => f.ToDto(quantidades))], anterior, proximo));
     }
 }

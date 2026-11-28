@@ -21,16 +21,17 @@ using Unifesspa.UniPlus.Regras.Leituras;
 /// </summary>
 internal static class ProjecaoDaFaseDoCronograma
 {
-    internal static IReadOnlyList<FaseCronogramaDto> ProjetarCronograma(ProcessoSeletivo processo) =>
-        [.. OrdemDaConfiguracao.Fases(processo.CronogramaFases).Select(ProjetarFase)];
+    internal static IReadOnlyList<FaseCronogramaDto> ProjetarCronograma(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. OrdemDaConfiguracao.Fases(processo.CronogramaFases).Select(f => ProjetarFase(f, quantidades))];
 
-    internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase) => new(
+    internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
         fase.Id,
         fase.Chave.Valor,
         fase.Codigo,
         ProjetarFaseCanonica(fase),
         ProjetarCronogramaDaFase(fase),
-        ProjetarPublicacoes(fase),
+        ProjetarPublicacoes(fase, quantidades),
         ProjetarBancasRequeridas(fase));
 
     private static FaseCanonicaCongeladaDto ProjetarFaseCanonica(FaseCronograma fase) => new(
@@ -52,13 +53,13 @@ internal static class ProjecaoDaFaseDoCronograma
     private static UnidadeResponsavelDto? ProjetarUnidadeResponsavel(UnidadeResponsavelSnapshot? unidade) =>
         unidade is null ? null : new UnidadeResponsavelDto(unidade.OrigemId, unidade.Sigla, unidade.Nome);
 
-    private static PublicacoesDaFaseDto ProjetarPublicacoes(FaseCronograma fase) => new(
+    private static PublicacoesDaFaseDto ProjetarPublicacoes(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
         Produtos: ProjetarProdutosDaFase(fase),
         ProduzResultado: fase.ProduzResultado,
         EmiteParecerIndividual: fase.EmiteParecerIndividual,
         RegraRecurso: fase.RegraRecurso is { } regraRecurso ? ProjetarRegraDeRecurso(regraRecurso) : null,
         TiposDeDecisao: [.. fase.TiposDeDecisao.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)],
-        RegraDeHomologacao: fase.RegraDeHomologacao is { } regraDeHomologacao ? ProjetarRegraDeHomologacao(regraDeHomologacao) : null);
+        RegraDeHomologacao: fase.RegraDeHomologacao is { } regraDeHomologacao ? ProjetarRegraDeHomologacao(regraDeHomologacao, quantidades) : null);
 
     private static ProdutoDaFaseDto[] ProjetarProdutosDaFase(FaseCronograma fase) =>
         [.. OrdemDaConfiguracao.ProdutosDaFase(fase.Produtos)
@@ -83,14 +84,15 @@ internal static class ProjecaoDaFaseDoCronograma
             .Select(static c => new CategoriaJulgadaDto(c.Id, c.CategoriaDocumentoOrigemId, c.Codigo))],
         banca.ConsequenciaDaAusencia is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null);
 
-    private static RegraDeHomologacaoDto ProjetarRegraDeHomologacao(RegraDeHomologacaoDasInscricoes regra) => new(
+    private static RegraDeHomologacaoDto ProjetarRegraDeHomologacao(
+        RegraDeHomologacaoDasInscricoes regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.ResultadoAtoCodigo,
-        [.. regra.Alternativas.Select(static alternativa => new AlternativaDeCondicoesDto(
-            [.. alternativa.Condicoes.Select(static condicao => new CondicaoDeHomologacaoDto(
+        [.. regra.Alternativas.Select(alternativa => new AlternativaDeCondicoesDto(
+            [.. alternativa.Condicoes.Select(condicao => new CondicaoDeHomologacaoDto(
                 condicao.Tipo.Codigo(),
                 condicao.EdicaoDoExame,
                 condicao.MotivoDesfavoravelCodigo,
-                condicao.Enquadramento?.ToDto()))]))]);
+                condicao.Enquadramento?.ToDto(quantidades)))]))]);
 
     private static RegraRecursoFaseDto ProjetarRegraDeRecurso(RegraRecursoFase regraRecurso) => new(
         regraRecurso.Id,

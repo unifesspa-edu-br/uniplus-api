@@ -7,8 +7,7 @@ using Domain.ValueObjects;
 
 using DTOs;
 
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
 
 /// <summary>
 /// Projeta para o contrato REST a classificação do processo: a configuração de cálculo, eliminação e
@@ -16,8 +15,9 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </summary>
 internal static class ProjecaoDaClassificacao
 {
-    internal static IReadOnlyList<CriterioDesempateDto> ProjetarCriteriosDeDesempate(ProcessoSeletivo processo) =>
-        [.. processo.CriteriosDesempate.OrderBy(static c => c.Ordem).Select(ProjetarCriterioDeDesempate)];
+    internal static IReadOnlyList<CriterioDesempateDto> ProjetarCriteriosDeDesempate(
+        ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
+        [.. processo.CriteriosDesempate.OrderBy(static c => c.Ordem).Select(c => ProjetarCriterioDeDesempate(c, quantidades))];
 
     internal static ConfiguracaoClassificacaoDto? Projetar(ProcessoSeletivo processo) =>
         processo.Classificacao is { } classificacao
@@ -35,10 +35,11 @@ internal static class ProjecaoDaClassificacao
                 classificacao.EscalaNotaFinal)
             : null;
 
-    private static CriterioDesempateDto ProjetarCriterioDeDesempate(CriterioDesempate criterio) =>
-        new(criterio.Id, criterio.Ordem, ProjecaoDoProcessoSeletivo.Referencia(criterio.Regra), ProjetarParametrosDoDesempate(criterio.Parametros));
+    private static CriterioDesempateDto ProjetarCriterioDeDesempate(CriterioDesempate criterio, QuantidadesDosDadosCitados quantidades) =>
+        new(criterio.Id, criterio.Ordem, ProjecaoDoProcessoSeletivo.Referencia(criterio.Regra), ProjetarParametrosDoDesempate(criterio.Parametros, quantidades));
 
-    private static ParametrosDoCriterioDesempateDto ProjetarParametrosDoDesempate(ParametrosCriterioDesempate parametros) =>
+    private static ParametrosDoCriterioDesempateDto ProjetarParametrosDoDesempate(
+        ParametrosCriterioDesempate parametros, QuantidadesDosDadosCitados quantidades) =>
         parametros switch
         {
             ParametrosDesempateMaiorNotaEtapa etapa => new(etapa.EtapaId, null, null, null, null, null),
@@ -46,7 +47,7 @@ internal static class ProjecaoDaClassificacao
             ParametrosDesempatePredicadoFato predicado => new(
                 null, null,
                 predicado.Condicao.Fato,
-                predicado.Condicao.Operador.Codigo(),
+                quantidades.Operador(predicado.Condicao.Fato, predicado.Condicao.Operador),
                 ProjetarValorDaCondicao(predicado.Condicao.Valor),
                 null),
             ParametrosDesempateMaiorNotaAreaEnem areaEnem => new(null, null, null, null, null, [.. areaEnem.Areas]),

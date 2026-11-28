@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
 using System.Text.Json.Nodes;
 
+using Abstractions;
+
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
@@ -12,6 +14,7 @@ using Services;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -29,29 +32,31 @@ public sealed record LerProcessoSeletivoQuery(Guid Id) : IQuery<Result<ProcessoS
 /// </summary>
 public static class LerProcessoSeletivoQueryHandler
 {
-    private static readonly DomainError NaoEncontrado = new(ProcessoSeletivoErrorCodes.NaoEncontrado, "Processo seletivo não encontrado.");
+    private static readonly DomainError NaoEncontrado = AcessoAoProcesso.NaoEncontrado();
 
     public static async Task<Result<ProcessoSeletivoDto>> Handle(
         LerProcessoSeletivoQuery query,
         IProcessoSeletivoRepository processos,
         ICertameDivulgadoRepository certameDivulgado,
         IVerificadorDeAcesso verificador,
+        IFatoCandidatoReader fatoCandidatoReader,
+        IRegistroCodecsEnvelope registroCodecs,
         CancellationToken cancellationToken)
     {
         ValidarArgumentos(query, processos, certameDivulgado);
 
         EstadoDoProcesso? estado = await processos.ObterEstadoAsync(query.Id, cancellationToken).ConfigureAwait(false);
-        ProcessoSeletivoDto? processo = await ObterProcessoSeletivoQueryHandler
-            .Handle(new ObterProcessoSeletivoQuery(query.Id), processos, cancellationToken)
-            .ConfigureAwait(false);
-        if (processo is null || estado is null)
+        if (estado is null)
         {
             return Result<ProcessoSeletivoDto>.Failure(NaoEncontrado);
         }
 
         bool configura = await AcessoAoProcesso.ConfiguraAsync(verificador, estado.UnidadeId, query.Id, cancellationToken).ConfigureAwait(false);
-        return Result<ProcessoSeletivoDto>.Success(
-            configura ? processo : await LerIdentificacaoAsync(query.Id, processo, certameDivulgado, processos, cancellationToken).ConfigureAwait(false));
+        return configura
+            ? await ObterProcessoSeletivoQueryHandler
+                .Handle(new ObterProcessoSeletivoQuery(query.Id), processos, fatoCandidatoReader, registroCodecs, cancellationToken)
+                .ConfigureAwait(false)
+            : await LerIdentificacaoAsync(query.Id, certameDivulgado, processos, cancellationToken).ConfigureAwait(false);
     }
 
     private static void ValidarArgumentos(
@@ -62,25 +67,23 @@ public static class LerProcessoSeletivoQueryHandler
         ArgumentNullException.ThrowIfNull(certameDivulgado);
     }
 
-    private static async Task<ProcessoSeletivoDto> LerIdentificacaoAsync(
-        Guid id, ProcessoSeletivoDto processo, ICertameDivulgadoRepository certameDivulgado,
-        IProcessoSeletivoRepository processos, CancellationToken cancellationToken)
+    private static async Task<Result<ProcessoSeletivoDto>> LerIdentificacaoAsync(
+        Guid id, ICertameDivulgadoRepository certameDivulgado, IProcessoSeletivoRepository processos, CancellationToken cancellationToken)
     {
+        ProcessoSeletivo? processo = await processos.ObterComConfiguracaoAsync(id, cancellationToken).ConfigureAwait(false);
+        if (processo is null)
+        {
+            return Result<ProcessoSeletivoDto>.Failure(NaoEncontrado);
+        }
+
         // Sem divulgação (ou com ela ilegível), o leitor recebe a identificação sem localidade, como sem versão.
         Result<VersaoDivulgada> divulgada = await VersaoDivulgadaResolver
             .ResolverAsync(id, certameDivulgado, processos, cancellationToken)
             .ConfigureAwait(false);
 
-        return SoIdentificacao(processo, LocalidadePublicada(divulgada.IsSuccess ? divulgada.Value!.Versao : null));
+        return Result<ProcessoSeletivoDto>.Success(
+            ProjecaoDoProcessoSeletivo.ProjetarIdentificacao(processo, LocalidadePublicada(divulgada.IsSuccess ? divulgada.Value!.Versao : null)));
     }
-
-    private static ProcessoSeletivoDto SoIdentificacao(ProcessoSeletivoDto processo, LocalidadeRegenteDto localidade) => new(
-        processo.Id, processo.Nome, IdentificadorLegivel: null, processo.TipoProcesso, processo.Situacao,
-        processo.OrigemCandidatos, processo.UnidadeAdministradora, localidade, Etapas: [], AtendimentoEspecializado: null,
-        DistribuicaoVagas: [], Fada: null, AplicaFada: null, OpcoesDeCurso: null, ProvaPresencial: null, ImportacaoDoResultado: null,
-        CadastroDeReserva: [], ManifestacaoDeInteresse: null, Cascata: null, CriteriosDesempate: [], Classificacao: null, CronogramaFases: [],
-        DocumentosExigidos: [], RegrasDeComprovacao: [], ReferenciaTemporalFatos: null, RegrasDerivacao: [], Formularios: [], OpcoesDeclaradas: [],
-        ConfiguracaoDivulgacao: null, ConfiguracaoTaxaInscricao: null, AlgoritmoContagemPrazo: null, processo.CriadoEm);
 
     // A localidade que a versão divulgada congelou. Envelope ausente ou ilegível, ou sem o bloco (versões antigas), devolve
     // o valor vazio: o leitor recebe a identificação sem localidade, nunca um erro nem a localidade da configuração viva.
