@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -24,6 +25,10 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class ProjecaoDoFormularioApresentadoTests
 {
+    private static readonly CodigoDeclarado NomePessoaDeclarado = CatalogoDe<FormatoTexto>.Todos().Single(static c => c.Codigo == "NOME_PESSOA");
+
+    private static readonly object FormatoNomePessoa = new { Codigo = "NOME_PESSOA", NomePessoaDeclarado.Rotulo };
+
     private const string Secao = "DADOS";
 
     private const string CodigoDaInscricao = "INSCRICAO";
@@ -82,7 +87,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
 
         formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME").Formato.Should().BeNull();
-        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME_MAE").Formato.Should().Be("NOME_PESSOA");
+        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME_MAE").Formato.Should().BeEquivalentTo(FormatoNomePessoa);
     }
 
     [Fact(DisplayName = "O NOME_SOCIAL congelado sem a orientação é publicado com ela; os demais campos seguem com a ajuda congelada")]
@@ -126,7 +131,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         formulario.Coleta.Itens[0].ValoresSelecionaveis!.Select(static v => v.Orientacao)
             .Should().Equal(null, null, "Passa pela heteroidentificação.");
         formulario.Coleta.Itens[1].ValoresSelecionaveis.Should().BeNull();
-        formulario.Coleta.Itens[1].Formato.Should().Be("NOME_PESSOA");
+        formulario.Coleta.Itens[1].Formato.Should().BeEquivalentTo(FormatoNomePessoa);
         formulario.Regras.Paginas!.SelectMany(static e => e.Itens).Single(static i => i.FatoCodigo == "COR_RACA").Oferta
             .Should().BeEquivalentTo(["AMARELA", "BRANCA", "PRETA"]);
     }

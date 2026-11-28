@@ -420,6 +420,12 @@
     "titulo": "O tipo da restrição de valor não é reconhecido"
   },
   {
+    "chave": "RestricaoValor.FiltroDeTipoDeCampoInvalido",
+    "status": 400,
+    "codigo": "uniplus.restricao_valor.filtro_de_tipo_de_campo_invalido",
+    "titulo": "O tipo de campo do filtro não é reconhecido"
+  },
+  {
     "chave": "RestricaoValor.LimitesIncoerentes",
     "status": 422,
     "codigo": "uniplus.restricao_valor.limites_incoerentes",

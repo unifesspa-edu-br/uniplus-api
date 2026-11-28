@@ -126,7 +126,7 @@ public static class ProjecaoDoFormularioApresentado
                 fato.TipoDeCampo.Codigo(),
                 ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoPorFormulario.GetValueOrDefault(fato.FormularioId.GetValueOrDefault()), fato.FatoCodigo, fato.Ajuda),
                 fato.PedirConfirmacao),
-            ConjuntoBasicoDaInscricao.FormatoDaResposta(fato.FatoCodigo, fato.Formato),
+            LeituraDeRegras.FormatoLido(ConjuntoBasicoDaInscricao.FormatoDaResposta(fato.FatoCodigo, fato.Formato)),
             Valores.GetValueOrDefault(fato.FatoCodigo) is { } doCampo
                 ? [.. doCampo.OrderBy(static v => v.Ordem).ThenBy(static v => v.Codigo, StringComparer.Ordinal)
                     .Select(static v => new ValorSelecionavel(v.Codigo, v.Descricao, v.Ordem, v.Orientacao))]

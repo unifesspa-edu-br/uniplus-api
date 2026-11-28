@@ -25,7 +25,7 @@ public sealed class ConversaoDoPortavelTests
     public void ParaDefinicao_CondicoesInvalidas_PreservaCodigosNaOrdem()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
-        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoDto(
+        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(
             null, Quando([[new("", "IGUAL", valor), new("DADO", "INVALIDO", valor)]]), [], null)));
 
         Result<DefinicaoFormulario> resultado = formulario.ParaDefinicao();
@@ -150,18 +150,18 @@ public sealed class ConversaoDoPortavelTests
             "Um agregado do formulário não tem código."
         },
         {
-            Formulario(ItemComRestricao(new RestricaoValorDto(TipoRestricaoValor.FaixaNumerica.Codigo(), 10, 1, null, null, null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.FaixaNumerica.Codigo(), 10, 1, null, null, null, null))),
             RestricaoValorErrorCodes.LimitesIncoerentes,
             "O mínimo (10) é maior que o máximo (1)."
         },
         {
-            Formulario(ItemComRestricao(new RestricaoValorDto(TipoRestricaoValor.OpcoesDasRespostas.Codigo(), null, null, null, [], null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesDasRespostas.Codigo(), null, null, null, [], null, null))),
             RestricaoValorErrorCodes.FatosVazios,
             "As opções formadas pelas respostas precisam citar ao menos um fato."
         },
         {
-            Formulario(ItemComRestricao(new RestricaoValorDto(
-                TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasDto(null, [])], null, null, null))),
+            Formulario(ItemComRestricao(new RestricaoValorInput(
+                TipoRestricaoValor.OpcoesPermitidas.Codigo(), null, null, [new OpcoesCondicionadasInput(null, [])], null, null, null))),
             RestricaoValorErrorCodes.OpcoesVazias,
             "Um grupo de opções precisa de valores não vazios."
         },
@@ -230,8 +230,8 @@ public sealed class ConversaoDoPortavelTests
     [Fact(DisplayName = "Duas regras recusadas no mesmo item voltam juntas, a obrigatoriedade antes da restrição")]
     public void ParaDefinicao_DuasRegrasRecusadasNoMesmoItem_RecusaAsDuas()
     {
-        RestricaoValorDto restricao = new("TIPO_FICTICIO", null, null, null, null, null, null);
-        ItemPortavel item = ItemComRegras(new RegrasDoCampoDto(null, new ObrigatoriedadeDto("QUANDO", null), [restricao], null));
+        RestricaoValorInput restricao = new("TIPO_FICTICIO", null, null, null, null, null, null);
+        ItemPortavel item = ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("QUANDO", null), [restricao], null));
 
         Result<DefinicaoFormulario> definicao = Formulario(Item("CAMPO_A"), Item("CAMPO_B"), item).ParaDefinicao();
 
@@ -265,8 +265,8 @@ public sealed class ConversaoDoPortavelTests
     public void ParaDefinicao_CondicaoRecusadaDaObrigatoriedade_NaoConfereAForma()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(true);
-        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoDto(
-            null, new ObrigatoriedadeDto("NUNCA", [[new("", "IGUAL", valor)]]), [], null)));
+        FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(
+            null, new ObrigatoriedadeInput("NUNCA", [[new("", "IGUAL", valor)]]), [], null)));
 
         formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0].fato");
     }
@@ -317,7 +317,7 @@ public sealed class ConversaoDoPortavelTests
     {
         ExibicaoEObrigatoriedadeDto invalida = new(null, new ObrigatoriedadeDto("QUANDO", null));
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_A", null, [ItemComRegras(new RegrasDoCampoDto(null, new ObrigatoriedadeDto("QUANDO", null), [], null)) with { FatoCodigo = Codigo }],
+            [new PaginaPortavel("PAGINA_A", null, [ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("QUANDO", null), [], null)) with { FatoCodigo = Codigo }],
                 [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoDto(0, null, false), invalida, [])])],
             [new TermoPortavel(Codigo, invalida)],
             [new DerivacaoPortavel(Codigo, true, [new RegraDerivacaoPortavel(null!, null)])],

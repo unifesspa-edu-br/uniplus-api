@@ -9,9 +9,11 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Configuracao.Application.Mappings;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -64,8 +66,47 @@ public sealed class ModeloFormularioMappingTests
     {
         ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto();
 
-        JsonNode.DeepEquals(JsonSerializer.SerializeToNode(leitura), JsonSerializer.SerializeToNode(EntradaCompleta())).Should().BeTrue();
+        JsonNode? lida = ComTipoDeRestricaoSoComCodigo(JsonSerializer.SerializeToNode(leitura));
+
+        JsonNode.DeepEquals(lida, JsonSerializer.SerializeToNode(EntradaCompleta())).Should().BeTrue();
     }
+
+    [Fact(DisplayName = "O tipo de cada restrição do conteúdo lido sai com o código e o rótulo do catálogo")]
+    public void ToDto_RestricoesDoItem_LevamOCodigoEORotuloDoCatalogo()
+    {
+        ConteudoDoModeloDto leitura = ConteudoCompleto().ToDto();
+
+        IReadOnlyList<RestricaoValorDto> restricoes = leitura.Itens.SelectMany(static i => i.Regras.Restricoes).ToList();
+
+        restricoes.Select(static r => r.Tipo.Codigo).Should().Equal("FAIXA_NUMERICA", "OPCOES_DAS_RESPOSTAS");
+        restricoes.Select(static r => r.Tipo.Rotulo).Should().Equal(
+            CatalogoDe<TipoRestricaoValor>.Todos().Where(static c => c.Codigo is "FAIXA_NUMERICA" or "OPCOES_DAS_RESPOSTAS").Select(static c => c.Rotulo));
+    }
+
+    private static JsonNode? ComTipoDeRestricaoSoComCodigo(JsonNode? no)
+    {
+        if (no is JsonObject { } objeto && objeto["Restricoes"] is JsonArray restricoes)
+        {
+            foreach (JsonObject restricao in restricoes.OfType<JsonObject>())
+            {
+                restricao["Tipo"] = restricao["Tipo"]!["Codigo"]!.DeepClone();
+            }
+        }
+
+        foreach (JsonNode? filho in Filhos(no))
+        {
+            ComTipoDeRestricaoSoComCodigo(filho);
+        }
+
+        return no;
+    }
+
+    private static List<JsonNode?> Filhos(JsonNode? no) => no switch
+    {
+        JsonObject objeto => [.. objeto.Select(static p => p.Value)],
+        JsonArray lista => [.. lista],
+        _ => [],
+    };
 
     [Fact(DisplayName = "O conteúdo mínimo na leitura traz os blocos presentes: listas vazias, exibição nula e documentos sem condição")]
     public void ToDto_ConteudoMinimo_TrazOsBlocosPresentes()

@@ -36,7 +36,7 @@ public sealed class FormularioPortavelTests
     {
         FormularioPortavel formulario = Formulario(
             Item("TIPO_ENDERECO", oferta: ["URBANO", "ALDEIA"]),
-            Item("NOME_ALDEIA", exibicao: [[new CondicaoPrecondicaoDto("TIPO_ENDERECO", "IGUAL", Texto("ALDEIA"))]]));
+            Item("NOME_ALDEIA", exibicao: [[new CondicaoPrecondicaoInput("TIPO_ENDERECO", "IGUAL", Texto("ALDEIA"))]]));
 
         AvaliacaoFormulario dentro = Avaliar(formulario, Respostas(("TIPO_ENDERECO", Texto("ALDEIA"))));
         AvaliacaoFormulario fora = Avaliar(formulario, Respostas(("TIPO_ENDERECO", Texto("QUILOMBO"))));

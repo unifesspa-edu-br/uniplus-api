@@ -66,19 +66,16 @@ internal static class ConversaoDoPortavel
     private static Result<DefinicaoItem> Item(ItemPortavel item)
     {
         RecusasDoElemento recusas = new();
-        RegrasDoCampoDto? regras = item.Regras;
+        RegrasDoCampoInput? regras = item.Regras;
         PredicadoDnf? exibicao = recusas.Parte(RegrasDoPortavel.Predicado(regras?.Exibicao), "regras.exibicao");
         Obrigatoriedade? obrigatoriedade = recusas.Parte(RegrasDoPortavel.Obrigatoriedade(regras?.Obrigatoriedade), "regras.obrigatoriedade");
         Impedimento? impedimento = recusas.Parte(
-            EntradaDeRegras.Impedimento(LeituraDeRegras.ParaEntrada(regras?.Impedimento)), "regras.impedimento.quando");
-        List<RestricaoValor> restricoes = recusas.Lista(regras?.Restricoes, "regras.restricoes", Restricao);
+            EntradaDeRegras.Impedimento(regras?.Impedimento), "regras.impedimento.quando");
+        List<RestricaoValor> restricoes = recusas.Lista(regras?.Restricoes, "regras.restricoes", restricao => EntradaDeRegras.Restricao(restricao));
         recusas.Recusar(Estrutura(DefinicaoItem.Violacao(item.FatoCodigo, item.Formato)));
 
         return recusas.Montado(() => new DefinicaoItem(item.FatoCodigo, exibicao, obrigatoriedade!, restricoes, impedimento, item.Formato));
     }
-
-    private static Result<RestricaoValor> Restricao(RestricaoValorDto? restricao) =>
-        EntradaDeRegras.Restricao(LeituraDeRegras.ParaEntrada(restricao!));
 
     private static Result<DefinicaoTermo> Termo(TermoPortavel termo)
     {

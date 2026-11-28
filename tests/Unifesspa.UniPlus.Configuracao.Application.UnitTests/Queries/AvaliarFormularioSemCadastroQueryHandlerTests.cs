@@ -21,7 +21,7 @@ public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
     private static readonly FormularioPortavel Regras = new(
         [new PaginaPortavel("DADOS", null, [
             new ItemPortavel("TIPO_ENDERECO", Sempre(), ["URBANO", "ALDEIA"], null),
-            new ItemPortavel("NOME_ALDEIA", Sempre([[new CondicaoPrecondicaoDto("TIPO_ENDERECO", "IGUAL", JsonSerializer.SerializeToElement("ALDEIA"))]]), null, null),
+            new ItemPortavel("NOME_ALDEIA", Sempre([[new CondicaoPrecondicaoInput("TIPO_ENDERECO", "IGUAL", JsonSerializer.SerializeToElement("ALDEIA"))]]), null, null),
         ], [])],
         [],
         [],
@@ -132,10 +132,10 @@ public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
         [new PaginaPortavel("DADOS", null, [
             new ItemPortavel(
                 "DATA_NASCIMENTO",
-                new RegrasDoCampoDto(
+                new RegrasDoCampoInput(
                     null,
-                    new ObrigatoriedadeDto("SEMPRE", null),
-                    [new RestricaoValorDto("FAIXA_DE_DATA", null, null, null, null, new LimiteDeDataDto("ENVIO", null, -120, 0), null)],
+                    new ObrigatoriedadeInput("SEMPRE", null),
+                    [new RestricaoValorInput("FAIXA_DE_DATA", null, null, null, null, new LimiteDeDataInput("ENVIO", null, -120, 0), null)],
                     null),
                 null,
                 null),
@@ -144,6 +144,6 @@ public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
         [],
         []);
 
-    private static RegrasDoCampoDto Sempre(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? exibicao = null) =>
-        new(exibicao, new ObrigatoriedadeDto("SEMPRE", null), [], null);
+    private static RegrasDoCampoInput Sempre(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null) =>
+        new(exibicao, new ObrigatoriedadeInput("SEMPRE", null), [], null);
 }

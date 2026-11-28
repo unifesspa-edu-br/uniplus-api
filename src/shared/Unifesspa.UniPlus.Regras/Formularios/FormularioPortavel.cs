@@ -148,7 +148,7 @@ public sealed record FormularioPortavel(
     private static ItemPortavel Item(DefinicaoItem item, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertados) =>
         new(
             item.FatoCodigo,
-            new RegrasDoCampo(item.Exibicao, item.Obrigatoriedade, item.Restricoes, item.Impedimento).ToDto(),
+            EntradaDeRegras.ParaEntrada(new RegrasDoCampo(item.Exibicao, item.Obrigatoriedade, item.Restricoes, item.Impedimento)),
             ofertados.TryGetValue(item.FatoCodigo, out IReadOnlySet<string>? oferta) ? [.. oferta.Order(StringComparer.Ordinal)] : null,
             item.Formato);
 }

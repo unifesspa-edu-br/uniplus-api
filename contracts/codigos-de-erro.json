@@ -4077,6 +4077,11 @@
       "titulo": "As opções formadas pelas respostas precisam citar fatos"
     },
     {
+      "codigo": "uniplus.restricao_valor.filtro_de_tipo_de_campo_invalido",
+      "status": 400,
+      "titulo": "O tipo de campo do filtro não é reconhecido"
+    },
+    {
       "codigo": "uniplus.restricao_valor.limite_de_data_invalido",
       "status": 422,
       "titulo": "O limite da faixa de data é uma data fixa ou o envio deslocado em anos e dias"

@@ -13309,6 +13309,21 @@
       ]
     },
     {
+      "codigo": "uniplus.restricao_valor.filtro_de_tipo_de_campo_invalido",
+      "requisitos": [
+        "UNI-REQ-0145"
+      ],
+      "oQueAconteceu": [
+        "A consulta dos tipos de restrição de valor recebeu, no filtro `tipoDeCampo`, um tipo de campo que não existe (UNI-REQ-0145). O filtro aceita só os códigos de tipo de campo do formulário, escritos em maiúsculas e sem espaços. Nenhum tipo de restrição foi listado."
+      ],
+      "comoResolver": [
+        "Informe um dos códigos de tipo de campo disponíveis: `NUMERO`, `TEXTO`, `ESCOLHA_UNICA`, `ESCOLHA_MULTIPLA`, `MUNICIPIO`, `DATA`, `SIM_OU_NAO` ou `ENDERECO`. Sem informar o filtro, a lista traz todos os tipos de restrição que o administrador pode declarar."
+      ],
+      "ondeAparece": [
+        "Consulta dos tipos de restrição de valor"
+      ]
+    },
+    {
       "codigo": "uniplus.restricao_valor.limite_de_data_invalido",
       "requisitos": [
         "UNI-REQ-0145"

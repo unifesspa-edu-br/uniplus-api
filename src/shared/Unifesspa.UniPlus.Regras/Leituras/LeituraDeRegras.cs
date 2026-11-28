@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Regras.Leituras;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -22,10 +23,17 @@ public static class LeituraDeRegras
             obrigatoriedade.Predicado?.ToDto());
     }
 
+    /// <summary>
+    /// O formato gravado, em código, na forma de leitura; nulo quando o campo não tem formato. Código fora do
+    /// vocabulário é defeito do dado gravado e lança, não é recusa de pedido.
+    /// </summary>
+    public static CodigoComRotulo<FormatoTexto>? FormatoLido(string? codigo) =>
+        codigo is null ? null : CodigoComRotulo<FormatoTexto>.De(CatalogoDe<FormatoTexto>.Obter(codigo));
+
     public static RestricaoValorDto ToDto(this RestricaoValor restricao)
     {
         ArgumentNullException.ThrowIfNull(restricao);
-        string tipo = restricao.Tipo.Codigo();
+        CodigoComRotulo<TipoRestricaoValor> tipo = CodigoComRotulo<TipoRestricaoValor>.De(restricao.Tipo);
         return restricao switch
         {
             FaixaNumerica faixa => new RestricaoValorDto(tipo, faixa.Minimo, faixa.Maximo, null, null, null, null),
@@ -42,7 +50,7 @@ public static class LeituraDeRegras
         [.. opcoes.Entradas.Select(static e =>
             new OpcoesCondicionadasDto(e.Quando?.ToDto(), [.. e.Valores.Order(StringComparer.Ordinal)]))];
 
-    private static RestricaoValorDto ParaRestricao(this FaixaDeData faixa, string tipo) =>
+    private static RestricaoValorDto ParaRestricao(this FaixaDeData faixa, CodigoComRotulo<TipoRestricaoValor> tipo) =>
         new(tipo, null, null, null, null, faixa.Minima?.ToDto(), faixa.Maxima?.ToDto());
 
     public static LimiteDeDataDto ToDto(this LimiteDeData limite)
@@ -108,20 +116,4 @@ public static class LeituraDeRegras
 
     public static ImpedimentoInput? ParaEntrada(ImpedimentoDto? impedimento) =>
         impedimento is null ? null : new(ParaEntrada(impedimento.Quando), impedimento.Mensagem);
-
-    public static RestricaoValorInput ParaEntrada(RestricaoValorDto restricao)
-    {
-        ArgumentNullException.ThrowIfNull(restricao);
-        return new(
-            restricao.Tipo,
-            restricao.Minimo,
-            restricao.Maximo,
-            restricao.Entradas is null ? null : [.. restricao.Entradas.Select(static e => new OpcoesCondicionadasInput(ParaEntrada(e.Quando), e.Valores))],
-            restricao.Fatos,
-            ParaEntrada(restricao.DataMinima),
-            ParaEntrada(restricao.DataMaxima));
-    }
-
-    private static LimiteDeDataInput? ParaEntrada(LimiteDeDataDto? limite) =>
-        limite is null ? null : new(limite.Ancora, limite.Data, limite.Anos, limite.Dias);
 }

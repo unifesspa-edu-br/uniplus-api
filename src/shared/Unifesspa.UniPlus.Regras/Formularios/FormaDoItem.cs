@@ -178,6 +178,14 @@ public static class FormaDoItem
             _ => throw new ArgumentOutOfRangeException(nameof(restricao), restricao, "Tipo de restrição desconhecido."),
         };
 
+    /// <summary>
+    /// Os tipos de restrição que o administrador pode declarar num campo do tipo dado, na ordem do enum. O formato de
+    /// texto é excluído antes de conferir o campo, porque ele não se declara no item.
+    /// </summary>
+    public static IReadOnlyList<TipoRestricaoValor> RestricoesQueCabemNoCampo(TipoDeCampo campo) =>
+        [.. CatalogoDe<TipoRestricaoValor>.Valores().Where(static restricao => RestricoesDeValor.EhDeclaravel(restricao))
+            .Where(restricao => RestricaoCabeNoCampo(restricao, campo))];
+
     /// <summary>O texto aparado, ou nulo quando vazio — a forma em que o item guarda ajuda e formato.</summary>
     public static string? TextoOpcional(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 }

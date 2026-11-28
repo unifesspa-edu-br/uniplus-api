@@ -10,4 +10,5 @@ public static class RestricaoValorErrorCodes
     public const string TipoRepetido = "RestricaoValor.TipoRepetido";
     public const string FormaJsonInvalida = "RestricaoValor.FormaJsonInvalida";
     public const string LimiteDeDataInvalido = "RestricaoValor.LimiteDeDataInvalido";
+    public const string FiltroDeTipoDeCampoInvalido = "RestricaoValor.FiltroDeTipoDeCampoInvalido";
 }

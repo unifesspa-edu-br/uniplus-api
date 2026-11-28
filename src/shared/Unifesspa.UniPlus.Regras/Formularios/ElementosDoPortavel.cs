@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Leituras;
 
@@ -19,7 +20,7 @@ public sealed record PaginaPortavel(
 /// </summary>
 public sealed record ItemPortavel(
     string FatoCodigo,
-    RegrasDoCampoDto Regras,
+    RegrasDoCampoInput Regras,
     IReadOnlyList<string>? Oferta,
     [property: AceitaCodigosDe<FormatoTexto>] string? Formato);
 
