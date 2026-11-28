@@ -82,20 +82,40 @@ public sealed class LeituraDosDocumentosExigidosTests
             ("/documentosExigidos/exigencias/2/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
     }
 
-    [Fact(DisplayName = "A fase inexistente, a fase ausente e a etapa inexistente recusam o campo da chave, e a fábrica não é chamada")]
+    [Fact(DisplayName = "A fase inexistente e a etapa inexistente recusam o campo da chave com o código geral de chave inexistente, e a fábrica não é chamada")]
     public void Fase_EEtapa_Inexistentes_RecusamOCampoQueCita()
     {
-        ExigenciasLidas lidas = Ler(
-            Exigencia(0, "a", fase: "digitada"),
-            Exigencia(1, "b", fase: null),
-            Exigencia(2, "c", etapa: "digitada"));
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a", fase: "digitada"), Exigencia(1, "c", etapa: "digitada"));
 
         lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
         Causas(lidas).Should().Equal(
             ("/documentosExigidos/exigencias/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
-            ("/documentosExigidos/exigencias/1/faseChave", "DocumentoExigido.FaseNaoPertenceAoProcesso"),
-            ("/documentosExigidos/exigencias/2/etapaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+            ("/documentosExigidos/exigencias/1/etapaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
         Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("digitada", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "A fase ausente é campo obrigatório no mesmo campo, e a fase inexistente recebe o código geral de chave inexistente")]
+    public void Fase_Ausente_RecusaComoObrigatoria()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a", fase: null), Exigencia(1, "b", fase: "digitada"));
+
+        lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
+        Causas(lidas).Should().Equal(
+            ("/documentosExigidos/exigencias/0/faseChave", CodigosDeValidacao.Obrigatorio),
+            ("/documentosExigidos/exigencias/1/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+        Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("digitada", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "O tipo de documento ausente é campo obrigatório, e o tipo informado que o cadastro não tem continua como não encontrado")]
+    public void TipoDeDocumento_Ausente_RecusaComoObrigatorio()
+    {
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a", tipo: null), Exigencia(1, "b", tipo: "TIPO-DIGITADO"));
+
+        lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
+        Causas(lidas).Should().Equal(
+            ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", CodigosDeValidacao.Obrigatorio),
+            ("/documentosExigidos/exigencias/1/tipoDocumentoCodigo", ProcessoSeletivoErrorCodes.TipoDocumentoDoVinculoNaoEncontrado));
+        Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("DIGITADO", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "A citação de fase ou etapa que a leitura recusou deixa a exigência fora da lista, sem causa nova")]
@@ -187,6 +207,7 @@ public sealed class LeituraDosDocumentosExigidosTests
         ExigenciasLidas lidas = Ler(new ExigenciaNoDocumento(0, "a", null, null, null, null));
 
         lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
+        Causas(lidas).Take(2).Select(static causa => causa.Codigo).Should().Equal(CodigosDeValidacao.Obrigatorio, CodigosDeValidacao.Obrigatorio);
         Causas(lidas).Select(static causa => causa.Ponteiro).Should().Equal(
             "/documentosExigidos/exigencias/0/faseChave",
             "/documentosExigidos/exigencias/0/tipoDocumentoCodigo",

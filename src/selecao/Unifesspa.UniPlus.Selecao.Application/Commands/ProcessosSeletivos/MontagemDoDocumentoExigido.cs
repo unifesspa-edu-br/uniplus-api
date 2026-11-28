@@ -13,6 +13,8 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 /// <summary>Monta a exigência documental a partir dos dados informados.</summary>
 internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias contexto)
 {
+    private const string CampoDoTipo = "tipoDocumento.id";
+
     /// <param name="VinculoDoTipo">Recusa do tipo de documento como vínculo novo; não impede a montagem, para que a conferência dos dados da mesma exigência rode junto.</param>
     internal sealed record Partes(
         TipoDocumentoView Tipo, IReadOnlyList<CondicaoGatilho> Condicoes, EscritaDasRestricoesDoDocumento Restricoes, Result VinculoDoTipo);
@@ -50,8 +52,13 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
 
     private async Task<Result<TipoDocumentoView>> TipoDeDocumentoAsync(ItemDocumentoExigidoInput documentoInformado, CancellationToken cancellationToken)
     {
-        TipoDocumentoView? tipo = await contexto.TiposDeDocumento
-            .ObterPorIdAsync(documentoInformado.TipoDocumentoId(), cancellationToken).ConfigureAwait(false);
+        if (documentoInformado.TipoDocumentoId() is not { } tipoId)
+        {
+            return Result<TipoDocumentoView>.ValidationFailure([new FieldError(CampoDoTipo, new DomainError(
+                CodigosDeValidacao.Obrigatorio, "A exigência deve indicar o tipo de documento exigido."))]);
+        }
+
+        TipoDocumentoView? tipo = await contexto.TiposDeDocumento.ObterPorIdAsync(tipoId, cancellationToken).ConfigureAwait(false);
         return tipo is null
             ? Result<TipoDocumentoView>.Failure(new DomainError(
                 "DocumentoExigido.TipoDocumentoNaoEncontrado",
@@ -88,7 +95,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
         // A forma da exigência já recusou o código do formulário ausente ou fora do formato.
         DocumentoExigidoDeclarado declarado = new(
             CopiaDosCadastrosDasVagas.TipoDeDocumento(tipo),
-            new MomentoDaExigencia(documentoInformado.FaseId(), documentoInformado.EtapaId(), EscritaDaExigencia.FormularioDoCodigo(documentoInformado.FormularioCodigo())!),
+            new MomentoDaExigencia(documentoInformado.FaseId()!.Value, documentoInformado.EtapaId(), EscritaDaExigencia.FormularioDoCodigo(documentoInformado.FormularioCodigo())!),
             new AplicabilidadeDaExigencia(EscritaDaExigencia.AplicabilidadeDoToken(documentoInformado.Aplicabilidade()), partes.Condicoes),
             new IndeferimentoDoDocumento(documentoInformado.Obrigatorio(), documentoInformado.ConsequenciaDoDescumprimento(), basesLegais, documentoInformado.AbrePrazoParaReenvio()),
             new RequisitosDoDocumento(restricoes.Formatos, documentoInformado.TamanhoMaximoBytes(), restricoes.Modelo, restricoes.Prazo, restricoes.Validade),

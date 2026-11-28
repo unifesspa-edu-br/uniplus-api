@@ -8,9 +8,9 @@ using System.Text.Json;
 /// </summary>
 internal static class ExigenciaDeclarada
 {
-    public static Guid TipoDocumentoId(this ItemDocumentoExigidoInput item) => item.TipoDocumento?.Id ?? Guid.Empty;
+    public static Guid? TipoDocumentoId(this ItemDocumentoExigidoInput item) => ComoInformado(item.TipoDocumento?.Id);
 
-    public static Guid FaseId(this ItemDocumentoExigidoInput item) => item.Momento?.FaseId ?? Guid.Empty;
+    public static Guid? FaseId(this ItemDocumentoExigidoInput item) => ComoInformado(item.Momento?.FaseId);
 
     public static Guid? EtapaId(this ItemDocumentoExigidoInput item) => item.Momento?.EtapaId;
 
@@ -48,4 +48,7 @@ internal static class ExigenciaDeclarada
 
     public static IReadOnlyList<BaseLegalInput> BasesLegaisDoGrupo(this RegraDeComprovacaoInformada no) =>
         no.Indeferimento?.BasesLegais ?? [];
+
+    // O identificador vazio vale como ausente: nenhum cadastro tem um registro com ele.
+    private static Guid? ComoInformado(Guid? identificador) => identificador == Guid.Empty ? null : identificador;
 }

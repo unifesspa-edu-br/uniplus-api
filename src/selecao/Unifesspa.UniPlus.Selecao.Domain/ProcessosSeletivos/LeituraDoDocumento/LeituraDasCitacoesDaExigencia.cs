@@ -22,20 +22,20 @@ internal static class LeituraDasCitacoesDaExigencia
     private const string CampoDaFase = "faseId";
     private const string CampoDaEtapa = "etapaId";
     private const string CampoDoTipo = "tipoDocumentoId";
-    private const string CodigoDaFase = "DocumentoExigido.FaseNaoPertenceAoProcesso";
 
     internal static CitacoesDaExigencia Ler(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas)
     {
         (Guid? faseId, FieldError? faltaDaFase) = Fase(exigencia.FaseChave, fases);
         (Guid? etapaId, FieldError? faltaDaEtapa) = Etapa(exigencia.EtapaChave, etapas);
         CopiaDoTipoDeDocumento? tipo = cadastros.TipoDeDocumento(exigencia.TipoDocumentoCodigo);
+        FieldError? faltaDoTipo = FaltaDoTipo(exigencia.TipoDocumentoCodigo, tipo);
 
-        return new(faseId, etapaId, exigencia.EtapaChave is not null, tipo, [.. new[] { faltaDaFase, faltaDaEtapa, FaltaDoTipo(tipo) }.OfType<FieldError>()]);
+        return new(faseId, etapaId, exigencia.EtapaChave is not null, tipo, [.. new[] { faltaDaFase, faltaDaEtapa, faltaDoTipo }.OfType<FieldError>()]);
     }
 
     private static (Guid? Id, FieldError? Recusa) Fase(string? chave, FasesLidas fases) =>
         chave is null
-            ? (null, new(CampoDaFase, new DomainError(CodigoDaFase, "A exigência deve indicar a fase do cronograma em que o documento é exigido.")))
+            ? (null, new(CampoDaFase, new DomainError(CodigosDeValidacao.Obrigatorio, "A exigência deve indicar a fase do cronograma em que o documento é exigido.")))
             : Resolvida(ParteCitadaNoDocumento.De(chave, fases), CampoDaFase, ChaveCitadaInexistente.DaFase());
 
     private static (Guid? Id, FieldError? Recusa) Etapa(string? chave, EtapasLidas etapas) =>
@@ -46,8 +46,11 @@ internal static class LeituraDasCitacoesDaExigencia
     private static (Guid? Id, FieldError? Recusa) Resolvida(ParteCitadaNoDocumento parte, string campo, DomainError recusa) =>
         parte.Inexistente ? (null, new(campo, recusa)) : (parte.Id, null);
 
-    private static FieldError? FaltaDoTipo(CopiaDoTipoDeDocumento? tipo) =>
-        tipo is null
-            ? new(CampoDoTipo, new DomainError(ProcessoSeletivoErrorCodes.TipoDocumentoDoVinculoNaoEncontrado, "O tipo de documento não foi encontrado ou não está mais disponível."))
-            : null;
+    // O cadastro só é consultado para o tipo informado; o tipo ausente é falta do campo, não tipo que o cadastro não tem.
+    private static FieldError? FaltaDoTipo(string? codigo, CopiaDoTipoDeDocumento? tipo) => (codigo, tipo) switch
+    {
+        (null, _) => new(CampoDoTipo, new DomainError(CodigosDeValidacao.Obrigatorio, "A exigência deve indicar o tipo de documento exigido.")),
+        (_, null) => new(CampoDoTipo, new DomainError(ProcessoSeletivoErrorCodes.TipoDocumentoDoVinculoNaoEncontrado, "O tipo de documento não foi encontrado ou não está mais disponível.")),
+        _ => null,
+    };
 }

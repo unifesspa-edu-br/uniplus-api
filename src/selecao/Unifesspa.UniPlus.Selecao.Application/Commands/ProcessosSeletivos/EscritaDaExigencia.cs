@@ -12,6 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// <summary>Conversão dos tokens de uma exigência do payload para o vocabulário do domínio.</summary>
 internal static class EscritaDaExigencia
 {
+    private const string CampoDaFase = "momento.faseId";
+
     // O domínio nomeia o campo da forma da exigência pelo nome plano; no pedido ele vive no objeto aninhado.
     private static readonly Dictionary<string, string> CaminhosNoPedido = new(StringComparer.Ordinal)
     {
@@ -34,6 +36,12 @@ internal static class EscritaDaExigencia
 
     /// <summary>O código do formulário informado, nulo quando ausente ou fora do formato: a forma da exigência já recusou o código que não é de formulário conhecido.</summary>
     public static CodigoDoFormulario? FormularioDoCodigo(string? codigo) => CodigoDoFormulario.Criar(codigo).Value;
+
+    /// <summary>A recusa da fase não informada; a fase que não é do cronograma é conferida adiante, com a do processo.</summary>
+    public static IEnumerable<FieldError> RecusaDaFase(Guid? faseId) =>
+        faseId is null
+            ? [new FieldError(CampoDaFase, new DomainError(CodigosDeValidacao.Obrigatorio, "A exigência deve indicar a fase do cronograma em que o documento é exigido."))]
+            : [];
 
     /// <summary>A recusa do código do formulário ausente ou fora do formato; o código é obrigatório em toda exigência.</summary>
     public static IEnumerable<FieldError> RecusaDoCodigoDoFormulario(string? codigo) =>

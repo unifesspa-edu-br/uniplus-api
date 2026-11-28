@@ -12,18 +12,13 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// A aplicabilidade, a consequência do indeferimento, o tamanho máximo e a coerência entre geral e condição têm
 /// equivalente incondicional em <c>DocumentoExigido.ValidarFormaBasica</c> (ADR-0125), que acumula; mantê-las aqui
 /// faria o FluentValidation (que roda antes do handler) bloquear no primeiro erro e tornaria a acumulação do
-/// domínio inatingível. O mesmo vale para a forma das bases legais, que o domínio acumula.
+/// domínio inatingível. O mesmo vale para a forma das bases legais, que o domínio acumula, e para o tipo de documento e a
+/// fase informados, recusados como obrigatórios na escrita das regras.
 /// </remarks>
 public sealed class ItemDocumentoExigidoInputValidator : AbstractValidator<ItemDocumentoExigidoInput>
 {
     public ItemDocumentoExigidoInputValidator()
     {
-        RuleFor(i => i.TipoDocumento)
-            .Must(static tipo => tipo is not null && tipo.Id != Guid.Empty)
-            .WithMessage("O id do tipo de documento é obrigatório.");
-        RuleFor(i => i.Momento)
-            .Must(static momento => momento is not null && momento.FaseId != Guid.Empty)
-            .WithMessage("A fase em que o documento é exigido é obrigatória.");
         RegrasDosObjetosAninhados();
     }
 

@@ -78,6 +78,49 @@ public sealed class RecusasDaRegraDeComprovacaoEndpointTests(CascadingFixture fi
             .Should().Equal("regrasDeComprovacao[0].documento.requisitos.formatosPermitidos", "regrasDeComprovacao[1].documento.requisitos.formatosPermitidos");
     }
 
+    [Fact]
+    public async Task DefinirDocumentosExigidos_SemFaseENemTipoOuComIdentificadorVazio_RecusaComoObrigatorioEAcumula()
+    {
+        Guid processoId = await SemearProcessoAsync();
+        using HttpClient client = fixture.Factory.CreateClient();
+        using HttpResponseMessage resposta = await EnviarAsync(client, processoId, [ExigenciaSemFaseENemTipo(), ExigenciaComIdentificadoresVazios()]);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        CamposECodigos(problema).Should().BeEquivalentTo(CamposObrigatoriosDasDuasExigencias);
+    }
+
+    private static readonly (string Campo, string Codigo)[] CamposObrigatoriosDasDuasExigencias =
+    [
+        ("regrasDeComprovacao[0].documento.momento.faseId", "uniplus.validacao.obrigatorio"),
+        ("regrasDeComprovacao[0].documento.tipoDocumento.id", "uniplus.validacao.obrigatorio"),
+        ("regrasDeComprovacao[1].documento.momento.faseId", "uniplus.validacao.obrigatorio"),
+        ("regrasDeComprovacao[1].documento.tipoDocumento.id", "uniplus.validacao.obrigatorio"),
+    ];
+
+    private static (string? Campo, string? Codigo)[] CamposECodigos(JsonDocument problema) =>
+        [.. problema.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))];
+
+    private static object ExigenciaSemFaseENemTipo() => RegraComIdentificadores(
+        new { formularioCodigo = FormulariosDoProcessoDeTeste.Inscricao }, tipoDocumento: null);
+
+    private static object ExigenciaComIdentificadoresVazios() => RegraComIdentificadores(
+        new { faseId = Guid.Empty, formularioCodigo = FormulariosDoProcessoDeTeste.Inscricao }, new { id = Guid.Empty });
+
+    private static object RegraComIdentificadores(object momento, object? tipoDocumento) => new
+    {
+        forma = "DOCUMENTO",
+        documento = new
+        {
+            tipoDocumento,
+            momento,
+            aplicabilidade = new { tipo = "GERAL", condicoes = Array.Empty<object>() },
+            indeferimento = new { obrigatorio = true, abrePrazoParaReenvio = false, basesLegais = Array.Empty<object>() },
+            requisitos = new { formatosPermitidos = "QUALQUER" },
+        },
+    };
+
     private async Task<(Guid Processo, Guid Tipo, Guid Fase)> PrepararDocumentoAsync()
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
