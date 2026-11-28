@@ -77,73 +77,143 @@ public sealed class AtualizarTipoAtoPublicadoCommandHandlerTests
             "EDITAL_ABERTURA", inicio, fim, existente.Id, Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Recusa código alterado sem consultar sobreposição — o código é a identidade do tipo")]
+    [Fact(DisplayName = "Código alterado sozinho é recusado no campo do código, sem consultar sobreposição — o código é a identidade do tipo")]
     public async Task Handle_ComCodigoAlterado_RecusaSemConsultarSobreposicao()
     {
         TipoAtoPublicado existente = ExistenteNoRepositorio();
 
-        Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
-            Comando(existente.Id) with { Codigo = "EDITAL_RETIFICACAO" },
-            _repository, _unitOfWork, CancellationToken.None);
+        Result resultado = await Atualizar(Comando(existente.Id) with { Codigo = "EDITAL_RETIFICACAO" });
 
-        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.CodigoImutavel);
-        await _repository.DidNotReceive().ExisteSobreposicaoDeVigenciaAsync(
-            Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("codigo", TipoAtoPublicadoErrorCodes.CodigoImutavel));
+        await NaoConsultouSobreposicao();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Recusa quando a nova janela intercepta outra versão viva")]
+    [Fact(DisplayName = "Vigência sobreposta sozinha mantém o código e aponta o início da vigência")]
     public async Task Handle_ComSobreposicao_Falha()
     {
         TipoAtoPublicado existente = ExistenteNoRepositorio();
         ResponderSobreposicaoDeVigencia(true);
 
-        Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
-            Comando(existente.Id) with { VigenciaInicio = Inicio.AddMonths(2) },
-            _repository, _unitOfWork, CancellationToken.None);
+        Result resultado = await Atualizar(Comando(existente.Id) with { VigenciaInicio = Inicio.AddMonths(2) });
 
-        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Propaga o erro do agregado sem buscar por Id — validação vence 404")]
-    public async Task Handle_ComPayloadInvalido_RetornaErroSemBuscarPorId()
+    [Fact(DisplayName = "Código alterado e vigência sobreposta são recusados juntos, nesta ordem, com a consulta pelo código gravado")]
+    public async Task Handle_ComCodigoAlteradoESobreposicao_SomaAsDuas()
     {
-        Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
-            Comando(Guid.NewGuid()) with { Nome = "E" }, _repository, _unitOfWork, CancellationToken.None);
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
+        ResponderSobreposicaoDeVigencia(true);
+        DateOnly novoInicio = Inicio.AddMonths(2);
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.NomeTamanho);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        Result resultado = await Atualizar(
+            Comando(existente.Id) with { Codigo = "EDITAL_RETIFICACAO", VigenciaInicio = novoInicio });
+
+        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.CodigoImutavel);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoImutavel),
+            ("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
+        await _repository.Received(1).ExisteSobreposicaoDeVigenciaAsync(
+            "EDITAL_ABERTURA", novoInicio, null, existente.Id, Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Código e nome omitidos são recusados como obrigatórios sem buscar por Id")]
-    public async Task Handle_ComCodigoENomeOmitidos_RecusaOsDoisSemBuscarPorId()
+    [Fact(DisplayName = "Nome vazio, código alterado e vigência sobreposta são recusados juntos, nesta ordem")]
+    public async Task Handle_ComNomeVazioCodigoAlteradoESobreposicao_SomaAsTres()
     {
-        Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
-            Comando(Guid.NewGuid()) with { Codigo = null, Nome = null },
-            _repository, _unitOfWork, CancellationToken.None);
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
+        ResponderSobreposicaoDeVigencia(true);
 
-        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+        Result resultado = await Atualizar(
+            Comando(existente.Id) with { Nome = "", Codigo = "EDITAL_RETIFICACAO", VigenciaInicio = Inicio.AddMonths(2) });
+
+        resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.NomeObrigatorio);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoImutavel),
+            ("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
+    }
+
+    [Fact(DisplayName = "Nome vazio e código alterado são recusados juntos, sem consultar sobreposição")]
+    public async Task Handle_ComNomeVazioECodigoAlterado_SomaAsDuas()
+    {
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
+
+        Result resultado = await Atualizar(Comando(existente.Id) with { Nome = "", Codigo = "EDITAL_RETIFICACAO" });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("codigo", TipoAtoPublicadoErrorCodes.CodigoImutavel));
+        await NaoConsultouSobreposicao();
+    }
+
+    [Fact(DisplayName = "Nome vazio com a mesma vigência é recusado sozinho, sem consultar sobreposição")]
+    public async Task Handle_ComNomeVazioSemMudarAVigencia_RecusaSoONome()
+    {
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
+
+        Result resultado = await Atualizar(Comando(existente.Id) with { Nome = "" });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
+        await NaoConsultouSobreposicao();
+    }
+
+    [Fact(DisplayName = "Vigência recusada, com fim igual ao início, não consulta sobreposição mesmo mudando")]
+    public async Task Handle_ComVigenciaRecusada_NaoConsultaSobreposicao()
+    {
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
+        DateOnly novoInicio = Inicio.AddMonths(2);
+
+        Result resultado = await Atualizar(
+            Comando(existente.Id) with { Nome = "", VigenciaInicio = novoInicio, VigenciaFim = novoInicio });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
+            ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio),
+            ("vigenciaFim", TipoAtoPublicadoErrorCodes.VigenciaFimAnteriorAoInicio));
+        await NaoConsultouSobreposicao();
+    }
+
+    [Fact(DisplayName = "Declaração recusada e tipo inexistente devolve só as recusas da declaração")]
+    public async Task Handle_ComDeclaracaoRecusadaETipoInexistente_RecusaSoADeclaracao()
+    {
+        Guid id = Guid.NewGuid();
+        _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((TipoAtoPublicado?)null);
+
+        Result resultado = await Atualizar(Comando(id) with { Nome = "" });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
+        await NaoConsultouSobreposicao();
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Código e nome omitidos são recusados como obrigatórios, sem conferir o código alterado")]
+    public async Task Handle_ComCodigoENomeOmitidos_RecusaOsDois()
+    {
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
+
+        Result resultado = await Atualizar(Comando(existente.Id) with { Codigo = null, Nome = null });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
             ("codigo", TipoAtoPublicadoErrorCodes.CodigoObrigatorio),
             ("nome", TipoAtoPublicadoErrorCodes.NomeObrigatorio));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Atributo ausente é recusado como obrigatório sem buscar por Id, acumulado com as demais recusas")]
-    public async Task Handle_ComAtributoAusente_AcumulaSemBuscarPorId()
+    [Fact(DisplayName = "Atributo ausente é recusado como obrigatório, acumulado com as demais recusas, sem mudar o tipo")]
+    public async Task Handle_ComAtributoAusente_Acumula()
     {
-        Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
-            Comando(Guid.NewGuid()) with { Nome = "E", ExigeAtoCorrigido = null },
-            _repository, _unitOfWork, CancellationToken.None);
+        TipoAtoPublicado existente = ExistenteNoRepositorio();
 
-        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+        Result resultado = await Atualizar(Comando(existente.Id) with { Nome = "E", ExigeAtoCorrigido = null });
+
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(
             ("nome", TipoAtoPublicadoErrorCodes.NomeTamanho),
             ("exigeAtoCorrigido", CodigosDeValidacao.Obrigatorio));
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        existente.Nome.Should().Be("Edital de abertura");
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Início da vigência ausente é recusado e o tipo existente não muda")]
@@ -173,10 +243,17 @@ public sealed class AtualizarTipoAtoPublicadoCommandHandlerTests
             Comando(existente.Id) with { VigenciaInicio = Inicio.AddMonths(2) },
             _repository, _unitOfWork, CancellationToken.None);
 
-        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoAtoPublicadoErrorCodes.VigenciaSobreposta);
+        ResumoDasRecusas.De(resultado.Errors).Should().Equal(("vigenciaInicio", TipoAtoPublicadoErrorCodes.VigenciaSobreposta));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
+
+    private async Task<Result> Atualizar(AtualizarTipoAtoPublicadoCommand comando) =>
+        await AtualizarTipoAtoPublicadoCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
+
+    private async Task NaoConsultouSobreposicao() =>
+        await _repository.DidNotReceive().ExisteSobreposicaoDeVigenciaAsync(
+            Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<DateOnly?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
 
     private static TipoAtoPublicado Existente() =>
         new TipoAtoPublicadoDeTeste { CongelaConfiguracao = true, UnicoPorObjeto = true }.Criar().Value!;

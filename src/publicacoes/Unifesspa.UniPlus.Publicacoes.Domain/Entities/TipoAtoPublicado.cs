@@ -123,30 +123,61 @@ public sealed class TipoAtoPublicado : SoftDeletableEntity, IAuditableEntity
     public Result Atualizar(DeclaracaoDoTipoAtoPublicado declaracao)
     {
         Result<CamposDoTipoAtoPublicado> campos = ValidarDeclaracao(declaracao);
-        if (campos.IsFailure)
+        List<FieldError> recusas = [.. campos.Errors];
+        if (CodigoAceito(recusas) && ConferirCodigoInalterado(declaracao.Codigo) is { } recusaDoCodigo)
         {
-            return Result.ValidationFailure(campos.Errors);
+            recusas.Add(recusaDoCodigo);
         }
 
-        Result codigo = ConferirCodigoInalterado(campos.Value!.Codigo);
-        if (codigo.IsFailure)
+        if (recusas.Count > 0)
         {
-            return codigo;
+            return Result.ValidationFailure(recusas);
         }
 
         AplicarCampos(campos.Value!);
         return Result.Success();
     }
 
-    /// <summary>Confere a identidade após a validação do formato.</summary>
-    public Result ConferirCodigoInalterado(string? codigo) =>
+    /// <summary>Confere a identidade após a validação do formato; devolve a recusa, que aponta o campo do código, ou nada.</summary>
+    public FieldError? ConferirCodigoInalterado(string? codigo) =>
         string.Equals(codigo, Codigo, StringComparison.Ordinal)
-            ? Result.Success()
-            : Result.Failure(new DomainError(
+            ? null
+            : new FieldError(ValidacaoDoTipoAtoPublicado.CampoCodigo, new DomainError(
                 TipoAtoPublicadoErrorCodes.CodigoImutavel,
                 "O código do tipo de ato é a sua identidade e não muda: a série de vigências "
                 + "agrupa-se por ele, e é por ele que um objeto reserva a vaga de um ato único. "
                 + "Para um tipo diferente, cadastre um tipo novo."));
+
+    /// <summary>
+    /// A recusa de vigência sobreposta, que aponta o início da vigência: é ele que abre o período em conflito.
+    /// Fica ao lado da conferência do código para que toda recusa deste cadastro nasça no domínio.
+    /// </summary>
+    public static FieldError RecusaDeVigenciaSobreposta() =>
+        new(ValidacaoDoTipoAtoPublicado.CampoVigenciaInicio, new DomainError(
+            TipoAtoPublicadoErrorCodes.VigenciaSobreposta,
+            "Já existe uma versão viva do tipo de ato vigente em parte do período informado."));
+
+    /// <summary>Verdadeiro quando a declaração não teve o código recusado: só então ele pode ser conferido com o tipo gravado.</summary>
+    public static bool CodigoAceito(IEnumerable<FieldError> recusas)
+    {
+        ArgumentNullException.ThrowIfNull(recusas);
+        return !recusas.Any(recusa => recusa.Field == ValidacaoDoTipoAtoPublicado.CampoCodigo);
+    }
+
+    /// <summary>
+    /// O início e o fim da vigência declarados, quando nenhum dos dois foi recusado; do contrário, nada,
+    /// pois a conferência de sobreposição depende de uma vigência aceita.
+    /// </summary>
+    public static (DateOnly Inicio, DateOnly? Fim)? JanelaAceita(
+        DeclaracaoDoTipoAtoPublicado declaracao, IEnumerable<FieldError> recusas)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+        ArgumentNullException.ThrowIfNull(recusas);
+
+        bool recusada = recusas.Any(recusa =>
+            recusa.Field is ValidacaoDoTipoAtoPublicado.CampoVigenciaInicio or ValidacaoDoTipoAtoPublicado.CampoVigenciaFim);
+        return declaracao.VigenciaInicio is { } inicio && !recusada ? (inicio, declaracao.VigenciaFim) : null;
+    }
 
     /// <summary>
     /// A janela semiaberta <c>[inicio, fim)</c> como expressão: fonte única da regra, composta pelas

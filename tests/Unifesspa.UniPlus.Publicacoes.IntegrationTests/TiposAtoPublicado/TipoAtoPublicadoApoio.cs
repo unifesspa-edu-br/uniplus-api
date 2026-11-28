@@ -90,6 +90,17 @@ internal sealed class TipoAtoPublicadoApoio(PublicacoesEndpointFixture fixture)
         await db.Database.ExecuteSqlAsync($"DELETE FROM publicacoes.tipos_de_ato_publicado WHERE codigo = ANY({apagar})");
     }
 
+    /// <summary>Quantas versões, vivas ou removidas, existem com o código informado.</summary>
+    internal async Task<int> ContarPorCodigoAsync(string codigo)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+
+        return await db.Database
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM publicacoes.tipos_de_ato_publicado WHERE codigo = {codigo}")
+            .SingleAsync();
+    }
+
     /// <summary>Código único no formato UPPER_SNAKE, para não colidir entre testes.</summary>
     internal static string CodigoUnico()
     {

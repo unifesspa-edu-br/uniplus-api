@@ -5,14 +5,14 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Domain.Entities;
 using Unifesspa.UniPlus.Publicacoes.Domain.Errors;
 using Unifesspa.UniPlus.Publicacoes.Domain.Interfaces;
+using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 
 /// <summary>
-/// Handler do <see cref="AtualizarTipoAtoPublicadoCommand"/>. Valida os campos
-/// independentes do payload ANTES de qualquer I/O — validação sempre vence 404 —
-/// e só então busca o tipo por Id (a checagem de imutabilidade do código depende
-/// do valor persistido, então roda depois do fetch). Revalida a sobreposição
-/// apenas quando o código ou a janela mudam — alterar o nome ou os atributos de
-/// consequência não pode criar conflito.
+/// Handler do <see cref="AtualizarTipoAtoPublicadoCommand"/>. Confere a declaração e busca o tipo, e soma na
+/// mesma resposta, nesta ordem: as recusas da declaração, o código alterado e a vigência sobreposta. Cada
+/// conferência só deixa de rodar quando o dado de que depende foi recusado. Com a declaração recusada, o
+/// tipo inexistente não é anunciado: a validação vence a inexistência. A sobreposição só é consultada
+/// quando a vigência mudou — alterar o nome ou os atributos de consequência não pode criar conflito.
 /// </summary>
 public static class AtualizarTipoAtoPublicadoCommandHandler
 {
@@ -26,85 +26,64 @@ public static class AtualizarTipoAtoPublicadoCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        (TipoAtoPublicado? tipo, Result verificacao) = await PrepararAtualizacao(
-            command, repository, cancellationToken).ConfigureAwait(false);
-        if (verificacao.IsFailure)
+        DeclaracaoDoTipoAtoPublicado declaracao = command.Declaracao();
+        List<FieldError> recusas = [.. TipoAtoPublicado.ValidarDeclaracao(declaracao).Errors];
+        TipoAtoPublicado? tipo = await repository.ObterPorIdAsync(command.Id, cancellationToken).ConfigureAwait(false);
+
+        return tipo is null
+            ? SemTipo(recusas)
+            : await Atualizar(declaracao, tipo, recusas, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Result SemTipo(List<FieldError> recusasDaDeclaracao) =>
+        recusasDaDeclaracao.Count > 0
+            ? Result.ValidationFailure(recusasDaDeclaracao)
+            : Result.Failure(NaoEncontradoErro());
+
+    private static async Task SomarRecusasDoTipo(
+        DeclaracaoDoTipoAtoPublicado declaracao, TipoAtoPublicado tipo, List<FieldError> recusas,
+        ITipoAtoPublicadoRepository repository, CancellationToken cancellationToken)
+    {
+        if (TipoAtoPublicado.CodigoAceito(recusas) && tipo.ConferirCodigoInalterado(declaracao.Codigo) is { } codigo)
         {
-            return verificacao;
+            recusas.Add(codigo);
         }
 
-        return await Atualizar(command, tipo!, unitOfWork, cancellationToken).ConfigureAwait(false);
+        if (await ConferirSobreposicao(declaracao, tipo, recusas, repository, cancellationToken).ConfigureAwait(false)
+            is { } sobreposicao)
+        {
+            recusas.Add(sobreposicao);
+        }
+    }
+
+    // A consulta usa o código gravado no tipo, e não o informado: não depende da recusa de código alterado.
+    private static async Task<FieldError?> ConferirSobreposicao(
+        DeclaracaoDoTipoAtoPublicado declaracao, TipoAtoPublicado tipo, List<FieldError> recusas,
+        ITipoAtoPublicadoRepository repository, CancellationToken cancellationToken)
+    {
+        if (TipoAtoPublicado.JanelaAceita(declaracao, recusas) is not { } janela || !JanelaMudou(tipo, janela))
+        {
+            return null;
+        }
+
+        return await ConferenciaDaSobreposicaoDoTipoAtoPublicado.ConferirAsync(
+            repository, tipo.Codigo, janela, tipo.Id, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> Atualizar(
-        AtualizarTipoAtoPublicadoCommand command, TipoAtoPublicado tipo,
-        IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        DeclaracaoDoTipoAtoPublicado declaracao, TipoAtoPublicado tipo, List<FieldError> recusas,
+        ITipoAtoPublicadoRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        Result atualizacao = tipo.Atualizar(command.Declaracao());
-        if (atualizacao.IsFailure)
+        await SomarRecusasDoTipo(declaracao, tipo, recusas, repository, cancellationToken).ConfigureAwait(false);
+        if (recusas.Count > 0)
         {
-            return atualizacao;
+            return Result.ValidationFailure(recusas);
         }
 
-        return await Salvar(unitOfWork, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<(TipoAtoPublicado? Tipo, Result Verificacao)> PrepararAtualizacao(
-        AtualizarTipoAtoPublicadoCommand command, ITipoAtoPublicadoRepository repository,
-        CancellationToken cancellationToken)
-    {
-        Result<CamposDoTipoAtoPublicado> validacaoPreCheck = TipoAtoPublicado.ValidarDeclaracao(command.Declaracao());
-        if (validacaoPreCheck.IsFailure)
-        {
-            return (null, Result.ValidationFailure(validacaoPreCheck.Errors));
-        }
-
-        return await BuscarParaAtualizar(command.Id, validacaoPreCheck.Value!, repository, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private static async Task<(TipoAtoPublicado? Tipo, Result Verificacao)> BuscarParaAtualizar(
-        Guid id, CamposDoTipoAtoPublicado campos, ITipoAtoPublicadoRepository repository,
-        CancellationToken cancellationToken)
-    {
-        TipoAtoPublicado? tipo = await repository.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false);
-        if (tipo is null)
-        {
-            return (null, Result.Failure(NaoEncontradoErro()));
-        }
-
-        Result verificacao = await VerificarAtualizacao(id, campos, tipo, repository, cancellationToken).ConfigureAwait(false);
-        return verificacao.IsFailure ? (null, verificacao) : (tipo, Result.Success());
-    }
-
-    private static async Task<Result> VerificarAtualizacao(
-        Guid id, CamposDoTipoAtoPublicado campos, TipoAtoPublicado tipo,
-        ITipoAtoPublicadoRepository repository, CancellationToken cancellationToken)
-    {
-        Result codigo = tipo.ConferirCodigoInalterado(campos.Codigo);
-        if (codigo.IsFailure)
-        {
-            return codigo;
-        }
-
-        return await VerificarSobreposicao(id, campos, tipo, repository, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result> VerificarSobreposicao(
-        Guid id, CamposDoTipoAtoPublicado campos, TipoAtoPublicado tipo,
-        ITipoAtoPublicadoRepository repository, CancellationToken cancellationToken)
-    {
-        if (!JanelaMudou(tipo, campos))
-        {
-            return Result.Success();
-        }
-
-        bool sobreposta = await repository.ExisteSobreposicaoDeVigenciaAsync(
-            tipo.Codigo, campos.VigenciaInicio, campos.VigenciaFim, id, cancellationToken)
-            .ConfigureAwait(false);
-        return sobreposta
-            ? Result.Failure(CriarTipoAtoPublicadoCommandHandler.VigenciaSobrepostaErro())
-            : Result.Success();
+        Result atualizacao = tipo.Atualizar(declaracao);
+        return atualizacao.IsFailure
+            ? atualizacao
+            : await Salvar(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> Salvar(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
@@ -126,11 +105,11 @@ public static class AtualizarTipoAtoPublicadoCommandHandler
     private static Result DescartarAlteracoesComConflito(IUnitOfWork unitOfWork)
     {
         unitOfWork.DescartarAlteracoesNaoSalvas();
-        return Result.Failure(CriarTipoAtoPublicadoCommandHandler.VigenciaSobrepostaErro());
+        return Result.ValidationFailure([TipoAtoPublicado.RecusaDeVigenciaSobreposta()]);
     }
 
-    private static bool JanelaMudou(TipoAtoPublicado tipo, CamposDoTipoAtoPublicado campos) =>
-        tipo.VigenciaInicio != campos.VigenciaInicio || tipo.VigenciaFim != campos.VigenciaFim;
+    private static bool JanelaMudou(TipoAtoPublicado tipo, (DateOnly Inicio, DateOnly? Fim) janela) =>
+        tipo.VigenciaInicio != janela.Inicio || tipo.VigenciaFim != janela.Fim;
 
     private static DomainError NaoEncontradoErro() =>
         new(TipoAtoPublicadoErrorCodes.NaoEncontrado, "Tipo de ato não encontrado.");
