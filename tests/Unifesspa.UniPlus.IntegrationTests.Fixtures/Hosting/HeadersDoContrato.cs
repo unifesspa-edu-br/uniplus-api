@@ -1,8 +1,7 @@
 namespace Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
-using System.Reflection;
-
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,10 +25,7 @@ public static class HeadersDoContrato
         ArgumentNullException.ThrowIfNull(services);
 
         return services.GetRequiredService<EndpointDataSource>().Endpoints
-            .Select(static endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>())
-            .OfType<ControllerActionDescriptor>()
-            .Select(static descritor => descritor.MethodInfo)
-            .Distinct()
+            .Where(static endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is not null)
             .SelectMany(NomesDeclarados)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
@@ -49,14 +45,15 @@ public static class HeadersDoContrato
         return [.. politica.ExposedHeaders];
     }
 
-    private static IEnumerable<string> NomesDeclarados(MethodInfo acao)
+    // Os atributos da ação e do controlador chegam ao endpoint como metadados: é a composição que o roteamento serve.
+    private static IEnumerable<string> NomesDeclarados(Endpoint endpoint)
     {
-        foreach (EmiteHeaderAttribute header in acao.GetCustomAttributes<EmiteHeaderAttribute>(inherit: true))
+        foreach (EmiteHeaderAttribute header in endpoint.Metadata.GetOrderedMetadata<EmiteHeaderAttribute>())
         {
             yield return header.Nome;
         }
 
-        if (acao.GetCustomAttribute<EmiteETagAttribute>(inherit: true) is not null)
+        if (endpoint.Metadata.GetMetadata<EmiteETagAttribute>() is not null)
         {
             yield return "ETag";
         }

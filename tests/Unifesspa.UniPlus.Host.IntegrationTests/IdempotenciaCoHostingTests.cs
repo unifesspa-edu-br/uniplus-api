@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Host.IntegrationTests;
 
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 
 using AwesomeAssertions;
 
@@ -75,9 +74,9 @@ public sealed class IdempotenciaCoHostingTests
         return filtros == 1 ? null : $"{action.DisplayName}: {filtros} filtros de idempotência (esperado 1)";
     }
 
+    // Os atributos da ação e do controlador chegam ao descritor como metadados do endpoint.
     private static bool ExigeIdempotencia(ControllerActionDescriptor action) =>
-        action.MethodInfo.GetCustomAttribute<RequiresIdempotencyKeyAttribute>(inherit: true) is not null
-        || action.ControllerTypeInfo.GetCustomAttribute<RequiresIdempotencyKeyAttribute>(inherit: true) is not null;
+        action.EndpointMetadata.OfType<RequiresIdempotencyKeyAttribute>().Any();
 
     /// <summary>
     /// Indica se o metadata é o filtro de idempotência, instalado via <see cref="TypeFilterAttribute"/>

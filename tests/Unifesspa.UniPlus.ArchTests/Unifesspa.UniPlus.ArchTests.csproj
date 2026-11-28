@@ -50,6 +50,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/EnumsDePermissoesDoProduto.cs" Link="EnumsDePermissoesDoProduto.cs" />
     <Compile Include="../Shared/ExcecoesDeAcessoDasAcoes.cs" Link="ExcecoesDeAcessoDasAcoes.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
