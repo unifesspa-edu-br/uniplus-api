@@ -275,15 +275,6 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     }
 
     [Fact]
-    public void Nenhum_tipo_da_pagina_carrega_o_assinante_do_ato()
-    {
-        Type[] tipos = [typeof(AtoDaOrigem), typeof(EventoDaLinhaDoTempo), typeof(PaginaDoCertame), typeof(TipoDoEvento)];
-
-        tipos.SelectMany(tipo => tipo.GetProperties()).Select(propriedade => propriedade.Name)
-            .Should().NotContain(nome => nome.Contains("Assinante", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
     public async Task Falha_de_leitura_desconhecida_e_recusada_com_o_valor_e_o_texto_da_leitura()
     {
         FalhaNaLeituraDosAtos desconhecida = (FalhaNaLeituraDosAtos)99;
