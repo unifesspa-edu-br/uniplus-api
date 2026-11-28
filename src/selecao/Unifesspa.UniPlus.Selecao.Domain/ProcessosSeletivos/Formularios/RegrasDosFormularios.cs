@@ -175,7 +175,7 @@ public static class RegrasDosFormularios
 
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
         {
-            return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado(codigo));
+            return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado());
         }
 
         IReadOnlyList<FieldError> comExigencia = ConferenciaDasExigenciasDoFormulario.ConferirRemocao([codigo], ExigenciasDoProcesso(configuracao));
@@ -209,7 +209,7 @@ public static class RegrasDosFormularios
 
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
         {
-            return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado(codigo));
+            return Result<MudancaDaConfiguracao>.Failure(FormularioNaoEncontrado());
         }
 
         List<FieldError> erros = RecusasDosTermos(configuracao, formulario, termos);
@@ -241,30 +241,19 @@ public static class RegrasDosFormularios
     }
 
     /// <summary>O código do caminho não é de nenhum formulário do processo (remoção, itens e termos).</summary>
-    public static DomainError FormularioNaoEncontrado(CodigoDoFormulario codigo)
-    {
-        ArgumentNullException.ThrowIfNull(codigo);
-        return FormularioNaoEncontrado(codigo.Valor);
-    }
+    public static DomainError FormularioNaoEncontrado() =>
+        new(FormularioProcessoErrorCodes.NaoEncontrado, "O processo não tem o formulário informado.");
 
     /// <summary>O código do caminho: fora do formato, equivale a formulário inexistente.</summary>
     public static Result<CodigoDoFormulario> CodigoDoCaminho(string codigo)
     {
         Result<CodigoDoFormulario> criado = CodigoDoFormulario.Criar(codigo);
-        return criado.IsSuccess ? criado : Result<CodigoDoFormulario>.Failure(FormularioNaoEncontrado(codigo));
+        return criado.IsSuccess ? criado : Result<CodigoDoFormulario>.Failure(FormularioNaoEncontrado());
     }
-
-    private static DomainError FormularioNaoEncontrado(string codigo) =>
-        new(
-            FormularioProcessoErrorCodes.NaoEncontrado,
-            $"O processo não tem formulário com o código {codigo}.");
 
     /// <summary>O código informado na aplicação de modelo não é de nenhum formulário do processo.</summary>
-    public static DomainError FormularioInexistente(CodigoDoFormulario codigo)
-    {
-        ArgumentNullException.ThrowIfNull(codigo);
-        return new(
+    public static DomainError FormularioInexistente() =>
+        new(
             FormularioProcessoErrorCodes.FormularioInexistente,
-            $"O processo não tem formulário com o código {codigo.Valor}; defina o formulário antes de aplicar o modelo.");
-    }
+            "O processo não tem o formulário informado; defina o formulário antes de aplicar o modelo.");
 }

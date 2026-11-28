@@ -23,7 +23,7 @@ public static class RegrasDaColeta
 
         if (configuracao.Coleta.FormularioDe(codigo) is not { } formulario)
         {
-            return Result<MudancaDaConfiguracao>.Failure(RegrasDosFormularios.FormularioNaoEncontrado(codigo));
+            return Result<MudancaDaConfiguracao>.Failure(RegrasDosFormularios.FormularioNaoEncontrado());
         }
 
         // Sem grupos informados, os do formulário ficam como estão.

@@ -30,6 +30,7 @@ public sealed class AplicarModeloFormularioCodigoDoFormularioTests
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("formularioCodigo", FormularioProcessoErrorCodes.FormularioInexistente),
             ("modeloId", AplicacaoDeModeloErrorCodes.ModeloInexistente));
+        resultado.Errors[0].Error.Message.Should().NotContain("FORMULARIO_QUE_NAO_EXISTE");
     }
 
     [Fact(DisplayName = "Aplicar o modelo a código fora do formato é recusado no próprio código")]
