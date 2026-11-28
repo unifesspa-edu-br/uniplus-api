@@ -91,7 +91,7 @@ public sealed class PrecedenciaNoPainelENaRetificacaoPeloEndpointTests(Cascading
 
         string corpo = await retificada.Content.ReadAsStringAsync();
         retificada.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
-        corpo.Should().Contain("uniplus.selecao.envelope_codec.envelope_malformado").And.NotContain(CodigoDaRecusa);
+        corpo.Should().Contain("uniplus.selecao.documento_da_configuracao.tipo_invalido").And.NotContain(CodigoDaRecusa);
         (await processo.VersoesPublicadasAsync()).Should().Be(2, "só a versão sucessora que o teste inseriu: a retificação não criou outra");
     }
 

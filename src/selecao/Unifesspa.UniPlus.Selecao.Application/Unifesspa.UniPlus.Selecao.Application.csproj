@@ -36,6 +36,8 @@
     <!-- A suíte de integração projeta o envelope canônico REAL contra a projeção pública: é o
          único lugar onde o canonicalizador e a projeção se encontram. -->
     <InternalsVisibleTo Include="Unifesspa.UniPlus.Selecao.IntegrationTests" />
+    <!-- A prova de paridade entre o documento e a tela lê o documento pelas declarações do domínio, que a aplicação guarda internas. -->
+    <InternalsVisibleTo Include="Unifesspa.UniPlus.Selecao.Domain.UnitTests" />
   </ItemGroup>
 
 </Project>

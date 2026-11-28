@@ -60,6 +60,8 @@
     <Compile Include="../Shared/CongelamentoDeTeste.cs" Link="CongelamentoDeTeste.cs" />
     <Compile Include="../Shared/CenarioDeCongelamento.cs" Link="CenarioDeCongelamento.cs" />
     <Compile Include="../Shared/CadastrosDeTeste.cs" Link="CadastrosDeTeste.cs" />
+    <Compile Include="../Shared/TiposDeAtoCongeladosDeTeste.cs" Link="TiposDeAtoCongeladosDeTeste.cs" />
+    <Compile Include="../Shared/FatosDerivadosCongeladosDeTeste.cs" Link="FatosDerivadosCongeladosDeTeste.cs" />
     <Compile Include="../Shared/MotivosDeDecisaoDoProcessoDeTeste.cs" Link="MotivosDeDecisaoDoProcessoDeTeste.cs" />
     <Compile Include="../Shared/MotivosDaHomologacaoDeTeste.cs" Link="MotivosDaHomologacaoDeTeste.cs" />
     <Compile Include="../Shared/MotivosDaIsencaoDeTeste.cs" Link="MotivosDaIsencaoDeTeste.cs" />

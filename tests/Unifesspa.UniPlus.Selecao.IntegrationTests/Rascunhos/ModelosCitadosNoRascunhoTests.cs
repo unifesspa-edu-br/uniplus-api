@@ -31,7 +31,7 @@ public sealed class ModelosCitadosNoRascunhoTests(CascadingFixture fixture)
         Guid rascunho = await CriarAsync();
         Guid modelo = await GravarModeloAsync(rascunho, confirmado: true);
         using HttpResponseMessage salvo = await SalvarAsync(rascunho, DocumentoComModelo(modelo), "1");
-        (await Corpo(salvo)).GetProperty("diagnosticos").GetArrayLength().Should().Be(0);
+        await ConferirAsAusenciasDaExigenciaAsync(salvo);
         await ConferirExportacaoAsync(rascunho, modelo);
         using HttpResponseMessage retirado = await SalvarAsync(rascunho, DocumentoSemModelo(), "2");
         retirado.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -61,6 +61,20 @@ public sealed class ModelosCitadosNoRascunhoTests(CascadingFixture fixture)
         JsonElement exigencia = (await Corpo(leitura)).GetProperty("documentosExigidos").GetProperty("exigencias")[0];
         exigencia.TryGetProperty("modelo", out _).Should().BeFalse();
     }
+
+    private static async Task ConferirAsAusenciasDaExigenciaAsync(HttpResponseMessage salvo) =>
+        (await Corpo(salvo)).GetProperty("diagnosticos").EnumerateArray()
+            .Select(static d => (d.GetProperty("field").GetString(), d.GetProperty("code").GetString()))
+            .Should().Equal(
+                (CampoDaExigencia("faseChave"), "uniplus.validacao.obrigatorio"),
+                (CampoDaExigencia("tipoDocumentoCodigo"), "uniplus.validacao.obrigatorio"),
+                (CampoDaExigencia("formularioCodigo"), "uniplus.selecao.formulario_processo.codigo_obrigatorio"),
+                (CampoDaExigencia("aplicabilidade"), "uniplus.selecao.documento_exigido.aplicabilidade_obrigatoria"),
+                (CampoDaExigencia("formatosPermitidos"), "uniplus.selecao.formatos_permitidos.obrigatorio"));
+
+    // O documento mínimo do teste só traz chave, obrigatorio e abrePrazoParaReenvio: as cinco ausências são esperadas,
+    // e o modelo confirmado não acrescenta recusa nenhuma.
+    private static string CampoDaExigencia(string campo) => $"/documentosExigidos/exigencias/0/{campo}";
 
     private async Task<Guid> CriarAsync()
     {

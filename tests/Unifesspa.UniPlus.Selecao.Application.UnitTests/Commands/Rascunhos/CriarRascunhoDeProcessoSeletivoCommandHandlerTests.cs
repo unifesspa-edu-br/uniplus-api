@@ -53,8 +53,8 @@ public sealed class CriarRascunhoDeProcessoSeletivoCommandHandlerTests
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O documento com exigência em formulário que o processo ainda não tem cria o rascunho e não traz diagnóstico: a falta do formulário só é recusada na publicação")]
-    public async Task ExigenciaEmFormularioAindaNaoCriado_CriaORascunhoSemDiagnostico()
+    [Fact(DisplayName = "O documento com exigência em formulário que o processo ainda não tem cria o rascunho e não aponta o formulário: a falta dele só é recusada na publicação")]
+    public async Task ExigenciaEmFormularioAindaNaoCriado_CriaORascunhoSemApontarOFormulario()
     {
         RascunhoDeProcessoSeletivo? criado = null;
         await _cenario.Rascunhos.AdicionarAsync(Arg.Do<RascunhoDeProcessoSeletivo>(r => criado = r), Arg.Any<CancellationToken>());
@@ -66,7 +66,7 @@ public sealed class CriarRascunhoDeProcessoSeletivoCommandHandlerTests
         Result<RascunhoSalvoDto> resultado = await Criar(documento);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Diagnosticos.Should().BeEmpty();
+        resultado.Value!.Diagnosticos.Select(static causa => causa.Field).Should().NotContain("/documentosExigidos/exigencias/0/formularioCodigo");
         criado!.Documento.Should().Contain("FORMULARIO_QUE_AINDA_NAO_EXISTE");
     }
 

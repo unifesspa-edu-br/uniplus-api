@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos.Descricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O cenário dos handlers do rascunho: as portas como doubles e os serviços reais que as compõem, com a unidade que o
@@ -54,6 +55,7 @@ internal sealed class CenarioDoRascunho
         Geo.ConferirMunicipioAsync(default!, default!, default).ReturnsForAnyArgs(Result<string>.Failure(
             new DomainError(ConferenciaEnderecoGeoErrorCodes.MunicipioNaoEncontrado, "Município desconhecido do Geo (dublê de teste).")));
         SemCadastrosDasVagas();
+        SemCadastrosDaConfiguracao();
         PodeConfigurarEm(Ceps);
     }
 
@@ -65,6 +67,18 @@ internal sealed class CenarioDoRascunho
         Regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs([]);
     }
 
+    private void SemCadastrosDaConfiguracao()
+    {
+        Unidades.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs(chamada =>
+            Task.FromResult<IReadOnlyList<UnidadeView>>([.. new[] { Ceps, Cga }.Where(unidade => chamada.ArgAt<IReadOnlyCollection<string>>(0).Contains(unidade.Codigo))]));
+        FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+        TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+        CategoriasDeDocumento.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+        TiposDeEtapa.ListarAtivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+        TiposDeDocumento.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+        Motivos.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+    }
+
     public IEsquemaDoDocumentoDaConfiguracao Esquema { get; } = Substitute.For<IEsquemaDoDocumentoDaConfiguracao>();
 
     public IUnidadeReader Unidades { get; } = Substitute.For<IUnidadeReader>();
@@ -72,6 +86,14 @@ internal sealed class CenarioDoRascunho
     public IConferenciaEnderecoGeo Geo { get; } = Substitute.For<IConferenciaEnderecoGeo>();
 
     public ITipoProcessoReader Tipos { get; } = Substitute.For<ITipoProcessoReader>();
+
+    public IFaseCanonicaReader FasesCanonicas { get; } = Substitute.For<IFaseCanonicaReader>();
+
+    public ITipoBancaReader TiposDeBanca { get; } = Substitute.For<ITipoBancaReader>();
+
+    public ICategoriaDocumentoReader CategoriasDeDocumento { get; } = Substitute.For<ICategoriaDocumentoReader>();
+
+    public ITipoEtapaReader TiposDeEtapa { get; } = Substitute.For<ITipoEtapaReader>();
 
     public ITipoDocumentoReader TiposDeDocumento { get; } = Substitute.For<ITipoDocumentoReader>();
 
@@ -93,10 +115,20 @@ internal sealed class CenarioDoRascunho
 
     public int LimiteDeMunicipios { get; set; } = 100;
 
-    public ConferenciaDaProvaPresencialDoDocumento ProvaPresencial =>
-        new(new ConferenciaDosMunicipiosNoGeo(Geo), Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
+    public ConferenciaDaProvaPresencialDoDocumento ProvaPresencial => new(new ConferenciaDosMunicipiosNoGeo(Geo));
 
-    public DiagnosticoDoRascunho Diagnostico => new(Resolucao, ProvaPresencial, new LeituraDosCadastrosDosMotivosCitados(Motivos));
+    public LeituraDaConfiguracaoDoDocumento Leitura => new(
+        new LeituraDosCadastrosCitados(
+            Unidades,
+            Geo,
+            CadastrosDoCatalogo,
+            new(Tipos, FasesCanonicas, TiposDeBanca, CategoriasDeDocumento, TiposDeEtapa, Pesos, TiposDeDocumento),
+            CadastrosDasVagas,
+            new(Motivos),
+            new(Relogio, new ResolvedorFusoDeTeste())),
+        Options.Create(new ProvaPresencialOptions { LimiteDeMunicipios = LimiteDeMunicipios }));
+
+    public DiagnosticoDoRascunho Diagnostico => new(Leitura, ProvaPresencial, Resolucao);
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
@@ -117,18 +149,19 @@ internal sealed class CenarioDoRascunho
 
     public FakeTimeProvider Relogio { get; } = new();
 
-    public LeituraDasVagasDoRascunho LeituraDasVagas => new(
-        new LeituraDosCadastrosDasVagasCitados(
-            Ofertas,
-            Modalidades,
-            ReferenciasDemograficas,
-            Substitute.For<ICondicaoAtendimentoReader>(),
-            Substitute.For<IRecursoAcessibilidadeReader>(),
-            Substitute.For<ITipoDeficienciaReader>(),
-            Substitute.For<IBaseLegalDoFadaReader>()),
-        new LeituraDosCadastrosDoCatalogoCitados(
-            Regras, Substitute.For<ITipoAtoPublicadoReader>(), new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
-        Relogio);
+    private LeituraDosCadastrosDasVagasCitados CadastrosDasVagas => new(
+        Ofertas,
+        Modalidades,
+        ReferenciasDemograficas,
+        Substitute.For<ICondicaoAtendimentoReader>(),
+        Substitute.For<IRecursoAcessibilidadeReader>(),
+        Substitute.For<ITipoDeficienciaReader>(),
+        Substitute.For<IBaseLegalDoFadaReader>());
+
+    private LeituraDosCadastrosDoCatalogoCitados CadastrosDoCatalogo => new(
+        Regras, Substitute.For<ITipoAtoPublicadoReader>(), new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>()));
+
+    public LeituraDasVagasDoRascunho LeituraDasVagas => new(CadastrosDasVagas, CadastrosDoCatalogo, Relogio);
 
     public ExportacaoDoRascunho Exportacao => new(
         Unidades,
@@ -155,10 +188,10 @@ internal sealed class CenarioDoRascunho
     public async Task<IReadOnlyList<FieldError>> DiagnosticarOSalvamentoAsync(string documento)
     {
         RascunhoDeProcessoSeletivo rascunho = ExisteUmRascunhoNaRevisao1(Ceps, documento);
-        DocumentoConferidoAntesDeGravar conferido = await Diagnostico.ConferirAntesDeGravarAsync(
+        Result<DocumentoConferidoAntesDeGravar> conferido = await Diagnostico.ConferirAntesDeGravarAsync(
             DocumentoDoRascunho.Criar(documento, null).Value!, CancellationToken.None);
 
-        return await Diagnostico.DiagnosticarAsync(rascunho, conferido, CancellationToken.None);
+        return await Diagnostico.DiagnosticarAsync(rascunho, conferido.Value!, CancellationToken.None);
     }
 
     public CenarioDoRascunho PodeConfigurarEm(UnidadeView unidade)
@@ -209,5 +242,5 @@ internal sealed class CenarioDoRascunho
     }
 
     private static UnidadeView Unidade(string sigla, string codigo, string nome) =>
-        new(Guid.CreateVersion7(), sigla, codigo, codigo.ToUpperInvariant(), nome, null, "ADMINISTRATIVA", false, null);
+        new(Guid.CreateVersion7(), sigla, codigo, codigo.ToLowerInvariant(), nome, null, "ADMINISTRATIVA", false, null);
 }

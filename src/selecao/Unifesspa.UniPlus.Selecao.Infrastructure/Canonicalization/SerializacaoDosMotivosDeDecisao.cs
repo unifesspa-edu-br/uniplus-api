@@ -10,10 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class SerializacaoDosMotivosDeDecisao
 {
     internal static JsonArray Serializar(IEnumerable<MotivoDeDecisaoDeclarado> motivos) => new(
-        [.. motivos.OrderBy(static m => m.Tipo.Codigo(), StringComparer.Ordinal)
-            .ThenBy(static m => HashCanonicalComputer.NormalizeNfc(m.Codigo), StringComparer.Ordinal)
-            .ThenBy(static m => TipoDoLugar(m.Lugar), StringComparer.Ordinal)
-            .ThenBy(static m => IdDoLugar(m.Lugar))
+        [.. OrdemDosMotivosNaExportacao.Ordenar(motivos, static m => m.Tipo, static m => m.Codigo, static m => m.Lugar)
             .Select(static m => (JsonNode)SerializarMotivo(m))]);
 
     private static JsonObject SerializarMotivo(MotivoDeDecisaoDeclarado motivo)
@@ -37,11 +34,9 @@ internal static class SerializacaoDosMotivosDeDecisao
     // A identidade armazenada preserva o lugar até que o documento passe a usar a chave da fase ou etapa.
     private static JsonObject SerializarLugar(LugarDaDecisao lugar) => new()
     {
-        ["tipo"] = TipoDoLugar(lugar),
-        ["id"] = IdDoLugar(lugar).ToString(),
+        ["tipo"] = OrdemDosMotivosNaExportacao.TipoDoLugar(lugar),
+        ["id"] = OrdemDosMotivosNaExportacao.IdDoLugar(lugar).ToString(),
     };
 
-    private static string TipoDoLugar(LugarDaDecisao lugar) => lugar.FaseCanonicaOrigemId.HasValue ? "FASE" : "ETAPA";
-    private static Guid IdDoLugar(LugarDaDecisao lugar) => lugar.FaseCanonicaOrigemId ?? lugar.EtapaProcessoId.GetValueOrDefault();
     private static string? Normalizar(string? texto) => texto is null ? null : HashCanonicalComputer.NormalizeNfc(texto);
 }

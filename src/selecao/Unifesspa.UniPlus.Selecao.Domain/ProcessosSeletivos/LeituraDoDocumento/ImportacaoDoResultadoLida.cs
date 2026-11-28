@@ -13,8 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 /// </summary>
 public sealed record ImportacaoDoResultadoLida(DeclaracaoDaImportacaoDoResultado? Declaracao, OrigemNoDocumento Origem)
 {
-    /// <summary>Confere o bloco do documento pelas regras de forma da declaração, contra as fases que o mesmo documento traz.</summary>
-    public static ImportacaoDoResultadoLida Ler(ImportacaoNoDocumento? bloco, IReadOnlyList<FaseNoDocumento> fases, bool inscricaoPeloSistema)
+    /// <summary>Confere o bloco contra as fases que a leitura adotou, com o identificador que ela deu a cada uma, e as que recusou.</summary>
+    internal static ImportacaoDoResultadoLida Ler(ImportacaoNoDocumento? bloco, FasesLidas fases, bool inscricaoPeloSistema)
     {
         ArgumentNullException.ThrowIfNull(fases);
 
@@ -25,7 +25,7 @@ public sealed record ImportacaoDoResultadoLida(DeclaracaoDaImportacaoDoResultado
 
         return inscricaoPeloSistema
             ? new(null, OrigemNoDocumento.SoComPartesRecusadas([.. ConferenciaDaImportacaoDoResultado.RecusaDaOrigem(true).Select(DaImportacao)]))
-            : Declarar(bloco, IdentificadorPelaChave(fases));
+            : Declarar(bloco, fases.IdPelaChave, fases.ChavesRecusadas);
     }
 
     private static ParteRecusada DaImportacao(FieldError recusa) => ParteRecusada.DoBloco(ConferenciaDaImportacaoDoResultado.Campo, recusa);
@@ -33,24 +33,23 @@ public sealed record ImportacaoDoResultadoLida(DeclaracaoDaImportacaoDoResultado
     private static bool PorDeclarar(ImportacaoNoDocumento bloco) =>
         bloco.Relatorios.Count == 0 && bloco.PrimeiraFaseDepoisDaImportacaoChave is null;
 
-    private static Dictionary<string, Guid> IdentificadorPelaChave(IReadOnlyList<FaseNoDocumento> fases) =>
-        ChavesDasPartesLidas.IdPelaChave(fases.Select(static fase => (fase.Chave, Guid.CreateVersion7())));
-
-    private static ImportacaoDoResultadoLida Declarar(ImportacaoNoDocumento bloco, Dictionary<string, Guid> identificadorPelaChave)
+    private static ImportacaoDoResultadoLida Declarar(
+        ImportacaoNoDocumento bloco, IReadOnlyDictionary<string, Guid> idPelaChave, IReadOnlySet<string> chavesRecusadas)
     {
-        Guid? faseId = bloco.PrimeiraFaseDepoisDaImportacaoChave is { } chave && identificadorPelaChave.TryGetValue(chave, out Guid id) ? id : null;
+        Guid? faseId = bloco.PrimeiraFaseDepoisDaImportacaoChave is { } chave && idPelaChave.TryGetValue(chave, out Guid id) ? id : null;
         Result<DeclaracaoDaImportacaoDoResultado> declaracao = DeclaracaoDaImportacaoDoResultado.Declarar(bloco.Relatorios, faseId);
         IEnumerable<FieldError> daForma = declaracao.IsFailure ? declaracao.Errors : [];
-        FieldError[] recusas = [.. daForma, .. RecusaDaFase(bloco, faseId)];
+        FieldError[] recusas = [.. daForma, .. RecusaDaFase(bloco, faseId, chavesRecusadas)];
 
         return recusas.Length == 0
             ? new(declaracao.Value, OrigemNoDocumento.Identidade)
             : new(null, OrigemNoDocumento.SoComPartesRecusadas([.. recusas.Select(DaImportacao)]));
     }
 
-    private static IEnumerable<FieldError> RecusaDaFase(ImportacaoNoDocumento bloco, Guid? faseId)
+    // A fase que a leitura recusou já tem a causa dela: a importação que a cita fica sem a primeira fase, sem dizer que ela não existe.
+    private static IEnumerable<FieldError> RecusaDaFase(ImportacaoNoDocumento bloco, Guid? faseId, IReadOnlySet<string> chavesRecusadas)
     {
-        if (bloco.PrimeiraFaseDepoisDaImportacaoChave is not null && faseId is null)
+        if (bloco.PrimeiraFaseDepoisDaImportacaoChave is { } chave && faseId is null && !chavesRecusadas.Contains(chave))
         {
             yield return new FieldError(ConferenciaDaImportacaoDoResultado.CampoDaPrimeiraFase, ChaveCitadaInexistente.DaFase());
         }

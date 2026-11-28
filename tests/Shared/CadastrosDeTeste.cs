@@ -48,6 +48,16 @@ internal static class CadastrosDeTeste
         { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias };
     }
 
+    /// <summary>Os mesmos cadastros, com os motivos escolhidos que o cenário declara no lugar dos que já tinham.</summary>
+    public static CadastrosDaConfiguracao ComMotivosEscolhidos(this CadastrosDaConfiguracao cadastros, MotivosEscolhidos motivosEscolhidos)
+    {
+        ArgumentNullException.ThrowIfNull(cadastros);
+
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+            cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias };
+    }
+
     /// <summary>Os cadastros padrão, trocando só o que o cenário declara.</summary>
     public static CadastrosDaConfiguracao Com(
         ContextoDeContagemDePrazos? contagemDePrazos = null,
