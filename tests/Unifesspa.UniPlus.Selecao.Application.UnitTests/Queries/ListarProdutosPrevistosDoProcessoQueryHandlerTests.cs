@@ -119,15 +119,14 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         return documento;
     }
 
-    private AtoDoProcesso Publicar(string tipo, Guid? produtoId, Guid? corrige = null)
+    private AtoDoProcesso Publicar(string tipo, Guid? produtoId, Guid? corrige = null, DateTimeOffset? publicadoEm = null)
     {
         AtoDoProcesso ato = AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), _processoId, tipo, $"Nome de {tipo}", "5/2027", new DateOnly(2027, 1, 20),
                 "Diretor do CEPS", "ceps", "psm-medicina-2027", Documento().Id, [],
                 ItemDoEdital: produtoId is { } id ? _itensDoCronograma[id] : null, AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
-            Agora.AddMinutes(-10)).Value!;
-        typeof(AtoDoProcesso).GetProperty(nameof(AtoDoProcesso.CreatedAt))!.SetValue(ato, Agora.AddMinutes(-10 + _atosDoProcesso.Count));
+            publicadoEm ?? Agora.AddMinutes(-10 + _atosDoProcesso.Count)).Value!;
         _atosDoProcesso.Add(ato);
         return ato;
     }

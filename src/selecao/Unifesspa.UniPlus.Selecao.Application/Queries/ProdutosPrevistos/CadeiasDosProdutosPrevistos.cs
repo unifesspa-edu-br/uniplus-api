@@ -35,7 +35,7 @@ internal sealed class CadeiasDosProdutosPrevistos
             .GroupBy(static a => a.ItemDoEdital!)
             .ToDictionary(
                 static g => g.Key,
-                static g => g.OrderBy(static a => a.CreatedAt).ThenBy(static a => a.OrdemDeRegistro).First());
+                static g => g.OrderBy(static a => a.PublicadoEm).ThenBy(static a => a.OrdemDeRegistro).First());
         ILookup<Guid, AtoDoProcesso> corrigidosPor = doProcesso
             .Where(static a => a.AtoCorrigidoId is not null)
             .ToLookup(static a => a.AtoCorrigidoId!.Value);
@@ -79,7 +79,7 @@ internal sealed class CadeiasDosProdutosPrevistos
     private AtoDoProcesso? CorrecaoAindaNaoVista(AtoDoProcesso corrigido, HashSet<Guid> vistos) =>
         _corrigidosPor[corrigido.Id]
             .Where(a => !vistos.Contains(a.Id))
-            .OrderBy(static a => a.CreatedAt)
+            .OrderBy(static a => a.PublicadoEm)
             .ThenBy(static a => a.OrdemDeRegistro)
             .FirstOrDefault();
 
