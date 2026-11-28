@@ -46,4 +46,62 @@ public sealed class OpenApiEndpointTests : IClassFixture<PublicacoesApiFactory>
 
         await ContratoOpenApiGravado.ConferirAsync(client, "/openapi/publicacoes.json", CaminhoDoContratoGravado);
     }
+
+    public static TheoryData<string, string> CamposRecusadosQuandoAusentes => new()
+    {
+        { "AnexoDoAtoInput", "hash" },
+        { "AnexoDoAtoInput", "nome" },
+        { "AnexoDoAtoInput", "tipoMidia" },
+        { "AtualizarTipoAtoPublicadoCommand", "codigo" },
+        { "AtualizarTipoAtoPublicadoCommand", "nome" },
+        { "CriarTipoAtoPublicadoCommand", "codigo" },
+        { "CriarTipoAtoPublicadoCommand", "nome" },
+        { "RegistrarAtoNormativoCommand", "assinante" },
+        { "RegistrarAtoNormativoCommand", "documentoHash" },
+        { "RegistrarAtoNormativoCommand", "orgao" },
+        { "RegistrarAtoNormativoCommand", "serie" },
+        { "RegistrarAtoNormativoCommand", "tipoCodigo" },
+        { "VinculoEntidadeInput", "entidadeTipo" },
+    };
+
+    [Theory(DisplayName = "O campo que a API recusa ausente consta em required e não aceita nulo no contrato")]
+    [MemberData(nameof(CamposRecusadosQuandoAusentes))]
+    public async Task Contrato_CampoRecusadoAusente_ConstaEmRequiredESemNulo(string pedido, string campo)
+    {
+        using JsonDocument especificacao = await ObterEspecificacaoAsync();
+        JsonElement schema = especificacao.RootElement.GetProperty("components").GetProperty("schemas").GetProperty(pedido);
+
+        ObrigatoriosDe(schema).Should().Contain(campo);
+        JsonElement tipo = schema.GetProperty("properties").GetProperty(campo).GetProperty("type");
+        TiposDe(tipo).Should().NotContain("null").And.Contain("string");
+    }
+
+    [Fact(DisplayName = "O número do ato, que a API aceita ausente, não consta em required no contrato")]
+    public async Task Contrato_NumeroDoAto_NaoConstaEmRequired()
+    {
+        using JsonDocument especificacao = await ObterEspecificacaoAsync();
+        JsonElement schema = especificacao.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("RegistrarAtoNormativoCommand");
+
+        ObrigatoriosDe(schema).Should().NotContain("numero");
+        schema.GetProperty("properties").TryGetProperty("numero", out _).Should().BeTrue();
+    }
+
+    private async Task<JsonDocument> ObterEspecificacaoAsync()
+    {
+        using HttpClient client = _factory.CreateClient();
+        using HttpResponseMessage response = await client.GetAsync(new Uri("/openapi/publicacoes.json", UriKind.Relative));
+        response.EnsureSuccessStatusCode();
+
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+    }
+
+    private static IEnumerable<string?> ObrigatoriosDe(JsonElement schema) =>
+        schema.TryGetProperty("required", out JsonElement obrigatorios)
+            ? obrigatorios.EnumerateArray().Select(campo => campo.GetString())
+            : [];
+
+    private static IEnumerable<string?> TiposDe(JsonElement tipo) =>
+        tipo.ValueKind == JsonValueKind.Array
+            ? tipo.EnumerateArray().Select(item => item.GetString())
+            : [tipo.GetString()];
 }

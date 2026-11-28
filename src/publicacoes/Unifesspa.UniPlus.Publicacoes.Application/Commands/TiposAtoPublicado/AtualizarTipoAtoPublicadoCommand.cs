@@ -27,8 +27,8 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 /// </remarks>
 public sealed record AtualizarTipoAtoPublicadoCommand(
     Guid Id,
-    [property: NoFormatoDoCodigo(TipoAtoPublicado.TamanhoMaximoDoCodigo)] string? Codigo,
-    string? Nome,
+    [property: ObrigatorioNoContrato, NoFormatoDoCodigo(TipoAtoPublicado.TamanhoMaximoDoCodigo), Description(DescricoesDosAtributosDoTipoDeAto.Codigo)] string? Codigo,
+    [property: ObrigatorioNoContrato, Description(DescricoesDosAtributosDoTipoDeAto.Nome)] string? Nome,
     [property: ObrigatorioNoContrato, Description(DescricoesDosAtributosDoTipoDeAto.CongelaConfiguracao)] bool? CongelaConfiguracao,
     [property: ObrigatorioNoContrato, Description(DescricoesDosAtributosDoTipoDeAto.UnicoPorObjeto)] bool? UnicoPorObjeto,
     [property: ObrigatorioNoContrato, Description(DescricoesDosAtributosDoTipoDeAto.EfeitoIrreversivel)] bool? EfeitoIrreversivel,

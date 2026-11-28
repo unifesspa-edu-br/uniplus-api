@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 /// do catálogo.
 /// </summary>
 /// <remarks>
+/// <para><see cref="Numero"/> é opcional e vem depois dos obrigatórios porque o valor padrão exige essa posição; o corpo JSON não depende da ordem.</para>
 /// <para><see cref="Ano"/> e <see cref="DataDoAto"/> são anuláveis sem valor padrão: ausentes ou nulos são recusados com 422, em
 /// vez de virarem a faixa do ano zero ou a data 01/01/0001.</para>
 /// <para>O par <see cref="VersaoDoObjetoId"/>/<see cref="VersaoDoObjetoHash"/> é
@@ -56,18 +57,18 @@ using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 /// domínio.</para>
 /// </remarks>
 public sealed record RegistrarAtoNormativoCommand(
-    string? Orgao,
-    string? Serie,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Orgao,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Serie,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). Deve ser maior que zero.")]
     int? Ano,
-    string? Numero,
-    [property: NoFormatoDoCodigo(TipoAtoPublicado.TamanhoMaximoDoCodigo)] string? TipoCodigo,
+    [property: ObrigatorioNoContrato, NoFormatoDoCodigo(TipoAtoPublicado.TamanhoMaximoDoCodigo), Description("Obrigatório; ausente ou nulo é recusado (422).")] string? TipoCodigo,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422). É a data que o documento declara.")]
     DateOnly? DataDoAto,
-    string? DocumentoHash,
-    string? Assinante,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? DocumentoHash,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Assinante,
+    string? Numero = null,
     Guid? VersaoDoObjetoId = null,
     string? VersaoDoObjetoHash = null,
     Guid? AtoRetificadoId = null,
@@ -86,11 +87,14 @@ public sealed record RegistrarAtoNormativoCommand(
 /// estrangeira — o módulo não conhece, e não deve conhecer, o que há do outro lado.
 /// </summary>
 public sealed record VinculoEntidadeInput(
-    [property: NoFormatoDoCodigo(TipoDaEntidadeVinculada.TamanhoMaximo)] string? EntidadeTipo,
+    [property: ObrigatorioNoContrato, NoFormatoDoCodigo(TipoDaEntidadeVinculada.TamanhoMaximo), Description("Obrigatório; ausente ou nulo é recusado (422).")] string? EntidadeTipo,
     Guid EntidadeId);
 
 /// <summary>
 /// Arquivo anexo ao documento principal do ato: nome, tipo de mídia e hash SHA-256
 /// (hexadecimal minúsculo) do conteúdo.
 /// </summary>
-public sealed record AnexoDoAtoInput(string? Nome, string? TipoMidia, string? Hash);
+public sealed record AnexoDoAtoInput(
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Nome,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? TipoMidia,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Hash);

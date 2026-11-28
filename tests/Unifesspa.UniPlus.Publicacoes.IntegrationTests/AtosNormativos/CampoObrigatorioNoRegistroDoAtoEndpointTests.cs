@@ -115,6 +115,20 @@ public sealed class CampoObrigatorioNoRegistroDoAtoEndpointTests
         await ExigirUnicaRecusaAsync(corpo, "ano", Prefixo + "ano_invalido");
     }
 
+    [Theory(DisplayName = "Número omitido ou null continua aceito: o ato é registrado com 201")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Registrar_NumeroAusente_ContinuaAceito(bool omitido)
+    {
+        Dictionary<string, object?> corpo = await CorpoValidoAsync();
+        Ausentar(corpo, "numero", omitido);
+        using HttpClient client = _fixture.Factory.CreateClient();
+
+        HttpResponseMessage resposta = await PostAtoAsync(client, corpo);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
     [Fact(DisplayName = "Corpo completo continua sendo registrado com 201")]
     public async Task Registrar_CorpoCompleto_Retorna201()
     {

@@ -162,6 +162,17 @@ public sealed class AcumuloDasRecusasDoRegistroTests
         await _tipos.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default!, default, default);
     }
 
+    [Fact(DisplayName = "Número omitido é aceito: o ato é montado sem número e sem recusa")]
+    public async Task Montar_NumeroOmitido_AceitaOAtoSemNumero()
+    {
+        _tipos.ComTipoVigente();
+
+        Result<AtoMontado> montado = await Montar(Comando() with { Numero = null });
+
+        montado.IsSuccess.Should().BeTrue();
+        montado.Value!.Ato.Numero.Should().BeNull();
+    }
+
     [Fact(DisplayName = "Data do ato omitida é recusada como obrigatória, entre o órgão e o hash, e o catálogo ainda é lido")]
     public async Task Montar_DataDoAtoOmitida_RecusaComoObrigatoriaNaOrdemDoCorpo()
     {
