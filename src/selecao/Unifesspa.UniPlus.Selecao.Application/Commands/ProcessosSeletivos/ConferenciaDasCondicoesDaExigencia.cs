@@ -130,11 +130,16 @@ internal static class ConferenciaDasCondicoesDaExigencia
     private static Result ConferirFaseDoGatilho(
         IReadOnlyList<CondicaoGatilho> condicoes, ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, FatosDoGatilho fatos)
     {
+        if (documento.FaseId() is not { } fase)
+        {
+            return Result.Success();
+        }
+
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         CodigoDoFormulario? formulario = EscritaDaExigencia.FormularioDoCodigo(documento.FormularioCodigo());
         DomainError? recusa = condicoes
             .Select(c => FaseEfetivaDoFato.RecusaDeFaseDoGatilho(
-                configuracao, c.Fato, documento.FaseId(), formulario, fatos.PontoResolucaoPorFato, fatos.MembroPorAgregado))
+                configuracao, c.Fato, fase, formulario, fatos.PontoResolucaoPorFato, fatos.MembroPorAgregado))
             .FirstOrDefault(static r => r is not null);
         return recusa is null ? Result.Success() : Result.Failure(recusa);
     }

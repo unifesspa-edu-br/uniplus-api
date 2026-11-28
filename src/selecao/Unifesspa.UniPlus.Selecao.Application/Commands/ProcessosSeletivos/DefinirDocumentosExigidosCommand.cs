@@ -57,12 +57,12 @@ public sealed record BaseLegalInput(
 
 /// <summary>O tipo de documento do catálogo que a exigência pede; o handler lê dele só a identidade.</summary>
 /// <param name="Id">Identidade do tipo de documento no catálogo.</param>
-public sealed record TipoDocumentoDaExigenciaInput(Guid Id);
+public sealed record TipoDocumentoDaExigenciaInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] Guid? Id);
 
 /// <summary>
 /// O momento em que o documento é coletado: a fase, a etapa dela quando a fase se subdivide e o formulário.
 /// </summary>
-/// <param name="FaseId">Fase do cronograma que exige o documento. A raiz confere que ela é do processo.</param>
+/// <param name="FaseId">Fase do cronograma que exige o documento; obrigatória, e a raiz confere que ela é do processo.</param>
 /// <param name="EtapaId">
 /// Etapa dessa fase em que o documento é coletado; ausente, o documento é da fase inteira. A raiz confere
 /// que a etapa é do processo e acontece naquela fase.
@@ -72,7 +72,10 @@ public sealed record TipoDocumentoDaExigenciaInput(Guid Id);
 /// formulários que a fase responde. É ele que diz em qual formulário o candidato apresenta o documento,
 /// porque dois formulários podem dividir a fase.
 /// </param>
-public sealed record MomentoDaExigenciaInput(Guid FaseId, Guid? EtapaId = null, [property: ObrigatorioNoContrato] string? FormularioCodigo = null)
+public sealed record MomentoDaExigenciaInput(
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] Guid? FaseId,
+    Guid? EtapaId = null,
+    [property: ObrigatorioNoContrato] string? FormularioCodigo = null)
 {
     /// <summary>O caminho do código do formulário no pedido.</summary>
     public const string CaminhoDoFormulario = ConferenciaDasExigenciasDoFormulario.CaminhoDoFormulario;

@@ -24,6 +24,9 @@ public sealed class RecusasDaMontagemJuntasDasDemaisExigenciasTests
 {
     private const string FaseFora = "DocumentoExigido.FaseNaoPertenceAoProcesso";
     private const string DadoDesativado = "VinculoCatalogo.FatoDesativado";
+    private const string TipoNaoEncontrado = "DocumentoExigido.TipoDocumentoNaoEncontrado";
+    private const string CampoDaFase = "regrasDeComprovacao[0].documento.momento.faseId";
+    private const string CampoDoTipo = "regrasDeComprovacao[0].documento.tipoDocumento.id";
 
     private static RegraDeComprovacaoInformada Regra(ItemDocumentoExigidoDeTeste item) => RegraDeComprovacaoDeTeste.DeDocumento(item).Construir();
 
@@ -100,5 +103,68 @@ public sealed class RecusasDaMontagemJuntasDasDemaisExigenciasTests
         resultado.IsFailure.Should().BeTrue();
         cenario.Processo.DocumentosExigidos.Select(static documento => documento.Id).Should().Equal(gravadas);
         await cenario.Mocks.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "A exigência sem a fase é recusada como campo obrigatório, e a fase que o cronograma não tem continua com o código da fase fora do cronograma")]
+    public async Task FaseAusente_RecusaComoObrigatoria_ESoAFaseInexistenteRecebeOCodigoDoCronograma()
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+
+        Result semFase = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [Regra(cenario.ItemGeral().SemFase())]));
+        Result inexistente = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [Regra(ForaDoCronograma(cenario))]));
+
+        Recusas(semFase).Should().Equal((CampoDaFase, CodigosDeValidacao.Obrigatorio));
+        Recusas(inexistente).Should().Equal((CampoDaFase, FaseFora));
+    }
+
+    [Fact(DisplayName = "O identificador de fase vazio vale como fase ausente: recusa de campo obrigatório, sem falha de servidor")]
+    public async Task FaseVazia_RecusaComoObrigatoria()
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+
+        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [Regra(cenario.ItemGeral().ComFase(Guid.Empty))]));
+
+        Recusas(resultado).Should().Equal((CampoDaFase, CodigosDeValidacao.Obrigatorio));
+        cenario.Processo.DocumentosExigidos.Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "O tipo de documento ausente ou com identificador vazio é recusado como obrigatório sem consultar o cadastro")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TipoAusenteOuVazio_RecusaComoObrigatorio_SemConsultarOCadastro(bool identificadorVazio)
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+        ItemDocumentoExigidoDeTeste item = identificadorVazio ? cenario.ItemGeral().ComTipoDeDocumento(Guid.Empty) : cenario.ItemGeral().SemTipoDeDocumento();
+
+        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [Regra(item)]));
+
+        Recusas(resultado).Should().Equal((CampoDoTipo, CodigosDeValidacao.Obrigatorio));
+        await cenario.Mocks.TipoDocumentoReader.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "O tipo informado que o cadastro não tem continua recusado como não encontrado, no campo do documento")]
+    public async Task TipoInformadoInexistente_ContinuaNaoEncontrado()
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+
+        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [Regra(ComTipoInexistente(cenario))]));
+
+        Recusas(resultado).Should().Equal(("regrasDeComprovacao[0].documento", TipoNaoEncontrado));
+    }
+
+    [Fact(DisplayName = "A exigência sem fase e sem tipo recebe as duas recusas de campo obrigatório, junto da recusa do domínio de outra exigência")]
+    public async Task SemFaseESemTipo_AcumulaComAsRecusasDoPedido()
+    {
+        CenarioDaExigencia cenario = ProcessoComUmaFase();
+        RegraDeComprovacaoInformada semFaseESemTipo = Regra(cenario.ItemGeral().SemFase().SemTipoDeDocumento());
+        RegraDeComprovacaoInformada outra = Regra(ForaDoCronograma(cenario));
+
+        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [semFaseESemTipo, outra]));
+
+        Recusas(resultado).Should().Equal(
+            (CampoDaFase, CodigosDeValidacao.Obrigatorio),
+            (CampoDoTipo, CodigosDeValidacao.Obrigatorio),
+            ("regrasDeComprovacao[1].documento.momento.faseId", FaseFora));
+        cenario.Processo.DocumentosExigidos.Should().BeEmpty();
     }
 }

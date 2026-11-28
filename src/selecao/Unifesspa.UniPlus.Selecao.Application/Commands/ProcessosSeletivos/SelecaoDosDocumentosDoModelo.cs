@@ -257,7 +257,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         DocumentoExigidoDoModeloInput documento, FaseCronograma fase, TipoDocumentoView tipo, PrazoEValidadeCopiados prazoEValidade) =>
         new(
             new TipoDocumentoDaExigenciaInput(tipo.Id),
-            new MomentoDaExigenciaInput(fase.Id, FormularioCodigo: formulario.Valor),
+            new MomentoDaExigenciaInput(fase.Id, null, formulario.Valor),
             new AplicabilidadeDaExigenciaInput(
                 documento.Quando is { Count: > 0 } ? "CONDICIONAL" : "GERAL", CondicoesDoGatilho(documento.Quando)),
             IndeferimentoDoModelo(documento.Indeferimento),

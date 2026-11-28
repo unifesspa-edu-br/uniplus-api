@@ -137,6 +137,22 @@ public sealed class DefinirDocumentosExigidosCommandValidatorTests
         Validar(ItemComRequisitos(tamanhoMaximoBytes: -1)).IsValid.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "Validator passa com a fase e o tipo de documento ausentes — a recusa como campo obrigatório é do domínio, acumulada com as demais")]
+    public void Aceita_FaseETipoAusentesNoValidator()
+    {
+        ValidationResult resultado = Validar(ItemGeral().SemFase().SemTipoDeDocumento().Construir());
+
+        resultado.IsValid.Should().BeTrue(string.Join("; ", resultado.Errors));
+    }
+
+    [Fact(DisplayName = "Validator passa com a fase e o tipo de documento de identificador vazio — o domínio os trata como ausentes")]
+    public void Aceita_FaseETipoVaziosNoValidator()
+    {
+        ValidationResult resultado = Validar(ItemGeral().ComFase(Guid.Empty).ComTipoDeDocumento(Guid.Empty).Construir());
+
+        resultado.IsValid.Should().BeTrue(string.Join("; ", resultado.Errors));
+    }
+
     [Fact(DisplayName = "TamanhoMaximoBytes positivo é aceito")]
     public void Aceita_TamanhoMaximoBytesPositivo() =>
         Validar(ItemComRequisitos(tamanhoMaximoBytes: 5_000_000)).IsValid.Should().BeTrue();

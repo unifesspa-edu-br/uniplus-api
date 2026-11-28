@@ -13,9 +13,9 @@ internal sealed record ItemDocumentoExigidoDeTeste
 {
     private static readonly JsonElement QualquerFormato = JsonSerializer.SerializeToElement("QUALQUER");
 
-    private Guid FaseId { get; init; }
+    private Guid? FaseId { get; init; }
 
-    private Guid TipoDocumentoId { get; init; }
+    private Guid? TipoDocumentoId { get; init; }
 
     private Guid? EtapaId { get; init; }
 
@@ -50,6 +50,18 @@ internal sealed record ItemDocumentoExigidoDeTeste
     /// <summary>A exigência geral e obrigatória do tipo de documento, na fase.</summary>
     public static ItemDocumentoExigidoDeTeste Geral(Guid faseId, Guid tipoDocumentoId) =>
         new() { FaseId = faseId, TipoDocumentoId = tipoDocumentoId };
+
+    /// <summary>O pedido traz o momento sem a fase.</summary>
+    public ItemDocumentoExigidoDeTeste SemFase() => this with { FaseId = null };
+
+    /// <summary>O pedido traz o tipo de documento sem o identificador.</summary>
+    public ItemDocumentoExigidoDeTeste SemTipoDeDocumento() => this with { TipoDocumentoId = null };
+
+    /// <summary>A fase como o pedido a traz: o identificador vazio é o que um cliente que não preencheu o campo envia.</summary>
+    public ItemDocumentoExigidoDeTeste ComFase(Guid? faseId) => this with { FaseId = faseId };
+
+    /// <summary>O tipo de documento como o pedido o traz, inclusive com o identificador vazio.</summary>
+    public ItemDocumentoExigidoDeTeste ComTipoDeDocumento(Guid? tipoDocumentoId) => this with { TipoDocumentoId = tipoDocumentoId };
 
     public ItemDocumentoExigidoDeTeste Condicional(params CondicaoGatilhoInput[] condicoes) =>
         this with { Aplicabilidade = "CONDICIONAL", Condicoes = condicoes };

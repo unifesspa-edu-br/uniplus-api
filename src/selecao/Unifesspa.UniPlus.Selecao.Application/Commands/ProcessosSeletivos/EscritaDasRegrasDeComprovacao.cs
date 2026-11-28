@@ -91,7 +91,8 @@ internal static class EscritaDasRegrasDeComprovacao
 
     private static List<FieldError> FormaDoDocumento(ItemDocumentoExigidoInput documento) =>
     [
-        .. EscritaDaExigencia.RecusaDoCodigoDoFormulario(documento.FormularioCodigo())
+        .. EscritaDaExigencia.RecusaDaFase(documento.FaseId())
+            .Concat(EscritaDaExigencia.RecusaDoCodigoDoFormulario(documento.FormularioCodigo()))
             .Concat(DocumentoExigido.ValidarFormaBasica(
                 EscritaDaExigencia.AplicabilidadeDoToken(documento.Aplicabilidade()),
                 documento.ConsequenciaDoDescumprimento(),
