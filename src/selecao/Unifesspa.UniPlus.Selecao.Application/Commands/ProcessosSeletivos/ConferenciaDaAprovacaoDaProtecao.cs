@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 /// formulário, derivado por ele ou comprovado por uma exigência — precisam estar aprovados no catálogo de hoje. O item
 /// que voltou a pendente depois de vinculado também barra, inclusive na retificação, e se resolve pela aprovação ou pelo
 /// aceite da recomendação. O tipo exigido que o cadastro não devolve mais (excluído) não passa como aprovado. Cada item
-/// é recusado no próprio campo, juntos, e a mensagem o nomeia como o catálogo o nomeia.
+/// é recusado sem campo, juntos, com o alvo em <c>Origem</c>, e a mensagem o nomeia como o catálogo o nomeia.
 /// </summary>
 /// <remarks>
 /// O dado derivado que nenhum item do processo usa continua no envelope, congelado como a versão vigente o tem, mas não
@@ -27,16 +27,9 @@ internal static class ConferenciaDaAprovacaoDaProtecao
         "Peça ao administrador do catálogo que envie a solicitação de aprovação ou, se houver ajuste recomendado, que aceite a recomendação; ";
 
     /// <summary>
-    /// As causas como a publicação e a retificação as devolvem: a aprovação é do cadastro (o tipo de documento e o dado
-    /// do candidato), e não do documento da configuração, então chegam sem campo, e a mensagem diz o tipo ou o dado que
-    /// aguarda a aprovação.
+    /// Junta as pendências dos tipos de documento e as dos dados. A aprovação é do cadastro, e não do documento da
+    /// configuração, então as causas chegam sem campo e a mensagem diz o tipo ou o dado que aguarda a aprovação.
     /// </summary>
-    public static IReadOnlyList<FieldError> CausasAoCongelar(
-        ProcessoSeletivo processo,
-        IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos,
-        IReadOnlyList<FatoCandidatoView> catalogoDeFatos) =>
-        [.. Conferir(processo, tiposVivos, catalogoDeFatos).Errors.Select(static causa => causa with { Field = null })];
-
     public static Result Conferir(
         ProcessoSeletivo processo,
         IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos,
@@ -48,14 +41,15 @@ internal static class ConferenciaDaAprovacaoDaProtecao
 
         List<FieldError> erros =
         [
-            .. RecusasDosTiposDeDocumentoExigidos(processo, tiposVivos),
-            .. RecusasDosDadosUsadosPeloProcesso(processo, catalogoDeFatos),
+            .. PendenciasDosTiposDeDocumento(processo, tiposVivos),
+            .. PendenciasDosDados(processo, catalogoDeFatos),
         ];
 
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
     }
 
-    private static IEnumerable<FieldError> RecusasDosTiposDeDocumentoExigidos(
+    /// <summary>Os tipos de documento exigidos que o cadastro não devolve mais ou que aguardam a aprovação; o tipo vai em <c>Origem</c>.</summary>
+    public static IEnumerable<FieldError> PendenciasDosTiposDeDocumento(
         ProcessoSeletivo processo, IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos)
     {
         List<Guid> exigidos = [.. processo.DocumentosExigidos.Select(static d => d.TipoDocumentoOrigemId).Distinct()];
@@ -67,7 +61,8 @@ internal static class ConferenciaDaAprovacaoDaProtecao
         return [.. naoEncontrados, .. pendentes];
     }
 
-    private static IEnumerable<FieldError> RecusasDosDadosUsadosPeloProcesso(
+    /// <summary>Os dados do candidato que o processo usa e que aguardam a aprovação; o código do dado vai em <c>Origem</c>.</summary>
+    public static IEnumerable<FieldError> PendenciasDosDados(
         ProcessoSeletivo processo, IReadOnlyList<FatoCandidatoView> catalogoDeFatos)
     {
         HashSet<string> usados = new(ReferenciasVivas.Vinculos(processo.Declaracao()).Fatos, StringComparer.Ordinal);
@@ -80,20 +75,20 @@ internal static class ConferenciaDaAprovacaoDaProtecao
     }
 
     private static FieldError TipoExigidoNaoEncontrado(Guid tipoId) =>
-        new($"documentosExigidos.{tipoId}", new DomainError(
+        new(null, new DomainError(
             ProcessoSeletivoErrorCodes.TipoDocumentoDoVinculoNaoEncontrado,
-            "O tipo de documento exigido pelo processo não existe mais no cadastro; troque a exigência."));
+            "O tipo de documento exigido pelo processo não existe mais no cadastro; troque a exigência."), Origem: tipoId.ToString());
 
     private static FieldError TipoExigidoPendente(TipoDocumentoView tipo) =>
-        new($"documentosExigidos.{tipo.Codigo}", new DomainError(
+        new(null, new DomainError(
             ProcessoSeletivoErrorCodes.TipoDocumentoComProtecaoPendente,
             $"O tipo de documento '{tipo.Nome}', exigido pelo processo, aguarda a aprovação do Representante do controlador, "
-            + $"e o processo só pode ser publicado ou retificado depois dela. {OrientacaoDaAprovacao}ou troque o tipo de documento da exigência."));
+            + $"e o processo só pode ser publicado ou retificado depois dela. {OrientacaoDaAprovacao}ou troque o tipo de documento da exigência."), Origem: tipo.Codigo);
 
     private static FieldError DadoUsadoPendente(FatoCandidatoView dado) =>
-        new($"fatos.{dado.Codigo}", new DomainError(
+        new(null, new DomainError(
             ProcessoSeletivoErrorCodes.FatoComProtecaoPendente,
             $"O dado do candidato '{dado.Nome}', usado pelo processo, aguarda a aprovação do Representante do controlador, "
             + $"e o processo só pode ser publicado ou retificado depois dela. {OrientacaoDaAprovacao}"
-            + "ou retire o dado do formulário, da regra, da condição ou da exigência de documento que o usa."));
+            + "ou retire o dado do formulário, da regra, da condição ou da exigência de documento que o usa."), Origem: dado.Codigo);
 }

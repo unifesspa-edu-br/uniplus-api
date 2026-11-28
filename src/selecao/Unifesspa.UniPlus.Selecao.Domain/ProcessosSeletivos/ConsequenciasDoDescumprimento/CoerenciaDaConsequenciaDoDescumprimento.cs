@@ -52,7 +52,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
     ];
 
     internal static IEnumerable<FieldError> AcrescimoDasExigencias(ConfiguracaoDeclarada configuracao) =>
-        Posicoes(configuracao, "documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
+        configuracao.Origem.NaOrdemDeOrigem("documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
             .Where(indice => !Recusada(configuracao, $"documentosExigidos.exigencias[{indice}]") && AcrescimoNaoOferecido(configuracao, configuracao.Exigencias.DocumentosExigidos[indice].ConsequenciaDoDescumprimento))
             .Select(indice => Acrescimo($"documentosExigidos.exigencias[{indice}].consequenciaDoDescumprimento", "A exigência"));
 
@@ -61,7 +61,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
             .Select(par => Acrescimo($"{par.Caminho}.consequenciaDoDescumprimento", "O grupo"));
 
     internal static IEnumerable<FieldError> CoerenciaDasExigencias(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
-        Posicoes(configuracao, "documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
+        configuracao.Origem.NaOrdemDeOrigem("documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
             .SelectMany(indice => CoerenciaDaExigencia(configuracao, fatos, indice));
 
     internal static IEnumerable<FieldError> CoerenciaDosGrupos(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
@@ -84,7 +84,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
             .Select(par => SemAmpla($"{par.Caminho}.consequenciaDoDescumprimento"));
 
     private static IEnumerable<(DocumentoExigido Exigencia, string Caminho)> ExigenciasComRetirada(ConfiguracaoDeclarada configuracao) =>
-        Posicoes(configuracao, "documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
+        configuracao.Origem.NaOrdemDeOrigem("documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
             .Where(indice => !Recusada(configuracao, $"documentosExigidos.exigencias[{indice}]") && !Recusada(configuracao, "distribuicaoVagas"))
             .Select(indice => (Exigencia: configuracao.Exigencias.DocumentosExigidos[indice], Caminho: $"documentosExigidos.exigencias[{indice}].consequenciaDoDescumprimento"))
             .Where(par => par.Exigencia.ConsequenciaDoDescumprimento == ConsequenciaDoDescumprimento.RetiraAModalidade);
@@ -146,7 +146,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
     private static IEnumerable<(RegraDeComprovacao Grupo, string Caminho)> Percorrer(ConfiguracaoDeclarada configuracao, IEnumerable<RegraDeComprovacao> regras, string lista)
     {
         RegraDeComprovacao[] ordenadas = [.. regras.OrderBy(static regra => regra.Ordem)];
-        return Posicoes(configuracao, lista, ordenadas.Length).SelectMany(indice => DoGrupo(configuracao, ordenadas[indice], $"{lista}[{indice}]"));
+        return configuracao.Origem.NaOrdemDeOrigem(lista, ordenadas.Length).SelectMany(indice => DoGrupo(configuracao, ordenadas[indice], $"{lista}[{indice}]"));
     }
 
     private static IEnumerable<(RegraDeComprovacao Grupo, string Caminho)> DoGrupo(ConfiguracaoDeclarada configuracao, RegraDeComprovacao regra, string caminho) =>
@@ -154,9 +154,6 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
         .. regra.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && regra.ConsequenciaDoDescumprimento is not null ? new[] { (regra, caminho) } : [],
         .. Percorrer(configuracao, regra.Itens, $"{caminho}.itens"),
     ];
-
-    private static IEnumerable<int> Posicoes(ConfiguracaoDeclarada configuracao, string lista, int quantidade) =>
-        Enumerable.Range(0, quantidade).OrderBy(indice => configuracao.Origem.PosicaoDeOrigem(lista, indice));
 
     internal static bool Recusada(ConfiguracaoDeclarada configuracao, string caminho) =>
         configuracao.Origem.PartesRecusadas.Any(parte => parte.Caminho == caminho || caminho.StartsWith(parte.Caminho + ".", StringComparison.Ordinal) || caminho.StartsWith(parte.Caminho + "[", StringComparison.Ordinal) || parte.Caminho.StartsWith(caminho + ".", StringComparison.Ordinal) || parte.Caminho.StartsWith(caminho + "[", StringComparison.Ordinal));

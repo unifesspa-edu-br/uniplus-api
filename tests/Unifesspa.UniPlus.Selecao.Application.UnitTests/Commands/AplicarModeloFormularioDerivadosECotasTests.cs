@@ -57,8 +57,23 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain(AplicacaoDeModeloErrorCodes.DerivadoSemRegra);
         FieldError recusa = resultado.Errors.Single(static e => e.Error.Code == AplicacaoDeModeloErrorCodes.DerivadoSemRegra);
-        recusa.Field.Should().EndWith("derivacoes[SEM_REGRA]");
-        recusa.Error.Message.Should().NotContain("SEM_REGRA").And.Contain("dado calculado").And.Contain("módulo Configuração").And.Contain("Regras padrão").And.Contain("cadastre a regra padrão").And.Contain("aplique o modelo de novo").And.NotContain("no processo antes");
+        recusa.Field.Should().EndWith("modelo");
+        recusa.Origem.Should().Be("SEM_REGRA");
+        recusa.Error.Message.Should().NotContain("SEM_REGRA").And.Contain("'Sem regra'").And.Contain("dado calculado").And.Contain("módulo Configuração").And.Contain("Regras padrão").And.Contain("cadastre a regra padrão").And.Contain("aplique o modelo de novo").And.NotContain("no processo antes");
+    }
+
+    [Fact(DisplayName = "Com duas derivações citadas, a recusa da segunda aponta o campo do modelo, com o dado nomeado pelo catálogo e o código fora do campo")]
+    public async Task Handle_DuasDerivacoesASegundaSemRegra_RecusaNoCampoDoModelo()
+    {
+        FatoColetadoInput porPerfil = ItemQueCita(Item("CERTIFICADO", 1), "PERFIL", "ALGUM_DE", new[] { "A" });
+        FatoColetadoInput porSemRegra = ItemQueCita(Item("QUILOMBOLA", 0, "ESCOLHA_UNICA"), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
+
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [porSemRegra, porPerfil]));
+
+        FieldError recusa = resultado.Errors.Single(static e => e.Error.Code == AplicacaoDeModeloErrorCodes.DerivadoSemRegra);
+        recusa.Field.Should().EndWith("modelo").And.NotContain("SEM_REGRA").And.NotContain("PERFIL");
+        recusa.Origem.Should().Be("SEM_REGRA");
+        recusa.Error.Message.Should().Contain("'Sem regra'").And.NotContain("SEM_REGRA");
     }
 
     [Fact(DisplayName = "Os valores desativados no catálogo citados nas regras são recusados juntos, como vínculo novo")]
@@ -103,8 +118,9 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain(AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada);
         FieldError recusa = resultado.Errors.Single(static e => e.Error.Code == AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada);
-        recusa.Field.Should().EndWith($"derivacoes[{OpcaoPelasCotasDaLei.Fato}]");
-        recusa.Error.Message.Should().NotContain("OPTOU_PELAS_COTAS_DA_LEI").And.Contain("opção pelas cotas da lei");
+        recusa.Field.Should().EndWith("modelo");
+        recusa.Origem.Should().Be(OpcaoPelasCotasDaLei.Fato);
+        recusa.Error.Message.Should().NotContain("OPTOU_PELAS_COTAS_DA_LEI").And.Contain("'Optou'").And.Contain("opção pelas cotas da lei");
         _cenario.Processo.RegrasDerivacao.Should().BeEmpty();
     }
 

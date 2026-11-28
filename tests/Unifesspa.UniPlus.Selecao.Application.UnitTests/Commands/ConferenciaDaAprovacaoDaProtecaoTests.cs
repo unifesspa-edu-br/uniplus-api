@@ -29,7 +29,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
 {
     private static readonly JsonElement Qualquer = JsonSerializer.SerializeToElement("QUALQUER");
 
-    [Fact(DisplayName = "O tipo da exigência e o fato que ela comprova, voltados a pendente, barram a publicação, cada um no seu campo")]
+    [Fact(DisplayName = "O tipo da exigência e o fato que ela comprova, voltados a pendente, barram a publicação, sem campo e com o alvo em Origem")]
     public async Task TipoEFatoComprovadoPendentes_SaoRecusadosJuntos()
     {
         (ProcessoSeletivo processo, TipoDocumentoView tipo) = await ProcessoComExigenciaAsync(fatosComprovados: ["MODALIDADE"]);
@@ -37,9 +37,9 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
         Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(
             processo, Vivos(tipo with { ProtecaoAprovada = false }), [Fato("MODALIDADE", OrigemFato.Calculado, aprovada: false), Fato("SEXO", OrigemFato.Declarado, aprovada: false)]);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("documentosExigidos.LAUDO_MEDICO", "ProcessoSeletivo.TipoDocumentoComProtecaoPendente"),
-            ("fatos.MODALIDADE", "ProcessoSeletivo.FatoComProtecaoPendente"));
+        resultado.Errors.Select(static e => (e.Field, e.Origem, e.Error.Code)).Should().Equal(
+            (null, "LAUDO_MEDICO", "ProcessoSeletivo.TipoDocumentoComProtecaoPendente"),
+            (null, "MODALIDADE", "ProcessoSeletivo.FatoComProtecaoPendente"));
     }
 
     [Fact(DisplayName = "As recusas da publicação nomeiam o tipo de documento e o dado do candidato pelo nome, sem o código, e dizem quem aprova")]
@@ -88,7 +88,8 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("DocumentoExigido.TipoDocumentoNaoEncontrado");
         resultado.Errors[0].Error.Message.Should().Be("O tipo de documento exigido pelo processo não existe mais no cadastro; troque a exigência.");
-        resultado.Errors[0].Field.Should().Be($"documentosExigidos.{tipo.Id}");
+        resultado.Errors[0].Field.Should().BeNull();
+        resultado.Errors[0].Origem.Should().Be(tipo.Id.ToString());
     }
 
     [Fact(DisplayName = "A proteção vigente marca a exigência que a aprovação recusa: tipo pendente, tipo excluído e fato comprovado pendente; a de tipo e fatos aprovados não")]
@@ -128,7 +129,7 @@ public sealed class ConferenciaDaAprovacaoDaProtecaoTests
 
         Result resultado = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, Vivos(laudo with { ProtecaoAprovada = false }, atestado with { ProtecaoAprovada = false }), []);
 
-        resultado.Errors.Select(static e => e.Field).Should().Equal("documentosExigidos.A_ATESTADO", "documentosExigidos.Z_LAUDO");
+        resultado.Errors.Select(static e => e.Origem).Should().Equal("A_ATESTADO", "Z_LAUDO");
     }
 
     private static TipoDocumentoView TipoAprovado(string codigo, string nome) =>

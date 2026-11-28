@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
@@ -40,7 +41,7 @@ public sealed class RegrasDasModalidadesNaInscricaoTests
         ["d"] = ["origem_escolar"],
     };
 
-    private static IReadOnlyList<RegraDaModalidadeOfertada> Modalidade(params string[] fatos) => [new("AC_PPI", fatos)];
+    private static IReadOnlyList<RegraDaModalidadeOfertada> Modalidade(params string[] dados) => [new(0, 0, dados)];
 
     [Fact(DisplayName = "A regra que cita fato coletado pelo formulário da inscrição é aceita")]
     public void FatoDoFormularioDaInscricao_Aceita()
@@ -58,14 +59,15 @@ public sealed class RegrasDasModalidadesNaInscricaoTests
         RegrasDasModalidadesNaInscricao.Conferir(PeloSistema, Conhecimento(inscricao), Modalidade("ensino_medio_publico")).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O fato que só fica conhecido depois da inscrição é recusado com a modalidade e o fato")]
-    public void FatoDeFasePosterior_RecusaComModalidadeEFato()
+    [Fact(DisplayName = "O dado que só fica conhecido depois da inscrição é recusado na ocorrência da modalidade, com o dado só na origem")]
+    public void FatoDeFasePosterior_RecusaNaOcorrenciaDaModalidade()
     {
         ColetaDoFormulario inscricao = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), "origem_escolar");
 
         FieldError recusa = RegrasDasModalidadesNaInscricao.Conferir(PeloSistema, Conhecimento(inscricao), Modalidade("origem_escolar", "grupo_da_convocacao")).Single();
 
-        recusa.Field.Should().Be("modalidades[AC_PPI].fatos.grupo_da_convocacao");
+        recusa.Field.Should().Be("distribuicaoVagas[0].modalidadeIds[0]");
+        recusa.Origem.Should().Be("grupo_da_convocacao");
         recusa.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaFatoNaoColetado);
         recusa.Error.Message.Should().NotContain("grupo_da_convocacao").And.NotContain("AC_PPI");
     }
@@ -144,18 +146,63 @@ public sealed class RegrasDasModalidadesNaInscricaoTests
         RegrasDasModalidadesNaInscricao.Conferir(PeloSistema, Conhecimento(inscricao), []).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Cada modalidade e cada fato recusado saem juntos")]
+    [Fact(DisplayName = "Cada ocorrência e cada dado recusado saem juntos, na ordem das ofertas")]
     public void Recusas_SeAcumulam()
     {
         ColetaDoFormulario inscricao = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), "origem_escolar");
 
-        RegrasDasModalidadesNaInscricao.Conferir(
+        IReadOnlyList<FieldError> recusas = RegrasDasModalidadesNaInscricao.Conferir(
             PeloSistema,
             Conhecimento(inscricao),
-            [new RegraDaModalidadeOfertada("AC_PPI", ["grupo_da_convocacao"]), new RegraDaModalidadeOfertada("AC_PCD", ["grupo_da_convocacao", "renda_per_capita"])])
-            .Select(static recusa => recusa.Field).Should().Equal(
-                "modalidades[AC_PPI].fatos.grupo_da_convocacao",
-                "modalidades[AC_PCD].fatos.grupo_da_convocacao",
-                "modalidades[AC_PCD].fatos.renda_per_capita");
+            [new RegraDaModalidadeOfertada(0, 1, ["grupo_da_convocacao"]), new RegraDaModalidadeOfertada(1, 0, ["grupo_da_convocacao", "renda_per_capita"])]);
+
+        recusas.Select(static recusa => recusa.Field).Should().Equal(
+            "distribuicaoVagas[0].modalidadeIds[1]", "distribuicaoVagas[1].modalidadeIds[0]", "distribuicaoVagas[1].modalidadeIds[0]");
+        recusas.Select(static recusa => recusa.Origem).Should().Equal("grupo_da_convocacao", "grupo_da_convocacao", "renda_per_capita");
+    }
+
+    [Fact(DisplayName = "A terceira ocorrência que cita o grupo da convocação aponta a posição dela, sem o código da modalidade no campo")]
+    public void TresOcorrencias_ApontaATerceira()
+    {
+        ColetaDoFormulario inscricao = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), "origem_escolar");
+        // As modalidades da oferta, na ordem: AC, AC_PPI, AC_PCD; só a terceira cita dado que a inscrição não conhece.
+        RegraDaModalidadeOfertada[] ocorrencias =
+        [
+            new(0, 0, ["origem_escolar"]),
+            new(0, 1, ["origem_escolar"]),
+            new(0, 2, ["grupo_da_convocacao"]),
+        ];
+
+        ConhecimentoDosFatos conhecimento = Conhecimento(inscricao);
+        FieldError recusa = RegrasDasModalidadesNaInscricao.Conferir(PeloSistema, conhecimento, ocorrencias).Single();
+
+        recusa.Field.Should().Be("distribuicaoVagas[0].modalidadeIds[2]");
+        PonteiroNoDocumento.Converter(recusa.Field, conhecimento.Origem).Should().Be("/distribuicaoVagas/0/modalidades/2/codigo");
+        recusa.Field.Should().NotContain("AC_PCD");
+    }
+
+    [Fact(DisplayName = "A mesma declaração em outra ordem das ofertas aponta a oferta pela posição em que o documento a trouxe")]
+    public void OutraOrdemDasOfertas_SegueAModalidade()
+    {
+        ColetaDoFormulario inscricao = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), "origem_escolar");
+        // O documento trouxe a oferta "B" primeiro e a "A" depois; a ordem canônica é alfabética: a posição canônica 0 veio em 1.
+        OrigemNoDocumento origem = OrigemNoDocumento.DaLista(
+            "distribuicaoVagas", [("B", 0), ("A", 1)], static itens => itens.OrderBy(static oferta => oferta, StringComparer.Ordinal), []);
+        ConhecimentoDosFatos conhecimento = Conhecimento(inscricao) with { Origem = origem };
+
+        IReadOnlyList<FieldError> recusas = RegrasDasModalidadesNaInscricao.Conferir(
+            PeloSistema, conhecimento, [new RegraDaModalidadeOfertada(0, 2, ["grupo_da_convocacao"]), new RegraDaModalidadeOfertada(1, 0, ["renda_per_capita"])]);
+
+        recusas.Select(static recusa => recusa.Field).Should().Equal("distribuicaoVagas[1].modalidadeIds[0]", "distribuicaoVagas[0].modalidadeIds[2]");
+        PonteiroNoDocumento.Converter(recusas, origem).Select(static recusa => recusa.Field).Should().Equal(
+            "/distribuicaoVagas/0/modalidades/0/codigo", "/distribuicaoVagas/1/modalidades/2/codigo");
+    }
+
+    [Fact(DisplayName = "A ocorrência sem dado citado não gera causa")]
+    public void OcorrenciaSemDadoCitado_NaoRecusa()
+    {
+        ColetaDoFormulario inscricao = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), "origem_escolar");
+
+        RegrasDasModalidadesNaInscricao.Conferir(PeloSistema, Conhecimento(inscricao), [new RegraDaModalidadeOfertada(0, 0, [])]).Should().BeEmpty();
     }
 }

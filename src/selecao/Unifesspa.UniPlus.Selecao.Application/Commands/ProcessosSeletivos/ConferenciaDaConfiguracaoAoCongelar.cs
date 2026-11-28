@@ -134,7 +134,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             return Result<CatalogoERecopia>.Failure(conferidos.Error!);
         }
 
-        IReadOnlyList<FieldError> daAprovacao = ConferenciaDaAprovacaoDaProtecao.CausasAoCongelar(processo, catalogo.TiposVivos, catalogo.Fatos);
+        IReadOnlyList<FieldError> daAprovacao = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, catalogo.TiposVivos, catalogo.Fatos).Errors;
         Result<RecopiadoAoCongelar> recopiado = await recopia.RecopiarAsync(processo, catalogo, origem, conferidos.Value!, cancellationToken).ConfigureAwait(false);
 
         return recopiado.IsFailure

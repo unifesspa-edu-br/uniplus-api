@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResult
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 
 /// <summary>
@@ -11,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 /// considerado não traz inteiro: o formulário obrigatório da primeira fase depois da importação o coleta de
 /// quem não o recebeu; em outro formulário ou em outra fase, é recusado. Sem a primeira fase declarada, a
 /// exceção não é avaliada, e a recusa que orienta é a da primeira fase por declarar. O fato que nenhum
-/// relatório declara não conflita com campo algum. A recusa aponta o fato pelo caminho.
+/// relatório declara não conflita com campo algum. A recusa aponta o campo do formulário pela posição, sem repetir o dado.
 /// </summary>
 public static class ConferenciaDosDadosDoArquivo
 {
@@ -19,21 +20,36 @@ public static class ConferenciaDosDadosDoArquivo
         IReadOnlyList<ColetaDoFormulario> coletas,
         RelatoriosConsiderados relatorios,
         ProcessoDosFormularios processo,
-        CatalogoDosFatosCitados catalogo)
+        CatalogoDosFatosCitados catalogo,
+        OrigemNoDocumento origem)
     {
         ArgumentNullException.ThrowIfNull(coletas);
         ArgumentNullException.ThrowIfNull(relatorios);
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
+        ArgumentNullException.ThrowIfNull(origem);
 
         IReadOnlySet<string> aComplementar = relatorios.DadosBasicosAComplementar(ConjuntoBasicoDaInscricao.Fatos, catalogo.PresencasNaImportacao);
-        return [.. coletas
-            .SelectMany(coleta => coleta.FatosDosCampos.Where(fato => VemNoArquivo(fato, relatorios, catalogo)).Select(fato => (fato, coleta)))
-            .Select(campo => (campo.fato, codigo: CodigoDaRecusa(campo.coleta, campo.fato, aComplementar, processo)))
-            .Where(static recusa => recusa.codigo is not null)
-            .DistinctBy(static recusa => (recusa.fato, recusa.codigo))
-            .Select(static recusa => new FieldError($"fatos.{recusa.fato}", new DomainError(recusa.codigo!, MensagemDa(recusa.codigo!))))];
+        return [.. origem.NaOrdemDeOrigem("formularios", coletas.Count)
+            .SelectMany(posicao => RecusasDoFormulario(coletas[posicao], posicao, relatorios, processo, catalogo, aComplementar))];
     }
+
+    // Uma causa por campo que coleta o dado: o campo aponta o item ou o campo de grupo do formulário, e o dado fica na origem da causa.
+    private static IEnumerable<FieldError> RecusasDoFormulario(
+        ColetaDoFormulario coleta,
+        int posicao,
+        RelatoriosConsiderados relatorios,
+        ProcessoDosFormularios processo,
+        CatalogoDosFatosCitados catalogo,
+        IReadOnlySet<string> aComplementar) =>
+        coleta.CamposComCaminho
+            .Where(campo => VemNoArquivo(campo.CodigoDoDado, relatorios, catalogo))
+            .Select(campo => (campo, codigo: CodigoDaRecusa(coleta, campo.CodigoDoDado, aComplementar, processo)))
+            .Where(static recusa => recusa.codigo is not null)
+            .Select(recusa => new FieldError(
+                $"formularios[{posicao}].{recusa.campo.Caminho}",
+                new DomainError(recusa.codigo!, MensagemDa(recusa.codigo!)),
+                Origem: recusa.campo.CodigoDoDado));
 
     /// <summary>O fato vem no arquivo quando algum relatório o declara ou declara outro fato do mesmo dado básico, que vale inteiro.</summary>
     private static bool VemNoArquivo(string fato, RelatoriosConsiderados relatorios, CatalogoDosFatosCitados catalogo) =>

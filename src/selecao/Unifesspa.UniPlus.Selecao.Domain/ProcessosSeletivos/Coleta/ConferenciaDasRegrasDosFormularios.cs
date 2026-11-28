@@ -20,24 +20,25 @@ public static class ConferenciaDasRegrasDosFormularios
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
 
-        return [.. conhecimento.Coletas.SelectMany(coleta => RecusasDoFormulario(conhecimento, coleta))];
+        return [.. conhecimento.Origem.NaOrdemDeOrigem("formularios", conhecimento.Coletas.Count)
+            .SelectMany(posicao => RecusasDoFormulario(conhecimento, conhecimento.Coletas[posicao], $"formularios[{posicao}]"))];
     }
 
-    private static IEnumerable<FieldError> RecusasDoFormulario(ConhecimentoDosFatos conhecimento, ColetaDoFormulario coleta)
+    private static IEnumerable<FieldError> RecusasDoFormulario(ConhecimentoDosFatos conhecimento, ColetaDoFormulario coleta, string formulario)
     {
-        string formulario = $"formularios[{coleta.Formulario.Codigo.Valor}]";
         IEnumerable<FieldError> citacoes = conhecimento.Cronograma.FirstOrDefault(fase => fase.Id == coleta.Formulario.FaseId) is { } fase
             ? coleta.Regras.SelectMany(regra => RecusasDaRegra(conhecimento, new PontoDeUso(fase, coleta.Formulario), formulario, regra))
             : [];
         return [.. citacoes, .. RecusaDoCiclo(conhecimento, coleta, formulario)];
     }
 
+    // O campo aponta a parte do formulário cuja regra cita o dado; o dado recusado fica na origem da causa, fora do que o cliente recebe.
     private static IEnumerable<FieldError> RecusasDaRegra(ConhecimentoDosFatos conhecimento, PontoDeUso ponto, string formulario, RegraDoFormulario regra) =>
         regra.FatosCitados
             .Distinct(StringComparer.Ordinal)
             .Select(fato => (fato, recusa: RecusaDaCitacao(conhecimento, ponto, regra, fato)))
             .Where(static citacao => citacao.recusa is not null)
-            .Select(citacao => new FieldError($"{formulario}.{regra.Caminho}.fatosCitados.{citacao.fato}", citacao.recusa!));
+            .Select(citacao => new FieldError(regra.Caminho, citacao.recusa!, Origem: citacao.fato).NoCaminhoDe(formulario));
 
     private static DomainError? RecusaDaCitacao(ConhecimentoDosFatos conhecimento, PontoDeUso ponto, RegraDoFormulario regra, string fato) =>
         conhecimento.Catalogo.FatosDeIntegracao.Contains(fato)

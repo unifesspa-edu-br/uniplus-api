@@ -44,7 +44,7 @@ internal static class ConsequenciasDosFormularios
     private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> Declarados(ConfiguracaoDeclarada configuracao)
     {
         FormularioProcesso[] formularios = [.. OrdemDaConfiguracao.Formularios(configuracao.Coleta.Formularios)];
-        return Enumerable.Range(0, formularios.Length).OrderBy(indice => configuracao.Origem.PosicaoDeOrigem(ListaDosFormularios, indice))
+        return configuracao.Origem.NaOrdemDeOrigem(ListaDosFormularios, formularios.Length)
             .Select(indice => (Formulario: formularios[indice], Caminho: $"{ListaDosFormularios}[{indice}].{LeituraDaConsequenciaDaFaltaDeEnvio.Campo}"))
             .Where(par => par.Formulario.ConsequenciaDaFaltaDeEnvio is not null && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, par.Caminho));
     }
