@@ -10446,7 +10446,7 @@
       "oQueAconteceu": [
         "Uma página que não é seção traz `exibicao`. A exibição condicional, que decide por respostas anteriores se a página aparece, é própria da seção; o bloco de sistema (comprovação documental, modalidades calculadas, revisão e aceite) aparece sempre. A mensagem é \"Só a seção tem exibição condicional; o bloco de sistema aparece sempre.\"",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `paginas[i].exibicao`; nos modelos de formulário o `field` começa por `conteudo.`. Nada é gravado. A recusa é dada junto das demais recusas da forma da página.",
-        "Nos modelos de formulário, a conferência só ocorre quando o conteúdo foi lido sem recusa de leitura (como a de [conteúdo malformado](/erros/uniplus.configuracao.modelo_formulario.entrada_malformada)), e na atualização um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
+        "A exibição enviada conta mesmo com a condição mal formada (por exemplo, uma cláusula sem nenhuma condição): na gravação do modelo de formulário e na do formulário do processo, as duas recusas saem juntas, primeiro a da condição e depois esta. Na página do tipo seção, a exibição mal formada recebe só a recusa da condição. Na atualização de um modelo de formulário, um `{id}` que não existe é recusado antes, como [modelo de formulário não encontrado](/erros/uniplus.configuracao.modelo_formulario.nao_encontrado)."
       ],
       "comoResolver": [
         "Retire a `exibicao` da página de bloco. Se a condição era necessária, aplique-a à seção que reúne os itens, ou aos itens, e deixe o bloco sem condição."

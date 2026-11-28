@@ -111,8 +111,7 @@ internal sealed class LeituraDoConteudo
     {
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DaPagina(
             campo, entrada.Apresentacao?.Titulo, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, exibicao)));
-        _recusas.Recusas.AddRange(FormaDaPagina.Conferir(
-            entrada.Codigo, entrada.Ordem, tipo, entrada.Apresentacao?.Titulo, entrada.Apresentacao?.Descricao, entrada.Apresentacao?.Aviso, entrada.Exibicao is { Count: > 0 })
+        _recusas.Recusas.AddRange(FormaDaPagina.ConferirEntrada(entrada, tipo)
             .Select(erro => erro.NoCaminhoDoItem(campo)));
     }
 

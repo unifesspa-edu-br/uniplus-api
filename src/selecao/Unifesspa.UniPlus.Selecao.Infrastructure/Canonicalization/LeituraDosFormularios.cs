@@ -214,14 +214,22 @@ internal static class LeituraDosFormularios
     private static PaginaDoFormulario? CriarPagina(LeitorEnvelope leitor, string pathPagina, int? ordemAnterior, DeclaracaoPagina declaracaoDaPagina)
     {
         Result<PredicadoDnf?> exibicao = LeituraDasCondicoes.PredicadoOpcional(declaracaoDaPagina.Exibicao);
-        // A forma da página não depende da exibição recusada; ela é conferida com uma condição que não acusa nada.
-        Result<PaginaDoFormulario> pagina = PaginaDoFormulario.Criar(
-            new PaginaEstrutura(declaracaoDaPagina.Codigo, declaracaoDaPagina.Ordem, declaracaoDaPagina.Tipo, declaracaoDaPagina.Bloco), declaracaoDaPagina.Titulo, declaracaoDaPagina.Descricao, declaracaoDaPagina.Aviso,
-            exibicao.Value ?? (declaracaoDaPagina.Exibicao.Count > 0 ? PredicadoDnf.SemClausula : null));
+        Result<PaginaDoFormulario>? pagina = exibicao.IsSuccess ? MontarPagina(declaracaoDaPagina, exibicao.Value) : null;
+        IReadOnlyList<FieldError> forma = pagina?.Errors ?? FormaDaPaginaNaoMontada(declaracaoDaPagina);
         IReadOnlyList<FieldError> causas = [.. exibicao.Errors.Select(causa => causa.NoCaminhoDoItem("exibicao")),
-            .. pagina.Errors, .. RecusaDaOrdem(pagina.Errors, pathPagina, ordemAnterior, declaracaoDaPagina.Ordem)];
-        return causas.Count > 0 ? leitor.PropagarCausasDoItem<PaginaDoFormulario?>(causas, pathPagina) : pagina.Value;
+            .. forma, .. RecusaDaOrdem(forma, pathPagina, ordemAnterior, declaracaoDaPagina.Ordem)];
+        return causas.Count > 0 ? leitor.PropagarCausasDoItem<PaginaDoFormulario?>(causas, pathPagina) : pagina?.Value;
     }
+
+    private static Result<PaginaDoFormulario> MontarPagina(DeclaracaoPagina declaracao, PredicadoDnf? exibicao) =>
+        PaginaDoFormulario.Criar(
+            new PaginaEstrutura(declaracao.Codigo, declaracao.Ordem, declaracao.Tipo, declaracao.Bloco),
+            declaracao.Titulo, declaracao.Descricao, declaracao.Aviso, exibicao);
+
+    private static List<FieldError> FormaDaPaginaNaoMontada(DeclaracaoPagina declaracao) =>
+        FormaDaPagina.Conferir(
+            declaracao.Codigo, declaracao.Ordem, declaracao.Tipo, declaracao.Titulo, declaracao.Descricao, declaracao.Aviso,
+            LeituraDasCondicoes.ExibicaoEnviada(declaracao.Exibicao));
 
     // O encoder emite as páginas em ordem estritamente crescente; outra forma só vem de envelope
     // adulterado e não reproduziria os bytes. A página de ordem negativa já tem a recusa dela e não tem ordem confiável para comparar.

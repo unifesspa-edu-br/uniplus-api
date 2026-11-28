@@ -126,6 +126,39 @@ public sealed class EscritaDasPaginasDoFormularioTests
         Recusas(ComBlocoRecusado(EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 0, "REVISAO_E_ACEITE").ExibidaQuando(ExibidaQuandoBemFormada())))
             .Should().Equal((Bloco, BlocoRecusado), (Exibicao, EstruturaFormularioErrorCodes.ExibicaoForaDeSecao));
 
+    private static readonly IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> ExibicaoMalformada = [[]];
+
+    private const string CondicaoMalformada = "ClausulaDnf.ClausulaVazia";
+
+    [Fact(DisplayName = "O bloco de sistema com a exibição malformada recusa a condição e a exibição fora de seção, nessa ordem, e a página não é montada")]
+    public void Ler_BlocoDeSistemaComExibicaoMalformada_RecusaAsDuasSemMontarAPagina()
+    {
+        PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(
+            [EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 0, "REVISAO_E_ACEITE").ExibidaQuando(ExibicaoMalformada).Construir()]);
+
+        lidas.Erros.Select(static e => (e.Field!, e.Error.Code)).Should().Equal(
+            ("paginas[0].exibicao[0]", CondicaoMalformada), (Exibicao, EstruturaFormularioErrorCodes.ExibicaoForaDeSecao));
+        lidas.PorPosicao.Should().ContainSingle().Which.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "A seção com a exibição malformada recusa só a condição")]
+    public void Ler_SecaoComExibicaoMalformada_RecusaSoACondicao() =>
+        Recusas(EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ExibidaQuando(ExibicaoMalformada).Construir())
+            .Should().Equal(("paginas[0].exibicao[0]", CondicaoMalformada));
+
+    [Fact(DisplayName = "O bloco de sistema sem exibição ou com a lista vazia não recusa exibição fora de seção")]
+    public void Ler_BlocoDeSistemaSemExibicao_NaoRecusa()
+    {
+        PaginaDoFormularioInput semExibicao = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 0, "REVISAO_E_ACEITE").Construir();
+
+        Recusas(semExibicao, semExibicao with { Codigo = "REVISAO_DOIS", Ordem = 1, Exibicao = [] }).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O bloco de sistema com a exibição bem formada recusa a exibição fora de seção sem repetir a condição")]
+    public void Ler_BlocoDeSistemaComExibicaoBemFormada_RecusaExibicaoForaDeSecao() =>
+        Recusas(EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 0, "REVISAO_E_ACEITE").ExibidaQuando(ExibidaQuandoBemFormada()).Construir())
+            .Should().Equal((Exibicao, EstruturaFormularioErrorCodes.ExibicaoForaDeSecao));
+
     [Fact(DisplayName = "A posição da recusa é a da página no pedido, e as páginas recusadas ficam fora das lidas")]
     public void Ler_DuasPaginasRecusadas_UsaAPosicaoDoPedido()
     {

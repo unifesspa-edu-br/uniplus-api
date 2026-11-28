@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -43,5 +45,16 @@ public sealed class ExibicaoDaPaginaNaoLidaTests
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "BLOCO_INEXISTENTE").ComTitulo("Revisão").Construir();
 
         DaLeitura(new ConteudoDoModeloInput([pagina], [], [], [], [])).Select(static r => r.Campo).Should().Equal("paginas[0].bloco");
+    }
+
+    [Fact(DisplayName = "O bloco de sistema com a exibição bem formada e o bloco inválido recusa o bloco e a exibição fora de seção")]
+    public void Ler_BlocoInvalidoComExibicaoBemFormada_RecusaOBlocoEAExibicaoForaDeSecao()
+    {
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> bemFormada =
+            [[new CondicaoPrecondicaoInput("BAIXA_RENDA", "IGUAL", JsonSerializer.SerializeToElement(true))]];
+        PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "BLOCO_INEXISTENTE").ComTitulo("Revisão")
+            .ExibidaQuando(bemFormada).Construir();
+
+        DaLeitura(new ConteudoDoModeloInput([pagina], [], [], [], [])).Select(static r => r.Campo).Should().Equal("paginas[0].bloco", "paginas[0].exibicao");
     }
 }
