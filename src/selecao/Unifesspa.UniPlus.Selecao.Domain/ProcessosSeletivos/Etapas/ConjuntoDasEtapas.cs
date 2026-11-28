@@ -13,7 +13,7 @@ internal static class ConjuntoDasEtapas
 {
     internal static IReadOnlyList<FieldError> Recusas(IReadOnlyList<EtapaDeclarada> etapas) =>
     [
-        .. IdsRepetidos(etapas),
+        .. EtapasDoProcesso.RecusasDosIdentificadoresRepetidos(etapas.Select(static e => (Guid?)e.Id)),
         .. OrdensRepetidas(etapas),
         .. EtapaDoEnemDuplicada(etapas),
         .. EtapasDoEnemQueNaoComponhamANota(etapas),
@@ -46,10 +46,6 @@ internal static class ConjuntoDasEtapas
     internal static DomainError NotaDoEnemComProdutoOuRecursoEmAto(int posicao) => new(
         "ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto",
         $"A etapa na posição {posicao + 1} tem a nota vinda do ENEM e não declara produto nem recurso contra ato publicado: o resultado é publicado pela fase, e o recurso coletivo sobre a lista geral é o da regra de recurso da fase. Na etapa cabe só o recurso individual, com o prazo contado a partir da ciência do candidato.");
-
-    private static IEnumerable<FieldError> IdsRepetidos(IReadOnlyList<EtapaDeclarada> etapas) =>
-        EtapasDoProcesso.PosicoesComIdRepetido(etapas.Select(static etapa => (Guid?)etapa.Id))
-            .Select(posicao => EtapasDoProcesso.NaEtapa(posicao, "id", EtapasDoProcesso.IdRepetido()));
 
     private static IEnumerable<FieldError> OrdensRepetidas(IReadOnlyList<EtapaDeclarada> etapas)
     {

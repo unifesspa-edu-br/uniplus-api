@@ -243,7 +243,7 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
         Recusas(resultado).Select(static r => r.Campo).Should().Equal("etapas[0].produtos[0].papel", "etapas[0].fim", "etapas[0].tiposDeDecisao[0]");
     }
 
-    [Fact(DisplayName = "O id de etapa repetido vence os tipos inválidos")]
+    [Fact(DisplayName = "O id repetido segura o pedido antes da conferência dos tipos")]
     public async Task Handle_IdRepetidoComTiposInvalidos_RecusaOIdRepetido()
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
@@ -252,7 +252,7 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
         Result resultado = await Executar(
             Comando(processo, Etapa(1, id: id, tipos: [null]), Etapa(2, id: id)), RepositorioDe(processo), Substitute.For<IUnitOfWork>());
 
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.IdEtapaDuplicado");
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("etapas[1].id", "ProcessoSeletivo.IdEtapaDuplicado"));
     }
 
     [Fact(DisplayName = "A recusa dos tipos não muda o processo nem grava, e o rastreamento é descartado")]

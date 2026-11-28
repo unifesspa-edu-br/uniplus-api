@@ -24854,11 +24854,13 @@
         "UNI-REQ-0015"
       ],
       "oQueAconteceu": [
-        "O corpo do pedido de definição de etapas informou o mesmo `Id` em mais de um item do\narray. Ao substituir a coleção de etapas, o sistema reconcilia por `Id`: uma\netapa cujo `Id` (ecoado pelo cliente a partir de uma leitura anterior) ainda\nexiste no processo é **atualizada** na mesma instância — o que preserva\nreferências que critérios de desempate ou regras de eliminação já apontem para\nela. Dois itens com o mesmo `Id` no mesmo corpo do pedido tornam essa reconciliação\nambígua: não há como decidir qual dos dois representa a etapa existente.",
-        "Uma etapa **nova** não tem esse problema — o campo `Id` é opcional na criação,\natribuído pelo sistema; a conferência só rejeita repetição entre `Id`s\nefetivamente informados."
+        "O corpo do pedido de definição de etapas informou o mesmo `id` em mais de um item da\nlista. Ao substituir a coleção de etapas, o sistema reconcilia por `id`: uma\netapa cujo `id` (devolvido pelo cliente a partir de uma leitura anterior) ainda\nexiste no processo é **atualizada** na mesma instância — o que preserva\nreferências que critérios de desempate ou regras de eliminação já apontem para\nela. Dois itens com o mesmo `id` no mesmo corpo do pedido tornam essa reconciliação\nambígua: não há como decidir qual dos dois representa a etapa existente.",
+        "A resposta aponta o campo `id` de cada etapa repetida (`etapas[posição].id`), a partir da\nsegunda vez em que o identificador aparece; a primeira ocorrência não é recusada. Esse apontamento\nvem na mesma resposta das demais recusas de forma das etapas, depois delas, e a mensagem não\nrepete o identificador.",
+        "Uma etapa **nova** não tem esse problema — o campo `id` é opcional na criação,\natribuído pelo sistema; a conferência só rejeita repetição entre `id`s\nefetivamente informados."
       ],
       "comoResolver": [
-        "Revise o array de etapas enviado e garanta que cada `Id` informado apareça no\nmáximo uma vez. Etapas novas não precisam de `Id` — omita o campo em vez de\ninventar um valor, e deixe o sistema atribuir um na criação."
+        "Revise a lista de etapas enviada e garanta que cada `id` informado apareça no\nmáximo uma vez. Etapas novas não precisam de `id` — omita o campo em vez de\ninventar um valor, e deixe o sistema atribuir um na criação.",
+        "As demais recusas da mesma resposta se corrigem junto, no mesmo reenvio."
       ],
       "ondeAparece": [
         "Definição de etapas do processo seletivo"

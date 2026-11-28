@@ -77,13 +77,21 @@ public sealed record EtapasDoProcesso
 
     public EtapaDeclarada? Etapa(Guid id) => Etapas.FirstOrDefault(etapa => etapa.Id == id);
 
-    /// <summary>As posições, da segunda ocorrência em diante, cujo identificador já apareceu; o que não foi informado não conta.</summary>
-    public static IReadOnlyList<int> PosicoesComIdRepetido(IEnumerable<Guid?> ids)
+    /// <summary>
+    /// Uma recusa em <c>id</c> para cada posição, da segunda ocorrência em diante, cujo identificador já apareceu; o que não foi
+    /// informado não conta, e a mensagem não repete o identificador.
+    /// </summary>
+    public static IReadOnlyList<FieldError> RecusasDosIdentificadoresRepetidos(IEnumerable<Guid?> ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
 
+        return [.. PosicoesComIdRepetido(ids).Select(static posicao => NaEtapa(posicao, "id", IdRepetido()))];
+    }
+
+    private static IEnumerable<int> PosicoesComIdRepetido(IEnumerable<Guid?> ids)
+    {
         HashSet<Guid> vistos = [];
-        return [.. ids.Select(static (id, posicao) => (id, posicao)).Where(par => par.id.HasValue && !vistos.Add(par.id.Value)).Select(static par => par.posicao)];
+        return ids.Select(static (id, posicao) => (id, posicao)).Where(par => par.id.HasValue && !vistos.Add(par.id.Value)).Select(static par => par.posicao);
     }
 
     public static DomainError IdRepetido() => new(

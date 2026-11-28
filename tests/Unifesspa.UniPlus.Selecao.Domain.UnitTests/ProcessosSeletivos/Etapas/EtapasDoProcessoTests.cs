@@ -41,12 +41,15 @@ public sealed class EtapasDoProcessoTests
             .Should().Equal(("etapas[1].id", "ProcessoSeletivo.IdEtapaDuplicado"), ("etapas[2].id", "ProcessoSeletivo.IdEtapaDuplicado"));
     }
 
-    [Fact(DisplayName = "As posições de identificador repetido ignoram o que não foi informado")]
-    public void PosicoesComIdRepetido_IgnoraNulos()
+    [Fact(DisplayName = "As recusas de identificador repetido ignoram o que não foi informado e não citam o identificador")]
+    public void RecusasDosIdentificadoresRepetidos_IgnoraNulos()
     {
         Guid id = Guid.CreateVersion7();
 
-        EtapasDoProcesso.PosicoesComIdRepetido([id, null, null, id, Guid.CreateVersion7()]).Should().Equal(3);
+        IReadOnlyList<FieldError> recusas = EtapasDoProcesso.RecusasDosIdentificadoresRepetidos([id, null, null, id, Guid.CreateVersion7()]);
+
+        recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(("etapas[3].id", "ProcessoSeletivo.IdEtapaDuplicado"));
+        recusas.Should().OnlyContain(recusa => !recusa.Error.Message.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase));
         EtapasDoProcesso.IdRepetido().Code.Should().Be("ProcessoSeletivo.IdEtapaDuplicado");
         EtapasDoProcesso.IdRepetido().Message.Should().Be("O mesmo identificador de etapa aparece em mais de uma etapa do processo — cada etapa tem identificador próprio.");
     }

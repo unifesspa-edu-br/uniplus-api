@@ -111,7 +111,7 @@ public sealed class DefinirEtapasCommandHandlerTests
             EtapaInput("Prova Objetiva", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1) with { NotaMaxima = 0m },
             EtapaInput("Entrevista", CaraterEtapa.Eliminatoria, TipoProvaObjetivaOrigemId, null, 12m, 2) with { NotaMaxima = 10m });
 
-        result.Errors.Select(e => e.Field).Should().BeEquivalentTo(["etapas[0].notaMaxima", "etapas[1].notaMinima"]);
+        result.Errors.Select(e => e.Field).Should().Equal("etapas[0].notaMaxima", "etapas[1].notaMinima");
     }
 
     [Fact(DisplayName = "Handle com o mesmo Id de etapa repetido no corpo da requisição é recusado")]
@@ -119,17 +119,13 @@ public sealed class DefinirEtapasCommandHandlerTests
     {
         EtapaProcesso etapaOriginal = EtapaDeProvaObjetiva("Prova Objetiva");
         ProcessoSeletivo processo = ProcessoComAEtapa(etapaOriginal);
+        ITipoEtapaReader tipoEtapaReader = ReaderPadrao();
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
-        DefinirEtapasCommand command = new(
-            processo.Id,
-            [
-                EtapaInput("Prova Objetiva", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, etapaOriginal.Id),
-                EtapaInput("Prova Objetiva (duplicada)", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 2m, null, 2, etapaOriginal.Id),
-            ]);
 
-        Result result = await Executar(command, RepositorioCom(processo), unitOfWork);
+        Result result = await Executar(ComIdRepetido(processo, etapaOriginal.Id), RepositorioCom(processo), unitOfWork, tipoEtapaReader);
 
-        result.Error!.Code.Should().Be("ProcessoSeletivo.IdEtapaDuplicado");
+        result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("etapas[1].id", "ProcessoSeletivo.IdEtapaDuplicado"));
+        await tipoEtapaReader.DidNotReceiveWithAnyArgs().ObterAtivoPorIdAsync(default, default);
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -162,10 +158,17 @@ public sealed class DefinirEtapasCommandHandlerTests
 
         Result result = await Executar(command, RepositorioCom(processo), unitOfWork, tipoEtapaReader);
 
-        result.Errors.Select(e => e.Field).Should().BeEquivalentTo(["etapas[0].nome", "etapas[1].peso"]);
+        result.Errors.Select(e => e.Field).Should().Equal("etapas[0].nome", "etapas[1].peso");
         await tipoEtapaReader.DidNotReceiveWithAnyArgs().ObterAtivoPorIdAsync(default, default);
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
+
+    private static DefinirEtapasCommand ComIdRepetido(ProcessoSeletivo processo, Guid id) => new(
+        processo.Id,
+        [
+            EtapaInput("Prova Objetiva", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1, id),
+            EtapaInput("Prova Objetiva (duplicada)", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 2m, null, 2, id),
+        ]);
 
     private static EtapaProcessoInput[] EtapasComNomeEmBrancoEPesoZero() =>
     [
