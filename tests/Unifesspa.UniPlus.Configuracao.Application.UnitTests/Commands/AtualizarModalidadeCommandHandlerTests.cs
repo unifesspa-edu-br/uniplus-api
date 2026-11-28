@@ -104,10 +104,13 @@ public sealed class AtualizarModalidadeCommandHandlerTests
 
         Result resultado = await Atualizar(ComandoComONome(existente.Id, "Nome de outra modalidade"));
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NomeJaExiste);
+        Recusas(resultado).Should().Equal(("nome", ModalidadeErrorCodes.NomeJaExiste));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
+
+    private static IEnumerable<(string? Campo, string Codigo)> Recusas(Result resultado) =>
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code));
 
     [Fact(DisplayName = "A própria modalidade pode manter o próprio nome")]
     public async Task Handle_MesmoNomeDaPropriaModalidade_Persiste()
@@ -121,8 +124,8 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O nome já usado é recusado antes da referência inexistente, e a alteração é descartada")]
-    public async Task Handle_NomeDeOutraModalidadeEReferenciaInexistente_RecusaONomePrimeiro()
+    [Fact(DisplayName = "Referência inexistente e nome já usado voltam juntos, a referência primeiro, a alteração é descartada e nada é gravado")]
+    public async Task Handle_NomeDeOutraModalidadeEReferenciaInexistente_AcumulaAsDuasRecusas()
     {
         Modalidade existente = ExistenteNoRepositorio("SUP");
         _repository.NomeExisteEntreVivosAsync(Arg.Any<string>(), existente.Id, Arg.Any<CancellationToken>()).Returns(true);
@@ -133,17 +136,64 @@ public sealed class AtualizarModalidadeCommandHandlerTests
 
         Result resultado = await Atualizar(comando);
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NomeJaExiste);
+        Recusas(resultado).Should().Equal(
+            ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa), ("nome", ModalidadeErrorCodes.NomeJaExiste));
+        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.ReferenciaInexistenteOuInativa);
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Nome de outra modalidade é conferido com a regra malformada, depois da recusa da regra")]
+    public async Task Handle_NomeDeOutraModalidadeERegraMalformada_AcumulaARegraEDepoisONome()
+    {
+        Modalidade existente = ExistenteNoRepositorio();
+        _repository.NomeExisteEntreVivosAsync("Nome de outra modalidade", existente.Id, Arg.Any<CancellationToken>()).Returns(true);
+        var comando = new AtualizarModalidadeCommand(existente.Id, Nome: "Nome de outra modalidade", NaturezaLegal: "AMPLA", RegraDeAplicabilidade: [[]]);
+
+        Result resultado = await Atualizar(comando);
+
+        Recusas(resultado).Should().Equal(
+            ("regraDeAplicabilidade[0]", "ClausulaDnf.ClausulaVazia"), ("nome", ModalidadeErrorCodes.NomeJaExiste));
+        resultado.Error!.Code.Should().Be("ClausulaDnf.ClausulaVazia");
+    }
+
+    [Fact(DisplayName = "Nome de outra modalidade é conferido com a regra recusada pelo catálogo, depois da recusa da regra")]
+    public async Task Handle_NomeDeOutraModalidadeERegraRecusadaPeloCatalogo_AcumulaARegraEDepoisONome()
+    {
+        _fatoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([Fato(OpcaoPelasCotasDaLei.Fato), FatoDesativado("QUILOMBOLA")]);
+        Modalidade existente = ExistenteNoRepositorio("SUP");
+        _repository.NomeExisteEntreVivosAsync("Nome de outra modalidade", existente.Id, Arg.Any<CancellationToken>()).Returns(true);
+        _repository.CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(true);
+        AtualizarModalidadeCommand comando = ComandoQueCita(existente.Id, "QUILOMBOLA") with { Nome = "Nome de outra modalidade" };
+
+        Result resultado = await Atualizar(comando);
+
+        Recusas(resultado).Should().Equal(
+            ("regraDeAplicabilidade[0][1].fato", ModalidadeErrorCodes.RegraCitaFatoDesativado), ("nome", ModalidadeErrorCodes.NomeJaExiste));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
-    [Fact(DisplayName = "Atualização sem nome é recusada sem buscar a modalidade")]
-    public async Task Handle_SemNome_RecusaSemBuscarPorId()
+    [Fact(DisplayName = "Nome recusado pelo tamanho não é procurado no banco")]
+    public async Task Handle_NomeRecusadoPeloTamanho_NaoConsultaONome()
     {
-        Result resultado = await Atualizar(ComandoComONome(Guid.CreateVersion7(), null));
+        Modalidade existente = ExistenteNoRepositorio();
+        var comando = new AtualizarModalidadeCommand(existente.Id, Nome: new string('a', 201), NaturezaLegal: "AMPLA", RegraDeAplicabilidade: Incondicional);
+
+        Result resultado = await Atualizar(comando);
+
+        Recusas(resultado).Should().Equal(("nome", ModalidadeErrorCodes.NomeTamanho));
+        await _repository.DidNotReceive().NomeExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Atualização sem nome é recusada e a alteração é descartada")]
+    public async Task Handle_SemNome_RecusaEDescarta()
+    {
+        Modalidade existente = ExistenteNoRepositorio();
+
+        Result resultado = await Atualizar(ComandoComONome(existente.Id, null));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ModalidadeErrorCodes.NomeObrigatorio);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "O nome é editável numa modalidade legal fixa, que mantém a estrutura")]
@@ -166,7 +216,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
 
         Result resultado = await Atualizar(ComandoComONome(existente.Id, "Nome novo"));
 
-        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NomeJaExiste);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("nome", ModalidadeErrorCodes.NomeJaExiste));
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
@@ -224,8 +274,7 @@ public sealed class AtualizarModalidadeCommandHandlerTests
 
     /// <summary>
     /// O payload é internamente incoerente (AMPLA não admite regra) E também tenta alterar a estrutura de uma
-    /// modalidade legal fixa: a guarda tem que vencer, não a coerência, mesmo com o pré-check do handler rodando
-    /// antes do fetch.
+    /// modalidade legal fixa: a guarda tem que vencer, não a coerência.
     /// </summary>
     [Fact(DisplayName = "Legal fixa com payload internamente incoerente ainda responde estrutura protegida, não a coerência")]
     public async Task Handle_LegalFixaComPayloadIncoerente_RespondeEstruturaProtegida()
@@ -242,16 +291,16 @@ public sealed class AtualizarModalidadeCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Campo inválido no payload propaga o erro sem buscar a modalidade por Id — validação vence 404")]
-    public async Task Handle_CampoInvalido_RetornaErroSemBuscarPorId()
+    [Fact(DisplayName = "Campo inválido no payload de modalidade existente propaga o erro e não persiste")]
+    public async Task Handle_CampoInvalido_RetornaErroENaoPersiste()
     {
-        var comando = new AtualizarModalidadeCommand(Guid.CreateVersion7(), Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "XPTO", RegraDeAplicabilidade: Incondicional);
+        Modalidade existente = ExistenteNoRepositorio();
+        var comando = new AtualizarModalidadeCommand(existente.Id, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "XPTO", RegraDeAplicabilidade: Incondicional);
 
         Result resultado = await Atualizar(comando);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NaturezaInvalida);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -287,8 +336,9 @@ public sealed class AtualizarModalidadeCommandHandlerTests
     [Fact(DisplayName = "Regra malformada se acumula com as recusas dos demais campos, sem a de regra ausente")]
     public async Task Handle_RegraMalformada_AcumulaComOsDemaisCampos()
     {
+        Modalidade existente = ExistenteNoRepositorio();
         var comando = new AtualizarModalidadeCommand(
-            Guid.CreateVersion7(), Nome: ModalidadesDeTeste.Nome, Descricao: new string('a', 301), NaturezaLegal: "AMPLA", RegraDeAplicabilidade: [[]]);
+            existente.Id, Nome: ModalidadesDeTeste.Nome, Descricao: new string('a', 301), NaturezaLegal: "AMPLA", RegraDeAplicabilidade: [[]]);
 
         Result resultado = await Atualizar(comando);
 
@@ -297,7 +347,6 @@ public sealed class AtualizarModalidadeCommandHandlerTests
             ("descricao", ModalidadeErrorCodes.DescricaoTamanho),
             ("regraDeAplicabilidade[0]", "ClausulaDnf.ClausulaVazia"),
         ]);
-        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Legal fixa recusa a estrutura sem conferir a regra contra o catálogo")]

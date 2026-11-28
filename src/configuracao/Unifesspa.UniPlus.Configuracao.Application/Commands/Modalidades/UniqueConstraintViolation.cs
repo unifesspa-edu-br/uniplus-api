@@ -24,6 +24,10 @@ internal static class UniqueConstraintViolation
 {
     private const string UniqueViolationSqlState = "23505";
 
+    private const string CampoDoCodigo = "codigo";
+
+    private const string CampoDoNome = "nome";
+
     private const string CodigoConstraint = RestricoesDoBanco.ModalidadeCodigoAtivos;
 
     private const string NomeConstraint = RestricoesDoBanco.ModalidadeNomeAtivos;
@@ -57,19 +61,19 @@ internal static class UniqueConstraintViolation
     }
 
     /// <summary>
-    /// O erro de negócio do índice único violado — código ou nome já existente —, ou <see langword="null"/>
+    /// A recusa, no campo certo, do índice único violado — código ou nome já existente —, ou <see langword="null"/>
     /// quando a exceção não é violação de nenhum dos dois e deve propagar.
     /// </summary>
-    public static DomainError? ErroDoIndiceViolado(Exception ex)
+    public static FieldError? RecusaDoIndiceViolado(Exception ex)
     {
         string? constraint = GetViolatedConstraint(ex);
 
         if (IsCodigoConflict(constraint))
         {
-            return CodigoJaExisteErro();
+            return new FieldError(CampoDoCodigo, CodigoJaExisteErro());
         }
 
-        return IsNomeConflict(constraint) ? NomeJaExisteErro() : null;
+        return IsNomeConflict(constraint) ? new FieldError(CampoDoNome, NomeJaExisteErro()) : null;
     }
 
     public static DomainError CodigoJaExisteErro() =>

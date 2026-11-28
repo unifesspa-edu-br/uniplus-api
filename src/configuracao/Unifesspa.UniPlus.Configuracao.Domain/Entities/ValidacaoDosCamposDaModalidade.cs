@@ -16,26 +16,16 @@ public static class ValidacaoDosCamposDaModalidade
     private const int NomeMaxLength = 200;
     private const int DescricaoMaxLength = 300;
     private const int BaseLegalMaxLength = 500;
+    private const string CampoNome = "nome";
+    private const string CampoDescricao = "descricao";
+    private const string CampoBaseLegal = "baseLegal";
 
     /// <summary>
-    /// Valida só os campos independentes de coerência cruzada (parse dos enums,
-    /// tamanhos), sem I/O — para o handler de atualização falhar rápido antes do
-    /// fetch. <b>Não</b> inclui as três invariantes cruzadas nem a guarda do
-    /// catálogo legal fixo: a guarda depende do <c>Codigo</c> já persistido, e as
-    /// coerências têm de vir depois dela — reportá-las aqui, antes do fetch,
-    /// preemptiria <c>EstruturaProtegidaNaoEditavel</c> com um erro de coerência
-    /// para um payload que também é internamente incoerente. Só
-    /// <see cref="Atualizar"/>, depois do fetch, avalia guarda e coerência na
-    /// ordem certa.
+    /// Os campos editáveis do catálogo legal fixo são os três listados; toda outra recusa é da estrutura, e um
+    /// campo novo do agregado nasce na estrutura por omissão.
     /// </summary>
-    public static Result ValidarCamposDoPayload(DeclaracaoDaModalidade declaracao)
-    {
-        ArgumentNullException.ThrowIfNull(declaracao);
-
-        CamposValidadosDaModalidade validados = ValidarCamposIndependentes(declaracao);
-
-        return validados.Recusas.Count == 0 ? Result.Success() : Result.ValidationFailure(validados.Recusas);
-    }
+    internal static bool RecusaDaEstrutura(FieldError recusa) =>
+        recusa.Field is not (CampoNome or CampoDescricao or CampoBaseLegal);
 
     /// <summary>
     /// Valida os campos editáveis por completo, acumulando toda violação
@@ -65,7 +55,7 @@ public static class ValidacaoDosCamposDaModalidade
     /// violação em vez de parar na primeira: códigos dos enums, normalização de texto e tamanhos. Devolve,
     /// junto das recusas, quais códigos das invariantes cruzadas foram reconhecidos; com a lista de recusas
     /// vazio, os três são sempre verdadeiros. Sem I/O, e separada da coerência cruzada porque
-    /// <see cref="Modalidade.Atualizar"/> intercala a guarda do catálogo legal fixo entre as duas.
+    /// <see cref="Modalidade.ConferirEdicaoPermitida"/> precisa só dos campos, antes da coerência.
     /// </summary>
     internal static CamposValidadosDaModalidade ValidarCamposIndependentes(DeclaracaoDaModalidade declaracao)
     {
@@ -86,8 +76,8 @@ public static class ValidacaoDosCamposDaModalidade
         FieldError?[] recusas =
         [
             RecusaDoNome(nome),
-            RecusaDeTamanho(descricao, DescricaoMaxLength, "descricao", ModalidadeErrorCodes.DescricaoTamanho, "Descrição da modalidade"),
-            RecusaDeTamanho(baseLegal, BaseLegalMaxLength, "baseLegal", ModalidadeErrorCodes.BaseLegalTamanho, "Base legal da modalidade"),
+            RecusaDeTamanho(descricao, DescricaoMaxLength, CampoDescricao, ModalidadeErrorCodes.DescricaoTamanho, "Descrição da modalidade"),
+            RecusaDeTamanho(baseLegal, BaseLegalMaxLength, CampoBaseLegal, ModalidadeErrorCodes.BaseLegalTamanho, "Base legal da modalidade"),
             .. codigos.Recusas,
             .. RecusasDasReferencias(declaracao),
             RecusaDaRegraDeAplicabilidade(declaracao.RegraDeAplicabilidade),
@@ -111,8 +101,8 @@ public static class ValidacaoDosCamposDaModalidade
 
     private static FieldError? RecusaDoNome(string? nome) =>
         nome is null
-            ? new FieldError("nome", new DomainError(ModalidadeErrorCodes.NomeObrigatorio, "O nome da modalidade é obrigatório."))
-            : RecusaDeTamanho(nome, NomeMaxLength, "nome", ModalidadeErrorCodes.NomeTamanho, "Nome da modalidade");
+            ? new FieldError(CampoNome, new DomainError(ModalidadeErrorCodes.NomeObrigatorio, "O nome da modalidade é obrigatório."))
+            : RecusaDeTamanho(nome, NomeMaxLength, CampoNome, ModalidadeErrorCodes.NomeTamanho, "Nome da modalidade");
 
     private static FieldError? RecusaDeTamanho(string? valor, int maximo, string campo, string codigoDaRecusa, string rotulo) =>
         valor is { } texto && texto.Length > maximo

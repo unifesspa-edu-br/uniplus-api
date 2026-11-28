@@ -167,4 +167,67 @@ public sealed class ModalidadeProtecaoDoCatalogoLegalFixoTests
         r.Error!.Code.Should().Be(ModalidadeErrorCodes.NaturezaInvalida,
             "não se compara com o cânone aquilo que sequer resolve para um valor de domínio");
     }
+
+    private static DeclaracaoDaModalidade DaCotaFederal() => Declarar(d => d.ComoCotaReservada() with { Descricao = "Cota" });
+
+    [Fact(DisplayName = "A guarda recusa a estrutura alterada mesmo com o nome recusado e não muda a modalidade")]
+    public void ConferirEdicaoPermitida_EstruturaAlteradaComNomeRecusado_RecusaSemMudar()
+    {
+        Modalidade m = CotaFederal();
+
+        Result r = m.ConferirEdicaoPermitida(DaCotaFederal() with { Nome = new string('a', 201), CodigoDaNaturezaLegal = "AMPLA" });
+
+        r.Errors.Select(static e => e.Error.Code).Should().Equal(ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel);
+        m.NaturezaLegal.Should().Be(NaturezaLegal.CotaReservada);
+    }
+
+    [Fact(DisplayName = "A guarda aceita a estrutura reenviada igual e não muda a modalidade")]
+    public void ConferirEdicaoPermitida_EstruturaIgual_AceitaSemMudar()
+    {
+        Modalidade m = CotaFederal();
+
+        Result r = m.ConferirEdicaoPermitida(DaCotaFederal() with { Descricao = "Outra descrição" });
+
+        r.IsSuccess.Should().BeTrue();
+        m.Descricao.Should().Be("Cota");
+    }
+
+    [Theory(DisplayName = "A guarda não decide quando um campo da estrutura foi recusado")]
+    [InlineData("XPTO", "DENTRO_DA_RESERVA_LEGAL", "SEGUE_ORDEM_DE_REMANEJAMENTO")]
+    [InlineData("COTA_RESERVADA", "XPTO", "SEGUE_ORDEM_DE_REMANEJAMENTO")]
+    [InlineData("COTA_RESERVADA", "DENTRO_DA_RESERVA_LEGAL", "XPTO")]
+    public void ConferirEdicaoPermitida_CampoDaEstruturaRecusado_NaoDecide(string natureza, string composicao, string regra)
+    {
+        Modalidade m = CotaFederal();
+
+        Result r = m.ConferirEdicaoPermitida(DaCotaFederal() with
+        {
+            CodigoDaNaturezaLegal = natureza,
+            CodigoDaComposicaoDeVagas = composicao,
+            CodigoDaRegraDeRemanejamento = regra,
+            CodigoDaAcaoQuandoIndeferido = "RETIRA_A_MODALIDADE",
+        });
+
+        r.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A guarda não decide quando a regra de aplicabilidade está ausente")]
+    public void ConferirEdicaoPermitida_RegraAusente_NaoDecide()
+    {
+        Modalidade m = CotaFederal();
+
+        Result r = m.ConferirEdicaoPermitida(DaCotaFederal() with { RegraDeAplicabilidade = null });
+
+        r.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Modalidade fora do catálogo legal fixo não tem a guarda")]
+    public void ConferirEdicaoPermitida_ModalidadeComum_Aceita()
+    {
+        Modalidade m = Criar("PSIQ_QUILOMBOLA", d => d.ComoCotaReservada()).Value!;
+
+        Result r = m.ConferirEdicaoPermitida(Declarar(d => d with { CodigoDaNaturezaLegal = "AMPLA" }));
+
+        r.IsSuccess.Should().BeTrue();
+    }
 }

@@ -138,12 +138,9 @@ public sealed class Modalidade : SoftDeletableEntity, IAuditableEntity
     /// todas as invariantes de coerência de domínio.
     /// </summary>
     /// <remarks>
-    /// Numa modalidade do catálogo legal fixo (<see cref="ValueObjects.CodigoModalidade.EhLegalFixa"/>)
-    /// só <c>Nome</c>, <c>Descricao</c> e <c>BaseLegal</c> são editáveis; divergência em qualquer outro
-    /// campo retorna <c>EstruturaProtegidaNaoEditavel</c>. A guarda roda depois de resolver
-    /// os campos e <b>antes</b> das invariantes cruzadas: assim uma tentativa de alterar a
-    /// natureza de uma cota federal responde "esta modalidade não se edita" em vez de
-    /// "corrija a coerência do payload", que sugeriria que a edição seria possível.
+    /// Sem recusa, muda o agregado; com recusa, devolve todas as de campo e as de coerência juntas e não muda nada.
+    /// Numa modalidade do catálogo legal fixo, a guarda de <see cref="ConferirEdicaoPermitida(DeclaracaoDaModalidade)"/> decide antes
+    /// de tudo, mesmo para quem chamar este método sem tê-la consultado.
     /// </remarks>
     public Result Atualizar(DeclaracaoDaModalidade declaracao)
     {
@@ -160,36 +157,42 @@ public sealed class Modalidade : SoftDeletableEntity, IAuditableEntity
         return Result.Success();
     }
 
+    /// <summary>
+    /// Numa modalidade do catálogo legal fixo (<see cref="ValueObjects.CodigoModalidade.EhLegalFixa"/>) só
+    /// <c>Nome</c>, <c>Descricao</c> e <c>BaseLegal</c> são editáveis; divergência em qualquer outro campo
+    /// devolve <c>EstruturaProtegidaNaoEditavel</c>. Não muda o agregado. A guarda só decide quando todos os
+    /// campos da estrutura foram aceitos, porque compara a estrutura já resolvida com a gravada; com algum
+    /// recusado ela não decide (devolve sucesso) e a recusa do campo é que vale.
+    /// </summary>
+    public Result ConferirEdicaoPermitida(DeclaracaoDaModalidade declaracao)
+    {
+        ArgumentNullException.ThrowIfNull(declaracao);
+
+        return ConferirEdicaoPermitida(ValidacaoDosCamposDaModalidade.ValidarCamposIndependentes(declaracao));
+    }
+
     private Result ConferirAtualizacao(CamposValidadosDaModalidade validados)
     {
-        if (validados.Recusas.Count > 0)
-        {
-            return Result.ValidationFailure(validados.Recusas);
-        }
-
-        Result edicaoPermitida = ConferirEdicaoPermitida(validados.Campos);
+        Result edicaoPermitida = ConferirEdicaoPermitida(validados);
         if (edicaoPermitida.IsFailure)
         {
             return edicaoPermitida;
         }
 
-        return ConferirCoerencia(validados);
+        List<FieldError> recusas = [.. validados.Recusas, .. CoerenciaDosCamposDaModalidade.ValidarCoerencia(validados, Codigo)];
+        return recusas.Count > 0 ? Result.ValidationFailure(recusas) : Result.Success();
     }
 
-    private Result ConferirEdicaoPermitida(CamposResolvidosDaModalidade campos) =>
-        Codigo.EhLegalFixa && EstruturaDivergeDe(campos)
+    private Result ConferirEdicaoPermitida(CamposValidadosDaModalidade validados) =>
+        Codigo.EhLegalFixa
+        && !validados.Recusas.Any(ValidacaoDosCamposDaModalidade.RecusaDaEstrutura)
+        && EstruturaDivergeDe(validados.Campos)
             ? Result.Failure(new DomainError(
                 ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel,
                 "Esta modalidade pertence ao catálogo legal fixo e admite alteração apenas de "
                 + "nome, descrição e base legal — natureza, composição, remanejamento, regra de aplicabilidade "
                 + "e ação no indeferimento são fixados em lei."))
             : Result.Success();
-
-    private Result ConferirCoerencia(CamposValidadosDaModalidade validados)
-    {
-        List<FieldError> violacoes = CoerenciaDosCamposDaModalidade.ValidarCoerencia(validados, Codigo);
-        return violacoes.Count > 0 ? Result.ValidationFailure(violacoes) : Result.Success();
-    }
 
     /// <summary>
     /// Indica se <paramref name="campos"/> altera algum atributo fora da lista de

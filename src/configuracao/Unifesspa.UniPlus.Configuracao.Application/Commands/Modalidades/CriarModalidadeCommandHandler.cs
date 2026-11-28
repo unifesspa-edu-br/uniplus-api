@@ -11,16 +11,18 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// Handler do <see cref="CriarModalidadeCommand"/> (convention-based Wolverine).
-/// Orquestra, nessa ordem: construção do agregado (validação de campos e coerência,
-/// 422) com a conferência da regra de aplicabilidade contra o catálogo de fatos, as
-/// recusas das duas acumuladas (ADR-0125); reserva dos códigos do catálogo legal
-/// fixo (409, sem I/O), unicidade do código e do nome entre vivos (409, DB), integridade
-/// referencial dos códigos citados em composição/remanejamento (422, DB),
-/// persistência e commit. Protege a corrida check-then-act traduzindo a violação dos
-/// índices únicos parciais em <c>CodigoJaExiste</c> ou <c>NomeJaExiste</c>.
+/// Reúne numa só resposta, nessa ordem: as recusas de campo (construção do agregado e conferência da regra de
+/// aplicabilidade contra o catálogo de fatos, 422), a citação a modalidade inexistente (422, no campo citado) e,
+/// por último, os conflitos — código reservado ao catálogo legal fixo, código já usado e nome já usado (409, DB).
+/// Cada conferência roda quando o dado dela foi aceito, mesmo que outro campo tenha sido recusado (ADR-0125); o
+/// status e o código principais são os da primeira recusa: só conflitos dão 409, e conflito junto de campo recusado
+/// ou de referência inexistente dá 422. Sem recusa, persiste e protege a corrida check-then-act traduzindo a violação dos índices
+/// únicos parciais em <c>CodigoJaExiste</c> ou <c>NomeJaExiste</c>.
 /// </summary>
 public static class CriarModalidadeCommandHandler
 {
+    private const string CampoDoCodigo = "codigo";
+
     public static async Task<Result<Guid>> Handle(
         CriarModalidadeCommand command,
         IModalidadeRepository repository,
@@ -35,31 +37,43 @@ public static class CriarModalidadeCommandHandler
         ArgumentNullException.ThrowIfNull(precedenciaRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<Modalidade> nova = await NovaModalidadeAsync(command, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
-
-        return nova.IsFailure
-            ? Result<Guid>.ValidationFailure(nova.Errors)
-            : await CadastrarAsync(nova.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await CadastrarAsync(command, repository, fatoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<Result<Modalidade>> NovaModalidadeAsync(
+    private static async Task<Result<Guid>> CadastrarAsync(
         CriarModalidadeCommand command,
+        IModalidadeRepository repository,
+        IFatoCandidatoRepository fatoRepository,
+        IPrecedenciaFaseRepository precedenciaRepository,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        Result<PredicadoDnf?> regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
+        DeclaracaoDaModalidade declaracao = command.Declaracao(regra.IsSuccess ? regra.Value : null);
+        Result<Modalidade> nova = Modalidade.Criar(command.Codigo, declaracao);
+        List<FieldError> recusas = await RecusasDeCampoAsync(regra, nova, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+        recusas.AddRange(await RecusasDoBancoAsync(command.Codigo, declaracao, recusas, repository, cancellationToken).ConfigureAwait(false));
+
+        return recusas.Count > 0
+            ? Result<Guid>.ValidationFailure(recusas)
+            : await GravarAsync(nova.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<List<FieldError>> RecusasDeCampoAsync(
+        Result<PredicadoDnf?> regra,
+        Result<Modalidade> modalidade,
         IFatoCandidatoRepository fatoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
-        Result<PredicadoDnf?> regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
-        PredicadoDnf? regraMontada = regra.IsSuccess ? regra.Value : null;
-        Result<Modalidade> modalidade = Modalidade.Criar(command.Codigo, command.Declaracao(regraMontada));
-
         List<FieldError> erros = RegraDeAplicabilidadeDaEntrada.ComAsRecusasDaMontagem(
             regra, modalidade.IsFailure ? modalidade.Errors : []);
-        if (regraMontada is not null)
+        if (regra.IsSuccess && regra.Value is { } regraMontada)
         {
             erros.AddRange(await RecusasDaRegraContraOCatalogoAsync(regraMontada, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
         }
 
-        return erros.Count > 0 ? Result<Modalidade>.ValidationFailure(erros) : modalidade;
+        return erros;
     }
 
     private static async Task<IReadOnlyList<FieldError>> RecusasDaRegraContraOCatalogoAsync(
@@ -73,58 +87,50 @@ public static class CriarModalidadeCommandHandler
         return ConferenciaDaRegraDeAplicabilidade.Conferir(regra, vigente: null, catalogo);
     }
 
-    private static async Task<Result<Guid>> CadastrarAsync(
-        Modalidade modalidade, IModalidadeRepository repository, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    private static async Task<List<FieldError>> RecusasDoBancoAsync(
+        string? codigo,
+        DeclaracaoDaModalidade declaracao,
+        IReadOnlyList<FieldError> recusasDeCampo,
+        IModalidadeRepository repository,
+        CancellationToken cancellationToken)
     {
-        DomainError? recusa = await RecusaDoCadastroAsync(modalidade, repository, cancellationToken).ConfigureAwait(false);
+        List<FieldError> conflitos = [.. await ReferenciasDeModalidade.RecusasAsync(declaracao, recusasDeCampo, repository, cancellationToken).ConfigureAwait(false)];
+        if (await RecusaDoCodigoAsync(codigo, repository, cancellationToken).ConfigureAwait(false) is { } recusaDoCodigo)
+        {
+            conflitos.Add(recusaDoCodigo);
+        }
 
-        return recusa is null
-            ? await GravarAsync(modalidade, repository, unitOfWork, cancellationToken).ConfigureAwait(false)
-            : Result<Guid>.Failure(recusa);
-    }
+        if (await ConflitosDaModalidade.RecusaDoNomeAsync(declaracao.Nome, recusasDeCampo, null, repository, cancellationToken).ConfigureAwait(false) is { } recusaDoNome)
+        {
+            conflitos.Add(recusaDoNome);
+        }
 
-    private static async Task<DomainError?> RecusaDoCadastroAsync(
-        Modalidade modalidade, IModalidadeRepository repository, CancellationToken cancellationToken)
-    {
-        DomainError? recusa = await RecusaDoCodigoAsync(modalidade.Codigo, repository, cancellationToken).ConfigureAwait(false);
-        recusa ??= await RecusaDoNomeAsync(modalidade.Nome, repository, cancellationToken).ConfigureAwait(false);
-
-        return recusa ?? await RecusaDasReferenciasAsync(modalidade, repository, cancellationToken).ConfigureAwait(false);
+        return conflitos;
     }
 
     /// <summary>
     /// Os 12 códigos legais fixos só nascem do seed. A reserva é do cadastro, não do domínio (a factory os aceita —
-    /// reidratação administrativa depende disso), e só é checada depois que o payload já está confirmado coerente:
-    /// 409 é sobre QUEM pode nascer, não sobre a FORMA do payload.
+    /// reidratação administrativa depende disso). O código recusado pelo formato não é conferido: não há o que
+    /// procurar no banco nem o que reservar.
     /// </summary>
-    private static async Task<DomainError?> RecusaDoCodigoAsync(
-        CodigoModalidade codigo, IModalidadeRepository repository, CancellationToken cancellationToken)
+    private static async Task<FieldError?> RecusaDoCodigoAsync(
+        string? codigo, IModalidadeRepository repository, CancellationToken cancellationToken)
     {
-        if (codigo.EhLegalFixa)
+        Result<CodigoModalidade> aceito = CodigoModalidade.Criar(codigo);
+        if (aceito.IsFailure)
         {
-            return CodigoReservadoErro();
+            return null;
         }
 
-        return await repository.CodigoExisteEntreVivosAsync(codigo.Valor, null, cancellationToken).ConfigureAwait(false)
-            ? UniqueConstraintViolation.CodigoJaExisteErro()
+        if (aceito.Value!.EhLegalFixa)
+        {
+            return new FieldError(CampoDoCodigo, CodigoReservadoErro());
+        }
+
+        return await repository.CodigoExisteEntreVivosAsync(aceito.Value.Valor, null, cancellationToken).ConfigureAwait(false)
+            ? new FieldError(CampoDoCodigo, UniqueConstraintViolation.CodigoJaExisteErro())
             : null;
     }
-
-    private static async Task<DomainError?> RecusaDoNomeAsync(
-        string nome, IModalidadeRepository repository, CancellationToken cancellationToken) =>
-        await repository.NomeExisteEntreVivosAsync(nome, null, cancellationToken).ConfigureAwait(false)
-            ? UniqueConstraintViolation.NomeJaExisteErro()
-            : null;
-
-    /// <summary>
-    /// Integridade referencial (invariante 7): todos os códigos citados (origem + remanejamento) devem existir
-    /// como modalidade viva.
-    /// </summary>
-    private static async Task<DomainError?> RecusaDasReferenciasAsync(
-        Modalidade modalidade, IModalidadeRepository repository, CancellationToken cancellationToken) =>
-        await ReferenciasDeModalidade.TodasExistemAsync(modalidade, repository, cancellationToken).ConfigureAwait(false)
-            ? null
-            : ReferenciasDeModalidade.RecusaDaReferenciaInexistente();
 
     /// <summary>
     /// Protege a corrida entre a consulta de unicidade e o INSERT (check-then-act): o índice único parcial dispara
@@ -140,10 +146,10 @@ public static class CriarModalidadeCommandHandler
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex) when (UniqueConstraintViolation.ErroDoIndiceViolado(ex) is { } erro)
+        catch (Exception ex) when (UniqueConstraintViolation.RecusaDoIndiceViolado(ex) is { } recusa)
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result<Guid>.Failure(erro);
+            return Result<Guid>.ValidationFailure([recusa]);
         }
 
         return Result<Guid>.Success(modalidade.Id);
