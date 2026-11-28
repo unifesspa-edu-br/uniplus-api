@@ -372,6 +372,26 @@ public sealed class CriarModalidadeCommandHandlerTests
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
     }
 
+    private static CriarModalidadeCommand ComandoComRegraMalformadaECoerenciaRecusada() => new(
+        CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, Descricao: new string('a', 301), NaturezaLegal: "AMPLA",
+        ComposicaoVagas: "RETIRADA_DE_OUTRA_MODALIDADE", Remanejamento: new("DESTINO_UNICO", Destino: "AC"),
+        RegraDeAplicabilidade: [[]]);
+
+    [Fact(DisplayName = "Regra malformada vem antes da coerência recusada, e o código principal é o da regra")]
+    public async Task Handle_RegraMalformadaECoerenciaRecusada_RegraAntesDaCoerencia()
+    {
+        Result<Guid> resultado = await Criar(ComandoComRegraMalformadaECoerenciaRecusada());
+
+        Recusas(resultado).Should().Equal(
+            ("descricao", ModalidadeErrorCodes.DescricaoTamanho),
+            ("regraDeAplicabilidade[0]", "ClausulaDnf.ClausulaVazia"),
+            ("composicaoOrigem", ModalidadeErrorCodes.OrigemObrigatoriaParaRetiradaDeOutraModalidade),
+            ("remanejamento.regra", ModalidadeErrorCodes.NaturezaRemanejamentoIncoerente),
+            ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa));
+        resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.DescricaoTamanho);
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "A recusa do catálogo se acumula com a do agregado, sem persistir")]
     public async Task Handle_RecusaDoCatalogo_AcumulaComADoAgregado()
     {

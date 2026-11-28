@@ -34,6 +34,13 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
     private const string RegraNaoCitavel = Prefixo + "regra_cita_fato_nao_citavel";
     private const string ReferenciaInexistente = Prefixo + "referencia_inexistente_ou_inativa";
 
+    private static readonly (string Campo, string Codigo)[] RegraAntesDaCoerencia =
+    [
+        ("regraDeAplicabilidade[0]", "uniplus.clausula_dnf.clausula_vazia"),
+        ("composicaoOrigem", Prefixo + "origem_obrigatoria_para_retirada_de_outra_modalidade"),
+        ("remanejamento.regra", Prefixo + "natureza_remanejamento_incoerente"),
+    ];
+
     private static readonly object[] RegraComFatoDeTexto =
     [
         new object[]
@@ -136,6 +143,29 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         doc.RootElement.TryGetProperty("errors", out JsonElement erros).Should().BeFalse($"o 404 não traz recusa de campo, mas trouxe {erros}");
     }
 
+    [Fact(DisplayName = "POST com regra malformada e coerência recusada retorna 422 com a regra antes da coerência")]
+    public async Task Criar_RegraMalformadaECoerenciaRecusada_Retorna422ComARegraAntes()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+
+        HttpResponseMessage resposta = await EnviarAsync(
+            client, HttpMethod.Post, Raiz, RegraMalformadaComCoerenciaRecusada(("codigo", CodigoUnico())));
+
+        await ConferirAsync(resposta, HttpStatusCode.UnprocessableEntity, [.. RegraAntesDaCoerencia]);
+    }
+
+    [Fact(DisplayName = "PUT com regra malformada e coerência recusada retorna 422 com a regra antes da coerência")]
+    public async Task Atualizar_RegraMalformadaECoerenciaRecusada_Retorna422ComARegraAntes()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        (_, _, Guid id) = await CadastrarCotaComIdAsync(client);
+
+        HttpResponseMessage resposta = await EnviarAsync(
+            client, HttpMethod.Put, $"{Raiz}/{id}", RegraMalformadaComCoerenciaRecusada(("id", id)));
+
+        await ConferirAsync(resposta, HttpStatusCode.UnprocessableEntity, [.. RegraAntesDaCoerencia]);
+    }
+
     [Fact(DisplayName = "PUT só com o nome de outra modalidade retorna 409 com a recusa do nome e não grava nada")]
     public async Task Atualizar_SoNomeRepetido_Retorna409ENaoGrava()
     {
@@ -231,6 +261,16 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         return await db.Modalidades.AsNoTracking().CountAsync(m => m.Nome == nome);
     }
+
+    private static Dictionary<string, object> RegraMalformadaComCoerenciaRecusada((string Chave, object Valor) identificacao) => new()
+    {
+        [identificacao.Chave] = identificacao.Valor,
+        ["nome"] = NomeUnico(),
+        ["naturezaLegal"] = "AMPLA",
+        ["composicaoVagas"] = "RETIRADA_DE_OUTRA_MODALIDADE",
+        ["remanejamento"] = new { regra = "DESTINO_UNICO", destino = "AC" },
+        ["regraDeAplicabilidade"] = new object[] { Array.Empty<object>() },
+    };
 
     private static async Task ConferirAsync(
         HttpResponseMessage resposta, HttpStatusCode status, params (string Campo, string Codigo)[] esperadas)

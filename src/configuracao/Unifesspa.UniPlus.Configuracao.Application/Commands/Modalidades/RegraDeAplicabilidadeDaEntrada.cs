@@ -31,13 +31,20 @@ internal static class RegraDeAplicabilidadeDaEntrada
     }
 
     /// <summary>
-    /// A regra malformada segue nula para o agregado conferir os demais campos (ADR-0125), e ele a
-    /// recusaria como ausente: no campo da regra, vale a recusa da montagem.
+    /// A regra malformada segue nula para o agregado conferir os demais campos (ADR-0125), e ele a recusaria
+    /// como ausente: as recusas da montagem entram no lugar da recusa de regra obrigatória, depois dos demais
+    /// campos e antes das coerências.
     /// </summary>
-    public static List<FieldError> ComAsRecusasDaMontagem(Result<PredicadoDnf?> montagem, IEnumerable<FieldError> recusasDoAgregado) =>
-        montagem.IsSuccess
-            ? [.. recusasDoAgregado]
-            : [.. recusasDoAgregado.Where(static e => e.Field != Campo), .. montagem.Errors];
+    public static List<FieldError> ComAsRecusasDaMontagem(Result<PredicadoDnf?> montagem, IEnumerable<FieldError> recusasDoAgregado)
+    {
+        if (montagem.IsSuccess)
+        {
+            return [.. recusasDoAgregado];
+        }
+
+        return [.. recusasDoAgregado.SelectMany(recusa => recusa.Field == Campo ? montagem.Errors : [recusa])
+            .Distinct()];
+    }
 
     public static async Task<CatalogoDeFatos> CarregarCatalogoAsync(
         IFatoCandidatoRepository fatoRepository,
