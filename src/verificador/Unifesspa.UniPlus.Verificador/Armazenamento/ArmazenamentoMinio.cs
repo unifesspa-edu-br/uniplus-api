@@ -142,7 +142,8 @@ public sealed class ArmazenamentoMinio : IArmazenamentoDeArquivos
     /// <summary>
     /// O S3 não define If-None-Match na cópia. Equivale a consulta prévia ao definitivo mais o
     /// conteúdo da cópia depender só do ETag de origem: duas cópias concorrentes gravam o mesmo objeto.
-    /// REPLACE porque o SHA-256 e o ETag do envio entram no metadado, e o Content-Type precisa ser repetido.
+    /// O cabeçalho de condição da origem vai explícito: só <c>WithMatchETag</c> não o envia, e o MinIO copiaria a versão nova do envio
+    /// no lugar da confirmada. REPLACE porque o SHA-256 e o ETag do envio entram no metadado, e o Content-Type precisa ser repetido.
     /// </summary>
     private CopyObjectArgs ArgumentosDaPromocao(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256) =>
         new CopyObjectArgs()
@@ -154,6 +155,7 @@ public sealed class ArmazenamentoMinio : IArmazenamentoDeArquivos
                 ["Content-Type"] = contentType,
                 [$"x-amz-meta-{MetadadoDoSha256}"] = sha256,
                 [$"x-amz-meta-{MetadadoDoETagDoEnvio}"] = SemAspas(etag),
+                ["x-amz-copy-source-if-match"] = SemAspas(etag),
             })
             .WithCopyObjectSource(new CopySourceObjectArgs()
                 .WithBucket(_options.BucketEnvios)

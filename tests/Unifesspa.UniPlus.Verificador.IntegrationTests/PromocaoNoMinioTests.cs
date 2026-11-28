@@ -76,6 +76,21 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
         (await ConteudoDoDefinitivoAsync(chaveDefinitiva)).Should().Be("conteudo confirmado");
     }
 
+    [Fact(DisplayName = "Promover com a versão antiga, depois de um novo envio na mesma chave, falha e não grava o definitivo")]
+    public async Task Promover_ComOutraVersaoDoEnvio_FalhaESemDefinitivo()
+    {
+        string chaveDeEnvio = ChaveNova("envio");
+        string chaveDefinitiva = ChaveNova("definitivo");
+        await GravarEnvioAsync(chaveDeEnvio, "primeira versão");
+        string etagConfirmado = (await _armazenamento.ConsultarEnvioAsync(chaveDeEnvio, CancellationToken.None))!.ETag;
+        await GravarEnvioAsync(chaveDeEnvio, "segunda versão, enviada depois da confirmação");
+
+        Func<Task> promocao = () => _armazenamento.PromoverAsync(chaveDeEnvio, etagConfirmado, chaveDefinitiva, "application/pdf", Sha256, CancellationToken.None);
+
+        await promocao.Should().ThrowAsync<ArmazenamentoException>();
+        (await _armazenamento.ConsultarDefinitivoAsync(chaveDefinitiva, CancellationToken.None)).Should().BeNull();
+    }
+
     private static string ChaveNova(string prefixo) => $"{prefixo}/{Guid.NewGuid():N}";
 
     // O contêiner do MinIO é da coleção e já tem os buckets do teste anterior: cria só o que ainda não existe.
