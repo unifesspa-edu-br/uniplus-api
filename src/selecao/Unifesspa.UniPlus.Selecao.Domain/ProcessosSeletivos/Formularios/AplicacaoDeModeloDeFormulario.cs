@@ -23,7 +23,7 @@ internal static class AplicacaoDeModeloDeFormulario
 
         return configuracao.Coleta.FormularioDe(copia.Formulario) is { } existente
             ? PlanejarSobre(configuracao, copia, existente)
-            : Result<PlanoDaCopiaDoModelo>.ValidationFailure([new FieldError("formularioCodigo", RegrasDosFormularios.FormularioInexistente(copia.Formulario))]);
+            : Result<PlanoDaCopiaDoModelo>.ValidationFailure([new FieldError("formularioCodigo", RegrasDosFormularios.FormularioInexistente())]);
     }
 
     private static Result<PlanoDaCopiaDoModelo> PlanejarSobre(

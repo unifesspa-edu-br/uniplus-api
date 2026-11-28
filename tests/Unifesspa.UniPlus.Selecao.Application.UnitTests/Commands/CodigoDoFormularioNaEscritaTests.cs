@@ -68,6 +68,7 @@ public sealed class CodigoDoFormularioNaEscritaTests
             new RemoverFormularioCommand(_processo.Id, "inscricao"), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
+        resultado.Error.Message.Should().NotContain("inscricao");
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -78,7 +79,31 @@ public sealed class CodigoDoFormularioNaEscritaTests
             new DefinirFatosColetadosCommand(_processo.Id, "inscricao", []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
+        resultado.Error.Message.Should().NotContain("inscricao");
         await ConferirQueNadaFoiLidoNemGravadoAsync();
+    }
+
+    [Fact(DisplayName = "Remover formulário inexistente recusa sem repetir o código e nada é gravado")]
+    public async Task Remover_FormularioInexistente_NaoRepeteOCodigo()
+    {
+        Result resultado = await RemoverFormularioCommandHandler.Handle(
+            new RemoverFormularioCommand(_processo.Id, "COMPLEMENTAR_X"), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
+        resultado.Error.Message.Should().NotContain("COMPLEMENTAR_X");
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory(DisplayName = "Definir os itens com código inexistente ou fora do formato recusa sem repetir o código")]
+    [InlineData("COMPLEMENTAR_X")]
+    [InlineData("complementar-x")]
+    public async Task DefinirItens_CodigoInexistenteOuForaDoFormato_NaoRepeteOCodigo(string codigo)
+    {
+        Result resultado = await DefinirFatosColetadosCommandHandler.Handle(
+            new DefinirFatosColetadosCommand(_processo.Id, codigo, []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
+        resultado.Error.Message.Should().NotContain(codigo);
     }
 
     private Task<Result> DefinirAsync(string codigo) =>

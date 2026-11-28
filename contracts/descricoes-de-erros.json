@@ -20053,7 +20053,7 @@
       "codigo": "uniplus.selecao.formulario_processo.formulario_inexistente",
       "requisitos": [],
       "oQueAconteceu": [
-        "A aplicação de um modelo (`POST .../formularios/aplicacoes-de-modelo`) copia o conteúdo do modelo para um formulário que o processo já tem, o do código informado no campo `formularioCodigo`. O código informado não é de nenhum formulário do processo, e a mensagem diz o código. A resposta aponta o campo `formularioCodigo`. Nada foi alterado.",
+        "A aplicação de um modelo (`POST .../formularios/aplicacoes-de-modelo`) copia o conteúdo do modelo para um formulário que o processo já tem, o do código informado no campo `formularioCodigo`. O código informado não é de nenhum formulário do processo, e a mensagem não repete o valor informado. A resposta aponta o campo `formularioCodigo`. Nada foi alterado.",
         "A conferência vem depois da verificação de que a edição está liberada (processo em rascunho) e antes da leitura do modelo."
       ],
       "comoResolver": [
@@ -20117,7 +20117,7 @@
       "codigo": "uniplus.selecao.formulario_processo.nao_encontrado",
       "requisitos": [],
       "oQueAconteceu": [
-        "Itens e termos pertencem a um formulário, e a remoção também age sobre um formulário. O pedido (`PUT .../formularios/{codigo}/itens`, `PUT .../formularios/{codigo}/termos` ou `DELETE .../formularios/{codigo}`) indicou, no caminho, um código para o qual o processo não tem formulário, e a mensagem diz o código. Nada foi alterado.",
+        "Itens e termos pertencem a um formulário, e a remoção também age sobre um formulário. O pedido (`PUT .../formularios/{codigo}/itens`, `PUT .../formularios/{codigo}/termos` ou `DELETE .../formularios/{codigo}`) indicou, no caminho, um código para o qual o processo não tem formulário, e a mensagem não repete o valor informado. Nada foi alterado.",
         "A conferência vem depois da verificação de que a edição está liberada (processo em rascunho) e, na gravação de itens e de termos, depois das recusas de conteúdo: ela só aparece quando o corpo do pedido, por si, é aceito."
       ],
       "comoResolver": [

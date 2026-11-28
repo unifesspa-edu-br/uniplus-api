@@ -69,7 +69,7 @@ public static class AplicarModeloFormularioCommandHandler
     private static Result<FormularioProcesso> FormularioExistente(ProcessoSeletivo processo, CodigoDoFormulario codigo) =>
         processo.Declaracao().Coleta.FormularioDe(codigo) is { } existente
             ? Result<FormularioProcesso>.Success(existente)
-            : Result<FormularioProcesso>.ValidationFailure([new("formularioCodigo", RegrasDosFormularios.FormularioInexistente(codigo))]);
+            : Result<FormularioProcesso>.ValidationFailure([new("formularioCodigo", RegrasDosFormularios.FormularioInexistente())]);
 
     private static async Task<Result<ModeloFormularioView>> ModeloAplicavelAsync(
         AplicarModeloFormularioCommand command,

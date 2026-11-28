@@ -140,39 +140,46 @@ public sealed class FormulariosEscritaEndpointTests
     }
 
     [Fact(DisplayName = "Remover, gravar itens e gravar termos de formulário que o processo não tem é 404 de formulário não encontrado")]
-    public async Task FormularioQueOProcessoNaoTem_404NasTresRotas()
+    public Task FormularioQueOProcessoNaoTem_404NasTresRotas() =>
+        ConferirNaoEncontradoNasTresRotasAsync("FORMULARIO_QUE_NAO_EXISTE", nameof(FormularioQueOProcessoNaoTem_404NasTresRotas));
+
+    [Fact(DisplayName = "Remover, gravar itens e gravar termos com código fora do formato no caminho é 404 de formulário não encontrado")]
+    public Task CodigoForaDoFormatoNoCaminho_404NosItensENosTermos() =>
+        ConferirNaoEncontradoNasTresRotasAsync("inscricao_em_minusculas", nameof(CodigoForaDoFormatoNoCaminho_404NosItensENosTermos));
+
+    private async Task ConferirNaoEncontradoNasTresRotasAsync(string codigo, string cenario)
     {
-        Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(FormularioQueOProcessoNaoTem_404NasTresRotas));
-        string raiz = $"/api/selecao/admin/processos-seletivos/{ctx.ProcessoId}/formularios/FORMULARIO_QUE_NAO_EXISTE";
+        Contexto ctx = await SemearRascunhoAsync(_fixture, cenario);
+        string raiz = $"/api/selecao/admin/processos-seletivos/{ctx.ProcessoId}/formularios/{codigo}";
+        HttpResponseMessage[] respostas =
+        [
+            await ctx.DeleteFormularioAsync(codigo),
+            await PutAsync(ctx, $"{raiz}/itens", new { itens = Array.Empty<object>() }),
+            await PutAsync(ctx, $"{raiz}/termos", new { termos = Array.Empty<object>() }),
+        ];
 
-        HttpResponseMessage remocao = await ctx.DeleteFormularioAsync("FORMULARIO_QUE_NAO_EXISTE");
-        HttpResponseMessage itens = await PutAsync(ctx, $"{raiz}/itens", new { itens = Array.Empty<object>() });
-        HttpResponseMessage termos = await PutAsync(ctx, $"{raiz}/termos", new { termos = Array.Empty<object>() });
-
-        foreach (HttpResponseMessage resposta in new[] { remocao, itens, termos })
+        foreach (HttpResponseMessage resposta in respostas)
         {
-            string corpo = await resposta.Content.ReadAsStringAsync();
-            resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, corpo);
-            using JsonDocument problema = JsonDocument.Parse(corpo);
-            problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.formulario_processo.nao_encontrado");
+            await ConferirNaoEncontradoSemOCodigoAsync(resposta, codigo);
         }
     }
 
-    [Fact(DisplayName = "Gravar itens e termos com código fora do formato no caminho é 404 de formulário não encontrado")]
-    public async Task CodigoForaDoFormatoNoCaminho_404NosItensENosTermos()
+    private static async Task ConferirNaoEncontradoSemOCodigoAsync(HttpResponseMessage resposta, string codigo)
     {
-        Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(CodigoForaDoFormatoNoCaminho_404NosItensENosTermos));
-        string raiz = $"/api/selecao/admin/processos-seletivos/{ctx.ProcessoId}/formularios/inscricao_em_minusculas";
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, corpo);
+        using JsonDocument problema = JsonDocument.Parse(corpo);
+        problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.formulario_processo.nao_encontrado");
+        ConferirTextoSemOCodigo(problema.RootElement, codigo);
+    }
 
-        HttpResponseMessage itens = await PutAsync(ctx, $"{raiz}/itens", new { itens = Array.Empty<object>() });
-        HttpResponseMessage termos = await PutAsync(ctx, $"{raiz}/termos", new { termos = Array.Empty<object>() });
-
-        foreach (HttpResponseMessage resposta in new[] { itens, termos })
+    // O caminho da requisição pode aparecer no campo de instância; o que não repete o valor é o texto da recusa.
+    private static void ConferirTextoSemOCodigo(JsonElement problema, string codigo)
+    {
+        problema.GetProperty("detail").GetString().Should().NotContain(codigo);
+        if (problema.TryGetProperty("errors", out JsonElement erros))
         {
-            string corpo = await resposta.Content.ReadAsStringAsync();
-            resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, corpo);
-            using JsonDocument problema = JsonDocument.Parse(corpo);
-            problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.formulario_processo.nao_encontrado");
+            erros.EnumerateArray().Select(static e => e.GetProperty("message").GetString()).Should().OnlyContain(m => !m!.Contains(codigo, StringComparison.Ordinal));
         }
     }
 

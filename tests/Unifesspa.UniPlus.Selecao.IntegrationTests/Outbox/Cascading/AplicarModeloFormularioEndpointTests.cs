@@ -88,6 +88,9 @@ public sealed class AplicarModeloFormularioEndpointTests
         problema.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.formulario_processo.formulario_inexistente");
         problema.RootElement.GetProperty("errors").EnumerateArray().Should().ContainSingle()
             .Which.GetProperty("field").GetString().Should().Be("formularioCodigo");
+        problema.RootElement.GetProperty("detail").GetString().Should().NotContain("FORMULARIO_QUE_NAO_EXISTE");
+        problema.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(static e => e.GetProperty("message").GetString()).Should().OnlyContain(m => !m!.Contains("FORMULARIO_QUE_NAO_EXISTE", StringComparison.Ordinal));
         (await LerProcessoAsync(processoId)).FormularioDoCodigo("FORMULARIO_QUE_NAO_EXISTE").Should().BeNull();
     }
 
