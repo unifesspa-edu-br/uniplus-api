@@ -173,8 +173,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), ProcessoId, tipo, tipo, "1/2027", DataDoAto, "Diretor do CEPS", "ceps", "psm-medicina-2027",
                 Guid.CreateVersion7(), [], ItemDoEdital: ItensDoCronograma[produtoId]),
-            Agora).Value!;
-        typeof(AtoDoProcesso).GetProperty(nameof(AtoDoProcesso.CreatedAt))!.SetValue(ato, Agora.AddMinutes(-60 + AtosDoProcesso.Count));
+            Agora.AddMinutes(-60 + AtosDoProcesso.Count)).Value!;
         AtosDoProcesso.Add(ato);
         Atos.ObterProcessoDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(ProcessoId);
         Atos.ListarCadeiaDeCorrecaoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns([ato.Id]);
