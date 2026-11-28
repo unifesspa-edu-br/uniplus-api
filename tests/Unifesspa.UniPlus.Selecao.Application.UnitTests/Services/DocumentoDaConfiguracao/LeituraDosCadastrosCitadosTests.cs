@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -32,6 +33,8 @@ public sealed class LeituraDosCadastrosCitadosTests
 {
     // 23h30 de 16/11 em Belém: o dia civil do fuso institucional é 16, o dia UTC é 17.
     private static readonly DateTimeOffset Agora = new(2026, 11, 17, 2, 30, 0, TimeSpan.Zero);
+    private static readonly Guid TermoDaConsulta = new("0a1b2c3d-0000-4000-8000-000000000001");
+    private static readonly Guid VersaoDaConsulta = new("0a1b2c3d-0000-4000-8000-000000000002");
     private static readonly DateOnly DiaCivil = new(2026, 11, 16);
     private static readonly CodigosCitadosPorCadastro SemCodigos = new([], null, [], [], [], null, [], []);
 
@@ -40,6 +43,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     private readonly IRegraCatalogoReader _regras = Substitute.For<IRegraCatalogoReader>();
     private readonly IConferenciaEnderecoGeo _geo = Substitute.For<IConferenciaEnderecoGeo>();
     private readonly IFatoCandidatoReader _dadosDoCandidato = Substitute.For<IFatoCandidatoReader>();
+    private readonly ITermoConsentimentoReader _termos = Substitute.For<ITermoConsentimentoReader>();
     private readonly IMotivoDeDecisaoRepository _motivos = Substitute.For<IMotivoDeDecisaoRepository>();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
     private readonly LeituraDosCadastrosCitados _leitura;
@@ -60,7 +64,7 @@ public sealed class LeituraDosCadastrosCitadosTests
 
     private LeituraDosCadastrosDosMotivosCitados CadastrosDosMotivos() => new(_motivos);
 
-    private LeituraDosCadastrosDoCatalogoCitados CadastrosDoCatalogo() => new(_regras, _tiposDeAto, _dadosDoCandidato);
+    private LeituraDosCadastrosDoCatalogoCitados CadastrosDoCatalogo() => new(_regras, _tiposDeAto, new(_dadosDoCandidato), new(_termos));
 
     private static LeituraDosCadastrosDasVagasCitados CadastrosDasVagasSemRegistro() => new(
         Substitute.For<IOfertaCursoReader>(),
@@ -110,7 +114,7 @@ public sealed class LeituraDosCadastrosCitadosTests
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { TiposDeAto = ["AVISO", "INEXISTENTE"] });
 
-        lidos.Value!.TiposDeAto.Should().BeEquivalentTo("AVISO");
+        lidos.Value!.Catalogo.TiposDeAto.Should().BeEquivalentTo("AVISO");
         await _tiposDeAto.Received(1).ListarVigentesAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "AVISO", "INEXISTENTE" })), DiaCivil, Arg.Any<CancellationToken>());
     }
 
@@ -146,7 +150,7 @@ public sealed class LeituraDosCadastrosCitadosTests
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { Regras = [(RegraDeDesempate.CondicaoSobreDado.Codigo(), "v1")] });
 
-        lidos.Value!.DadosDoDesempate.Keys.Should().Equal("PROFESSOR_RURAL");
+        lidos.Value!.Catalogo.DadosDoDesempate.Keys.Should().Equal("PROFESSOR_RURAL");
         await _dadosDoCandidato.Received(1).ListarAsync(Arg.Any<CancellationToken>());
     }
 
@@ -157,8 +161,50 @@ public sealed class LeituraDosCadastrosCitadosTests
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { Regras = [(RegraDeDesempate.MaiorIdade.Codigo(), "v1")] });
 
-        lidos.Value!.DadosDoDesempate.Should().BeEmpty();
+        lidos.Value!.Catalogo.DadosDoDesempate.Should().BeEmpty();
         await _dadosDoCandidato.DidNotReceiveWithAnyArgs().ListarAsync(default);
+    }
+
+    [Fact(DisplayName = "Os dados da coleta e as versões de termo citados chegam aos cadastros lidos, no instante único da leitura")]
+    public async Task DadosDaColetaEVersoesDeTermo_ChegamAosCadastros()
+    {
+        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.FatosDoCatalogo());
+        _termos.ListarVersoesPorCodigoENumeroAsync(default!, default).ReturnsForAnyArgs(
+            [new VersaoTermoConsentimentoView(TermoDaConsulta, VersaoDaConsulta, "CONSULTA_DE_DADOS", 2, "Consulta", "Autorizo.", "Lei 12.711/2012", FormaAceite.RegistroSemEnderecoIp, new string('a', 64))]);
+
+        Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { DadosDoCandidato = ["PROFESSOR_RURAL", "INEXISTENTE"], VersoesDeTermo = [("CONSULTA_DE_DADOS", 2)] });
+
+        lidos.Value!.Catalogo.DadosDoCandidato.Keys.Should().Equal("PROFESSOR_RURAL");
+        lidos.Value.Catalogo.VersoesDeTermo.Keys.Should().Equal(("CONSULTA_DE_DADOS", 2));
+        lidos.Value.Catalogo.VersoesDeTermo[("CONSULTA_DE_DADOS", 2)].TermoId.Should().Be(TermoDaConsulta);
+        lidos.Value.Catalogo.VersoesDeTermo[("CONSULTA_DE_DADOS", 2)].VersaoId.Should().Be(VersaoDaConsulta);
+        lidos.Value.LidoEm.Should().Be(Agora);
+    }
+
+    [Fact(DisplayName = "A coleta e o desempate que citam dado leem o catálogo de dados uma só vez, e o desempate recebe o mesmo vocabulário de antes")]
+    public async Task ColetaEDesempateJuntos_LeemOCatalogoUmaVez()
+    {
+        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.FatosDoCatalogo());
+        _regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs([Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), TipoRegra.CriterioDesempate)]);
+
+        Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with
+        {
+            Regras = [(RegraDeDesempate.CondicaoSobreDado.Codigo(), "v1")],
+            DadosDoCandidato = ["PROFESSOR_RURAL"],
+        });
+
+        lidos.Value!.Catalogo.DadosDoDesempate.Keys.Should().Equal("PROFESSOR_RURAL");
+        lidos.Value.Catalogo.DadosDoCandidato.Keys.Should().Equal("PROFESSOR_RURAL");
+        await _dadosDoCandidato.Received(1).ListarAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "O documento sem dado e sem termo citados não consulta o catálogo de dados nem o de termos")]
+    public async Task SemDadoESemTermo_NaoConsultaNenhum()
+    {
+        await Ler(SemCodigos);
+
+        await _dadosDoCandidato.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await _termos.DidNotReceiveWithAnyArgs().ListarVersoesPorCodigoENumeroAsync(default!, default);
     }
 
     [Fact(DisplayName = "As unidades citadas são lidas numa só chamada e ficam pelo código, e a que o cadastro não tem viva fica fora")]
@@ -193,8 +239,8 @@ public sealed class LeituraDosCadastrosCitadosTests
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { Regras = [("CONTAGEM", "v1"), ("OUTRA", "v1")] });
 
-        lidos.Value!.Regras.Keys.Should().Equal(("CONTAGEM", "v1"));
-        lidos.Value.Regras[("CONTAGEM", "v1")].Should().Be(new RegraDoCatalogoCitada(TipoRegra.ConvencaoContagemPrazo, regra.Referencia(), regra.DeclaracaoDaRegra));
+        lidos.Value!.Catalogo.Regras.Keys.Should().Equal(("CONTAGEM", "v1"));
+        lidos.Value.Catalogo.Regras[("CONTAGEM", "v1")].Should().Be(new RegraDoCatalogoCitada(TipoRegra.ConvencaoContagemPrazo, regra.Referencia(), regra.DeclaracaoDaRegra));
         (string Codigo, string Versao)[] pedidas = [("CONTAGEM", "v1"), ("OUTRA", "v1")];
         await _regras.Received(1).ListarPorReferenciasAsync(Arg.Is<IReadOnlyCollection<(string Codigo, string Versao)>>(c => c.SequenceEqual(pedidas)), Arg.Any<CancellationToken>());
         await _regras.DidNotReceiveWithAnyArgs().ObterAsync(default!, default!, default);

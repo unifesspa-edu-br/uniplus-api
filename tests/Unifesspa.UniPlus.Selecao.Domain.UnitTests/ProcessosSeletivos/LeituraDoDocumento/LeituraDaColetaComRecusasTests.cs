@@ -116,14 +116,20 @@ public sealed class LeituraDaColetaComRecusasTests
         lida.CodigosRecusados.Should().Contain(["FAMILIARES", "DADO_QUE_NAO_EXISTE"]);
     }
 
+    private static CadastrosCitadosNoDocumento CadastrosComTermo() =>
+        new(DocumentoLidoDeTeste.LidoEm)
+        {
+            Catalogo = new()
+            {
+                DadosDoCandidato = CadastrosDaColeta().Catalogo.DadosDoCandidato,
+                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            },
+        };
+
     [Fact(DisplayName = "Os dados do candidato e as versões de termo se acham pelo código, e o código ausente ou em branco não é achado")]
     public void Cadastros_Acham_PeloCodigo()
     {
-        CadastrosCitadosNoDocumento cadastros = new(DocumentoLidoDeTeste.LidoEm)
-        {
-            DadosDoCandidato = CadastrosDaColeta().DadosDoCandidato,
-            VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
-        };
+        CadastrosCitadosNoDocumento cadastros = CadastrosComTermo();
 
         cadastros.DadoDoCandidato(Renda).Should().NotBeNull();
         cadastros.DadoDoCandidato(null).Should().BeNull();

@@ -29,12 +29,15 @@ internal static class ColetaLidaDeTeste
 
     internal static CadastrosCitadosNoDocumento CadastrosDaColeta(bool copiaDaRendaCompleta = true) => new(LidoEm)
     {
-        DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado>
+        Catalogo = new()
         {
-            [Renda] = Dado(Renda, TipoDoDado.Numerico, copiaDaRendaCompleta),
-            [Escolaridade] = Dado(Escolaridade, TipoDoDado.Opcao),
-            [RendaDoMembro] = Dado(RendaDoMembro, TipoDoDado.Numerico),
-            [BaixaRenda] = Dado(BaixaRenda, TipoDoDado.SimOuNao),
+            DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado>
+            {
+                [Renda] = Dado(Renda, TipoDoDado.Numerico, copiaDaRendaCompleta),
+                [Escolaridade] = Dado(Escolaridade, TipoDoDado.Opcao),
+                [RendaDoMembro] = Dado(RendaDoMembro, TipoDoDado.Numerico),
+                [BaixaRenda] = Dado(BaixaRenda, TipoDoDado.SimOuNao),
+            },
         },
     };
 

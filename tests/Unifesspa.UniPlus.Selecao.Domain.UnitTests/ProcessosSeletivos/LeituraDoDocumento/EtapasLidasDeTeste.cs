@@ -31,12 +31,18 @@ internal static class EtapasLidasDeTeste
             ["ANALISE_RECURSOS"] = TiposDeBancaCopiadosDeTeste.DeRecursos(),
             [TipoDeBancaAvaliadora] = TiposDeBancaCopiadosDeTeste.Avaliadora(),
         },
-        Regras = new Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>(Cadastros().Regras)
+        Catalogo = new()
+        {
+            Regras = RegrasDasEtapas(),
+            TiposDeAto = Cadastros().Catalogo.TiposDeAto,
+        },
+    };
+
+    private static Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> RegrasDasEtapas() =>
+        new(Cadastros().Catalogo.Regras)
         {
             [(RegraDeApuracao, "v1")] = new(TipoRegra.RegraApuracaoAvaliacao, ReferenciaRegra.De(RegraDeApuracao, "v1", Hash), default),
-        },
-        TiposDeAto = Cadastros().TiposDeAto,
-    };
+        };
 
     internal static EtapasLidas Ler(IReadOnlyList<EtapaNoDocumento> etapas, params FaseNoDocumento[] fases) =>
         LeituraDasEtapas.Ler(etapas, LeituraDasFases.Ler(fases, Cadastros()), CadastrosDasEtapas());

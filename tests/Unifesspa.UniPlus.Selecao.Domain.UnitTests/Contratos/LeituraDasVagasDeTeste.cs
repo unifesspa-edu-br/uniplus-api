@@ -23,6 +23,6 @@ internal static class LeituraDasVagasDeTeste
             Substitute.For<ITipoDeficienciaReader>(),
             Substitute.For<IBaseLegalDoFadaReader>()),
         new LeituraDosCadastrosDoCatalogoCitados(
-            Substitute.For<IRegraCatalogoReader>(), Substitute.For<ITipoAtoPublicadoReader>(), Substitute.For<IFatoCandidatoReader>()),
+            Substitute.For<IRegraCatalogoReader>(), Substitute.For<ITipoAtoPublicadoReader>(), new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
         new FakeTimeProvider());
 }

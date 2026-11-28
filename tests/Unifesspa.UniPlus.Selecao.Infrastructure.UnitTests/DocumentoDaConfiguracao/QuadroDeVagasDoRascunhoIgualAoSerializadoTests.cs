@@ -69,9 +69,12 @@ public sealed class QuadroDeVagasDoRascunhoIgualAoSerializadoTests
 
     private static CadastrosCitadosNoDocumento Cadastros() => new(LidoEm)
     {
-        Regras = new Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>
+        Catalogo = new()
         {
-            [(CodigoDaRegra, "v1")] = new(TipoRegra.RegraDistribuicaoVagas, ReferenciaRegra.De(CodigoDaRegra, "v1", Hash), JsonDocument.Parse("{}").RootElement.Clone()),
+            Regras = new Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>
+            {
+                [(CodigoDaRegra, "v1")] = new(TipoRegra.RegraDistribuicaoVagas, ReferenciaRegra.De(CodigoDaRegra, "v1", Hash), JsonDocument.Parse("{}").RootElement.Clone()),
+            },
         },
         VagasEExigencias = new()
         {
@@ -118,7 +121,8 @@ public sealed class QuadroDeVagasDoRascunhoIgualAoSerializadoTests
             Substitute.For<IRecursoAcessibilidadeReader>(),
             Substitute.For<ITipoDeficienciaReader>(),
             Substitute.For<IBaseLegalDoFadaReader>()),
-        new LeituraDosCadastrosDoCatalogoCitados(regras, Substitute.For<ITipoAtoPublicadoReader>(), Substitute.For<IFatoCandidatoReader>()),
+        new LeituraDosCadastrosDoCatalogoCitados(
+            regras, Substitute.For<ITipoAtoPublicadoReader>(), new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
         new FakeTimeProvider(LidoEm));
 
     private static RascunhoDeProcessoSeletivo Rascunho()

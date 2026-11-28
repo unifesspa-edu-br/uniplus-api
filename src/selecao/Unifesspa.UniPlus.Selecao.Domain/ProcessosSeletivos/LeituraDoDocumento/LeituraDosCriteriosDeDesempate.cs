@@ -58,7 +58,7 @@ internal static class LeituraDosCriteriosDeDesempate
 
         // O vocabulário vai sempre: nulo pularia a conferência do dado. O que a coleta declara é conferido à parte, e os dados coletados seguem nulos.
         Result<CriterioDesempate> criado = CriterioDesempate.Criar(
-            ordem, referencia, parametros.Value!, cadastros.DadosDoDesempate, fatosColetadosPeloProcesso: null);
+            ordem, referencia, parametros.Value!, cadastros.Catalogo.DadosDoDesempate, fatosColetadosPeloProcesso: null);
         return criado.IsSuccess ? criado : Recusa(criterio, criado.Errors);
     }
 

@@ -48,7 +48,7 @@ public sealed class LeituraDaIdentificacaoEDoCronogramaTests
         _leitura = new(new(
             _unidades,
             _geo,
-            new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, Substitute.For<IFatoCandidatoReader>()),
+            new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
             new(_tiposDeProcesso, _fasesCanonicas, Substitute.For<ITipoBancaReader>(), Substitute.For<ICategoriaDocumentoReader>(), Substitute.For<ITipoEtapaReader>(), Substitute.For<IPesoAreaEnemReader>(), Substitute.For<ITipoDocumentoReader>()),
             CadastrosDasVagasSemDados(),
             new(Substitute.For<IMotivoDeDecisaoRepository>()),
