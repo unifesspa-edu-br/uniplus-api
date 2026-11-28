@@ -20,16 +20,13 @@ internal static class CorpoDoCronogramaComMarca
     internal sealed record ErroDaRecusa(string Campo, string Codigo, string Mensagem, IReadOnlyList<ItemIdentificado>? Identificadores);
 
     /// <summary>
-    /// Uma fase do corpo. A marca ausente (<c>null</c>) não escreve a propriedade, como o cliente que não a conhece. O período é
-    /// de dez dias do mês informado, para fases em meses diferentes não se sobreporem.
+    /// Uma fase do corpo, com a marca declarada (falsa, quando não informada). O período é de dez dias do mês informado, para
+    /// fases em meses diferentes não se sobreporem.
     /// </summary>
-    internal static JsonObject Fase(Guid faseCanonicaId, int ordem, int mes, bool? marca = null)
+    internal static JsonObject Fase(Guid faseCanonicaId, int ordem, int mes, bool marca = false)
     {
         JsonObject fase = FaseSemAMarca(faseCanonicaId, ordem, mes);
-        if (marca is bool declarada)
-        {
-            fase["noMesmoMomentoDaAnterior"] = declarada;
-        }
+        fase["noMesmoMomentoDaAnterior"] = marca;
 
         return fase;
     }
@@ -48,7 +45,8 @@ internal static class CorpoDoCronogramaComMarca
         return [.. problema.RootElement.GetProperty("errors").EnumerateArray().Select(Erro)];
     }
 
-    private static JsonObject FaseSemAMarca(Guid faseCanonicaId, int ordem, int mes) => new()
+    /// <summary>Uma fase do corpo sem a propriedade da marca, como o cliente que não a conhece.</summary>
+    internal static JsonObject FaseSemAMarca(Guid faseCanonicaId, int ordem, int mes) => new()
     {
         ["ordem"] = ordem,
         ["faseCanonicaId"] = faseCanonicaId,

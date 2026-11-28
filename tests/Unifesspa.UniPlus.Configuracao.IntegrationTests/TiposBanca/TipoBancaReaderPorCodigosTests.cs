@@ -119,5 +119,5 @@ public sealed class TipoBancaReaderPorCodigosTests : IAsyncLifetime
     }
 
     private static TipoBanca Tipo(string codigo) =>
-        TipoBanca.Criar(codigo, new DeclaracaoDoTipoDeBanca($"Banca {codigo}", Papel: "IMPORTA_CANDIDATOS")).Value!;
+        TipoBanca.Criar(codigo, new DeclaracaoDoTipoDeBanca($"Banca {codigo}", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: [])).Value!;
 }

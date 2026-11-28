@@ -131,6 +131,7 @@ public sealed class TextoObrigatorioDasEtapasEndpointTests(CascadingFixture fixt
         ["formaDeAvaliacao"] = "OBJETIVA",
         ["ordem"] = 1,
         ["faseCodigo"] = "RESULTADO_FINAL",
+        ["emiteParecerIndividual"] = false,
         ["produtos"] = new JsonArray(),
         ["bancas"] = new JsonArray(),
         ["recursos"] = new JsonArray(),

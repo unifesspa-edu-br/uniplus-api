@@ -55,9 +55,9 @@ internal static class PayloadsDoEnvelopeFechado
 
     internal static object[] EtapasIniciais(Guid tipoBancaId) =>
     [
-        new { nome = "Prova Objetiva", carater = CaraterEtapa.Ambas.Codigo(), tipoEtapaOrigemId = TipoEtapaProvaObjetivaOrigemId, peso = 3.5000m, notaMinima = 40.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "AVALIACAO", produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
-        new { nome = "Redação", carater = CaraterEtapa.Classificatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaRedacaoOrigemId, peso = 2.2500m, notaMinima = (decimal?)null, notaMaxima = 100m, formaDeAvaliacao = "HUMANA", passoDoLancamento = 0.5000m, regraConsolidacaoCodigo = RegraDeApuracaoDaAvaliacao.CorrecaoIndependente.Codigo(), regraConsolidacaoVersao = "v1", ordem = 2, faseCodigo = "AVALIACAO", produtos = Array.Empty<object>(), bancas = new object[] { BancaDoTipo(tipoBancaId) }, recursos = Array.Empty<object>() },
-        new { nome = "Entrevista", carater = CaraterEtapa.Eliminatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaEntrevistaOrigemId, peso = (decimal?)null, notaMinima = 60.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 3, faseCodigo = "AVALIACAO", produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
+        new { nome = "Prova Objetiva", carater = CaraterEtapa.Ambas.Codigo(), tipoEtapaOrigemId = TipoEtapaProvaObjetivaOrigemId, peso = 3.5000m, notaMinima = 40.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "AVALIACAO", emiteParecerIndividual = false, produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
+        new { nome = "Redação", carater = CaraterEtapa.Classificatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaRedacaoOrigemId, peso = 2.2500m, notaMinima = (decimal?)null, notaMaxima = 100m, formaDeAvaliacao = "HUMANA", passoDoLancamento = 0.5000m, regraConsolidacaoCodigo = RegraDeApuracaoDaAvaliacao.CorrecaoIndependente.Codigo(), regraConsolidacaoVersao = "v1", ordem = 2, faseCodigo = "AVALIACAO", emiteParecerIndividual = false, produtos = Array.Empty<object>(), bancas = new object[] { BancaDoTipo(tipoBancaId) }, recursos = Array.Empty<object>() },
+        new { nome = "Entrevista", carater = CaraterEtapa.Eliminatoria.Codigo(), tipoEtapaOrigemId = TipoEtapaEntrevistaOrigemId, peso = (decimal?)null, notaMinima = 60.0000m, notaMaxima = 100m, formaDeAvaliacao = "OBJETIVA", ordem = 3, faseCodigo = "AVALIACAO", emiteParecerIndividual = false, produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>() },
     ];
 
     internal static object RegraDeDeliberacaoDaBanca() => new
@@ -86,6 +86,7 @@ internal static class PayloadsDoEnvelopeFechado
         fim = new DateTimeOffset(2026, 3, 20, 23, 59, 59, TimeSpan.Zero),
         produtos = Array.Empty<object>(),
         emiteParecerIndividual = false,
+        noMesmoMomentoDaAnterior = false,
         bancasRequeridas = Array.Empty<object>(),
         regraRecurso = (object?)null,
         unidadeResponsavelId = catalogos.UnidadeId,
@@ -102,6 +103,7 @@ internal static class PayloadsDoEnvelopeFechado
         fim = new DateTimeOffset(2026, 3, 25, 18, 0, 0, TimeSpan.Zero),
         produtos = ProdutosDoResultado(),
         emiteParecerIndividual = true,
+        noMesmoMomentoDaAnterior = false,
         bancasRequeridas = new object[] { BancaDoTipo(catalogos.TipoBancaId), BancaDoTipo(catalogos.TipoBancaDeHomologacaoId) },
         regraRecurso = (object?)null,
         regraDeHomologacao = RegraDeHomologacaoDoResultado(),
@@ -161,6 +163,7 @@ internal static class PayloadsDoEnvelopeFechado
         fim = new DateTimeOffset(2026, 3, 22, 18, 0, 0, TimeSpan.Zero),
         produtos = Array.Empty<object>(),
         emiteParecerIndividual = false,
+        noMesmoMomentoDaAnterior = false,
         bancasRequeridas = Array.Empty<object>(),
         regraRecurso = (object?)null,
         unidadeResponsavelId = catalogos.UnidadeId,

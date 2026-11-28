@@ -10,12 +10,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// Handler do <see cref="CriarPrecedenciaFaseCommand"/> (convention-based
 /// Wolverine). Valida os dois códigos (formato, conjunto canônico, self-loop —
 /// nenhuma depende do grafo) antes de qualquer I/O, via
-/// <see cref="PrecedenciaFase.ValidarCodigos"/>: um payload já inválido nunca
-/// trava o grafo nem consulta o repositório. Só então trava o grafo para
+/// <see cref="PrecedenciaFase.ValidarCodigos"/>: com código inválido, o pedido nunca
+/// trava o grafo nem consulta o repositório. Com os códigos válidos, trava o grafo para
 /// escrita, carrega o grafo vigente (arestas vivas) e o passa como parâmetro
 /// para a factory <see cref="PrecedenciaFase.Criar"/> — o domínio não
-/// navega/consulta (ADR-0042); as guardas de aresta duplicada e ciclo (422)
-/// moram lá, porque dependem do grafo vigente.
+/// navega/consulta (ADR-0042); a falta da sobreposição e as guardas de aresta duplicada e
+/// ciclo (422) são conferidas lá, juntas, porque as guardas dependem do grafo vigente.
 /// </summary>
 public static class CriarPrecedenciaFaseCommandHandler
 {
@@ -29,22 +29,21 @@ public static class CriarPrecedenciaFaseCommandHandler
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        Result<(string Antecessora, string Sucessora)> codigosResult =
+        Result<(string Antecessora, string Sucessora)> codigos =
             PrecedenciaFase.ValidarCodigos(command.AntecessoraCodigo, command.SucessoraCodigo);
-        if (codigosResult.IsFailure)
-        {
-            return Result<Guid>.ValidationFailure(codigosResult.Errors);
-        }
 
-        // Serializa contra outra escrita concorrente no grafo ANTES de ler as
-        // arestas vivas — sem isso, duas arestas distintas (ex. A→B e B→A)
-        // podem cada uma passar a guarda de ciclo vendo o grafo sem a aresta da
-        // outra e juntas formarem um ciclo que a UNIQUE de par não protege.
-        await repository.TravarGrafoParaEscritaAsync(cancellationToken).ConfigureAwait(false);
+        return codigos.IsFailure
+            ? Result<Guid>.ValidationFailure([.. codigos.Errors, .. PrecedenciaFase.ConferirSobreposicao(command.PermiteSobreposicao).Errors])
+            : await CriarEGravarAsync(command, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
 
-        IReadOnlyList<PrecedenciaFase> arestasVivas = await repository
-            .ListarVivasAsync(cancellationToken)
-            .ConfigureAwait(false);
+    private static async Task<Result<Guid>> CriarEGravarAsync(
+        CriarPrecedenciaFaseCommand command,
+        IPrecedenciaFaseRepository repository,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PrecedenciaFase> arestasVivas = await LerOGrafoTravadoAsync(repository, cancellationToken).ConfigureAwait(false);
 
         Result<PrecedenciaFase> arestaResult = PrecedenciaFase.Criar(
             command.AntecessoraCodigo,
@@ -52,31 +51,53 @@ public static class CriarPrecedenciaFaseCommandHandler
             command.PermiteSobreposicao,
             arestasVivas);
 
-        if (arestaResult.IsFailure)
-        {
-            return Result<Guid>.Failure(arestaResult.Error!);
-        }
+        return arestaResult.IsFailure
+            ? Result<Guid>.ValidationFailure(arestaResult.Errors)
+            : await GravarAsync(arestaResult.Value!, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
+    }
 
-        PrecedenciaFase aresta = arestaResult.Value!;
+    // Serializa contra outra escrita concorrente no grafo ANTES de ler as
+    // arestas vivas — sem isso, duas arestas distintas (ex. A→B e B→A)
+    // podem cada uma passar a guarda de ciclo vendo o grafo sem a aresta da
+    // outra e juntas formarem um ciclo que a UNIQUE de par não protege.
+    private static async Task<IReadOnlyList<PrecedenciaFase>> LerOGrafoTravadoAsync(
+        IPrecedenciaFaseRepository repository, CancellationToken cancellationToken)
+    {
+        await repository.TravarGrafoParaEscritaAsync(cancellationToken).ConfigureAwait(false);
 
+        return await repository.ListarVivasAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<Guid>> GravarAsync(
+        PrecedenciaFase aresta,
+        IPrecedenciaFaseRepository repository,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
         await repository.AdicionarAsync(aresta, cancellationToken).ConfigureAwait(false);
 
+        return await SalvarAsync(unitOfWork, cancellationToken).ConfigureAwait(false)
+            ? Result<Guid>.Success(aresta.Id)
+            : Result<Guid>.Failure(new DomainError(
+                PrecedenciaFaseErrorCodes.ArestaDuplicada,
+                "Já existe uma aresta de precedência viva com este par de fases."));
+    }
+
+    // Corrida entre ListarVivasAsync e o INSERT (check-then-act): o índice
+    // único parcial dispara 23505 e viramos o mesmo ArestaDuplicada do
+    // caminho não-race — 422 consistente. O filtro do `when` garante que
+    // outras exceções propagam intactas.
+    private static async Task<bool> SalvarAsync(IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
         try
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (Exception ex) when (UniqueConstraintViolation.GetViolatedConstraint(ex) is { } constraint
             && UniqueConstraintViolation.IsParConflict(constraint))
         {
-            // Corrida entre ListarVivasAsync e o INSERT (check-then-act): o índice
-            // único parcial dispara 23505 e viramos o mesmo ArestaDuplicada do
-            // caminho não-race — 422 consistente. O filtro do `when` garante que
-            // outras exceções propagam intactas.
-            return Result<Guid>.Failure(new DomainError(
-                PrecedenciaFaseErrorCodes.ArestaDuplicada,
-                "Já existe uma aresta de precedência viva com este par de fases."));
+            return false;
         }
-
-        return Result<Guid>.Success(aresta.Id);
     }
 }

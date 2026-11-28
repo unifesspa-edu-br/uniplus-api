@@ -135,6 +135,7 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
               "fim": "{{fim}}",
               "produtos": [],
               "emiteParecerIndividual": false,
+              "noMesmoMomentoDaAnterior": false,
               "bancasRequeridas": [],
               "regraRecurso": null
             }]

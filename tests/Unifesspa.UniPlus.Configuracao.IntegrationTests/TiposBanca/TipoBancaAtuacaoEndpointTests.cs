@@ -36,14 +36,15 @@ public sealed class TipoBancaAtuacaoEndpointTests
             nome = "Banca de correção de redações",
             papel = "AVALIA_O_MERITO",
             exigeDuasOuMaisBancas = true,
+            encerraRecursoNaPrimeiraInstancia = false,
             tiposDeDecisaoJulgados = new[] { "NOTA_DA_ETAPA", "CLASSIFICACAO" },
         });
 
         DeveTrazerAAtuacao(doc.RootElement);
     }
 
-    [Fact(DisplayName = "POST sem papel retorna 422 papel_obrigatorio, com o campo papel")]
-    public async Task Criar_SemPapel_Retorna422PapelObrigatorio()
+    [Fact(DisplayName = "POST sem papel, marcas e tipos de decisão retorna 422 com as quatro recusas juntas, na ordem dos campos")]
+    public async Task Criar_SemPapelMarcasETipos_Retorna422ComTodasAsRecusas()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
 
@@ -52,7 +53,11 @@ public sealed class TipoBancaAtuacaoEndpointTests
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         ChamadasDeTiposDeBancaDeTeste.ErrosDe(await resposta.Content.ReadAsStringAsync())
-            .Should().Equal(("papel", Prefixo + "papel_obrigatorio"));
+            .Should().Equal(
+                ("papel", Prefixo + "papel_obrigatorio"),
+                ("exigeDuasOuMaisBancas", "uniplus.validacao.obrigatorio"),
+                ("encerraRecursoNaPrimeiraInstancia", "uniplus.validacao.obrigatorio"),
+                ("tiposDeDecisaoJulgados", "uniplus.validacao.obrigatorio"));
     }
 
     [Fact(DisplayName = "POST com papel e tipo de decisão fora do vocabulário acumula as duas violações, sem repetir os valores enviados")]
@@ -92,8 +97,38 @@ public sealed class TipoBancaAtuacaoEndpointTests
         DeveTerGravadoAAtuacaoDeAvaliacao(doc.RootElement);
     }
 
-    [Fact(DisplayName = "PUT sem as marcas e sem os tipos de decisão zera o que estava gravado, e o GET devolve as marcas falsas e a lista vazia")]
-    public async Task Atualizar_OmitindoOsOpcionais_ZeraAsMarcasEOsTiposDeDecisao()
+    [Fact(DisplayName = "PUT com as marcas falsas e a lista vazia informadas zera o que estava gravado, e o GET devolve as marcas falsas e a lista vazia")]
+    public async Task Atualizar_InformandoFalsoEListaVazia_ZeraAsMarcasEOsTiposDeDecisao()
+    {
+        await LiberarAsync("BANCA_BIOPSICOSSOCIAL");
+        using HttpClient client = _fixture.Factory.CreateClient();
+        Guid id = await CadastrarComAvaliacaoCompletaAsync(client);
+
+        HttpResponseMessage resposta = await ChamadasDeTiposDeBancaDeTeste.PutAsync(client, id, new
+        {
+            id,
+            nome = "Banca de avaliação biopsicossocial",
+            papel = "IMPORTA_CANDIDATOS",
+            exigeDuasOuMaisBancas = false,
+            encerraRecursoNaPrimeiraInstancia = false,
+            tiposDeDecisaoJulgados = Array.Empty<string>(),
+        });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ConferirMarcasZeradasAsync(client, id);
+    }
+
+    private static async Task ConferirMarcasZeradasAsync(HttpClient client, Guid id)
+    {
+        using JsonDocument doc = await ChamadasDeTiposDeBancaDeTeste.LerAsync(client, id);
+        doc.RootElement.GetProperty("papel").GetProperty("codigo").GetString().Should().Be("IMPORTA_CANDIDATOS");
+        doc.RootElement.GetProperty("exigeDuasOuMaisBancas").GetBoolean().Should().BeFalse();
+        doc.RootElement.GetProperty("encerraRecursoNaPrimeiraInstancia").GetBoolean().Should().BeFalse();
+        doc.RootElement.GetProperty("tiposDeDecisaoJulgados").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact(DisplayName = "PUT sem as marcas e sem os tipos de decisão retorna 422 com as três recusas e não apaga o que estava gravado")]
+    public async Task Atualizar_OmitindoOsObrigatorios_Retorna422ENaoApagaOGravado()
     {
         await LiberarAsync("BANCA_BIOPSICOSSOCIAL");
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -102,12 +137,23 @@ public sealed class TipoBancaAtuacaoEndpointTests
         HttpResponseMessage resposta = await ChamadasDeTiposDeBancaDeTeste.PutAsync(
             client, id, new { id, nome = "Banca de avaliação biopsicossocial", papel = "IMPORTA_CANDIDATOS" });
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        ChamadasDeTiposDeBancaDeTeste.ErrosDe(await resposta.Content.ReadAsStringAsync()).Should().Equal(
+            ("exigeDuasOuMaisBancas", "uniplus.validacao.obrigatorio"),
+            ("encerraRecursoNaPrimeiraInstancia", "uniplus.validacao.obrigatorio"),
+            ("tiposDeDecisaoJulgados", "uniplus.validacao.obrigatorio"));
+        await ConferirGravadoIntactoAsync(client, id);
+    }
+
+    private static async Task ConferirGravadoIntactoAsync(HttpClient client, Guid id)
+    {
         using JsonDocument doc = await ChamadasDeTiposDeBancaDeTeste.LerAsync(client, id);
-        doc.RootElement.GetProperty("papel").GetProperty("codigo").GetString().Should().Be("IMPORTA_CANDIDATOS");
-        doc.RootElement.GetProperty("exigeDuasOuMaisBancas").GetBoolean().Should().BeFalse();
-        doc.RootElement.GetProperty("encerraRecursoNaPrimeiraInstancia").GetBoolean().Should().BeFalse();
-        doc.RootElement.GetProperty("tiposDeDecisaoJulgados").GetArrayLength().Should().Be(0);
+        doc.RootElement.GetProperty("papel").GetProperty("codigo").GetString().Should().Be("AVALIA_O_MERITO");
+        doc.RootElement.GetProperty("exigeDuasOuMaisBancas").GetBoolean().Should().BeTrue();
+        doc.RootElement.GetProperty("encerraRecursoNaPrimeiraInstancia").GetBoolean().Should().BeTrue();
+        doc.RootElement.GetProperty("tiposDeDecisaoJulgados").EnumerateArray()
+            .Select(static tipo => tipo.GetProperty("codigo").GetString())
+            .Should().BeEquivalentTo("AVALIACAO_BIOPSICOSSOCIAL", "NOTA_DA_ETAPA");
     }
 
     private static object AtuacaoDeAvaliacao(Guid id) => new
@@ -116,6 +162,7 @@ public sealed class TipoBancaAtuacaoEndpointTests
         nome = "Banca de avaliação biopsicossocial",
         papel = "AVALIA_O_MERITO",
         exigeDuasOuMaisBancas = true,
+        encerraRecursoNaPrimeiraInstancia = false,
         tiposDeDecisaoJulgados = new[] { "AVALIACAO_BIOPSICOSSOCIAL" },
     };
 
@@ -134,6 +181,8 @@ public sealed class TipoBancaAtuacaoEndpointTests
             codigo = "BANCA_ENTREVISTA",
             nome = "Banca de entrevista",
             papel,
+            exigeDuasOuMaisBancas = false,
+            encerraRecursoNaPrimeiraInstancia = false,
             tiposDeDecisaoJulgados = tiposDeDecisao,
         });
 
@@ -143,7 +192,15 @@ public sealed class TipoBancaAtuacaoEndpointTests
     private static async Task<Guid> CadastrarComPapelDeImportacaoAsync(HttpClient client)
     {
         using JsonDocument criado = await ChamadasDeTiposDeBancaDeTeste.CriarELerAsync(
-            client, new { codigo = "BANCA_BIOPSICOSSOCIAL", nome = "Banca de avaliação biopsicossocial", papel = "IMPORTA_CANDIDATOS" });
+            client, new
+            {
+                codigo = "BANCA_BIOPSICOSSOCIAL",
+                nome = "Banca de avaliação biopsicossocial",
+                papel = "IMPORTA_CANDIDATOS",
+                exigeDuasOuMaisBancas = false,
+                encerraRecursoNaPrimeiraInstancia = false,
+                tiposDeDecisaoJulgados = Array.Empty<string>(),
+            });
 
         return Guid.Parse(criado.RootElement.GetProperty("id").GetString()!);
     }

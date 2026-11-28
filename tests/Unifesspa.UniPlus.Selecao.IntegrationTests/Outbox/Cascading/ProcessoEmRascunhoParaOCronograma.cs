@@ -44,8 +44,12 @@ internal sealed class ProcessoEmRascunhoParaOCronograma
     /// Uma fase do corpo, pelo código no catálogo. O mês é o da ordem, a menos que o teste informe outro: ordens iguais com
     /// o mesmo mês se sobrepõem, e cada teste que quer a sobreposição a pede.
     /// </summary>
-    internal JsonObject Fase(string codigo, int ordem, bool? marca = null, int? mes = null) =>
+    internal JsonObject Fase(string codigo, int ordem, bool marca = false, int? mes = null) =>
         CorpoDoCronogramaComMarca.Fase(_fases[codigo], ordem, mes ?? ordem, marca);
+
+    /// <summary>Uma fase do corpo sem a propriedade da marca, como o cliente que não a conhece.</summary>
+    internal JsonObject FaseSemAMarca(string codigo, int ordem) =>
+        CorpoDoCronogramaComMarca.FaseSemAMarca(_fases[codigo], ordem, ordem);
 
     internal async Task<HttpResponseMessage> GravarAsync(params JsonObject[] fases)
     {

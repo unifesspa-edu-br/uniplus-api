@@ -117,6 +117,34 @@ public sealed class PrecedenciaFaseTests
         r.Errors[1].Error.Code.Should().Be(PrecedenciaFaseErrorCodes.SucessoraCodigoObrigatorio);
     }
 
+    [Fact(DisplayName = "Criar sem a sobreposição recusa como obrigatório apontando o campo")]
+    public void Criar_SemSobreposicao_RecusaComoObrigatorio()
+    {
+        Result<PrecedenciaFase> r = PrecedenciaFase.Criar("INSCRICAO", "HOMOLOGACAO_INSCRICOES", null, []);
+
+        r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("permiteSobreposicao", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact(DisplayName = "Criar com a sobreposição falsa informada é aceito e grava o falso")]
+    public void Criar_SobreposicaoFalsa_AceitaEGravaOFalso()
+    {
+        Result<PrecedenciaFase> r = PrecedenciaFase.Criar("INSCRICAO", "HOMOLOGACAO_INSCRICOES", false, []);
+
+        r.IsSuccess.Should().BeTrue();
+        r.Value!.PermiteSobreposicao.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Antecessora, sucessora e sobreposição ausentes acumulam as três recusas, na ordem dos campos")]
+    public void Criar_TudoAusente_AcumulaAsTresRecusasNaOrdem()
+    {
+        Result<PrecedenciaFase> r = PrecedenciaFase.Criar(null, null, null, []);
+
+        r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("antecessoraCodigo", PrecedenciaFaseErrorCodes.AntecessoraCodigoObrigatorio),
+            ("sucessoraCodigo", PrecedenciaFaseErrorCodes.SucessoraCodigoObrigatorio),
+            ("permiteSobreposicao", CodigosDeValidacao.Obrigatorio));
+    }
+
     [Fact(DisplayName = "Antecessora em formato inválido e sucessora fora do canônico acumulam as duas violações")]
     public void Criar_AntecessoraFormatoInvalidoESucessoraForaDoCanonico_AcumulaAsDuasViolacoes()
     {

@@ -8,14 +8,14 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Entities;
 /// <param name="FaseTipica">Fase em que o tipo costuma atuar, rótulo orientativo e opcional.</param>
 /// <param name="Descricao">Descrição livre, opcional.</param>
 /// <param name="Papel">Código do papel do tipo, obrigatório.</param>
-/// <param name="ExigeDuasOuMaisBancas">O tipo só vale com duas ou mais bancas no mesmo lugar.</param>
-/// <param name="EncerraRecursoNaPrimeiraInstancia">O recurso do que o tipo avalia termina na primeira instância.</param>
-/// <param name="TiposDeDecisaoJulgados">Códigos dos tipos de decisão que o tipo julga; só o papel que avalia o mérito os declara.</param>
+/// <param name="ExigeDuasOuMaisBancas">Obrigatória; ausente é recusada. O tipo só vale com duas ou mais bancas no mesmo lugar.</param>
+/// <param name="EncerraRecursoNaPrimeiraInstancia">Obrigatória; ausente é recusada. O recurso do que o tipo avalia termina na primeira instância.</param>
+/// <param name="TiposDeDecisaoJulgados">Obrigatória, e a lista vazia declara nenhum; ausente é recusada. Códigos dos tipos de decisão que o tipo julga; só o papel que avalia o mérito os declara.</param>
 public sealed record DeclaracaoDoTipoDeBanca(
     string? Nome,
     string? FaseTipica = null,
     string? Descricao = null,
     string? Papel = null,
-    bool ExigeDuasOuMaisBancas = false,
-    bool EncerraRecursoNaPrimeiraInstancia = false,
+    bool? ExigeDuasOuMaisBancas = null,
+    bool? EncerraRecursoNaPrimeiraInstancia = null,
     IReadOnlyList<string?>? TiposDeDecisaoJulgados = null);

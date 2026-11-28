@@ -11,7 +11,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <summary>
 /// Cria um tipo de banca (UNI-REQ-0064): código do vocabulário de tipos de banca (chave natural imutável),
 /// nome, fase típica opcional (rótulo orientativo, não vinculante), descrição
-/// opcional, o papel do tipo, as duas marcas e os tipos de decisão que o tipo julga. O ator de auditoria (<c>created_by</c>) é carimbado server-side via
+/// opcional, o papel do tipo, as duas marcas e os tipos de decisão que o tipo julga. As duas marcas e a lista de tipos de
+/// decisão são obrigatórias: ausente ou nulo é recusado (422), falso informado é aceito e a lista vazia declara que não há nenhum. O ator de auditoria (<c>created_by</c>) é carimbado server-side via
 /// <c>IUserContext</c>, não no payload.
 /// </summary>
 /// <remarks>
@@ -27,8 +28,11 @@ public sealed record CriarTipoBancaCommand(
     string? FaseTipica = null,
     string? Descricao = null,
     [property: AceitaCodigosDe<PapelDaBanca>] string? Papel = null,
-    bool ExigeDuasOuMaisBancas = false,
-    bool EncerraRecursoNaPrimeiraInstancia = false,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    bool? ExigeDuasOuMaisBancas = null,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
+    bool? EncerraRecursoNaPrimeiraInstancia = null,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     [property: AceitaCodigosDe<TipoMotivoDeDecisao>] IReadOnlyList<string?>? TiposDeDecisaoJulgados = null) : ICommand<Result<Guid>>
 {
     public DeclaracaoDoTipoDeBanca Declaracao() => new(

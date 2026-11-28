@@ -37,7 +37,10 @@ public sealed class DefinirCronogramaFasesCommandValidatorTests
         Produtos: [new ProdutoDaFaseInput("RESULTADO_CLASSIFICACAO", "PRELIMINAR")],
         EmiteParecerIndividual: false,
         BancasRequeridas: [],
-        RegraRecurso: regraRecurso);
+        RegraRecurso: regraRecurso)
+    {
+        NoMesmoMomentoDaAnterior = false,
+    };
 
     private static DefinirCronogramaFasesCommand Comando(RegraRecursoFaseInput regraRecurso) => new(
         Guid.CreateVersion7(),

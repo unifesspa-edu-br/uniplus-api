@@ -115,7 +115,7 @@ public sealed class PrecedenciaFaseEndpointTests
     [Fact(DisplayName = "POST com self-loop retorna 422")]
     public async Task Criar_SelfLoop_Retorna422()
     {
-        var body = new { antecessoraCodigo = "CHAMADA", sucessoraCodigo = "CHAMADA" };
+        var body = new { antecessoraCodigo = "CHAMADA", sucessoraCodigo = "CHAMADA", permiteSobreposicao = false };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -126,7 +126,7 @@ public sealed class PrecedenciaFaseEndpointTests
     [Fact(DisplayName = "POST com código fora do conjunto canônico retorna 422")]
     public async Task Criar_ForaDoCanonico_Retorna422()
     {
-        var body = new { antecessoraCodigo = "ENTREVISTA_FINAL", sucessoraCodigo = "MATRICULA" };
+        var body = new { antecessoraCodigo = "ENTREVISTA_FINAL", sucessoraCodigo = "MATRICULA", permiteSobreposicao = false };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -137,7 +137,7 @@ public sealed class PrecedenciaFaseEndpointTests
     [Fact(DisplayName = "POST com aresta já existente entre vivas retorna 422 (ArestaDuplicada)")]
     public async Task Criar_ArestaDuplicada_Retorna422()
     {
-        var body = new { antecessoraCodigo = "ENSALAMENTO", sucessoraCodigo = "CHAMADA" };
+        var body = new { antecessoraCodigo = "ENSALAMENTO", sucessoraCodigo = "CHAMADA", permiteSobreposicao = false };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage primeiro = await EnviarPostAdmin(client, body);
@@ -150,7 +150,7 @@ public sealed class PrecedenciaFaseEndpointTests
     [Fact(DisplayName = "ADR-0125: POST com antecessora e sucessora vazias ao mesmo tempo devolve as duas violações em errors[], campo em camelCase")]
     public async Task Criar_AmbosOsCodigosVazios_DevolveAsDuasViolacoesEmErrors()
     {
-        var body = new { antecessoraCodigo = "", sucessoraCodigo = "" };
+        var body = new { antecessoraCodigo = "", sucessoraCodigo = "", permiteSobreposicao = false };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);
@@ -185,6 +185,23 @@ public sealed class PrecedenciaFaseEndpointTests
 
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.configuracao.precedencia_fase.antecessora_codigo_obrigatorio");
+    }
+
+    [Fact(DisplayName = "POST sem antecessora e sem permiteSobreposicao devolve 422 com as duas recusas juntas, na ordem dos campos")]
+    public async Task Criar_AntecessoraESobreposicaoAusentes_AcumulaAsRecusas()
+    {
+        const string json = """{"sucessoraCodigo":"MATRICULA"}""";
+
+        using HttpClient client = _fixture.Factory.CreateClient();
+        HttpResponseMessage response = await EnviarPostAdminComJsonAsync(client, json);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("errors").EnumerateArray()
+            .Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))
+            .Should().Equal(
+                ("antecessoraCodigo", "uniplus.configuracao.precedencia_fase.antecessora_codigo_obrigatorio"),
+                ("permiteSobreposicao", "uniplus.validacao.obrigatorio"));
     }
 
     [Fact(DisplayName = "PUT com Id vazio (Guid.Empty) devolve 404, não mais 422 do validator removido")]
@@ -244,7 +261,7 @@ public sealed class PrecedenciaFaseEndpointTests
     [Fact(DisplayName = "DELETE remove (soft-delete) e o GET subsequente retorna 404")]
     public async Task Remover_SoftDeleteEGetSubsequenteRetorna404()
     {
-        var criarBody = new { antecessoraCodigo = "HABILITACAO", sucessoraCodigo = "CHAMADA" };
+        var criarBody = new { antecessoraCodigo = "HABILITACAO", sucessoraCodigo = "CHAMADA", permiteSobreposicao = false };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage criar = await EnviarPostAdmin(client, criarBody);

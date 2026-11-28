@@ -136,7 +136,7 @@ public sealed class TipoBancaPersistenceTests : IAsyncLifetime
     public async Task Update_TrocaDaListaNoLugar_EGravada()
     {
         TipoBanca banca = TipoBanca.Criar("BANCA_ENTREVISTA", new DeclaracaoDoTipoDeBanca(
-            "Banca de entrevista", Papel: "AVALIA_O_MERITO", TiposDeDecisaoJulgados: ["NOTA_DA_ETAPA"])).Value!;
+            "Banca de entrevista", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: ["NOTA_DA_ETAPA"])).Value!;
         await GravarAsync(banca, AdminA);
 
         await TrocarOsTiposDeDecisaoAsync(banca.Id, ["CLASSIFICACAO", "NOTA_DA_ETAPA"]);
@@ -164,7 +164,7 @@ public sealed class TipoBancaPersistenceTests : IAsyncLifetime
         await using UniPlusDbContext edicao = _fixture.CreateDbContext(AdminB);
         TipoBanca carregada = await edicao.TiposBanca.SingleAsync(b => b.Id == id);
         carregada.Atualizar(new DeclaracaoDoTipoDeBanca(
-            "Banca de entrevista", Papel: "AVALIA_O_MERITO", TiposDeDecisaoJulgados: tipos)).IsSuccess.Should().BeTrue();
+            "Banca de entrevista", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: tipos)).IsSuccess.Should().BeTrue();
         await edicao.SaveChangesAsync();
     }
 
@@ -255,5 +255,5 @@ public sealed class TipoBancaPersistenceTests : IAsyncLifetime
     }
 
     private static TipoBanca Banca(string codigo, string nome, string? faseTipica) =>
-        TipoBanca.Criar(codigo, new DeclaracaoDoTipoDeBanca(nome, faseTipica, Papel: "IMPORTA_CANDIDATOS")).Value!;
+        TipoBanca.Criar(codigo, new DeclaracaoDoTipoDeBanca(nome, faseTipica, Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: [])).Value!;
 }

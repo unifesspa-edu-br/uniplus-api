@@ -60,7 +60,7 @@ internal sealed class DeclaracaoDosFilhosDasEtapas(
 
     private static IEnumerable<FieldError> DeclararJanelaETiposDeDecisao(EtapaProcesso etapa, EtapaProcessoInput input) =>
     [
-        .. Recusas(etapa.DefinirJanelaEParecer(input.Inicio, input.Fim, input.EmiteParecerIndividual), "fim"),
+        .. Recusas(etapa.DefinirJanelaEParecer(input.Inicio, input.Fim, input.EmiteParecerIndividual.GetValueOrDefault()), "fim"),
         .. etapa.DefinirTiposDeDecisao(input.TiposDeDecisao).Errors,
     ];
 

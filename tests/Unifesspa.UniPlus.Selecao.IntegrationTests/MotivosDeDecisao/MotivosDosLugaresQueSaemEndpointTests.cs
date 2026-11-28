@@ -85,6 +85,7 @@ public sealed class MotivosDosLugaresQueSaemEndpointTests : IAsyncLifetime
         fim = new DateTimeOffset(2030, 1, 20, 0, 0, 0, TimeSpan.Zero),
         produtos = Array.Empty<object>(),
         emiteParecerIndividual = false,
+        noMesmoMomentoDaAnterior = false,
         bancasRequeridas = Array.Empty<object>(),
         regraRecurso = (object?)null,
     };
@@ -98,7 +99,7 @@ public sealed class MotivosDosLugaresQueSaemEndpointTests : IAsyncLifetime
                 new
                 {
                     id, nome = "Prova Objetiva", carater = CaraterEtapa.Classificatoria.Codigo(), tipoEtapaOrigemId = TipoProvaObjetiva, peso = 1m, notaMinima = (decimal?)null, notaMaxima = 100m,
-                    formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "RESULTADO_FINAL",
+                    formaDeAvaliacao = "OBJETIVA", ordem = 1, faseCodigo = "RESULTADO_FINAL", emiteParecerIndividual = false,
                     produtos = Array.Empty<object>(), bancas = Array.Empty<object>(), recursos = Array.Empty<object>(),
                 },
             });

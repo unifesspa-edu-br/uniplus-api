@@ -71,8 +71,8 @@ public sealed class PrecedenciaFaseConcorrenciaTests
     private static async Task<(Result<Guid> Ida, Result<Guid> Volta)> CriarArestasInversasAsync(
         AsyncServiceScope idaScope, AsyncServiceScope voltaScope)
     {
-        var comandoIda = new CriarPrecedenciaFaseCommand("ENSALAMENTO", "AVALIACAO");
-        var comandoVolta = new CriarPrecedenciaFaseCommand("AVALIACAO", "ENSALAMENTO");
+        var comandoIda = new CriarPrecedenciaFaseCommand("ENSALAMENTO", "AVALIACAO", false);
+        var comandoVolta = new CriarPrecedenciaFaseCommand("AVALIACAO", "ENSALAMENTO", false);
         IMessageBus idaBus = idaScope.ServiceProvider.GetRequiredService<IMessageBus>();
         IMessageBus voltaBus = voltaScope.ServiceProvider.GetRequiredService<IMessageBus>();
         Task<Result<Guid>> idaTask = idaBus.InvokeAsync<Result<Guid>>(comandoIda);

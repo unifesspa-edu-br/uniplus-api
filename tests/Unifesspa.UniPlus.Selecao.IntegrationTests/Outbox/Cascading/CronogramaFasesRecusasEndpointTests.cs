@@ -241,6 +241,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
             fim = periodo.Fim,
             produtos,
             emiteParecerIndividual = false,
+            noMesmoMomentoDaAnterior = false,
             bancasRequeridas = bancasRequeridas ?? [],
             regraRecurso = (object?)null,
         };

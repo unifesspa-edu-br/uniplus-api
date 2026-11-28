@@ -43,6 +43,18 @@ public sealed class CamposObrigatoriosDoCronogramaEndpointTests(CascadingFixture
         await ConferirRecusaAsync(processoId, fases, "fases[1].emiteParecerIndividual");
     }
 
+    [Theory(DisplayName = "A fase sem a marca de no mesmo momento da anterior, omitida ou nula, é recusada pelo campo, junto da promessa de parecer ausente")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Fase_SemAMarcaDeMesmoMomento_Recusa(bool comNulo)
+    {
+        (Guid processoId, JsonArray fases) = await PrepararAsync();
+        Declarar(fases[1]!.AsObject(), "noMesmoMomentoDaAnterior", comNulo);
+        Declarar(fases[1]!.AsObject(), "emiteParecerIndividual", comNulo);
+
+        await ConferirRecusaAsync(processoId, fases, "fases[1].emiteParecerIndividual", "fases[1].noMesmoMomentoDaAnterior");
+    }
+
     [Theory(DisplayName = "A banca da fase sem integrantes e sem suplentes, omitidos ou nulos, é recusada nos dois campos, na ordem")]
     [InlineData(false)]
     [InlineData(true)]

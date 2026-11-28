@@ -82,6 +82,7 @@ public sealed class NomeDaEtapaOmitidoEndpointTests
         ["tipoEtapaOrigemId"] = Guid.CreateVersion7(),
         ["peso"] = 1,
         ["ordem"] = 1,
+        ["emiteParecerIndividual"] = false,
         ["produtos"] = new JsonArray(),
         ["bancas"] = new JsonArray(),
         ["recursos"] = new JsonArray(),

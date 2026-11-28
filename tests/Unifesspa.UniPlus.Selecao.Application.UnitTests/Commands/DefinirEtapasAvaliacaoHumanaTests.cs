@@ -41,7 +41,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
             new EtapaProcessoInput(
                 "Redação", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, 1m, null,
                 Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m, PassoDoLancamento: 0.5m,
-                FormaDeAvaliacao: forma, RegraConsolidacaoCodigo: regraCodigo, RegraConsolidacaoVersao: regraVersao),
+                FormaDeAvaliacao: forma, RegraConsolidacaoCodigo: regraCodigo, RegraConsolidacaoVersao: regraVersao, EmiteParecerIndividual: false),
         ]);
 
     [Fact(DisplayName = "A etapa de avaliação humana congela a regra de consolidação com o hash do catálogo, nunca o do payload")]
@@ -85,7 +85,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
         nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null,
         Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m, PassoDoLancamento: 0.5m,
         FormaDeAvaliacao: "OBJETIVA",
-        RegraConsolidacaoCodigo: RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), RegraConsolidacaoVersao: "v1");
+        RegraConsolidacaoCodigo: RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), RegraConsolidacaoVersao: "v1", EmiteParecerIndividual: false);
 
     private static (string Campo, string Codigo)[] RecusasDaObjetivaComPasso(int indice) =>
     [
@@ -161,7 +161,7 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
         Guid? id, IReadOnlyList<ItemDeAvaliacaoInput> itens, IReadOnlyList<NivelDeAtendimentoInput>? escala = null) => new(
         "Entrevista", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, 1m, null,
         Id: id, Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m,
-        FormaDeAvaliacao: "HUMANA", ItensDeAvaliacao: itens, EscalaDeAtendimento: escala);
+        FormaDeAvaliacao: "HUMANA", ItensDeAvaliacao: itens, EscalaDeAtendimento: escala, EmiteParecerIndividual: false);
 
     private static async Task<Result> GravarEntrevistaAsync(
         ProcessoSeletivo processo, IProcessoSeletivoRepository repository, Guid? etapaId, IReadOnlyList<ItemDeAvaliacaoInput> itens) =>

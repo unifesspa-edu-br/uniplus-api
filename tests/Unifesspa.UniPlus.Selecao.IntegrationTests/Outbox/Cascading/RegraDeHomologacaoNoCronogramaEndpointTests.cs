@@ -212,6 +212,7 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
         fim = Fim,
         produtos = new object[] { new { atoCodigo = ResultadoDaFase, papel = "DEFINITIVO" } },
         emiteParecerIndividual = false,
+        noMesmoMomentoDaAnterior = false,
         bancasRequeridas = Array.Empty<object>(),
         regraRecurso = (object?)null,
         regraDeHomologacao = regra,

@@ -13,7 +13,8 @@ public sealed class AtuacaoDoTipoDeBancaTests
     private const string PapelQueAvalia = "AVALIA_O_MERITO";
 
     private static Result<AtuacaoDoTipoDeBanca> Validar(string? papel, params string?[]? tipos) =>
-        AtuacaoDoTipoDeBanca.Validar(new DeclaracaoDoTipoDeBanca("Banca", Papel: papel, TiposDeDecisaoJulgados: tipos));
+        AtuacaoDoTipoDeBanca.Validar(new DeclaracaoDoTipoDeBanca(
+            "Banca", Papel: papel, ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: tipos));
 
     [Fact(DisplayName = "O papel que avalia o mérito com tipos de decisão é aceito, e os tipos saem em ordem alfabética do código")]
     public void Validar_AvaliaOMeritoComTipos_Aceita()
@@ -85,12 +86,10 @@ public sealed class AtuacaoDoTipoDeBancaTests
         r.Errors.Should().OnlyContain(static e => !e.Error.Message.Contains("TIPO_QUE_NAO_EXISTE", StringComparison.Ordinal));
     }
 
-    [Theory(DisplayName = "O papel que avalia o mérito sem tipo de decisão, ou lista ausente, é incoerente")]
-    [InlineData(PapelQueAvalia, null)]
-    [InlineData(PapelQueAvalia, new string[0])]
-    public void Validar_AvaliaOMeritoSemTipos_Incoerente(string papel, string[]? tipos)
+    [Fact(DisplayName = "O papel que avalia o mérito com a lista vazia é incoerente")]
+    public void Validar_AvaliaOMeritoSemTipos_Incoerente()
     {
-        Result<AtuacaoDoTipoDeBanca> r = Validar(papel, tipos);
+        Result<AtuacaoDoTipoDeBanca> r = Validar(PapelQueAvalia, []);
 
         r.Errors.Should().ContainSingle();
         r.Errors[0].Field.Should().Be("tiposDeDecisaoJulgados");
@@ -125,7 +124,7 @@ public sealed class AtuacaoDoTipoDeBancaTests
     public void Validar_Marcas_ChegamComoDeclaradas()
     {
         Result<AtuacaoDoTipoDeBanca> r = AtuacaoDoTipoDeBanca.Validar(new DeclaracaoDoTipoDeBanca(
-            "Banca", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: true, EncerraRecursoNaPrimeiraInstancia: true));
+            "Banca", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: true, EncerraRecursoNaPrimeiraInstancia: true, TiposDeDecisaoJulgados: []));
 
         r.Value!.ExigeDuasOuMaisBancas.Should().BeTrue();
         r.Value.EncerraRecursoNaPrimeiraInstancia.Should().BeTrue();
@@ -141,5 +140,54 @@ public sealed class AtuacaoDoTipoDeBancaTests
         primeira.Should().Be(igual);
         primeira.GetHashCode().Should().Be(igual.GetHashCode());
         primeira.Should().NotBe(diferente);
+    }
+
+    [Fact(DisplayName = "As duas marcas informadas como falso e a lista vazia são aceitas e gravam o valor informado")]
+    public void Validar_FalsoEListaVazia_AceitaEGravaOValor()
+    {
+        Result<AtuacaoDoTipoDeBanca> r = AtuacaoDoTipoDeBanca.Validar(new DeclaracaoDoTipoDeBanca(
+            "Banca", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: []));
+
+        r.IsSuccess.Should().BeTrue();
+        r.Value!.ExigeDuasOuMaisBancas.Should().BeFalse();
+        r.Value.EncerraRecursoNaPrimeiraInstancia.Should().BeFalse();
+        r.Value.TiposDeDecisaoJulgados.Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "Marca ausente é recusada como campo obrigatório, apontando o campo")]
+    [InlineData(false, "exigeDuasOuMaisBancas")]
+    [InlineData(true, "encerraRecursoNaPrimeiraInstancia")]
+    public void Validar_MarcaAusente_RecusaObrigatorio(bool faltaAPrimeira, string campo)
+    {
+        Result<AtuacaoDoTipoDeBanca> r = AtuacaoDoTipoDeBanca.Validar(new DeclaracaoDoTipoDeBanca(
+            "Banca",
+            Papel: "IMPORTA_CANDIDATOS",
+            ExigeDuasOuMaisBancas: faltaAPrimeira ? true : null,
+            EncerraRecursoNaPrimeiraInstancia: faltaAPrimeira ? null : true,
+            TiposDeDecisaoJulgados: []));
+
+        r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal((campo, CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Theory(DisplayName = "Lista de tipos de decisão ausente é recusada como obrigatória, sem a incoerência com o papel, e a lista vazia é aceita onde o papel não julga")]
+    [InlineData(PapelQueAvalia)]
+    [InlineData("IMPORTA_CANDIDATOS")]
+    public void Validar_ListaAusente_RecusaObrigatorio(string papel)
+    {
+        Result<AtuacaoDoTipoDeBanca> r = Validar(papel, null);
+
+        r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact(DisplayName = "Papel, as duas marcas e a lista de tipos ausentes acumulam as quatro recusas, na ordem dos campos")]
+    public void Validar_TudoAusente_AcumulaAsQuatroRecusasNaOrdem()
+    {
+        Result<AtuacaoDoTipoDeBanca> r = AtuacaoDoTipoDeBanca.Validar(new DeclaracaoDoTipoDeBanca("Banca"));
+
+        r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("papel", TipoBancaErrorCodes.PapelObrigatorio),
+            ("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio),
+            ("encerraRecursoNaPrimeiraInstancia", CodigosDeValidacao.Obrigatorio),
+            ("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio));
     }
 }

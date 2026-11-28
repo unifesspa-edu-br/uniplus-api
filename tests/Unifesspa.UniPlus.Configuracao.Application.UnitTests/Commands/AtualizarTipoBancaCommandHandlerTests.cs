@@ -18,7 +18,7 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static TipoBanca Existente(string codigo = "BANCA_ANALISE_RECURSOS") =>
-        TipoBanca.Criar(codigo, new DeclaracaoDoTipoDeBanca("Banca de análise de recursos", Papel: "JULGA_A_PRIMEIRA_INSTANCIA")).Value!;
+        TipoBanca.Criar(codigo, new DeclaracaoDoTipoDeBanca("Banca de análise de recursos", Papel: "JULGA_A_PRIMEIRA_INSTANCIA", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: [])).Value!;
 
     [Fact(DisplayName = "Tipo de banca inexistente retorna NaoEncontrado (404)")]
     public async Task Handle_Inexistente_RetornaNaoEncontrado()
@@ -27,7 +27,7 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         _repository.ObterPorIdAsync(id, Arg.Any<CancellationToken>()).Returns((TipoBanca?)null);
 
         Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
-            new AtualizarTipoBancaCommand(id, Nome: "x", Papel: "IMPORTA_CANDIDATOS"), _repository, _unitOfWork, CancellationToken.None);
+            new AtualizarTipoBancaCommand(id, Nome: "x", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: []), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(TipoBancaErrorCodes.NaoEncontrado);
@@ -56,7 +56,7 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
     public async Task Handle_NomeVazioEDescricaoLonga_AcumulaAsDuasViolacoes()
     {
         Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
-            new AtualizarTipoBancaCommand(Guid.CreateVersion7(), Nome: "", Descricao: new string('a', 301), Papel: "IMPORTA_CANDIDATOS"),
+            new AtualizarTipoBancaCommand(Guid.CreateVersion7(), Nome: "", Descricao: new string('a', 301), Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: []),
             _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
@@ -71,7 +71,7 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         TipoBanca existente = Existente("BANCA_ANALISE_RECURSOS");
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
 
-        var comando = new AtualizarTipoBancaCommand(existente.Id, Nome: "Banca de recursos (novo)", FaseTipica: "Recursos", Papel: "JULGA_A_PRIMEIRA_INSTANCIA");
+        var comando = new AtualizarTipoBancaCommand(existente.Id, Nome: "Banca de recursos (novo)", FaseTipica: "Recursos", Papel: "JULGA_A_PRIMEIRA_INSTANCIA", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: []);
 
         Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
             comando, _repository, _unitOfWork, CancellationToken.None);
@@ -99,7 +99,7 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         TipoBanca existente = Existente("BANCA_ANALISE_RECURSOS");
         _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
         var comando = new AtualizarTipoBancaCommand(
-            existente.Id, Nome: "Banca de recursos", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: true,
+            existente.Id, Nome: "Banca de recursos", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: true, EncerraRecursoNaPrimeiraInstancia: false,
             TiposDeDecisaoJulgados: ["CLASSIFICACAO", "NOTA_DA_ETAPA"]);
 
         Result resultado = await AtualizarTipoBancaCommandHandler.Handle(comando, _repository, _unitOfWork, CancellationToken.None);
@@ -109,5 +109,39 @@ public sealed class AtualizarTipoBancaCommandHandlerTests
         existente.Atuacao.ExigeDuasOuMaisBancas.Should().BeTrue();
         existente.Atuacao.TiposDeDecisaoJulgados.Should().Equal(TipoMotivoDeDecisao.Classificacao, TipoMotivoDeDecisao.NotaDaEtapa);
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Marcas e lista de tipos de decisão ausentes são recusadas como obrigatórias junto das demais recusas, na ordem dos campos")]
+    public async Task Handle_CamposObrigatoriosAusentes_AcumulaAsRecusasNaOrdem()
+    {
+        Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
+            new AtualizarTipoBancaCommand(Guid.CreateVersion7(), Nome: ""), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("nome", TipoBancaErrorCodes.NomeObrigatorio),
+            ("papel", TipoBancaErrorCodes.PapelObrigatorio),
+            ("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio),
+            ("encerraRecursoNaPrimeiraInstancia", CodigosDeValidacao.Obrigatorio),
+            ("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio));
+        await _repository.DidNotReceive().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Marcas falsas e lista vazia informadas são aceitas e substituem o que estava gravado")]
+    public async Task Handle_FalsoEListaVazia_SubstituiOGravado()
+    {
+        TipoBanca existente = TipoBanca.Criar("BANCA_ANALISE_RECURSOS", new DeclaracaoDoTipoDeBanca(
+            "Banca de análise de recursos", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: true, EncerraRecursoNaPrimeiraInstancia: true,
+            TiposDeDecisaoJulgados: ["NOTA_DA_ETAPA"])).Value!;
+        _repository.ObterPorIdAsync(existente.Id, Arg.Any<CancellationToken>()).Returns(existente);
+
+        Result resultado = await AtualizarTipoBancaCommandHandler.Handle(
+            new AtualizarTipoBancaCommand(
+                existente.Id, Nome: "Banca de análise de recursos", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: []),
+            _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.IsSuccess.Should().BeTrue();
+        existente.Atuacao.ExigeDuasOuMaisBancas.Should().BeFalse();
+        existente.Atuacao.EncerraRecursoNaPrimeiraInstancia.Should().BeFalse();
+        existente.Atuacao.TiposDeDecisaoJulgados.Should().BeEmpty();
     }
 }
