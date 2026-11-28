@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Entities;
 
+using ProcessosSeletivos.Ordenacao;
+
 /// <summary>
 /// Regras da configuração publicada de uma versão, usadas na avaliação da inscrição.
 /// A pré-visualização também usa este tipo para avaliar a configuração viva do processo.
@@ -10,7 +12,7 @@ public sealed record RegrasDeComprovacaoDaVersao
 {
     private RegrasDeComprovacaoDaVersao(IReadOnlyList<RegraDeComprovacao> regrasSemGrupo)
     {
-        RegrasSemGrupo = regrasSemGrupo;
+        RegrasSemGrupo = [.. OrdemDaConfiguracao.RegrasDeComprovacao(regrasSemGrupo)];
     }
 
     /// <summary>Regras sem grupo que as contenha.</summary>

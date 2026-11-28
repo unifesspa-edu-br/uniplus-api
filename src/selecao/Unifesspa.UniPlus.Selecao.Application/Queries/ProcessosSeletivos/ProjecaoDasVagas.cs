@@ -107,7 +107,5 @@ internal static class ProjecaoDasVagas
                 ProjecaoDoProcessoSeletivo.Referencia(cascata.Regra),
                 cascata.FallbackCodigo,
                 [.. cascata.Destinos
-                    .OrderBy(d => d.ModalidadeOrigemCodigo, StringComparer.Ordinal)
-                    .ThenBy(d => d.Ordem)
                     .Select(d => new DestinoRemanejamentoDto(d.Id, d.ModalidadeOrigemCodigo, d.Ordem, d.ModalidadeDestinoCodigo))]);
 }

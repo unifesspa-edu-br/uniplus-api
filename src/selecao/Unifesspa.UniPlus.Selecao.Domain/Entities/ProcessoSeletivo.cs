@@ -71,24 +71,24 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private readonly List<FormularioProcesso> _formularios = [];
 
     /// <summary>Os formulários do processo (UNI-REQ-0144).</summary>
-    public IReadOnlyCollection<FormularioProcesso> Formularios => _formularios.AsReadOnly();
+    public IReadOnlyList<FormularioProcesso> Formularios => [.. OrdemDaConfiguracao.Formularios(_formularios)];
 
     private readonly List<TermoExigidoFormulario> _termosExigidos = [];
 
     /// <summary>Os termos que os formulários exigem, congelados por versão (UNI-REQ-0086).</summary>
-    public IReadOnlyCollection<TermoExigidoFormulario> TermosExigidos => _termosExigidos.AsReadOnly();
+    public IReadOnlyList<TermoExigidoFormulario> TermosExigidos => [.. OrdemDaConfiguracao.TermosExigidos(_termosExigidos, _formularios)];
 
     private readonly List<EtapaProcesso> _etapas = [];
-    public IReadOnlyCollection<EtapaProcesso> Etapas => _etapas.AsReadOnly();
+    public IReadOnlyList<EtapaProcesso> Etapas => [.. OrdemDaConfiguracao.Etapas(_etapas)];
 
     /// <summary>As etapas declaradas na fase <paramref name="faseCodigo"/>, na ordem em que foram enviadas.</summary>
     public IReadOnlyList<EtapaProcesso> EtapasDaFase(string faseCodigo) =>
-        [.. _etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))];
+        [.. Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))];
 
     private readonly List<FaseCronograma> _cronogramaFases = [];
 
     /// <summary>O eixo temporal do certame, distinto das <see cref="Etapas"/> (eixo de pontuação).</summary>
-    public IReadOnlyCollection<FaseCronograma> CronogramaFases => _cronogramaFases.AsReadOnly();
+    public IReadOnlyList<FaseCronograma> CronogramaFases => [.. OrdemDaConfiguracao.Fases(_cronogramaFases)];
 
     private readonly List<DocumentoExigido> _documentosExigidos = [];
 
@@ -107,15 +107,15 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private readonly List<GrupoColetado> _gruposColetados = [];
 
     /// <summary>Os grupos repetíveis (UNI-REQ-0146), donos dos seus campos, que não entram em <see cref="FatosColetados"/>.</summary>
-    public IReadOnlyCollection<GrupoColetado> GruposColetados => _gruposColetados.AsReadOnly();
+    public IReadOnlyList<GrupoColetado> GruposColetados => [.. OrdemDaConfiguracao.Grupos(_gruposColetados, _formularios)];
 
     /// <summary>Os itens e os campos dos grupos: todo campo que o processo apresenta ao candidato.</summary>
-    public IReadOnlyCollection<FatoColetado> Campos => _campos.AsReadOnly();
+    public IReadOnlyList<FatoColetado> Campos => [.. OrdemDaConfiguracao.Campos(_campos, _formularios)];
 
     private readonly List<OpcaoDeclaradaFato> _opcoesDeclaradas = [];
 
     /// <summary>As opções que o processo declara para os fatos de fonte do processo; as do atendimento especializado vêm dele.</summary>
-    public IReadOnlyCollection<OpcaoDeclaradaFato> OpcoesDeclaradas => _opcoesDeclaradas.AsReadOnly();
+    public IReadOnlyList<OpcaoDeclaradaFato> OpcoesDeclaradas => [.. OrdemDaConfiguracao.OpcoesDeclaradas(_opcoesDeclaradas)];
 
     /// <summary>As opções do processo para o fato: as do atendimento especializado, quando ele gere o fato, ou as declaradas.</summary>
     public IReadOnlyList<OpcaoDoProcesso> OpcoesDoProcesso(string fatoCodigo) =>
@@ -148,10 +148,10 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private readonly List<RegraDeComprovacao> _regrasDeComprovacao = [];
 
     /// <summary>Todas as regras de comprovação configuradas para o processo.</summary>
-    public IReadOnlyCollection<RegraDeComprovacao> RegrasDeComprovacao => _regrasDeComprovacao.AsReadOnly();
+    public IReadOnlyList<RegraDeComprovacao> RegrasDeComprovacao => [.. RegrasDeComprovacaoSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens())];
 
     /// <summary>Regras de comprovação que não pertencem a um grupo.</summary>
-    public IEnumerable<RegraDeComprovacao> RegrasDeComprovacaoSemGrupo => _regrasDeComprovacao.Where(static n => n.RegraQueContemId is null);
+    public IReadOnlyList<RegraDeComprovacao> RegrasDeComprovacaoSemGrupo => [.. OrdemDaConfiguracao.RegrasDeComprovacao(_regrasDeComprovacao.Where(static n => n.RegraQueContemId is null))];
 
     /// <summary>Âncora que resolve FAIXA_ETARIA; sem ela nenhum gatilho por idade pode existir.</summary>
     public ReferenciaTemporalFatos? ReferenciaTemporalFatos { get; private set; }
@@ -189,7 +189,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public ConfiguracaoCascataRemanejamento? Cascata { get; private set; }
 
     private readonly List<CriterioDesempate> _criteriosDesempate = [];
-    public IReadOnlyCollection<CriterioDesempate> CriteriosDesempate => _criteriosDesempate.AsReadOnly();
+    public IReadOnlyList<CriterioDesempate> CriteriosDesempate => [.. OrdemDaConfiguracao.CriteriosDeDesempate(_criteriosDesempate)];
 
     /// <summary>Classificação: compõe por referência a fórmula, a precisão, a eliminação e a ordem de alocação.</summary>
     public ConfiguracaoClassificacao? Classificacao { get; private set; }
@@ -209,11 +209,11 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     public ConfiguracaoDeclarada Declaracao(IReadOnlyList<MotivoDeDecisaoDeclarado> motivos) => new(
         new IdentidadeDoProcessoDeclarada(Nome, OrigemCandidatos, IdentificadorLegivel, TipoProcesso, UnidadeAdministradora),
-        new CronogramaDeclarado(Localidade, AlgoritmoContagemPrazo, [.. OrdemDaConfiguracao.Fases(_cronogramaFases)]),
-        new AvaliacaoDeclarada([.. OrdemDaConfiguracao.Etapas(_etapas)], [.. _criteriosDesempate], Classificacao),
+        new CronogramaDeclarado(Localidade, AlgoritmoContagemPrazo, CronogramaFases),
+        new AvaliacaoDeclarada(Etapas, CriteriosDesempate, Classificacao),
         new VagasDeclaradas([.. _distribuicaoVagas], NumeroDeOpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
-        new ExigenciasDeclaradas([.. _documentosExigidos], [.. _regrasDeComprovacao]),
-        new ColetaDeclarada([.. _campos], [.. _gruposColetados], [.. _formularios], [.. _termosExigidos], [.. _opcoesDeclaradas], [.. _regrasDerivacao], ReferenciaTemporalFatos),
+        new ExigenciasDeclaradas([.. _documentosExigidos], RegrasDeComprovacao),
+        new ColetaDeclarada(Campos, GruposColetados, Formularios, TermosExigidos, OpcoesDeclaradas, [.. _regrasDerivacao], ReferenciaTemporalFatos),
         new DivulgacaoETaxaDeclaradas(ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao))
     {
         ProvaPresencial = ProvaPresencial,

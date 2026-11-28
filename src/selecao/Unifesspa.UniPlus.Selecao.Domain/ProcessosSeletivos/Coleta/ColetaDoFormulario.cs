@@ -43,7 +43,7 @@ public sealed record ColetaDoFormulario(
             formulario.Declarado,
             [.. OrdemDaConfiguracao.Campos(configuracao.Coleta.ItensDo(formulario), doFormulario).Select(static item => item.ParaGrafo())],
             [.. OrdemDaConfiguracao.Grupos(configuracao.Coleta.GruposDo(formulario), doFormulario).Select(static grupo => grupo.ParaGrafo())],
-            [.. OrdemDaConfiguracao.Paginas(formulario.Paginas).Select(static pagina => pagina.ParaGrafo())],
+            [.. formulario.Paginas.Select(static pagina => pagina.ParaGrafo())],
             [.. OrdemDaConfiguracao.TermosDoFormulario(configuracao.Coleta.TermosDo(formulario)).Select(static termo => termo.ParaGrafo())]);
     }
 

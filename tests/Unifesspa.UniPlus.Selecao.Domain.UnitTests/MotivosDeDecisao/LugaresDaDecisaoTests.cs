@@ -24,7 +24,7 @@ public sealed class LugaresDaDecisaoTests
     public void Contem_FaseEEtapaNaoSeConfundem()
     {
         ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
-        Guid identidadeDaFase = processo.CronogramaFases.First().FaseCanonicaOrigemId;
+        Guid identidadeDaFase = processo.CronogramaFases[0].FaseCanonicaOrigemId;
 
         ProcessoParaMotivos.Lugares(processo).Contem(LugarDaDecisao.DaEtapa(identidadeDaFase)).Should().BeFalse();
     }
@@ -51,7 +51,7 @@ public sealed class LugaresDaDecisaoTests
         ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
         LugarDaDecisao discursiva = ProcessoParaMotivos.LugarDaEtapa(processo, "Prova discursiva");
         LugaresDaDecisao antes = ProcessoParaMotivos.Lugares(processo);
-        EtapaProcesso mantida = processo.Etapas.First();
+        EtapaProcesso mantida = processo.Etapas[0];
         processo.DefinirEtapas([mantida]).IsSuccess.Should().BeTrue();
 
         antes.AusentesEm(ProcessoParaMotivos.Lugares(processo)).Should().Equal(discursiva);

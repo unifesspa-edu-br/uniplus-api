@@ -153,6 +153,6 @@ internal sealed record ViolacaoDeRegra(
 
         CondicaoGatilho condicao = CondicaoGatilho.Criar(0, "CONDICAO_ATENDIMENTO", Operador.Igual, JsonSerializer.SerializeToElement("PCD")).Value!;
         processo.DefinirDocumentosExigidos(
-            [RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo.CronogramaFases.First().Id, condicao), 0).Value!]).IsSuccess.Should().BeTrue();
+            [RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo.CronogramaFases[0].Id, condicao), 0).Value!]).IsSuccess.Should().BeTrue();
     }
 }

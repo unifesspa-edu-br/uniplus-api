@@ -18,7 +18,7 @@ internal sealed class ColetorDeDocumentosAvaliados(
 
     internal List<DocumentoAvaliado> Coletar(RegrasDeComprovacaoDaVersao regras)
     {
-        foreach (RegraDeComprovacao regraSemGrupo in regras.RegrasSemGrupo.OrderBy(static r => r.Ordem))
+        foreach (RegraDeComprovacao regraSemGrupo in regras.RegrasSemGrupo)
         {
             ColetarRegra(regraSemGrupo, [], null);
         }
@@ -42,7 +42,7 @@ internal sealed class ColetorDeDocumentosAvaliados(
         }
 
         IReadOnlyList<GrupoDeComprovacao> dosItens = GruposDosItens(regra, ancestrais);
-        foreach (RegraDeComprovacao item in regra.Itens.OrderBy(static f => f.Ordem))
+        foreach (RegraDeComprovacao item in regra.Itens)
         {
             ColetarRegra(item, dosItens, repetido);
         }

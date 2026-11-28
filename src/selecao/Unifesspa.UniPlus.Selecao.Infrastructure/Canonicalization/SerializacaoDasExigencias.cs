@@ -40,7 +40,7 @@ internal static class SerializacaoDasExigencias
         };
 
     internal static JsonArray SerializarRegrasDeComprovacao(ProcessoSeletivo processo) =>
-        new([.. processo.RegrasDeComprovacaoSemGrupo.OrderBy(static r => r.Ordem).Select(static r => (JsonNode)SerializarRegra(r))]);
+        new([.. processo.RegrasDeComprovacaoSemGrupo.Select(static r => (JsonNode)SerializarRegra(r))]);
 
     private static JsonObject SerializarRegra(RegraDeComprovacao regra)
     {
@@ -57,7 +57,7 @@ internal static class SerializacaoDasExigencias
         objeto["dataReferencia"] = regra.Distincao?.DataReferencia?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         objeto["ocorrenciasEsperadas"] = SerializarOcorrencias(regra.Distincao);
         objeto["grupoDoFormularioParaRepeticao"] = regra.GrupoDoFormularioParaRepeticao;
-        objeto["itens"] = new JsonArray([.. regra.Itens.OrderBy(static f => f.Ordem).Select(static f => (JsonNode)SerializarRegra(f))]);
+        objeto["itens"] = new JsonArray([.. regra.Itens.Select(static f => (JsonNode)SerializarRegra(f))]);
         return objeto;
     }
 

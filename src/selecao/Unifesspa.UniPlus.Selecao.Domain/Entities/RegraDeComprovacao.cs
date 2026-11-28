@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -31,7 +32,7 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
 
     /// <summary>Grupo do formulário a cujos registros a regra se aplica (ADR-0138).</summary>
     public string? GrupoDoFormularioParaRepeticao { get; private set; }
-    public IReadOnlyList<RegraDeComprovacao> Itens => _itens.AsReadOnly();
+    public IReadOnlyList<RegraDeComprovacao> Itens => [.. OrdemDaConfiguracao.RegrasDeComprovacao(_itens)];
     public IReadOnlyCollection<BaseLegalDaComprovacao> BasesLegais => _basesLegais.AsReadOnly();
 
     private RegraDeComprovacao() { }
@@ -192,7 +193,7 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
     public IEnumerable<RegraDeComprovacao> EnumerarRegraEItens()
     {
         yield return this;
-        foreach (RegraDeComprovacao item in _itens)
+        foreach (RegraDeComprovacao item in Itens)
         {
             foreach (RegraDeComprovacao regraContida in item.EnumerarRegraEItens())
             {

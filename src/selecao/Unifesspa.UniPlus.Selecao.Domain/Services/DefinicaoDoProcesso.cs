@@ -81,7 +81,7 @@ public static class DefinicaoDoProcesso
     private static IEnumerable<DefinicaoPagina> PaginasDoFormulario(
         FormularioProcesso formulario, IReadOnlyList<FatoColetado> itens, IReadOnlyList<GrupoColetado> grupos)
     {
-        PaginaDoFormulario[] secoes = [.. formulario.Paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Secao).OrderBy(static e => e.Ordem)];
+        PaginaDoFormulario[] secoes = [.. formulario.Paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Secao)];
         HashSet<string> codigosDasSecoes = new(secoes.Select(static s => s.Codigo), StringComparer.Ordinal);
 
         if (PaginaDosItensSemSecao(formulario.Codigo, itens, grupos, codigosDasSecoes) is { } semSecao)
@@ -119,7 +119,7 @@ public static class DefinicaoDoProcesso
             exibicao,
             [.. itens.OrderBy(static i => i.Ordem).Select(Item)],
             [.. grupos.OrderBy(static g => g.Ordem).Select(static g => new DefinicaoGrupo(
-                g.Codigo, g.Exibicao, g.Obrigatoriedade, g.Minimo, g.Maximo, [.. g.Subitens.OrderBy(static s => s.Ordem).Select(Item)], g.IncluiCandidato))]);
+                g.Codigo, g.Exibicao, g.Obrigatoriedade, g.Minimo, g.Maximo, [.. g.Subitens.Select(Item)], g.IncluiCandidato))]);
 
     private static DefinicaoItem Item(FatoColetado fato) =>
         new(fato.FatoCodigo, fato.Exibicao, fato.Obrigatoriedade, fato.Restricoes, fato.Impedimento, fato.Formato);

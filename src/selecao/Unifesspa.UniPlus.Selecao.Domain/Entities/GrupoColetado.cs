@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 
 /// <summary>
 /// Um grupo repetível do formulário (UNI-REQ-0146), como a composição familiar: uma lista de
@@ -51,7 +52,7 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
     public bool IncluiCandidato { get; private set; }
 
     /// <summary>Os campos de cada ocorrência; a ordem dentro do grupo é a de cada um.</summary>
-    public IReadOnlyCollection<FatoColetado> Subitens => _subitens.AsReadOnly();
+    public IReadOnlyList<FatoColetado> Subitens => [.. OrdemDaConfiguracao.CamposDoGrupo(_subitens)];
 
     private GrupoColetado() { }
 
@@ -141,7 +142,7 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
 
     /// <summary>O grupo no que o grafo do formulário confere.</summary>
     public GrupoDoGrafo ParaGrafo() =>
-        new(Codigo, Ordem, PaginaCodigo, FatosCitados, [.. _subitens.OrderBy(static s => s.Ordem).Select(static s => s.ParaGrafo())]);
+        new(Codigo, Ordem, PaginaCodigo, FatosCitados, [.. Subitens.Select(static s => s.ParaGrafo())]);
 
     /// <summary>O grupo na forma que a estrutura do formulário confere: uma posição na ordem dos itens, numa seção.</summary>
     public ItemEstrutura ParaEstrutura() => new(Codigo, Ordem, PaginaCodigo);

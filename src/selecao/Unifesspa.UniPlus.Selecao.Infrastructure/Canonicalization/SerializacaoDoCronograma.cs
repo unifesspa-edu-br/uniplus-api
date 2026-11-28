@@ -33,7 +33,7 @@ internal static class SerializacaoDoCronograma
     }
 
     private static JsonArray SerializarFasesCronograma(ProcessoSeletivo processo) =>
-        new([.. OrdemDaConfiguracao.Fases(processo.CronogramaFases)
+        new([.. processo.CronogramaFases
             .Select(static fase => (JsonNode)SerializarFase(fase))]);
 
     internal static JsonObject SerializarFase(FaseCronograma fase)

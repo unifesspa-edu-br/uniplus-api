@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 internal static class ProjecaoDaEtapaDoProcesso
 {
     internal static IReadOnlyList<EtapaProcessoDto> ProjetarEtapas(ProcessoSeletivo processo) =>
-        [.. OrdemDaConfiguracao.Etapas(processo.Etapas).Select(ProjetarEtapa)];
+        [.. processo.Etapas.Select(ProjetarEtapa)];
 
     internal static EtapaProcessoDto ProjetarEtapa(EtapaProcesso etapa) => new(
         etapa.Id,
