@@ -3678,11 +3678,11 @@
       "codigo": "uniplus.configuracao.curso.grupo_area_enem_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O **grupo de área do ENEM** informado não corresponde a nenhum dos\nquatro valores canônicos da Resolução nº 805/2024/Consepe, da Unifesspa (Anexo I):\nTecnológica, Humanística I, Humanística II ou Saúde e Biológicas.",
-        "O campo é opcional — nem todo curso classifica por área do ENEM — mas,\nquando informado, precisa ser um desses valores. É o mesmo\nvocabulário que o cadastro de peso por área do ENEM referencia por\nvalor, sem chave estrangeira."
+        "O **grupo de área do ENEM** informado não corresponde a nenhum dos\nquatro códigos da Resolução nº 805/2024/Consepe, da Unifesspa (Anexo I):\n`TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` ou `SAUDE_E_BIOLOGICAS`. O código é comparado exatamente como foi enviado, sem espaços nas pontas, em maiúsculas e sem acento; o rótulo (\"Tecnológica\") não serve como código.",
+        "O campo é opcional — nem todo curso classifica por área do ENEM — mas,\nquando informado, precisa ser um desses códigos. É o mesmo\nvocabulário que o cadastro de peso por área do ENEM referencia por\ncódigo, sem chave estrangeira."
       ],
       "comoResolver": [
-        "Omita o campo, ou informe um dos quatro valores válidos: Tecnológica,\nHumanística I, Humanística II ou Saúde e Biológicas."
+        "Omita o campo, ou informe um dos quatro códigos válidos: `TECNOLOGICA`,\n`HUMANISTICA_I`, `HUMANISTICA_II` ou `SAUDE_E_BIOLOGICAS`. Eles vêm, com o rótulo,\nde `GET /api/configuracao/vocabularios/grupos-area-enem`."
       ],
       "ondeAparece": [
         "Criação de um curso, quando um grupo de área do ENEM é informado",
@@ -6935,7 +6935,7 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "Um item da lista `areas` traz um código de área que o cadastro não conhece, ou traz o código ausente, nulo ou vazio. As áreas são cinco e fixas, com código e rótulo definidos pelo sistema a partir do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa: `REDACAO`, `CIENCIAS_DA_NATUREZA`, `CIENCIAS_HUMANAS`, `LINGUAGENS` e `MATEMATICA` (UNI-REQ-0174). Os espaços nas pontas do código são desconsiderados, mas o código precisa estar em maiúsculas e sem acento; o rótulo não serve como código.",
+        "Um item da lista `areas` traz um código de área que o cadastro não conhece, ou traz o código ausente, nulo ou vazio. As áreas são cinco e fixas, com código e rótulo definidos pelo sistema a partir do Anexo I da Resolução nº 805/2024/Consepe, da Unifesspa: `REDACAO`, `CIENCIAS_DA_NATUREZA`, `CIENCIAS_HUMANAS`, `LINGUAGENS` e `MATEMATICA` (UNI-REQ-0174). O código é comparado exatamente como foi enviado: espaços nas pontas, minúsculas ou acento recusam o item, e o rótulo não serve como código.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `areas[i].codigo`, em que `i` é a posição do item recusado na lista, começando em zero. A mensagem lista os códigos aceitos. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. Na atualização, o corpo é conferido antes da busca da linha: um `{id}` que não existe só responde como não encontrado quando o corpo é válido."
       ],
       "comoResolver": [
@@ -7057,7 +7057,7 @@
       "codigo": "uniplus.configuracao.peso_area_enem.grupo_curso_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O campo `grupoCurso` do cadastro de uma linha de pesos por área do ENEM veio ausente ou com um código que não é um dos quatro grupos de área da Resolução nº 805/2024/Consepe, da Unifesspa (Anexo I): `TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` e `SAUDE_E_BIOLOGICAS`. O grupo é escolhido pelo código, sem acento e em maiúsculas, e o rótulo é sempre posto pelo sistema; o rótulo escrito por extenso não serve como código. Os espaços nas pontas são desconsiderados.",
+        "O campo `grupoCurso` do cadastro de uma linha de pesos por área do ENEM veio ausente ou com um código que não é um dos quatro grupos de área da Resolução nº 805/2024/Consepe, da Unifesspa (Anexo I): `TECNOLOGICA`, `HUMANISTICA_I`, `HUMANISTICA_II` e `SAUDE_E_BIOLOGICAS`. O grupo é escolhido pelo código, sem acento e em maiúsculas, e o rótulo é sempre posto pelo sistema; o rótulo escrito por extenso não serve como código. O código é comparado exatamente como foi enviado: espaços nas pontas, minúsculas ou acento recusam o campo.",
         "O grupo só é enviado no cadastro: na atualização, a resolução e o grupo da linha não mudam. A recusa vem na lista `errors` da resposta, com `field` igual a `grupoCurso`, e a mensagem lista os códigos aceitos. As demais recusas do corpo vêm na mesma resposta, e nada é gravado. É o mesmo domínio fechado que o cadastro de curso confere (ver [grupo de área do ENEM do curso inválido](/erros/uniplus.configuracao.curso.grupo_area_enem_invalido))."
       ],
       "comoResolver": [
