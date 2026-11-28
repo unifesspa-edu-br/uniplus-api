@@ -297,7 +297,7 @@ public static class EntradaDeRegras
     public static ExibicaoEObrigatoriedadeInput ParaEntrada(ExibicaoEObrigatoriedade regras)
     {
         ArgumentNullException.ThrowIfNull(regras);
-        return new(ParaEntrada(regras.Exibicao), ObrigatoriedadeNaEntrada(regras.Obrigatoriedade));
+        return new(ObrigatoriedadeNaEntrada(regras.Obrigatoriedade), ParaEntrada(regras.Exibicao));
     }
 
     /// <summary>A apresentação do campo na forma da entrada, com o tipo de campo no código canônico.</summary>
@@ -312,8 +312,8 @@ public static class EntradaDeRegras
     {
         ArgumentNullException.ThrowIfNull(regras);
         return new(
-            ParaEntrada(regras.Exibicao),
             ObrigatoriedadeNaEntrada(regras.Obrigatoriedade),
+            ParaEntrada(regras.Exibicao),
             [.. regras.Restricoes.Select(ParaEntrada)],
             ParaEntrada(regras.Impedimento));
     }
@@ -328,7 +328,7 @@ public static class EntradaDeRegras
             FaixaNumerica faixa => new(tipo, faixa.Minimo, faixa.Maximo),
             TamanhoTexto tamanho => new(tipo, tamanho.Minimo, tamanho.Maximo),
             OpcoesPermitidas opcoes => new(tipo, Entradas: [.. opcoes.Entradas.Select(static e =>
-                new OpcoesCondicionadasInput(ParaEntrada(e.Quando), [.. e.Valores.Order(StringComparer.Ordinal)]))]),
+                new OpcoesCondicionadasInput([.. e.Valores.Order(StringComparer.Ordinal)], ParaEntrada(e.Quando)))]),
             OpcoesDasRespostas respostas => new(tipo, Fatos: respostas.Fatos),
             MunicipiosDaUf daUf => new(tipo, Fatos: [daUf.FatoUf]),
             FaixaDeData faixaDeData => new(tipo, DataMinima: ParaEntrada(faixaDeData.Minima), DataMaxima: ParaEntrada(faixaDeData.Maxima)),

@@ -122,9 +122,9 @@ public sealed record FormularioPortavel(
     private static PaginaPortavel Pagina(DefinicaoPagina pagina, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertados) =>
         new(
             pagina.Codigo,
-            EntradaDeRegras.ParaEntrada(pagina.Exibicao),
             [.. pagina.Itens.Select(i => Item(i, ofertados))],
-            [.. pagina.Grupos.Select(g => Grupo(g, ofertados))]);
+            [.. pagina.Grupos.Select(g => Grupo(g, ofertados))],
+            EntradaDeRegras.ParaEntrada(pagina.Exibicao));
 
     private static GrupoPortavel Grupo(DefinicaoGrupo grupo, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertados) =>
         new(

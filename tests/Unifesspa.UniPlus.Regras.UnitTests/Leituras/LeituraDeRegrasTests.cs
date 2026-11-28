@@ -54,7 +54,7 @@ public sealed class LeituraDeRegrasTests
     [Fact(DisplayName = "As ocorrências do grupo vão à leitura com o mínimo, o máximo e o candidato entre os membros")]
     public void ToDto_Ocorrencias_LevaOsTresValores()
     {
-        new OcorrenciasDoGrupo(1, 5, IncluiCandidato: true).ToDto().Should().Be(new OcorrenciasDoGrupoDto(1, 5, true));
+        new OcorrenciasDoGrupo(1, 5, IncluiCandidato: true).ToDto().Should().Be(new OcorrenciasDoGrupoDto(1, true, 5));
     }
 
     [Fact(DisplayName = "As regras do campo vão à leitura com a exibição ausente como nula e as restrições na ordem recebida")]

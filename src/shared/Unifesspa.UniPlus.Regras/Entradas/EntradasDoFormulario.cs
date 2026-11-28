@@ -14,7 +14,12 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// (<c>IGUAL</c>, <c>ALGUM_DE</c>, …) e o <see cref="Valor"/> é o valor JSON já tipado (string,
 /// booleano, número ou array para <c>ALGUM_DE</c>/<c>NENHUM_DE</c>).
 /// </summary>
-public sealed record CondicaoPrecondicaoInput(string Fato, [AceitaCodigosDe<Operador>] string? Operador, JsonElement Valor);
+public sealed record CondicaoPrecondicaoInput(
+    string Fato,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<Operador>] string? Operador,
+    JsonElement Valor);
 
 /// <summary>
 /// Uma restrição sobre o valor respondido no item, pelo <see cref="Tipo"/>: <c>FAIXA_NUMERICA</c>
@@ -56,15 +61,19 @@ public sealed record EnvioSimuladoInput(
 /// condição, vale sempre.
 /// </summary>
 public sealed record OpcoesCondicionadasInput(
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando,
-    IReadOnlyList<string> Valores);
+    IReadOnlyList<string> Valores,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando = null);
 
 /// <summary>
 /// A obrigatoriedade na entrada: o <see cref="Tipo"/> — <c>SEMPRE</c> ou <c>NUNCA</c>, sem
 /// <see cref="Predicado"/>, e <c>QUANDO</c>, com ele. O predicado está na forma normal disjuntiva,
 /// como o da exibição.
 /// </summary>
-public sealed record ObrigatoriedadeInput([AceitaCodigosDe<TipoObrigatoriedade>] string? Tipo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Predicado = null);
+public sealed record ObrigatoriedadeInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<TipoObrigatoriedade>] string? Tipo,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Predicado = null);
 
 /// <summary>
 /// Como o campo se apresenta ao candidato: o rótulo, o tipo de campo, a ajuda e o pedido de
@@ -73,8 +82,12 @@ public sealed record ObrigatoriedadeInput([AceitaCodigosDe<TipoObrigatoriedade>]
 /// é de <see cref="TipoDeCampoDaEntrada"/>.
 /// </summary>
 public sealed record ApresentacaoDoCampoInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Rotulo,
-    [AceitaCodigosDe<TipoDeCampo>] string? TipoDeCampo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<TipoDeCampo>] string? TipoDeCampo,
     string? Ajuda = null,
     bool PedirConfirmacao = false);
 
@@ -86,8 +99,10 @@ public sealed record ApresentacaoDoCampoInput(
 /// vazia: o campo sem condição aparece sempre, e um predicado sem cláusula avaliaria falso, o oposto.
 /// </summary>
 public sealed record RegrasDoCampoInput(
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Exibicao,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     ObrigatoriedadeInput? Obrigatoriedade,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Exibicao = null,
     IReadOnlyList<RestricaoValorInput>? Restricoes = null,
     ImpedimentoInput? Impedimento = null)
 {
@@ -115,7 +130,11 @@ public sealed record FatoColetadoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     int? Ordem,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     ApresentacaoDoCampoInput? Apresentacao,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     RegrasDoCampoInput? Regras,
     string? PaginaCodigo = null)
 {
@@ -130,7 +149,13 @@ public sealed record FatoColetadoInput(
 /// A resposta do campo que impede a inscrição: a condição, cujas cláusulas citam a resposta do
 /// próprio campo, e a mensagem ao candidato.
 /// </summary>
-public sealed record ImpedimentoInput(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando, string? Mensagem);
+public sealed record ImpedimentoInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? Mensagem);
 
 /// <summary>
 /// Quantas ocorrências o grupo repetível admite — o mínimo e, quando declarado, o máximo — e se o próprio
@@ -138,7 +163,14 @@ public sealed record ImpedimentoInput(IReadOnlyList<IReadOnlyList<CondicaoPrecon
 /// quando ausentes, chegam ao domínio, que os recusa; o máximo ausente é o grupo sem limite. O mínimo negativo e
 /// o máximo abaixo do mínimo também são recusados pelo domínio.
 /// </summary>
-public sealed record OcorrenciasDoGrupoInput(int? Minimo, bool? IncluiCandidato, int? Maximo = null);
+public sealed record OcorrenciasDoGrupoInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    int? Minimo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    bool? IncluiCandidato,
+    int? Maximo = null);
 
 /// <summary>
 /// Quando um grupo repetível ou um termo aparece e quando é obrigatório: a <see cref="Exibicao"/> condicional,
@@ -146,8 +178,10 @@ public sealed record OcorrenciasDoGrupoInput(int? Minimo, bool? IncluiCandidato,
 /// nem impedimento.
 /// </summary>
 public sealed record ExibicaoEObrigatoriedadeInput(
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Exibicao,
-    ObrigatoriedadeInput? Obrigatoriedade);
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    ObrigatoriedadeInput? Obrigatoriedade,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Exibicao = null);
 
 /// <summary>
 /// Um grupo repetível do formulário (UNI-REQ-0146): o código, a posição na ordem dos itens, o rótulo, as
@@ -162,7 +196,11 @@ public sealed record GrupoColetadoInput(
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     int? Ordem,
     string Rotulo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     OcorrenciasDoGrupoInput? Ocorrencias,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     ExibicaoEObrigatoriedadeInput? Regras,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
@@ -180,7 +218,12 @@ public sealed record GrupoColetadoInput(
 /// Como a página se apresenta ao candidato: o título, a descrição e o aviso. O título é obrigatório; o domínio
 /// recusa o que falta.
 /// </summary>
-public sealed record ApresentacaoDaPaginaInput(string? Titulo, string? Descricao, string? Aviso);
+public sealed record ApresentacaoDaPaginaInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    string? Titulo,
+    string? Descricao = null,
+    string? Aviso = null);
 
 /// <summary>
 /// Uma página do formulário: seção (<c>SECAO</c>) ou bloco de sistema (<c>BLOCO</c>, com o bloco em
@@ -194,8 +237,10 @@ public sealed record PaginaDoFormularioInput(
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     int? Ordem,
     [AceitaCodigosDe<TipoPaginaFormulario>] string Tipo,
-    [AceitaCodigosDe<BlocoSistema>] string? Bloco,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     ApresentacaoDaPaginaInput? Apresentacao,
+    [AceitaCodigosDe<BlocoSistema>] string? Bloco = null,
     IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Exibicao = null)
 {
     /// <summary>O caminho da apresentação na página, onde a recusa de título, descrição e aviso se aponta.</summary>
@@ -230,6 +275,8 @@ public sealed record TermoExigidoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     VersaoDoTermoInput? Termo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     ExibicaoEObrigatoriedadeInput? Regras)
 {
     /// <summary>O caminho da versão do termo na exigência, onde a recusa de termo e versão se aponta.</summary>

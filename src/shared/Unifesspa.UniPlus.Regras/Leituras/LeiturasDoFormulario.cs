@@ -83,7 +83,7 @@ public sealed record ExibicaoEObrigatoriedadeDto(
 /// Quantas ocorrências o grupo repetível admite: o mínimo, o máximo — nulo quando não há — e se o próprio
 /// candidato é uma delas. Tem a forma de <see cref="OcorrenciasDoGrupoInput"/>, que a escrita aceita.
 /// </summary>
-public sealed record OcorrenciasDoGrupoDto(int Minimo, int? Maximo, bool IncluiCandidato);
+public sealed record OcorrenciasDoGrupoDto(int Minimo, bool IncluiCandidato, int? Maximo);
 
 /// <summary>
 /// Como a página se apresenta ao candidato: o título, a descrição e o aviso. Tem a forma de

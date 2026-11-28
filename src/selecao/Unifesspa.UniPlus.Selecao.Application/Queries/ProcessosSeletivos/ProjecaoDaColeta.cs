@@ -79,7 +79,7 @@ internal static class ProjecaoDaColeta
     private static GrupoColetadoDto ProjetarGrupo(
         ProcessoSeletivo processo, GrupoColetado g, QuantidadesDosDadosCitados quantidades) => new(
         g.Codigo, g.Ordem, g.PaginaCodigo, g.Rotulo,
-        new OcorrenciasDoGrupoDto(g.Minimo, g.Maximo, g.IncluiCandidato),
+        new OcorrenciasDoGrupoDto(g.Minimo, g.IncluiCandidato, g.Maximo),
         new ExibicaoEObrigatoriedadeDto(g.Exibicao?.ToDto(quantidades), g.Obrigatoriedade.ToDto(quantidades)),
         [.. g.Subitens.OrderBy(static s => s.Ordem).Select(s => ProjetarFato(processo, s, quantidades))]);
 

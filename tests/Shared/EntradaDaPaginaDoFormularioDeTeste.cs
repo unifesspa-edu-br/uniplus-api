@@ -50,7 +50,7 @@ internal sealed record EntradaDaPaginaDoFormularioDeTeste
         Codigo,
         Ordem,
         Tipo,
-        Bloco,
         TemApresentacao ? new ApresentacaoDaPaginaInput(Titulo, Descricao, Aviso) : null,
+        Bloco,
         Exibicao);
 }

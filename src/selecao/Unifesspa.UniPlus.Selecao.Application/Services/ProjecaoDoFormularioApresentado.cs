@@ -114,7 +114,7 @@ public static class ProjecaoDoFormularioApresentado
             grupo.Ordem,
             grupo.PaginaCodigo,
             grupo.Rotulo,
-            new OcorrenciasDoGrupoDto(grupo.Minimo, grupo.Maximo, grupo.IncluiCandidato),
+            new OcorrenciasDoGrupoDto(grupo.Minimo, grupo.IncluiCandidato, grupo.Maximo),
             [.. grupo.Subitens.OrderBy(static s => s.Ordem).Select(Campo)]);
 
         public CampoApresentado Campo(FatoColetado fato) => new(

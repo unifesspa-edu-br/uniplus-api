@@ -46,5 +46,5 @@ internal sealed record EntradaDoTermoExigidoDeTeste
         Codigo,
         Ordem,
         Termo,
-        TemRegras ? new ExibicaoEObrigatoriedadeInput(Exibicao, new ObrigatoriedadeInput(TipoDaObrigatoriedade, PredicadoDaObrigatoriedade)) : null);
+        TemRegras ? new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput(TipoDaObrigatoriedade, PredicadoDaObrigatoriedade), Exibicao) : null);
 }

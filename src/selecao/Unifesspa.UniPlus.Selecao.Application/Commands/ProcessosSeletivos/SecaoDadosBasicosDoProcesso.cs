@@ -59,8 +59,8 @@ internal static class SecaoDadosBasicosDoProcesso
         ArgumentNullException.ThrowIfNull(codigo);
         return ConjuntoBasicoDaInscricao.SecaoDe((processo.Declaracao().Coleta.FormularioDe(codigo)?.Paginas ?? [])
             .Select(static gravada => new PaginaDoFormularioInput(
-                gravada.Codigo, gravada.Ordem, gravada.Tipo.Codigo(), gravada.Bloco?.Codigo(),
-                new ApresentacaoDaPaginaInput(gravada.Titulo, gravada.Descricao, gravada.Aviso), EntradaDeRegras.ParaEntrada(gravada.Exibicao))));
+                gravada.Codigo, gravada.Ordem, gravada.Tipo.Codigo(),
+                new ApresentacaoDaPaginaInput(gravada.Titulo, gravada.Descricao, gravada.Aviso), gravada.Bloco?.Codigo(), EntradaDeRegras.ParaEntrada(gravada.Exibicao))));
     }
 
     /// <summary>Os itens básicos gravados no formulário e, onde faltam, os do conjunto básico.</summary>

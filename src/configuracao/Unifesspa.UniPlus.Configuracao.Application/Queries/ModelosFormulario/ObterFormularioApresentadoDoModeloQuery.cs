@@ -126,7 +126,7 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
         grupo.Ordem,
         grupo.PaginaCodigo,
         grupo.Rotulo,
-        new OcorrenciasDoGrupoDto(grupo.Ocorrencias.Minimo, grupo.Ocorrencias.Maximo, grupo.Ocorrencias.IncluiCandidato),
+        new OcorrenciasDoGrupoDto(grupo.Ocorrencias.Minimo, grupo.Ocorrencias.IncluiCandidato, grupo.Ocorrencias.Maximo),
         [.. grupo.Subitens.OrderBy(static s => s.Ordem).Select(s => Campo(declaracao, s, opcoes))]);
 
     private static CampoApresentado Campo(

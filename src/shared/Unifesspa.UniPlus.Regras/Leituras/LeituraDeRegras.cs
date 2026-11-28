@@ -104,6 +104,6 @@ public static class LeituraDeRegras
     public static OcorrenciasDoGrupoDto ToDto(this OcorrenciasDoGrupo ocorrencias)
     {
         ArgumentNullException.ThrowIfNull(ocorrencias);
-        return new(ocorrencias.Minimo, ocorrencias.Maximo, ocorrencias.IncluiCandidato);
+        return new(ocorrencias.Minimo, ocorrencias.IncluiCandidato, ocorrencias.Maximo);
     }
 }

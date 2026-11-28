@@ -14,14 +14,14 @@ using Unifesspa.UniPlus.Regras.Leituras;
 internal static class PortavelDeTeste
 {
     internal static GrupoPortavel Grupo(string codigo, string subitem) =>
-        new(codigo, new OcorrenciasDoGrupoDto(0, null, false), Nunca(), [Item(subitem)]);
+        new(codigo, new OcorrenciasDoGrupoDto(0, false, null), Nunca(), [Item(subitem)]);
 
     internal static FormularioPortavel ComGrupos(params GrupoPortavel[] grupos) =>
-        new([new PaginaPortavel("INSCRICAO_DADOS", null, [], grupos)], [], [], []);
+        new([new PaginaPortavel("INSCRICAO_DADOS", [], grupos, null)], [], [], []);
 
     internal static FormularioPortavel ComGrupo(int minimo, int? maximo) =>
         new(
-            [new PaginaPortavel("INSCRICAO_DADOS", null, [], [new GrupoPortavel("FAMILIA", new OcorrenciasDoGrupoDto(minimo, maximo, false), Nunca(), [Item("NOME")])])],
+            [new PaginaPortavel("INSCRICAO_DADOS", [], [new GrupoPortavel("FAMILIA", new OcorrenciasDoGrupoDto(minimo, false, maximo), Nunca(), [Item("NOME")])], null)],
             [], [], []);
 
     internal static ItemPortavel ItemComRestricao(RestricaoValorInput restricao)
@@ -31,7 +31,7 @@ internal static class PortavelDeTeste
     }
 
     internal static ExibicaoEObrigatoriedadeInput Nunca(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null) =>
-        new(exibicao, new ObrigatoriedadeInput("NUNCA", null));
+        new(new ObrigatoriedadeInput("NUNCA", null), exibicao);
 
     internal static ItemPortavel ItemComRegras(RegrasDoCampoInput regras) => Item("RENDA") with { Regras = regras };
 
@@ -46,14 +46,14 @@ internal static class PortavelDeTeste
     }
 
     internal static FormularioPortavel Formulario(params ItemPortavel[] itens) =>
-        new([new PaginaPortavel("INSCRICAO_DADOS", null, itens, [])], [], [], []);
+        new([new PaginaPortavel("INSCRICAO_DADOS", itens, [], null)], [], [], []);
 
     internal static ItemPortavel Item(
         string fato,
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null,
         string obrigatoriedade = "NUNCA",
         IReadOnlyList<string>? oferta = null) =>
-        new(fato, new RegrasDoCampoInput(exibicao, new ObrigatoriedadeInput(obrigatoriedade, null), [], null), oferta, null);
+        new(fato, new RegrasDoCampoInput(new ObrigatoriedadeInput(obrigatoriedade, null), exibicao, [], null), oferta, null);
 
     internal static Dictionary<string, JsonElement> Respostas(params (string Fato, JsonElement Valor)[] respostas) =>
         respostas.ToDictionary(static r => r.Fato, static r => r.Valor, StringComparer.Ordinal);

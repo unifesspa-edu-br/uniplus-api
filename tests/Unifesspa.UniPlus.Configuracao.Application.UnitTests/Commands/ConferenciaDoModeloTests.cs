@@ -94,7 +94,7 @@ public sealed class ConferenciaDoModeloTests
         EntradaDoFatoColetadoDeTeste.Coletando("CONDICAO_DO_MEMBRO").DoTipo("ESCOLHA_UNICA")
             .ComImpedimento(new ImpedimentoInput(CitandoFatoInexistente, "Mensagem"))
             .ComRestricoes(
-                new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new(CitandoFatoInexistente, ["A"])]),
+                new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new(["A"], CitandoFatoInexistente)]),
                 new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Fatos: ["NAO_EXISTE"]))
             .Construir();
 
@@ -146,7 +146,7 @@ public sealed class ConferenciaDoModeloTests
         EntradaDoFatoColetadoDeTeste.Coletando("CONDICAO", 3).DoTipo("ESCOLHA_UNICA")
             .ComImpedimento(new ImpedimentoInput(CitandoFatoInexistente, "Mensagem"))
             .ComRestricoes(
-                new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new(CitandoFatoInexistente, ["A"]), new(null, ["B", "Z"])]),
+                new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new(["A"], CitandoFatoInexistente), new(["B", "Z"])]),
                 new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Fatos: ["NAO_EXISTE"]))
             .Construir();
 

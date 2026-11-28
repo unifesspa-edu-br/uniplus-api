@@ -175,7 +175,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
         GrupoApresentado grupo = resultado.Coleta.Grupos.Should().ContainSingle().Which;
         (grupo.Codigo, grupo.Ordem, grupo.PaginaCodigo, grupo.Rotulo, grupo.Ocorrencias)
-            .Should().Be(("FAMILIA", 1, "DADOS", "Composição familiar", new OcorrenciasDoGrupoDto(1, 3, false)));
+            .Should().Be(("FAMILIA", 1, "DADOS", "Composição familiar", new OcorrenciasDoGrupoDto(1, false, 3)));
         grupo.Subitens.Select(static c => c.FatoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
     }
 

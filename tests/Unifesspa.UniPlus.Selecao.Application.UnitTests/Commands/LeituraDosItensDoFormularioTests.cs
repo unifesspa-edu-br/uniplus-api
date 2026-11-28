@@ -155,7 +155,7 @@ public sealed class LeituraDosItensDoFormularioTests
     [Fact(DisplayName = "Duas restrições de opções permitidas no item recusado não lançam e as duas entram nas condições lidas")]
     public void Ler_DuasOpcoesPermitidasNoItemRecusado_GuardaAsCondicoesDasDuas()
     {
-        RestricaoValorInput opcoes = new("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput([[Condicao("BAIXA_RENDA", "IGUAL", true)]], ["PRETA"])]);
+        RestricaoValorInput opcoes = new("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(["PRETA"], [[Condicao("BAIXA_RENDA", "IGUAL", true)]])]);
 
         ItensLidos lidos = Ler(EntradaDoFatoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("").DoTipo("ESCOLHA_UNICA").ComRestricoes(opcoes, opcoes).Construir());
 
