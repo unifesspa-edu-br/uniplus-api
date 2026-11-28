@@ -47,7 +47,7 @@ public sealed record OcorrenciaDeGrupoInscricaoInput(
 public sealed record AceiteDeTermoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? FormularioCodigo,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Codigo,
-    Guid VersaoId,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] Guid? VersaoId,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? HashVersao);
 
 /// <summary>

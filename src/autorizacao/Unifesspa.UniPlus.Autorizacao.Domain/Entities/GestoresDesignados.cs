@@ -13,12 +13,23 @@ public static class GestoresDesignados
 {
     private const int Quantidade = 2;
 
-    /// <summary>Os gestores conferidos, ou a recusa: a falta do número exato e distinto vence a do executor entre eles.</summary>
+    /// <summary>
+    /// Os gestores conferidos, ou a recusa: a lista ausente é recusada como obrigatória, e a falta do número exato e
+    /// distinto vence a do executor entre eles.
+    /// </summary>
     internal static Result<IReadOnlyList<GestorDaInstalacao>> Conferir(
+        Identidade executor, IReadOnlyList<IdentidadeInformada>? informados, string emissorAceito)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(emissorAceito);
+
+        return informados is null
+            ? Recusa(CodigosDeValidacao.Obrigatorio, "Informe a lista de gestores.")
+            : ConferirInformados(executor, informados, emissorAceito);
+    }
+
+    private static Result<IReadOnlyList<GestorDaInstalacao>> ConferirInformados(
         Identidade executor, IReadOnlyList<IdentidadeInformada> informados, string emissorAceito)
     {
-        ArgumentNullException.ThrowIfNull(informados);
-        ArgumentException.ThrowIfNullOrWhiteSpace(emissorAceito);
 
         IReadOnlyList<GestorDaInstalacao> conferidos = [.. informados.Select(i => GestorDaInstalacao.Conferir(i, emissorAceito)).OfType<GestorDaInstalacao>()];
         List<Identidade> identidades = [.. conferidos.Select(static g => g.Identidade)];

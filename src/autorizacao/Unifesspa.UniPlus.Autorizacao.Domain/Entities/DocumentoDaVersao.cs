@@ -47,10 +47,18 @@ public sealed class DocumentoDaVersao : EntityBase
     {
     }
 
-    /// <summary>As violações do tamanho declarado do PDF; vazio quando de 1 byte a 10 MB.</summary>
-    public static IEnumerable<FieldError> ValidarTamanho(long tamanhoDeclarado)
+    /// <summary>
+    /// As violações do tamanho declarado do PDF; vazio quando de 1 byte a 10 MB. O tamanho ausente é recusado como
+    /// obrigatório, e o informado fora da faixa, pela faixa.
+    /// </summary>
+    public static IEnumerable<FieldError> ValidarTamanho(long? tamanhoDeclarado)
     {
-        if (!PdfDeclarado.TamanhoAdmitido(tamanhoDeclarado))
+        if (tamanhoDeclarado is null)
+        {
+            yield return new FieldError("tamanhoDoDocumento", new DomainError(
+                CodigosDeValidacao.Obrigatorio, "Informe o tamanho do documento da versão."));
+        }
+        else if (!PdfDeclarado.TamanhoAdmitido(tamanhoDeclarado.Value))
         {
             yield return new FieldError("tamanhoDoDocumento", new DomainError(
                 PerfilErrorCodes.DocumentoInvalido,
@@ -58,7 +66,7 @@ public sealed class DocumentoDaVersao : EntityBase
         }
     }
 
-    internal static Result<DocumentoDaVersao> Criar(Guid perfilId, Guid versaoId, long tamanhoDeclarado)
+    internal static Result<DocumentoDaVersao> Criar(Guid perfilId, Guid versaoId, long? tamanhoDeclarado)
     {
         FieldError[] erros = [.. ValidarTamanho(tamanhoDeclarado)];
         if (erros.Length > 0)
@@ -71,7 +79,7 @@ public sealed class DocumentoDaVersao : EntityBase
             PerfilId = perfilId,
             VersaoId = versaoId,
             Situacao = SituacaoDoAnexo.AguardandoEnvio,
-            TamanhoDeclarado = tamanhoDeclarado,
+            TamanhoDeclarado = tamanhoDeclarado!.Value,
         });
     }
 

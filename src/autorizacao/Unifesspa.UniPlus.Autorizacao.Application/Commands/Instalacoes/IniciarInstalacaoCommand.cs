@@ -10,6 +10,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// pendência anterior dele e devolve a URL de PUT assinada para o PDF.
 /// </summary>
 public sealed record IniciarInstalacaoCommand(
-    IReadOnlyList<IdentidadeInformada> Gestores,
+    IReadOnlyList<IdentidadeInformada>? Gestores,
     string? NumeroDoDocumento,
-    long TamanhoDoPdf) : ICommand<Result<InstalacaoIniciadaDto>>;
+    long? TamanhoDoPdf) : ICommand<Result<InstalacaoIniciadaDto>>;

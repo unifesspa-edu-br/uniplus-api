@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Publicacoes.Domain.Errors;
 /// A numeração que o órgão deu ao ato: a série (órgão, ano) atravessa certames, e o número é
 /// declarado, opcional e sem unicidade imposta (ADR-0105). É a chave do aviso de número duplicado.
 /// </summary>
-public readonly record struct NumeracaoDoAto(string Orgao, string Serie, int Ano, string? Numero)
+public readonly record struct NumeracaoDoAto(string Orgao, string Serie, int? Ano, string? Numero)
 {
     private const int OrgaoMaximo = 200;
     private const int SerieMaximo = 100;
@@ -34,12 +34,17 @@ public readonly record struct NumeracaoDoAto(string Orgao, string Serie, int Ano
     /// <summary>A numeração conferida, ou a exceção da primeira recusa de <see cref="Conferir"/>.</summary>
     internal NumeracaoDoAto Conferida() => Conferir().ValorOuLancar();
 
+    /// <summary>O ano: ausente é recusado como obrigatório; informado, segue a faixa própria.</summary>
     private ParteConferida<int> ConferirAno() =>
-        ParteConferida<int>.Decidida(
-            Ano,
-            Ano > 0
-                ? null
-                : new FieldError("ano", new DomainError(AtoNormativoErrorCodes.AnoInvalido, "O ano da numeração deve ser maior que zero.")));
+        ParteConferida<int>.Decidida(Ano.GetValueOrDefault(), RecusaDoAno());
+
+    private FieldError? RecusaDoAno() =>
+        Ano switch
+        {
+            null => new FieldError("ano", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o ano da numeração.")),
+            <= 0 => new FieldError("ano", new DomainError(AtoNormativoErrorCodes.AnoInvalido, "O ano da numeração deve ser maior que zero.")),
+            _ => null,
+        };
 
     /// <summary>
     /// Como a recusa nomeia o ato que a causa: pela numeração oficial (série, número e ano), que o

@@ -14,9 +14,15 @@ internal sealed class AnexosDoPedido : Collection<AnexoDoPedido>
 {
     internal bool TemVerificado => Items.Any(a => a.Situacao == SituacaoDoAnexo.Verificado);
 
-    internal Result<AnexoDoPedido> Novo(Guid pedidoId, long tamanhoDoPdf)
+    /// <param name="recusaDoPedido">A recusa pela situação do pedido, que abre a lista; nula quando o pedido aceita o anexo.</param>
+    internal Result<AnexoDoPedido> Novo(Guid pedidoId, long? tamanhoDoPdf, DomainError? recusaDoPedido)
     {
         Result<AnexoDoPedido> anexo = AnexoDoPedido.Criar(pedidoId, tamanhoDoPdf);
+        if (recusaDoPedido is not null)
+        {
+            return Result<AnexoDoPedido>.ValidationFailure([new FieldError(null, recusaDoPedido), .. anexo.Errors]);
+        }
+
         if (anexo.IsSuccess)
         {
             Add(anexo.Value!);

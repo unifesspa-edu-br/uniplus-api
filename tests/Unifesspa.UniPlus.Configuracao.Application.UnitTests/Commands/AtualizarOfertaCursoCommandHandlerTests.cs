@@ -141,6 +141,45 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "Código em uso soma-se às outras recusas, por último, em lista (422)")]
+    public async Task Handle_CodigoEmUsoEOutraRecusa_SomaComOCodigoPorUltimo()
+    {
+        OfertaCurso oferta = OfertaExistente();
+        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.CodigoExisteEntreVivosAsync("ENF_BACH_MARABA", oferta.Id, Arg.Any<CancellationToken>()).Returns(true);
+
+        Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
+            Comando(oferta.Id, programa: "PROUNI"), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Should().HaveCountGreaterThan(1);
+        resultado.Errors[0].Error.Code.Should().Be(OfertaCursoErrorCodes.ProgramaDeOfertaInvalido);
+        resultado.Errors[^1].Field.Should().Be("codigo");
+        resultado.Errors[^1].Error.Code.Should().Be(OfertaCursoErrorCodes.CodigoJaEmUso);
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Código em uso sozinho é recusado no campo codigo")]
+    public async Task Handle_SoCodigoEmUso_RecusaNoCampoCodigo()
+    {
+        OfertaCurso oferta = OfertaExistente();
+        _repository.ObterPorIdAsync(oferta.Id, Arg.Any<CancellationToken>()).Returns(oferta);
+        _repository.CodigoExisteEntreVivosAsync("ENF_BACH_MARABA", oferta.Id, Arg.Any<CancellationToken>()).Returns(true);
+
+        Result resultado = await AtualizarOfertaCursoCommandHandler.Handle(
+            Comando(oferta.Id), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("codigo");
+    }
+
+    [Fact(DisplayName = "Código inválido pelo formato não é consultado no repositório")]
+    public async Task Handle_CodigoInvalido_NaoConsultaUnicidade()
+    {
+        await AtualizarOfertaCursoCommandHandler.Handle(
+            Comando(Guid.CreateVersion7(), codigo: "codigo inválido!"), _repository, _unitOfWork, CancellationToken.None);
+
+        await _repository.DidNotReceive().CodigoExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Corrida no índice único do código: a violação vira CodigoJaEmUso e o rastreamento é descartado")]
     public async Task Handle_ViolacaoDoIndiceDoCodigo_RetornaConflitoEDescarta()
     {
@@ -155,6 +194,7 @@ public sealed class AtualizarOfertaCursoCommandHandlerTests
             Comando(oferta.Id), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(OfertaCursoErrorCodes.CodigoJaEmUso);
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("codigo");
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 

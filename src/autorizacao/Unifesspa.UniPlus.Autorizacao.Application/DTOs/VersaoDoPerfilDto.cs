@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Corpo do <c>POST /api/autorizacao/perfis</c>: o que a versão
@@ -14,7 +17,9 @@ public sealed record DadosDaVersaoRequest(
     string? Descricao,
     IReadOnlyList<string>? Permissoes,
     string? Protocolo,
-    long TamanhoDoDocumento);
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
+    long? TamanhoDoDocumento);
 
 /// <summary>
 /// Corpo do <c>POST /api/autorizacao/perfis/{id}/versoes</c>: o que a versão declara, o tamanho previsto do documento que
@@ -29,7 +34,9 @@ public sealed record ProporVersaoRequest(
     string? Descricao,
     IReadOnlyList<string>? Permissoes,
     string? Protocolo,
-    long TamanhoDoDocumento,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
+    long? TamanhoDoDocumento,
     string? MotivoDaRemocao,
     string? CategoriaDaRemocao);
 
@@ -42,7 +49,10 @@ public sealed record ProporVersaoRequest(
 public sealed record ResultadoDaPropostaDto(EnvioDoDocumentoDto? Envio, PerfilDto? Perfil);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/perfis/{id}/versoes/{versaoId}/documento</c>.</summary>
-public sealed record EnviarDocumentoDaVersaoRequest(long TamanhoDoDocumento);
+public sealed record EnviarDocumentoDaVersaoRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Tamanho do PDF, em bytes: de 1 byte a 10 MB.")]
+    long? TamanhoDoDocumento);
 
 /// <summary>Corpo da confirmação do envio do documento da versão.</summary>
 public sealed record ConfirmarDocumentoDaVersaoRequest(string? Etag);

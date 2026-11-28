@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Providência sobre concessão como a API a expõe, no detalhe e na resposta dos atos. Traz o nome de exibição de quem
@@ -54,10 +57,13 @@ public sealed record DesfechoDaProvidenciaDto(DateTimeOffset Em, IdentidadeDto P
 public sealed record AtoDoDesfechoDto(DateTimeOffset Em, IdentidadeDto Por);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/providencias</c>.</summary>
-/// <param name="ConcessaoId">A concessão sobre a qual se pede a providência.</param>
+/// <param name="ConcessaoId">Obrigatório: a concessão sobre a qual se pede a providência.</param>
 /// <param name="Tipo">Obrigatório: <c>RETIRADA</c> ou <c>REVISAO</c>.</param>
 /// <param name="Fundamento">Obrigatório, de 10 a 2000 caracteres.</param>
-public sealed record SolicitarProvidenciaRequest(Guid ConcessaoId, string? Tipo, string? Fundamento);
+public sealed record SolicitarProvidenciaRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? ConcessaoId, string? Tipo, string? Fundamento);
 
 /// <summary>Corpo do <c>POST /api/autorizacao/providencias/{id}/resposta</c>.</summary>
 /// <param name="Motivo">Obrigatório, até 500 caracteres.</param>

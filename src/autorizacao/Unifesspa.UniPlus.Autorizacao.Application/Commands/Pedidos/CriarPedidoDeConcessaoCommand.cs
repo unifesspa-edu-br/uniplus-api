@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Commands.Pedidos;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -15,7 +18,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </param>
 public sealed record CriarPedidoDeConcessaoCommand(
     string? BeneficiarioEmail,
-    Guid PerfilId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? PerfilId,
     Guid? UnidadeId,
     string? Justificativa,
     DateTimeOffset? ValidaAteSugerida = null,

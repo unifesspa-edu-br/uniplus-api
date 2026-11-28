@@ -242,7 +242,11 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
         return AplicarAoProcessoAsync(publicado.Id, modeloId, PapelDoFormularioDeTeste.Inscricao.Codigo());
     }
 
-    private Task<Result<AplicacaoDeModeloDto>> AplicarAoProcessoAsync(Guid processoId, Guid modeloId, string? formularioCodigo) =>
+    /// <summary>Aplica ao formulário do código um pedido que não traz o modelo.</summary>
+    public Task<Result<AplicacaoDeModeloDto>> AplicarSemModeloAsync(string? formularioCodigo) =>
+        AplicarAoProcessoAsync(Processo.Id, null, formularioCodigo);
+
+    private Task<Result<AplicacaoDeModeloDto>> AplicarAoProcessoAsync(Guid processoId, Guid? modeloId, string? formularioCodigo) =>
         AplicarModeloFormularioCommandHandler.Handle(
             new AplicarModeloFormularioCommand(processoId, modeloId, formularioCodigo),
             _repository,

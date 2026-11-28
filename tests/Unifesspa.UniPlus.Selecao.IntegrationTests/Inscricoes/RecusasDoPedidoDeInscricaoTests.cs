@@ -117,6 +117,23 @@ public sealed class RecusasDoPedidoDeInscricaoTests
         ConferirRecusaDeAceitesInvalidos(salvarRepetido, salvarForaDoFormulario, salvarOutraVersao, enviarRepetido, enviarForaDoFormulario);
     }
 
+    [Fact(DisplayName = "Salvar e enviar recusam o aceite sem a versão como campo obrigatório no caminho do aceite, e o aceite de versão informada que não existe segue recusado como de outra versão")]
+    public async Task Aceite_SemVersao_ERecusadoComoObrigatorio()
+    {
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        ProcessoSeletivo processo = ProcessoComAMatrizNormativa(nameof(Aceite_SemVersao_ERecusadoComoObrigatorio));
+        (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo, OpcoesDaOrigemEscolar());
+        string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
+        InscricaoRequest pedido = PedidoDeEnvio(processo, RespostasDaOrigemEDasCotas(OrigemEscolar.SomentePublica, ep: true, ppi: true, renda: true));
+        InscricaoRequest semVersao = pedido with { Aceites = [pedido.Aceites![0] with { VersaoId = null }] };
+
+        Result<InscricaoDto> salvar = await _cenario.SalvarAsync(db, processoId, semVersao, etag);
+        Result<ReciboDaInscricaoDto> enviar = await _cenario.EnviarAsync(db, processoId, semVersao, etag, "00000114");
+
+        salvar.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("aceites[0].versaoId", CodigosDeValidacao.Obrigatorio));
+        enviar.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("aceites[0].versaoId", CodigosDeValidacao.Obrigatorio));
+    }
+
     private static void ConferirRecusaDeFatoSoDeGrupo(Result<InscricaoDto> salvar, Result<ReciboDaInscricaoDto> envio)
     {
         salvar.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO");

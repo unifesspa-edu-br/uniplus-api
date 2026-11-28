@@ -127,6 +127,7 @@ internal sealed class LeituraDoConteudo
     private TermoDoModelo? LerTermo(TermoExigidoInput entrada, string campo)
     {
         int recusasAntes = _recusas.Recusas.Count;
+        _recusas.Recusas.AddRange(VersaoDoTermoLida.Recusas(entrada.Termo, campo));
         (PredicadoDnf? exibicao, Obrigatoriedade? obrigatoriedade) = LerExibicaoEObrigatoriedadePorPartes(entrada.Regras, $"{campo}.{TermoExigidoInput.CaminhoDasRegras}");
         if (_recusas.RecusouDesde(recusasAntes) || entrada.Ordem is null)
         {
@@ -135,7 +136,7 @@ internal sealed class LeituraDoConteudo
         }
 
         return new TermoDoModelo(
-            entrada.Codigo, entrada.Ordem.GetValueOrDefault(), entrada.Termo?.TermoId ?? Guid.Empty, entrada.Termo?.VersaoId ?? Guid.Empty,
+            entrada.Codigo, entrada.Ordem.GetValueOrDefault(), entrada.Termo!.TermoId!.Value, entrada.Termo.VersaoId!.Value,
             new ExibicaoEObrigatoriedade(exibicao, obrigatoriedade!));
     }
 

@@ -72,10 +72,9 @@ public sealed class InstalacaoController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        IdentidadeInformada[] gestores =
-        [
-            .. (request.Gestores ?? []).Select(g => new IdentidadeInformada(g?.Emissor, g?.ContaId, g?.Email, g?.Nome)),
-        ];
+        IdentidadeInformada[]? gestores = request.Gestores?
+            .Select(g => new IdentidadeInformada(g?.Emissor, g?.ContaId, g?.Email, g?.Nome))
+            .ToArray();
 
         Result<InstalacaoIniciadaDto> resultado = await _commandBus
             .Send(new IniciarInstalacaoCommand(gestores, request.NumeroDoDocumento, request.TamanhoDoPdf), cancellationToken)

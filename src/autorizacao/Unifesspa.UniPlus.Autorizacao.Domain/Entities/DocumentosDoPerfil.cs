@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class DocumentosDoPerfil
 {
     /// <summary>Novo documento para a versão pendente cujo documento atual foi recusado pela verificação.</summary>
-    public static Result<DocumentoDaVersao> Novo(Perfil perfil, Guid versaoId, long tamanhoDeclarado)
+    public static Result<DocumentoDaVersao> Novo(Perfil perfil, Guid versaoId, long? tamanhoDeclarado)
     {
         ArgumentNullException.ThrowIfNull(perfil);
 

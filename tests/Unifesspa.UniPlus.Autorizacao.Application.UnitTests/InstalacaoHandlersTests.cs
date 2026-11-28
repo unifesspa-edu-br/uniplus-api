@@ -122,14 +122,33 @@ public sealed class InstalacaoHandlersTests
         unidade.Gravacoes.Should().Be(0);
     }
 
+    [Fact(DisplayName = "Gestor com e-mail fora do domínio institucional e tamanho do PDF ausente devolve as duas recusas juntas")]
+    public async Task Iniciar_EmailNaoInstitucionalETamanhoAusente_AcumulaAsDuas()
+    {
+        UnidadeDeTrabalho unidade = new();
+        IdentidadeInformada[] gestores = [new(Emissor, "0e6b9a40-1c11-4f8e-9d52-6a1f0b2c0002", "gestor2@gmail.com"), Gestores()[1]];
+
+        Result<InstalacaoIniciadaDto> resultado = await IniciarAsync(
+            new IniciarInstalacaoCommand(gestores, "456", null), new RepositorioComPendencia(null), unidade);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("gestores", InstalacaoErrorCodes.GestoresInvalidos),
+            ("tamanhoDoPdf", CodigosDeValidacao.Obrigatorio));
+        unidade.Gravacoes.Should().Be(0);
+    }
+
     private static Task<IEnumerable<EnviarEmail>> RegistrarResultadoAsync(ResultadoDaVerificacaoDeArquivo resultado, RepositorioSemInstalacao instalacoes) =>
         RegistrarResultadoDaVerificacaoDoDocumentoDaAutorizacaoHandler.Handle(
             resultado, DoublesDeAvisos.Receptores(instalacoes, new PedidosComAnexo(null), new UnidadeDeTrabalhoIntocavel()), NullLogger.Instance, CancellationToken.None);
 
     private static Task<Result<InstalacaoIniciadaDto>> IniciarAsync(
         IdentidadeInformada[] gestores, RepositorioComPendencia instalacoes, UnidadeDeTrabalho unidade) =>
+        IniciarAsync(new IniciarInstalacaoCommand(gestores, "456", 2048), instalacoes, unidade);
+
+    private static Task<Result<InstalacaoIniciadaDto>> IniciarAsync(
+        IniciarInstalacaoCommand command, RepositorioComPendencia instalacoes, UnidadeDeTrabalho unidade) =>
         IniciarInstalacaoCommandHandler.Handle(
-            new IniciarInstalacaoCommand(gestores, "456", 2048),
+            command,
             new ConferenciaDaNovaInstalacao(new ConcessoesDaInstalacao(gestoresAtivos: 0, travas: []), new DominiosDeTeste()),
             new GravacaoDaNovaInstalacao(instalacoes, new EnvioDoPdf(new UrlFixa()), unidade),
             new Usuario(Executor),

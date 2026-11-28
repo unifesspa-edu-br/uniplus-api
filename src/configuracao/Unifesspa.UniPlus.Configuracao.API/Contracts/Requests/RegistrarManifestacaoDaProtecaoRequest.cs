@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
@@ -12,7 +14,9 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 public sealed record RegistrarManifestacaoDaProtecaoRequest(
     [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Fato)]
     string? Cadastro,
-    Guid ItemId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? ItemId,
     int? Ciclo,
     [property: VocabularioFechado(
         PareceresDaManifestacaoDoCatalogo.RecomendaAprovacao,

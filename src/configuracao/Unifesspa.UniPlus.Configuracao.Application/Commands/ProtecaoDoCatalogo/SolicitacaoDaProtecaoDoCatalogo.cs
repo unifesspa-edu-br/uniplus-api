@@ -73,14 +73,15 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
             : (Result<SolicitacaoDaProtecaoDto>.Success(Resumo(pendentes.Value!)), avisos.Value!);
     }
 
-    // O acesso, a forma e os itens pendentes, nessa ordem: nada é lido antes de o pedido ter forma e permissão.
+    // O acesso, a permissão dos cadastros pedidos e a busca dos itens, nessa ordem: nada é lido antes de o pedido ter
+    // permissão, e a forma que falta em um item é recusada junto com a dos outros, sem impedir a busca deles.
     private async Task<Result<IReadOnlyList<IItemSobAprovacao>>> ConferirAsync(
         IReadOnlyList<ItemParaSolicitarDto?> itens, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         Result<AcessoAoCatalogoDeProtecao> acesso = await ConferirAcessoAsync(verificador, cancellationToken).ConfigureAwait(false);
         Result<PedidoDeSolicitacao> pedido = acesso.IsFailure
             ? Result<PedidoDeSolicitacao>.ValidationFailure(acesso.Errors)
-            : itens.Count == 0 ? Result<PedidoDeSolicitacao>.Failure(SemItem) : PedidoDeSolicitacao.Ler(itens);
+            : itens.Count == 0 ? Result<PedidoDeSolicitacao>.Failure(SemItem) : Result<PedidoDeSolicitacao>.Success(PedidoDeSolicitacao.Ler(itens));
         Result permitido = pedido.IsFailure
             ? Result.ValidationFailure(pedido.Errors)
             : await ConferirCadastrosAsync(acesso.Value, pedido.Value!, verificador, cancellationToken).ConfigureAwait(false);
@@ -106,8 +107,8 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
     private static async Task<Result> ConferirCadastrosAsync(
         AcessoAoCatalogoDeProtecao acesso, PedidoDeSolicitacao pedido, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
-        bool pedeTipos = pedido.IdsDe(CadastroDoCatalogo.TipoDocumento).Count > 0;
-        bool pedeFatos = pedido.IdsDe(CadastroDoCatalogo.Fato).Count > 0;
+        bool pedeTipos = pedido.Cadastros.Contains(CadastroDoCatalogo.TipoDocumento);
+        bool pedeFatos = pedido.Cadastros.Contains(CadastroDoCatalogo.Fato);
         if ((pedeTipos && !acesso.ManterTipos) || (pedeFatos && !acesso.ManterFatos))
         {
             await acesso.RegistrarRecusaDosCadastrosAsync(verificador, pedeTipos, pedeFatos, cancellationToken).ConfigureAwait(false);
@@ -126,7 +127,7 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
             ? await _tipos.ListarPendentesPorIdAsync(idsDeTipos, cancellationToken).ConfigureAwait(false) : [];
         IReadOnlyList<FatoCandidato> fatos = idsDeFatos.Count > 0
             ? await _fatos.ListarPendentesPorIdAsync(idsDeFatos, cancellationToken).ConfigureAwait(false) : [];
-        IReadOnlyList<FieldError> naoPendentes = pedido.NaoPendentes(
+        IReadOnlyList<FieldError> naoPendentes = pedido.RecusasAposALeitura(
             tipos.Select(static t => t.Id).ToHashSet(), fatos.Select(static f => f.Id).ToHashSet());
 
         return naoPendentes.Count > 0

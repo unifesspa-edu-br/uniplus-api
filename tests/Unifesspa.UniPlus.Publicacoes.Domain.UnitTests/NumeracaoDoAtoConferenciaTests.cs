@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Publicacoes.Domain.UnitTests;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Domain.Errors;
 using Unifesspa.UniPlus.Publicacoes.Domain.ValueObjects;
 
@@ -40,6 +41,25 @@ public sealed class NumeracaoDoAtoConferenciaTests
 
         ResumoDasRecusas.De(parte.Recusas).Should().Equal(("ano", AtoNormativoErrorCodes.AnoInvalido));
         parte.Recusas[0].Error.Message.Should().Be("O ano da numeração deve ser maior que zero.");
+    }
+
+    [Fact(DisplayName = "Ano ausente é recusado como obrigatório, e não pela faixa")]
+    public void Conferir_AnoAusente_RecusaObrigatorio()
+    {
+        ParteConferida<NumeracaoDoAto> parte = (Valida with { Ano = null }).Conferir();
+
+        ResumoDasRecusas.De(parte.Recusas).Should().Equal(("ano", CodigosDeValidacao.Obrigatorio));
+        parte.Recusas[0].Error.Message.Should().Be("Informe o ano da numeração.");
+    }
+
+    [Fact(DisplayName = "Ano ausente acumula com a recusa do órgão, na ordem do corpo")]
+    public void Conferir_AnoAusenteEOrgaoEmBranco_AcumulaNaOrdemDoCorpo()
+    {
+        NumeracaoDoAto numeracao = Valida with { Orgao = " ", Ano = null };
+
+        ResumoDasRecusas.De(numeracao.Conferir().Recusas).Should().Equal(
+            ("orgao", AtoNormativoErrorCodes.TextoInvalido),
+            ("ano", CodigosDeValidacao.Obrigatorio));
     }
 
     [Fact(DisplayName = "Série no limite de 100 caracteres é aceita")]

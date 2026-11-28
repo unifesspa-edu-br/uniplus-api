@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>A revisão das concessões do perfil, com a lista das concessões avaliadas.</summary>
@@ -59,7 +62,11 @@ public sealed record ItemDaListaDeRevisoesDto(
 public sealed record RevisaoDoPerfilDto(Guid Id, DateTimeOffset TerminaEm, CodigoComRotulo<SituacaoDaRevisaoDasConcessoes> Situacao);
 
 /// <summary>Uma decisão da gestão, sobre a concessão retida ou da proteção de dados: migrar ou recusar a concessão.</summary>
-public sealed record DecisaoDaMigracaoRequest(Guid ConcessaoId, string? Decisao);
+public sealed record DecisaoDaMigracaoRequest(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? ConcessaoId,
+    string? Decisao);
 
 /// <summary>O envio de decisões da gestão de acessos: uma decisão por concessão e a confirmação de que recusar revoga.</summary>
 public sealed record EnviarDecisoesDaRevisaoRequest(IReadOnlyList<DecisaoDaMigracaoRequest>? Decisoes, bool ConfirmacaoDeExclusao);

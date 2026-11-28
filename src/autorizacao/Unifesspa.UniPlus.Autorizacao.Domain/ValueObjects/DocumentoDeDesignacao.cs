@@ -20,14 +20,14 @@ public sealed record DocumentoDeDesignacao
     }
 
     /// <summary>Confere o número e o tamanho, acumulando as duas violações (ADR-0125).</summary>
-    internal static Result<DocumentoDeDesignacao> Conferir(string? numero, long tamanhoDoPdf)
+    public static Result<DocumentoDeDesignacao> Conferir(string? numero, long? tamanhoDoPdf)
     {
         string? normalizado = NormalizarNumero(numero);
         FieldError[] erros = [.. ErroDoNumero(normalizado), .. ErroDoTamanho(tamanhoDoPdf)];
 
         return erros.Length > 0
             ? Result<DocumentoDeDesignacao>.ValidationFailure(erros)
-            : Result<DocumentoDeDesignacao>.Success(new DocumentoDeDesignacao(normalizado!, tamanhoDoPdf));
+            : Result<DocumentoDeDesignacao>.Success(new DocumentoDeDesignacao(normalizado!, tamanhoDoPdf!.Value));
     }
 
     // O caractere nulo cabe no tamanho, mas a coluna textual do banco não o armazena.
@@ -52,10 +52,13 @@ public sealed record DocumentoDeDesignacao
                 InstalacaoErrorCodes.DocumentoInvalido,
                 $"O número do documento de designação é obrigatório e deve ter até {NumeroMaxLength} caracteres."))];
 
-    private static FieldError[] ErroDoTamanho(long tamanhoDoPdf) =>
-        PdfDeclarado.TamanhoAdmitido(tamanhoDoPdf)
-            ? []
-            : [new("tamanhoDoPdf", new DomainError(
+    private static FieldError[] ErroDoTamanho(long? tamanhoDoPdf) =>
+        tamanhoDoPdf switch
+        {
+            null => [new("tamanhoDoPdf", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o tamanho do PDF do documento de designação."))],
+            { } tamanho when !PdfDeclarado.TamanhoAdmitido(tamanho) => [new("tamanhoDoPdf", new DomainError(
                 InstalacaoErrorCodes.DocumentoInvalido,
-                $"O PDF do documento de designação deve ter de 1 byte a {PdfDeclarado.TamanhoMaximoEmMegabytes} MB."))];
+                $"O PDF do documento de designação deve ter de 1 byte a {PdfDeclarado.TamanhoMaximoEmMegabytes} MB."))],
+            _ => [],
+        };
 }

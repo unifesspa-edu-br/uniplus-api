@@ -28,7 +28,7 @@ public sealed class DocumentosDasVersoes
 
     /// <summary>Outro documento para a versão pendente cujo documento foi recusado pela verificação.</summary>
     public Task<Result<EnvioDoDocumentoDto>> NovoAsync(
-        Guid perfilId, Guid versaoId, long tamanhoDoDocumento, CancellationToken cancellationToken) =>
+        Guid perfilId, Guid versaoId, long? tamanhoDoDocumento, CancellationToken cancellationToken) =>
         _operacao.ExecutarAsync(
             perfilId,
             (perfil, _) => EmitirAsync(DocumentosDoPerfil.Novo(perfil, versaoId, tamanhoDoDocumento), cancellationToken),

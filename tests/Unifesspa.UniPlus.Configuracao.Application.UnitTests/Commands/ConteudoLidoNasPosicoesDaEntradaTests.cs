@@ -95,7 +95,7 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
         Termos =
         [
             EntradaDoTermoExigidoDeTeste.Exigindo("LGPD", 0).ComObrigatoriedade("INEXISTENTE").Construir(),
-            EntradaDoTermoExigidoDeTeste.Exigindo("ACEITE", 1).Construir(),
+            EntradaDoTermoExigidoDeTeste.Exigindo("ACEITE", 1).DaVersao(Guid.CreateVersion7(), Guid.CreateVersion7()).Construir(),
         ],
     };
 

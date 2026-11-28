@@ -63,6 +63,7 @@ public static class AutorizacaoApplicationServiceRegistration
         services.AddScoped<AvisoDePedidoDevolvido>();
         services.AddScoped<ReavaliacaoDosPedidosNaTroca>();
         services.AddScoped<AvisoDeDevolucaoPorTermoExigido>();
+        services.AddScoped<ConsultasDoNovoPedido>();
         services.AddScoped<ConferenciaDoNovoPedido>();
         services.AddScoped<FixacaoDoTermo>();
         services.AddScoped<PublicacaoDoTermo>();

@@ -29,15 +29,22 @@ public sealed class AberturaDaProvidencia
         _clock = clock;
     }
 
-    internal async Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> AbrirAsync(
-        SolicitarProvidenciaCommand command, PessoaNoToken solicitante, CancellationToken cancellationToken)
+    internal Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> AbrirAsync(
+        SolicitarProvidenciaCommand command, PessoaNoToken solicitante, CancellationToken cancellationToken) =>
+        command.ConcessaoId is { } concessaoId
+            ? AbrirDaConcessaoAsync(command, concessaoId, solicitante, cancellationToken)
+            : Task.FromResult<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)>(
+                (Result<ProvidenciaDto>.ValidationFailure(Providencia.RecusarSemConcessao(command.Solicitacao).Errors), []));
+
+    private async Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> AbrirDaConcessaoAsync(
+        SolicitarProvidenciaCommand command, Guid concessaoId, PessoaNoToken solicitante, CancellationToken cancellationToken)
     {
-        if (await _providencias.ObterConcessaoSobTravaCompartilhadaAsync(command.ConcessaoId, cancellationToken).ConfigureAwait(false) is not { } alvo)
+        if (await _providencias.ObterConcessaoSobTravaCompartilhadaAsync(concessaoId, cancellationToken).ConfigureAwait(false) is not { } alvo)
         {
-            return (Result<ProvidenciaDto>.Failure(ConcessaoHandlerErros.NaoEncontrada(command.ConcessaoId)), []);
+            return (Result<ProvidenciaDto>.Failure(ConcessaoHandlerErros.NaoEncontrada(concessaoId)), []);
         }
 
-        Providencia? jaAberta = await _providencias.ObterAbertaDaConcessaoAsync(command.ConcessaoId, cancellationToken).ConfigureAwait(false);
+        Providencia? jaAberta = await _providencias.ObterAbertaDaConcessaoAsync(concessaoId, cancellationToken).ConfigureAwait(false);
         AtoDoAgente ato = new(solicitante.Identidade, _clock.GetUtcNow());
         Result<Providencia> aberta = Providencia.Abrir(alvo.Concessao, jaAberta, command.Solicitacao, solicitante, ato.Instante);
 

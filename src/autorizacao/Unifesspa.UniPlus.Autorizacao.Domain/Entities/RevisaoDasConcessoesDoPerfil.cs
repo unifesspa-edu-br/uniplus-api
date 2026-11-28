@@ -192,7 +192,7 @@ public sealed class RevisaoDasConcessoesDoPerfil : EntityBase
         AutoriaDaVersao quem = ComConcessaoDoPerfil(autoria, contexto);
         if (ConferenciasDaRevisao.DoEnvioDaGestao(this, pedido, quem.Pessoa, contexto) is { } recusa)
         {
-            return Result.Failure(recusa);
+            return recusa;
         }
 
         RegistrarDecisoesDaGestao(pedido, quem, contexto);
@@ -230,7 +230,7 @@ public sealed class RevisaoDasConcessoesDoPerfil : EntityBase
         AutoriaDaVersao quem = ComConcessaoDoPerfil(autoria, contexto);
         if (ConferenciasDaRevisao.DaEtapaDaProtecao(this, pedido, quem.Pessoa, contexto) is { } recusa)
         {
-            return Result.Failure(recusa);
+            return recusa;
         }
 
         RegistrarDecisoesDaProtecao(pedido, quem, contexto);

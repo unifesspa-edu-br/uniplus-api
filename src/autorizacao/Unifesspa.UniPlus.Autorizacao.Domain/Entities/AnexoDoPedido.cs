@@ -44,20 +44,18 @@ public sealed class AnexoDoPedido : EntityBase
     {
     }
 
-    internal static Result<AnexoDoPedido> Criar(Guid pedidoId, long tamanhoDeclarado)
+    internal static Result<AnexoDoPedido> Criar(Guid pedidoId, long? tamanhoDeclarado)
     {
-        if (!PdfDeclarado.TamanhoAdmitido(tamanhoDeclarado))
+        if (RecusaDoTamanho(tamanhoDeclarado) is { } recusa)
         {
-            return Result<AnexoDoPedido>.ValidationFailure([new FieldError("tamanhoDoPdf", new DomainError(
-                PedidoErrorCodes.AnexoInvalido,
-                $"O PDF do anexo deve ter de 1 byte a {PdfDeclarado.TamanhoMaximoEmMegabytes} MB."))]);
+            return Result<AnexoDoPedido>.ValidationFailure([recusa]);
         }
 
         return Result<AnexoDoPedido>.Success(new AnexoDoPedido
         {
             PedidoId = pedidoId,
             Situacao = SituacaoDoAnexo.AguardandoEnvio,
-            TamanhoDeclarado = tamanhoDeclarado,
+            TamanhoDeclarado = tamanhoDeclarado!.Value,
         });
     }
 
@@ -111,6 +109,16 @@ public sealed class AnexoDoPedido : EntityBase
         Situacao = SituacaoDoAnexo.Recusado;
         return true;
     }
+
+    private static FieldError? RecusaDoTamanho(long? tamanhoDeclarado) =>
+        tamanhoDeclarado switch
+        {
+            null => new FieldError("tamanhoDoPdf", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o tamanho do PDF do anexo.")),
+            { } tamanho when !PdfDeclarado.TamanhoAdmitido(tamanho) => new FieldError("tamanhoDoPdf", new DomainError(
+                PedidoErrorCodes.AnexoInvalido,
+                $"O PDF do anexo deve ter de 1 byte a {PdfDeclarado.TamanhoMaximoEmMegabytes} MB.")),
+            _ => null,
+        };
 
     private static DomainError NaoAguardaEnvio() => new(
         PedidoErrorCodes.SituacaoInvalida,

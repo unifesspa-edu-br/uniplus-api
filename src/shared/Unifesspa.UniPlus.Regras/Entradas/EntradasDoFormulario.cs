@@ -204,15 +204,22 @@ public sealed record PaginaDoFormularioInput(
 
 /// <summary>
 /// A versão do catálogo de termos que o formulário exige: o termo e a versão dele. A leitura devolve também o
-/// conteúdo congelado; a escrita lê só a identidade.
+/// conteúdo congelado; a escrita lê só a identidade. O identificador omitido ou nulo não vira <see cref="Guid.Empty"/>: chega
+/// ao domínio e é recusado como obrigatório; o informado que não existe segue recusado como não encontrado.
 /// </summary>
-public sealed record VersaoDoTermoInput(Guid TermoId, Guid VersaoId);
+public sealed record VersaoDoTermoInput(
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? TermoId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? VersaoId);
 
 /// <summary>
 /// Um termo que o formulário exige: o identificador da exigência, a ordem, o <see cref="Termo"/> e a versão do
 /// catálogo, a exibição (nula quando o termo sempre aparece) e a obrigatoriedade
 /// (<c>SEMPRE</c>, <c>NUNCA</c> ou <c>QUANDO</c>, esta com predicado) em <see cref="Regras"/>. Os predicados têm a forma
-/// da exibição do campo: OU de cláusulas, cada uma E de condições. O termo ausente não é encontrado no catálogo, e as
+/// da exibição do campo: OU de cláusulas, cada uma E de condições. O termo ausente é recusado como obrigatório, e as
 /// regras ausentes chegam ao domínio, que recusa a obrigatoriedade que falta.
 /// </summary>
 public sealed record TermoExigidoInput(
@@ -220,6 +227,8 @@ public sealed record TermoExigidoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     int? Ordem,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     VersaoDoTermoInput? Termo,
     ExibicaoEObrigatoriedadeInput? Regras)
 {

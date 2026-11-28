@@ -13,11 +13,12 @@ public sealed class PedidoDeSolicitacaoTests
     public void Ler_CadastroDoDadoDoCandidato_AceitaERecusaTokenAntigo()
     {
         Guid id = Guid.NewGuid();
-        Result<PedidoDeSolicitacao> aceito = PedidoDeSolicitacao.Ler([new("DADO_DO_CANDIDATO", id)]);
-        Result<PedidoDeSolicitacao> recusado = PedidoDeSolicitacao.Ler([new("FATO", id)]);
+        PedidoDeSolicitacao aceito = PedidoDeSolicitacao.Ler([new("DADO_DO_CANDIDATO", id)]);
+        PedidoDeSolicitacao recusado = PedidoDeSolicitacao.Ler([new("FATO", id)]);
 
-        aceito.Value!.Itens.Should().ContainSingle().Which.Item.Cadastro.Should().Be(CadastroDoCatalogo.Fato);
-        recusado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
+        aceito.Itens.Should().ContainSingle().Which.Item.Cadastro.Should().Be(CadastroDoCatalogo.Fato);
+        aceito.Recusas.Should().BeEmpty();
+        recusado.Recusas.Should().ContainSingle().Which.Should().Match<FieldError>(
             e => e.Field == "itens[0].cadastro" && e.Error.Code == ProtecaoDoCatalogoErrorCodes.CadastroInvalido);
     }
 }

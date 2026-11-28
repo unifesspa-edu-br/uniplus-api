@@ -76,6 +76,9 @@ Regras que aparecem como recusa se não forem cumpridas:
 
 - o executor **não pode estar entre os dois gestores** (`instalacao.executor_entre_gestores`);
 - são exatamente **dois gestores**, cada um com `emissor`, `contaId` e `email` institucional;
+- a lista `gestores` e o `tamanhoDoPdf` são obrigatórios: se faltarem no pedido, a resposta é 422 com o código
+  `uniplus.validacao.obrigatorio` apontando o campo; a lista informada vazia, com um gestor ou com mais de dois
+  segue recusada como `instalacao.gestores_invalidos`;
 - o PDF tem até 10 MB; o número do documento, até 60 caracteres;
 - o código vai **só** para o e-mail do token do executor, que precisa estar verificado e em domínio
   institucional (`instalacao.email_nao_institucional`);

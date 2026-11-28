@@ -104,6 +104,7 @@ public sealed class OfertaCursoCriacaoEndpointTests
         primeira.StatusCode.Should().Be(HttpStatusCode.Created);
         repetida.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await repetida.Content.ReadAsStringAsync()).Should().Contain("uniplus.configuracao.oferta_curso.codigo_ja_em_uso");
+        (await CamposDasRecusasAsync(repetida)).Should().Equal("codigo");
         (await CodigoDaOfertaAsync(client, await primeira.Content.ReadFromJsonAsync<Guid>())).Should().Be(codigo);
     }
 
@@ -135,6 +136,7 @@ public sealed class OfertaCursoCriacaoEndpointTests
 
         HttpStatusCode[] resultados =
             [await AtualizarCodigoAsync(client, idA, codigoA), await AtualizarCodigoAsync(client, idA, codigoB), await AtualizarCodigoAsync(client, idA, NovoCodigoDaOferta())];
+        (await CamposDoConflitoAsync(client, idA, codigoB)).Should().Equal("codigo");
 
         resultados.Should().Equal(
             [HttpStatusCode.NoContent, HttpStatusCode.Conflict, HttpStatusCode.NoContent],
@@ -155,6 +157,20 @@ public sealed class OfertaCursoCriacaoEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         doc.RootElement.EnumerateArray().Select(o => o.GetProperty("id").GetGuid()).Should().Equal(id);
+    }
+
+    private static async Task<string[]> CamposDoConflitoAsync(HttpClient client, Guid id, string codigo)
+    {
+        using HttpResponseMessage conflito = await EnviarPutAdmin(client, id, CorpoDeAtualizacao(id, codigo));
+
+        return await CamposDasRecusasAsync(conflito);
+    }
+
+    private static async Task<string[]> CamposDasRecusasAsync(HttpResponseMessage resposta)
+    {
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+
+        return [.. doc.RootElement.GetProperty("errors").EnumerateArray().Select(erro => erro.GetProperty("field").GetString()!)];
     }
 
     private static async Task<HttpStatusCode> AtualizarCodigoAsync(HttpClient client, Guid id, string codigo)

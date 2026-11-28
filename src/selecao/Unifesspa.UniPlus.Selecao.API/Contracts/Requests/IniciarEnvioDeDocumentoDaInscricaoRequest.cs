@@ -1,5 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+
 /// <summary>
 /// Corpo de <c>POST .../inscricao/documentos/envios</c>: a exigência da configuração congelada da versão da
 /// inscrição, a ocorrência quando ela se repete por ocorrência de um grupo, a apresentação a que o
@@ -8,4 +12,12 @@ namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 /// vai: a API não o guarda.
 /// </summary>
 public sealed record IniciarEnvioDeDocumentoDaInscricaoRequest(
-    Guid ExigenciaId, string? OcorrenciaId, Guid? ApresentacaoId, string? TipoDeMidia, long TamanhoBytes);
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? ExigenciaId,
+    string? OcorrenciaId,
+    Guid? ApresentacaoId,
+    string? TipoDeMidia,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422). Zero ou acima do limite da exigência é recusado pela faixa.")]
+    long? TamanhoBytes);

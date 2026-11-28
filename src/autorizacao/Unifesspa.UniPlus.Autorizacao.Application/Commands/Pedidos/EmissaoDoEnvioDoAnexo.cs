@@ -46,7 +46,7 @@ public sealed class EmissaoDoEnvioDoAnexo
     }
 
     private async Task<Result<AnexoParaEnvioDto>> EmitirDoPedidoAsync(
-        PedidoDeConcessao pedido, long tamanhoDoPdf, CancellationToken cancellationToken)
+        PedidoDeConcessao pedido, long? tamanhoDoPdf, CancellationToken cancellationToken)
     {
         Result<AnexoDoPedido> criado = pedido.NovoAnexo(tamanhoDoPdf);
         if (criado.IsFailure)

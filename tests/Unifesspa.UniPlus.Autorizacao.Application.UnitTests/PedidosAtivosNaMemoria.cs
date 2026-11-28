@@ -17,6 +17,7 @@ internal sealed class PedidosAtivosNaMemoria(params PedidoDeConcessao[] ativos) 
     public void Remover(PedidoDeConcessao entity) => throw new InvalidOperationException();
     public Task<PedidoDeConcessao?> ObterParaAlterarAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public Task<Guid?> ObterPerfilIdAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
+    public Task<bool> ExisteAtivoIgualAsync(string email, Guid perfilId, Guid? unidadeId, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public Task<PedidoDeConcessao?> ObterParaLeituraAsync(Guid id, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public Task<AnexoDoPedido?> ObterAnexoAsync(Guid anexoId, CancellationToken cancellationToken = default) => throw new InvalidOperationException();
     public Task AdicionarLeituraAsync(LeituraDoAnexoDoPedido leitura, CancellationToken cancellationToken = default) => throw new InvalidOperationException();

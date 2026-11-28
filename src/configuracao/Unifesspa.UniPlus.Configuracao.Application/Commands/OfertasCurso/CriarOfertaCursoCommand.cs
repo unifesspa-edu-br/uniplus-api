@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.Commands.OfertasCurso;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
@@ -28,9 +30,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <c>Modalidade.Codigo</c>.
 /// </remarks>
 public sealed record CriarOfertaCursoCommand(
-    Guid CursoId,
-    Guid LocalOfertaId,
-    Guid UnidadeOfertanteOrigemId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? CursoId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? LocalOfertaId,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    Guid? UnidadeOfertanteOrigemId,
     string? Codigo,
     [property: AceitaCodigosDe<ProgramaDeOferta>] string? ProgramaDeOferta,
     [property: AceitaCodigosDe<RegimeDeFuncionamento>] string? RegimeDeFuncionamento,

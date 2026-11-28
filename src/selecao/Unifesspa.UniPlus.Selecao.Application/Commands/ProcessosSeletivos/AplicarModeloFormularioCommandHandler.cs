@@ -49,12 +49,21 @@ public static class AplicarModeloFormularioCommandHandler
         CancellationToken cancellationToken)
     {
         Result<FormularioProcesso> formulario = FormularioDoPedido(command.FormularioCodigo, processo);
-        Result<ModeloFormularioView> modelo = await ModeloAplicavelAsync(command, processo, modeloFormularioReader, cancellationToken).ConfigureAwait(false);
+        Result<ModeloFormularioView> modelo = await ModeloDoPedidoAsync(command.ModeloId, processo, modeloFormularioReader, cancellationToken).ConfigureAwait(false);
         return formulario.IsFailure || modelo.IsFailure
             ? Result<AplicacaoDeModeloDto>.ValidationFailure([.. formulario.Errors, .. modelo.Errors])
             : await new AplicacaoDoModeloDeFormulario(processo, formulario.Value!, modelo.Value!, cadastros, unitOfWork)
                 .AplicarAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private static async Task<Result<ModeloFormularioView>> ModeloDoPedidoAsync(
+        Guid? modeloId,
+        ProcessoSeletivo processo,
+        IModeloFormularioReader modeloFormularioReader,
+        CancellationToken cancellationToken) =>
+        modeloId is { } informado
+            ? await ModeloAplicavelAsync(informado, processo, modeloFormularioReader, cancellationToken).ConfigureAwait(false)
+            : Result<ModeloFormularioView>.ValidationFailure([new("modeloId", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o modelo de formulário."))]);
 
     // A cópia substitui o conteúdo do formulário
     // declarado: a fase e a obrigatoriedade não vêm do modelo, então o formulário precisa existir.
@@ -72,12 +81,12 @@ public static class AplicarModeloFormularioCommandHandler
             : Result<FormularioProcesso>.ValidationFailure([new("formularioCodigo", RegrasDosFormularios.FormularioInexistente())]);
 
     private static async Task<Result<ModeloFormularioView>> ModeloAplicavelAsync(
-        AplicarModeloFormularioCommand command,
+        Guid modeloId,
         ProcessoSeletivo processo,
         IModeloFormularioReader modeloFormularioReader,
         CancellationToken cancellationToken)
     {
-        ModeloFormularioView? modelo = await modeloFormularioReader.ObterAsync(command.ModeloId, cancellationToken).ConfigureAwait(false);
+        ModeloFormularioView? modelo = await modeloFormularioReader.ObterAsync(modeloId, cancellationToken).ConfigureAwait(false);
         if (modelo is null)
         {
             return Result<ModeloFormularioView>.ValidationFailure([new("modeloId", new DomainError(

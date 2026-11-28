@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// Solicita providência sobre uma concessão (UNI-REQ-0375). O tipo e o fundamento chegam como o corpo os traz, e o
 /// agregado os confere com as demais recusas, num único lote (ADR-0125).
 /// </summary>
-public sealed record SolicitarProvidenciaCommand(Guid ConcessaoId, SolicitacaoDaProvidencia Solicitacao) : ICommand<Result<ProvidenciaDto>>;
+public sealed record SolicitarProvidenciaCommand(Guid? ConcessaoId, SolicitacaoDaProvidencia Solicitacao) : ICommand<Result<ProvidenciaDto>>;
 
 /// <summary>Responde a providência com motivo, sem revogar a concessão (UNI-REQ-0376).</summary>
 public sealed record ResponderProvidenciaCommand(Guid ProvidenciaId, string? Motivo) : ICommand<Result<ProvidenciaDto>>;

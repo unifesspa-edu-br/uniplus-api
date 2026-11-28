@@ -80,6 +80,17 @@ public sealed class PedidoDeConcessaoRepository : IPedidoDeConcessaoRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<bool> ExisteAtivoIgualAsync(string email, Guid perfilId, Guid? unidadeId, CancellationToken cancellationToken = default) =>
+        await _context.Pedidos
+            .AsNoTracking()
+            .AnyAsync(
+                p => p.BeneficiarioEmail == email
+                    && p.PerfilId == perfilId
+                    && p.UnidadeId == unidadeId
+                    && AndamentoDoPedido.SituacoesAtivas.Contains(p.Andamento.Situacao),
+                cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<PedidoDeConcessao?> ObterParaLeituraAsync(Guid id, CancellationToken cancellationToken = default) =>
         await ComDecisoesEmOrdem(_context.Pedidos.AsNoTracking())
             .Include(p => p.Anexos)

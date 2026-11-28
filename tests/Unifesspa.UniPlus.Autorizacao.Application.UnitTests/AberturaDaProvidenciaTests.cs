@@ -80,6 +80,22 @@ public sealed class AberturaDaProvidenciaTests
         await _cenario.Providencias.DidNotReceiveWithAnyArgs().ObterConcessaoSobTravaCompartilhadaAsync(default);
     }
 
+    [Fact(DisplayName = "A concessão ausente é recusada como obrigatória junto do tipo e do fundamento, sem procurar a concessão")]
+    public async Task Abrir_ConcessaoAusente_RecusaObrigatorioSemProcurar()
+    {
+        (Result<ProvidenciaDto> resposta, IEnumerable<object> mensagens) = await ProvidenciaCommandHandler.Handle(
+            new SolicitarProvidenciaCommand(null, new SolicitacaoDaProvidencia(null, "curto")),
+            _cenario.Abertura,
+            Usuarios.De(ProvidenciaBuilder.Cecilia),
+            CancellationToken.None);
+
+        resposta.Errors.Select(static e => e.Field).Should().Equal("concessaoId", "tipo", "fundamento");
+        resposta.Errors[0].Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
+        mensagens.Should().BeEmpty();
+        await _cenario.Providencias.DidNotReceive().ObterConcessaoSobTravaCompartilhadaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _cenario.Unidade.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     private Task<(Result<ProvidenciaDto> Resposta, IEnumerable<object> Mensagens)> AbrirAsync(SolicitacaoDaProvidencia solicitacao, Guid? concessaoId = null) =>
         ProvidenciaCommandHandler.Handle(
             new SolicitarProvidenciaCommand(concessaoId ?? _concessao.Id, solicitacao), _cenario.Abertura, Usuarios.De(ProvidenciaBuilder.Cecilia), CancellationToken.None);

@@ -152,16 +152,19 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
         await _tipos.DidNotReceiveWithAnyArgs().ListarPendentesPorIdAsync(default!, default);
     }
 
-    [Fact(DisplayName = "O item sem id é recusado no campo do item, sem ler nada")]
-    public async Task Handle_ItemSemId_RecusaNoCampo()
+    [Fact(DisplayName = "O item com id vazio é recusado como não pendente no campo dele, sem recusar o item pendente nem gravar")]
+    public async Task Handle_ItemComIdVazio_RecusaNoCampo()
     {
+        TipoDocumento laudo = NovoTipo();
+        PendentesDeTipo(laudo);
+
         (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), new[] { Caroline },
-            new ItemParaSolicitarDto("TIPO_DOCUMENTO", Guid.NewGuid()), new ItemParaSolicitarDto("TIPO_DOCUMENTO", Guid.Empty));
+            Tipo(laudo), new ItemParaSolicitarDto("TIPO_DOCUMENTO", Guid.Empty));
 
         resposta.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(e =>
             e.Field == "itens[1].id" && e.Error.Code == ProtecaoDoCatalogoErrorCodes.ItemNaoPendente);
-        await _tipos.DidNotReceiveWithAnyArgs().ListarPendentesPorIdAsync(default!, default);
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Theory(DisplayName = "O cadastro fora do vocabulário, com espaços nas pontas ou em outra caixa é recusado no campo do item")]

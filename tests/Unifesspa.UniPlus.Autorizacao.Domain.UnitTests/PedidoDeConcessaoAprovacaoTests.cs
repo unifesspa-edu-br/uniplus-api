@@ -57,7 +57,7 @@ public sealed class PedidoDeConcessaoAprovacaoTests
     [Fact(DisplayName = "A sugestão de fim de vigência do solicitante fica gravada no pedido de perfil comum")]
     public void Criar_ComSugestaoDeValidade_Grava()
     {
-        Result<PedidoDeConcessao> resultado = CriarComSugestao(PerfilComum(), Agora.AddMonths(6));
+        ResultadoDaCriacaoDoPedido resultado = CriarComSugestao(PerfilComum(), Agora.AddMonths(6));
 
         resultado.Value!.Declaracao.ValidaAteSugerida.Should().Be(Agora.AddMonths(6));
         resultado.Value.Andamento.ValidaAte.Should().BeNull("quem define o fim da vigência é o gestor");
@@ -209,7 +209,7 @@ public sealed class PedidoDeConcessaoAprovacaoTests
         pedido.Andamento.Situacao.Should().Be(SituacaoDoPedido.AguardandoGestor);
     }
 
-    private static Result<PedidoDeConcessao> CriarComSugestao(Perfil perfil, DateTimeOffset validaAteSugerida) =>
+    private static ResultadoDaCriacaoDoPedido CriarComSugestao(Perfil perfil, DateTimeOffset validaAteSugerida) =>
         CriacaoDoPedido.Criar(
             new PartesDoPedido(Betina, null), perfil, EscopoDe(perfil), new DeclaracaoDoPedido(Justificativa, validaAteSugerida), Dominios, Catalogo, Agora);
 }

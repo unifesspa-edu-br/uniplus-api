@@ -96,6 +96,21 @@ public sealed class InscricaoRequestMapperTests
         resultado.Errors.Should().OnlyContain(static e => e.Error.Code == InscricaoErrorCodes.AceiteMalFormado);
     }
 
+    [Fact(DisplayName = "ParaAceites recusa o aceite sem a versão como campo obrigatório, junto das demais ausências do mesmo aceite")]
+    public void ParaAceites_AceiteSemVersao_RecusaComoObrigatorio()
+    {
+        Result<List<AceiteDeTermo>> resultado = InscricaoRequestMapper.ParaAceites(
+        [
+            new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "LGPD", null, "hash"),
+            new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, null!, null, "hash"),
+        ]);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("aceites[0].versaoId", CodigosDeValidacao.Obrigatorio),
+            ("aceites[1].codigo", InscricaoErrorCodes.AceiteMalFormado),
+            ("aceites[1].versaoId", CodigosDeValidacao.Obrigatorio));
+    }
+
     [Fact(DisplayName = "ParaAceites lê o aceite bem formado e trata a lista ausente como vazia")]
     public void ParaAceites_AceiteBemFormado_Le()
     {

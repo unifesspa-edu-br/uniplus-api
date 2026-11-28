@@ -12,7 +12,8 @@ public sealed record TermoNaCriacao(VersaoDoTermo? Vigente, Guid? Apresentada, b
 {
     internal TermoFixado? Fixado => Exigido && Vigente is { } vigente ? new TermoFixado(vigente.Id, vigente.Numero, vigente.Resumo) : null;
 
-    internal Result? Recusa() =>
+    /// <summary>A recusa do termo na criação, ou nulo quando está em ordem; independe do pedido, que só o recebe sem recusa.</summary>
+    public Result? Recusa() =>
         Exigido && Vigente is null
             ? Result.Failure(new DomainError(
                 PedidoErrorCodes.SemTermoVigente,
