@@ -12,4 +12,5 @@ public static class PredicadoDnfErrorCodes
     public const string ValorIncompativelComTipo = "PredicadoDnf.ValorIncompativelComTipo";
     public const string ValorForaDoDominio = "PredicadoDnf.ValorForaDoDominio";
     public const string CondicaoNula = "PredicadoDnf.CondicaoNula";
+    public const string FatoDesconhecido = "PredicadoDnf.FatoDesconhecido";
 }

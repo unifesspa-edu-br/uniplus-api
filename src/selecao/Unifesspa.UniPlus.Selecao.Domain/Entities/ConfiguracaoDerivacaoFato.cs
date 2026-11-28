@@ -196,4 +196,5 @@ public static class ConfiguracaoDerivacaoFatoErrorCodes
     public const string OrdemRegraDuplicada = "ConfiguracaoDerivacaoFato.OrdemRegraDuplicada";
     public const string RegrasComESemCodigo = "ConfiguracaoDerivacaoFato.RegrasComESemCodigo";
     public const string CodigoFatoDuplicado = "ConfiguracaoDerivacaoFato.CodigoFatoDuplicado";
+    public const string FatoDesconhecido = "ConfiguracaoDerivacaoFato.FatoDesconhecido";
 }

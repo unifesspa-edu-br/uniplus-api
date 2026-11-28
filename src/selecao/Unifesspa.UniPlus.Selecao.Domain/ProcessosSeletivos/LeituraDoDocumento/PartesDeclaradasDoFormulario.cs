@@ -1,0 +1,48 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+/// <summary>
+/// O que o formulário lido entrega à declaração e o que deixa de fora. O formulário recusado não entrega nada, nem as partes que a
+/// leitura adotou nele; o grupo recusado não entrega os campos; a opção só vale com o item que a declara.
+/// </summary>
+internal static class PartesDeclaradasDoFormulario
+{
+    internal static IEnumerable<FatoColetado> Itens(this FormularioLido formulario) =>
+        formulario.Recusado ? [] : formulario.Itens.Select(static item => item.Item).OfType<FatoColetado>();
+
+    internal static IEnumerable<GrupoColetado> Grupos(this FormularioLido formulario) =>
+        formulario.Recusado ? [] : formulario.Grupos.Select(static grupo => grupo.Grupo).OfType<GrupoColetado>();
+
+    internal static IEnumerable<TermoExigidoFormulario> Termos(this FormularioLido formulario) =>
+        formulario.Recusado ? [] : formulario.Termos.Select(static termo => termo.Termo).OfType<TermoExigidoFormulario>();
+
+    internal static IEnumerable<OpcaoDeclaradaFato> Opcoes(this FormularioLido formulario)
+    {
+        if (formulario.Recusado)
+        {
+            return [];
+        }
+
+        IEnumerable<ItemLido> dosGrupos = formulario.Grupos.Where(static grupo => grupo.Grupo is not null).SelectMany(static grupo => grupo.Campos);
+
+        return formulario.Itens.Concat(dosGrupos).Where(static item => item.Item is not null).SelectMany(static item => item.Opcoes.Adotadas);
+    }
+
+    /// <summary>Os códigos do que o formulário não entrega, para quem cita um deles não ganhar causa nova: a causa é a da parte recusada.</summary>
+    internal static IEnumerable<string> CodigosNaoDeclarados(this FormularioLido formulario)
+    {
+        IEnumerable<string?> dosCampos = formulario.Grupos.SelectMany(grupo =>
+            grupo.Campos.Where(campo => formulario.Recusado || grupo.Grupo is null || campo.Recusado).Select(static campo => campo.CodigoDoDado));
+        IEnumerable<string?> codigos =
+        [
+            .. formulario.Recusado ? new[] { formulario.Codigo } : Array.Empty<string?>(),
+            .. formulario.Itens.Where(item => formulario.Recusado || item.Recusado).Select(static item => item.CodigoDoDado),
+            .. dosCampos,
+            .. formulario.Grupos.Where(grupo => formulario.Recusado || grupo.Grupo is null).Select(static grupo => grupo.Codigo),
+            .. formulario.Termos.Where(termo => formulario.Recusado || termo.Termo is null).Select(static termo => termo.Codigo),
+        ];
+
+        return codigos.Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!);
+    }
+}

@@ -92,7 +92,7 @@ public static class DefinirRegrasDerivacaoCommandHandler
 /// </summary>
 internal static class DerivabilidadeDeFato
 {
-    public const string FatoDesconhecido = "ConfiguracaoDerivacaoFato.FatoDesconhecido";
+    public const string FatoDesconhecido = ConfiguracaoDerivacaoFatoErrorCodes.FatoDesconhecido;
     public const string FatoNaoDerivavel = "ConfiguracaoDerivacaoFato.FatoNaoDerivavel";
     public const string ContribuicaoIncoerenteComODominio = "ConfiguracaoDerivacaoFato.ContribuicaoIncoerenteComODominio";
 
