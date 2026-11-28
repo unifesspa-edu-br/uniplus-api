@@ -25,6 +25,9 @@ public sealed class CadastrosCitadosNoDocumento
     private readonly FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> _regras = FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>.Empty;
     private readonly FrozenDictionary<string, DescritorFatoCandidato> _dadosDoDesempate = FrozenDictionary<string, DescritorFatoCandidato>.Empty;
     private CadastrosDasVagasEDasExigenciasCitados _vagasEExigencias = new();
+    private readonly FrozenDictionary<string, DadoDoCandidatoCitado> _dadosDoCandidato = FrozenDictionary<string, DadoDoCandidatoCitado>.Empty;
+    private readonly FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida> _versoesDeTermo =
+        FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida>.Empty;
     private readonly FrozenSet<string> _tiposDeAto = FrozenSet<string>.Empty;
 
     public CadastrosCitadosNoDocumento(DateTimeOffset lidoEm) => LidoEm = lidoEm;
@@ -111,6 +114,20 @@ public sealed class CadastrosCitadosNoDocumento
         init => _dadosDoDesempate = Congelado(value);
     }
 
+    /// <summary>Os dados do candidato que a coleta cita, pelo código: a cópia do catálogo e o que as regras do formulário conferem; o dado que o catálogo não tem fica de fora.</summary>
+    public IReadOnlyDictionary<string, DadoDoCandidatoCitado> DadosDoCandidato
+    {
+        get => _dadosDoCandidato;
+        init => _dadosDoCandidato = Congelado(value);
+    }
+
+    /// <summary>As versões de termo que os formulários citam, pelo par de código do termo e número da versão; a versão que o cadastro não tem fica de fora.</summary>
+    public IReadOnlyDictionary<(string Codigo, int Numero), VersaoTermoEscolhida> VersoesDeTermo
+    {
+        get => _versoesDeTermo;
+        init => _versoesDeTermo = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenDictionary();
+    }
+
     /// <summary>Os cadastros que a distribuição de vagas, o atendimento, o FADA e as exigências citam; vazio recusa todo código.</summary>
     public CadastrosDasVagasEDasExigenciasCitados VagasEExigencias
     {
@@ -156,6 +173,11 @@ public sealed class CadastrosCitadosNoDocumento
     internal CopiaDoTipoDeDocumento? TipoDeDocumento(string? codigo) => Achado(_vagasEExigencias.TiposDeDocumento, codigo);
 
     internal BaseLegalCongelada? BaseLegalDoFada(string? codigo) => Achado(_vagasEExigencias.BasesLegaisDoFada, codigo);
+
+    internal DadoDoCandidatoCitado? DadoDoCandidato(string? codigo) => Achado(_dadosDoCandidato, codigo);
+
+    internal VersaoTermoEscolhida? VersaoDeTermo(string? codigo, int? numero) =>
+        codigo is not null && numero is { } versao && _versoesDeTermo.TryGetValue((codigo, versao), out VersaoTermoEscolhida? achada) ? achada : null;
 
     internal bool TipoDeAtoVigente(string codigo) => _tiposDeAto.Contains(codigo);
 

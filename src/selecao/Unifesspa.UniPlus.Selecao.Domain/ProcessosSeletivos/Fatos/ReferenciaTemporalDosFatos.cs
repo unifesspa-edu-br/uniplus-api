@@ -85,7 +85,7 @@ public static class ReferenciaTemporalDosFatos
         "ProcessoSeletivo.ReferenciaTemporalFatosAusente",
         "Uma regra do processo (gatilho de exigência ou regra do formulário) cita FAIXA_ETARIA, mas nenhuma referência temporal de fatos foi configurada — a publicação não pode resolver a idade do candidato sem fallback silencioso (ADR-0111).");
 
-    private static DomainError FaseQueAncoraForaDoCronograma() => new(
+    internal static DomainError FaseQueAncoraForaDoCronograma() => new(
         "ProcessoSeletivo.ReferenciaTemporalFatosFaseInexistente",
         "A fase usada como referência temporal de fatos não pertence (mais) ao cronograma deste processo. Escolha uma fase do cronograma.");
 

@@ -1,0 +1,84 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+
+/// <summary>
+/// As partes recusadas da coleta como a conferência as conhece. O formulário recusado vem por inteiro, com as causas dele e das partes,
+/// na lista dos formulários. O formulário adotado tem o caminho da lista dele, pela posição canônica (<c>formularios[0].itens</c>), e as
+/// partes recusadas nele se identificam pelo código, não pela posição. A causa aponta o documento pela posição enviada.
+/// </summary>
+internal static class PartesRecusadasDaColeta
+{
+    internal const string ListaDosFormularios = "formularios";
+    internal const string ListaDosCalculos = "coleta.calculosDosDados";
+
+    internal static IEnumerable<ParteRecusada> DosFormularios(IReadOnlyList<FormularioLido> formularios)
+    {
+        int adotados = 0;
+        foreach (FormularioLido formulario in formularios)
+        {
+            IEnumerable<ParteRecusada> partes = formulario.Recusado
+                ? DoFormularioRecusado(formulario)
+                : DasPartesDoFormularioAdotado(formulario, adotados++);
+            foreach (ParteRecusada parte in partes)
+            {
+                yield return parte;
+            }
+        }
+    }
+
+    internal static IEnumerable<ParteRecusada> DosCalculos(IReadOnlyList<CalculoLido> calculos) =>
+        calculos.SelectMany(static calculo => calculo.Recusas.Select(recusa => Parte(
+            ListaDosCalculos, calculo.CodigoDoDado, calculo.PosicaoNoDocumento, recusa.NoCaminhoDoItem($"{ListaDosCalculos}[{calculo.PosicaoNoDocumento}]"))));
+
+    private static IEnumerable<ParteRecusada> DoFormularioRecusado(FormularioLido formulario)
+    {
+        string caminho = $"{ListaDosFormularios}[{formulario.PosicaoNoDocumento}]";
+        IEnumerable<FieldError> causas =
+        [
+            .. formulario.Recusas,
+            .. formulario.Itens.SelectMany(static item => CausasDoItem(item, $"itens[{item.PosicaoNoDocumento}]")),
+            .. formulario.Grupos.SelectMany(static grupo => CausasDoGrupo(grupo, $"grupos[{grupo.PosicaoNoDocumento}]")),
+            .. formulario.Termos.SelectMany(static termo => termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem($"termos[{termo.PosicaoNoDocumento}]"))),
+        ];
+
+        return causas.Select(causa => Parte(ListaDosFormularios, formulario.Codigo, formulario.PosicaoNoDocumento, causa.NoCaminhoDoItem(caminho)));
+    }
+
+    private static IEnumerable<ParteRecusada> DasPartesDoFormularioAdotado(FormularioLido formulario, int canonica)
+    {
+        string lista = $"{ListaDosFormularios}[{canonica}]";
+        string caminho = $"{ListaDosFormularios}[{formulario.PosicaoNoDocumento}]";
+
+        return
+        [
+            .. formulario.Itens.SelectMany(item => Da(
+                $"{lista}.itens", item.CodigoDoDado, item.PosicaoNoDocumento, CausasDoItem(item, $"{caminho}.itens[{item.PosicaoNoDocumento}]"))),
+            .. formulario.Grupos.SelectMany(grupo => Da(
+                $"{lista}.grupos", grupo.Codigo, grupo.PosicaoNoDocumento, CausasDoGrupo(grupo, $"{caminho}.grupos[{grupo.PosicaoNoDocumento}]"))),
+            .. formulario.Termos.SelectMany(termo => Da(
+                $"{lista}.termos", termo.Codigo, termo.PosicaoNoDocumento, termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem($"{caminho}.termos[{termo.PosicaoNoDocumento}]")))),
+        ];
+    }
+
+    // A causa de um item e a das opções dele, no campo relativo ao ponto de partida dado.
+    private static IEnumerable<FieldError> CausasDoItem(ItemLido item, string partida) =>
+    [
+        .. item.Recusas.Select(recusa => recusa.NoCaminhoDoItem(partida)),
+        .. item.Opcoes.Recusadas.Select(opcao => opcao.Causa.NoCaminhoDoItem($"{partida}.opcoes[{opcao.PosicaoNoDocumento}]")),
+    ];
+
+    private static IEnumerable<FieldError> CausasDoGrupo(GrupoLido grupo, string partida) =>
+    [
+        .. grupo.Recusas.Select(recusa => recusa.NoCaminhoDoItem(partida)),
+        .. grupo.Campos.SelectMany(campo => campo.Opcoes.Recusadas.Select(opcao =>
+            opcao.Causa.NoCaminhoDoItem($"{partida}.subitens[{campo.PosicaoNoDocumento}].opcoes[{opcao.PosicaoNoDocumento}]"))),
+    ];
+
+    private static IEnumerable<ParteRecusada> Da(string lista, string? chave, int posicao, IEnumerable<FieldError> causas) =>
+        causas.Select(causa => Parte(lista, chave, posicao, causa));
+
+    private static ParteRecusada Parte(string lista, string? chave, int posicao, FieldError causa) =>
+        new(lista, chave, posicao, causa with { Field = PonteiroNoDocumento.Converter(causa.Field, OrigemNoDocumento.Identidade) });
+}

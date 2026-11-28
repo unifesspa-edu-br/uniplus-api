@@ -110,7 +110,7 @@ public static class PredicadoDnfValidador
         if (!vocabularioFechado.TryGetValue(condicao.Fato, out DescritorFatoCandidato? descritor))
         {
             return (Result.Failure(new DomainError(
-                "PredicadoDnf.FatoDesconhecido",
+                PredicadoDnfErrorCodes.FatoDesconhecido,
                 $"O fato '{condicao.Fato}' não pertence ao vocabulário fechado.")), null);
         }
 
