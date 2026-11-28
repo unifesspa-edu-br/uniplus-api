@@ -71,8 +71,8 @@ public sealed class CaraterAdmitidoPeloTipoDeEtapaTests
 
         Result resultado = await DefinirEtapasAsync(
             processoId,
-            new EtapaProcessoInput("Prova", CaraterEtapa.Classificatoria.Codigo(), ProvaObjetiva, 1, 1m, null, Produtos: [], Bancas: [], Recursos: []),
-            new EtapaProcessoInput("Documentos", CaraterEtapa.Eliminatoria.Codigo(), AnaliseDocumental, 2, null, 5m, Produtos: [], Bancas: [], Recursos: []));
+            new EtapaProcessoInput("Prova", CaraterEtapa.Classificatoria.Codigo(), ProvaObjetiva, 1, 1m, null, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false),
+            new EtapaProcessoInput("Documentos", CaraterEtapa.Eliminatoria.Codigo(), AnaliseDocumental, 2, null, 5m, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -105,7 +105,7 @@ public sealed class CaraterAdmitidoPeloTipoDeEtapaTests
         decimal? notaMinima = null) =>
         DefinirEtapasAsync(
             processoId,
-            new EtapaProcessoInput("Etapa", carater.Codigo(), tipoEtapaOrigemId, 1, peso, notaMinima, Produtos: [], Bancas: [], Recursos: []));
+            new EtapaProcessoInput("Etapa", carater.Codigo(), tipoEtapaOrigemId, 1, peso, notaMinima, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false));
 
     private async Task<Result> DefinirEtapasAsync(
         Guid processoId,

@@ -74,14 +74,12 @@ internal sealed class FasesEmMontagem
     }
 
     private Result<List<FaseCronograma>> FalhaInterrompida(Result interrupcao, IReadOnlyList<FaseCronogramaInput> fases, int indice) =>
-        Result<List<FaseCronograma>>.ValidationFailure([.. _recusas, .. interrupcao.Errors, .. ParecerAusenteDasFasesSeguintes(fases, indice)]);
+        Result<List<FaseCronograma>>.ValidationFailure([.. _recusas, .. interrupcao.Errors, .. CamposAusentesDasFasesSeguintes(fases, indice)]);
 
-    // A montagem interrompida não examina as fases seguintes, mas a ausência do parecer nelas independe do que interrompeu.
-    private static IEnumerable<FieldError> ParecerAusenteDasFasesSeguintes(IReadOnlyList<FaseCronogramaInput> fases, int indiceInterrompido) =>
+    // A montagem interrompida não examina as fases seguintes, mas a ausência de campo obrigatório nelas independe do que interrompeu.
+    private static IEnumerable<FieldError> CamposAusentesDasFasesSeguintes(IReadOnlyList<FaseCronogramaInput> fases, int indiceInterrompido) =>
         Enumerable.Range(indiceInterrompido + 1, fases.Count - indiceInterrompido - 1)
-            .Select(indice => (Recusa: RecusaDoParecerAusente(fases[indice]), Indice: indice))
-            .Where(static par => par.Recusa is not null)
-            .Select(static par => ComIndice(par.Recusa!, par.Indice));
+            .SelectMany(indice => RecusasDosCamposAusentes(fases[indice]).Select(recusa => ComIndice(recusa, indice)));
 
     private void ReservarChaves(IReadOnlyList<FaseCronogramaInput> fases)
     {
@@ -100,10 +98,7 @@ internal sealed class FasesEmMontagem
 
     private async Task<Result> MontarFaseAsync(FaseCronogramaInput input, int indice, CancellationToken cancellationToken)
     {
-        if (RecusaDoParecerAusente(input) is { } parecerAusente)
-        {
-            _recusas.Add(ComIndice(parecerAusente, indice));
-        }
+        _recusas.AddRange(RecusasDosCamposAusentes(input).Select(recusa => ComIndice(recusa, indice)));
 
         Result<InsumosDaFase> insumos = await ResolverInsumosAsync(input, indice, cancellationToken).ConfigureAwait(false);
         return insumos.IsFailure
@@ -236,10 +231,10 @@ internal sealed class FasesEmMontagem
         ChaveLocal chave = ChaveDaFase(insumos.Canonica);
         Result<FaseCronograma> fase = FaseCronograma.Criar(
             chave, OrigemCanonicaDaFaseDoCadastro.De(insumos.Canonica),
-            new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior },
+            new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault() },
             new(produtos, input.EmiteParecerIndividual.GetValueOrDefault(), regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
             insumos.Bancas);
-        Acumular(fase, indice, input.EmiteParecerIndividual is null);
+        Acumular(fase, indice, RecusasDosCamposAusentes(input).Any());
     }
 
     private ChaveLocal ChaveDaFase(FaseCanonicaView tipo)
@@ -255,20 +250,25 @@ internal sealed class FasesEmMontagem
         return chave;
     }
 
-    // A ausência da promessa de parecer é recusada ao começar a fase, antes de qualquer outra verificação, pois não depende delas.
-    // Quando a fase chega a ser criada, a ausência vale "não promete" só para conferir as demais regras, e a fase não é adotada.
-    private static FieldError? RecusaDoParecerAusente(FaseCronogramaInput input) =>
-        input.EmiteParecerIndividual is null
-            ? new FieldError("emiteParecerIndividual", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe se a fase promete parecer individual."))
-            : null;
+    // A ausência de um campo obrigatório é recusada ao começar a fase, antes de qualquer outra verificação, pois não depende delas.
+    // Quando a fase chega a ser criada, a ausência vale "não" só para conferir as demais regras, e a fase não é adotada.
+    private static IEnumerable<FieldError> RecusasDosCamposAusentes(FaseCronogramaInput input)
+    {
+        FieldError?[] recusas =
+        [
+            RecusaDoBooleanoAusente.De(input.EmiteParecerIndividual, "emiteParecerIndividual", "Informe se a fase promete parecer individual."),
+            RecusaDoBooleanoAusente.De(input.NoMesmoMomentoDaAnterior, "noMesmoMomentoDaAnterior", "Informe se a fase acontece no mesmo momento da fase anterior."),
+        ];
+        return recusas.OfType<FieldError>();
+    }
 
-    private void Acumular(Result<FaseCronograma> fase, int indice, bool parecerAusente)
+    private void Acumular(Result<FaseCronograma> fase, int indice, bool campoAusente)
     {
         if (fase.IsFailure)
         {
             _recusas.AddRange(fase.Errors.Select(erro => ComIndice(erro, indice)));
         }
-        else if (!parecerAusente)
+        else if (!campoAusente)
         {
             _fases.Add(fase.Value!);
         }

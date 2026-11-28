@@ -147,4 +147,16 @@ public sealed class MontagemDaRegraDeDeliberacaoTests
         resultado.Errors.Select(static erro => erro.Field).Should().Contain("bancas[0].regraDeDeliberacao.modo")
             .And.Contain("bancas[0].regraDeDeliberacao.integrantes");
     }
+
+    [Fact(DisplayName = "O modo e os integrantes ausentes saem juntos, na ordem dos campos, com o código do modo e o genérico de campo obrigatório")]
+    public void Montar_ModoEIntegrantesAusentes_SaemJuntosNaOrdem()
+    {
+        RegraDeDeliberacaoInput regra = CorpoJsonDeTeste.LerSem(RegrasDeDeliberacaoDeTeste.SemOModo(nulo: false), "integrantes");
+
+        Result<RegraDeDeliberacao?> resultado = MontagemDaRegraDeDeliberacao.Montar(regra, "bancas[0]");
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("bancas[0].regraDeDeliberacao.modo", BancaErrorCodes.ModoDeDeliberacaoInvalido),
+            ("bancas[0].regraDeDeliberacao.integrantes", CodigosDeValidacao.Obrigatorio));
+    }
 }

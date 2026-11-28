@@ -114,7 +114,7 @@ public sealed class GravacaoDoCronogramaEndpointTests(CascadingFixture ambienteD
         await using AsyncServiceScope scope = ambienteDeTeste.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         TipoBanca tipo = await banco.TiposBanca.SingleAsync(item => item.Id == tipoId);
-        tipo.Atualizar(new DeclaracaoDoTipoDeBanca(nome, "RESULTADO_FINAL", Papel: "AVALIA_O_MERITO", TiposDeDecisaoJulgados: ["ANALISE_DOCUMENTAL"])).IsSuccess.Should().BeTrue();
+        tipo.Atualizar(new DeclaracaoDoTipoDeBanca(nome, "RESULTADO_FINAL", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: ["ANALISE_DOCUMENTAL"])).IsSuccess.Should().BeTrue();
         await banco.SaveChangesAsync();
     }
 

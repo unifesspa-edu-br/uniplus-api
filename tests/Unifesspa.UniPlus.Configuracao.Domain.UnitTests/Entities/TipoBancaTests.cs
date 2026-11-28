@@ -13,7 +13,9 @@ public sealed class TipoBancaTests
         string? nome = "Banca de entrevista",
         string? faseTipica = null,
         string? descricao = null) =>
-        new(nome, faseTipica, descricao, "AVALIA_O_MERITO", TiposDeDecisaoJulgados: ["NOTA_DA_ETAPA"]);
+        new(
+            nome, faseTipica, descricao, "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false,
+            TiposDeDecisaoJulgados: ["NOTA_DA_ETAPA"]);
 
     private static Result<TipoBanca> Criar(
         string codigo = "BANCA_ENTREVISTA",
@@ -267,11 +269,12 @@ public sealed class TipoBancaTests
         b.Atuacao.TiposDeDecisaoJulgados.Should().Equal(TipoMotivoDeDecisao.AnaliseDocumental, TipoMotivoDeDecisao.IsencaoDaTaxa);
     }
 
-    [Fact(DisplayName = "Tipo de banca de outro papel é criado sem tipos de decisão e com as marcas apagadas por padrão")]
+    [Fact(DisplayName = "Tipo de banca de outro papel é criado com as marcas informadas como falso e a lista de tipos de decisão vazia")]
     public void Criar_PapelDeImportacao_SemTiposDeDecisao()
     {
         TipoBanca b = TipoBanca.Criar(
-            "BANCA_IMPORTACAO_CANDIDATOS", new DeclaracaoDoTipoDeBanca("Banca de importação de candidatos", Papel: "IMPORTA_CANDIDATOS")).Value!;
+            "BANCA_IMPORTACAO_CANDIDATOS", new DeclaracaoDoTipoDeBanca(
+                "Banca de importação de candidatos", Papel: "IMPORTA_CANDIDATOS", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: [])).Value!;
 
         b.Atuacao.Papel.Should().Be(PapelDaBanca.ImportaCandidatos);
         b.Atuacao.ExigeDuasOuMaisBancas.Should().BeFalse();
@@ -279,15 +282,18 @@ public sealed class TipoBancaTests
         b.Atuacao.TiposDeDecisaoJulgados.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Código fora do vocabulário, nome ausente e papel ausente acumulam as três violações, na ordem dos campos")]
-    public void Criar_CodigoNomeEPapelInvalidos_AcumulaAsTresViolacoes()
+    [Fact(DisplayName = "Código fora do vocabulário e declaração toda ausente acumulam todas as violações, na ordem dos campos")]
+    public void Criar_CodigoNomeEPapelInvalidos_AcumulaTodasAsViolacoes()
     {
         Result<TipoBanca> r = TipoBanca.Criar("BANCA_LOGISTICA", new DeclaracaoDoTipoDeBanca(""));
 
         r.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("codigo", TipoBancaErrorCodes.CodigoForaDoConjuntoCanonico),
             ("nome", TipoBancaErrorCodes.NomeObrigatorio),
-            ("papel", TipoBancaErrorCodes.PapelObrigatorio));
+            ("papel", TipoBancaErrorCodes.PapelObrigatorio),
+            ("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio),
+            ("encerraRecursoNaPrimeiraInstancia", CodigosDeValidacao.Obrigatorio),
+            ("tiposDeDecisaoJulgados", CodigosDeValidacao.Obrigatorio));
     }
 
     [Fact(DisplayName = "Atualizar troca o papel, as marcas e os tipos de decisão, substituindo o que estava gravado")]
@@ -296,7 +302,7 @@ public sealed class TipoBancaTests
         TipoBanca b = Criar().Value!;
 
         Result r = b.Atualizar(new DeclaracaoDoTipoDeBanca(
-            "Banca de entrevista", Papel: "JULGA_A_PRIMEIRA_INSTANCIA", ExigeDuasOuMaisBancas: true));
+            "Banca de entrevista", Papel: "JULGA_A_PRIMEIRA_INSTANCIA", ExigeDuasOuMaisBancas: true, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: []));
 
         r.IsSuccess.Should().BeTrue();
         b.Atuacao.Papel.Should().Be(PapelDaBanca.JulgaAPrimeiraInstancia);
@@ -309,7 +315,8 @@ public sealed class TipoBancaTests
     {
         TipoBanca b = Criar().Value!;
 
-        Result r = b.Atualizar(new DeclaracaoDoTipoDeBanca("Outro nome", Papel: "PAPEL_QUE_NAO_EXISTE", TiposDeDecisaoJulgados: ["CLASSIFICACAO"]));
+        Result r = b.Atualizar(new DeclaracaoDoTipoDeBanca(
+            "Outro nome", Papel: "PAPEL_QUE_NAO_EXISTE", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: ["CLASSIFICACAO"]));
 
         r.Error!.Code.Should().Be(TipoBancaErrorCodes.PapelForaDoVocabulario);
         b.Nome.Should().Be("Banca de entrevista");

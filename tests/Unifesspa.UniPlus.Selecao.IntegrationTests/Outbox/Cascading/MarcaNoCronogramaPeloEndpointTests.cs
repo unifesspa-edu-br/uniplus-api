@@ -33,17 +33,31 @@ public sealed class MarcaNoCronogramaPeloEndpointTests(CascadingFixture ambiente
         (await processo.MarcasLidasAsync()).Should().Equal(false, true, false);
     }
 
-    [Fact(DisplayName = "Gravar de novo sem a propriedade da marca a retira: a gravação substitui o cronograma inteiro")]
-    public async Task GravarSemAPropriedade_RetiraAMarca()
+    [Fact(DisplayName = "Gravar de novo com a marca falsa a retira: a gravação substitui o cronograma inteiro")]
+    public async Task GravarComMarcaFalsa_RetiraAMarca()
     {
         ProcessoEmRascunhoParaOCronograma processo = await ProcessoEmRascunhoParaOCronograma.PrepararAsync(ambienteDeTeste, "ENSALAMENTO", "AVALIACAO_BIOPSICOSSOCIAL");
         using HttpResponseMessage comMarca = await processo.GravarAsync(processo.Fase("ENSALAMENTO", 1), processo.Fase("AVALIACAO_BIOPSICOSSOCIAL", 2, marca: true));
         comMarca.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        using HttpResponseMessage semMarca = await processo.GravarAsync(processo.Fase("ENSALAMENTO", 1), processo.Fase("AVALIACAO_BIOPSICOSSOCIAL", 2));
+        using HttpResponseMessage semMarca = await processo.GravarAsync(processo.Fase("ENSALAMENTO", 1), processo.Fase("AVALIACAO_BIOPSICOSSOCIAL", 2, marca: false));
 
         semMarca.StatusCode.Should().Be(HttpStatusCode.NoContent, await semMarca.Content.ReadAsStringAsync());
         (await processo.MarcasLidasAsync()).Should().Equal(false, false);
+    }
+
+    [Fact(DisplayName = "Gravar sem a propriedade da marca é recusado (422) no campo da fase, e a marca gravada continua")]
+    public async Task GravarSemAPropriedade_RecusaEMantemAMarca()
+    {
+        ProcessoEmRascunhoParaOCronograma processo = await ProcessoEmRascunhoParaOCronograma.PrepararAsync(ambienteDeTeste, "ENSALAMENTO", "AVALIACAO_BIOPSICOSSOCIAL");
+        using HttpResponseMessage comMarca = await processo.GravarAsync(processo.Fase("ENSALAMENTO", 1), processo.Fase("AVALIACAO_BIOPSICOSSOCIAL", 2, marca: true));
+        comMarca.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using HttpResponseMessage semMarca = await processo.GravarAsync(processo.Fase("ENSALAMENTO", 1), processo.FaseSemAMarca("AVALIACAO_BIOPSICOSSOCIAL", 2));
+
+        ErroDaRecusa erro = (await ErrosDaRecusaAsync(semMarca)).Should().ContainSingle().Which;
+        (erro.Campo, erro.Codigo).Should().Be((CampoDaMarca(1), "uniplus.validacao.obrigatorio"));
+        (await processo.MarcasLidasAsync()).Should().Equal(false, true);
     }
 
     [Fact(DisplayName = "A marca na fase de menor ordem é recusada na posição que ela tem no corpo enviado, sem identificadores")]

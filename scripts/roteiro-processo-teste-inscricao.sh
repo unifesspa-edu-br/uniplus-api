@@ -978,8 +978,8 @@ definir_cronograma_fases() {
             + (.[1:] | map(.ordem += 1))' <<< "$fases")
     fi
     # Toda fase precisa de unidade responsável para o processo publicar; no roteiro, é a
-    # unidade do processo.
-    fases=$(jq -c --arg unidade "$UNIDADE_ID" 'map(. + {unidadeResponsavelId: $unidade})' <<< "$fases")
+    # unidade do processo. Cada fase acontece depois da anterior, nunca no mesmo momento.
+    fases=$(jq -c --arg unidade "$UNIDADE_ID" 'map(. + {unidadeResponsavelId: $unidade, noMesmoMomentoDaAnterior: false})' <<< "$fases")
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/cronograma-fases" "$fases" >/dev/null
     ok "cronograma definido — inscrição de $inicio_inscricao a $fim_inscricao"
 }

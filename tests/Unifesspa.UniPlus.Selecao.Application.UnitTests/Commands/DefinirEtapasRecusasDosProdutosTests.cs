@@ -37,7 +37,7 @@ public sealed class DefinirEtapasRecusasDosProdutosTests
 
     private static EtapaProcessoInput EtapaCom(params ProdutoDaEtapaInput[] produtos) => new(
         "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
-        Produtos: produtos, Bancas: [], Recursos: []);
+        Produtos: produtos, Bancas: [], Recursos: [], EmiteParecerIndividual: false);
 
     private static ProdutoDaEtapaInput[] ProdutosComPapelDesconhecidoNoPrimeiroEAtoForaDoCatalogoNoTerceiro() =>
     [

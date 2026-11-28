@@ -71,28 +71,47 @@ public sealed record AtuacaoDoTipoDeBanca
     /// <summary>
     /// Confere o papel e os tipos de decisão como chegaram e acumula todas as recusas, sem alterar nada. Só o papel que
     /// avalia o mérito declara tipos de decisão, e declara ao menos um; o elemento nulo, em branco ou fora do vocabulário é
-    /// recusado por posição, e o tipo repetido, a partir da segunda ocorrência. Lista ausente vale como lista vazia.
+    /// recusado por posição, e o tipo repetido, a partir da segunda ocorrência. As duas marcas e a lista de tipos são obrigatórias:
+    /// a marca ausente e a lista ausente são recusadas junto das demais recusas, e a lista vazia declara que não há nenhum.
     /// </summary>
     public static Result<AtuacaoDoTipoDeBanca> Validar(DeclaracaoDoTipoDeBanca declaracao)
     {
         ArgumentNullException.ThrowIfNull(declaracao);
 
-        IReadOnlyList<string?> recebidos = declaracao.TiposDeDecisaoJulgados ?? [];
         List<FieldError> erros = [];
         PapelDaBanca? papel = LerPapel(declaracao.Papel, erros);
-        erros.AddRange(ErrosDosTipos(recebidos));
-        erros.AddRange(ErrosDaCoerencia(papel, recebidos.Count));
+        erros.AddRange(ErrosDasMarcas(declaracao));
+        erros.AddRange(ErrosDaListaDeTipos(declaracao.TiposDeDecisaoJulgados, papel));
 
         return erros.Count > 0
             ? Result<AtuacaoDoTipoDeBanca>.ValidationFailure(erros)
-            : Result<AtuacaoDoTipoDeBanca>.Success(Conferida(declaracao, papel!.Value, recebidos));
+            : Result<AtuacaoDoTipoDeBanca>.Success(Conferida(declaracao, papel!.Value, declaracao.TiposDeDecisaoJulgados!));
+    }
+
+    // A lista ausente é recusada como campo obrigatório, e a coerência com o papel só se julga sobre a lista informada.
+    private static IEnumerable<FieldError> ErrosDaListaDeTipos(IReadOnlyList<string?>? recebidos, PapelDaBanca? papel) =>
+        recebidos is null
+            ? [Recusa(CampoDosTipos, CodigosDeValidacao.Obrigatorio, "Informe os tipos de decisão que o tipo de banca julga; use uma lista vazia quando não julgar nenhum.")]
+            : [.. ErrosDosTipos(recebidos), .. ErrosDaCoerencia(papel, recebidos.Count)];
+
+    private static IEnumerable<FieldError> ErrosDasMarcas(DeclaracaoDoTipoDeBanca declaracao)
+    {
+        if (declaracao.ExigeDuasOuMaisBancas is null)
+        {
+            yield return Recusa("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio, "Informe se o tipo de banca só vale com duas ou mais bancas no mesmo lugar.");
+        }
+
+        if (declaracao.EncerraRecursoNaPrimeiraInstancia is null)
+        {
+            yield return Recusa("encerraRecursoNaPrimeiraInstancia", CodigosDeValidacao.Obrigatorio, "Informe se o recurso do que o tipo de banca avalia termina na primeira instância.");
+        }
     }
 
     private static AtuacaoDoTipoDeBanca Conferida(DeclaracaoDoTipoDeBanca declaracao, PapelDaBanca papel, IReadOnlyList<string?> recebidos) =>
         new(
             papel,
-            declaracao.ExigeDuasOuMaisBancas,
-            declaracao.EncerraRecursoNaPrimeiraInstancia,
+            declaracao.ExigeDuasOuMaisBancas!.Value,
+            declaracao.EncerraRecursoNaPrimeiraInstancia!.Value,
             Reconhecidos(recebidos).OrderBy(static tipo => tipo.Codigo(), StringComparer.Ordinal));
 
     private static PapelDaBanca? LerPapel(string? codigo, List<FieldError> erros)

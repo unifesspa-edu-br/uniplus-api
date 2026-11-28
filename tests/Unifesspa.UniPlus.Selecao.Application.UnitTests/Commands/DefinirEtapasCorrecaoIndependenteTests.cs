@@ -26,7 +26,7 @@ public sealed class DefinirEtapasCorrecaoIndependenteTests
         ReaderDoTipo(TipoNoCadastro(TipoProvaObjetivaOrigemId, "PROVA_OBJETIVA", "Prova Objetiva", exigeCorrecaoIndependente: exigeCorrecaoIndependente));
 
     private static EtapaProcessoInput EtapaObjetiva(Guid? id = null, CaraterEtapa carater = CaraterEtapa.Classificatoria) =>
-        new("Prova Objetiva", carater.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, id, FormaDeAvaliacao: "OBJETIVA", Produtos: [], Bancas: [], Recursos: []);
+        new("Prova Objetiva", carater.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, id, FormaDeAvaliacao: "OBJETIVA", Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
 
     [Fact(DisplayName = "Etapa nova de tipo que exige correção independente, em avaliação objetiva, é recusada no campo da forma")]
     public async Task EtapaNova_FormaObjetivaNoTipoQueExige_Recusa()

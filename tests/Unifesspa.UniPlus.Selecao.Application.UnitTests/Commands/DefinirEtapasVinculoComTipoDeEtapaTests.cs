@@ -45,9 +45,9 @@ public sealed class DefinirEtapasVinculoComTipoDeEtapaTests
         processo.Id,
         [
             // Vínculo e caráter inalterados: só o peso muda, e a etapa é a instância tracked.
-            new EtapaProcessoInput("Prova Objetiva (revisada)", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 9m, null, etapaOriginal.Id, Produtos: [], Bancas: [], Recursos: []),
+            new EtapaProcessoInput("Prova Objetiva (revisada)", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 9m, null, etapaOriginal.Id, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false),
             // Etapa nova com tipo inativo — é ela que derruba o PUT inteiro.
-            new EtapaProcessoInput("Entrevista", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 2, 1m, null, Produtos: [], Bancas: [], Recursos: []),
+            new EtapaProcessoInput("Entrevista", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 2, 1m, null, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false),
         ]);
 
     [Fact(DisplayName = "Handle com vínculo inalterado reaproveita o snapshot já congelado, mesmo com o tipo desde então desativado")]
@@ -126,7 +126,7 @@ public sealed class DefinirEtapasVinculoComTipoDeEtapaTests
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
         DefinirEtapasCommand command = new(
             processo.Id,
-            [new EtapaProcessoInput("Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 3m, null, Produtos: [], Bancas: [], Recursos: [])]);
+            [new EtapaProcessoInput("Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 3m, null, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false)]);
 
         Result result = await Executar(command, RepositorioCom(processo), unitOfWork, ReaderSemTipoAtivo());
 

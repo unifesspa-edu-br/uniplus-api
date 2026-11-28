@@ -80,7 +80,7 @@ public sealed class TipoBancaEndpointTests
     [Fact(DisplayName = "POST cria (201) e o GET subsequente retorna os campos + HATEOAS")]
     public async Task Criar_ComAuthEIdempotency_Retorna201EPersiste()
     {
-        var body = new { codigo = "BANCA_CORRECAO_REDACOES", nome = "Banca de correção de redações", faseTipica = "Avaliação", papel = "IMPORTA_CANDIDATOS" };
+        var body = new { codigo = "BANCA_CORRECAO_REDACOES", nome = "Banca de correção de redações", faseTipica = "Avaliação", papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() };
         await LiberarCodigosAsync(body.codigo);
 
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -113,7 +113,7 @@ public sealed class TipoBancaEndpointTests
     public async Task Criar_ComCodigoAcrescentadoAoVocabulario_Retorna201(
         string codigo, string nome, string faseTipica, string descricao)
     {
-        var body = new { codigo, nome, faseTipica, descricao, papel = "IMPORTA_CANDIDATOS" };
+        var body = new { codigo, nome, faseTipica, descricao, papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() };
         await LiberarCodigosAsync(codigo);
 
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -152,7 +152,7 @@ public sealed class TipoBancaEndpointTests
     [Fact(DisplayName = "POST com código já existente entre vivos retorna 409")]
     public async Task Criar_CodigoDuplicado_Retorna409()
     {
-        var body = new { codigo = "BANCA_ANALISE_DOCUMENTAL", nome = "Banca de análise documental", papel = "IMPORTA_CANDIDATOS" };
+        var body = new { codigo = "BANCA_ANALISE_DOCUMENTAL", nome = "Banca de análise documental", papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() };
         await LiberarCodigosAsync(body.codigo);
 
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -166,7 +166,7 @@ public sealed class TipoBancaEndpointTests
     [Fact(DisplayName = "ADR-0125: POST com código fora do vocabulário e nome ausente devolve as duas violações em errors[], campo em camelCase")]
     public async Task Criar_ForaDoCanonicoENomeAusente_DevolveAsDuasViolacoesEmErrors()
     {
-        var body = new { codigo = "BANCA_LOGISTICA", nome = "", papel = "IMPORTA_CANDIDATOS" };
+        var body = new { codigo = "BANCA_LOGISTICA", nome = "", papel = "IMPORTA_CANDIDATOS", exigeDuasOuMaisBancas = false, encerraRecursoNaPrimeiraInstancia = false, tiposDeDecisaoJulgados = Array.Empty<string>() };
 
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await EnviarPostAdmin(client, body);

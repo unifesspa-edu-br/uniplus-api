@@ -221,7 +221,7 @@ internal static class CatalogosDoEnvelopeFechado
 
         Result<TipoBanca> criada = TipoBanca.Criar(
             tipo.Codigo(),
-            new DeclaracaoDoTipoDeBanca(nome, "RESULTADO_FINAL", Papel: "AVALIA_O_MERITO", TiposDeDecisaoJulgados: [tipoDeDecisaoJulgado]));
+            new DeclaracaoDoTipoDeBanca(nome, "RESULTADO_FINAL", Papel: "AVALIA_O_MERITO", ExigeDuasOuMaisBancas: false, EncerraRecursoNaPrimeiraInstancia: false, TiposDeDecisaoJulgados: [tipoDeDecisaoJulgado]));
         criada.IsSuccess.Should().BeTrue(criada.Error?.Message);
         config.TiposBanca.Add(criada.Value!);
         return criada.Value!;

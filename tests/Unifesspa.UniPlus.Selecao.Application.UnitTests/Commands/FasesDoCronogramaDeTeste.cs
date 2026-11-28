@@ -32,7 +32,10 @@ internal static class FasesDoCronogramaDeTeste
         Produtos: [ProdutoDaClassificacao("DEFINITIVO")],
         EmiteParecerIndividual: false,
         BancasRequeridas: [],
-        RegraRecurso: null);
+        RegraRecurso: null)
+    {
+        NoMesmoMomentoDaAnterior = false,
+    };
 
     public static ProdutoDaFaseInput ProdutoDaClassificacao(string? papel) => new(AtoDaClassificacao, papel);
 

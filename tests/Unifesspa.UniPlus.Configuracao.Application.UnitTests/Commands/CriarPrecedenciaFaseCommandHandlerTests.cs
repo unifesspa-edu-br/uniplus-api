@@ -17,7 +17,7 @@ public sealed class CriarPrecedenciaFaseCommandHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private static CriarPrecedenciaFaseCommand Comando() =>
-        new("INSCRICAO", "HOMOLOGACAO_INSCRICOES");
+        new("INSCRICAO", "HOMOLOGACAO_INSCRICOES", false);
 
     [Fact(DisplayName = "Grafo vazio cria a aresta, persiste e retorna o Id")]
     public async Task Handle_GrafoVazio_CriaEPersiste()
@@ -42,7 +42,7 @@ public sealed class CriarPrecedenciaFaseCommandHandlerTests
     public async Task Handle_SelfLoop_RetornaErroSemTravarNemPersistir()
     {
         Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
-            new CriarPrecedenciaFaseCommand("INSCRICAO", "INSCRICAO"), _repository, _unitOfWork, CancellationToken.None);
+            new CriarPrecedenciaFaseCommand("INSCRICAO", "INSCRICAO", false), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(PrecedenciaFaseErrorCodes.SelfLoop);
@@ -59,7 +59,7 @@ public sealed class CriarPrecedenciaFaseCommandHandlerTests
     public async Task Handle_CodigoFormatoInvalido_RetornaViolacaoDeCampoSemTravarGrafo()
     {
         Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
-            new CriarPrecedenciaFaseCommand("inscricao", "HOMOLOGACAO_INSCRICOES"), _repository, _unitOfWork, CancellationToken.None);
+            new CriarPrecedenciaFaseCommand("inscricao", "HOMOLOGACAO_INSCRICOES", false), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(PrecedenciaFaseErrorCodes.AntecessoraCodigoFormatoInvalido);
@@ -71,13 +71,65 @@ public sealed class CriarPrecedenciaFaseCommandHandlerTests
     public async Task Handle_AmbosOsCodigosAusentes_AcumulaAsDuasViolacoesSemTravarGrafo()
     {
         Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
-            new CriarPrecedenciaFaseCommand(null, null), _repository, _unitOfWork, CancellationToken.None);
+            new CriarPrecedenciaFaseCommand(null, null, false), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().HaveCount(2);
         resultado.Errors[0].Field.Should().Be("antecessoraCodigo");
         resultado.Errors[1].Field.Should().Be("sucessoraCodigo");
         await _repository.DidNotReceive().TravarGrafoParaEscritaAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sobreposição ausente é recusada como obrigatória e não persiste")]
+    public async Task Handle_SobreposicaoAusente_RecusaSemPersistir()
+    {
+        _repository.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PrecedenciaFase>)[]);
+
+        Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
+            new CriarPrecedenciaFaseCommand("INSCRICAO", "HOMOLOGACAO_INSCRICOES", null), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("permiteSobreposicao", CodigosDeValidacao.Obrigatorio));
+        await _repository.DidNotReceive().AdicionarAsync(Arg.Any<PrecedenciaFase>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sobreposição ausente e par que já existe acumulam as duas recusas, na ordem")]
+    public async Task Handle_SobreposicaoAusenteEParExistente_AcumulaAsDuasRecusas()
+    {
+        PrecedenciaFase existente = PrecedenciaFase.Criar("INSCRICAO", "HOMOLOGACAO_INSCRICOES", false, []).Value!;
+        _repository.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PrecedenciaFase>)[existente]);
+
+        Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
+            new CriarPrecedenciaFaseCommand("INSCRICAO", "HOMOLOGACAO_INSCRICOES", null), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("permiteSobreposicao", CodigosDeValidacao.Obrigatorio),
+            ((string?)null, PrecedenciaFaseErrorCodes.ArestaDuplicada));
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Antecessora, sucessora e sobreposição ausentes acumulam as três recusas, na ordem dos campos")]
+    public async Task Handle_TudoAusente_AcumulaAsTresRecusas()
+    {
+        Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
+            new CriarPrecedenciaFaseCommand(null, null, null), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("antecessoraCodigo", PrecedenciaFaseErrorCodes.AntecessoraCodigoObrigatorio),
+            ("sucessoraCodigo", PrecedenciaFaseErrorCodes.SucessoraCodigoObrigatorio),
+            ("permiteSobreposicao", CodigosDeValidacao.Obrigatorio));
+    }
+
+    [Fact(DisplayName = "Sobreposição falsa informada é aceita e grava o falso")]
+    public async Task Handle_SobreposicaoFalsa_CriaComFalso()
+    {
+        _repository.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PrecedenciaFase>)[]);
+
+        Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
+            Comando(), _repository, _unitOfWork, CancellationToken.None);
+
+        resultado.IsSuccess.Should().BeTrue();
+        await _repository.Received(1).AdicionarAsync(
+            Arg.Is<PrecedenciaFase>(a => !a.PermiteSobreposicao), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Entrada válida trava o grafo antes de consultar as arestas vivas")]
@@ -117,7 +169,7 @@ public sealed class CriarPrecedenciaFaseCommandHandlerTests
         _repository.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<PrecedenciaFase>)[existente]);
 
         Result<Guid> resultado = await CriarPrecedenciaFaseCommandHandler.Handle(
-            new CriarPrecedenciaFaseCommand("HOMOLOGACAO_INSCRICOES", "INSCRICAO"), _repository, _unitOfWork, CancellationToken.None);
+            new CriarPrecedenciaFaseCommand("HOMOLOGACAO_INSCRICOES", "INSCRICAO", false), _repository, _unitOfWork, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(PrecedenciaFaseErrorCodes.CicloDetectado);

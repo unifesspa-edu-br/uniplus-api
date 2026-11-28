@@ -154,10 +154,11 @@ public sealed record FaseCronogramaInput(
 {
     /// <summary>
     /// A fase acontece no mesmo momento da fase de ordem imediatamente anterior, e não depois dela. Vale a partir da segunda fase. É
-    /// substituição integral: omitir a marca equivale a <c>false</c>, e quem quer conservá-la a devolve.
+    /// substituição integral e obrigatória: ausente ou nulo é recusado, e falso informado é aceito.
     /// </summary>
-    [Description("A fase acontece no mesmo momento da fase de ordem imediatamente anterior, e não depois dela. Vale a partir da segunda fase. A gravação substitui a fase inteira: omitida, a marca vale falso, e quem quer conservá-la a devolve.")]
-    public bool NoMesmoMomentoDaAnterior { get; init; }
+    [ObrigatorioNoContrato]
+    [Description("A fase acontece no mesmo momento da fase de ordem imediatamente anterior, e não depois dela. Vale a partir da segunda fase. A gravação substitui a fase inteira. Obrigatório; ausente ou nulo é recusado (422), e falso informado é aceito.")]
+    public bool? NoMesmoMomentoDaAnterior { get; init; }
 }
 
 /// <summary>

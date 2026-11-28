@@ -79,7 +79,7 @@ public sealed class PrecedenciaFase : SoftDeletableEntity, IAuditableEntity
     /// <summary>
     /// Cria uma nova aresta de precedência. Revalida <paramref name="antecessoraCodigo"/>/
     /// <paramref name="sucessoraCodigo"/> via <see cref="ValidarCodigos"/> (formato,
-    /// conjunto canônico, self-loop) e recusa aresta duplicada e ciclo contra o
+    /// conjunto canônico, self-loop), recusa a sobreposição ausente junto de aresta duplicada e ciclo contra o
     /// grafo vigente (<paramref name="arestasVivas"/>, o conjunto de arestas vivas
     /// do cadastro no momento da escrita — carregado pelo handler via
     /// <c>IPrecedenciaFaseRepository</c>, nunca consultado pelo domínio).
@@ -87,22 +87,29 @@ public sealed class PrecedenciaFase : SoftDeletableEntity, IAuditableEntity
     public static Result<PrecedenciaFase> Criar(
         string? antecessoraCodigo,
         string? sucessoraCodigo,
-        bool permiteSobreposicao,
+        bool? permiteSobreposicao,
         IReadOnlyList<PrecedenciaFase> arestasVivas)
     {
         ArgumentNullException.ThrowIfNull(arestasVivas);
 
         Result<(string Antecessora, string Sucessora)> codigos = ValidarCodigos(antecessoraCodigo, sucessoraCodigo);
+        FieldError[] recusas = [.. codigos.Errors, .. ConferirSobreposicao(permiteSobreposicao).Errors];
         if (codigos.IsFailure)
         {
-            return Result<PrecedenciaFase>.ValidationFailure(codigos.Errors);
+            return Result<PrecedenciaFase>.ValidationFailure(recusas);
         }
 
-        (string antecessora, string sucessora) = codigos.Value;
-        Result grafo = new GrafoDePrecedencias(arestasVivas).Aceita(antecessora, sucessora);
-        return grafo.IsFailure
-            ? Result<PrecedenciaFase>.ValidationFailure(grafo.Errors)
-            : Result<PrecedenciaFase>.Success(new PrecedenciaFase(antecessora, sucessora, permiteSobreposicao));
+        return CriarNoGrafo(codigos.Value, permiteSobreposicao, recusas, arestasVivas);
+    }
+
+    private static Result<PrecedenciaFase> CriarNoGrafo(
+        (string Antecessora, string Sucessora) codigos, bool? permiteSobreposicao, FieldError[] recusas, IReadOnlyList<PrecedenciaFase> arestasVivas)
+    {
+        FieldError[] doGrafo = [.. recusas, .. new GrafoDePrecedencias(arestasVivas).Aceita(codigos.Antecessora, codigos.Sucessora).Errors];
+
+        return doGrafo.Length > 0
+            ? Result<PrecedenciaFase>.ValidationFailure(doGrafo)
+            : Result<PrecedenciaFase>.Success(new PrecedenciaFase(codigos.Antecessora, codigos.Sucessora, permiteSobreposicao!.Value));
     }
 
     /// <summary>
