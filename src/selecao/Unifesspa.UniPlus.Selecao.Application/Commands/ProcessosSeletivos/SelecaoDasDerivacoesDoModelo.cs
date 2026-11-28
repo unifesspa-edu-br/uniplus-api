@@ -53,7 +53,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
             .SelectMany(static d => d.Regras ?? []).SelectMany(static r => r.Quando ?? []).SelectMany(static c => c).Select(static c => c.Fato));
         return processo.DistribuicaoVagas.Count == 0
             && fechamento.Any(c => contexto.Fatos.TryGetValue(c, out FatoCandidatoView? fato) && fato.FonteValoresValor == FonteValoresFato.Modalidade)
-                ? new FieldError("modelo", new DomainError(
+                ? new FieldError(PosicaoNoModelo.Campo, new DomainError(
                     AplicacaoDeModeloErrorCodes.SemDistribuicaoDeVagas,
                     "O modelo cita a modalidade de concorrência, que depende da distribuição de vagas do processo; defina a distribuição de vagas antes."))
                 : null;
@@ -64,7 +64,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     {
         List<ResolucaoDaDerivacao> resolucoes = [.. aCopiar.Select(d => DerivacaoInformada.De(d).Resolver(contexto, universo))];
         List<FieldError> recusas = [.. ResolucaoDasDerivacoes.RecusasPorGrupo(
-            resolucoes, (erro, i) => erro with { Field = $"derivacoes[{aCopiar[i].CodigoFato}]" })];
+            resolucoes, (erro, i) => erro with { Field = PosicaoNoModelo.Campo, Origem = aCopiar[i].CodigoFato })];
 
         return new DerivacoesResolvidas([.. resolucoes.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoFato>()], recusas);
     }
@@ -126,15 +126,20 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
             regras.SelectMany(static r => r.FatosCitados));
     }
 
-    private static FieldError CotaDaLeiNaoOfertada(string codigo) => Recusa(
+    private FieldError CotaDaLeiNaoOfertada(string codigo) => Recusa(
         codigo,
         AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada,
-        "O modelo cita a opção pelas cotas da lei, que só existe no processo que oferta cota da lei; oferte as cotas na distribuição de vagas antes.");
+        $"O modelo cita {NomeDoDado(codigo, "a opção pelas cotas da lei", "a opção pelas cotas da lei")}, que só existe no processo que oferta cota da lei; oferte as cotas na distribuição de vagas antes.");
 
-    private static FieldError DerivadoSemRegraPadrao(string codigo) => Recusa(
+    private FieldError DerivadoSemRegraPadrao(string codigo) => Recusa(
         codigo,
         AplicacaoDeModeloErrorCodes.DerivadoSemRegra,
-        "O modelo cita um dado calculado que o processo ainda não calcula e que não tem regra padrão no catálogo de dados do candidato; cadastre a regra padrão dele no módulo Configuração, na seção \"Regras padrão\" do dado, e aplique o modelo de novo.");
+        $"O modelo cita {NomeDoDado(codigo, "dado calculado", "um dado calculado")}, que o processo ainda não calcula e que não tem regra padrão no catálogo de dados do candidato; cadastre a regra padrão dele no módulo Configuração, na seção \"Regras padrão\" do dado, e aplique o modelo de novo.");
+
+    // O dado é nomeado como o catálogo o nomeia; o código fica em Origem, fora da mensagem. Sem o dado no
+    // catálogo lido, o texto genérico dispensa o código.
+    private string NomeDoDado(string codigo, string descricao, string semNome) =>
+        contexto.Fatos.TryGetValue(codigo, out FatoCandidatoView? fato) ? $"o dado '{fato.Nome}' ({descricao})" : semNome;
 
     private static Dictionary<string, ConfiguracaoDerivacaoFato> DerivadosDoProcesso(ProcessoSeletivo processo) =>
         processo.DerivacoesEfetivas()
@@ -143,7 +148,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
             .ToDictionary(static r => r.CodigoFato, StringComparer.Ordinal);
 
     private static FieldError Recusa(string codigo, string codigoDoErro, string mensagem) =>
-        new($"derivacoes[{codigo}]", new DomainError(codigoDoErro, mensagem));
+        new(PosicaoNoModelo.Campo, new DomainError(codigoDoErro, mensagem), Origem: codigo);
 
     // O predicado da regra padrão na forma da entrada de derivação; a regra incondicional não tem condição.
     private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Quando(PredicadoDnf quando) =>

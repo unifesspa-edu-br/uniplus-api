@@ -49,7 +49,7 @@ public static class ObrigatoriedadeDosFormularios
     {
         if (!processo.InscricaoPeloSistema)
         {
-            return formularios.Where(formulario => EstaEm(formulario, fasesDeInscricao)).Select(static formulario => Recusa(
+            return Posicionados(formularios).Where(formulario => EstaEm(formulario.Formulario, fasesDeInscricao)).Select(static formulario => Recusa(
                 formulario,
                 FormularioProcessoErrorCodes.InscricaoEmResultadoImportado,
                 "O processo de resultado importado não tem formulário na fase que coleta inscrição."));
@@ -66,19 +66,21 @@ public static class ObrigatoriedadeDosFormularios
         ProcessoDosFormularios processo, IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao, HashSet<Guid> fasesDaJanela) =>
         [
             .. RecusasDoObrigatorioNaJanela(formularios, fasesDeInscricao, fasesDaJanela),
-            .. RecusasDoFacultativoNaJanela(processo, [.. formularios.Where(formulario => !formulario.Obrigatorio && EstaEm(formulario, fasesDaJanela))]),
+            .. RecusasDoFacultativoNaJanela(
+                processo, [.. Posicionados(formularios).Where(formulario => !formulario.Formulario.Obrigatorio && EstaEm(formulario.Formulario, fasesDaJanela))]),
         ];
 
     private static IEnumerable<FieldError> RecusasDoObrigatorioNaJanela(
         IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao, HashSet<Guid> fasesDaJanela) =>
-        formularios
-            .Where(formulario => formulario.Obrigatorio && EstaEm(formulario, fasesDaJanela) && !EstaEm(formulario, fasesDeInscricao))
+        Posicionados(formularios)
+            .Where(formulario => formulario.Formulario.Obrigatorio && EstaEm(formulario.Formulario, fasesDaJanela) && !EstaEm(formulario.Formulario, fasesDeInscricao))
             .Select(static formulario => Recusa(
                 formulario,
                 FormularioProcessoErrorCodes.FormularioDaIsencaoObrigatorio,
                 "O formulário da fase de solicitação de isenção é facultativo: só a fase que também coleta inscrição tem formulário obrigatório."));
 
-    private static IEnumerable<FieldError> RecusasDoFacultativoNaJanela(ProcessoDosFormularios processo, FormularioDeclarado[] facultativos)
+    private static IEnumerable<FieldError> RecusasDoFacultativoNaJanela(
+        ProcessoDosFormularios processo, (FormularioDeclarado Formulario, int Posicao)[] facultativos)
     {
         if (!processo.CobraTaxa)
         {
@@ -120,6 +122,10 @@ public static class ObrigatoriedadeDosFormularios
     private static bool ObrigatorioNaFase(ColetaDoFormulario coleta, Guid faseId) =>
         coleta.Formulario.Obrigatorio && coleta.Formulario.FaseId == faseId;
 
-    private static FieldError Recusa(FormularioDeclarado formulario, string codigo, string mensagem) =>
-        new($"{CampoDosFormularios}[{formulario.Codigo.Valor}]", new DomainError(codigo, mensagem));
+    /// <summary>Cada formulário com a posição dele na lista das coletas, que é a canônica.</summary>
+    private static IEnumerable<(FormularioDeclarado Formulario, int Posicao)> Posicionados(IReadOnlyList<FormularioDeclarado> formularios) =>
+        formularios.Select(static (formulario, posicao) => (formulario, posicao));
+
+    private static FieldError Recusa((FormularioDeclarado Formulario, int Posicao) formulario, string codigo, string mensagem) =>
+        new($"{CampoDosFormularios}[{formulario.Posicao}]", new DomainError(codigo, mensagem));
 }

@@ -91,9 +91,7 @@ public static class PendenciasDosFormularios
     private static IEnumerable<FieldError> RecusasDaObrigatoriedade(ConfiguracaoDeclarada configuracao) =>
         ObrigatoriedadeDosFormularios.Conferir(
             ProcessoDosFormularios.De(configuracao),
-            [.. configuracao.Coleta.Formularios
-                .OrderBy(static formulario => formulario.Codigo, CodigoDoFormulario.OrdemOrdinal)
-                .Select(formulario => ColetaDoFormulario.De(configuracao, formulario))],
+            ColetaDoFormulario.DosFormularios(configuracao),
             configuracao.Cronograma.CronogramaFases);
 
     /// <summary>

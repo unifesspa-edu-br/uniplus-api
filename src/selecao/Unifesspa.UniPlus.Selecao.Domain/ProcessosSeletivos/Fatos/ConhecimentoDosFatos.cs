@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -26,6 +27,9 @@ public sealed record ConhecimentoDosFatos(
 {
     /// <summary>Os relatórios da importação do resultado; nenhum no processo que não declara importação.</summary>
     public RelatoriosConsiderados Relatorios { get; init; } = RelatoriosConsiderados.Nenhum;
+
+    /// <summary>Onde cada parte da configuração está no documento recebido; a identidade quando a configuração vem da raiz.</summary>
+    public OrigemNoDocumento Origem { get; init; } = OrigemNoDocumento.Identidade;
 
     /// <summary>Se o fato é conhecido no ponto, para a regra de formulário: a fase do catálogo vale pela vez do envio.</summary>
     public ConhecimentoDoFatoNoPonto NoPonto(string fato, PontoDeUso ponto)

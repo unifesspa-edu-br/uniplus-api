@@ -102,7 +102,9 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
             .ComTiposDocumento(TiposVivos(tipo))
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
 
-        result!.Itens.Should().ContainSingle(i => i.Codigo == "ProcessoSeletivo.TipoDocumentoComProtecaoPendente:documentosExigidos.LAUDO_MEDICO" && !i.Ok);
+        result!.Itens.Should().ContainSingle(i => i.Codigo == "ProcessoSeletivo.TipoDocumentoComProtecaoPendente:LAUDO_MEDICO" && !i.Ok);
+        result.Itens.Single(static i => i.Codigo.StartsWith("ProcessoSeletivo.TipoDocumentoComProtecaoPendente", StringComparison.Ordinal))
+            .Dimensao.Should().Be(DimensaoConformidade.ExigenciasDocumentais);
     }
 
     [Fact(DisplayName = "O derivado pendente que a exigência comprova é acusado uma só vez, como pendente de aprovação, e não como fora do catálogo")]
@@ -117,7 +119,9 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
 
         result!.Itens.Where(static i => i.Codigo.Contains("Fato", StringComparison.Ordinal) || i.Codigo.Contains("fato", StringComparison.Ordinal))
-            .Where(static i => !i.Ok).Select(static i => i.Codigo).Should().Equal("ProcessoSeletivo.FatoComProtecaoPendente:fatos.RENDA_PER_CAPITA");
+            .Where(static i => !i.Ok).Select(static i => i.Codigo).Should().Equal("ProcessoSeletivo.FatoComProtecaoPendente:RENDA_PER_CAPITA");
+        result.Itens.Single(static i => i.Codigo == "ProcessoSeletivo.FatoComProtecaoPendente:RENDA_PER_CAPITA")
+            .Dimensao.Should().Be(DimensaoConformidade.ColetaDeFatos);
     }
 
     [Fact(DisplayName = "Vários fatos pendentes saem com códigos distintos, cada um identificando o seu fato")]
@@ -129,9 +133,9 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
 
         result!.Itens.Where(static i => i.Codigo.StartsWith("ProcessoSeletivo.FatoComProtecaoPendente", StringComparison.Ordinal)).Select(static i => i.Codigo)
             .Should().BeEquivalentTo(
-                "ProcessoSeletivo.FatoComProtecaoPendente:fatos.FAIXA_ETARIA",
-                "ProcessoSeletivo.FatoComProtecaoPendente:fatos.IDADE_DO_CANDIDATO",
-                "ProcessoSeletivo.FatoComProtecaoPendente:fatos.RENDA_PER_CAPITA");
+                "ProcessoSeletivo.FatoComProtecaoPendente:FAIXA_ETARIA",
+                "ProcessoSeletivo.FatoComProtecaoPendente:IDADE_DO_CANDIDATO",
+                "ProcessoSeletivo.FatoComProtecaoPendente:RENDA_PER_CAPITA");
         result.Itens.Select(static i => i.Codigo).Should().OnlyHaveUniqueItems();
     }
 

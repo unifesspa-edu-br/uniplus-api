@@ -71,7 +71,10 @@ public sealed class AvaliacaoDaConformidade(
         ItemConformidadeDto[] itens =
         [
             .. ItensDoChecklist(processo, leituras, catalogo, publicada),
-            .. ConferenciaDaAprovacaoDaProtecao.Conferir(processo, catalogo.TiposVivos, catalogo.Fatos).Errors.Select(ItemDaProtecaoPendente),
+            .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosTiposDeDocumento(processo, catalogo.TiposVivos)
+                .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ExigenciasDocumentais)),
+            .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosDados(processo, catalogo.Fatos)
+                .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ColetaDeFatos)),
             .. ItemDaVersaoIlegivel(publicada.Falha),
         ];
         AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(processo.Declaracao(), leituras.TiposDeAtoUnicos.Nomes)
@@ -97,14 +100,10 @@ public sealed class AvaliacaoDaConformidade(
             .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok));
     }
 
-    // O código do item é único no checklist: leva o alvo (o tipo ou o fato), porque vários itens pendentes dividem a
+    // O código do item é único no checklist: leva o alvo (o tipo ou o dado, em Origem), porque vários itens pendentes dividem a
     // mesma invariante.
-    private static ItemConformidadeDto ItemDaProtecaoPendente(FieldError erro) =>
-        new(
-            $"{erro.Error.Code}:{erro.Field}",
-            erro.Field?.StartsWith("fatos.", StringComparison.Ordinal) == true ? DimensaoConformidade.ColetaDeFatos : DimensaoConformidade.ExigenciasDocumentais,
-            erro.Error.Message,
-            Ok: false);
+    private static ItemConformidadeDto ItemDaProtecaoPendente(FieldError erro, string dimensao) =>
+        new($"{erro.Error.Code}:{erro.Origem}", dimensao, erro.Error.Message, Ok: false);
 
     private static IEnumerable<ItemConformidadeDto> ItemDaVersaoIlegivel(DomainError? falha) =>
         falha is null

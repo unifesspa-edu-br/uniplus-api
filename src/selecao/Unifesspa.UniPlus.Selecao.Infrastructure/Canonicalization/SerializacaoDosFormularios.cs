@@ -44,10 +44,8 @@ internal static class SerializacaoDosFormularios
         ["titulo"] = formulario.Titulo is { } titulo ? HashCanonicalComputer.NormalizeNfc(titulo) : null,
         ["consequenciaDaFaltaDeEnvio"] = formulario.ConsequenciaDaFaltaDeEnvio?.Codigo(),
         ["modeloOrigem"] = SerializarModeloDeOrigem(formulario),
-        ["paginas"] = new JsonArray([.. formulario.Paginas.OrderBy(static e => e.Ordem).Select(SerializarPagina)]),
-        ["termos"] = new JsonArray([.. processo.TermosExigidos
-            .Where(t => t.FormularioId == formulario.Id)
-            .OrderBy(static t => t.Ordem)
+        ["paginas"] = new JsonArray([.. OrdemDaConfiguracao.Paginas(formulario.Paginas).Select(SerializarPagina)]),
+        ["termos"] = new JsonArray([.. OrdemDaConfiguracao.TermosDoFormulario(processo.TermosExigidos.Where(t => t.FormularioId == formulario.Id))
             .Select(SerializarTermoExigido)]),
     };
 

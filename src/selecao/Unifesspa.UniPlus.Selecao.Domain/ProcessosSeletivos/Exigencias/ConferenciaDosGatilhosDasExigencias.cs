@@ -4,12 +4,14 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 /// <summary>
-/// Os fatos que a condição de aplicação de uma exigência cita são conhecidos no formulário que a entrega, obrigatório ou
-/// facultativo (UNI-REQ-0064, UNI-REQ-0077, UNI-REQ-0144). A recusa aponta a exigência e o fato pelo
-/// caminho, e o campo de grupo repetível só é citado pela exigência que repete por esse grupo; o texto não repete o fato nem o valor de nenhuma resposta. A exigência cujo formulário o processo
-/// não tem na fase dela é recusada pela conferência das exigências do formulário, e não aqui.
+/// Os dados que a condição de aplicação de uma exigência cita são conhecidos no formulário que a entrega, obrigatório ou
+/// facultativo (UNI-REQ-0064, UNI-REQ-0077, UNI-REQ-0144). A recusa aponta a condição que cita o dado, pela posição no documento, e leva o
+/// dado só na origem; o campo de grupo repetível só é citado pela exigência que repete por esse grupo; o texto não repete o dado nem o
+/// valor de nenhuma resposta. A exigência cujo formulário o processo não tem na fase dela é recusada pela conferência das exigências
+/// do formulário, e não aqui.
 /// </summary>
 public static class ConferenciaDosGatilhosDasExigencias
 {
@@ -18,30 +20,33 @@ public static class ConferenciaDosGatilhosDasExigencias
         ArgumentNullException.ThrowIfNull(conhecimento);
         ArgumentNullException.ThrowIfNull(gatilhos);
 
-        return [.. gatilhos.SelectMany((gatilho, indice) => RecusasDoGatilho(conhecimento, gatilho, indice))];
+        // A exigência se percorre na ordem em que o documento a trouxe, e cada recusa aponta a posição canônica dela.
+        return [.. NaOrdemDoDocumento(conhecimento, gatilhos).SelectMany(gatilho => RecusasDoGatilho(conhecimento, gatilho))];
     }
 
-    private static IEnumerable<FieldError> RecusasDoGatilho(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, int indice) =>
+    private static IOrderedEnumerable<GatilhoDaExigencia> NaOrdemDoDocumento(ConhecimentoDosFatos conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
+        gatilhos.OrderBy(gatilho => conhecimento.Origem.PosicaoDeOrigem(PartesRecusadasDasExigencias.ListaDasExigencias, gatilho.PosicaoDaExigencia));
+
+    private static IEnumerable<FieldError> RecusasDoGatilho(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho) =>
         conhecimento.PontoDaExigencia(gatilho.CodigoDoFormulario, gatilho.FaseId) is { } ponto
-            ? gatilho.FatosCitados
-                .Distinct(StringComparer.Ordinal)
-                .Select(fato => (fato, recusa: RecusaDaCitacao(conhecimento, gatilho, fato, ponto)))
-                .Where(static citacao => citacao.recusa is not null)
-                .Select(citacao => new FieldError($"exigencias[{indice}].gatilho.{citacao.fato}", citacao.recusa!))
+            ? gatilho.Citacoes
+                .Select(citacao => (citacao.Campo, citacao.Dado, Recusa: RecusaDaCitacao(conhecimento, gatilho, citacao.Dado, ponto)))
+                .Where(static citacao => citacao.Recusa is not null)
+                .Select(citacao => new FieldError(citacao.Campo, citacao.Recusa!, Origem: citacao.Dado))
             : [];
 
-    private static DomainError? RecusaDaCitacao(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, string fato, PontoDeUso ponto)
+    private static DomainError? RecusaDaCitacao(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, string dado, PontoDeUso ponto)
     {
-        ConhecimentoNaExigencia naExigencia = conhecimento.NaExigencia(fato, ponto);
+        ConhecimentoNaExigencia naExigencia = conhecimento.NaExigencia(dado, ponto);
 
         return naExigencia.Situacao != ConhecimentoDoFatoNoPonto.Conhecido
             ? Recusa(naExigencia.Situacao)
-            : naExigencia.RecusaDaFase ?? RecusaDoGrupoRepetivel(conhecimento, gatilho, fato);
+            : naExigencia.RecusaDaFase ?? RecusaDoGrupoRepetivel(conhecimento, gatilho, dado);
     }
 
-    private static DomainError? RecusaDoGrupoRepetivel(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, string fato)
+    private static DomainError? RecusaDoGrupoRepetivel(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, string dado)
     {
-        string? grupoDoCampo = conhecimento.GrupoDoCampo(fato);
+        string? grupoDoCampo = conhecimento.GrupoDoCampo(dado);
 
         return grupoDoCampo is null || string.Equals(grupoDoCampo, gatilho.GrupoDeRepeticao, StringComparison.Ordinal)
             ? null

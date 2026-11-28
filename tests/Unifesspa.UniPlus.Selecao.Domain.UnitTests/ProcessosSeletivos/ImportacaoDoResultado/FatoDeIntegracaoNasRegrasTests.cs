@@ -1,8 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ImportacaoDoResultado;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
@@ -40,7 +43,7 @@ public sealed class FatoDeIntegracaoNasRegrasTests
 
         ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(coleta)).Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Field = $"formularios[{habilitacao.Codigo.Valor}].itens.carteira.fatosCitados.{Integracao}",
+            Field = "formularios[0].itens[0]",
             Error = new { Code = GrafoFormularioErrorCodes.CitaFatoDeIntegracao },
         });
     }
@@ -62,7 +65,8 @@ public sealed class FatoDeIntegracaoNasRegrasTests
         ConhecimentoDosFatos conhecimento = Conhecimento(ColetaDeTeste.Coleta(habilitacao, "carteira"));
 
         IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(
-            conhecimento, [new GatilhoDaExigencia(habilitacao.Codigo, _habilitacao.Id, [Integracao])]);
+            conhecimento, [new GatilhoDaExigencia(
+                0, habilitacao.Codigo, _habilitacao.Id, [CondicaoGatilho.Criar(0, Integracao, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!])]);
 
         recusas.Should().BeEmpty();
     }

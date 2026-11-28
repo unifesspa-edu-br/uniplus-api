@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
@@ -36,7 +37,7 @@ public sealed class ConferenciaDosDadosDoArquivoTests
         LeiauteDeTeste.Criar(codigo, [.. fatosEmTodaLinha.Select(LeiauteDeTeste.EmTodaLinha)]);
 
     private static IReadOnlyList<FieldError> Conferir(RelatoriosConsiderados relatorios, Guid? primeiraFaseId, params ColetaDoFormulario[] coletas) =>
-        ConferenciaDosDadosDoArquivo.Conferir(coletas, relatorios, new ProcessoDosFormularios(false, false, primeiraFaseId), Catalogo);
+        ConferenciaDosDadosDoArquivo.Conferir(coletas, relatorios, new ProcessoDosFormularios(false, false, primeiraFaseId), Catalogo, OrigemNoDocumento.Identidade);
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));
@@ -48,8 +49,8 @@ public sealed class ConferenciaDosDadosDoArquivoTests
         ColetaDoFormulario coleta = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Deficiencia, Nascimento);
 
         Recusas(Conferir(relatorios, _habilitacao.Id, coleta)).Should().Equal(
-            ($"fatos.{Deficiencia}", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario),
-            ($"fatos.{Nascimento}", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario));
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario),
+            ("formularios[0].itens[1].fatoCodigo", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario));
     }
 
     [Fact(DisplayName = "O fato que nenhum relatório traz não conflita com campo algum")]
@@ -90,7 +91,7 @@ public sealed class ConferenciaDosDadosDoArquivoTests
         ColetaDoFormulario coleta = ColetaDeTeste.Coleta(ColetaDeTeste.Facultativo("HABILITACAO", _habilitacao), Endereco);
 
         Recusas(Conferir(new([Relatorio("REGULAR", Endereco), Relatorio("PERFIL")], []), _habilitacao.Id, coleta)).Should().Equal(
-            ($"fatos.{Endereco}", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
     }
 
     [Fact(DisplayName = "O dado básico a complementar em obrigatório de outra fase é recusado")]
@@ -99,7 +100,7 @@ public sealed class ConferenciaDosDadosDoArquivoTests
         ColetaDoFormulario coleta = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("MATRICULA", _matricula), Endereco);
 
         Recusas(Conferir(new([Relatorio("REGULAR", Endereco), Relatorio("PERFIL")], []), _habilitacao.Id, coleta)).Should().Equal(
-            ($"fatos.{Endereco}", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
     }
 
     [Fact(DisplayName = "Sem a primeira fase declarada, a exceção não é avaliada e a recusa que orienta é a da primeira fase por declarar")]
@@ -121,7 +122,7 @@ public sealed class ConferenciaDosDadosDoArquivoTests
         RelatoriosConsiderados relatorios = new([LeiauteDeTeste.Criar("A", LeiauteDeTeste.Opcional(Deficiencia))], []);
         ColetaDoFormulario coleta = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Deficiencia);
 
-        Recusas(Conferir(relatorios, _habilitacao.Id, coleta)).Should().Equal(($"fatos.{Deficiencia}", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario));
+        Recusas(Conferir(relatorios, _habilitacao.Id, coleta)).Should().Equal(("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario));
     }
 
     [Fact(DisplayName = "O dado básico em coluna opcional de todos os relatórios é coletado só pelo obrigatório da primeira fase")]
@@ -131,7 +132,7 @@ public sealed class ConferenciaDosDadosDoArquivoTests
 
         Conferir(relatorios, _habilitacao.Id, ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Endereco)).Should().BeEmpty();
         Recusas(Conferir(relatorios, _habilitacao.Id, ColetaDeTeste.Coleta(ColetaDeTeste.Facultativo("HABILITACAO", _habilitacao), Endereco))).Should().Equal(
-            ($"fatos.{Endereco}", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
     }
 
     [Fact(DisplayName = "O componente do dado básico que nenhum relatório declara só é coletado pelo obrigatório da primeira fase")]
@@ -141,8 +142,49 @@ public sealed class ConferenciaDosDadosDoArquivoTests
 
         Conferir(relatorios, _habilitacao.Id, ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), "RG_UF")).Should().BeEmpty();
         Recusas(Conferir(relatorios, _habilitacao.Id, ColetaDeTeste.Coleta(ColetaDeTeste.Facultativo("HABILITACAO", _habilitacao), "RG_UF"))).Should().Equal(
-            ("fatos.RG_UF", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
         Recusas(Conferir(relatorios, _habilitacao.Id, ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("MATRICULA", _matricula), "RG_UF"))).Should().Equal(
-            ("fatos.RG_UF", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.DadoBasicoComplementarForaDaPrimeiraFase));
+    }
+
+    [Fact(DisplayName = "O dado do arquivo coletado por campo é recusado no campo, pela posição, sem repetir o dado")]
+    public void DadoDoArquivoColetado_ApontaOCampoPelaPosicao()
+    {
+        RelatoriosConsiderados relatorios = new([Relatorio("A", Deficiencia)], []);
+        ColetaDoFormulario coleta = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Endereco, Nascimento, Deficiencia);
+
+        FieldError recusa = Conferir(relatorios, _habilitacao.Id, coleta).Single();
+
+        recusa.Field.Should().Be("formularios[0].itens[2].fatoCodigo");
+        recusa.Field.Should().NotContain(Deficiencia).And.NotContain("HABILITACAO");
+        recusa.Error.Code.Should().Be(ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario);
+        recusa.Origem.Should().Be(Deficiencia);
+    }
+
+    [Fact(DisplayName = "O dado coletado por campo de grupo repetível é recusado na posição do campo dentro do grupo")]
+    public void DadoDoArquivoNoCampoDeGrupo_ApontaOCampoDoGrupo()
+    {
+        RelatoriosConsiderados relatorios = new([Relatorio("A", Deficiencia)], []);
+        ColetaDoFormulario coleta = ColetaDeTeste.ColetaComGrupo(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), "DEPENDENTES", Nascimento, Deficiencia);
+
+        Recusas(Conferir(relatorios, _habilitacao.Id, coleta)).Should().Equal(
+            ("formularios[0].grupos[0].subitens[1].fatoCodigo", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario));
+    }
+
+    [Fact(DisplayName = "O dado coletado em dois formulários gera uma recusa por campo, na ordem dos formulários do documento")]
+    public void DadoColetadoEmDoisFormularios_UmaRecusaPorCampoNaOrdemDoDocumento()
+    {
+        RelatoriosConsiderados relatorios = new([Relatorio("A", Deficiencia)], []);
+        ColetaDoFormulario primeiro = ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("FORMULARIO_A", _habilitacao), Deficiencia);
+        ColetaDoFormulario segundo = ColetaDeTeste.Coleta(ColetaDeTeste.Facultativo("FORMULARIO_B", _habilitacao), Nascimento, Deficiencia);
+        OrigemNoDocumento origem = OrigemNoDocumento.DaLista(
+            "formularios", [("FORMULARIO_B", 0), ("FORMULARIO_A", 1)], static codigos => codigos.OrderBy(static codigo => codigo, StringComparer.Ordinal), []);
+
+        IReadOnlyList<FieldError> recusas = ConferenciaDosDadosDoArquivo.Conferir(
+            [primeiro, segundo], relatorios, new ProcessoDosFormularios(false, false, _habilitacao.Id), Catalogo, origem);
+
+        Recusas(recusas).Should().Equal(
+            ("formularios[1].itens[1].fatoCodigo", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario),
+            ("formularios[0].itens[0].fatoCodigo", ImportacaoDoResultadoErrorCodes.FatoColetadoPorFormulario));
     }
 }

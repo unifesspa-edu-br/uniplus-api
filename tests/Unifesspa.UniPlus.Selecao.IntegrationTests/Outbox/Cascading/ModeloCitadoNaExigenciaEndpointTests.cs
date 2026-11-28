@@ -95,7 +95,25 @@ public sealed class ModeloCitadoNaExigenciaEndpointTests(CascadingFixture ambien
         return (processo.Id, processo.CronogramaFases.First().Id);
     }
 
-    private static JsonArray PedidoComModelo(Guid tipo, Guid fase, JsonObject modelo, bool semFormatos)
+    private static JsonArray PedidoComModelo(Guid tipo, Guid fase, JsonObject modelo, bool semFormatos) =>
+    [
+        new JsonObject
+        {
+            ["forma"] = "DOCUMENTO",
+            ["documento"] = DocumentoExigido(tipo, fase, RequisitosComModelo(modelo, semFormatos)),
+        },
+    ];
+
+    private static JsonObject DocumentoExigido(Guid tipo, Guid fase, JsonObject requisitos) => new()
+    {
+        ["tipoDocumento"] = new JsonObject { ["id"] = tipo.ToString() },
+        ["momento"] = new JsonObject { ["faseId"] = fase.ToString(), ["formularioCodigo"] = "INSCRICAO" },
+        ["aplicabilidade"] = new JsonObject { ["tipo"] = "GERAL" },
+        ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["abrePrazoParaReenvio"] = false },
+        ["requisitos"] = requisitos,
+    };
+
+    private static JsonObject RequisitosComModelo(JsonObject modelo, bool semFormatos)
     {
         JsonObject requisitos = new() { ["modelo"] = modelo };
         if (!semFormatos)
@@ -103,20 +121,6 @@ public sealed class ModeloCitadoNaExigenciaEndpointTests(CascadingFixture ambien
             requisitos["formatosPermitidos"] = "QUALQUER";
         }
 
-        return
-        [
-            new JsonObject
-            {
-                ["forma"] = "DOCUMENTO",
-                ["documento"] = new JsonObject
-                {
-                    ["tipoDocumento"] = new JsonObject { ["id"] = tipo.ToString() },
-                    ["momento"] = new JsonObject { ["faseId"] = fase.ToString(), ["formularioCodigo"] = "INSCRICAO" },
-                    ["aplicabilidade"] = new JsonObject { ["tipo"] = "GERAL" },
-                    ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["abrePrazoParaReenvio"] = false },
-                    ["requisitos"] = requisitos,
-                },
-            },
-        ];
+        return requisitos;
     }
 }

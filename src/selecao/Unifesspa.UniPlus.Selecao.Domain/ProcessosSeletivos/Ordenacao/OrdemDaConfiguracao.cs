@@ -119,6 +119,22 @@ public static class OrdemDaConfiguracao
         return formularios.OrderBy(static formulario => formulario.Codigo, CodigoDoFormulario.OrdemOrdinal);
     }
 
+    /// <summary>As páginas de um formulário, pela ordem declarada.</summary>
+    public static IOrderedEnumerable<PaginaDoFormulario> Paginas(IEnumerable<PaginaDoFormulario> paginas)
+    {
+        ArgumentNullException.ThrowIfNull(paginas);
+
+        return paginas.OrderBy(static pagina => pagina.Ordem);
+    }
+
+    /// <summary>Os termos exigidos por um formulário, pela ordem declarada.</summary>
+    public static IOrderedEnumerable<TermoExigidoFormulario> TermosDoFormulario(IEnumerable<TermoExigidoFormulario> termos)
+    {
+        ArgumentNullException.ThrowIfNull(termos);
+
+        return termos.OrderBy(static termo => termo.Ordem);
+    }
+
     /// <summary>Os campos coletados, pela ordem do código do formulário que os coleta e pela ordem dentro dele.</summary>
     public static IOrderedEnumerable<FatoColetado> Campos(IEnumerable<FatoColetado> campos, IEnumerable<FormularioProcesso> formularios)
     {

@@ -100,4 +100,11 @@ public sealed record OrigemNoDocumento
             : throw new ArgumentOutOfRangeException(
                 nameof(posicaoCanonica), posicaoCanonica, $"A lista '{lista}' não tem a posição canônica {posicaoCanonica} na origem.");
     }
+
+    /// <summary>
+    /// As posições canônicas da lista, de 0 a <paramref name="quantidade"/> menos 1, na ordem em que o documento recebido as trouxe.
+    /// A lista que a origem não guarda já está na ordem do documento.
+    /// </summary>
+    public IEnumerable<int> NaOrdemDeOrigem(string lista, int quantidade) =>
+        Enumerable.Range(0, quantidade).OrderBy(posicaoCanonica => PosicaoDeOrigem(lista, posicaoCanonica));
 }

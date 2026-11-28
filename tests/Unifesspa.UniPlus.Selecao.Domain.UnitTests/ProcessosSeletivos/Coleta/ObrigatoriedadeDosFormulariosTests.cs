@@ -85,7 +85,7 @@ public sealed class ObrigatoriedadeDosFormulariosTests
     public void HabilitacaoSemFormulario_Aceita() =>
         Codigos(SemTaxa, ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao)).Should().BeEmpty();
 
-    [Fact(DisplayName = "As recusas independentes saem juntas e apontam o formulário pelo código")]
+    [Fact(DisplayName = "As recusas independentes saem juntas e apontam o formulário pela posição")]
     public void Recusas_SeAcumulam()
     {
         FieldError[] recusas = [.. ObrigatoriedadeDosFormularios.Conferir(
@@ -95,6 +95,19 @@ public sealed class ObrigatoriedadeDosFormulariosTests
             FormularioProcessoErrorCodes.InscricaoSemFormularioObrigatorio,
             FormularioProcessoErrorCodes.FormularioDaIsencaoObrigatorio,
             FormularioProcessoErrorCodes.TaxaSemFormularioDeIsencao);
-        recusas.Single(static recusa => recusa.Error.Code == FormularioProcessoErrorCodes.FormularioDaIsencaoObrigatorio).Field.Should().Be("formularios[PEDIDO]");
+        recusas.Single(static recusa => recusa.Error.Code == FormularioProcessoErrorCodes.FormularioDaIsencaoObrigatorio).Field.Should().Be("formularios[0]");
+    }
+
+    [Fact(DisplayName = "O formulário recusado é apontado pela posição na lista das coletas, sem o código dele")]
+    public void Recusa_ApontaAPosicaoDoFormulario()
+    {
+        FieldError recusa = ObrigatoriedadeDosFormularios.Conferir(
+            ComTaxa,
+            [ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao)), ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("PEDIDO", _isencao))],
+            [_inscricao, _isencao, _habilitacao])
+            .Single(static recusa => recusa.Error.Code == FormularioProcessoErrorCodes.FormularioDaIsencaoObrigatorio);
+
+        recusa.Field.Should().Be("formularios[1]");
+        recusa.Field.Should().NotContain("PEDIDO");
     }
 }

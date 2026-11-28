@@ -21,7 +21,7 @@ public static class ReferenciasDeRegraDaConfiguracao
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Vagas(ConfiguracaoDeclarada configuracao) =>
     [
-        .. Posicoes(configuracao.Vagas.DistribuicaoVagas.Count, "distribuicaoVagas", configuracao.Origem)
+        .. configuracao.Origem.NaOrdemDeOrigem("distribuicaoVagas", configuracao.Vagas.DistribuicaoVagas.Count)
             .SelectMany(i => DaOferta(configuracao.Vagas.DistribuicaoVagas[i], i)),
         .. Referencia("ordemDeRemanejamento.regra", configuracao.Vagas.Cascata?.Regra),
     ];
@@ -33,7 +33,7 @@ public static class ReferenciasDeRegraDaConfiguracao
     ];
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Fases(ConfiguracaoDeclarada configuracao) =>
-        Posicoes(configuracao.Cronograma.CronogramaFases.Count, "fases", configuracao.Origem)
+        configuracao.Origem.NaOrdemDeOrigem("fases", configuracao.Cronograma.CronogramaFases.Count)
             .SelectMany(i => DaFase(configuracao.Cronograma.CronogramaFases[i], i, configuracao.Origem));
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> DaFase(FaseCronograma fase, int i, OrigemNoDocumento origem) =>
@@ -44,7 +44,7 @@ public static class ReferenciasDeRegraDaConfiguracao
         ];
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Etapas(ConfiguracaoDeclarada configuracao) =>
-        Posicoes(configuracao.Avaliacao.Etapas.Count, "etapas", configuracao.Origem)
+        configuracao.Origem.NaOrdemDeOrigem("etapas", configuracao.Avaliacao.Etapas.Count)
             .SelectMany(i => DaEtapa(configuracao.Avaliacao.Etapas[i], i, configuracao.Origem));
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> DaEtapa(EtapaProcesso etapa, int i, OrigemNoDocumento origem)
@@ -54,7 +54,7 @@ public static class ReferenciasDeRegraDaConfiguracao
         return
         [
             .. Referencia($"etapas[{i}].regraConsolidacao", etapa.RegraConsolidacao),
-            .. Posicoes(recursos.Length, lista, origem).SelectMany(j => DoRecurso(recursos[j], $"{lista}[{j}]", origem)),
+            .. origem.NaOrdemDeOrigem(lista, recursos.Length).SelectMany(j => DoRecurso(recursos[j], $"{lista}[{j}]", origem)),
         ];
     }
 
@@ -77,14 +77,14 @@ public static class ReferenciasDeRegraDaConfiguracao
     {
         RegraEliminacao[] eliminacoes = [.. classificacao.RegrasEliminacao];
         const string lista = "classificacao.regrasEliminacao";
-        return Posicoes(eliminacoes.Length, lista, origem).Select(i => ($"{lista}[{i}].regra", eliminacoes[i].Regra));
+        return origem.NaOrdemDeOrigem(lista, eliminacoes.Length).Select(i => ($"{lista}[{i}].regra", eliminacoes[i].Regra));
     }
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Desempate(ConfiguracaoDeclarada configuracao)
     {
         IReadOnlyList<CriterioDesempate> criterios = configuracao.Avaliacao.CriteriosDesempate;
         const string lista = "classificacao.criteriosDeDesempate";
-        return Posicoes(criterios.Count, lista, configuracao.Origem).Select(i => ($"{lista}[{i}].regra", criterios[i].Regra));
+        return configuracao.Origem.NaOrdemDeOrigem(lista, criterios.Count).Select(i => ($"{lista}[{i}].regra", criterios[i].Regra));
     }
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Fada(ConfiguracaoDeclarada configuracao) =>
@@ -93,7 +93,7 @@ public static class ReferenciasDeRegraDaConfiguracao
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Procedimentos(
         ProcedimentosDeRecurso procedimentos, string lista, OrigemNoDocumento origem)
     {
-        foreach (int i in Posicoes(procedimentos.Itens.Count, lista, origem))
+        foreach (int i in origem.NaOrdemDeOrigem(lista, procedimentos.Itens.Count))
         {
             yield return ($"{lista}[{i}].regra", procedimentos.Itens[i].Regra);
         }
@@ -101,7 +101,4 @@ public static class ReferenciasDeRegraDaConfiguracao
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Referencia(string campo, ReferenciaRegra? regra) =>
         regra is null ? [] : [(campo, regra)];
-
-    private static IEnumerable<int> Posicoes(int quantidade, string lista, OrigemNoDocumento origem) =>
-        Enumerable.Range(0, quantidade).OrderBy(i => origem.PosicaoDeOrigem(lista, i));
 }

@@ -13,8 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 internal static class LeituraDasCondicoesDaExigencia
 {
-    private const string Campo = "condicoes";
-    private const string CampoDoDado = "codigoDoDado";
+    internal const string CampoDasCondicoes = "condicoes";
+    internal const string CampoDoDado = "codigoDoDado";
 
     private static readonly JsonElement SemValor = JsonSerializer.SerializeToElement<string?>(null);
 
@@ -34,7 +34,7 @@ internal static class LeituraDasCondicoesDaExigencia
     private static (CondicaoGatilho? Condicao, FieldError[] Recusas) Condicao(int clausula, int posicao, CondicaoSobreDadoNoDocumento citada)
     {
         Result<CondicaoDnf> lida = CondicaoDnf.CriarInformada(citada.CodigoDoDado, citada.Operador, citada.Valor ?? SemValor);
-        FieldError[] recusas = [.. RecusasDaCondicao(lida, citada.Valor is null).Select(recusa => NoCampoDoDocumento(recusa).NoCaminhoDe($"{Campo}[{clausula}][{posicao}]"))];
+        FieldError[] recusas = [.. RecusasDaCondicao(lida, citada.Valor is null).Select(recusa => NoCampoDoDocumento(recusa).NoCaminhoDe($"{CampoDasCondicoes}[{clausula}][{posicao}]"))];
 
         return recusas.Length > 0 ? (null, recusas) : (CondicaoGatilho.Criar(clausula, lida.Value!.Fato, lida.Value.Operador, lida.Value.Valor).Value, []);
     }

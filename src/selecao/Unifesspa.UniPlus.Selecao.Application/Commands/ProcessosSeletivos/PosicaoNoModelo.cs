@@ -11,8 +11,11 @@ using Kernel.Results;
 /// </summary>
 internal static partial class PosicaoNoModelo
 {
+    /// <summary>O campo das recusas que apontam o modelo inteiro, e não uma parte dele.</summary>
+    public const string Campo = "modelo";
+
     /// <summary>Prefixa o campo da recusa com <c>modelo</c>.</summary>
-    public static FieldError NoModelo(FieldError erro) => erro.NoCaminhoDe("modelo");
+    public static FieldError NoModelo(FieldError erro) => erro.NoCaminhoDe(Campo);
 
     public static FieldError NoModelo(FieldError erro, string lista, List<int> indices) =>
         NoModelo(NaPosicaoDoModelo(erro, lista, indices));
