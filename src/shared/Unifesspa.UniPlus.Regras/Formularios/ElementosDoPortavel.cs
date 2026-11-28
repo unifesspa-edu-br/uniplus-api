@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Regras.Leituras;
 /// <summary>Uma página: o código com que o avaliador a identifica, a exibição da página inteira, os itens e os grupos.</summary>
 public sealed record PaginaPortavel(
     string Codigo,
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>? Exibicao,
+    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? Exibicao,
     IReadOnlyList<ItemPortavel> Itens,
     IReadOnlyList<GrupoPortavel> Grupos);
 
@@ -28,11 +28,11 @@ public sealed record ItemPortavel(
 public sealed record GrupoPortavel(
     string Codigo,
     OcorrenciasDoGrupoDto Ocorrencias,
-    ExibicaoEObrigatoriedadeDto Regras,
+    ExibicaoEObrigatoriedadeInput Regras,
     IReadOnlyList<ItemPortavel> Subitens);
 
 /// <summary>Um termo exigido: o código com que o avaliador o identifica, a exibição e a obrigatoriedade.</summary>
-public sealed record TermoPortavel(string Codigo, ExibicaoEObrigatoriedadeDto Regras);
+public sealed record TermoPortavel(string Codigo, ExibicaoEObrigatoriedadeInput Regras);
 
 /// <summary>
 /// As regras de um fato derivado: booleano (alguma regra ativa) ou categórico (a união do que as regras
@@ -41,7 +41,7 @@ public sealed record TermoPortavel(string Codigo, ExibicaoEObrigatoriedadeDto Re
 public sealed record DerivacaoPortavel(string FatoCodigo, bool Booleano, IReadOnlyList<RegraDerivacaoPortavel> Regras);
 
 /// <summary>Uma regra de derivação: quando ela ativa — a lista vazia é a âncora, sempre ativa — e o código que contribui no categórico.</summary>
-public sealed record RegraDerivacaoPortavel(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>> Quando, string? Contribui);
+public sealed record RegraDerivacaoPortavel(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Quando, string? Contribui);
 
 /// <summary>Um fato agregado sobre um grupo: o fato de membro que ele agrega e a operação, <c>EXISTE</c> ou <c>VALORES_PRESENTES</c>.</summary>
 public sealed record AgregadoPortavel(string Codigo, string GrupoCodigo, string FatoDeMembro, [property: AceitaCodigosDe<OperacaoAgregado>] string Operacao);

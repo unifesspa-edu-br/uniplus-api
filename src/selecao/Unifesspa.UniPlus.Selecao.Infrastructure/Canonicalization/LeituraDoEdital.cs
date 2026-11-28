@@ -275,9 +275,10 @@ internal static class LeituraDoEdital
             return null;
         }
 
-        return tipo is not null && !CatalogoDe<TipoDeCampo>.TentarObter(tipo, out _)
+        TipoDeCampo tipoLido = default;
+        return tipo is not null && !CatalogoDe<TipoDeCampo>.TentarObter(tipo, out tipoLido)
             ? leitor.Recusar<ApresentacaoDoFato?>(TipoDeCampoForaDoCatalogo(path))
-            : new ApresentacaoDoFato(fatoCodigo, rotulo, tipo);
+            : new ApresentacaoDoFato(fatoCodigo, rotulo, tipo is null ? null : tipoLido);
     }
 
     private static string TipoDeCampoForaDoCatalogo(string path) =>

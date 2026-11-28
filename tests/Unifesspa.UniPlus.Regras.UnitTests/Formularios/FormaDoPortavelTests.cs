@@ -60,7 +60,7 @@ public sealed class FormaDoPortavelTests
             "paginas[0].itens[0].regras.restricoes[0].entradas[0].valores[0]"
         },
         {
-            ComGrupos(Grupo("FAMILIA", "NOME") with { Regras = new ExibicaoEObrigatoriedadeDto(null, new ObrigatoriedadeDto("QUANDO", [null!])) }),
+            ComGrupos(Grupo("FAMILIA", "NOME") with { Regras = new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("QUANDO", [null!])) }),
             "paginas[0].grupos[0].regras.obrigatoriedade.predicado[0]"
         },
     };
@@ -149,7 +149,7 @@ public sealed class FormaDoPortavelTests
     [Fact(DisplayName = "Condição nula na simulação é recusada pela forma, antes da leitura que lançaria exceção")]
     public void Avaliar_CondicaoNulaNoPredicado_RecusadaNoCaminhoDaCondicao()
     {
-        CondicaoPrecondicaoDto condicao = new("FATO_FICTICIO", "IGUAL", JsonSerializer.SerializeToElement("x"));
+        CondicaoPrecondicaoInput condicao = new("FATO_FICTICIO", "IGUAL", JsonSerializer.SerializeToElement("x"));
         FormularioPortavel formulario = new(
             [new PaginaPortavel("INSCRICAO_DADOS", [[condicao], [condicao, null!]], [], [])], [], [], []);
         EntradaAvaliacaoFormulario entrada = new(new Dictionary<string, JsonElement>(), new HashSet<string>(),

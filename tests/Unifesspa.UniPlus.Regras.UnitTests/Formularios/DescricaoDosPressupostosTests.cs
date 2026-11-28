@@ -16,18 +16,18 @@ public sealed class DescricaoDosPressupostosTests
     public void Descrever_FatoPerguntadoPorOutroFormulario_TrazAApresentacaoDele()
     {
         ValorSelecionavel preta = new("PRETA", "Preta", 0);
-        DescricaoDosPressupostos descricao = new([Campo("COR_RACA", "Cor ou raça", "ESCOLHA_UNICA", valores: [preta])], SemCatalogo, []);
+        DescricaoDosPressupostos descricao = new([Campo("COR_RACA", "Cor ou raça", TipoDeCampo.EscolhaUnica, valores: [preta])], SemCatalogo, []);
 
         IReadOnlyList<FatoPressuposto> pressupostos = descricao.Descrever(["COR_RACA"]);
 
-        pressupostos.Should().BeEquivalentTo([new FatoPressuposto("COR_RACA", "Cor ou raça", "ESCOLHA_UNICA", null, [preta], null)], static opcoes => opcoes.WithStrictOrdering());
+        pressupostos.Should().BeEquivalentTo([new FatoPressuposto("COR_RACA", "Cor ou raça", CodigoComRotulo<TipoDeCampo>.De(TipoDeCampo.EscolhaUnica), null, [preta], null)], static opcoes => opcoes.WithStrictOrdering());
     }
 
     [Fact(DisplayName = "O fato perguntado em campo de texto leva o formato do campo, com o código e o rótulo")]
     public void Descrever_CampoComFormato_LevaOFormatoDoCampo()
     {
         CodigoComRotulo<FormatoTexto> cpf = CodigoComRotulo<FormatoTexto>.De(FormatoTexto.Cpf);
-        DescricaoDosPressupostos descricao = new([Campo("CPF", "CPF", "TEXTO", formato: cpf)], SemCatalogo, []);
+        DescricaoDosPressupostos descricao = new([Campo("CPF", "CPF", TipoDeCampo.Texto, formato: cpf)], SemCatalogo, []);
 
         FatoPressuposto pressuposto = descricao.Descrever(["CPF"]).Single();
 
@@ -39,8 +39,8 @@ public sealed class DescricaoDosPressupostosTests
     [Fact(DisplayName = "O fato sem formato no campo, e o que só está no catálogo, ficam sem formato")]
     public void Descrever_SemFormato_FicaNulo()
     {
-        Dictionary<string, ApresentacaoDoFato> catalogo = new() { ["RENDA"] = new ApresentacaoDoFato("RENDA", "Renda per capita", "NUMERO") };
-        DescricaoDosPressupostos descricao = new([Campo("NOME", "Nome", "TEXTO")], catalogo, []);
+        Dictionary<string, ApresentacaoDoFato> catalogo = new() { ["RENDA"] = new ApresentacaoDoFato("RENDA", "Renda per capita", TipoDeCampo.Numero) };
+        DescricaoDosPressupostos descricao = new([Campo("NOME", "Nome", TipoDeCampo.Texto)], catalogo, []);
 
         descricao.Descrever(["NOME", "RENDA"]).Select(static p => p.Formato).Should().AllSatisfy(static f => f.Should().BeNull());
     }
@@ -48,13 +48,13 @@ public sealed class DescricaoDosPressupostosTests
     [Fact(DisplayName = "O fato que nenhum formulário pergunta traz só o rótulo e o tipo do catálogo")]
     public void Descrever_FatoSoNoCatalogo_TrazORotuloEOTipoDoCatalogo()
     {
-        Dictionary<string, ApresentacaoDoFato> catalogo = new() { ["RENDA"] = new ApresentacaoDoFato("RENDA", "Renda per capita", "NUMERO") };
+        Dictionary<string, ApresentacaoDoFato> catalogo = new() { ["RENDA"] = new ApresentacaoDoFato("RENDA", "Renda per capita", TipoDeCampo.Numero) };
         DescricaoDosPressupostos descricao = new([], catalogo, []);
 
         IReadOnlyList<FatoPressuposto> pressupostos = descricao.Descrever(["RENDA", "DESCONHECIDO"]);
 
         pressupostos.Should().BeEquivalentTo([
-            new FatoPressuposto("RENDA", "Renda per capita", "NUMERO", null, null, null),
+            new FatoPressuposto("RENDA", "Renda per capita", CodigoComRotulo<TipoDeCampo>.De(TipoDeCampo.Numero), null, null, null),
             new FatoPressuposto("DESCONHECIDO", null, null, null, null, null)], static opcoes => opcoes.WithStrictOrdering());
     }
 
@@ -83,14 +83,14 @@ public sealed class DescricaoDosPressupostosTests
     public void Descrever_FatoPerguntadoDuasVezes_ValePeloPrimeiroCampo()
     {
         DescricaoDosPressupostos descricao = new(
-            [Campo("COR_RACA", "Primeiro rótulo", "ESCOLHA_UNICA"), Campo("COR_RACA", "Segundo rótulo", "TEXTO")], SemCatalogo, []);
+            [Campo("COR_RACA", "Primeiro rótulo", TipoDeCampo.EscolhaUnica), Campo("COR_RACA", "Segundo rótulo", TipoDeCampo.Texto)], SemCatalogo, []);
 
         IReadOnlyList<FatoPressuposto> pressupostos = descricao.Descrever(["COR_RACA"]);
 
-        pressupostos.Should().BeEquivalentTo([new FatoPressuposto("COR_RACA", "Primeiro rótulo", "ESCOLHA_UNICA", null, null, null)], static opcoes => opcoes.WithStrictOrdering());
+        pressupostos.Should().BeEquivalentTo([new FatoPressuposto("COR_RACA", "Primeiro rótulo", CodigoComRotulo<TipoDeCampo>.De(TipoDeCampo.EscolhaUnica), null, null, null)], static opcoes => opcoes.WithStrictOrdering());
     }
 
     private static CampoApresentado Campo(
-        string fato, string rotulo, string tipo, IReadOnlyList<ValorSelecionavel>? valores = null, CodigoComRotulo<FormatoTexto>? formato = null) =>
-        new(fato, 0, null, new ApresentacaoDoCampoDto(rotulo, tipo, null, false), formato, valores);
+        string fato, string rotulo, TipoDeCampo tipo, IReadOnlyList<ValorSelecionavel>? valores = null, CodigoComRotulo<FormatoTexto>? formato = null) =>
+        new(fato, 0, null, new ApresentacaoDoCampoDto(rotulo, CodigoComRotulo<TipoDeCampo>.De(tipo), null, false), formato, valores);
 }

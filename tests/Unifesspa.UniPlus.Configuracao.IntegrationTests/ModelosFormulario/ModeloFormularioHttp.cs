@@ -66,6 +66,12 @@ internal static class ModeloFormularioHttp
     internal static async Task<JsonObject> ObterAsync(HttpClient client, Guid id) =>
         await LerAsync(await EnviarAsync(client, HttpMethod.Get, $"{Base}/{id}"));
 
+    /// <summary>
+    /// O conteúdo lido na forma que a escrita aceita: a resposta traz o tipo da restrição, o tipo e o bloco da
+    /// página, o tipo de campo e o tipo da obrigatoriedade como código e rótulo, e o pedido recebe só o código.
+    /// </summary>
+    internal static JsonNode ParaEscrita(JsonNode lido) => SoComOCodigo(lido)!;
+
     internal static async Task<JsonObject> ApresentacaoAsync(HttpClient client, Guid id) =>
         await LerAsync(await EnviarAsync(client, HttpMethod.Get, $"{Base}/{id}/apresentacao"));
 
@@ -117,6 +123,22 @@ internal static class ModeloFormularioHttp
         $"{prefixo}_{Guid.NewGuid().ToString("N")[..tamanho].ToUpperInvariant()}";
 
     internal static string CodigoUnico() => CodigoDe("MODELO", 12);
+
+    private static readonly string[] ChavesComCodigoERotulo = ["tipo", "bloco", "tipoDeCampo"];
+
+    private static JsonNode? SoComOCodigo(JsonNode? no) => no switch
+    {
+        JsonObject objeto => new JsonObject(objeto.Select(static p => KeyValuePair.Create(p.Key, SoComOCodigo(ValorEscrito(p))))),
+        JsonArray lista => new JsonArray([.. lista.Select(SoComOCodigo)]),
+        _ => no?.DeepClone(),
+    };
+
+    private static JsonNode? ValorEscrito(KeyValuePair<string, JsonNode?> propriedade) =>
+        propriedade.Value is JsonObject { Count: 2 } objeto
+            && ChavesComCodigoERotulo.Contains(propriedade.Key)
+            && objeto.ContainsKey("codigo") && objeto.ContainsKey("rotulo")
+            ? objeto["codigo"]
+            : propriedade.Value;
 
     private static HttpRequestMessage NovaRequisicao(HttpMethod metodo, string url, object? corpo)
     {

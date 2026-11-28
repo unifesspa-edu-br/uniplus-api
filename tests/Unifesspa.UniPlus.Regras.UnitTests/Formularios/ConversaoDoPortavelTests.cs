@@ -315,7 +315,7 @@ public sealed class ConversaoDoPortavelTests
     [Fact(DisplayName = "As mensagens e os campos reescritos não repetem o código enviado")]
     public void ParaDefinicao_CodigoFicticio_NaoApareceNasRecusasReescritas()
     {
-        ExibicaoEObrigatoriedadeDto invalida = new(null, new ObrigatoriedadeDto("QUANDO", null));
+        ExibicaoEObrigatoriedadeInput invalida = new(null, new ObrigatoriedadeInput("QUANDO", null));
         FormularioPortavel formulario = new(
             [new PaginaPortavel("PAGINA_A", null, [ItemComRegras(new RegrasDoCampoInput(null, new ObrigatoriedadeInput("QUANDO", null), [], null)) with { FatoCodigo = Codigo }],
                 [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoDto(0, null, false), invalida, [])])],

@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-/// <summary>As regras do formulário na forma de leitura, e a volta dessa forma à de entrada.</summary>
+/// <summary>As regras do formulário na forma de leitura.</summary>
 public sealed class LeituraDeRegrasTests
 {
     private static PredicadoDnf PredicadoDoFato(string fato) =>
@@ -31,7 +31,7 @@ public sealed class LeituraDeRegrasTests
     {
         ObrigatoriedadeDto dto = Obrigatoriedade.Quando(PredicadoDoFato("ANTERIOR")).ToDto();
 
-        dto.Tipo.Should().Be("QUANDO");
+        dto.Tipo.Codigo.Should().Be("QUANDO");
         dto.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Fato.Should().Be("ANTERIOR");
     }
 
@@ -40,7 +40,7 @@ public sealed class LeituraDeRegrasTests
     {
         ObrigatoriedadeDto dto = Obrigatoriedade.Sempre.ToDto();
 
-        dto.Tipo.Should().Be("SEMPRE");
+        dto.Tipo.Codigo.Should().Be("SEMPRE");
         dto.Predicado.Should().BeNull();
     }
 
@@ -59,28 +59,5 @@ public sealed class LeituraDeRegrasTests
         dto.Exibicao.Should().BeNull();
         dto.Impedimento.Should().BeNull();
         dto.Restricoes.Should().ContainSingle().Which.Should().Be(new RestricaoValorDto(CodigoComRotulo<TipoRestricaoValor>.De(TipoRestricaoValor.FaixaNumerica), 1m, 9m, null, null, null, null));
-    }
-
-    [Fact(DisplayName = "O predicado da leitura volta à entrada igual ao que a leitura do domínio produz")]
-    public void ParaEntrada_Predicado_IgualAoDoDominio()
-    {
-        PredicadoDnf predicado = PredicadoDoFato("ANTERIOR");
-
-        LeituraDeRegras.ParaEntrada(predicado.ToDto()).Should().BeEquivalentTo(EntradaDeRegras.ParaEntrada(predicado));
-    }
-
-    [Fact(DisplayName = "O predicado nulo da leitura continua nulo na entrada")]
-    public void ParaEntrada_PredicadoNulo_ContinuaNulo()
-    {
-        LeituraDeRegras.ParaEntrada((IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoDto>>?)null).Should().BeNull();
-    }
-
-    [Fact(DisplayName = "O impedimento da leitura volta à entrada com a condição e a mensagem; o ausente continua ausente")]
-    public void ParaEntrada_Impedimento_LevaCondicaoEMensagem()
-    {
-        Impedimento impedimento = new(PredicadoDoFato("ANTERIOR"), "Não pode se inscrever.");
-
-        LeituraDeRegras.ParaEntrada(impedimento.ToDto()).Should().BeEquivalentTo(EntradaDeRegras.ParaEntrada(impedimento));
-        LeituraDeRegras.ParaEntrada((ImpedimentoDto?)null).Should().BeNull();
     }
 }

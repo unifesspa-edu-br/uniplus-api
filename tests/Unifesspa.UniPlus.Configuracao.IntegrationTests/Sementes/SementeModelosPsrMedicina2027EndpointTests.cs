@@ -78,6 +78,6 @@ public sealed class SementeModelosPsrMedicina2027EndpointTests
         await EnviarAsync(client, HttpMethod.Put, $"{Base}/{modelo["id"]!.GetValue<Guid>()}", new
         {
             descritivo = modelo["descritivo"],
-            conteudo = modelo["conteudo"],
+            conteudo = ParaEscrita(modelo["conteudo"]!),
         });
 }

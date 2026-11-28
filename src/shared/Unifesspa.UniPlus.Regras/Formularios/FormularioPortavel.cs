@@ -122,7 +122,7 @@ public sealed record FormularioPortavel(
     private static PaginaPortavel Pagina(DefinicaoPagina pagina, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertados) =>
         new(
             pagina.Codigo,
-            pagina.Exibicao?.ToDto(),
+            EntradaDeRegras.ParaEntrada(pagina.Exibicao),
             [.. pagina.Itens.Select(i => Item(i, ofertados))],
             [.. pagina.Grupos.Select(g => Grupo(g, ofertados))]);
 
@@ -130,17 +130,17 @@ public sealed record FormularioPortavel(
         new(
             grupo.Codigo,
             new OcorrenciasDoGrupo(grupo.Minimo, grupo.Maximo, grupo.IncluiCandidato).ToDto(),
-            new ExibicaoEObrigatoriedade(grupo.Exibicao, grupo.Obrigatoriedade).ToDto(),
+            EntradaDeRegras.ParaEntrada(new ExibicaoEObrigatoriedade(grupo.Exibicao, grupo.Obrigatoriedade)),
             [.. grupo.Subitens.Select(s => Item(s, ofertados))]);
 
     private static TermoPortavel Termo(DefinicaoTermo termo) =>
-        new(termo.Codigo, new ExibicaoEObrigatoriedade(termo.Exibicao, termo.Obrigatoriedade).ToDto());
+        new(termo.Codigo, EntradaDeRegras.ParaEntrada(new ExibicaoEObrigatoriedade(termo.Exibicao, termo.Obrigatoriedade)));
 
     private static DerivacaoPortavel Derivacao(DerivacaoDoFato derivacao) =>
         new(
             derivacao.CodigoFato,
             derivacao.Booleano,
-            [.. derivacao.Regras.Select(static r => new RegraDerivacaoPortavel(r.Quando.ToDto(), r.Contribui))]);
+            [.. derivacao.Regras.Select(static r => new RegraDerivacaoPortavel(EntradaDeRegras.ClausulasNaEntrada(r.Quando), r.Contribui))]);
 
     private static AgregadoPortavel Agregado(DefinicaoAgregado agregado) =>
         new(agregado.Codigo, agregado.GrupoCodigo, agregado.FatoDeMembro, agregado.Operacao.Codigo());

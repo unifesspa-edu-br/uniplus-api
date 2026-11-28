@@ -41,7 +41,7 @@ public sealed class AvaliarFormularioSemCadastroQueryHandlerTests
     public void Handle_GrupoSemOcorrencias_PreservaOCaminho()
     {
         FormularioPortavel regras = new([new PaginaPortavel("DADOS", null, [],
-            [new GrupoPortavel("FAMILIA", null!, new ExibicaoEObrigatoriedadeDto(null, new ObrigatoriedadeDto("NUNCA", null)), [])])], [], [], []);
+            [new GrupoPortavel("FAMILIA", null!, new ExibicaoEObrigatoriedadeInput(null, new ObrigatoriedadeInput("NUNCA", null)), [])])], [], [], []);
 
         Result<AvaliacaoPortavel> resultado = AvaliarFormularioSemCadastroQueryHandler.Handle(
             new AvaliarFormularioSemCadastroQuery(new(regras, null, null, null, null)));

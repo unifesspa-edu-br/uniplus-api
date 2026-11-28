@@ -89,8 +89,8 @@ public static class ProjecaoDoFormularioApresentado
         pagina.Codigo,
         pagina.Tipo == TipoPaginaFormulario.Secao ? DefinicaoDoProcesso.CodigoDaPagina(formulario, pagina.Codigo) : null,
         pagina.Ordem,
-        pagina.Tipo.Codigo(),
-        pagina.Bloco?.Codigo(),
+        CodigoComRotulo<TipoPaginaFormulario>.De(pagina.Tipo),
+        LeituraDeRegras.BlocoLido(pagina.Bloco),
         new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso));
 
     private static TermoApresentado Termo(CodigoDoFormulario formulario, TermoExigidoFormulario termo) => new(
@@ -123,7 +123,7 @@ public static class ProjecaoDoFormularioApresentado
             fato.PaginaCodigo,
             new ApresentacaoDoCampoDto(
                 fato.Rotulo,
-                fato.TipoDeCampo.Codigo(),
+                CodigoComRotulo<TipoDeCampo>.De(fato.TipoDeCampo),
                 ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoPorFormulario.GetValueOrDefault(fato.FormularioId.GetValueOrDefault()), fato.FatoCodigo, fato.Ajuda),
                 fato.PedirConfirmacao),
             LeituraDeRegras.FormatoLido(ConjuntoBasicoDaInscricao.FormatoDaResposta(fato.FatoCodigo, fato.Formato)),

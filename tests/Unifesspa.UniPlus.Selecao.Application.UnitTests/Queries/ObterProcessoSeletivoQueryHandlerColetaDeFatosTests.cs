@@ -48,8 +48,8 @@ public sealed class ObterProcessoSeletivoQueryHandlerColetaDeFatosTests
 
         fatos.Select(f => f.FatoCodigo).Should().ContainInOrder("BAIXA_RENDA", "COR_RACA");
         fatos[0].Apresentacao.Rotulo.Should().Be("Baixa renda");
-        fatos[0].Apresentacao.TipoDeCampo.Should().Be("SIM_OU_NAO", "o wire de leitura usa o mesmo código canônico do wire de escrita");
-        fatos[0].Regras.Obrigatoriedade.Tipo.Should().Be("SEMPRE");
+        fatos[0].Apresentacao.TipoDeCampo.Codigo.Should().Be("SIM_OU_NAO", "o wire de leitura usa o mesmo código canônico do wire de escrita");
+        fatos[0].Regras.Obrigatoriedade.Tipo.Codigo.Should().Be("SEMPRE");
     }
 
     [Fact(DisplayName = "Fato sem exibição projeta null, nunca lista vazia")]

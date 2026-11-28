@@ -56,4 +56,48 @@ public sealed class RegrasDoPortavelIdaEVoltaTests
         volta.IsSuccess.Should().BeTrue(volta.Error?.Message);
         JsonSerializer.Serialize(FormularioPortavel.De(volta.Value!), Fio).Should().Be(fio);
     }
+
+    private static DefinicaoFormulario DefinicaoComGrupoTermoEDerivacao()
+    {
+        PredicadoDnf anterior = PredicadoDnf.CriarDeCondicoesAgrupadas(
+            [(0, CondicaoDnf.Criar("ANTERIOR", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+        DefinicaoItem subitem = new("NOME", null, Obrigatoriedade.Sempre, [], null);
+        DefinicaoGrupo grupo = new("FAMILIA", anterior, Obrigatoriedade.Quando(anterior), 0, 3, [subitem], false);
+        DefinicaoTermo termo = new("TERMO", anterior, Obrigatoriedade.Quando(anterior));
+        DerivacaoDoFato derivacao = DerivacaoDoFato.CriarBooleana("DERIVADO", [RegraDerivacao.CriarBooleana(anterior)], ["ANTERIOR"]).Value!;
+
+        return new DefinicaoFormulario([new DefinicaoPagina("DADOS", anterior, [], [grupo])], [termo], [derivacao], []);
+    }
+
+    [Fact(DisplayName = "O portável sai e entra só com código nos campos de tipo, obrigatoriedade e exibição")]
+    public void De_PortavelCompleto_NaoTemObjetoComCodigoERotulo()
+    {
+        JsonElement[] fios =
+        [
+            JsonSerializer.SerializeToElement(FormularioPortavel.De(DefinicaoComUmaRestricaoDeCadaTipo()), Fio),
+            JsonSerializer.SerializeToElement(FormularioPortavel.De(DefinicaoComGrupoTermoEDerivacao()), Fio),
+        ];
+
+        fios.Should().AllSatisfy(static fio => TemObjetoComCodigoERotulo(fio).Should().BeFalse());
+    }
+
+    [Fact(DisplayName = "O portável com grupo, termo e derivação exportado, importado e lido de novo dá o mesmo conteúdo")]
+    public void ParaDefinicao_PortavelComGrupoTermoEDerivacao_VoltaIgualAoOriginal()
+    {
+        string fio = JsonSerializer.Serialize(FormularioPortavel.De(DefinicaoComGrupoTermoEDerivacao()), Fio);
+
+        Result<DefinicaoFormulario> volta = JsonSerializer.Deserialize<FormularioPortavel>(fio, Fio)!.ParaDefinicao();
+
+        volta.IsSuccess.Should().BeTrue(volta.Error?.Message);
+        JsonSerializer.Serialize(FormularioPortavel.De(volta.Value!), Fio).Should().Be(fio);
+    }
+
+    private static bool TemObjetoComCodigoERotulo(JsonElement elemento) => elemento.ValueKind switch
+    {
+        JsonValueKind.Object => elemento.EnumerateObject().Any(static p => p.Name == "codigo")
+            && elemento.EnumerateObject().Any(static p => p.Name == "rotulo")
+            || elemento.EnumerateObject().Any(static p => TemObjetoComCodigoERotulo(p.Value)),
+        JsonValueKind.Array => elemento.EnumerateArray().Any(TemObjetoComCodigoERotulo),
+        _ => false,
+    };
 }

@@ -45,7 +45,7 @@ public static class ModeloFormularioMapping
     }
 
     private static PaginaDoFormularioDto PaginaParaLeitura(PaginaDoModelo pagina) => new(
-        pagina.Codigo, pagina.Ordem, pagina.Tipo.Codigo(), pagina.Bloco?.Codigo(),
+        pagina.Codigo, pagina.Ordem, CodigoComRotulo<TipoPaginaFormulario>.De(pagina.Tipo), LeituraDeRegras.BlocoLido(pagina.Bloco),
         new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso), pagina.Exibicao is { } exibicao ? LeituraDeRegras.ToDto(exibicao) : null);
 
     private static ItemDoModeloDto ItemParaLeitura(ItemDoModelo item) => new(

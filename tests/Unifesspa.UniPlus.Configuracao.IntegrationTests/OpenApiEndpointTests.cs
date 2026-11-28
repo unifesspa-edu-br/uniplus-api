@@ -269,7 +269,17 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
         CodigosDeEnumNoContrato.CamposComTextoCru(spec.RootElement).Should().BeEmpty(
             "o campo que leva código de enum de contrato publica o componente dos códigos do enum (ADR-0176)");
         CodigosDeEnumNoContrato.ReferenciaOsCodigos(spec.RootElement, "CondicaoDoPredicadoDto", "operador").Should().BeTrue();
-        CodigosDeEnumNoContrato.ReferenciaOsCodigos(spec.RootElement, "ApresentacaoDoCampoDto", "tipoDeCampo").Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "O tipo de campo da apresentação é o par código e rótulo, e o código referencia o componente dos códigos")]
+    public async Task TipoDeCampoDaApresentacao_EParComOCodigoReferenciandoOComponente()
+    {
+        JsonElement schemas = await ObterSchemasAsync();
+
+        schemas.GetProperty("ApresentacaoDoCampoDto").GetProperty("properties").GetProperty("tipoDeCampo").GetProperty("$ref").GetString()
+            .Should().Be("#/components/schemas/TipoDeCampo");
+        schemas.GetProperty("TipoDeCampo").GetProperty("properties").GetProperty("codigo").GetProperty("$ref").GetString()
+            .Should().Be("#/components/schemas/TipoDeCampoCodigo");
     }
 
     [Fact(DisplayName = "O componente de situação descreve a exibição do rótulo")]
