@@ -24733,7 +24733,7 @@
       "codigo": "uniplus.selecao.processo_seletivo.etapa_referenciada_por_exigencia_documental",
       "requisitos": [],
       "oQueAconteceu": [
-        "A definição de etapas é uma substituição por inteiro, e o novo conjunto não inclui uma\netapa em que uma exigência documental coleta um documento. Remover a etapa deixaria a\nexigência apontando para um lugar que não existe. A mensagem de detalhe traz o\nidentificador da etapa e o tipo do documento exigido. A recusa sai com **422** e as\netapas anteriores permanecem."
+        "A definição de etapas é uma substituição por inteiro, e o novo conjunto não inclui uma\netapa em que uma exigência documental coleta um documento. Remover a etapa deixaria a\nexigência apontando para um lugar que não existe. A mensagem de detalhe traz o\nnome da etapa e o tipo do documento exigido. A recusa sai com **422** e as\netapas anteriores permanecem."
       ],
       "comoResolver": [
         "Escolha entre manter a etapa ou reconfigurar a exigência:",

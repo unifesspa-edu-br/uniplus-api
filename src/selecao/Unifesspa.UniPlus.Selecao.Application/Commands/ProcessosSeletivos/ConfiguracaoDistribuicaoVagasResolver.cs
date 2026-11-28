@@ -30,7 +30,7 @@ public sealed class ConfiguracaoDistribuicaoVagasResolver(
 {
     /// <summary>
     /// A distribuição reporta as violações com os nomes do domínio — o conjunto de modalidades sob
-    /// <c>modalidades</c>, a regra de ajuste sob <c>regraDeAjuste</c> —, e o cliente envia os
+    /// <c>modalidades</c>, a regra de ajuste sob <c>regraDeAjuste</c>, a referência demográfica sob <c>referenciaDemografica</c> —, e o cliente envia os
     /// campos de <see cref="ConfiguracaoDistribuicaoVagasInput"/>. Sem esta tradução, a resposta de validação
     /// apontaria para uma propriedade inexistente no request.
     /// </summary>
@@ -39,6 +39,7 @@ public sealed class ConfiguracaoDistribuicaoVagasResolver(
         {
             "modalidades" => "modalidadeIds",
             "regraDeAjuste" => "regraAjusteCodigo",
+            "referenciaDemografica" => "referenciaReservaDemograficaId",
             _ => fieldDominio,
         };
 

@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os cadastros do módulo Configuração que o documento cita, cada um pelo código: só o que o cadastro encontrou vivo, de modo que
-/// o código ausente é o que o cadastro não tem. O tipo de etapa e o quadro de pesos que o domínio recusa copiar também ficam de fora.
+/// o código ausente é o que o cadastro não tem. O tipo de etapa que o domínio recusa copiar também fica de fora; o quadro de pesos que ele recusa copiar fica com as causas das linhas recusadas.
 /// </summary>
 internal sealed record CadastrosDaConfiguracaoCitados(
     IReadOnlyDictionary<string, TipoProcessoSnapshot> TiposDeProcesso,
@@ -102,6 +102,9 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitados(
             : (await tiposDeDocumento.ListarVivosPorCodigosAsync(codigos, cancellationToken).ConfigureAwait(false))
                 .ToDictionary(static tipo => tipo.Codigo, CopiaDosCadastrosDasVagas.TipoDeDocumento, StringComparer.Ordinal);
 
+    private static QuadroDePesosCitado Citado(Result<QuadroDePesosCitado> copia) =>
+        copia.IsSuccess ? copia.Value! : QuadroDePesosCitado.Recusado([.. copia.Errors.Select(static erro => erro.Error)]);
+
     // O quadro fica pela resolução como o documento a escreveu: o cadastro a compara pela forma em que a grava.
     private async Task<IReadOnlyDictionary<string, QuadroDePesosCitado>> QuadrosDePesosAsync(
         string? resolucao, CancellationToken cancellationToken)
@@ -111,8 +114,8 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitados(
             : await pesosPorArea.ObterPorResolucaoAsync(resolucao, cancellationToken).ConfigureAwait(false);
         Result<QuadroDePesosCitado>? quadro = cadastrada is null ? null : CopiaDoQuadroDePesos.De(cadastrada);
 
-        return quadro is { IsSuccess: true }
-            ? new Dictionary<string, QuadroDePesosCitado>(StringComparer.Ordinal) { [resolucao!] = quadro.Value! }
-            : new Dictionary<string, QuadroDePesosCitado>(StringComparer.Ordinal);
+        return quadro is null
+            ? new Dictionary<string, QuadroDePesosCitado>(StringComparer.Ordinal)
+            : new Dictionary<string, QuadroDePesosCitado>(StringComparer.Ordinal) { [resolucao!] = Citado(quadro) };
     }
 }

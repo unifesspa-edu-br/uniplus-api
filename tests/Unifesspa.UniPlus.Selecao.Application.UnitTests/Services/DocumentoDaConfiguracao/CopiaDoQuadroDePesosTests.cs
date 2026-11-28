@@ -40,5 +40,16 @@ public sealed class CopiaDoQuadroDePesosTests
         Result<QuadroDePesosCitado> copia = CopiaDoQuadroDePesos.De(cadastrada);
 
         copia.IsFailure.Should().BeTrue();
+        copia.Errors.Should().ContainSingle().Which.Field.Should().Be("resolucaoPesoAreaEnem");
+    }
+
+    [Fact(DisplayName = "As linhas recusadas somam as causas, uma por recusa, todas no campo da resolução")]
+    public void LinhasQueODominioRecusa_SomamAsCausas()
+    {
+        ResolucaoPesoAreaEnemView cadastrada = CenarioDaClassificacao.ResolucaoCom([("", "Primeiro sem código"), ("", "Segundo sem código")]);
+
+        Result<QuadroDePesosCitado> copia = CopiaDoQuadroDePesos.De(cadastrada);
+
+        copia.Errors.Should().HaveCount(2).And.OnlyContain(static erro => erro.Field == "resolucaoPesoAreaEnem");
     }
 }

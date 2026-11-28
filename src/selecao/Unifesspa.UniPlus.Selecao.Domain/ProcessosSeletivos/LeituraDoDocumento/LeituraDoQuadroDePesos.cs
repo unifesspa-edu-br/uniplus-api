@@ -40,6 +40,8 @@ internal sealed record LeituraDoQuadroDePesos(
     private static LeituraDoQuadroDePesos DoCadastro(string resolucao, QuadroDePesosCitado? quadro) => quadro switch
     {
         null => Recusado(resolucao, "ConfiguracaoClassificacao.ResolucaoPesoAreaEnemNaoEncontrada", "A resolução de Pesos por Área informada não tem pesos cadastrados."),
+        { Recusas.Count: > 0 } => new(
+            resolucao, [], [.. quadro.Recusas.Select(static recusa => new FieldError(ConfiguracaoClassificacao.CampoResolucaoPesoAreaEnem, recusa))]),
         { Completo: false } => Recusado(
             resolucao,
             "ConfiguracaoClassificacao.ResolucaoPesoAreaEnemIncompleta",

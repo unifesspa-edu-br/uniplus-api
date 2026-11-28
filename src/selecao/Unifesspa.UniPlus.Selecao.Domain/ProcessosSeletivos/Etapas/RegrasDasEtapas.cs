@@ -82,6 +82,12 @@ internal static class RegrasDasEtapas
             ?? EtapaQueMudouDeFaseDaExigencia(configuracao, etapas);
     }
 
+    // A etapa que sai do conjunto só existe na configuração anterior: a pessoa a conhece pelo nome, não pelo identificador.
+    private static string EtapaCitada(ConfiguracaoDeclarada configuracao, Guid? etapaId) =>
+        configuracao.Avaliacao.Etapas.FirstOrDefault(e => e.Id == etapaId) is { } etapa
+            ? $"A etapa \"{etapa.Nome}\""
+            : "A etapa citada";
+
     // Trocar as etapas deixaria o critério apontando para uma etapa removida: desempate inexecutável.
     private static DomainError? EtapaCitadaPeloDesempate(ConfiguracaoDeclarada configuracao, List<Guid> novosIds)
     {
@@ -91,7 +97,7 @@ internal static class RegrasDasEtapas
             {
                 return new DomainError(
                     "ProcessoSeletivo.EtapaReferenciadaPorDesempate",
-                    $"A etapa {parametros.EtapaId} é referenciada por um critério de desempate (ordem {criterio.Ordem}) e não pode ser removida sem antes reconfigurar o desempate.");
+                    $"{EtapaCitada(configuracao, parametros.EtapaId)} é referenciada por um critério de desempate (ordem {criterio.Ordem}) e não pode ser removida sem antes reconfigurar o desempate.");
             }
         }
 
@@ -101,16 +107,17 @@ internal static class RegrasDasEtapas
     private static DomainError? EtapaCitadaPelaClassificacao(
         ConfiguracaoDeclarada configuracao, IReadOnlyList<EtapaProcesso> etapas, List<Guid> novosIds) =>
         configuracao.Avaliacao.Classificacao is { } classificacao
-            ? EtapaOrfaDeRegraDeEliminacao(classificacao, novosIds) ?? AusenciaQueTocaAEtapaDoEnem(classificacao, etapas)
+            ? EtapaOrfaDeRegraDeEliminacao(configuracao, classificacao, novosIds) ?? AusenciaQueTocaAEtapaDoEnem(classificacao, etapas)
             : null;
 
-    private static DomainError? EtapaOrfaDeRegraDeEliminacao(ConfiguracaoClassificacao classificacao, List<Guid> novosIds) =>
+    private static DomainError? EtapaOrfaDeRegraDeEliminacao(
+        ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao, List<Guid> novosIds) =>
         classificacao.RegrasEliminacao
             .Select(static r => r.Parametros.EtapaReferenciada())
             .FirstOrDefault(etapaRef => etapaRef is { } id && !novosIds.Contains(id)) is { } etapaOrfa
             ? new DomainError(
                 "ProcessoSeletivo.EtapaReferenciadaPorClassificacao",
-                $"A etapa {etapaOrfa} é referenciada por uma regra de eliminação da classificação e não pode ser removida sem antes reconfigurar a classificação.")
+                $"{EtapaCitada(configuracao, etapaOrfa)} é referenciada por uma regra de eliminação da classificação e não pode ser removida sem antes reconfigurar a classificação.")
             : null;
 
     // A etapa que continua pode passar a ser a do ENEM, onde a ausência já é a falta em dia de prova.
@@ -127,7 +134,7 @@ internal static class RegrasDasEtapas
             ? null
             : new DomainError(
                 "ProcessoSeletivo.EtapaReferenciadaPorExigenciaDocumental",
-                $"A etapa {exigenciaOrfa.ExigidoNaEtapaId} coleta o documento {exigenciaOrfa.TipoDocumentoNome} e não pode ser removida sem antes reconfigurar a exigência.");
+                $"{EtapaCitada(configuracao, exigenciaOrfa.ExigidoNaEtapaId)} coleta o documento {exigenciaOrfa.TipoDocumentoNome} e não pode ser removida sem antes reconfigurar a exigência.");
     }
 
     // Manter o id não basta: a exigência declara a fase E a etapa em que o documento é coletado, e só
@@ -148,7 +155,7 @@ internal static class RegrasDasEtapas
             && !string.Equals(etapaNova.FaseCodigo, faseDaExigencia.Codigo, StringComparison.Ordinal)
                 ? new DomainError(
                     "DocumentoExigido.EtapaNaoPertenceAFase",
-                    $"A etapa {exigencia.ExigidoNaEtapaId} coleta o documento {exigencia.TipoDocumentoNome} na fase {faseDaExigencia.Citacao} e não pode passar para outra fase sem antes reconfigurar a exigência.")
+                    $"{EtapaCitada(configuracao, exigencia.ExigidoNaEtapaId)} coleta o documento {exigencia.TipoDocumentoNome} na fase {faseDaExigencia.Citacao} e não pode passar para outra fase sem antes reconfigurar a exigência.")
                 : null;
     }
 

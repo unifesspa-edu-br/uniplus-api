@@ -54,13 +54,15 @@ public sealed class ProcessoSeletivoClassificacaoTests
     [Fact(DisplayName = "DefinirEtapas remover etapa referenciada por eliminação da classificação é recusado (a restrição sobrevive)")]
     public void DefinirEtapas_RemoverEtapaReferenciadaPorClassificacao_Recusa()
     {
-        ProcessoSeletivo processo = ProcessoComEliminacaoNaEtapa(out _);
+        ProcessoSeletivo processo = ProcessoComEliminacaoNaEtapa(out EtapaProcesso objetiva);
 
         Result result = processo.DefinirEtapas(
             [EtapaDeProva("Entrevista", CaraterEtapa.Classificatoria, 1, 1m, null)]);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaReferenciadaPorClassificacao");
+        result.Error.Message.Should().StartWith("A etapa \"Objetiva\" é referenciada por uma regra de eliminação");
+        result.Error.Message.Should().NotContain(objetiva.Id.ToString());
     }
 
     [Fact(DisplayName = "DefinirEtapas mantendo a mesma etapa referenciada pela classificação tem sucesso")]
