@@ -153,14 +153,13 @@ internal static class RegrasDasEtapas
     }
 
     /// <summary>
-    /// A etapa que declara nota de origem no ENEM (<see cref="EtapaProcesso.DeclaraNotaDoEnem"/>) é no máximo uma por processo,
-    /// porque a nota do ENEM é uma só por candidato; compõe a média, porque é para gerar a nota final que o processo baseado em
-    /// ENEM a declara; e só convive com classificação baseada em ENEM <b>e</b> calculada pela média ponderada, que é a fórmula
-    /// em que ela entra como componente. Não pode ter banca com o papel que avalia o mérito, porque ninguém atribui a nota.
-    /// Também não declara
-    /// produto nem recurso ancorado em ato, porque o resultado é publicado pela fase. Essas duas últimas regras são da
-    /// declaração das etapas (<see cref="ConjuntoDasEtapas"/>), que numera as etapas como o cliente as enviou, e aqui não
-    /// se repetem. O parecer individual é admitido, não exigido: nesta etapa ele é o espelho do cálculo gerado pelo sistema, e
+    /// A etapa que declara nota de origem no ENEM (<see cref="EtapaProcesso.DeclaraNotaDoEnem"/>) compõe a média, porque é para
+    /// gerar a nota final que o processo baseado em ENEM a declara; e só convive com classificação baseada em ENEM <b>e</b>
+    /// calculada pela média ponderada, que é a fórmula em que ela entra como componente. Não pode ter banca com o papel que
+    /// avalia o mérito, porque ninguém atribui a nota. Também não declara produto nem recurso ancorado em ato, porque o
+    /// resultado é publicado pela fase. Que seja no máximo uma por processo, porque a nota do ENEM é uma só por candidato, e
+    /// essas duas últimas regras são da declaração das etapas (<see cref="ConjuntoDasEtapas"/>), que numera as etapas como o
+    /// cliente as enviou, e aqui não se repetem. O parecer individual é admitido, não exigido: nesta etapa ele é o espelho do cálculo gerado pelo sistema, e
     /// é dele que corre o recurso individual ancorado na ciência.
     /// </summary>
     /// <param name="classificacao">
@@ -171,17 +170,14 @@ internal static class RegrasDasEtapas
         IEnumerable<EtapaProcesso> etapas,
         ConfiguracaoClassificacao? classificacao)
     {
-        List<EtapaProcesso> todas = [.. etapas];
-        List<EtapaProcesso> etapasDoEnem = [.. todas.Where(static e => e.DeclaraNotaDoEnem)];
+        List<EtapaProcesso> etapasDoEnem = [.. etapas.Where(static e => e.DeclaraNotaDoEnem)];
 
         // A coerência com a classificação sai primeiro porque é ela que decide se a etapa pode existir no processo:
         // recusar antes por outra causa levaria o operador a corrigir uma etapa que, sob esta classificação, ele teria
         // de remover de todo modo.
         return etapasDoEnem.Count == 0 ? null
             : EtapaNotaEnemSemClassificacaoEnem(etapasDoEnem, classificacao)
-                ?? (etapasDoEnem.Count > 1
-                    ? ConjuntoDasEtapas.NotaDoEnemDuplicada()
-                    : CausaDaEtapaUnicaDoEnem(etapasDoEnem[0]));
+                ?? CausaDaEtapaUnicaDoEnem(etapasDoEnem[0]);
     }
 
     /// <summary>A etapa de nota do ENEM sob classificação que não é a baseada em ENEM calculada pela média ponderada.</summary>

@@ -168,33 +168,6 @@ public sealed class ProcessoSeletivoDesempatePorAreaEnemClassificacaoTests
         erro.Error.Message.Should().Contain("ordem 1");
     }
 
-    [Fact(DisplayName = "Na classificação, a etapa de nota do ENEM já inválida, sozinha, sai como recusa sem campo")]
-    public void DefinirClassificacao_EtapaNotaEnemDuplicada_SemCampo()
-    {
-        ProcessoSeletivo processo = NovoProcesso();
-        DuplicarEtapaDeNotaDoEnem(processo);
-
-        Result result = processo.DefinirClassificacao(ClassificacaoEnem());
-
-        result.IsFailure.Should().BeTrue();
-        result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemDuplicada");
-        result.Errors.Should().ContainSingle().Which.Field.Should().BeNull("o comando de classificação não tem campo de etapa");
-    }
-
-    [Fact(DisplayName = "Na classificação, a etapa de nota do ENEM já inválida não entra no lote das recusas de campo")]
-    public void DefinirClassificacao_EtapaNotaEnemDuplicadaComRecusaDeCampo_SoRecusasDeCampo()
-    {
-        ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirCriteriosDesempate([PorArea(1, "REDACAO", "MATEMATICA")]).IsSuccess.Should().BeTrue();
-        DuplicarEtapaDeNotaDoEnem(processo);
-
-        Result result = processo.DefinirClassificacao(ClassificacaoEnem(QuadroComGrupoSemMatematica()));
-
-        result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("resolucaoPesoAreaEnem", "ProcessoSeletivo.DesempateAreaEnemForaDoQuadro"));
-        processo.Classificacao.Should().BeNull();
-    }
-
     [Fact(DisplayName = "Classificação cujo quadro não tem uma área citada pelo desempate é recusada")]
     public void DefinirClassificacao_QuadroSemAreaCitada_Recusa()
     {

@@ -76,8 +76,6 @@ internal static class ApoioDoDesempatePorAreaEnem
             ]).Value!,
     ];
 
-    internal static void DuplicarEtapaDeNotaDoEnem(ProcessoSeletivo processo) => AdicionarEtapasDeNotaDoEnem(processo, 2);
-
     internal static void AdicionarEtapasDeNotaDoEnem(ProcessoSeletivo processo, int quantidade)
     {
         EtapaProcesso Etapa(int ordem) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
