@@ -138,7 +138,7 @@ internal sealed class CenarioDoRecursoPorVersao
         JsonObject envelope = VersoesDoEnvelopeDeTeste.EnvelopeDosBytes(primeira.ConfiguracaoCongeladaCanonica);
         TrocarOPrazoDaSegundaInstanciaDaFase(envelope);
         TrocarOsParametrosDaEtapa(envelope);
-        envelope["retificacao"] = new JsonObject { ["editalRetificadoId"] = primeira.AtoCriadorId.ToString(), ["motivo"] = "Prazos do recurso revistos" };
+        envelope["retificacao"] = new JsonObject { ["editalRetificadoId"] = primeira.AtoCriadorId.ToString(), ["motivo"] = "Prazos do recurso revistos", ["ciclosNovos"] = new JsonArray() };
         DocumentoCongelado documento = new(PerfilCanonicoV1.Instancia.Serializar(envelope), primeira.SchemaVersion, primeira.AlgoritmoHash, primeira.AtoCriadorHash);
 
         VersaoConfiguracao segunda = VersaoConfiguracao.Suceder(primeira, documento, Guid.CreateVersion7(), "plataforma-admin", VigenciaDaSegunda);

@@ -17,10 +17,17 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 /// </param>
 /// <param name="Configuracao">O texto do documento inteiro da configuração, como a pessoa o devolve depois de alterá-lo.</param>
 /// <param name="Edital">O número, o período de inscrição quando a configuração não o ancora numa fase, o documento confirmado e os anexos.</param>
+/// <param name="Ato">Os dados que o documento declara sobre o ato.</param>
+/// <param name="CiclosNovos">
+/// Os itens cujo resultado preliminar já publicado, com o prazo de recurso aberto, esta retificação manda publicar de novo em
+/// novo ciclo; ausente ou vazio é nenhum ciclo novo. O comando não traz a identidade do item no edital: ela só se conhece lendo
+/// a versão publicada, depois do bloqueio.
+/// </param>
 public sealed record RetificarProcessoSeletivoCommand(
     Guid ProcessoSeletivoId,
     PrecondicaoIfMatch Precondicao,
     string? Configuracao,
     string? Motivo,
     EditalDeclarado Edital,
-    DadosDoAto? Ato) : ICommand<Result<string>>;
+    DadosDoAto? Ato,
+    IReadOnlyList<CicloNovoNoPedido?>? CiclosNovos = null) : ICommand<Result<string>>;

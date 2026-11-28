@@ -53,14 +53,16 @@ internal static class LeituraDaRetificacao
 
     private static DomainError Incoerente(string mensagem) => new(ErrosCodecEnvelope.EnvelopeIncoerenteComAVersao, mensagem);
 
-    internal static RetificacaoDoEdital? LerRetificacao(LeitorEnvelope leitor, JsonObject payload)
+    internal static RetificacaoDoEdital? LerRetificacao(
+        LeitorEnvelope leitor, JsonObject payload, IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas)
     {
         JsonObject bloco = leitor.Objeto(payload, "retificacao", "$");
-        leitor.ExigirChaves(bloco, "retificacao", "editalRetificadoId", "motivo");
+        leitor.ExigirChaves(bloco, "retificacao", "editalRetificadoId", "motivo", "ciclosNovos");
 
         Guid atoRetificado = leitor.Identificador(bloco, "editalRetificadoId", "retificacao");
         string motivo = leitor.TextoNaoVazio(bloco, "motivo", "retificacao");
+        IReadOnlyList<IdentidadeDoItemDoEdital> ciclosNovos = LeituraDosCiclosNovos.Ler(leitor, bloco, fases, etapas);
 
-        return leitor.Falhou ? null : new RetificacaoDoEdital(atoRetificado, motivo);
+        return leitor.Falhou ? null : new RetificacaoDoEdital(atoRetificado, motivo, ciclosNovos);
     }
 }

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retifica
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -52,10 +53,10 @@ public sealed class MensagemDoCicloNovoNaoDeclaradoTests
         FaseCronograma prova = Fase(2, "PROVA", produtos: [preliminar]);
         FaseCronograma provaComPrazoNovo = ComJanela(prova, Instante.AddDays(1), Instante.AddDays(9));
 
-        ResultadoDoCicloNovo resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            [inscricao, prova], [], [inscricao, provaComPrazoNovo], [], new HashSet<IdentidadeDoItemDoEdital>(),
+        IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir(
+            [inscricao, prova], [], [inscricao, provaComPrazoNovo], [], CiclosNovosDeclarados.Nenhum,
             Fatos(Iniciadas(), Item(prova, preliminar)), nomes);
 
-        return resultado.Recusas.Should().ContainSingle().Subject.Error.Message;
+        return resultado.Should().ContainSingle().Subject.Error.Message;
     }
 }

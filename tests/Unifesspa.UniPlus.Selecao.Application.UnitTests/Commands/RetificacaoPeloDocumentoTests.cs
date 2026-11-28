@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -74,7 +75,7 @@ public sealed class RetificacaoPeloDocumentoTests
         await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
     }
 
-    [Fact(DisplayName = "Documento que não é JSON é recusado antes do bloqueio e nada é lido da base")]
+    [Fact(DisplayName = "Documento que não é JSON é recusado antes do bloqueio e a base da retificação não é carregada para mutação")]
     public async Task DocumentoMalformado_RecusaAntesDoBloqueio()
     {
         CenarioDeRetificacaoPublicada cenario = Publicado();
@@ -83,7 +84,18 @@ public sealed class RetificacaoPeloDocumentoTests
 
         resposta.IsFailure.Should().BeTrue();
         await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
-        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
+    }
+
+    [Fact(DisplayName = "Documento recusado e tipo do ato sem versão vigente: a recusa do tipo sai junto, mesmo sem versão vigente pelo relógio")]
+    public async Task DocumentoMalformado_TipoRecusado_SomaARecusaDoTipo()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+        cenario.Servicos.Repositorio.ObterVersaoVigenteAsync(default, default, default).ReturnsForAnyArgs(Task.FromResult<VersaoConfiguracao?>(null));
+        cenario.Servicos.TiposDeAto.ObterVigenteAsync("EDITAL_ABERTURA", Arg.Any<DateOnly>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<TipoAtoPublicadoView?>(null));
+
+        (Result resposta, _) = await RetificarAsync(cenario, "isto não é um documento");
+
+        resposta.Errors.Select(static e => e.Error.Code).Should().Contain(ProcessoSeletivoErrorCodes.TipoDeAtoSemVersaoVigente);
     }
 
     [Fact(DisplayName = "O If-Match que não casa com a versão vigente é a precondição falha, e nada se confere nem se grava")]

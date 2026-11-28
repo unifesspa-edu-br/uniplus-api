@@ -157,6 +157,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             .. NoDocumento([.. lidos.CausasDaAprovacao, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),
             .. daOperacao.CausasDoPedido,
             .. NoDocumento([.. daOperacao.CausasDosFatos, .. daOperacao.CausasDosPrazos], declaracao, origem),
+            .. daOperacao.CausasDosCiclosNovos,
             .. daOperacao.CausasDoCorte,
         ];
 

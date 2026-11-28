@@ -304,6 +304,7 @@ public static class SelecaoApplicationServiceRegistration
     private static void AddConferenciasDoCongelamento(IServiceCollection services)
     {
         services.AddScoped<ConferenciaDoAtoEDoDocumento>();
+        services.AddScoped<LeituraDoPedidoDaRetificacao>();
         services.AddScoped<LeituraDaBaseDaRetificacao>();
         services.AddScoped<LeituraDasVersoesPublicadas>();
         services.AddScoped<ConferenciaDoCatalogoEDaProtecao>();

@@ -56,7 +56,7 @@ public sealed class CascatasDasVersoesPersistidasTests(ProcessoSeletivoDbFixture
         VersaoConfiguracao abertura = VersaoConfiguracao.Abrir(processo.Id, Congelar(processo), Guid.CreateVersion7(), "teste", Inicio);
         processo.DefinirCascataRemanejamento(CascataCurta(processo.Cascata!)).IsSuccess.Should().BeTrue();
         VersaoConfiguracao sucessora = VersaoConfiguracao.Suceder(abertura,
-            Congelar(processo, new RetificacaoDoEdital(abertura.AtoCriadorId, "Corrige a ordem de remanejamento")), Guid.CreateVersion7(), "teste", Inicio.AddDays(1));
+            Congelar(processo, new RetificacaoDoEdital(abertura.AtoCriadorId, "Corrige a ordem de remanejamento", [])), Guid.CreateVersion7(), "teste", Inicio.AddDays(1));
         await using UniPlusDbContext db = fixture.CreateDbContext();
         db.Add(processo);
         db.AddRange(abertura, sucessora);

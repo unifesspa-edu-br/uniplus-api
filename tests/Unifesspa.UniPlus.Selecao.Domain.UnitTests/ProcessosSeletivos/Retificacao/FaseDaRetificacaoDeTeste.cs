@@ -34,7 +34,7 @@ internal static class FaseDaRetificacaoDeTeste
         bool coletaIsencao = false,
         bool noMesmoMomentoDaAnterior = false,
         params ProdutoDaFase[] produtos) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(ChaveDe(codigo),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: coletaInscricao, coletaSolicitacaoIsencao: coletaIsencao),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: janela?.Inicio ?? Instante.AddDays(ordem), Fim: janela?.Fim ?? Instante.AddDays(ordem + 5), UnidadeResponsavel: UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },
@@ -43,7 +43,7 @@ internal static class FaseDaRetificacaoDeTeste
 
     /// <summary>A fase de data definida na execução, que começa no instante dado e ainda não tem data final.</summary>
     internal static FaseCronograma SemDataFinal(int ordem, string codigo, DateTimeOffset inicio, bool coletaInscricao = false, bool coletaIsencao = false) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(ChaveDe(codigo),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: coletaInscricao, coletaSolicitacaoIsencao: coletaIsencao),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: inicio, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
@@ -51,7 +51,7 @@ internal static class FaseDaRetificacaoDeTeste
 
     /// <summary>A mesma fase, com a mesma origem canônica, com a janela trocada: a fase como a retificação a propõe.</summary>
     internal static FaseCronograma ComJanela(FaseCronograma fase, DateTimeOffset? inicio, DateTimeOffset? fim) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(fase.Chave,
             OrigensDoTipoDeFaseDeTeste.Da(fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(fase.Ordem, Inicio: inicio, Fim: fim, UnidadeResponsavel: UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
@@ -60,7 +60,7 @@ internal static class FaseDaRetificacaoDeTeste
 
     /// <summary>A mesma fase, com a mesma origem canônica e os mesmos dados, com a marca "no mesmo momento da anterior" trocada.</summary>
     internal static FaseCronograma ComMarca(FaseCronograma fase, bool noMesmoMomentoDaAnterior) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(fase.Chave,
             OrigensDoTipoDeFaseDeTeste.Da(fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(fase.Ordem, Inicio: fase.Inicio, Fim: fase.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },
@@ -69,7 +69,7 @@ internal static class FaseDaRetificacaoDeTeste
 
     /// <summary>A mesma fase, com a mesma origem canônica e a mesma janela, declarando os tipos de decisão dados.</summary>
     internal static FaseCronograma ComTiposDeDecisao(FaseCronograma fase, params string[] tipos) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(fase.Chave,
             OrigensDoTipoDeFaseDeTeste.Da(fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(fase.Ordem, Inicio: fase.Inicio, Fim: fase.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
@@ -78,12 +78,15 @@ internal static class FaseDaRetificacaoDeTeste
 
     /// <summary>A mesma fase, com a mesma origem canônica, com outro código, outra ordem e outros produtos: o que não entra no preliminar.</summary>
     internal static FaseCronograma Renomeada(FaseCronograma fase, string codigo, int ordem, params ProdutoDaFase[] produtos) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        FaseCronograma.Criar(fase.Chave,
             OrigensDoTipoDeFaseDeTeste.Da(fase.FaseCanonicaOrigemId, codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: fase.Inicio, Fim: fase.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
             new PublicacoesDaFase(Produtos: produtos, EmiteParecerIndividual: false, RegraRecurso: null),
             bancasRequeridas: []).Value!;
+
+    /// <summary>A chave local que o código ou o nome dá ao lugar: minúscula, com sublinhado entre as palavras.</summary>
+    internal static ChaveLocal ChaveDe(string texto) => ChaveLocal.Criar(texto.ToLowerInvariant().Replace(' ', '_')).Value!;
 
     internal static FasesIniciadas Iniciadas(params FaseCronograma[] fases) =>
         new(fases.Select(static f => KeyValuePair.Create(f.FaseCanonicaOrigemId, f.UnidadeResponsavel?.OrigemId)));
@@ -91,11 +94,21 @@ internal static class FaseDaRetificacaoDeTeste
     internal static FatosDaExecucao Fatos(FasesIniciadas iniciadas, params IdentidadeDoItemDoEdital[] publicados) =>
         new() { Instante = Instante, FasesIniciadas = iniciadas, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>(publicados) };
 
+    /// <summary>O ciclo novo que o pedido declara para o produto da fase, na posição dada.</summary>
+    internal static CicloNovoDeclarado CicloDaFase(int posicao, FaseCronograma fase, ProdutoDaFase produto) =>
+        CicloNovoDeclarado.Criar(posicao, fase.Chave.Valor, null, produto.AtoCodigo, produto.Papel).Value!;
+
+    /// <summary>O ciclo novo que o pedido declara para o produto da etapa, na posição dada.</summary>
+    internal static CicloNovoDeclarado CicloDaEtapa(int posicao, EtapaProcesso etapa, ProdutoDaEtapa produto) =>
+        CicloNovoDeclarado.Criar(posicao, null, etapa.Chave.Valor, produto.AtoCodigo, produto.Papel).Value!;
+
+    internal static CiclosNovosDeclarados Declarados(params CicloNovoDeclarado[] ciclos) => CiclosNovosDeclarados.Criar(ciclos).Value!;
+
     internal static IdentidadeDoItemDoEdital Item(FaseCronograma fase, ProdutoDaFase produto) => IdentidadeDoItemDoEdital.DaFase(fase, produto);
 
     internal static EtapaProcesso EtapaComJanela(string nome, DateTimeOffset inicio, int ordem)
     {
-        EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        EtapaProcesso etapa = EtapaProcesso.Criar(ChaveDe(nome),
             new IdentificacaoDaEtapa(Nome: nome, Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: ordem, FaseCodigo: null),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
         etapa.DefinirJanelaEParecer(inicio, inicio.AddDays(3), emiteParecerIndividual: false).IsSuccess.Should().BeTrue();
@@ -106,7 +119,7 @@ internal static class FaseDaRetificacaoDeTeste
     /// <summary>A etapa de identidade fixa, com peso e produtos: a mesma etapa em versões diferentes tem o mesmo <c>Id</c>.</summary>
     internal static EtapaProcesso EtapaComPeso(Guid id, string nome, decimal peso, string faseCodigo, params ProdutoDaEtapa[] produtos)
     {
-        EtapaProcesso etapa = EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
+        EtapaProcesso etapa = EtapaProcesso.Reidratar(ChaveDe(nome),
             id,
             new IdentificacaoDaEtapa(Nome: nome, Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(TipoDaEtapaDeTeste, "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: 1, FaseCodigo: faseCodigo),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: peso, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null), itens: []);

@@ -22,6 +22,9 @@ internal sealed record OperacaoConferida(
 
     /// <summary>As recusas das regras de prazo, no caminho canônico da configuração.</summary>
     public IReadOnlyList<FieldError> CausasDosPrazos => Condicoes.Prazos;
+
+    /// <summary>As recusas do ciclo novo: sem campo, ou no item do pedido (<c>ciclosNovos[i]</c>), nunca no documento.</summary>
+    public IReadOnlyList<FieldError> CausasDosCiclosNovos => Condicoes.CiclosNovos;
 }
 
 /// <summary>

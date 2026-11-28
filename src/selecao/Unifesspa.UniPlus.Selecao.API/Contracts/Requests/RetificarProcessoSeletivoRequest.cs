@@ -28,7 +28,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </param>
 /// <param name="PeriodoInscricaoFim">Idem <paramref name="PeriodoInscricaoInicio"/>.</param>
 /// <remarks>
-/// <c>configuracao</c> é o documento que a exportação da versão vigente entrega, com as alterações que a pessoa fez; é obrigatório.
+/// <c>ciclosNovos</c> fica no nível do pedido, ao lado de <c>configuracao</c> e <c>motivo</c>, e nunca dentro do documento: cada
+/// retificação declara só os ciclos que ela abre. <c>configuracao</c> é o documento que a exportação da versão vigente entrega, com as alterações que a pessoa fez; é obrigatório.
 /// Hoje a retificação só aceita mudar o início e o fim de fases e de etapas.
 /// </remarks>
 public sealed record RetificarProcessoSeletivoRequest(
@@ -51,11 +52,23 @@ public sealed record RetificarProcessoSeletivoRequest(
     [Description("Obrigatório; ausente ou nulo é recusado (422). O documento da exportação da versão vigente, com as alterações.")]
     public JsonElement? Configuracao { get; init; }
 
+    /// <summary>
+    /// Os itens cujo resultado preliminar já publicado, com o prazo de recurso aberto, esta retificação manda publicar de novo em
+    /// novo ciclo. Ausente ou vazio é nenhum ciclo novo; até 100 itens. Cada item informa exatamente uma chave de lugar, a da fase
+    /// ou a da etapa. O pedido que muda o prazo de modo a exigir novo ciclo e não o declara é recusado com
+    /// <c>uniplus.selecao.retificacao.ciclo_novo_nao_declarado</c>; o item declarado sem preliminar publicado e aberto, ou
+    /// declarado como definitivo, ou que não existe na versão publicada, é recusado em <c>ciclosNovos[i]</c> com
+    /// <c>uniplus.selecao.retificacao.ciclo_novo_de_item_sem_preliminar_aberto</c> (422).
+    /// </summary>
+    [Description("Opcional; ausente é o mesmo que vazio. Os ciclos abertos por esta retificação, até 100; cada item informa exatamente uma chave de lugar, a da fase ou a da etapa. Recusas (422): uniplus.selecao.retificacao.ciclo_novo_nao_declarado e uniplus.selecao.retificacao.ciclo_novo_de_item_sem_preliminar_aberto.")]
+    public IReadOnlyList<CicloNovoDeclaradoRequest>? CiclosNovos { get; init; }
+
     internal RetificarProcessoSeletivoCommand ParaComando(Guid id, PrecondicaoIfMatch precondicao) => new(
         id,
         precondicao,
         Configuracao?.GetRawText(),
         Motivo,
         new EditalDeclarado(Numero, PeriodoInscricaoInicio, PeriodoInscricaoFim, DocumentoEditalId, MapeamentoDoAto.ParaAnexos(Anexos)),
-        MapeamentoDoAto.ParaDados(Ato));
+        MapeamentoDoAto.ParaDados(Ato),
+        CiclosNovos?.Select(static ciclo => ciclo?.ParaComando()).ToList());
 }

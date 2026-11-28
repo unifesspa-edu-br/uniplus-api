@@ -20,7 +20,13 @@ public sealed record SnapshotCanonico(byte[] Bytes, string SchemaVersion, string
 /// <see langword="null"/> na publicação de abertura — o envelope de abertura
 /// mantém exatamente os 33 blocos, sem o bloco de retificação.
 /// </summary>
-public sealed record RetificacaoDoEdital(Guid EditalRetificadoId, string Motivo);
+/// <param name="EditalRetificadoId">Ato que a retificação emenda.</param>
+/// <param name="Motivo">Motivo informado na retificação.</param>
+/// <param name="CiclosNovos">
+/// Os itens do edital cujo resultado preliminar a retificação manda publicar de novo, em novo ciclo. Vazia quando a
+/// retificação não abre ciclo novo; o bloco grava a lista sempre, ordenada pela identidade do item.
+/// </param>
+public sealed record RetificacaoDoEdital(Guid EditalRetificadoId, string Motivo, IReadOnlyList<IdentidadeDoItemDoEdital> CiclosNovos);
 
 /// <summary>
 /// Um valor do conjunto fechado de um fato categórico estático, congelado junto do

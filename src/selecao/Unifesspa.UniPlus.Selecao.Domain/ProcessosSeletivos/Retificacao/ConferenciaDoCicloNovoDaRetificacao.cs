@@ -17,10 +17,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// ciclos novos, ao menos o piso, e pode declarar mais.
 /// </para>
 /// <para>
-/// As recusas se acumulam (ADR-0125): primeiro o piso que não foi declarado e depois o declarado que não tem preliminar
-/// publicado com ciclo aberto, cada grupo em ordem ordinal da chave da <see cref="IdentidadeDoItemDoEdital"/>. Os ciclos novos
-/// são declarados no pedido da retificação, e não no documento da configuração: a recusa chega sem campo, e a mensagem diz o
-/// item e a declaração que ela aponta.
+/// As recusas se acumulam (ADR-0125). Primeiro vem o piso que não foi declarado, sem campo, pelo código do tipo de ato e
+/// depois pela identidade do item; a mensagem cita o tipo de ato pelo nome e o lugar. Depois vem o declarado que não tem
+/// preliminar publicado com ciclo aberto (inclusive o que não existe na versão publicada e o declarado como definitivo),
+/// no item do pedido (<c>ciclosNovos[i]</c>), pela posição no pedido. Os ciclos novos são declarados no pedido da
+/// retificação, e não no documento da configuração.
 /// </para>
 /// </remarks>
 public static class ConferenciaDoCicloNovoDaRetificacao
@@ -29,15 +30,15 @@ public static class ConferenciaDoCicloNovoDaRetificacao
     /// <param name="etapasDaBase">As etapas da versão publicada vigente.</param>
     /// <param name="fasesNovas">As fases do cronograma que a retificação propõe.</param>
     /// <param name="etapasNovas">As etapas do cronograma que a retificação propõe.</param>
-    /// <param name="declarados">Os itens que o bloco da retificação declara como novo ciclo.</param>
+    /// <param name="declarados">Os ciclos novos que o pedido declara, resolvidos aqui contra a versão publicada.</param>
     /// <param name="fatos">O que a execução já fez, lido depois da trava.</param>
     /// <param name="nomesDaVersaoPublicada">Os nomes que a cópia de cada tipo de ato guarda na versão publicada, e não os do catálogo vigente.</param>
-    public static ResultadoDoCicloNovo Conferir(
+    public static IReadOnlyList<FieldError> Conferir(
         IReadOnlyCollection<FaseCronograma> fasesDaBase,
         IReadOnlyCollection<EtapaProcesso> etapasDaBase,
         IReadOnlyCollection<FaseCronograma> fasesNovas,
         IReadOnlyCollection<EtapaProcesso> etapasNovas,
-        IReadOnlySet<IdentidadeDoItemDoEdital> declarados,
+        CiclosNovosDeclarados declarados,
         FatosDaExecucao fatos,
         NomesDosTiposDeAto nomesDaVersaoPublicada)
     {
@@ -51,37 +52,12 @@ public static class ConferenciaDoCicloNovoDaRetificacao
 
         HashSet<IdentidadeDoItemDoEdital> abertos = PreliminaresComCicloAberto(fasesDaBase, etapasDaBase, fatos);
         IEnumerable<IdentidadeDoItemDoEdital> piso = PisoDoCicloNovo.Preliminares(fasesDaBase, etapasDaBase, fasesNovas, etapasNovas, abertos);
+        RecusasDoCicloNovo recusas = new(fasesDaBase, etapasDaBase, nomesDaVersaoPublicada);
 
-        return new(
-            [.. RecusasDoPisoNaoDeclarado(piso, declarados, nomesDaVersaoPublicada), .. RecusasDosDeclaradosSemCicloAberto(declarados, abertos)],
-            [.. EmOrdem(declarados.Where(abertos.Contains))]);
+        return [.. recusas.DoPisoNaoDeclarado(piso, declarados.ItensNaVersao(fasesDaBase, etapasDaBase)), .. recusas.DosDeclaradosSemCicloAberto(declarados, abertos)];
     }
 
     private static HashSet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto(
         IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<EtapaProcesso> etapasDaBase, FatosDaExecucao fatos) =>
         [.. ConferenciaDoCicloRecursalAberto.CiclosAbertos(fasesDaBase, etapasDaBase, fatos.ItensPublicados).Select(static ciclo => ciclo.Preliminar)];
-
-    private static IEnumerable<FieldError> RecusasDoPisoNaoDeclarado(
-        IEnumerable<IdentidadeDoItemDoEdital> piso, IReadOnlySet<IdentidadeDoItemDoEdital> declarados, NomesDosTiposDeAto nomes) =>
-        EmOrdem(piso.Where(item => !declarados.Contains(item))).Select(item => new FieldError(
-            null,
-            new DomainError(
-                RetificacaoErrorCodes.CicloNovoNaoDeclarado,
-                $"A retificação muda a regra ou os dados de entrada {PreliminarCitado(nomes.NomeDe(item.AtoCodigo))}, que já foi publicado, "
-                + "e exige declarar o novo ciclo no pedido: o novo preliminar é publicado antes do definitivo.")));
-
-    private static string PreliminarCitado(string? nomeDoTipo) =>
-        nomeDoTipo is null ? "de um resultado preliminar" : $"do resultado preliminar '{nomeDoTipo}'";
-
-    private static IEnumerable<FieldError> RecusasDosDeclaradosSemCicloAberto(
-        IReadOnlySet<IdentidadeDoItemDoEdital> declarados, HashSet<IdentidadeDoItemDoEdital> abertos) =>
-        EmOrdem(declarados.Where(item => !abertos.Contains(item))).Select(static _ => new FieldError(
-            null,
-            new DomainError(
-                RetificacaoErrorCodes.CicloNovoDeItemSemPreliminarAberto,
-                "O ciclo novo declarado no pedido não tem resultado preliminar publicado com o ciclo aberto: "
-                + "o preliminar não foi publicado, o definitivo já o fechou ou o item não existe na versão publicada. Retire o item dos ciclos novos.")));
-
-    private static IOrderedEnumerable<IdentidadeDoItemDoEdital> EmOrdem(IEnumerable<IdentidadeDoItemDoEdital> itens) =>
-        itens.OrderBy(static item => item.Chave, StringComparer.Ordinal);
 }
