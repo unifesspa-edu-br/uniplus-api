@@ -18,6 +18,16 @@ using Unifesspa.UniPlus.Regras.Enums;
 [Tags("Vocabularios")]
 public sealed class VocabulariosDoItemDoFormularioController(IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
+    /// <summary>Lista os tipos de campo do formulário com código e rótulo.</summary>
+    [HttpGet("vocabularios/tipos-campo")]
+    [EndpointName("ListarTiposDeCampo")]
+    [AllowAnonymous]
+    [VendorMediaType(Resource = "tipo-campo", Versions = [1])]
+    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<TipoDeCampo>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> ListarTiposDeCampo(CancellationToken cancellationToken) =>
+        Ok(await queryBus.Send(new ListarTiposDeCampoQuery(), cancellationToken).ConfigureAwait(false));
+
     /// <summary>
     /// Lista os tipos de restrição de valor que o administrador declara, com código e rótulo. Com o tipo de campo,
     /// lista só os que cabem nele.
