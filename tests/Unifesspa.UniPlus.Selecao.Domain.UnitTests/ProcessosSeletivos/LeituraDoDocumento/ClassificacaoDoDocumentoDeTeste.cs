@@ -40,8 +40,11 @@ internal static class ClassificacaoDoDocumentoDeTeste
 
     internal static CadastrosCitadosNoDocumento Cadastros(QuadroDePesosCitado? quadro = null, IReadOnlyDictionary<string, DescritorFatoCandidato>? dados = null) => new(DocumentoLidoDeTeste.LidoEm)
     {
-        Regras = RegrasDoCatalogo(),
-        DadosDoDesempate = dados ?? new Dictionary<string, DescritorFatoCandidato>(),
+        Catalogo = new()
+        {
+            Regras = RegrasDoCatalogo(),
+            DadosDoDesempate = dados ?? new Dictionary<string, DescritorFatoCandidato>(),
+        },
         QuadrosDePesos = quadro is null ? new Dictionary<string, QuadroDePesosCitado>() : new Dictionary<string, QuadroDePesosCitado> { ["RES-DE-TESTE"] = quadro },
     };
 

@@ -228,6 +228,8 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<LeituraDosCadastrosDaConfiguracaoCitados>();
         services.AddScoped<LeituraDosCadastrosDasVagasCitados>();
+        services.AddScoped<LeituraDosDadosDoCandidatoCitados>();
+        services.AddScoped<LeituraDasVersoesDeTermoCitadas>();
         services.AddScoped<LeituraDosCadastrosDoCatalogoCitados>();
         services.AddScoped<LeituraDosCadastrosDosMotivosCitados>();
         services.AddScoped<LeituraDosCadastrosCitados>();

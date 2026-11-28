@@ -91,8 +91,11 @@ public sealed class LeituraDaColetaApontandoAPosicaoEnviadaTests
     {
         CadastrosCitadosNoDocumento cadastros = new(LidoEm)
         {
-            DadosDoCandidato = CadastrosDaColeta().DadosDoCandidato,
-            VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            Catalogo = new()
+            {
+                DadosDoCandidato = CadastrosDaColeta().Catalogo.DadosDoCandidato,
+                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            },
         };
         FormularioNoDocumento segundo = Segundo().ComTermos(TermoExigido(0, "AUSENTE", "TERMO_QUE_NAO_EXISTE", 1), TermoExigido(1, "VERACIDADE", "TERMO_VERACIDADE", 1));
 
@@ -121,8 +124,11 @@ public sealed class LeituraDaColetaApontandoAPosicaoEnviadaTests
     {
         CadastrosCitadosNoDocumento cadastros = new(LidoEm)
         {
-            DadosDoCandidato = CadastrosDaColeta().DadosDoCandidato,
-            VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            Catalogo = new()
+            {
+                DadosDoCandidato = CadastrosDaColeta().Catalogo.DadosDoCandidato,
+                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            },
         };
         FormularioNoDocumento completo = Segundo()
             .ComItens(Item(0, "DADO_QUE_NAO_EXISTE", 1), Item(1, Renda, 2), Item(2, Escolaridade, 3))

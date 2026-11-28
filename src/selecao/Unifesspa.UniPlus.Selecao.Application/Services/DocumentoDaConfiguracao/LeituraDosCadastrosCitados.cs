@@ -84,9 +84,7 @@ public sealed class LeituraDosCadastrosCitados(
             VagasEExigencias = dasVagas with { TiposDeDocumento = daConfiguracao.TiposDeDocumento },
             Localidades = localidade.Achadas,
             LocalidadeNaoConferida = localidade.NaoConferida,
-            Regras = doCatalogo.Regras,
-            DadosDoDesempate = doCatalogo.DadosDoDesempate,
-            TiposDeAto = doCatalogo.TiposDeAto,
+            Catalogo = doCatalogo,
         };
 
     private async Task<Result<IReadOnlyDictionary<string, UnidadeCitada>>> UnidadesAsync(

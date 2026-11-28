@@ -27,7 +27,7 @@ public sealed class LeituraDasVagasDoRascunho(
         CadastrosCitadosNoDocumento cadastros = new(relogio.GetUtcNow())
         {
             VagasEExigencias = await vagas.LerAsync(codigos, cancellationToken).ConfigureAwait(false),
-            Regras = await catalogo.LerRegrasAsync(codigos.Regras, cancellationToken).ConfigureAwait(false),
+            Catalogo = new() { Regras = await catalogo.LerRegrasAsync(codigos.Regras, cancellationToken).ConfigureAwait(false) },
         };
 
         return new(declaracoes, cadastros);

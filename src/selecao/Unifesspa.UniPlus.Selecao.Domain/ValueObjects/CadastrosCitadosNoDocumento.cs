@@ -23,13 +23,8 @@ public sealed class CadastrosCitadosNoDocumento
     private readonly FrozenDictionary<string, QuadroDePesosCitado> _quadrosDePesos = FrozenDictionary<string, QuadroDePesosCitado>.Empty;
     private readonly FrozenDictionary<string, CategoriaDeDocumentoCitada> _categoriasDeDocumento = FrozenDictionary<string, CategoriaDeDocumentoCitada>.Empty;
     private readonly FrozenDictionary<string, LocalidadeRegente> _localidades = FrozenDictionary<string, LocalidadeRegente>.Empty;
-    private readonly FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> _regras = FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>.Empty;
-    private readonly FrozenDictionary<string, DescritorFatoCandidato> _dadosDoDesempate = FrozenDictionary<string, DescritorFatoCandidato>.Empty;
     private CadastrosDasVagasEDasExigenciasCitados _vagasEExigencias = new();
-    private readonly FrozenDictionary<string, DadoDoCandidatoCitado> _dadosDoCandidato = FrozenDictionary<string, DadoDoCandidatoCitado>.Empty;
-    private readonly FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida> _versoesDeTermo =
-        FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida>.Empty;
-    private readonly FrozenSet<string> _tiposDeAto = FrozenSet<string>.Empty;
+    private CadastrosDoCatalogoCitados _catalogo = new();
 
     /// <param name="lidoEm">O instante da leitura dos cadastros.</param>
     /// <param name="motivosDeDecisao">Os motivos de decisão do catálogo que o documento cita, inclusive os desativados; ausente é nenhum.</param>
@@ -105,35 +100,11 @@ public sealed class CadastrosCitadosNoDocumento
     /// </summary>
     public DomainError? LocalidadeNaoConferida { get; init; }
 
-    /// <summary>As regras do catálogo, pelo par de código e versão.</summary>
-    public IReadOnlyDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> Regras
+    /// <summary>As regras, os dados do candidato, as versões de termo e os tipos de ato que o documento cita dos catálogos; vazio recusa todo código.</summary>
+    public CadastrosDoCatalogoCitados Catalogo
     {
-        get => _regras;
-        init => _regras = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenDictionary();
-    }
-
-    /// <summary>
-    /// O vocabulário de dados do candidato que o desempate por condição pode citar (ADR-0111), pelo código. Só é lido quando o documento cita
-    /// essa regra; vazio recusa todo dado, o que mantém fechada a leitura que o recebeu sem o vocabulário.
-    /// </summary>
-    public IReadOnlyDictionary<string, DescritorFatoCandidato> DadosDoDesempate
-    {
-        get => _dadosDoDesempate;
-        init => _dadosDoDesempate = Congelado(value);
-    }
-
-    /// <summary>Os dados do candidato que a coleta cita, pelo código: a cópia do catálogo e o que as regras do formulário conferem; o dado que o catálogo não tem fica de fora.</summary>
-    public IReadOnlyDictionary<string, DadoDoCandidatoCitado> DadosDoCandidato
-    {
-        get => _dadosDoCandidato;
-        init => _dadosDoCandidato = Congelado(value);
-    }
-
-    /// <summary>As versões de termo que os formulários citam, pelo par de código do termo e número da versão; a versão que o cadastro não tem fica de fora.</summary>
-    public IReadOnlyDictionary<(string Codigo, int Numero), VersaoTermoEscolhida> VersoesDeTermo
-    {
-        get => _versoesDeTermo;
-        init => _versoesDeTermo = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenDictionary();
+        get => _catalogo;
+        init => _catalogo = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>Os cadastros que a distribuição de vagas, o atendimento, o FADA e as exigências citam; vazio recusa todo código.</summary>
@@ -141,13 +112,6 @@ public sealed class CadastrosCitadosNoDocumento
     {
         get => _vagasEExigencias;
         init => _vagasEExigencias = value ?? throw new ArgumentNullException(nameof(value));
-    }
-
-    /// <summary>Os códigos dos tipos de ato com versão vigente em <see cref="LidoEm"/>.</summary>
-    public IReadOnlySet<string> TiposDeAto
-    {
-        get => _tiposDeAto;
-        init => _tiposDeAto = (value ?? throw new ArgumentNullException(nameof(value))).ToFrozenSet(StringComparer.Ordinal);
     }
 
     /// <summary>Os motivos de decisão do catálogo, ativos e desativados, pelo código do tipo de decisão e pelo código do motivo, como o documento os cita.</summary>
@@ -185,15 +149,15 @@ public sealed class CadastrosCitadosNoDocumento
 
     internal BaseLegalCongelada? BaseLegalDoFada(string? codigo) => Achado(_vagasEExigencias.BasesLegaisDoFada, codigo);
 
-    internal DadoDoCandidatoCitado? DadoDoCandidato(string? codigo) => Achado(_dadosDoCandidato, codigo);
+    internal DadoDoCandidatoCitado? DadoDoCandidato(string? codigo) => Achado(_catalogo.DadosDoCandidato, codigo);
 
     internal VersaoTermoEscolhida? VersaoDeTermo(string? codigo, int? numero) =>
-        codigo is not null && numero is { } versao && _versoesDeTermo.TryGetValue((codigo, versao), out VersaoTermoEscolhida? achada) ? achada : null;
+        codigo is not null && numero is { } versao && _catalogo.VersoesDeTermo.TryGetValue((codigo, versao), out VersaoTermoEscolhida? achada) ? achada : null;
 
-    internal bool TipoDeAtoVigente(string codigo) => _tiposDeAto.Contains(codigo);
+    internal bool TipoDeAtoVigente(string codigo) => _catalogo.TiposDeAto.Contains(codigo);
 
     internal RegraDoCatalogoCitada? Regra(string? codigo, string? versao) =>
-        codigo is not null && versao is not null && _regras.TryGetValue((codigo, versao), out RegraDoCatalogoCitada? regra) ? regra : null;
+        codigo is not null && versao is not null && _catalogo.Regras.TryGetValue((codigo, versao), out RegraDoCatalogoCitada? regra) ? regra : null;
 
     private static T? Achado<T>(IReadOnlyDictionary<string, T> cadastro, string? codigo)
         where T : class =>

@@ -42,7 +42,7 @@ internal static class VagasDoDocumentoDeTeste
 
     internal static CadastrosCitadosNoDocumento Cadastros() => new(DocumentoLidoDeTeste.LidoEm)
     {
-        Regras = Regras(),
+        Catalogo = new() { Regras = Regras() },
         VagasEExigencias = new()
         {
             OfertasDeCurso = Ofertas(),

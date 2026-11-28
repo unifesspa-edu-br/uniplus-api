@@ -48,21 +48,33 @@ internal sealed record CodigosCitadosPorCadastro(
 
     /// <summary>Os motivos de decisão que o documento cita, cada um pelo código e pelo código do tipo de decisão; o motivo sem um dos dois não consulta nada.</summary>
     public IReadOnlyList<(string Codigo, string TipoDeDecisao)> Motivos { get; init; } = [];
+
+    /// <summary>Os códigos dos dados do candidato que a coleta cita, nos itens, nos cálculos e nas condições.</summary>
+    public IReadOnlyList<string> DadosDoCandidato { get; init; } = [];
+
+    /// <summary>As versões de termo que os formulários citam, cada uma pelo código do termo e pelo número da versão; o número ilegível não é citado.</summary>
+    public IReadOnlyList<(string Codigo, int Numero)> VersoesDeTermo { get; init; } = [];
 }
 
 /// <summary>
 /// Junta, nas declarações da identificação, do cronograma e da avaliação, os códigos distintos que o documento cita em cada cadastro: a unidade
 /// administradora e as responsáveis pelas fases compartilham o cadastro de unidades, e a regra vem do algoritmo de contagem, da regra
 /// de recurso e dos procedimentos. As etapas e a classificação entram pela união com o que elas citam
-/// (<see cref="CodigosCitadosNaAvaliacao"/>). Não confere o que cada código é.
+/// (<see cref="CodigosCitadosNaAvaliacao"/>), e a coleta, pelo que os formulários e os cálculos citam (<see cref="CodigosCitadosNaColeta"/>). Não confere o que cada código é.
 /// </summary>
 internal static class CodigosCitadosNoDocumento
 {
-    internal static CodigosCitadosPorCadastro Em(DeclaracoesDoDocumento declaracoes) =>
-        Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes)) with
+    internal static CodigosCitadosPorCadastro Em(DeclaracoesDoDocumento declaracoes)
+    {
+        CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(declaracoes);
+
+        return Unir(DaIdentificacaoEDasFases(declaracoes), CodigosCitadosNaAvaliacao.Em(declaracoes), CodigosCitadosNasVagasENasExigencias.Em(declaracoes)) with
         {
             Motivos = MotivosEm(declaracoes),
+            DadosDoCandidato = coleta.DadosDoCandidato,
+            VersoesDeTermo = coleta.VersoesDeTermo,
         };
+    }
 
     /// <summary>Os pares de código e tipo de decisão dos motivos do documento, sem repetição e na ordem em que aparecem; o motivo com um dos dois ausente não entra.</summary>
     internal static IReadOnlyList<(string Codigo, string TipoDeDecisao)> MotivosEm(DeclaracoesDoDocumento declaracoes)

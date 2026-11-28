@@ -23,8 +23,8 @@ public sealed class CadastrosCitadosNoDocumentoTests
         cadastros.TiposDeBanca.Keys.Should().Equal("ANALISE_RECURSOS");
         cadastros.CategoriasDeDocumento.Keys.Should().Equal("IDENTIDADE");
         cadastros.Localidades.Keys.Should().Equal("1504208");
-        cadastros.Regras.Keys.Should().HaveCount(3);
-        cadastros.TiposDeAto.Should().BeEquivalentTo(AtoDoResultado, AtoDoDefinitivo);
+        cadastros.Catalogo.Regras.Keys.Should().HaveCount(3);
+        cadastros.Catalogo.TiposDeAto.Should().BeEquivalentTo(AtoDoResultado, AtoDoDefinitivo);
     }
 
     [Fact(DisplayName = "O cadastro nulo é defeito de quem monta e não vira cadastro vazio")]
@@ -41,9 +41,9 @@ public sealed class CadastrosCitadosNoDocumentoTests
         CadastrosCitadosNoDocumento vazios = new(LidoEm);
 
         vazios.Unidades.Should().BeEmpty();
-        vazios.Regras.Should().BeEmpty();
-        vazios.TiposDeAto.Should().BeEmpty();
-        vazios.DadosDoDesempate.Should().BeEmpty();
+        vazios.Catalogo.Regras.Should().BeEmpty();
+        vazios.Catalogo.TiposDeAto.Should().BeEmpty();
+        vazios.Catalogo.DadosDoDesempate.Should().BeEmpty();
         Cadastros().Unidades.ContainsKey("INEXISTENTE").Should().BeFalse();
     }
 
@@ -91,12 +91,8 @@ public sealed class CadastrosCitadosNoDocumentoTests
         vazios.BaseLegalDoFada("PORTARIA").Should().BeNull();
     }
 
-    [Fact(DisplayName = "Cada cadastro das vagas devolve só o que foi citado e achado, pelo código como foi escrito")]
-    public void CadastrosDasVagasEDasExigencias_DevolvemOQueFoiAchado()
-    {
-        OpcaoDeAtendimentoCitada condicao = new(Guid.CreateVersion7(), "PCD", "Pessoa com deficiência");
-        OfertaDeCursoCitada oferta = new(Guid.CreateVersion7(), "OFERTA", "Curso", "BACHARELADO", "Unidade", ["NOTURNO"], 40, null, null);
-        CadastrosCitadosNoDocumento cadastros = new(LidoEm)
+    private static CadastrosCitadosNoDocumento CadastrosDasVagas(OfertaDeCursoCitada oferta, OpcaoDeAtendimentoCitada condicao) =>
+        new(LidoEm)
         {
             VagasEExigencias = new()
             {
@@ -104,6 +100,13 @@ public sealed class CadastrosCitadosNoDocumentoTests
                 CondicoesDeAtendimento = new Dictionary<string, OpcaoDeAtendimentoCitada> { ["PCD"] = condicao },
             },
         };
+
+    [Fact(DisplayName = "Cada cadastro das vagas devolve só o que foi citado e achado, pelo código como foi escrito")]
+    public void CadastrosDasVagasEDasExigencias_DevolvemOQueFoiAchado()
+    {
+        OpcaoDeAtendimentoCitada condicao = new(Guid.CreateVersion7(), "PCD", "Pessoa com deficiência");
+        OfertaDeCursoCitada oferta = new(Guid.CreateVersion7(), "OFERTA", "Curso", "BACHARELADO", "Unidade", ["NOTURNO"], 40, null, null);
+        CadastrosCitadosNoDocumento cadastros = CadastrosDasVagas(oferta, condicao);
 
         cadastros.OfertaDeCurso("OFERTA").Should().BeSameAs(oferta);
         cadastros.OfertaDeCurso("oferta").Should().BeNull();

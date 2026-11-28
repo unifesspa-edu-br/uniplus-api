@@ -42,8 +42,11 @@ public sealed class LeituraDaColetaTests
     private static CadastrosCitadosNoDocumento CadastrosComTermo() =>
         new(DocumentoLidoDeTeste.LidoEm)
         {
-            DadosDoCandidato = CadastrosDaColeta().DadosDoCandidato,
-            VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            Catalogo = new()
+            {
+                DadosDoCandidato = CadastrosDaColeta().Catalogo.DadosDoCandidato,
+                VersoesDeTermo = new Dictionary<(string, int), VersaoTermoEscolhida> { [("TERMO_VERACIDADE", 1)] = Termo("TERMO_VERACIDADE", 1) },
+            },
         };
 
     [Fact(DisplayName = "O formulário recusado antes não desloca a posição de origem: a origem da lista acha a posição enviada")]

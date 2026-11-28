@@ -41,5 +41,6 @@ internal static class PortasDoRascunhoDeTeste
         servicos.AddSingleton(Substitute.For<IBaseLegalDoFadaReader>());
         servicos.AddSingleton(Substitute.For<IRegraCatalogoReader>());
         servicos.AddSingleton(Substitute.For<IFatoCandidatoReader>());
+        servicos.AddSingleton(Substitute.For<ITermoConsentimentoReader>());
     }
 }

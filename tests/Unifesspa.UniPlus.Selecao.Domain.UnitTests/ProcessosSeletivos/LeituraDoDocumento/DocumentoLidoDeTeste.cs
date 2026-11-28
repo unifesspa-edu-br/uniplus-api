@@ -31,8 +31,11 @@ internal static class DocumentoLidoDeTeste
         TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado> { ["ANALISE_RECURSOS"] = TiposDeBancaCopiadosDeTeste.DeRecursos() },
         CategoriasDeDocumento = new Dictionary<string, CategoriaDeDocumentoCitada> { ["IDENTIDADE"] = new(Guid.CreateVersion7(), "IDENTIDADE", "Identidade") },
         Localidades = new Dictionary<string, LocalidadeRegente> { ["1504208"] = LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value! },
-        Regras = Regras(),
-        TiposDeAto = new HashSet<string>(StringComparer.Ordinal) { AtoDoResultado, AtoDoDefinitivo },
+        Catalogo = new()
+        {
+            Regras = Regras(),
+            TiposDeAto = new HashSet<string>(StringComparer.Ordinal) { AtoDoResultado, AtoDoDefinitivo },
+        },
     };
 
     private static Dictionary<string, UnidadeCitada> Unidades() => new()

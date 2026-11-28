@@ -100,8 +100,7 @@ internal static class EscritaDosTermos
 
     private static VersaoTermoEscolhida? VersaoEscolhida(VersaoDoTermoInput? termo, IReadOnlyDictionary<Guid, VersaoTermoConsentimentoView> versoes) =>
         termo is { VersaoId: { } versaoId, TermoId: { } termoId } && versoes.TryGetValue(versaoId, out VersaoTermoConsentimentoView? versao) && versao.TermoId == termoId
-            ? new VersaoTermoEscolhida(
-                versao.TermoId, versao.VersaoId, versao.Codigo, versao.Numero, versao.Nome, versao.Texto, versao.BaseLegal, versao.FormaAceite, versao.Hash)
+            ? VersaoDoTermoNoCatalogo.Escolhida(versao)
             : null;
 
     private static IEnumerable<FieldError> ConferirCondicoes(

@@ -43,7 +43,8 @@ public sealed class LeituraDaIdentificacaoEDoCronogramaDoDocumentoRealTests
         _leitura = new(new(
             _unidades,
             Substitute.For<IConferenciaEnderecoGeo>(),
-            new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, Substitute.For<IFatoCandidatoReader>()),
+            new(
+                Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
             CadastrosDaConfiguracao(),
             CadastrosDasVagas(),
             new(Substitute.For<IMotivoDeDecisaoRepository>()),

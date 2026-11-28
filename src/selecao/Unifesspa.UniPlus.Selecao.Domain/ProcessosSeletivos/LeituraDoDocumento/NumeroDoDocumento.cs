@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// mesmo número, dígito por dígito, porque a conversão do .NET arredonda o que passa da precisão do decimal; o inteiro só vale quando
 /// cabe em 32 bits. Texto ausente é sem número, e o ilegível ou o que perderia dígito não é convertido.
 /// </summary>
-internal static class NumeroDoDocumento
+public static class NumeroDoDocumento
 {
     /// <summary>Converte o texto em decimal; falso quando ele não é número, não cabe ou perderia dígitos significativos.</summary>
     internal static bool TentarDecimal(string texto, out decimal valor) =>
@@ -17,7 +17,7 @@ internal static class NumeroDoDocumento
         && MesmoNumero(texto, valor.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>Converte o texto em inteiro de 32 bits; falso quando ele não é número inteiro ou estoura o limite.</summary>
-    internal static bool TentarInteiro(string texto, out int valor) =>
+    public static bool TentarInteiro(string texto, out int valor) =>
         int.TryParse(texto, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out valor);
 
     /// <summary>O inteiro do texto do campo: ausente é sem valor, e o presente ilegível é recusado no campo com a recusa dada, sem repetir o texto.</summary>
