@@ -1,10 +1,10 @@
 namespace Unifesspa.UniPlus.Publicacoes.Application.UnitTests.Commands;
 
-using System.Diagnostics.CodeAnalysis;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
 
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -19,10 +19,6 @@ using Unifesspa.UniPlus.Publicacoes.Domain.Errors;
 using Unifesspa.UniPlus.Publicacoes.Domain.Interfaces;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit exige tipo de teste público.")]
 public sealed class AtualizarTipoAtoPublicadoCommandHandlerTests
 {
     private static readonly DateOnly Inicio = new(2026, 1, 1);
@@ -158,7 +154,7 @@ public sealed class AtualizarTipoAtoPublicadoCommandHandlerTests
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
             .ThrowsAsync(new DbUpdateException(
                 "conflito sintético de teste",
-                PostgresExceptionFactory.Create("23P01", RestricoesDoBanco.TipoDeAtoPublicadoCodigoVigencia)));
+                new PostgresException("violação sintética de teste", "ERROR", "ERROR", "23P01", constraintName: RestricoesDoBanco.TipoDeAtoPublicadoCodigoVigencia)));
 
         Result resultado = await AtualizarTipoAtoPublicadoCommandHandler.Handle(
             Comando(existente.Id) with { VigenciaInicio = Inicio.AddMonths(2) },
