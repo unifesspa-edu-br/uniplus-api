@@ -54,6 +54,15 @@ public sealed class EtapasDoProcessoTests
         EtapasDoProcesso.IdRepetido().Message.Should().Be("O mesmo identificador de etapa aparece em mais de uma etapa do processo — cada etapa tem identificador próprio.");
     }
 
+    [Fact(DisplayName = "O identificador vazio é etapa nova: não conta como repetido, e o mesmo identificador informado continua recusado")]
+    public void RecusasDosIdentificadoresRepetidos_IdentificadorVazioNaoConta()
+    {
+        Guid id = Guid.CreateVersion7();
+
+        EtapasDoProcesso.RecusasDosIdentificadoresRepetidos([Guid.Empty, Guid.Empty, null, Guid.Empty]).Should().BeEmpty();
+        EtapasDoProcesso.RecusasDosIdentificadoresRepetidos([id, Guid.Empty, Guid.Empty, id]).Select(static r => r.Field).Should().Equal("etapas[3].id");
+    }
+
     [Fact(DisplayName = "Ordem repetida é recusada a partir da segunda ocorrência, e a ordem recusada não conta")]
     public void Conferir_OrdemRepetida_RecusaDaSegundaEmDiante()
     {
