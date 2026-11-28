@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O gatilho de uma exigência de documento visto pela conferência: a posição canônica da exigência na configuração, o formulário
@@ -27,4 +28,23 @@ public sealed record GatilhoDaExigencia(
     private string CampoDaCondicao(int clausula, int posicao) =>
         $"{PartesRecusadasDasExigencias.ListaDasExigencias}[{PosicaoDaExigencia}]"
         + $".{LeituraDasCondicoesDaExigencia.CampoDasCondicoes}[{clausula}][{posicao}].{LeituraDasCondicoesDaExigencia.CampoDoDado}";
+
+    /// <summary>
+    /// Um gatilho por exigência, na ordem das exigências da configuração e incluindo as sem condição, para que a
+    /// posição na lista seja a da exigência no documento.
+    /// </summary>
+    public static IReadOnlyList<GatilhoDaExigencia> DaConfiguracao(ConfiguracaoDeclarada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+
+        return [.. configuracao.Exigencias.DocumentosExigidos.Select((documento, posicao) => DoDocumento(configuracao, documento, posicao))];
+    }
+
+    private static GatilhoDaExigencia DoDocumento(ConfiguracaoDeclarada configuracao, DocumentoExigido documento, int posicao) =>
+        new(
+            posicao,
+            documento.FormularioCodigo,
+            documento.ExigidoNaFaseId,
+            [.. documento.Condicoes],
+            RegrasDasExigencias.GrupoDaRepeticao(configuracao, documento.Id));
 }

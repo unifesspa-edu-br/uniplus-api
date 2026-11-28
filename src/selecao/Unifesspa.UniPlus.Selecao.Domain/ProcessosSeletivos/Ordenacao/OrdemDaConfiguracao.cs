@@ -111,6 +111,14 @@ public static class OrdemDaConfiguracao
         return categorias.OrderBy(static categoria => categoria.Codigo, StringComparer.Ordinal);
     }
 
+    /// <summary>As condições do gatilho de uma exigência, pela alternativa e pela posição dentro dela.</summary>
+    public static IOrderedEnumerable<CondicaoGatilho> CondicoesDoGatilho(IEnumerable<CondicaoGatilho> condicoes)
+    {
+        ArgumentNullException.ThrowIfNull(condicoes);
+
+        return condicoes.OrderBy(static condicao => condicao.Clausula).ThenBy(static condicao => condicao.Posicao);
+    }
+
     /// <summary>Os formulários do processo, pela ordem ordinal do código.</summary>
     public static IOrderedEnumerable<FormularioProcesso> Formularios(IEnumerable<FormularioProcesso> formularios)
     {

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Enums;
 
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Catálogo do domínio fechado das <b>fases canônicas</b> do ciclo de vida
@@ -17,7 +18,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 public static class FaseCanonicaCatalogo
 {
     /// <summary>Código canônico da fase de inscrição, em que o candidato responde ao formulário.</summary>
-    public const string CodigoInscricao = "INSCRICAO";
+    public const string CodigoInscricao = PontoDeResolucaoDaInscricao.Codigo;
 
     /// <summary>Código canônico da fase de avaliação — a única que agrupa Etapas pontuadas.</summary>
     public const string CodigoAvaliacao = "AVALIACAO";

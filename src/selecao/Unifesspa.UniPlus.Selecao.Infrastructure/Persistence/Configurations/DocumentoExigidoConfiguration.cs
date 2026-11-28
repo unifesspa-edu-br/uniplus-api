@@ -155,6 +155,9 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
         builder.Navigation(d => d.Condicoes)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        // Vista das mesmas condições na ordem do pedido: não é uma segunda relação.
+        builder.Ignore(d => d.CondicoesNaOrdemRecebida);
+
         // Base legal 1:N — substituível por inteiro junto com o próprio DocumentoExigido, mesmo
         // padrão de Condicoes.
         builder.HasMany(d => d.BasesLegais)

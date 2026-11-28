@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -112,7 +113,10 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     private readonly List<CondicaoGatilho> _condicoes = [];
 
     /// <summary>Gatilho DNF — vazia significa "sem gatilho": GERAL é sempre exigida, CONDICIONAL vazia é exigida de ninguém.</summary>
-    public IReadOnlyCollection<CondicaoGatilho> Condicoes => _condicoes.AsReadOnly();
+    public IReadOnlyCollection<CondicaoGatilho> Condicoes => [.. OrdemDaConfiguracao.CondicoesDoGatilho(_condicoes)];
+
+    /// <summary>As condições na ordem em que a exigência as recebeu: a do pedido, para a exigência montada dele, que aponta o erro pela posição enviada.</summary>
+    public IReadOnlyList<CondicaoGatilho> CondicoesNaOrdemRecebida => _condicoes.AsReadOnly();
 
     private readonly List<DocumentoExigidoBaseLegal> _basesLegais = [];
 
@@ -259,16 +263,24 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 
     private void VincularPartes(AplicabilidadeDaExigencia aplicabilidade, IndeferimentoDoDocumento indeferimento)
     {
-        foreach (CondicaoGatilho condicao in aplicabilidade.Condicoes)
-        {
-            condicao.VincularDocumentoExigido(Id);
-            _condicoes.Add(condicao);
-        }
+        VincularCondicoes(aplicabilidade.Condicoes);
 
         foreach (DocumentoExigidoBaseLegal baseLegal in indeferimento.BasesLegais)
         {
             baseLegal.VincularDocumentoExigido(Id);
             _basesLegais.Add(baseLegal);
+        }
+    }
+
+    private void VincularCondicoes(IReadOnlyList<CondicaoGatilho> condicoes)
+    {
+        Dictionary<int, int> proximaPosicao = [];
+        foreach (CondicaoGatilho condicao in condicoes)
+        {
+            int posicao = proximaPosicao.GetValueOrDefault(condicao.Clausula);
+            proximaPosicao[condicao.Clausula] = posicao + 1;
+            condicao.VincularDocumentoExigido(Id, posicao);
+            _condicoes.Add(condicao);
         }
     }
 

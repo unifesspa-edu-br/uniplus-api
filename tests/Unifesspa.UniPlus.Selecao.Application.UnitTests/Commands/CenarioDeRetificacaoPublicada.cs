@@ -62,6 +62,14 @@ internal sealed class CenarioDeRetificacaoPublicada
         return cenario;
     }
 
+    public static CenarioDeRetificacaoPublicada DaVersaoPublicada(ProcessoSeletivo processo, VersaoConfiguracao versao)
+    {
+        SituacaoDoFatoCitado fato = new();
+        CenarioDeRetificacaoPublicada cenario = new(processo, versao, ConfiguracaoPublicadaDe(processo, fato), EixosCongelados(fato.DominioCongelado));
+        cenario.Configurar(fato);
+        return cenario;
+    }
+
     public Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync() => _handlers.RetificarAsync();
 
     public string ClassificacaoDoItem(string fato) => Processo.FatosColetados.Single(f => f.FatoCodigo == fato).ClassificacaoProtecao;

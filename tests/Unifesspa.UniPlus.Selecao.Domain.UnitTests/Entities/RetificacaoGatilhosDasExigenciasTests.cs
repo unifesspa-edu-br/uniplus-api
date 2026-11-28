@@ -1,0 +1,122 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetificacaoDeTeste;
+
+/// <summary>
+/// Na retificação, a condição de aplicação de uma exigência só cita, de outro formulário, dado que o formulário
+/// dele coletou em todas as versões publicadas; o dado do próprio formulário segue a versão dele (UNI-REQ-0144).
+/// </summary>
+public sealed class RetificacaoGatilhosDasExigenciasTests
+{
+    private const string FatoAusente = "Retificacao.FatoAusenteDeVersaoPublicada";
+
+    private static IReadOnlyList<FieldError> Recusas(
+        ProcessoSeletivo processo, FatosDasVersoesPublicadas? publicadas, FaseCronograma fase, PapelDoFormularioDeTeste papel, string dado,
+        CatalogoDosFatosCitados? catalogo = null)
+    {
+        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(processo.Declaracao(), catalogo ?? CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = publicadas };
+
+        return ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [new GatilhoDaExigencia(0, FormularioDeTeste.CodigoDoPapel(papel), fase.Id, [Condicao(dado)])]);
+    }
+
+    private static CondicaoGatilho Condicao(string dado) =>
+        CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
+
+    [Fact(DisplayName = "A exigência da habilitação não cita dado que só a base da inscrição coleta; a da inscrição, cita")]
+    public void Exigencia_GatilhoEmDadoNaoGarantido_SoNaFaseDoProprioFormulario()
+    {
+        Cenario cenario = Publicado();
+        ProcessoSeletivo processo = cenario.Processo;
+
+        Recusas(processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo)
+            .Should().ContainSingle().Which.Error.Code.Should().Be(FatoAusente);
+        Recusas(processo, cenario.Publicadas, cenario.Inscricao, PapelDoFormularioDeTeste.Inscricao, Novo)
+            .Should().BeEmpty("as exigências da inscrição seguem a versão do próprio formulário");
+        Recusas(processo, publicadas: null, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo)
+            .Should().BeEmpty("sem versão publicada, ninguém preencheu versão anterior");
+    }
+
+    /// <summary>
+    /// Com a inscrição, obrigatória, e o pedido de isenção, facultativo, na mesma fase, a exigência diz a que formulário
+    /// pertence: o dado novo do próprio formulário segue a versão dele, e o da inscrição, que o pedido de isenção alcança,
+    /// precisa estar em todas as versões publicadas.
+    /// </summary>
+    [Theory(DisplayName = "Com dois formulários na fase da exigência, só o dado do outro formulário precisa estar em todas as versões")]
+    [InlineData(PapelDoFormularioDeTeste.Inscricao, Novo, true)]
+    [InlineData(PapelDoFormularioDeTeste.IsencaoTaxa, "LAUDO", true)]
+    [InlineData(PapelDoFormularioDeTeste.IsencaoTaxa, Novo, false)]
+    public void Exigencia_FaseComDoisFormularios_SegueOProprioFormulario(PapelDoFormularioDeTeste papel, string dado, bool aceito)
+    {
+        FaseCronograma unica = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: unica);
+        FatosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
+
+        IReadOnlyList<FieldError> recusas = Recusas(processo, publicadas, unica, papel, dado);
+
+        (recusas.Count == 0).Should().Be(aceito);
+        recusas.Should().OnlyContain(recusa => recusa.Error.Code == FatoAusente);
+    }
+
+    [Fact(DisplayName = "A exigência da inscrição não cita dado do pedido de isenção da mesma fase, que é facultativo")]
+    public void Exigencia_DadoDoFormularioFacultativoDaMesmaFase_NaoEAlcancado()
+    {
+        FaseCronograma unica = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: unica);
+        FatosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
+
+        Recusas(processo, publicadas, unica, PapelDoFormularioDeTeste.Inscricao, "LAUDO")
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.FatoDeFormularioNaoAlcancado);
+    }
+
+    [Fact(DisplayName = "O gatilho da exigência da habilitação no derivado que a regra alterada faz depender de dado não garantido é recusado")]
+    public void Exigencia_DerivadoPassaADependerDeDadoNaoGarantido_Recusa()
+    {
+        Cenario cenario = Publicado();
+        ProcessoSeletivo processo = cenario.Processo;
+        processo.DefinirRegrasDerivacao(Derivacoes(indireto: false, "TEM_RENDA")).IsSuccess.Should().BeTrue();
+        Recusas(processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, "RENDA_DECLARADA").Should().BeEmpty();
+
+        processo.DefinirRegrasDerivacao(Derivacoes(indireto: false, Novo)).IsSuccess.Should().BeTrue();
+
+        Recusas(processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, "RENDA_DECLARADA")
+            .Should().ContainSingle().Which.Error.Code.Should().Be(FatoAusente);
+    }
+
+    [Fact(DisplayName = "O agregado cujo dado de membro só a base da inscrição coleta é recusado na exigência da habilitação")]
+    public void Exigencia_AgregadoComDadoDeMembroNaoGarantido_Recusa()
+    {
+        Cenario cenario = Publicado();
+        CatalogoDosFatosCitados catalogo = CadastrosDeTeste.SemFatosNoCatalogo with
+        {
+            DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>> { ["TOTAL_DO_NOVO"] = [Novo] },
+        };
+
+        Recusas(cenario.Processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, "TOTAL_DO_NOVO", catalogo)
+            .Should().ContainSingle().Which.Error.Code.Should().Be(FatoAusente);
+    }
+
+    [Fact(DisplayName = "O dado conhecido só em fase posterior recebe só a recusa da fase, sem a das versões publicadas")]
+    public void Exigencia_DadoComRecusaDeFase_NaoRecebeAindaAGarantia()
+    {
+        Cenario cenario = Publicado();
+        CatalogoDosFatosCitados catalogo = CadastrosDeTeste.SemFatosNoCatalogo with
+        {
+            FaseDoCatalogoPorFato = new Dictionary<string, string> { [Novo] = "MATRICULA" },
+        };
+
+        Recusas(cenario.Processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo, catalogo)
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior);
+    }
+}

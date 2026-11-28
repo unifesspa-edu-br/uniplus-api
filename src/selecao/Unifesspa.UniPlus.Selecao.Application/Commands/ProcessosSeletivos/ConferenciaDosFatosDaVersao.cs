@@ -35,7 +35,7 @@ public static class ConferenciaDosFatosDaVersao
         HashSet<string> excluidos = [.. naoColetaveis.Select(static n => n.Item.FatoCodigo)];
         Resolucao resolucao = new(
             naoColetaveis.Count == 0
-                ? ConferenciaDosFatosAoCongelar.Conferir(processo, lidos.Catalogo.PorCodigo, lidos.Recopiado.Publicadas)
+                ? ConferenciaDosFatosAoCongelar.Conferir(processo, lidos.Catalogo.PorCodigo, lidos.Cadastros)
                 : ResolvedorMetadadosFatosCongelados.Resolver(processo, lidos.Catalogo.PorCodigo, excluidos),
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, lidos.Catalogo.PorCodigo, excluidos),
             excluidos);

@@ -43,12 +43,33 @@ internal static class ProcessoSeletivoPublicavelSeeder
     /// <summary>A fase que coleta a inscrição, agrupa as etapas e publica o resultado que homologa as inscrições.</summary>
     internal static FaseCronograma FaseDeResultadoFinal(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: false, coletaInscricao: opcoes.Origem == OrigemCandidatos.InscricaoPropria || opcoes.ComInscricaoNaFaseDeResultado,
+            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
             coletaSolicitacaoIsencao: opcoes.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(
             Ordem: opcoes.OrdemDaFaseDeResultado, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
         PublicacoesDaFaseDeResultado(opcoes, regras),
         bancasRequeridas: BancasDaFaseDeResultado(opcoes)).Value!;
+
+    private static FaseCronograma[] FasesDoCronograma(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
+    {
+        FaseCronograma[] fases = [FaseDeResultadoFinal(opcoes, regras), .. opcoes.FasesAdicionais];
+
+        return [.. fases, .. FaseDeInscricaoDoProcesso(opcoes, fases)];
+    }
+
+    /// <summary>
+    /// A fase de código INSCRICAO, que o catálogo dá como o ponto em que os dados da inscrição ficam conhecidos: só o processo cujo
+    /// teste pede os dados da inscrição a tem, no fim do cronograma; os demais não têm esses dados nem a fase.
+    /// </summary>
+    private static IEnumerable<FaseCronograma> FaseDeInscricaoDoProcesso(OpcoesDoProcessoSeletivoPublicavel opcoes, FaseCronograma[] fases)
+    {
+        if (!opcoes.ComDadosDaInscricao || opcoes.ComInscricaoNaFaseDeResultado)
+        {
+            yield break;
+        }
+
+        yield return FormularioDeTeste.FaseDeInscricao(fases.Max(static fase => fase.Ordem) + 1, comPublicacao: false);
+    }
 
     private static PublicacoesDaFase PublicacoesDaFaseDeResultado(
         OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras) =>
@@ -89,26 +110,13 @@ internal static class ProcessoSeletivoPublicavelSeeder
         }
     }
 
-    private static List<BancaRequerida> BancasDaFaseDeResultado(OpcoesDoProcessoSeletivoPublicavel opcoes)
-    {
-        List<BancaRequerida> bancas = [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()];
-        if (opcoes.ComBancaDeImportacaoDasNotas)
-        {
-            bancas.Add(BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep));
-        }
-
-        if (opcoes.ComBancaDeImportacaoDeCandidatos)
-        {
-            bancas.Add(BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos));
-        }
-
-        if (opcoes.ComCicloDeRecurso)
-        {
-            bancas.Add(BancasDeTeste.DeRecursosDaFase());
-        }
-
-        return bancas;
-    }
+    private static List<BancaRequerida> BancasDaFaseDeResultado(OpcoesDoProcessoSeletivoPublicavel opcoes) =>
+    [
+        BancasDeTeste.DaHomologacaoDasInscricoesDaFase(),
+        .. opcoes.ComBancaDeImportacaoDasNotas ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)] : Array.Empty<BancaRequerida>(),
+        .. opcoes.ComBancaDeImportacaoDeCandidatos ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)] : Array.Empty<BancaRequerida>(),
+        .. opcoes.ComCicloDeRecurso ? [BancasDeTeste.DeRecursosDaFase()] : Array.Empty<BancaRequerida>(),
+    ];
 
     public static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearAsync(
         UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes)
@@ -118,6 +126,14 @@ internal static class ProcessoSeletivoPublicavelSeeder
         ValidarNome(opcoes.Nome);
         await GarantirCalendarioVigenteDoRecursoAsync(db, opcoes);
         ProcessoSeletivo processo = CriarProcesso(db, opcoes);
+        await ConfigurarAsync(db, processo, opcoes);
+        DocumentoAPublicar documento = CriarDocumentoConfirmado(processo);
+        await PersistirProcessoEDocumentoAsync(db, processo, documento);
+        return (processo, documento);
+    }
+
+    private static async Task ConfigurarAsync(UniPlusDbContext db, ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes)
+    {
         DefinirAtendimentoEspecializado(processo);
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
         DefinirDistribuicaoDeVagas(processo, regras);
@@ -125,9 +141,6 @@ internal static class ProcessoSeletivoPublicavelSeeder
         DefinirCronogramaEDeclaracoes(processo, opcoes, regras);
         DeclararAConvencaoDeContagemDoRecurso(processo, opcoes, regras);
         opcoes.Complementar?.Invoke(processo);
-        DocumentoAPublicar documento = CriarDocumentoConfirmado(processo);
-        await PersistirProcessoEDocumentoAsync(db, processo, documento);
-        return (processo, documento);
     }
 
     private static void DefinirCronogramaEDeclaracoes(
@@ -209,10 +222,10 @@ internal static class ProcessoSeletivoPublicavelSeeder
 
     private static void DefinirCronograma(ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra> regras)
     {
-        Result cronogramaResult = processo.DefinirCronogramaFases([FaseDeResultadoFinal(opcoes, regras), .. opcoes.FasesAdicionais], []);
+        Result cronogramaResult = processo.DefinirCronogramaFases(FasesDoCronograma(opcoes, regras), []);
         DefinirEtapas(processo, opcoes);
         cronogramaResult.IsSuccess.Should().BeTrue(cronogramaResult.Error?.Message);
-        FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
+        FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo, !opcoes.SemDadosBasicosNoFormularioDeInscricao);
     }
 
     private static void DefinirEtapas(ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes)
@@ -261,6 +274,12 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
 
     /// <summary>No processo de resultado importado a fase de resultado não coleta inscrição; com isto ela coleta, para o teste que a recusa.</summary>
     public bool ComInscricaoNaFaseDeResultado { get; init; }
+
+    /// <summary>Acrescenta ao cronograma a fase INSCRICAO, ponto em que o catálogo situa os dados da inscrição.</summary>
+    public bool ComDadosDaInscricao { get; init; }
+
+    /// <summary>O formulário de inscrição nasce com os dados básicos do candidato; com isto ele nasce sem eles, para o teste que prova a recusa da publicação.</summary>
+    public bool SemDadosBasicosNoFormularioDeInscricao { get; init; }
 
     /// <summary>De onde vêm os candidatos: ausente, o processo tem inscrição pelo sistema.</summary>
     public OrigemCandidatos Origem { get; init; } = OrigemCandidatos.InscricaoPropria;

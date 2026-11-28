@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -46,12 +47,22 @@ internal static class FaseEmQueOFatoFicaConhecido
             return FaseConhecida.Nenhuma;
         }
 
-        return origens.Cronograma.FirstOrDefault(fase => string.Equals(fase.Codigo, codigo, StringComparison.Ordinal)) is { } fase
+        return FaseDoPontoDeResolucao(codigo, origens.Cronograma) is { } fase
             ? new FaseConhecida(fase, null)
             : new FaseConhecida(null, new DomainError(
                 DocumentoExigidoErrorCodes.PontoResolucaoForaDoCronograma,
                 $"O fato '{fato}' resolve na fase '{codigo}', que não pertence ao cronograma deste processo."));
     }
+
+    /// <summary>
+    /// A fase do cronograma em que o catálogo situa o dado. O ponto da inscrição é a fase que ancora o período de inscrição, a de
+    /// menor ordem entre as que coletam inscrição, qualquer que seja o código dela (UNI-REQ-0151); os demais pontos são a fase do
+    /// mesmo código. Nula quando o cronograma não tem a fase.
+    /// </summary>
+    internal static FaseCronograma? FaseDoPontoDeResolucao(string codigoNoCatalogo, IEnumerable<FaseCronograma> cronograma) =>
+        string.Equals(codigoNoCatalogo, PontoDeResolucaoDaInscricao.Codigo, StringComparison.Ordinal)
+            ? ReferenciaTemporalDosFatos.FaseQueAncoraOPeriodoDeInscricao(cronograma, static fase => fase.ColetaInscricao, static fase => fase.Ordem)
+            : cronograma.FirstOrDefault(fase => string.Equals(fase.Codigo, codigoNoCatalogo, StringComparison.Ordinal));
 
     // As dependências seguem a ordem declarada, e a primeira recusa encerra o percurso.
     private static FaseConhecida FaseDasDependencias(IOrigensDoFato origens, OrdemDoCronograma ordem, string fato, HashSet<string> emAvaliacao)

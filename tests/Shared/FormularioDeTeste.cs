@@ -296,11 +296,11 @@ internal static class FormularioDeTeste
     /// Processo com inscrição própria publica o formulário de inscrição (UNI-REQ-0144): cria o
     /// formulário mínimo nesse caso, e só nele.
     /// </summary>
-    public static void GarantirFormularioDeInscricaoPropria(ProcessoSeletivo processo)
+    public static void GarantirFormularioDeInscricaoPropria(ProcessoSeletivo processo, bool comDadosDaInscricao = true)
     {
         if (processo.OrigemCandidatos == Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemCandidatos.InscricaoPropria)
         {
-            GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
+            GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao, comDadosDaInscricao);
         }
     }
 
@@ -334,7 +334,7 @@ internal static class FormularioDeTeste
     }
 
     /// <summary>Cria o formulário mínimo da papel quando o processo não o tem.</summary>
-    public static void GarantirFormulario(ProcessoSeletivo processo, PapelDoFormularioDeTeste papel)
+    public static void GarantirFormulario(ProcessoSeletivo processo, PapelDoFormularioDeTeste papel, bool comDadosDaInscricao = true)
     {
         if (processo.FormularioDe(papel) is not null)
         {
@@ -344,20 +344,21 @@ internal static class FormularioDeTeste
         Guid? fase = FaseDe(processo, papel);
         Result criado = processo.DefinirFormulario(
             DeclaradoNoPapel(papel, fase), null, Paginas(papel),
-            papel == PapelDoFormularioDeTeste.Inscricao ? DadosBasicos() : null);
+            papel == PapelDoFormularioDeTeste.Inscricao && comDadosDaInscricao ? DadosBasicos() : null);
         if (criado.IsFailure)
         {
             throw new InvalidOperationException($"O formulário de teste não pôde ser criado: {criado.Error!.Message}");
         }
     }
 
-    private static FaseCronograma FaseDeInscricao(int ordem) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    /// <summary>A fase de inscrição do cronograma de teste, no período dado ou no padrão de março de 2026, com ou sem a publicação prevista dela.</summary>
+    public static FaseCronograma FaseDeInscricao(int ordem, DateTimeOffset? inicio = null, DateTimeOffset? fim = null, bool comPublicacao = true) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "INSCRICAO", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
-            ordem, Inicio: new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, 20, 12, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("INSCRICAO", Unifesspa.UniPlus.Selecao.Domain.Enums.PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false, RegraRecurso: null),
+            ordem, Inicio: inicio ?? new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero), Fim: fim ?? new DateTimeOffset(2026, 3, 20, 12, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase(Produtos: comPublicacao ? [ProdutoDaFase.Criar("INSCRICAO", Unifesspa.UniPlus.Selecao.Domain.Enums.PapelDaPublicacaoPrevista.Definitivo)] : [], EmiteParecerIndividual: false, RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static Guid? FaseDe(ProcessoSeletivo processo, PapelDoFormularioDeTeste papel) =>

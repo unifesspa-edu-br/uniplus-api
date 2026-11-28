@@ -54,6 +54,8 @@ public sealed class AvaliacaoDaConformidade(
     /// Item do checklist para a versão publicada que o codec não lê: sem ela não há classificação
     /// congelada para conferir, e a retificação recusaria o processo pelo mesmo motivo.
     /// </summary>
+    internal const string CodigoDoItemDosGatilhos = "exigencia_condicao_cita_dado_conhecido";
+
     internal const string CodigoDaVersaoPublicadaIlegivel = "cronograma_versao_publicada_legivel";
 
     internal async Task<ConformidadeProcessoSeletivoDto> AvaliarAsync(ProcessoSeletivo processo, CancellationToken cancellationToken)
@@ -88,16 +90,37 @@ public sealed class AvaliacaoDaConformidade(
     private IEnumerable<ItemConformidadeDto> ItensDoChecklist(
         ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
     {
-        ProtecaoVigenteDasExigencias protecao = ProtecaoVigenteDasExigenciasDoProcesso
-            .Montar(processo, catalogo.TiposVivos, catalogo.Fatos, publicada.CongeladoNaVersao).Exigencias;
-
-        CadastrosDaConfiguracao conferidos = new(
-            leituras.Contexto, catalogo.FatosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos)
-        { Regras = leituras.Regras.Regras, NomesDasFases = catalogo.NomesDasFases, MunicipiosDoGeo = leituras.MunicipiosDoGeo, LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios, Precedencias = leituras.Precedencias };
+        CadastrosDaConfiguracao conferidos = CadastrosConferidos(processo, leituras, catalogo, publicada);
 
         return ChecklistDeConformidade
             .AvaliarConformidade(processo.Declaracao(), conferidos)
-            .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok));
+            .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))
+            .Append(ItemDosGatilhos(processo, catalogo, conferidos));
+    }
+
+    // Fica na aplicação porque a conferência pede o catálogo vivo inteiro, que o checklist do domínio não recebe.
+    private static ItemConformidadeDto ItemDosGatilhos(ProcessoSeletivo processo, CatalogoVivo catalogo, CadastrosDaConfiguracao conferidos) =>
+        new(
+            CodigoDoItemDosGatilhos,
+            DimensaoConformidade.ExigenciasDocumentais,
+            "Exigência documental: a condição de aplicação cita só dados conhecidos no formulário que entrega a exigência",
+            Ok: ConferenciaDosFatosDosGatilhos.Conferir(processo, catalogo.PorCodigo, conferidos).Count == 0);
+
+    private CadastrosDaConfiguracao CadastrosConferidos(
+        ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
+    {
+        ProtecaoVigenteDasExigencias protecao = ProtecaoVigenteDasExigenciasDoProcesso
+            .Montar(processo, catalogo.TiposVivos, catalogo.Fatos, publicada.CongeladoNaVersao).Exigencias;
+
+        return new(leituras.Contexto, catalogo.FatosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos)
+        {
+            Regras = leituras.Regras.Regras,
+            NomesDasFases = catalogo.NomesDasFases,
+            MunicipiosDoGeo = leituras.MunicipiosDoGeo,
+            LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
+            Precedencias = leituras.Precedencias,
+            CatalogoDosFatos = CatalogoDosFatosCitadosDoVivo.De(catalogo.Fatos),
+        };
     }
 
     // O código do item é único no checklist: leva o alvo (o tipo ou o dado, em Origem), porque vários itens pendentes dividem a

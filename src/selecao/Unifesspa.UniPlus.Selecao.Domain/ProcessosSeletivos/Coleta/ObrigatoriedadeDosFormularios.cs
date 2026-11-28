@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -21,19 +22,19 @@ public static class ObrigatoriedadeDosFormularios
     private const string CampoDosFormularios = "formularios";
 
     public static IReadOnlyList<FieldError> Conferir(
-        ProcessoDosFormularios processo, IReadOnlyList<ColetaDoFormulario> coletas, IReadOnlyCollection<FaseCronograma> cronograma)
+        ProcessoDosFormularios processo, IReadOnlyList<ColetaDoFormulario> coletas, IReadOnlyCollection<FaseCronograma> cronograma, OrigemNoDocumento origem)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(coletas);
         ArgumentNullException.ThrowIfNull(cronograma);
+        ArgumentNullException.ThrowIfNull(origem);
 
         FormularioDeclarado[] formularios = [.. coletas.Select(static coleta => coleta.Formulario)];
         HashSet<Guid> fasesDeInscricao = FasesQue(cronograma, static fase => fase.ColetaInscricao);
-        HashSet<Guid> fasesDaJanela = FasesQue(cronograma, static fase => fase.ColetaSolicitacaoIsencao);
         return
         [
-            .. RecusasDaInscricao(processo, formularios, fasesDeInscricao),
-            .. RecusasDaJanelaDeIsencao(processo, formularios, fasesDeInscricao, fasesDaJanela),
+            .. RecusasDaInscricao(processo, formularios, fasesDeInscricao, origem),
+            .. RecusasDaJanelaDeIsencao(processo, formularios, fasesDeInscricao, cronograma, origem),
             .. RecusasDasFasesOrganizadasEmChamadas(formularios, cronograma),
             .. RecusaDaPrimeiraFaseDepoisDaImportacao(processo, coletas, cronograma),
         ];
@@ -45,11 +46,11 @@ public static class ObrigatoriedadeDosFormularios
     private static bool EstaEm(FormularioDeclarado formulario, HashSet<Guid> fases) => formulario.FaseId is { } faseId && fases.Contains(faseId);
 
     private static IEnumerable<FieldError> RecusasDaInscricao(
-        ProcessoDosFormularios processo, IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao)
+        ProcessoDosFormularios processo, IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao, OrigemNoDocumento origem)
     {
         if (!processo.InscricaoPeloSistema)
         {
-            return Posicionados(formularios).Where(formulario => EstaEm(formulario.Formulario, fasesDeInscricao)).Select(static formulario => Recusa(
+            return Posicionados(formularios, origem).Where(formulario => EstaEm(formulario.Formulario, fasesDeInscricao)).Select(static formulario => Recusa(
                 formulario,
                 FormularioProcessoErrorCodes.InscricaoEmResultadoImportado,
                 "O processo de resultado importado não tem formulário na fase que coleta inscrição."));
@@ -63,16 +64,22 @@ public static class ObrigatoriedadeDosFormularios
     }
 
     private static IEnumerable<FieldError> RecusasDaJanelaDeIsencao(
-        ProcessoDosFormularios processo, IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao, HashSet<Guid> fasesDaJanela) =>
+        ProcessoDosFormularios processo, IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao,
+        IReadOnlyCollection<FaseCronograma> cronograma, OrigemNoDocumento origem)
+    {
+        HashSet<Guid> fasesDaJanela = FasesQue(cronograma, static fase => fase.ColetaSolicitacaoIsencao);
+
+        return
         [
-            .. RecusasDoObrigatorioNaJanela(formularios, fasesDeInscricao, fasesDaJanela),
+            .. RecusasDoObrigatorioNaJanela(formularios, fasesDeInscricao, fasesDaJanela, origem),
             .. RecusasDoFacultativoNaJanela(
-                processo, [.. Posicionados(formularios).Where(formulario => !formulario.Formulario.Obrigatorio && EstaEm(formulario.Formulario, fasesDaJanela))]),
+                processo, [.. Posicionados(formularios, origem).Where(formulario => !formulario.Formulario.Obrigatorio && EstaEm(formulario.Formulario, fasesDaJanela))]),
         ];
+    }
 
     private static IEnumerable<FieldError> RecusasDoObrigatorioNaJanela(
-        IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao, HashSet<Guid> fasesDaJanela) =>
-        Posicionados(formularios)
+        IReadOnlyList<FormularioDeclarado> formularios, HashSet<Guid> fasesDeInscricao, HashSet<Guid> fasesDaJanela, OrigemNoDocumento origem) =>
+        Posicionados(formularios, origem)
             .Where(formulario => formulario.Formulario.Obrigatorio && EstaEm(formulario.Formulario, fasesDaJanela) && !EstaEm(formulario.Formulario, fasesDeInscricao))
             .Select(static formulario => Recusa(
                 formulario,
@@ -122,9 +129,9 @@ public static class ObrigatoriedadeDosFormularios
     private static bool ObrigatorioNaFase(ColetaDoFormulario coleta, Guid faseId) =>
         coleta.Formulario.Obrigatorio && coleta.Formulario.FaseId == faseId;
 
-    /// <summary>Cada formulário com a posição dele na lista das coletas, que é a canônica.</summary>
-    private static IEnumerable<(FormularioDeclarado Formulario, int Posicao)> Posicionados(IReadOnlyList<FormularioDeclarado> formularios) =>
-        formularios.Select(static (formulario, posicao) => (formulario, posicao));
+    /// <summary>Cada formulário com a posição dele na lista das coletas, que é a canônica, na ordem em que veio no documento.</summary>
+    private static IEnumerable<(FormularioDeclarado Formulario, int Posicao)> Posicionados(IReadOnlyList<FormularioDeclarado> formularios, OrigemNoDocumento origem) =>
+        origem.NaOrdemDeOrigem(CampoDosFormularios, formularios.Count).Select(posicao => (formularios[posicao], posicao));
 
     private static FieldError Recusa((FormularioDeclarado Formulario, int Posicao) formulario, string codigo, string mensagem) =>
         new($"{CampoDosFormularios}[{formulario.Posicao}]", new DomainError(codigo, mensagem));

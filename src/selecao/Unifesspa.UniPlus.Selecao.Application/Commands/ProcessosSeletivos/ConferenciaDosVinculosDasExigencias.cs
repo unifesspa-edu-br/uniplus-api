@@ -41,7 +41,7 @@ internal static class ConferenciaDosVinculosDasExigencias
     private static IEnumerable<VinculosDoCampo> CamposDoDocumento(DocumentoExigido documento, string caminho)
     {
         string condicoes = $"{caminho}.{AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes}";
-        IEnumerable<VinculosDoCampo> condicionais = documento.Condicoes.SelectMany((condicao, posicao) => new[]
+        IEnumerable<VinculosDoCampo> condicionais = documento.CondicoesNaOrdemRecebida.SelectMany((condicao, posicao) => new[]
         {
             new VinculosDoCampo($"{condicoes}[{posicao}].{CondicaoGatilhoInput.CaminhoDoFato}", VinculosDeFatos.De([condicao.Fato], [])),
             new VinculosDoCampo($"{condicoes}[{posicao}].{CondicaoGatilhoInput.CaminhoDoValor}", SoOValor(condicao)),

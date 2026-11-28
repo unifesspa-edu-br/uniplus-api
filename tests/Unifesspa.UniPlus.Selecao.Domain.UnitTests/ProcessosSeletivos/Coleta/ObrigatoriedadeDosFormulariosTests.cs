@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 
@@ -28,7 +29,7 @@ public sealed class ObrigatoriedadeDosFormulariosTests
         Codigos(processo, [.. formularios.Select(static formulario => ColetaDeTeste.Coleta(formulario))]);
 
     private IReadOnlyList<string> Codigos(ProcessoDosFormularios processo, params ColetaDoFormulario[] coletas) =>
-        [.. ObrigatoriedadeDosFormularios.Conferir(processo, coletas, [_inscricao, _isencao, _inscricaoEIsencao, _habilitacao]).Select(static recusa => recusa.Error.Code)];
+        [.. ObrigatoriedadeDosFormularios.Conferir(processo, coletas, [_inscricao, _isencao, _inscricaoEIsencao, _habilitacao], OrigemNoDocumento.Identidade).Select(static recusa => recusa.Error.Code)];
 
     [Fact(DisplayName = "A inscrição pelo sistema com formulário obrigatório na fase de inscrição é aceita")]
     public void InscricaoComObrigatorio_Aceita() =>
@@ -89,7 +90,7 @@ public sealed class ObrigatoriedadeDosFormulariosTests
     public void Recusas_SeAcumulam()
     {
         FieldError[] recusas = [.. ObrigatoriedadeDosFormularios.Conferir(
-            ComTaxa, [ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("PEDIDO", _isencao))], [_inscricao, _isencao, _habilitacao])];
+            ComTaxa, [ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("PEDIDO", _isencao))], [_inscricao, _isencao, _habilitacao], OrigemNoDocumento.Identidade)];
 
         recusas.Select(static recusa => recusa.Error.Code).Should().BeEquivalentTo(
             FormularioProcessoErrorCodes.InscricaoSemFormularioObrigatorio,
@@ -104,7 +105,7 @@ public sealed class ObrigatoriedadeDosFormulariosTests
         FieldError recusa = ObrigatoriedadeDosFormularios.Conferir(
             ComTaxa,
             [ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao)), ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("PEDIDO", _isencao))],
-            [_inscricao, _isencao, _habilitacao])
+            [_inscricao, _isencao, _habilitacao], OrigemNoDocumento.Identidade)
             .Single(static recusa => recusa.Error.Code == FormularioProcessoErrorCodes.FormularioDaIsencaoObrigatorio);
 
         recusa.Field.Should().Be("formularios[1]");

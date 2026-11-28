@@ -27,6 +27,9 @@ public sealed class CondicaoGatilho : EntityBase
     /// <summary>Ordinal da cláusula — OU entre cláusulas, E dentro da mesma cláusula.</summary>
     public int Clausula { get; private set; }
 
+    /// <summary>Posição da condição dentro da alternativa, na ordem em que foi declarada.</summary>
+    public int Posicao { get; private set; }
+
     public string Fato { get; private set; } = string.Empty;
 
     public Operador Operador { get; private set; }
@@ -52,24 +55,26 @@ public sealed class CondicaoGatilho : EntityBase
                 "CondicaoGatilho.ClausulaInvalida", "O ordinal da cláusula não pode ser negativo."));
         }
 
-        Result<CondicaoDnf> condicaoResult = CondicaoDnf.Criar(fato, operador, valor);
-        if (condicaoResult.IsFailure)
-        {
-            return Result<CondicaoGatilho>.Failure(condicaoResult.Error!);
-        }
+        Result<CondicaoDnf> condicao = CondicaoDnf.Criar(fato, operador, valor);
 
-        CondicaoDnf condicao = condicaoResult.Value!;
-        return Result<CondicaoGatilho>.Success(new CondicaoGatilho
-        {
-            Clausula = clausula,
-            Fato = condicao.Fato,
-            Operador = condicao.Operador,
-            Valor = condicao.Valor,
-        });
+        return condicao.IsFailure
+            ? Result<CondicaoGatilho>.Failure(condicao.Error!)
+            : Result<CondicaoGatilho>.Success(DaCondicao(clausula, condicao.Value!));
     }
 
-    internal void VincularDocumentoExigido(Guid documentoExigidoId) =>
+    private static CondicaoGatilho DaCondicao(int clausula, CondicaoDnf condicao) => new()
+    {
+        Clausula = clausula,
+        Fato = condicao.Fato,
+        Operador = condicao.Operador,
+        Valor = condicao.Valor,
+    };
+
+    internal void VincularDocumentoExigido(Guid documentoExigidoId, int posicao)
+    {
         DocumentoExigidoId = documentoExigidoId;
+        Posicao = posicao;
+    }
 
     /// <summary>
     /// Reconstrói o VO já validado — a forma foi provada em <see cref="Criar"/>, nunca

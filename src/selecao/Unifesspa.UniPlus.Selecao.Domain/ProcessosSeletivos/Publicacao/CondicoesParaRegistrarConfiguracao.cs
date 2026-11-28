@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
@@ -26,20 +27,20 @@ internal static class CondicoesParaRegistrarConfiguracao
         new(static (configuracao, cadastros) => RegrasDasModalidadesNaInscricao.Recusas(configuracao, cadastros.FatosDeModalidade)),
         Conferencia.Unica("coleta", static (configuracao, _) => PendenciasDosFatos.PendenciaDeFatosCitados(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, cadastros) => PendenciasDosFormularios.PendenciaDeFatoJaColetadoRemovido(configuracao, cadastros.FatosDasVersoesPublicadas)),
-        Conferencia.Unica("formularios", static (configuracao, cadastros) => CitacoesDosFormularios.PendenciaDeFatoAusenteDeVersaoPublicada(configuracao, cadastros.FatosDasVersoesPublicadas)),
+        new(static (configuracao, cadastros) => ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosFatos.Da(configuracao, cadastros))),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFatos.PendenciaDeCampoOpcionalQueAlimentaRegra(configuracao)),
-        Conferencia.Unica("documentosExigidos", static (configuracao, _) => PendenciasDasExigencias.PendenciaDaRepeticaoPorGrupo(configuracao)),
+        new(static (configuracao, cadastros) => ConferenciaDaRepeticaoPorGrupo.Conferir(ConhecimentoDosFatos.Da(configuracao, cadastros), RepeticaoDaExigencia.DaConfiguracao(configuracao))),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Avaliacao.Classificacao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFatos.PendenciaDeFatoColetadoSemValoresOfertados(configuracao)),
         Conferencia.Unica("fada", static (configuracao, _) => PendenciasDosFatos.PendenciaDeMunicipioDoFadaForaDaArea(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDeTermoSemFormaDeAceite(configuracao)),
-        Conferencia.Varias("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciasDaInscricao(configuracao)),
+        new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaInscricao(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDoConjuntoBasico(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDaFaseDosFormularios(configuracao)),
-        Conferencia.Varias("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciasDaIsencao(configuracao)),
+        new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaIsencao(configuracao)),
         new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDasChamadas(configuracao)),
-        Conferencia.Varias("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciasDaPrimeiraFaseDepoisDaImportacao(configuracao)),
+        new(static (configuracao, _) => PendenciasDosFormularios.PendenciasDaPrimeiraFaseDepoisDaImportacao(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDosItensForaDeSecao(configuracao)),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.PendenciaDosItensEmExcesso(configuracao)),
         Conferencia.Unica("distribuicaoVagas", static (configuracao, _) => RegrasDaDistribuicaoDeVagas.RegraIncoerenteComANatureza(configuracao.Vagas.DistribuicaoVagas)),

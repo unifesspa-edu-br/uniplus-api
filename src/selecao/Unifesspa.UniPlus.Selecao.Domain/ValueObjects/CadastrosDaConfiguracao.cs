@@ -4,6 +4,7 @@ using System.Collections.Frozen;
 
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 
 /// <summary>
@@ -77,6 +78,13 @@ public sealed class CadastrosDaConfiguracao
     public required PrecedenciasDosCadastros Precedencias { get; init; }
 
     public required MunicipiosConferidosNoGeo MunicipiosDoGeo { get; init; }
+
+    /// <summary>
+    /// O catálogo de fatos lido uma vez, na visão que as conferências das regras de formulário e de exigência usam: em que
+    /// fase cada fato fica conhecido e de que fatos depende cada derivado. Obrigatório para que nenhum caminho que julga a
+    /// configuração a julgue sem ele.
+    /// </summary>
+    public required CatalogoDosFatosCitados CatalogoDosFatos { get; init; }
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 

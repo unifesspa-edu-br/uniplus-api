@@ -19,7 +19,8 @@ public sealed record ColetaDoFormulario(
     IReadOnlyList<GrupoDoGrafo> Grupos,
     IReadOnlyList<PaginaDoGrafo> Secoes,
     IReadOnlyList<TermoDoGrafo> Termos,
-    string? FatoDaEscolhaDeFundamentos = null)
+    string? FatoDaEscolhaDeFundamentos = null,
+    IReadOnlyList<RegraDoFormulario>? Regras = null)
 {
     /// <summary>
     /// A coleta de cada formulário da configuração, na ordem canônica dos formulários: a posição de cada coleta na lista é a
@@ -39,12 +40,14 @@ public sealed record ColetaDoFormulario(
         ArgumentNullException.ThrowIfNull(formulario);
 
         FormularioProcesso[] doFormulario = [formulario];
-        return new(
+        ColetaDoFormulario coleta = new(
             formulario.Declarado,
             [.. OrdemDaConfiguracao.Campos(configuracao.Coleta.ItensDo(formulario), doFormulario).Select(static item => item.ParaGrafo())],
             [.. OrdemDaConfiguracao.Grupos(configuracao.Coleta.GruposDo(formulario), doFormulario).Select(static grupo => grupo.ParaGrafo())],
             [.. formulario.Paginas.Select(static pagina => pagina.ParaGrafo())],
             [.. OrdemDaConfiguracao.TermosDoFormulario(configuracao.Coleta.TermosDo(formulario)).Select(static termo => termo.ParaGrafo())]);
+
+        return coleta with { Regras = RegrasDoFormularioDaConfiguracao.De(configuracao, formulario, coleta) };
     }
 
     /// <summary>Os fatos dos campos de resposta única do formulário, sem os campos dos grupos repetíveis, que têm uma resposta por ocorrência.</summary>
@@ -71,18 +74,8 @@ public sealed record ColetaDoFormulario(
     public string? GrupoDoCampo(string fato) =>
         Grupos.FirstOrDefault(grupo => grupo.Subitens.Any(campo => string.Equals(campo.FatoCodigo, fato, StringComparison.Ordinal)))?.Codigo;
 
-    /// <summary>
-    /// As regras do formulário que citam fatos, cada uma com o caminho que a identifica no documento, pela posição de cada parte:
-    /// exibição e obrigatoriedade dos campos, dos grupos e dos campos dos grupos, exibição das seções e condição dos termos.
-    /// </summary>
-    public IEnumerable<RegraDoFormulario> Regras =>
-    [
-        .. Itens.Select(static (item, posicao) => new RegraDoFormulario($"itens[{posicao}]", item.FatosCitados, null)),
-        .. Grupos.Select(static (grupo, posicao) => new RegraDoFormulario($"grupos[{posicao}]", grupo.FatosCitados, null)),
-        .. Grupos.SelectMany(static (grupo, g) => grupo.Subitens.Select((campo, c) => new RegraDoFormulario($"grupos[{g}].subitens[{c}]", campo.FatosCitados, grupo.Codigo))),
-        .. Secoes.Select(static (secao, posicao) => new RegraDoFormulario($"paginas[{posicao}]", secao.FatosCitados, null)),
-        .. Termos.Select(static (termo, posicao) => new RegraDoFormulario($"termos[{posicao}]", termo.FatosCitados, null)),
-    ];
+    /// <summary>As regras do formulário que citam dados, cada uma com o caminho dela no formulário e a posição de cada citação.</summary>
+    public IReadOnlyList<RegraDoFormulario> Regras { get; init; } = Regras ?? [];
 
     public bool ColetaGrupo(string codigoDoGrupo) => Grupos.Any(grupo => string.Equals(grupo.Codigo, codigoDoGrupo, StringComparison.Ordinal));
 }

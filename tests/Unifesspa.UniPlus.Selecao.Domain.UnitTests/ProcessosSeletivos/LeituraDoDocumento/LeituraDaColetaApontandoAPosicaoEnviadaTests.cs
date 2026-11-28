@@ -57,10 +57,37 @@ public sealed class LeituraDaColetaApontandoAPosicaoEnviadaTests
         ColetaLida lida = Ler(Primeiro(), Segundo().ComGrupos(recusado, adotado));
 
         lida.Origem.PosicaoDeOrigem("formularios[1].grupos", 0).Should().Be(1);
-        lida.Origem.PosicaoDeOrigem("formularios[1].grupos[0].subitens", 0).Should().Be(2);
-        lida.Origem.PosicaoDeOrigem("formularios[1].grupos[0].subitens", 1).Should().Be(4);
+        lida.Origem.PosicaoDeOrigem("formularios[1].grupos[0].subitens", 0).Should().Be(4);
+        lida.Origem.PosicaoDeOrigem("formularios[1].grupos[0].subitens", 1).Should().Be(2);
         Ponteiros(lida).Should().Contain("/formularios/1/grupos/0/subitens/0/codigoDoDado")
             .And.Contain("/formularios/1/grupos/1/subitens/4/opcoes/1/codigo");
+    }
+
+    [Fact(DisplayName = "O item recusado no formulário enviado antes de outro de código menor fica na lista do formulário dele, pela ordem do código")]
+    public void ItemRecusado_NoFormularioForaDaOrdem_FicaNaListaDoFormularioDele()
+    {
+        FormularioNoDocumento zeta = DoFormulario(0, "ZETA").ComItens(Item(0, "DADO_QUE_NAO_EXISTE", 1), Item(1, Renda, 2));
+        FormularioNoDocumento alfa = DoFormulario(1, "ALFA").ComItens(Item(0, Escolaridade, 1));
+
+        ColetaLida lida = Ler(zeta, alfa);
+
+        lida.Origem.PosicaoDeOrigem("formularios", 1).Should().Be(0);
+        lida.Origem.PartesRecusadas.Should().ContainSingle().Which.Caminho.Should().Be("formularios[1].itens");
+        lida.Origem.PartesRecusadasDe("formularios[0]").Should().BeEmpty();
+        Ponteiros(lida).Should().Equal("/formularios/0/itens/0/codigoDoDado");
+    }
+
+    [Fact(DisplayName = "Os grupos enviados fora da ordem deles entram na origem pela ordem, e os subitens se nomeiam pela posição do grupo nela")]
+    public void Grupos_ForaDaOrdem_EntramPelaOrdem()
+    {
+        GrupoNoDocumento depois = Grupo(0, "MORADORES", 2, Item(0, RendaDoMembro, 1));
+        GrupoNoDocumento antes = Grupo(1, "FAMILIARES", 1, Item(3, BaixaRenda, 1));
+
+        ColetaLida lida = Ler(Primeiro(), Segundo().ComGrupos(depois, antes));
+
+        lida.Origem.PosicaoDeOrigem("formularios[1].grupos", 0).Should().Be(1);
+        lida.Origem.PosicaoDeOrigem("formularios[1].grupos", 1).Should().Be(0);
+        lida.Origem.PosicaoDeOrigem("formularios[1].grupos[0].subitens", 0).Should().Be(3);
     }
 
     [Fact(DisplayName = "As páginas do segundo formulário adotado entram na origem com a posição enviada de cada uma")]

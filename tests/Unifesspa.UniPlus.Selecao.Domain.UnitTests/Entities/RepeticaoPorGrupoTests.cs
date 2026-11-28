@@ -60,17 +60,20 @@ public sealed class RepeticaoPorGrupoTests
             .IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Repetir na inscrição por grupo cujos campos só se conhecem na habilitação recusa cada campo, e não só o primeiro")]
-    public void DefinirDocumentosExigidos_CamposDoGrupoDeFasePosterior_RecusaTodos()
-    {
-        (ProcessoSeletivo processo, FaseCronograma inscricao, _) = Processo();
-        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando(Composicao, 0)
+    private static GrupoColetado GrupoComDoisCamposDeFasePosterior() =>
+        GrupoColetadoDeTeste.Agrupando(Composicao, 0)
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComCampos(
                 FatoColetadoDeTeste.Coletando("SOB_GUARDA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
                 FatoColetadoDeTeste.Coletando("MORA_JUNTO", 1).ComRotulo("Mora junto").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
+
+    [Fact(DisplayName = "Repetir na inscrição por grupo cujos campos só se conhecem na habilitação recusa cada campo, e não só o primeiro")]
+    public void DefinirDocumentosExigidos_CamposDoGrupoDeFasePosterior_RecusaTodos()
+    {
+        (ProcessoSeletivo processo, FaseCronograma inscricao, _) = Processo();
+        GrupoColetado grupo = GrupoComDoisCamposDeFasePosterior();
         processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [grupo]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirDocumentosExigidos(
@@ -110,8 +113,8 @@ public sealed class RepeticaoPorGrupoTests
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado");
     }
 
-    [Fact(DisplayName = "A regra repetida cita os campos do grupo; a regra de fora, não")]
-    public void CamposDaRepeticao_PelasRegrasRepetidas()
+    [Fact(DisplayName = "A regra repetida informa o grupo pelo qual repete; a regra de fora, nenhum")]
+    public void GrupoDaRepeticao_PelasRegrasRepetidas()
     {
         (ProcessoSeletivo processo, _, FaseCronograma habilitacao) = Processo();
         DocumentoExigido certidao = Documento(habilitacao.Id, PapelDoFormularioDeTeste.Habilitacao);
@@ -121,7 +124,7 @@ public sealed class RepeticaoPorGrupoTests
         processo.DefinirDocumentosExigidos([repetido, RegraDeComprovacao.CriarRegraDeDocumento(avulso, 1).Value!])
             .IsSuccess.Should().BeTrue();
 
-        RegrasDasExigencias.CamposDaRepeticao(processo.Declaracao(), certidao.Id).Should().BeEquivalentTo(["SOB_GUARDA"]);
-        RegrasDasExigencias.CamposDaRepeticao(processo.Declaracao(), avulso.Id).Should().BeEmpty();
+        RegrasDasExigencias.GrupoDaRepeticao(processo.Declaracao(), certidao.Id).Should().Be(Composicao);
+        RegrasDasExigencias.GrupoDaRepeticao(processo.Declaracao(), avulso.Id).Should().BeNull();
     }
 }

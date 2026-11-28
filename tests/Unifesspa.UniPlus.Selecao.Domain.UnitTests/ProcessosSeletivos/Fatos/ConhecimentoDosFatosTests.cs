@@ -226,4 +226,27 @@ public sealed class ConhecimentoDosFatosTests
 
         conhecimento.ConhecidosAntesDoFormulario(new PontoDeUso(_habilitacao, habilitacao)).Should().BeEquivalentTo(OrigemEscolar, "sexo");
     }
+
+    [Fact(DisplayName = "O dado derivado por regra que o processo não deriva não é conhecido")]
+    public void DerivadoPorRegraSemRegraNoProcesso_EstaForaDoProcesso()
+    {
+        FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
+        CatalogoDosFatosCitados catalogo = Catalogo(fases: new() { ["faixa_etaria"] = "INSCRICAO" }) with { FatosDerivadosPorRegra = ["faixa_etaria"] };
+        ConhecimentoDosFatos conhecimento = Conhecimento(catalogo, ColetaDeTeste.Coleta(inscricao, OrigemEscolar));
+
+        conhecimento.NoPonto("faixa_etaria", new PontoDeUso(_inscricao, inscricao)).Should().Be(ConhecimentoDoFatoNoPonto.ForaDoProcesso);
+    }
+
+    [Fact(DisplayName = "O dado derivado por regra que o processo deriva é conhecido")]
+    public void DerivadoPorRegraComRegraNoProcesso_EConhecido()
+    {
+        FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
+        CatalogoDosFatosCitados catalogo = Catalogo(
+            fases: new() { ["faixa_etaria"] = "INSCRICAO" },
+            derivados: new() { ["faixa_etaria"] = [OrigemEscolar] }) with
+        { FatosDerivadosPorRegra = ["faixa_etaria"] };
+        ConhecimentoDosFatos conhecimento = Conhecimento(catalogo, ColetaDeTeste.Coleta(inscricao, OrigemEscolar));
+
+        conhecimento.NoPonto("faixa_etaria", new PontoDeUso(_inscricao, inscricao)).Should().Be(ConhecimentoDoFatoNoPonto.Conhecido);
+    }
 }

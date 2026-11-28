@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 
@@ -23,7 +24,7 @@ public sealed class ObrigatoriedadeDasChamadasTests
 
     private static IReadOnlyList<FieldError> Conferir(ProcessoDosFormularios processo, FaseCronograma[] cronograma, params FormularioDeclarado[] formularios) =>
         ObrigatoriedadeDosFormularios.Conferir(
-            processo, [.. formularios.Select(static formulario => ColetaDeTeste.Coleta(formulario))], cronograma);
+            processo, [.. formularios.Select(static formulario => ColetaDeTeste.Coleta(formulario))], cronograma, OrigemNoDocumento.Identidade);
 
     private static IReadOnlyList<FieldError> DasChamadas(IReadOnlyList<FieldError> recusas) =>
         [.. recusas.Where(static recusa => recusa.Error.Code == FormularioProcessoErrorCodes.ChamadasSemFormularioObrigatorio)];

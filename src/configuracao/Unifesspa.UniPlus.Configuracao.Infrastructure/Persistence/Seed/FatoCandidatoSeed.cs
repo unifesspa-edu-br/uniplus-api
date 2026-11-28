@@ -60,7 +60,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </remarks>
 public static class FatoCandidatoSeed
 {
-    private const string PontoResolucaoInscricao = "INSCRICAO";
+    private const string PontoResolucaoInscricao = PontoDeResolucaoDaInscricao.Codigo;
     private const string PontoResolucaoResultadoFinal = "RESULTADO_FINAL";
 
     /// <summary>

@@ -94,15 +94,18 @@ public sealed class ConferenciaDoDadoDoDesempateTests
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado));
 
         Result<IReadOnlyDictionary<string, MetadadoFatoCongelado>?> resultado = ConferenciaDosFatosAoCongelar.Conferir(
-            processo, Catalogo(DadoDoCatalogo(OrigemFato.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), publicadas: null);
+            processo, Catalogo(DadoDoCatalogo(OrigemFato.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo));
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("classificacao.criterios[0].parametros.fato");
     }
 
     [Fact(DisplayName = "O congelamento aceita o desempate que cita dado coletado")]
-    public void Congelar_DesempateCitaDadoColetado_Aceita() =>
-        ConferenciaDosFatosAoCongelar.Conferir(ProcessoComCriterios(CriterioSobre(1, "COR_RACA")), Catalogo(), publicadas: null)
-            .IsSuccess.Should().BeTrue();
+    public void Congelar_DesempateCitaDadoColetado_Aceita()
+    {
+        ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, "COR_RACA"));
+
+        ConferenciaDosFatosAoCongelar.Conferir(processo, Catalogo(), CadastrosDeTeste.Para(processo)).IsSuccess.Should().BeTrue();
+    }
 
     private static ProcessoSeletivo ProcessoComCriterios(params CriterioDesempate[] criterios)
     {

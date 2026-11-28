@@ -218,6 +218,37 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
     }
 
+    [Fact(DisplayName = "Duas exigências com gatilho em dado que o processo deixou de derivar recebem uma recusa cada, no campo do dado")]
+    public async Task Handle_DuasExigenciasComGatilhoForaDoProcesso_RecusaAsDuas()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme(out Guid faseId);
+        DefinirExigenciasSobDerivadosRemovidos(processo, faseId, "REGIME_DE_VAGA", "OUTRO_REGIME");
+        (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
+        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[
+            DerivadoPorRegra("REGIME_DE_VAGA"), DerivadoPorRegra("OUTRO_REGIME")]));
+
+        (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
+
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("/documentosExigidos/exigencias/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.FatoNaoColetadoPeloProcesso"),
+            ("/documentosExigidos/exigencias/1/condicoes/0/0/codigoDoDado", "PredicadoDnf.FatoNaoColetadoPeloProcesso"));
+        processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
+    }
+
+    private static FatoCandidatoView DerivadoPorRegra(string codigo) =>
+        FatoModalidade() with { Codigo = codigo, Binding = $"REGRA_DE_CALCULO:{codigo}", PontoResolucao = "RESULTADO_FINAL" };
+
+    private static void DefinirExigenciasSobDerivadosRemovidos(ProcessoSeletivo processo, Guid faseId, params string[] derivados)
+    {
+        processo.DefinirRegrasDerivacao(
+            [.. derivados.Select(static derivado => ConfiguracaoDerivacaoFato.Criar(derivado, [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!)])
+            .IsSuccess.Should().BeTrue();
+        processo.DefinirDocumentosExigidos(
+            [.. derivados.Select((derivado, posicao) => RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, derivado), posicao).Value!)])
+            .IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([]).IsSuccess.Should().BeTrue();
+    }
+
     private static void RemoverDerivacaoReferenciada(ProcessoSeletivo processo, Guid faseId, string derivado)
     {
         processo.DefinirRegrasDerivacao(
