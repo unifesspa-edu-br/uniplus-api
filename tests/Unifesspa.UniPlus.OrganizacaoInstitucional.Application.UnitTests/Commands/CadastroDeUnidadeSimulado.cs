@@ -38,28 +38,22 @@ internal sealed class CadastroDeUnidadeSimulado
 
     public static CriarUnidadeCommand Criacao() => new(
         "Centro de Processos Seletivos",
-        null,
         "ceps",
         "CEPS",
         "0001",
-        null,
         TipoUnidade.Centro.Codigo(),
         false,
-        UnidadeDeTeste.InicioDaVigencia,
-        null);
+        UnidadeDeTeste.InicioDaVigencia);
 
     /// <summary>Reapresenta os identificadores do CEPS: nenhuma conferência de unicidade é devida.</summary>
     public static AtualizarUnidadeCommand AtualizacaoSemMudancaDeIdentificador(Guid id) => new(
         id,
         "Centro de Processos Seletivos (novo nome)",
-        null,
         "ceps",
         "CEPS",
         "0001",
-        null,
         TipoUnidade.Centro.Codigo(),
-        false,
-        null);
+        false);
 
     /// <summary>O CEPS já gravado, que o repositório encontra pelo Id.</summary>
     public Unidade UnidadeCadastrada(string codigo = "0001")

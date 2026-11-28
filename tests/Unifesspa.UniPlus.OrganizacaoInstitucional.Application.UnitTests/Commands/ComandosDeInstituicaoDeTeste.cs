@@ -31,9 +31,7 @@ internal static class ComandosDeInstituicaoDeTeste
         CidadeCodigoIbge: cidadeCodigoIbge, CidadeNome: cidadeNome, CidadeUf: cidadeUf, unidadeRaizId);
 
     public static EnderecoGeoInput EnderecoEmMaraba() =>
-        new("68507590", "Folha 31", "s/n", null, "Nova Marabá", null,
-            new CidadeReferenciaInput("1504208", "Marabá", "PA"),
-            -5.3m, -49.1m, NivelResolucaoEndereco.Logradouro, "logradouro");
+        new("68507590", new CidadeReferenciaInput("1504208", "Marabá", "PA"), NivelResolucaoEndereco.Logradouro, "logradouro", "Folha 31", "s/n", null, "Nova Marabá", null, -5.3m, -49.1m);
 
     public static Unidade UnidadeDoTipo(TipoUnidade tipo) =>
         Unidade.Criar(

@@ -28,13 +28,26 @@ public sealed class ReferenciaEnderecoGeoTests
     private const decimal Longitude = -49.118m;
     private const string Origem = "logradouro";
 
+    private static DadosDoEndereco Valido() => new()
+    {
+        Cep = Cep,
+        Logradouro = Logradouro,
+        Numero = Numero,
+        Complemento = Complemento,
+        Bairro = Bairro,
+        CidadeCodigoIbge = CidadeCodigoIbge,
+        CidadeNome = CidadeNome,
+        CidadeUf = CidadeUf,
+        Latitude = Latitude,
+        Longitude = Longitude,
+        NivelResolucao = NivelResolucaoEndereco.Logradouro,
+        Origem = Origem,
+    };
+
     [Fact(DisplayName = "Criar com dados completos válidos preenche e normaliza o endereço")]
     public void Criar_DadosValidos_NormalizaCampos()
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            " 68507590 ", Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, "pa", Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Cep = " 68507590 ", CidadeUf = "pa" }, Agora);
 
         resultado.IsSuccess.Should().BeTrue();
         ReferenciaEnderecoGeo endereco = resultado.Value!;
@@ -50,10 +63,7 @@ public sealed class ReferenciaEnderecoGeoTests
     [Fact(DisplayName = "Criar tolera resolução parcial (só cidade): logradouro/bairro/coordenada nulos")]
     public void Criar_ResolucaoParcial_Aceita()
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            Cep, null, null, null, null, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, null, null,
-            NivelResolucaoEndereco.Cidade, "faixa-cidade", Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Logradouro = null, Numero = null, Complemento = null, Bairro = null, Latitude = null, Longitude = null, NivelResolucao = NivelResolucaoEndereco.Cidade, Origem = "faixa-cidade" }, Agora);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Logradouro.Should().BeNull();
@@ -68,10 +78,7 @@ public sealed class ReferenciaEnderecoGeoTests
     [InlineData("6850759X", EnderecoReferenciaErrorCodes.CepFormatoInvalido)]
     public void Criar_CepInvalido_Falha(string? cep, string esperado)
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Cep = cep }, Agora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(esperado);
@@ -80,10 +87,7 @@ public sealed class ReferenciaEnderecoGeoTests
     [Fact(DisplayName = "Criar com código IBGE do snapshot malformado falha com erro de cidade")]
     public void Criar_CidadeSnapshotMalformado_Falha()
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            "150420", CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { CidadeCodigoIbge = "150420" }, Agora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(CidadeReferenciaErrorCodes.CodigoIbgeFormatoInvalido);
@@ -94,10 +98,7 @@ public sealed class ReferenciaEnderecoGeoTests
     [InlineData("quadra", EnderecoReferenciaErrorCodes.NivelResolucaoInvalido)]
     public void Criar_NivelResolucaoInvalido_Falha(string? nivel, string esperado)
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            nivel, Origem, Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { NivelResolucao = nivel }, Agora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(esperado);
@@ -106,13 +107,27 @@ public sealed class ReferenciaEnderecoGeoTests
     [Fact(DisplayName = "Criar sem origem falha")]
     public void Criar_SemOrigem_Falha()
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, "  ", Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Origem = "  " }, Agora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(EnderecoReferenciaErrorCodes.OrigemObrigatoria);
+    }
+
+    [Fact(DisplayName = "Criar com vários campos inválidos soma uma recusa por campo, no caminho de cada um, na ordem do endereço")]
+    public void Criar_VariosCamposInvalidos_SomaUmaRecusaPorCampo()
+    {
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Cep = "123", Logradouro = new string('a', ReferenciaEnderecoGeo.LogradouroMaxLength + 1), CidadeCodigoIbge = null, CidadeNome = "", CidadeUf = "PA", Latitude = 91m, Longitude = 181m, NivelResolucao = "inexistente", Origem = null }, Agora);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("cep", EnderecoReferenciaErrorCodes.CepFormatoInvalido),
+            ("cidade.codigoIbge", CidadeReferenciaErrorCodes.CodigoIbgeObrigatorio),
+            ("cidade.nome", CidadeReferenciaErrorCodes.NomeObrigatorio),
+            ("logradouro", EnderecoReferenciaErrorCodes.LogradouroTamanho),
+            ("latitude", EnderecoReferenciaErrorCodes.LatitudeForaDeFaixa),
+            ("longitude", EnderecoReferenciaErrorCodes.LongitudeForaDeFaixa),
+            ("nivelResolucao", EnderecoReferenciaErrorCodes.NivelResolucaoInvalido),
+            ("origem", EnderecoReferenciaErrorCodes.OrigemObrigatoria));
+        resultado.Error!.Code.Should().Be(EnderecoReferenciaErrorCodes.CepFormatoInvalido, "a primeira recusa é a que o erro único devolve");
     }
 
     [Theory(DisplayName = "Criar com coordenada fora de faixa falha")]
@@ -120,10 +135,7 @@ public sealed class ReferenciaEnderecoGeoTests
     [InlineData(0, 181, EnderecoReferenciaErrorCodes.LongitudeForaDeFaixa)]
     public void Criar_CoordenadaForaDeFaixa_Falha(double latitude, double longitude, string esperado)
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, (decimal)latitude, (decimal)longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Latitude = (decimal)latitude, Longitude = (decimal)longitude }, Agora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(esperado);
@@ -132,27 +144,10 @@ public sealed class ReferenciaEnderecoGeoTests
     [Fact(DisplayName = "Criar com logradouro acima do limite falha")]
     public void Criar_LogradouroLongo_Falha()
     {
-        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(
-            Cep, new string('x', ReferenciaEnderecoGeo.LogradouroMaxLength + 1), Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora);
+        Result<ReferenciaEnderecoGeo> resultado = ReferenciaEnderecoGeo.Criar(Valido() with { Logradouro = new string('x', ReferenciaEnderecoGeo.LogradouroMaxLength + 1) }, Agora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(EnderecoReferenciaErrorCodes.LogradouroTamanho);
-    }
-
-    [Fact(DisplayName = "EhValido espelha o sucesso de Criar")]
-    public void EhValido_Coerente_True()
-    {
-        ReferenciaEnderecoGeo.EhValido(
-            "68507590", null, null, null, null, null,
-            "1504208", "Marabá", "PA", null, null, NivelResolucaoEndereco.Cidade, "faixa-cidade")
-            .Should().BeTrue();
-
-        ReferenciaEnderecoGeo.EhValido(
-            "abc", null, null, null, null, null,
-            "1504208", "Marabá", "PA", null, null, NivelResolucaoEndereco.Cidade, "faixa-cidade")
-            .Should().BeFalse();
     }
 
     [Fact(DisplayName = "ValidarCoerencia aceita quando código IBGE e UF coincidem")]
@@ -184,14 +179,8 @@ public sealed class ReferenciaEnderecoGeoTests
     [Fact(DisplayName = "ConteudoEquivale ignora o display cache (mesmo conteúdo, carimbo distinto)")]
     public void ConteudoEquivale_MesmoConteudoOutroCarimbo_True()
     {
-        ReferenciaEnderecoGeo a = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora).Value!;
-        ReferenciaEnderecoGeo b = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora.AddDays(30)).Value!;
+        ReferenciaEnderecoGeo a = ReferenciaEnderecoGeo.Criar(Valido(), Agora).Value!;
+        ReferenciaEnderecoGeo b = ReferenciaEnderecoGeo.Criar(Valido(), Agora.AddDays(30)).Value!;
 
         a.ConteudoEquivale(b).Should().BeTrue();
     }
@@ -199,14 +188,8 @@ public sealed class ReferenciaEnderecoGeoTests
     [Fact(DisplayName = "ConteudoEquivale detecta diferença de conteúdo")]
     public void ConteudoEquivale_ConteudoDiferente_False()
     {
-        ReferenciaEnderecoGeo a = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, Numero, Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora).Value!;
-        ReferenciaEnderecoGeo b = ReferenciaEnderecoGeo.Criar(
-            Cep, Logradouro, "100", Complemento, Bairro, null,
-            CidadeCodigoIbge, CidadeNome, CidadeUf, Latitude, Longitude,
-            NivelResolucaoEndereco.Logradouro, Origem, Agora).Value!;
+        ReferenciaEnderecoGeo a = ReferenciaEnderecoGeo.Criar(Valido(), Agora).Value!;
+        ReferenciaEnderecoGeo b = ReferenciaEnderecoGeo.Criar(Valido() with { Numero = "100" }, Agora).Value!;
 
         a.ConteudoEquivale(b).Should().BeFalse();
         a.ConteudoEquivale(null).Should().BeFalse();

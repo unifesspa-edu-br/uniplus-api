@@ -18,9 +18,7 @@ public sealed class PrevalidacaoDaInstituicaoTests
         endereco, cidadeCodigoIbge, cidadeCodigoIbge is null ? null : "Marabá", cidadeCodigoIbge is null ? null : "PA", null);
 
     private static EnderecoGeoInput EnderecoEmMaraba(string cep = "68507590") =>
-        new(cep, "Folha 31", "s/n", null, "Nova Marabá", null,
-            new CidadeReferenciaInput("1504208", "Marabá", "PA"),
-            -5.3m, -49.1m, NivelResolucaoEndereco.Logradouro, "logradouro");
+        new(cep, new CidadeReferenciaInput("1504208", "Marabá", "PA"), NivelResolucaoEndereco.Logradouro, "logradouro", "Folha 31", "s/n", null, "Nova Marabá", null, -5.3m, -49.1m);
 
     [Fact(DisplayName = "Payload válido sem endereço é válido e não traz endereço")]
     public void Executar_PayloadValidoSemEndereco_ValidoSemEndereco()
@@ -48,7 +46,19 @@ public sealed class PrevalidacaoDaInstituicaoTests
 
         (Result validacao, ReferenciaEnderecoGeo? endereco) = PrevalidacaoDaInstituicao.Executar(comando, Agora);
 
-        validacao.Errors.Select(erro => erro.Field).Should().Equal("sigla", "endereco");
+        validacao.Errors.Select(erro => erro.Field).Should().Equal("sigla", "endereco.cep");
         endereco.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Endereço com CEP e nome da cidade inválidos recusa cada campo no próprio caminho, depois dos erros dos campos")]
+    public void Executar_EnderecoComVariosCamposInvalidos_RecusaCadaCampoNoSeuCaminho()
+    {
+        EnderecoGeoInput endereco = EnderecoEmMaraba("123") with { Cidade = new CidadeReferenciaInput("1504208", "", "PA"), Origem = "" };
+        CriarInstituicaoCommand comando = Comando(endereco, "1504208") with { Sigla = "" };
+
+        (Result validacao, ReferenciaEnderecoGeo? resultado) = PrevalidacaoDaInstituicao.Executar(comando, Agora);
+
+        validacao.Errors.Select(erro => erro.Field).Should().Equal("sigla", "endereco.cep", "endereco.cidade.nome", "endereco.origem");
+        resultado.Should().BeNull();
     }
 }

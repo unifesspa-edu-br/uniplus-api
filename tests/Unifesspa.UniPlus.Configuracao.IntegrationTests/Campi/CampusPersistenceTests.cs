@@ -254,9 +254,23 @@ public sealed class CampusPersistenceTests
 
     private static ReferenciaEnderecoGeo EnderecoCoerente() =>
         ReferenciaEnderecoGeo.Criar(
-            "68507590", "Folha 31", "s/n", null, "Nova Marabá", null,
-            "1504208", "Marabá", "PA", -5.3m, -49.1m,
-            NivelResolucaoEndereco.Logradouro, "logradouro", Agora).Value!;
+            new DadosDoEndereco
+            {
+                Cep = "68507590",
+                Logradouro = "Folha 31",
+                Numero = "s/n",
+                Complemento = null,
+                Bairro = "Nova Marabá",
+                Distrito = null,
+                CidadeCodigoIbge = "1504208",
+                CidadeNome = "Marabá",
+                CidadeUf = "PA",
+                Latitude = -5.3m,
+                Longitude = -49.1m,
+                NivelResolucao = NivelResolucaoEndereco.Logradouro,
+                Origem = "logradouro",
+            },
+            Agora).Value!;
 
     private static Campus NovoCampus(
         string sigla, string nome, string codigoIbge, string cidadeNome, string uf,

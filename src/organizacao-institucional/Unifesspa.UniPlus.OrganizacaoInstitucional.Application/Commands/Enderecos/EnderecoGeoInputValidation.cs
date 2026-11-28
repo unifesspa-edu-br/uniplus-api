@@ -36,20 +36,7 @@ internal static class EnderecoGeoInputValidation
     }
 
     private static bool FormatoValido(EnderecoGeoInput endereco) =>
-        ReferenciaEnderecoGeo.EhValido(
-            endereco.Cep,
-            endereco.Logradouro,
-            endereco.Numero,
-            endereco.Complemento,
-            endereco.Bairro,
-            endereco.Distrito,
-            endereco.Cidade?.CodigoIbge,
-            endereco.Cidade?.Nome,
-            endereco.Cidade?.Uf,
-            endereco.Latitude,
-            endereco.Longitude,
-            endereco.NivelResolucao,
-            endereco.Origem);
+        endereco.ParaReferencia(DateTimeOffset.UnixEpoch).IsSuccess;
 
     private static bool CoerenteComCidade(EnderecoGeoInput? endereco, string? cidadeCodigoIbge, string? cidadeUf) =>
         ReferenciaEnderecoGeo.ValidarCoerencia(

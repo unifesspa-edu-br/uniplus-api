@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Instituicoes;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Enderecos;
 
@@ -12,27 +15,37 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Commands.Enderecos;
 /// apenas quando o trio muda (ADR-0090).
 /// </summary>
 /// <remarks>
-/// Os cinco campos obrigatórios são <c>string?</c>, não <c>string</c> (ADR-0125) —
-/// mesma justificativa de <see cref="CriarInstituicaoCommand"/>.
+/// Os cinco campos obrigatórios e os demais, de valor padrão nulo, seguem a justificativa de
+/// <see cref="CriarInstituicaoCommand"/> (ADR-0125).
 /// </remarks>
 public sealed record AtualizarInstituicaoCommand(
     Guid Id,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? CodigoEmec,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Nome,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? Sigla,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? OrganizacaoAcademica,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     string? CategoriaAdministrativa,
-    string? Cnpj,
-    string? Mantenedora,
-    string? CodigoMantenedoraEmec,
-    string? Situacao,
-    string? AtoCredenciamento,
-    string? AtoRecredenciamento,
-    string? ConceitoInstitucional,
-    string? Igc,
-    string? Website,
-    EnderecoGeoInput? Endereco,
-    string? CidadeCodigoIbge,
-    string? CidadeNome,
-    string? CidadeUf,
-    Guid? UnidadeRaizId) : ICommand<Result>, IDadosDaInstituicaoDoComando;
+    string? Cnpj = null,
+    string? Mantenedora = null,
+    string? CodigoMantenedoraEmec = null,
+    string? Situacao = null,
+    string? AtoCredenciamento = null,
+    string? AtoRecredenciamento = null,
+    string? ConceitoInstitucional = null,
+    string? Igc = null,
+    string? Website = null,
+    EnderecoGeoInput? Endereco = null,
+    string? CidadeCodigoIbge = null,
+    string? CidadeNome = null,
+    string? CidadeUf = null,
+    Guid? UnidadeRaizId = null) : ICommand<Result>, IDadosDaInstituicaoDoComando;
