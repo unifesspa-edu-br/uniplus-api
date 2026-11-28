@@ -12,8 +12,8 @@ public sealed record SolicitanteDoPedido
 
     public string? Nome { get; private init; }
 
-    /// <summary>E-mail verificado do token do solicitante, em minúsculas; nulo quando a sessão não trouxe e-mail verificado.</summary>
-    public string? Email { get; private init; }
+    /// <summary>E-mail verificado do token do solicitante, em minúsculas; sempre presente, pois pedir acesso o exige.</summary>
+    public string Email { get; private init; } = string.Empty;
 
     public Identidade Identidade => new(Emissor, ContaId, Nome);
 
@@ -22,16 +22,23 @@ public sealed record SolicitanteDoPedido
     {
     }
 
-    public static SolicitanteDoPedido De(PessoaNoToken pessoa)
+    /// <summary>
+    /// Monta o solicitante a partir do token. A criação do pedido já recusa a sessão sem e-mail institucional verificado; chegar
+    /// aqui sem ele é erro de programação, e não há solicitante sem e-mail.
+    /// </summary>
+    internal static SolicitanteDoPedido De(PessoaNoToken pessoa)
     {
         ArgumentNullException.ThrowIfNull(pessoa);
+
+        string email = pessoa.EmailVerificadoNormalizado
+            ?? throw new InvalidOperationException("O solicitante do pedido exige e-mail verificado.");
 
         return new SolicitanteDoPedido
         {
             Emissor = pessoa.Identidade.Emissor,
             ContaId = pessoa.Identidade.ContaId,
             Nome = NomeDeExibicao.Normalizar(pessoa.Nome),
-            Email = pessoa.EmailVerificadoNormalizado,
+            Email = email,
         };
     }
 

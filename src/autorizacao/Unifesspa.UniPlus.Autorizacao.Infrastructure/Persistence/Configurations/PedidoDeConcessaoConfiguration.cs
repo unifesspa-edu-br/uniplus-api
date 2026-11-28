@@ -127,7 +127,7 @@ internal sealed class PedidoDeConcessaoConfiguration : IEntityTypeConfiguration<
             solicitante.Property(s => s.Emissor).HasColumnName("solicitante_emissor").HasMaxLength(IdentidadeMaxLength).IsRequired();
             solicitante.Property(s => s.ContaId).HasColumnName("solicitante_conta_id").HasMaxLength(IdentidadeMaxLength).IsRequired();
             solicitante.Property(s => s.Nome).HasColumnName("solicitante_nome").HasMaxLength(NomeDeExibicao.MaxLength);
-            solicitante.Property(s => s.Email).HasColumnName("solicitante_email").HasMaxLength(EmailDaPessoa.MaxLength);
+            solicitante.Property(s => s.Email).HasColumnName("solicitante_email").HasMaxLength(EmailDaPessoa.MaxLength).IsRequired();
             solicitante.Ignore(s => s.Identidade);
             solicitante.HasIndex(s => new { s.Emissor, s.ContaId }).HasDatabaseName("ix_pedidos_de_concessao_solicitante");
         });

@@ -133,8 +133,8 @@ public sealed class AvisosDoPedido
             .Select(e => e!.Trim().ToLowerInvariant())
             .Distinct(StringComparer.Ordinal)];
 
-    private static bool MesmoEndereco(string endereco, string? outro) =>
-        outro is not null && string.Equals(endereco, outro, StringComparison.OrdinalIgnoreCase);
+    private static bool MesmoEndereco(string endereco, string outro) =>
+        string.Equals(endereco, outro, StringComparison.OrdinalIgnoreCase);
 
     private async Task<string> EscopoAsync(PedidoDeConcessao pedido, CancellationToken cancellationToken)
     {
