@@ -15,6 +15,8 @@ public static class RestricoesDoBanco
 
     public const string DiaNaoUtilUnicidade = "ix_dias_nao_uteis_unicidade";
 
+    public const string CampusSiglaAtivos = "ux_campus_sigla_ativos";
+
     public const string CategoriaDeDocumentoCodigoAtivos = "ux_categorias_de_documento_codigo_ativos";
 
     public const string CondicaoDeAtendimentoCodigoAtivos = "ux_condicoes_de_atendimento_codigo_ativos";
