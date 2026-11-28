@@ -46,10 +46,7 @@ public static class PendenciasDosFatos
         HashSet<string> universo = new(
             configuracao.Coleta.Itens.Select(static f => f.FatoCodigo).Concat(derivacoes.Select(static d => d.CodigoFato)), StringComparer.Ordinal);
 
-        // As regras dos itens, a exibição das seções e as condições dos termos citam o que o
-        // formulário conhece; os itens e as derivações podem ter mudado depois da citação.
-        return CondicaoQueCitaFatoNaoColetado(configuracao.Coleta.RegrasDerivacao, universo)
-            ?? CitacoesDosFormularios.CitacaoInvalidaNosFormularios(configuracao.Cronograma.CronogramaFases, configuracao.Coleta.Formularios, [.. configuracao.Coleta.Itens], configuracao.Coleta.TermosExigidos, derivacoes, configuracao.Coleta.GruposColetados);
+        return CondicaoQueCitaFatoNaoColetado(configuracao.Coleta.RegrasDerivacao, universo);
     }
 
     private static DomainError? CondicaoQueCitaFatoNaoColetado(IEnumerable<ConfiguracaoDerivacaoFato> regrasDerivacao, HashSet<string> universo) =>

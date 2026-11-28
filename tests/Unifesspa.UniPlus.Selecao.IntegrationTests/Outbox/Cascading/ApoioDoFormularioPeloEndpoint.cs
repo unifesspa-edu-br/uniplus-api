@@ -142,8 +142,8 @@ internal static class ApoioDoFormularioPeloEndpoint
             };
             Autenticar(publicar, Autenticacao.PlataformaAdmin);
             publicar.Headers.TryAddWithoutValidation("Idempotency-Key", MakeIdempotencyKey());
-            HttpResponseMessage resposta = await Client.SendAsync(publicar).ConfigureAwait(false);
-            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, "o cenário depende de um certame publicado");
+            using HttpResponseMessage resposta = await Client.SendAsync(publicar).ConfigureAwait(false);
+            resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, $"o cenário depende de um certame publicado: {await resposta.Content.ReadAsStringAsync().ConfigureAwait(false)}");
         }
     }
 

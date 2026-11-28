@@ -25,11 +25,35 @@ public sealed record ConhecimentoDosFatos(
     CatalogoDosFatosCitados Catalogo,
     IReadOnlyCollection<FaseCronograma> Cronograma) : IOrigensDoFato
 {
-    /// <summary>Os relatórios da importação do resultado; nenhum no processo que não declara importação.</summary>
+    /// <summary>
+    /// O conhecimento dos fatos da configuração: as coletas dos formulários na ordem que a publicação usa, o catálogo com as
+    /// dependências que as regras de derivação do processo acrescentam às dos derivados do catálogo, e o cronograma. É o ponto
+    /// de uso único das conferências que julgam o que uma regra cita.
+    /// </summary>
+    public static ConhecimentoDosFatos Da(ConfiguracaoDeclarada configuracao, CatalogoDosFatosCitados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(catalogo);
+
+        return new(ColetaDoFormulario.DosFormularios(configuracao), ComAsDerivacoesDoProcesso(catalogo, configuracao), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
+    }
+
+    /// <summary>O conhecimento da configuração com o que as versões publicadas coletaram, como a publicação e o painel o usam.</summary>
+    public static ConhecimentoDosFatos Da(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
+    {
+        ArgumentNullException.ThrowIfNull(cadastros);
+
+        return Da(configuracao, cadastros.CatalogoDosFatos) with { Publicadas = cadastros.FatosDasVersoesPublicadas };
+    }
+
+    /// <summary>Os relatórios da importação do resultado; vazio até existir o catálogo de leiautes: o fato que só o arquivo importado traz fica fora do processo.</summary>
     public RelatoriosConsiderados Relatorios { get; init; } = RelatoriosConsiderados.Nenhum;
 
     /// <summary>Onde cada parte da configuração está no documento recebido; a identidade quando a configuração vem da raiz.</summary>
     public OrigemNoDocumento Origem { get; init; } = OrigemNoDocumento.Identidade;
+
+    /// <summary>O que as versões publicadas coletaram; nulo antes da primeira publicação, quando toda resposta é garantida.</summary>
+    public FatosDasVersoesPublicadas? Publicadas { get; init; }
 
     /// <summary>Se o fato é conhecido no ponto, para a regra de formulário: a fase do catálogo vale pela vez do envio.</summary>
     public ConhecimentoDoFatoNoPonto NoPonto(string fato, PontoDeUso ponto)
@@ -58,6 +82,20 @@ public sealed record ConhecimentoDosFatos(
         return RecusaDaFaseNaExigencia(fato, ponto) is { } daFase
             ? new(ConhecimentoDoFatoNoPonto.Conhecido, daFase)
             : new(DasDependenciasNaExigencia(fato, ponto), null);
+    }
+
+    /// <summary>
+    /// O primeiro dado coletado por outro formulário que as versões publicadas não garantem, entre o dado citado e
+    /// as dependências dele (UNI-REQ-0144): quem preencheu aquele formulário numa versão anterior pode não o ter
+    /// informado. O dado coletado encerra a busca, e o que nenhum formulário produz vale pelas dependências.
+    /// </summary>
+    /// <param name="fato">O dado citado.</param>
+    /// <param name="formularioDeQuemCita">O formulário de quem cita, cujos dados seguem a versão dele; nulo quando quem cita não é formulário.</param>
+    public (string Fato, CodigoDoFormulario Produtor)? NaoGarantidoNasVersoesPublicadas(string fato, CodigoDoFormulario? formularioDeQuemCita)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fato);
+
+        return Publicadas is null ? null : NaoGarantido(Publicadas, fato, formularioDeQuemCita, []);
     }
 
     IReadOnlyCollection<FaseCronograma> IOrigensDoFato.Cronograma => Cronograma;
@@ -107,6 +145,18 @@ public sealed record ConhecimentoDosFatos(
             .Select(static dado => dado.FatoCodigo)
             .Concat(Catalogo.PresencasNaImportacao.Select(static presenca => presenca.Fato));
 
+    private static CatalogoDosFatosCitados ComAsDerivacoesDoProcesso(CatalogoDosFatosCitados catalogo, ConfiguracaoDeclarada configuracao)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> dependencias = new(catalogo.DependenciasDosDerivados, StringComparer.Ordinal);
+        foreach (ConfiguracaoDerivacaoFato regra in configuracao.DerivacoesEfetivas())
+        {
+            IEnumerable<string> doCatalogo = dependencias.TryGetValue(regra.CodigoFato, out IReadOnlyCollection<string>? jaConhecidas) ? jaConhecidas : [];
+            dependencias[regra.CodigoFato] = [.. doCatalogo.Concat(regra.FatosCitados).Distinct(StringComparer.Ordinal)];
+        }
+
+        return catalogo with { DependenciasDosDerivados = dependencias };
+    }
+
     private ConhecimentoDoFatoNoPonto Conhecimento(
         string fato, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoFatoNoPonto> faseDoCatalogo)
     {
@@ -122,8 +172,10 @@ public sealed record ConhecimentoDosFatos(
             : daFase;
     }
 
-    private DomainError? RecusaDaFaseNaExigencia(string fato, PontoDeUso ponto)
+    /// <summary>A recusa de a fase em que o dado fica conhecido ser posterior à da exigência, antes de qualquer outra situação; nula quando não é.</summary>
+    public DomainError? RecusaDaFaseNaExigencia(string fato, PontoDeUso ponto)
     {
+        ArgumentNullException.ThrowIfNull(ponto);
         OrdemDoCronograma ordem = OrdemDoCronograma.Do(Cronograma);
 
         return FaseEmQueOFatoFicaConhecido.RecusaDeFasePosterior(fato, FaseEmQueOFatoFicaConhecido.Resolver(this, ordem, fato), ponto.Fase, ordem);
@@ -153,6 +205,22 @@ public sealed record ConhecimentoDosFatos(
         return DaImportacao(fato) ?? DoCatalogo(fato);
     }
 
+    private (string Fato, CodigoDoFormulario Produtor)? NaoGarantido(
+        FatosDasVersoesPublicadas publicadas, string fato, CodigoDoFormulario? formularioDeQuemCita, HashSet<string> emAvaliacao)
+    {
+        CodigoDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(fato)).Select(static coleta => coleta.Formulario.Codigo)];
+        if (produtores.Length > 0)
+        {
+            return produtores.Any(produtor => produtor == formularioDeQuemCita || publicadas.Garante(produtor, fato)) ? null : (fato, produtores[0]);
+        }
+
+        return emAvaliacao.Add(fato)
+            ? (Catalogo.DependenciasDosDerivados.GetValueOrDefault(fato) ?? [])
+                .Select(dependencia => NaoGarantido(publicadas, dependencia, formularioDeQuemCita, emAvaliacao))
+                .FirstOrDefault(static naoGarantido => naoGarantido is not null)
+            : null;
+    }
+
     private ConhecimentoDoFatoNoPonto? DaImportacao(string fato)
     {
         if (Catalogo.PresencasNaImportacao.FirstOrDefault(presenca => string.Equals(presenca.Fato, fato, StringComparison.Ordinal)) is { } presenca)
@@ -168,7 +236,8 @@ public sealed record ConhecimentoDosFatos(
     private ConhecimentoDoFatoNoPonto DoCatalogo(string fato)
     {
         bool situadoNoCatalogo = Catalogo.FaseDoCatalogoPorFato.ContainsKey(fato) || Catalogo.DependenciasDosDerivados.ContainsKey(fato);
-        return situadoNoCatalogo && !Catalogo.FatosDeclarados.Contains(fato)
+        bool derivadoSemRegraNoProcesso = Catalogo.FatosDerivadosPorRegra.Contains(fato) && !Catalogo.DependenciasDosDerivados.ContainsKey(fato);
+        return situadoNoCatalogo && !derivadoSemRegraNoProcesso && !Catalogo.FatosDeclarados.Contains(fato)
             ? ConhecimentoDoFatoNoPonto.Conhecido
             : ConhecimentoDoFatoNoPonto.ForaDoProcesso;
     }
@@ -180,7 +249,7 @@ public sealed record ConhecimentoDosFatos(
             return ConhecimentoDoFatoNoPonto.Conhecido;
         }
 
-        FaseCronograma? faseDoCatalogo = Cronograma.FirstOrDefault(fase => string.Equals(fase.Codigo, codigoDaFase, StringComparison.Ordinal));
+        FaseCronograma? faseDoCatalogo = FaseEmQueOFatoFicaConhecido.FaseDoPontoDeResolucao(codigoDaFase, Cronograma);
         if (faseDoCatalogo is null)
         {
             return ConhecimentoDoFatoNoPonto.FaseDoCatalogoForaDoCronograma;

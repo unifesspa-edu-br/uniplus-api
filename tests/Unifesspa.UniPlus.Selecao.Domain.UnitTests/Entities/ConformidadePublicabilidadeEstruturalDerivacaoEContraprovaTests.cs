@@ -157,7 +157,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
         }
 
         return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.FatosDasVersoesPublicadas)
-        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, NomesDasFases = padrao.NomesDasFases };
+        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, NomesDasFases = padrao.NomesDasFases, CatalogoDosFatos = padrao.CatalogoDosFatos };
     }
 
     private static string[] VermelhosDe(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao) =>

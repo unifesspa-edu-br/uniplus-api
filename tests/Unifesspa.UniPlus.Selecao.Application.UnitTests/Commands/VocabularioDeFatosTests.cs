@@ -130,6 +130,20 @@ public sealed class VocabularioDeFatosTests
             .Should().BeEquivalentTo(["CATEGORIAS_RENDA_FAMILIA"], "o fato de membro do outro agregado não é campo de grupo do processo");
     }
 
+    [Fact(DisplayName = "O fato declarado que só o arquivo importado traz não é resolvido pelo processo, mesmo com a importação declarada")]
+    public void QueOProcessoResolve_FatoSoDoArquivoImportado_Fora()
+    {
+        ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Importado", OrigemCandidatos.ImportacaoExterna);
+        processo.DefinirImportacaoDoResultado([new("RELATORIO_DE_TESTE", "v1")], null).IsSuccess.Should().BeTrue();
+
+        VocabularioDeFatos.QueOProcessoResolve(processo, [Declarado("DADO_SO_DO_ARQUIVO")])
+            .Should().NotContain("DADO_SO_DO_ARQUIVO");
+    }
+
+    private static FatoCandidatoView Declarado(string codigo) => new(
+        Guid.CreateVersion7(), codigo, codigo, "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        ValoresDominio: null, "HABILITACAO", $"CAMPO_FORMULARIO:{codigo}", ValoresDominioDeclarados: null, FonteValores: null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+
     [Fact(DisplayName = "As opções do processo de um agregado são as do fato de membro")]
     public void DominiosDinamicos_AgregadoComOpcoesDoProcesso_OpcoesDoMembro()
     {

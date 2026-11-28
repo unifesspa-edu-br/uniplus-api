@@ -194,7 +194,7 @@ internal static class ApoioDosDocumentosExigidos
         ConfigurarTipoDeDocumento(cenario.Mocks, cenario.TipoDocumentoId);
         if (catalogoDeFatos is not null)
         {
-            cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(catalogoDeFatos));
+            cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(catalogoDeFatos).Select(static fato => fato.PontoResolucao == "RESULTADO_FINAL" ? fato with { PontoResolucao = "INSCRICAO" } : fato).ToList());
         }
 
         return cenario;

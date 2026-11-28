@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 
 /// <summary>
-/// O fato de integração externa não tem a imunidade da publicação e por isso a regra de formulário que o cita é
+/// O dado de integração externa não tem a imunidade da publicação e por isso a regra de formulário que o cita é
 /// recusada (UNI-REQ-0089), diferentemente do dado que o arquivo da importação traz, que vale como resposta
 /// (UNI-REQ-0144). O gatilho de exigência continua aceitando várias fontes (UNI-REQ-0084).
 /// </summary>
@@ -35,30 +35,30 @@ public sealed class FatoDeIntegracaoNasRegrasTests
             },
             [_habilitacao]);
 
-    [Fact(DisplayName = "A regra de campo que cita fato de integração externa é recusada pelo fato, mesmo conhecido na fase")]
+    [Fact(DisplayName = "A regra de campo que cita dado de integração externa é recusada pelo fato, mesmo conhecido na fase")]
     public void RegraDeCampo_CitaFatoDeIntegracao_Recusa()
     {
         FormularioDeclarado habilitacao = ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao);
-        ColetaDoFormulario coleta = new(habilitacao, [new ItemDoGrafo("carteira", 1, null, [Integracao])], [], [], []);
+        ColetaDoFormulario coleta = new ColetaDoFormulario(habilitacao, [new ItemDoGrafo("carteira", 1, null, [Integracao])], [], [], []).ComAsRegrasDoGrafo();
 
         ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(coleta)).Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Field = "formularios[0].itens[0]",
+            Field = "formularios[0].itens[0].exibicao[0][0].codigoDoDado",
             Error = new { Code = GrafoFormularioErrorCodes.CitaFatoDeIntegracao },
         });
     }
 
-    [Fact(DisplayName = "A exibição de seção que cita fato de integração externa também é recusada")]
+    [Fact(DisplayName = "A exibição de seção que cita dado de integração externa também é recusada")]
     public void ExibicaoDeSecao_CitaFatoDeIntegracao_Recusa()
     {
         FormularioDeclarado habilitacao = ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao);
-        ColetaDoFormulario coleta = new(habilitacao, [], [], [new PaginaDoGrafo("DADOS", 1, [Integracao])], []);
+        ColetaDoFormulario coleta = new ColetaDoFormulario(habilitacao, [], [], [new PaginaDoGrafo("DADOS", 1, [Integracao])], []).ComAsRegrasDoGrafo();
 
         ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(coleta)).Should().ContainSingle()
             .Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeIntegracao);
     }
 
-    [Fact(DisplayName = "O gatilho de exigência que cita fato de integração externa é aceito")]
+    [Fact(DisplayName = "O gatilho de exigência que cita dado de integração externa é aceito")]
     public void GatilhoDeExigencia_CitaFatoDeIntegracao_Aceita()
     {
         FormularioDeclarado habilitacao = ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao);

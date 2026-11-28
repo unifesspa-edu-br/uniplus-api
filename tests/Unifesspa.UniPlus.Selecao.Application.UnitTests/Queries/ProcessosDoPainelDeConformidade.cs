@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -7,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
@@ -103,10 +106,11 @@ internal static class ProcessosDoPainelDeConformidade
     }
 
     /// <summary>Processo conforme cuja única exigência documental é do tipo dado, comprovando os fatos dados.</summary>
-    public static ProcessoSeletivo QueExigeODocumento(string nome, TipoDocumentoView tipo, IReadOnlyList<string>? fatosComprovados = null)
+    public static ProcessoSeletivo QueExigeODocumento(
+        string nome, TipoDocumentoView tipo, IReadOnlyList<string>? fatosComprovados = null, string? dadoDoGatilho = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar(nome, out Guid faseId);
-        DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo()
+        DocumentoExigido exigencia = ComGatilhoNoDado(DocumentoExigidoDeTeste.Novo(), dadoDoGatilho)
             .NaFase(faseId)
             .ComTipoDeOrigem(tipo.Id)
             .ComTipo(tipo.Codigo, tipo.Nome, tipo.Categoria)
@@ -118,6 +122,11 @@ internal static class ProcessosDoPainelDeConformidade
 
         return processo;
     }
+
+    private static DocumentoExigidoDeTeste ComGatilhoNoDado(DocumentoExigidoDeTeste exigencia, string? dado) =>
+        dado is null
+            ? exigencia
+            : exigencia.Condicional([CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]);
 
     /// <summary>A publicação do processo, com o edital de sempre, para comparar com o que o painel diz.</summary>
     public static Result<VersaoConfiguracao> Publicar(ProcessoSeletivo processo) =>

@@ -21,7 +21,8 @@ internal static class PublicacaoDeAtosDeTeste
     {
         (Guid processoId, Guid documentoEdital) = await SemearProcessoAsync(api, produtosDaFase, fimDasInscricoes);
         using HttpRequestMessage pedido = PedidoDePublicacao(processoId, documentoEdital);
-        (await client.SendAsync(pedido)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using HttpResponseMessage publicacao = await client.SendAsync(pedido);
+        publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
         Guid editalAtoId = await ObterAtoDoEditalAsync(api, processoId);
         await AtoNoRegistroCentral.LerAsync(api, editalAtoId);
         await PublicarAtoAvulsoEndpointTests.ExigirDivulgacaoAsync(api, processoId);

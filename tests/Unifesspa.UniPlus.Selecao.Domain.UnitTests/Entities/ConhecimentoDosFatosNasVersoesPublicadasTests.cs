@@ -1,0 +1,112 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetificacaoDeTeste;
+
+/// <summary>
+/// O dado de outro formulário só é citado quando o formulário dele o coletou em todas as versões publicadas
+/// (UNI-REQ-0144), vale para quem cita o dado ou depende dele, e a regra mora num ponto só do conhecimento dos dados.
+/// </summary>
+public sealed class ConhecimentoDosFatosNasVersoesPublicadasTests
+{
+    private static ConhecimentoDosFatos Conhecimento(Cenario cenario, params ColetaDoFormulario[] coletas) =>
+        new(coletas, CadastrosDeTeste.SemFatosNoCatalogo, cenario.Processo.CronogramaFases) { Publicadas = cenario.Publicadas };
+
+    private static CodigoDoFormulario Codigo(PapelDoFormularioDeTeste papel) => FormularioDeTeste.CodigoDoPapel(papel);
+
+    private static ConhecimentoDosFatos DoProcesso(Cenario cenario) =>
+        ConhecimentoDosFatos.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = cenario.Publicadas };
+
+    [Fact(DisplayName = "Antes da primeira publicação toda resposta é garantida")]
+    public void SemVersoesPublicadas_NadaEhRecusado()
+    {
+        Cenario cenario = Publicado();
+
+        (DoProcesso(cenario) with { Publicadas = null })
+            .NaoGarantidoNasVersoesPublicadas(Novo, Codigo(PapelDoFormularioDeTeste.Habilitacao)).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O dado de outro formulário que as versões publicadas não garantem é devolvido com o formulário que o produz")]
+    public void DadoDeOutroFormularioNaoGarantido_EDevolvido()
+    {
+        Cenario cenario = Publicado();
+
+        (string Fato, CodigoDoFormulario Produtor)? naoGarantido =
+            DoProcesso(cenario).NaoGarantidoNasVersoesPublicadas(Novo, Codigo(PapelDoFormularioDeTeste.Habilitacao));
+
+        naoGarantido.Should().Be((Novo, Codigo(PapelDoFormularioDeTeste.Inscricao)));
+    }
+
+    [Fact(DisplayName = "O dado do próprio formulário de quem cita segue a versão dele e não é recusado")]
+    public void DadoDoProprioFormulario_NaoEhRecusado()
+    {
+        Cenario cenario = Publicado();
+
+        DoProcesso(cenario).NaoGarantidoNasVersoesPublicadas(Novo, Codigo(PapelDoFormularioDeTeste.Inscricao)).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O dado coletado em todas as versões publicadas é garantido")]
+    public void DadoColetadoEmTodasAsVersoes_EhGarantido()
+    {
+        Cenario cenario = Publicado();
+
+        DoProcesso(cenario).NaoGarantidoNasVersoesPublicadas("TEM_RENDA", Codigo(PapelDoFormularioDeTeste.Habilitacao)).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O formulário acrescentado depois da publicação garante o que produz")]
+    public void FormularioAcrescentadoNaRetificacao_GaranteOQueProduz()
+    {
+        Cenario cenario = Publicado(comHabilitacao: false);
+        cenario.Processo.DefinirFormulario(
+                PapelDoFormularioDeTeste.Habilitacao, cenario.Habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
+            .IsSuccess.Should().BeTrue();
+        cenario.Processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
+
+        DoProcesso(cenario).NaoGarantidoNasVersoesPublicadas("COMPROVANTE", Codigo(PapelDoFormularioDeTeste.Inscricao)).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O dado com dois formulários produtores é garantido quando algum deles o garante")]
+    public void DadoComDoisProdutores_BastaUmGarantir()
+    {
+        Cenario cenario = Publicado();
+        FormularioDeclarado inscricao = new(Codigo(PapelDoFormularioDeTeste.Inscricao), cenario.Inscricao.Id, Obrigatorio: true);
+        FormularioDeclarado habilitacao = new(Codigo(PapelDoFormularioDeTeste.Habilitacao), cenario.Habilitacao.Id, Obrigatorio: true);
+        ConhecimentoDosFatos conhecimento = Conhecimento(
+            cenario, ColetaDeTeste.Coleta(inscricao, "TEM_RENDA", Novo), ColetaDeTeste.Coleta(habilitacao, "COMPROVANTE", Novo));
+        CodigoDoFormulario quemCita = Codigo(PapelDoFormularioDeTeste.IsencaoTaxa);
+
+        conhecimento.NaoGarantidoNasVersoesPublicadas("COMPROVANTE", quemCita).Should().BeNull();
+        conhecimento.NaoGarantidoNasVersoesPublicadas(Novo, quemCita).Should().NotBeNull();
+    }
+
+    [Fact(DisplayName = "A dependência de derivado que as versões publicadas não garantem recusa o derivado")]
+    public void DerivadoComDependenciaNaoGarantida_EhRecusado()
+    {
+        Cenario cenario = Publicado();
+        cenario.Processo.DefinirRegrasDerivacao(Derivacoes(indireto: true, Novo)).IsSuccess.Should().BeTrue();
+
+        DoProcesso(cenario).NaoGarantidoNasVersoesPublicadas("RENDA_DECLARADA", Codigo(PapelDoFormularioDeTeste.Habilitacao))
+            .Should().Be((Novo, Codigo(PapelDoFormularioDeTeste.Inscricao)));
+    }
+
+    [Fact(DisplayName = "O ciclo de dependências termina sem recusa")]
+    public void CicloDeDependencias_Termina()
+    {
+        Cenario cenario = Publicado();
+        CatalogoDosFatosCitados ciclo = CadastrosDeTeste.SemFatosNoCatalogo with
+        {
+            DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>> { ["A"] = ["B"], ["B"] = ["A"] },
+        };
+
+        (DoProcesso(cenario) with { Catalogo = ciclo }).NaoGarantidoNasVersoesPublicadas("A", Codigo(PapelDoFormularioDeTeste.Habilitacao))
+            .Should().BeNull();
+    }
+}

@@ -7,15 +7,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class PendenciasDasExigencias
 {
-    /// <summary>A repetição por entidade de exigência viva que deixou de valer: o grupo saiu ou mudou de formulário.</summary>
-    internal static DomainError? PendenciaDaRepeticaoPorGrupo(ConfiguracaoDeclarada configuracao)
-    {
-        IReadOnlyList<RegraDeComprovacao> regras = [.. configuracao.Exigencias.RegrasDeComprovacao];
-        return RegrasDasExigencias.RecusasDaRepeticaoPorGrupo(configuracao, regras, CaminhosDasExigencias.NaLista("regrasDeComprovacao", regras.Count)) is [{ } primeira, ..]
-            ? primeira.Error
-            : null;
-    }
-
     /// <summary>
     /// O formulário de cada exigência é um formulário do processo, ligado à fase dela: a escrita confere só a
     /// fase, e a existência do formulário é exigida aqui, na publicação e na retificação.

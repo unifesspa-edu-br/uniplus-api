@@ -54,7 +54,14 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
         TiposDeAtoUnicosPorObjeto tipos, RegrasCitadasNaConfiguracao regras, MotivosEscolhidos escolhidos, PrecedenciasDosCadastros precedencias) =>
         new(contexto, vivo.Catalogo.FatosDeModalidade, tipos, regras.Corretores, vivo.Recopiado.Protecao.Exigencias,
             escolhidos, vivo.Recopiado.Publicadas)
-        { Regras = regras.Regras, NomesDasFases = vivo.Catalogo.NomesDasFases, MunicipiosDoGeo = vivo.MunicipiosDoGeo, LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios, Precedencias = precedencias };
+        {
+            Regras = regras.Regras,
+            NomesDasFases = vivo.Catalogo.NomesDasFases,
+            MunicipiosDoGeo = vivo.MunicipiosDoGeo,
+            LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
+            Precedencias = precedencias,
+            CatalogoDosFatos = CatalogoDosFatosCitadosDoVivo.De(vivo.Catalogo.Fatos),
+        };
 
     private async Task<MotivosEscolhidos> LerOsMotivosEscolhidosAsync(Guid processoId, int numeroDaVersaoQueNasce, CancellationToken cancellationToken) =>
         new(await motivos.ListarEscolhaAtualComOrigemAsync(processoId, cancellationToken).ConfigureAwait(false), numeroDaVersaoQueNasce);

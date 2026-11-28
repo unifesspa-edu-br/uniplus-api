@@ -4,11 +4,12 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 
 internal static class DadosBasicosDoCandidatoSeed
 {
-    private const string PontoResolucaoInscricao = "INSCRICAO";
+    private const string PontoResolucaoInscricao = PontoDeResolucaoDaInscricao.Codigo;
     private const string FinalidadeIdentificacao = "Identificação do candidato no processo seletivo.";
     private const string FinalidadeComunicacao = "Comunicação com o candidato sobre o processo seletivo.";
     private const string FinalidadeResidencia = FatoCandidatoSeed.FinalidadeResidencia;

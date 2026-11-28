@@ -16,6 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetificacaoDeTeste;
+
 /// <summary>
 /// Ao congelar a retificação, o formulário e as exigências de um formulário só usam, de outro formulário, fato
 /// que o formulário dela coletou em todas as versões publicadas, e a inscrição não deixa de coletar o
@@ -28,20 +30,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </remarks>
 public sealed class RetificacaoFatosDasVersoesPublicadasTests
 {
-    /// <summary>Coletado pela inscrição só na versão base.</summary>
-    private const string Novo = "NOVO";
-
     private const string FatoAusente = "Retificacao.FatoAusenteDeVersaoPublicada";
-
-    private static readonly Dictionary<string, string> SemCatalogo = new(StringComparer.Ordinal);
-
-    private sealed record Cenario(
-        ProcessoSeletivo Processo, FaseCronograma Inscricao, FaseCronograma Habilitacao, FaseCronograma Matricula, FatosDasVersoesPublicadas Publicadas)
-    {
-        public CadastrosDaConfiguracao Cadastros => CadastrosDeTeste.Com(fatosDasVersoesPublicadas: Publicadas);
-
-        public DomainError? PrimeiraCausa() => CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(Processo, Cadastros);
-    }
 
     // ══════════════════════════════════════════════════════════════════════════════
     // CA-01 — a inscrição continua coletando o que já coletava, no mesmo papel
@@ -151,83 +140,6 @@ public sealed class RetificacaoFatosDasVersoesPublicadasTests
         cenario.PrimeiraCausa()!.Code.Should().Be(FatoAusente);
     }
 
-    [Fact(DisplayName = "Exigência da habilitação não cita fato que só a base da inscrição coleta; a da inscrição, cita")]
-    public void Exigencia_GatilhoEmFatoNaoGarantido_SoNaFaseDoProprioFormulario()
-    {
-        Cenario cenario = Publicado();
-        ConfiguracaoDeclarada configuracao = cenario.Processo.Declaracao();
-
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(configuracao, Novo, cenario.Habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), SemCatalogo, SemCatalogo, cenario.Publicadas)!.Code.Should().Be(FatoAusente);
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(configuracao, Novo, cenario.Inscricao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), SemCatalogo, SemCatalogo, cenario.Publicadas)
-            .Should().BeNull("as exigências da inscrição seguem a versão do próprio formulário");
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(configuracao, Novo, cenario.Habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), SemCatalogo, SemCatalogo)
-            .Should().BeNull("sem versão publicada, ninguém preencheu versão anterior");
-    }
-
-    [Fact(DisplayName = "Exigência de fase posterior cita fato do formulário de habilitação acrescentado depois da publicação")]
-    public void Exigencia_CitaFatoDeFormularioAcrescentadoNaRetificacao_Aceita()
-    {
-        Cenario cenario = Publicado(comHabilitacao: false);
-        ProcessoSeletivo processo = cenario.Processo;
-        processo.DefinirFormulario(
-                PapelDoFormularioDeTeste.Habilitacao, cenario.Habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
-            .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
-
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(processo.Declaracao(), "COMPROVANTE", cenario.Matricula.Id, formularioDaExigencia: null, SemCatalogo, SemCatalogo, cenario.Publicadas)
-            .Should().BeNull("ninguém preencheu a habilitação antes desta retificação");
-    }
-
-    /// <summary>
-    /// Com a inscrição, obrigatória, e o pedido de isenção, facultativo, na mesma fase, a exigência diz a que formulário
-    /// pertence: o fato novo do próprio formulário segue a versão dele, e o da inscrição, que o pedido de isenção alcança,
-    /// precisa estar em todas as versões publicadas.
-    /// </summary>
-    [Theory(DisplayName = "Com dois formulários na fase da exigência, só o fato do outro formulário precisa estar em todas as versões")]
-    [InlineData(PapelDoFormularioDeTeste.Inscricao, Novo, true)]
-    [InlineData(PapelDoFormularioDeTeste.IsencaoTaxa, "LAUDO", true)]
-    [InlineData(PapelDoFormularioDeTeste.IsencaoTaxa, Novo, false)]
-    public void Exigencia_FaseComDoisFormularios_SegueOProprioFormulario(PapelDoFormularioDeTeste papel, string fato, bool aceito)
-    {
-        FaseCronograma unica = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: unica);
-        FatosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
-
-        DomainError? recusa = FaseEfetivaDoFato.RecusaDeFaseDoGatilho(processo.Declaracao(), fato, unica.Id, FormularioDeTeste.CodigoDoPapel(papel), SemCatalogo, SemCatalogo, publicadas);
-
-        (recusa is null).Should().Be(aceito);
-        if (!aceito)
-        {
-            recusa!.Code.Should().Be(FatoAusente);
-        }
-    }
-
-    [Fact(DisplayName = "A exigência da inscrição não cita fato do pedido de isenção da mesma fase, que é facultativo")]
-    public void Exigencia_FatoDoFormularioFacultativoDaMesmaFase_NaoEAlcancado()
-    {
-        FaseCronograma unica = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: unica);
-        FatosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
-
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(
-                processo.Declaracao(), "LAUDO", unica.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), SemCatalogo, SemCatalogo, publicadas)!
-            .Code.Should().Be(DocumentoExigidoErrorCodes.FatoDeFormularioNaoAlcancado);
-    }
-
-    private static FatosDasVersoesPublicadas PublicarFormulariosNaMesmaFase(ProcessoSeletivo processo, FaseCronograma unica)
-    {
-        processo.DefinirItens([Item("TEM_RENDA", 0)]).IsSuccess.Should().BeTrue();
-        processo.DefinirFormulario(
-                PapelDoFormularioDeTeste.IsencaoTaxa, unica.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa))
-            .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
-        ConfiguracaoPublicada primeira = VersoesPublicadasDeTeste.DoProcesso(processo);
-        processo.DefinirItens([Item("TEM_RENDA", 0), Item(Novo, 1)]).IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("COMPROVANTE", 0), Item("LAUDO", 1)])
-            .IsSuccess.Should().BeTrue();
-        return VersoesPublicadasDeTeste.SemEixosCongelados([primeira, VersoesPublicadasDeTeste.DoProcesso(processo)]);
-    }
-
     // ══════════════════════════════════════════════════════════════════════════════
     // CA-03 — regra de derivação alterada, conferida no congelamento sobre as derivações do documento
     // ══════════════════════════════════════════════════════════════════════════════
@@ -250,18 +162,6 @@ public sealed class RetificacaoFatosDasVersoesPublicadasTests
         ItemDoChecklist(cenario).Ok.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "O gatilho da exigência da habilitação no derivado que a regra alterada faz depender de fato não garantido é recusado")]
-    public void Exigencia_DerivadoPassaADependerDeFatoNaoGarantido_Recusa()
-    {
-        Cenario cenario = Publicado();
-        cenario.Processo.DefinirRegrasDerivacao(Derivacoes(indireto: false, "TEM_RENDA")).IsSuccess.Should().BeTrue();
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(cenario.Processo.Declaracao(), "RENDA_DECLARADA", cenario.Habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), SemCatalogo, SemCatalogo, cenario.Publicadas).Should().BeNull();
-
-        cenario.Processo.DefinirRegrasDerivacao(Derivacoes(indireto: false, Novo)).IsSuccess.Should().BeTrue();
-
-        FaseEfetivaDoFato.RecusaDeFaseDoGatilho(cenario.Processo.Declaracao(), "RENDA_DECLARADA", cenario.Habilitacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), SemCatalogo, SemCatalogo, cenario.Publicadas)!.Code.Should().Be(FatoAusente);
-    }
-
     [Fact(DisplayName = "O derivado usado só pela inscrição depende de fato novo da inscrição sem recusa no congelamento")]
     public void Congelamento_DerivadoUsadoSoPelaInscricao_Aceita()
     {
@@ -278,85 +178,9 @@ public sealed class RetificacaoFatosDasVersoesPublicadasTests
     // Cenário
     // ══════════════════════════════════════════════════════════════════════════════
 
-    private static Cenario Publicado(bool comHabilitacao = true)
-    {
-        FaseCronograma inscricao = Fase(1, "INSCRICAO", coletaInscricao: true);
-        FaseCronograma habilitacao = Fase(2, "HABILITACAO");
-        FaseCronograma matricula = Fase(3, "MATRICULA");
-        ProcessoSeletivo processo = ProcessoComFases(inscricao, habilitacao, matricula);
-        processo.DefinirItens([Item("TEM_RENDA", 0)], grupos: [Familia(2, "MEMBRO_RENDA")]).IsSuccess.Should().BeTrue();
-        if (comHabilitacao)
-        {
-            DefinirHabilitacao(processo, habilitacao);
-        }
-
-        ConfiguracaoPublicada primeira = VersoesPublicadasDeTeste.DoProcesso(processo);
-        processo.DefinirItens([Item("TEM_RENDA", 0), Item(Novo, 1)]).IsSuccess.Should().BeTrue();
-        FatosDasVersoesPublicadas publicadas = VersoesPublicadasDeTeste.SemEixosCongelados([primeira, VersoesPublicadasDeTeste.DoProcesso(processo)]);
-        return new Cenario(processo, inscricao, habilitacao, matricula, publicadas);
-    }
-
-    private static ProcessoSeletivo ProcessoComFases(FaseCronograma inscricao, FaseCronograma habilitacao, FaseCronograma matricula)
-    {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
-        Result cronograma = processo.DefinirCronogramaFases([inscricao, habilitacao, matricula], []);
-        cronograma.IsSuccess.Should().BeTrue(cronograma.Error?.Message);
-        return processo;
-    }
-
-    private static void DefinirHabilitacao(ProcessoSeletivo processo, FaseCronograma habilitacao)
-    {
-        processo.DefinirFormulario(
-                PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
-            .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
-    }
-
     private static ItemConformidade ItemDoChecklist(Cenario cenario) =>
         ChecklistDeConformidade.AvaliarConformidade(cenario.Processo.Declaracao(), cenario.Cadastros)
-            .Single(static i => i.Codigo == "formulario_fato_ausente_de_versao_publicada");
-
-    /// <summary><c>RENDA_DECLARADA</c> depende da dependência dada, direto ou por um derivado intermediário.</summary>
-    private static IReadOnlyList<ConfiguracaoDerivacaoFato> Derivacoes(bool indireto, string dependencia) =>
-        indireto
-            ? [Derivado("RENDA_DECLARADA", "RENDA_INTERMEDIARIA"), Derivado("RENDA_INTERMEDIARIA", dependencia)]
-            : [Derivado("RENDA_DECLARADA", dependencia)];
-
-    private static ConfiguracaoDerivacaoFato Derivado(string derivado, string dependencia) =>
-        ConfiguracaoDerivacaoFato.Criar(
-            derivado,
-            [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, dependencia, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!])
-            .Value!;
-
-    private static FaseCronograma Fase(int ordem, string codigo, bool coletaInscricao = false, bool coletaIsencao = false) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(
-                Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: coletaInscricao, coletaSolicitacaoIsencao: coletaIsencao),
-            new DecisoesDeCronogramaDaFase(
-                ordem, Inicio: new DateTimeOffset(2026, 1, ordem, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, ordem + 1, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar(codigo, PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false, RegraRecurso: null),
-            bancasRequeridas: []).Value!;
-
-    private static FatoColetado Item(string codigo, int ordem) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir();
-
-    private static FatoColetado Campo(string codigo, int ordem) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
-
-    private static FatoColetado ItemQueCita(string codigo, int ordem, string citado) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
-            .ExibidoQuando(ExibicaoDeTeste.Quando(citado, Operador.Igual, true))
-            .NaSecao(FormularioDeTeste.Secao)
-            .Construir();
-
-    private static GrupoColetado Familia(int ordem, params string[] campos) =>
-        GrupoColetadoDeTeste.Agrupando("FAMILIA", ordem)
-            .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos([.. campos.Select(static (campo, indice) => Campo(campo, indice))])
-            .Construir();
-
-    private static PredicadoDnf Cita(string fato) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+            .Single(static i => i.Codigo == "formulario_regra_cita_dado_conhecido");
 
     private static TermoExigidoFormulario TermoQueCita(string fato) =>
         TermoExigidoFormulario.Criar(

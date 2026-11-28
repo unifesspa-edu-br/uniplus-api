@@ -138,6 +138,12 @@
     "titulo": "Uma regra do formulário cita fato que ele não conhece"
   },
   {
+    "chave": "GrafoFormulario.CitaFatoDeIntegracao",
+    "status": 422,
+    "codigo": "uniplus.grafo_formulario.cita_fato_de_integracao",
+    "titulo": "A regra do formulário cita dado de integração externa"
+  },
+  {
     "chave": "GrafoFormulario.CitaFatoPosterior",
     "status": 422,
     "codigo": "uniplus.grafo_formulario.cita_fato_posterior",

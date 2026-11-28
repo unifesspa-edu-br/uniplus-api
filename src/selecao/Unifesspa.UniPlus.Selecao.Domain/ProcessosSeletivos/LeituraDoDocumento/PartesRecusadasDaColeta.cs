@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>
 /// As partes recusadas da coleta como a conferência as conhece. O formulário recusado vem por inteiro, com as causas dele e das partes,
-/// na lista dos formulários. O formulário adotado tem o caminho da lista dele, pela posição canônica (<c>formularios[0].itens</c>), e as
+/// na lista dos formulários. O formulário adotado tem o caminho da lista dele, pela posição na ordem da configuração (<c>formularios[0].itens</c>), e as
 /// partes recusadas nele se identificam pelo código, não pela posição. A causa aponta o documento pela posição enviada.
 /// </summary>
 internal static class PartesRecusadasDaColeta
@@ -15,17 +15,17 @@ internal static class PartesRecusadasDaColeta
 
     internal static IEnumerable<ParteRecusada> DosFormularios(IReadOnlyList<FormularioLido> formularios)
     {
-        int adotados = 0;
-        foreach (FormularioLido formulario in formularios)
+        ArgumentNullException.ThrowIfNull(formularios);
+
+        Dictionary<FormularioLido, int> posicoes = new(ReferenceEqualityComparer.Instance);
+        foreach ((FormularioLido adotado, int posicao) in ListasDaColeta.AdotadosNaOrdemDaConfiguracao(formularios).Select(static (adotado, posicao) => (adotado, posicao)))
         {
-            IEnumerable<ParteRecusada> partes = formulario.Recusado
-                ? DoFormularioRecusado(formulario)
-                : DasPartesDoFormularioAdotado(formulario, adotados++);
-            foreach (ParteRecusada parte in partes)
-            {
-                yield return parte;
-            }
+            posicoes[adotado] = posicao;
         }
+
+        return formularios.SelectMany(formulario => formulario.Recusado
+            ? DoFormularioRecusado(formulario)
+            : DasPartesDoFormularioAdotado(formulario, posicoes[formulario]));
     }
 
     internal static IEnumerable<ParteRecusada> DosCalculos(IReadOnlyList<CalculoLido> calculos) =>

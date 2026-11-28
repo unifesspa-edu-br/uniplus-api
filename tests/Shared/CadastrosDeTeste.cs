@@ -1,10 +1,12 @@
 namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -16,6 +18,17 @@ internal static class CadastrosDeTeste
         new Dictionary<Guid, ProtecaoDoDocumento>(),
         new HashSet<string>(StringComparer.Ordinal),
         new HashSet<Guid>());
+
+    /// <summary>O catálogo dos fatos citados sem fato algum: serve ao teste cujas regras não dependem da fase nem das dependências do catálogo.</summary>
+    public static CatalogoDosFatosCitados SemFatosNoCatalogo { get; } =
+        new(new Dictionary<string, string>(StringComparer.Ordinal), [], new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
+
+    /// <summary>O catálogo só com os derivados do sistema e as dependências que o mecanismo deles declara, como o catálogo vivo os traz.</summary>
+    public static CatalogoDosFatosCitados ComOsDerivadosDoSistema { get; } =
+        new(
+            new Dictionary<string, string>(StringComparer.Ordinal),
+            [],
+            DerivadosDoSistema.Dependencias.ToDictionary(static par => par.Key, static par => (IReadOnlyCollection<string>)par.Value, StringComparer.Ordinal));
 
     private static readonly MotivosEscolhidos SemMotivosEscolhidos = new([], numeroDaVersaoQueNasce: 1);
 
@@ -35,7 +48,7 @@ internal static class CadastrosDeTeste
             .ToDictionary(r => (r.Codigo, r.Versao), r => new RegraDoCatalogoCitada(default, r, default));
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
-        { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases };
+        { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosFatos = cadastros.CatalogoDosFatos };
     }
 
     /// <summary>Os mesmos cadastros, com a precedência entre fases que o cenário declara.</summary>
@@ -45,7 +58,17 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
+    }
+
+    /// <summary>Os mesmos cadastros, com o catálogo dos fatos citados que o cenário declara.</summary>
+    public static CadastrosDaConfiguracao ComCatalogoDosFatos(this CadastrosDaConfiguracao cadastros, CatalogoDosFatosCitados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(cadastros);
+
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = catalogo };
     }
 
     /// <summary>Os mesmos cadastros, com os motivos escolhidos que o cenário declara no lugar dos que já tinham.</summary>
@@ -55,7 +78,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.FatosDasVersoesPublicadas)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
     }
 
     /// <summary>Os cadastros padrão, trocando só o que o cenário declara.</summary>
@@ -74,5 +97,5 @@ internal static class CadastrosDeTeste
             protecao ?? SemProtecaoVigente,
             motivosEscolhidos ?? SemMotivosEscolhidos,
             fatosDasVersoesPublicadas)
-        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]) };
+        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosFatos = ComOsDerivadosDoSistema };
 }

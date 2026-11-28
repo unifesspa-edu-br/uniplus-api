@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -14,7 +15,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class RegrasDasExigencias
 {
     private const string CampoDoReenvio = "indeferimento.abrePrazoParaReenvio";
-    private const string CampoDaRepeticao = "grupoDoFormularioParaRepeticao";
 
     internal static Result<MudancaDaConfiguracao> Planejar(ConfiguracaoDeclarada configuracao, IReadOnlyList<RegraDeComprovacao> regrasSemGrupo)
     {
@@ -68,6 +68,11 @@ public static class RegrasDasExigencias
             .. RecusasDaPendenciaDeReenvio(configuracao, regras, caminhosDasRegras),
         ];
     }
+
+    private static IReadOnlyList<FieldError> RecusasDaRepeticaoPorGrupo(
+        ConfiguracaoDeclarada configuracao, IReadOnlyList<RegraDeComprovacao> regras, IReadOnlyList<string> caminhosDasRegras) =>
+        ConferenciaDaRepeticaoPorGrupo.Conferir(
+            ConhecimentoDosFatos.Da(configuracao, CatalogoDosFatosCitados.Vazio), RepeticaoDaExigencia.DasRegras(regras, caminhosDasRegras));
 
     // A exigência de fase fora do cronograma não tem fase para comparar com a do formulário: não recebe recusa de formulário. O que cita formulário que ainda não existe é aceito no rascunho.
     private static IReadOnlyList<FieldError> FormularioDasExigenciasNoCronograma(
@@ -136,48 +141,10 @@ public static class RegrasDasExigencias
         || configuracao.Exigencias.RegrasDeComprovacao.Any(n => n.AbrePrazoParaReenvio && n.FaseComum() == faseId);
 
     /// <summary>
-    /// A repetição nomeia um grupo do formulário do processo (<see cref="Services.ValidadorRepeticaoPorGrupo"/>)
-    /// conhecido até a fase das regras repetidas: a fase do formulário do grupo, pela mesma regra
-    /// de fase e de formulário dos gatilhos, inclusive a do grupo coletado só na isenção. A fase que o
-    /// catálogo dá a cada campo é conferida com os gatilhos, por quem lê o catálogo. Saem primeiro as repetições
-    /// de grupo inexistente, depois as dos campos de grupo que existe, cada uma pela posição da regra.
+    /// O código do grupo repetível pelo qual a regra de documento se repete; nulo quando a exigência não repete.
+    /// O gatilho dela cita, além dos dados do candidato, os campos desse grupo.
     /// </summary>
-    internal static IReadOnlyList<FieldError> RecusasDaRepeticaoPorGrupo(
-        ConfiguracaoDeclarada configuracao, IReadOnlyList<RegraDeComprovacao> regras, IReadOnlyList<string> caminhosDasRegras)
-    {
-        HashSet<string> existentes = new(configuracao.Coleta.GruposColetados.Select(static grupo => grupo.Codigo), StringComparer.Ordinal);
-        IEnumerable<FieldError?> inexistentes = regras.Select((regra, posicao) =>
-            NaRepeticao(caminhosDasRegras[posicao], Services.ValidadorRepeticaoPorGrupo.RecusarGrupoInexistente(regra.GrupoDoFormularioParaRepeticao, existentes)));
-        IEnumerable<FieldError> dosCampos = regras.SelectMany((regra, posicao) =>
-            RecusasDosFatosDaRepeticao(configuracao, regra).Select(recusa => NaRepeticao(caminhosDasRegras[posicao], recusa)!));
-
-        return [.. inexistentes.OfType<FieldError>().Concat(dosCampos)];
-    }
-
-    private static FieldError? NaRepeticao(string caminho, DomainError? recusa) =>
-        recusa is null ? null : new FieldError($"{caminho}.{CampoDaRepeticao}", recusa);
-
-    // Cada campo do grupo depende só do fato dele, da fase e do formulário da regra: todos os recusados são apontados.
-    private static IEnumerable<DomainError> RecusasDosFatosDaRepeticao(ConfiguracaoDeclarada configuracao, RegraDeComprovacao regra)
-    {
-        if (regra.GrupoDoFormularioParaRepeticao is null || regra.FaseComum() is not { } fase
-            || !regra.TentarFormularioComum(out CodigoDoFormulario? formulario)
-            || configuracao.Coleta.GruposColetados.FirstOrDefault(g => string.Equals(g.Codigo, regra.GrupoDoFormularioParaRepeticao, StringComparison.Ordinal)) is not { } grupo)
-        {
-            return [];
-        }
-
-        return grupo.Subitens
-            .Select(campo => FaseEfetivaDoFato.RecusaDeFaseDoGatilho(configuracao, campo.FatoCodigo, fase, formulario, CitacoesDosFormularios.SemCatalogo, CitacoesDosFormularios.SemCatalogo))
-            .OfType<DomainError>();
-    }
-
-    /// <summary>
-    /// Os campos do grupo pelo qual a regra de documento se repete; vazio
-    /// quando não há repetição. São os fatos que o gatilho da regra cita além
-    /// dos do candidato.
-    /// </summary>
-    public static IReadOnlySet<string> CamposDaRepeticao(ConfiguracaoDeclarada configuracao, Guid documentoExigidoId)
+    public static string? GrupoDaRepeticao(ConfiguracaoDeclarada configuracao, Guid documentoExigidoId)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
@@ -187,7 +154,7 @@ public static class RegrasDasExigencias
             regra = configuracao.Exigencias.RegrasDeComprovacao.FirstOrDefault(n => n.Id == paiId);
         }
 
-        return CamposDoGrupo(configuracao, regra?.GrupoDoFormularioParaRepeticao);
+        return regra?.GrupoDoFormularioParaRepeticao;
     }
 
     /// <summary>Os fatos dos campos do grupo repetível de código dado; vazio quando o processo não o tem.</summary>

@@ -23,10 +23,6 @@ public static class FaseEfetivaDoFato
     /// citado por documento cujo formulário alcança a resposta do formulário que o produz
     /// (<see cref="AlcanceDasRespostas"/>): a habilitação usa, de outro formulário, só fatos dos obrigatórios respondidos antes.
     /// </summary>
-    /// <param name="publicadas">
-    /// O que as versões publicadas coletaram, na retificação: o fato de outro formulário tem de ter sido
-    /// coletado em todas elas. Nula na escrita da exigência e na primeira publicação.
-    /// </param>
     /// <remarks>
     /// Fato que o processo não coleta, não deriva e o catálogo não situa não é recusado aqui: a
     /// recusa por fato fora do processo é da conferência do universo. O derivado do sistema usa a
@@ -39,8 +35,7 @@ public static class FaseEfetivaDoFato
         Guid exigidoNaFaseId,
         CodigoDoFormulario? formularioDaExigencia,
         IReadOnlyDictionary<string, string> pontoResolucaoPorFato,
-        IReadOnlyDictionary<string, string> membroPorAgregado,
-        FatosDasVersoesPublicadas? publicadas = null)
+        IReadOnlyDictionary<string, string> membroPorAgregado)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentException.ThrowIfNullOrWhiteSpace(fato);
@@ -53,8 +48,7 @@ public static class FaseEfetivaDoFato
         }
 
         return RecusaDaFaseEfetiva(configuracao, fato, ponto.Fase, pontoResolucaoPorFato, membroPorAgregado)
-            ?? RecusaDaRespostaNaoAlcancada(configuracao, fato, ponto, membroPorAgregado)
-            ?? RecusaDaCitacaoNaoGarantida(configuracao, fato, ponto, membroPorAgregado, publicadas);
+            ?? RecusaDaRespostaNaoAlcancada(configuracao, fato, ponto, membroPorAgregado);
     }
 
     /// <summary>
@@ -123,25 +117,6 @@ public static class FaseEfetivaDoFato
             .Select(campo => configuracao.Coleta.Formularios.FirstOrDefault(formulario => formulario.Id == campo.FormularioId))
             .OfType<FormularioProcesso>()
             .Select(static formulario => formulario.Declarado);
-
-    /// <summary>
-    /// As exigências de um formulário seguem a versão dele; o fato de outro formulário tem de ter sido
-    /// coletado em todas as versões publicadas (UNI-REQ-0144).
-    /// </summary>
-    private static DomainError? RecusaDaCitacaoNaoGarantida(
-        ConfiguracaoDeclarada configuracao,
-        string fato,
-        PontoDeUso ponto,
-        IReadOnlyDictionary<string, string> membroPorAgregado,
-        FatosDasVersoesPublicadas? publicadas) =>
-        publicadas is null
-            ? null
-            : CitacoesDosFormularios.CitacaoNaoGarantida(
-                configuracao,
-                publicadas,
-                [($"a condição de aplicação de um documento exigido na fase {ponto.Fase.Citacao}", fato)],
-                ponto.Formulario?.Codigo,
-                membroPorAgregado);
 
     /// <summary>
     /// Os fatos de que o valor do fato depende no processo: os citados pela regra de derivação dele,

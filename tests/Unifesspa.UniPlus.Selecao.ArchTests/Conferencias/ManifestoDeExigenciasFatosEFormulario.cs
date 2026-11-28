@@ -33,11 +33,15 @@ internal static class ManifestoDeExigenciasFatosEFormulario
             ],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),
+                ("CondicoesNaOrdemRecebida", "Mesma coleção de Condicoes, na ordem do pedido, só para apontar o erro pela posição enviada."),
             ]),
 
         [typeof(CondicaoGatilho)] = (
             ["Clausula", "Fato", "Operador", "Valor"],
-            [("DocumentoExigidoId", "FK interna.")]),
+            [
+                ("DocumentoExigidoId", "FK interna."),
+                ("Posicao", "Posição enviada no pedido, só para apontar o erro; o envelope guarda as condições na ordem canônica."),
+            ]),
 
         [typeof(DocumentoExigidoBaseLegal)] = (
             ["Referencia", "Abrangencia", "Situacao", "Observacao"],

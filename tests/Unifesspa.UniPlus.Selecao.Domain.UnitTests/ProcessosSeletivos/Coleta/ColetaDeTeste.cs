@@ -24,4 +24,24 @@ internal static class ColetaDeTeste
             [new GrupoDoGrafo(grupo, 1, null, [], [.. camposDoGrupo.Select(static (campo, indice) => new ItemDoGrafo(campo, indice + 1, null, []))])],
             [],
             []);
+
+    /// <summary>A coleta com uma regra por parte do grafo, cada dado citado na própria condição da exibição: o que a conferência lê das regras.</summary>
+    internal static ColetaDoFormulario ComAsRegrasDoGrafo(this ColetaDoFormulario coleta) =>
+        coleta with
+        {
+            Regras =
+            [
+                .. coleta.Itens.Select((item, posicao) => Regra($"itens[{posicao}]", item.FatosCitados, item.Ordem)),
+                .. coleta.Grupos.Select((grupo, posicao) => Regra($"grupos[{posicao}]", grupo.FatosCitados, grupo.Ordem)),
+                .. coleta.Grupos.SelectMany((grupo, posicao) => grupo.Subitens.Select((campo, indice) =>
+                    Regra($"grupos[{posicao}].subitens[{indice}]", campo.FatosCitados, grupo.Ordem, grupo.Codigo, campo.Ordem))),
+                .. coleta.Secoes.Select((pagina, posicao) => Regra(
+                    $"paginas[{posicao}]", pagina.FatosCitados, GrafoDoFormulario.PosicaoDaPagina(pagina, coleta.Secoes, coleta.Itens, coleta.Grupos))),
+                .. coleta.Termos.Select((termo, posicao) => Regra($"termos[{posicao}]", termo.FatosCitados, DependenciasDoFormulario.PosicaoDosTermos)),
+            ],
+        };
+
+    internal static RegraDoFormulario Regra(
+        string caminho, IEnumerable<string> citados, long posicao, string? grupo = null, int? ordemNoGrupo = null) =>
+        new(caminho, [.. citados.Select(static (fato, indice) => new CitacaoDaRegra(fato, $"exibicao[0][{indice}].codigoDoDado"))], grupo, posicao, ordemNoGrupo);
 }

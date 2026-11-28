@@ -163,7 +163,7 @@ internal static class ProjecaoDaColeta
         ProjetarMomento(documento),
         new AplicabilidadeDaExigenciaDto(
             CodigoComRotulo<Aplicabilidade>.De(documento.Aplicabilidade),
-            [.. documento.Condicoes.OrderBy(c => c.Clausula).ThenBy(c => c.Id).Select(c => ProjetarCondicaoDoGatilho(c, quantidades))]),
+            [.. documento.Condicoes.Select(c => ProjetarCondicaoDoGatilho(c, quantidades))]),
         new IndeferimentoDoDocumentoDto(
             documento.Obrigatorio, ProjetarConsequencia(documento.ConsequenciaDoDescumprimento), [.. documento.BasesLegais.OrderBy(b => b.Id).Select(ProjetarBaseLegal)], documento.AbrePrazoParaReenvio),
         ProjetarRequisitos(documento),

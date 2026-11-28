@@ -16,5 +16,6 @@ internal static class ErrosDoGrafoDoFormulario
         new(GrafoFormularioErrorCodes.CitaFatoPosterior, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.grafo_formulario.cita_fato_posterior", "Uma regra do formulário cita fato conhecido só depois dela")),
         new(GrafoFormularioErrorCodes.CitaAtributoDoCandidato, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.grafo_formulario.cita_atributo_do_candidato", "A regra do formulário cita fato calculado de atributos do candidato")),
         new(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.grafo_formulario.cita_fato_de_membro_fora_do_grupo", "A regra cita campo de grupo repetível fora do grupo")),
+        new(GrafoFormularioErrorCodes.CitaFatoDeIntegracao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.grafo_formulario.cita_fato_de_integracao", "A regra do formulário cita dado de integração externa")),
     ];
 }

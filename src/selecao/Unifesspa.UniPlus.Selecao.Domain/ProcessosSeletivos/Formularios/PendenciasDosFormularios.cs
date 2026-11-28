@@ -44,15 +44,15 @@ public static class PendenciasDosFormularios
     /// a inscrição pelo sistema tem ao menos um formulário obrigatório na fase que coleta inscrição, e o
     /// resultado importado não tem formulário nela.
     /// </summary>
-    internal static IReadOnlyList<DomainError> PendenciasDaInscricao(ConfiguracaoDeclarada configuracao) =>
-        [.. RecusasDe(configuracao, CodigosDaInscricao).Select(static recusa => recusa.Error)];
+    internal static IReadOnlyList<FieldError> PendenciasDaInscricao(ConfiguracaoDeclarada configuracao) =>
+        RecusasDe(configuracao, CodigosDaInscricao);
 
     /// <summary>
     /// A janela do pedido de isenção, conferida como a regra de formulários por fase a declara (UNI-REQ-0144):
     /// o formulário da janela é facultativo, só o processo que cobra taxa o tem e o que cobra taxa tem ao menos um.
     /// </summary>
-    internal static IReadOnlyList<DomainError> PendenciasDaIsencao(ConfiguracaoDeclarada configuracao) =>
-        [.. RecusasDe(configuracao, CodigosDaIsencao).Select(static recusa => recusa.Error)];
+    internal static IReadOnlyList<FieldError> PendenciasDaIsencao(ConfiguracaoDeclarada configuracao) =>
+        RecusasDe(configuracao, CodigosDaIsencao);
 
     /// <summary>
     /// Toda fase organizada em chamadas tem ao menos um formulário obrigatório (UNI-REQ-0552): uma pendência por
@@ -65,8 +65,8 @@ public static class PendenciasDosFormularios
     /// A primeira fase depois da importação tem o formulário obrigatório dos dados básicos que a importação não traz
     /// (UNI-REQ-0017).
     /// </summary>
-    internal static IReadOnlyList<DomainError> PendenciasDaPrimeiraFaseDepoisDaImportacao(ConfiguracaoDeclarada configuracao) =>
-        [.. RecusasDe(configuracao, CodigosDaPosImportacao).Select(static recusa => recusa.Error)];
+    internal static IReadOnlyList<FieldError> PendenciasDaPrimeiraFaseDepoisDaImportacao(ConfiguracaoDeclarada configuracao) =>
+        RecusasDe(configuracao, CodigosDaPosImportacao);
 
     private static readonly string[] CodigosDaInscricao =
     [
@@ -92,7 +92,8 @@ public static class PendenciasDosFormularios
         ObrigatoriedadeDosFormularios.Conferir(
             ProcessoDosFormularios.De(configuracao),
             ColetaDoFormulario.DosFormularios(configuracao),
-            configuracao.Cronograma.CronogramaFases);
+            configuracao.Cronograma.CronogramaFases,
+            configuracao.Origem);
 
     /// <summary>
     /// Os formulários da inscrição coletam, juntos, todo o conjunto básico de dados do candidato, na seção

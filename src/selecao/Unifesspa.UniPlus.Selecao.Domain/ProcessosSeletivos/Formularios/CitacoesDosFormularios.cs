@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -30,127 +31,6 @@ public static class CitacoesDosFormularios
 
         return GrafoDependenciaConjunta.Construir([.. configuracao.Coleta.Itens], configuracao.DerivacoesEfetivas(), configuracao.Exigencias.DocumentosExigidos, configuracao.Coleta.Formularios, configuracao.Coleta.TermosExigidos, configuracao.Coleta.GruposColetados);
     }
-
-    /// <summary>
-    /// A primeira citação que usa, de outro formulário, fato que ele não coletou em todas as versões
-    /// publicadas (UNI-REQ-0144): quem preencheu aquele formulário numa versão anterior pode não o ter
-    /// informado. Vale para o fato citado e para todo fato de que ele depende: pela regra de derivação
-    /// viva, pelo mecanismo do derivado do sistema ou, no agregado sobre grupo repetível, pelo fato de membro.
-    /// </summary>
-    /// <param name="citacoes">Cada fato citado, com quem o cita, como a mensagem o nomeia.</param>
-    /// <param name="formularioProprio">
-    /// O formulário de quem cita: os fatos dele seguem a versão do próprio formulário. Nulo quando quem cita
-    /// não é formulário, e então todo fato de formulário precisa estar garantido.
-    /// </param>
-    internal static DomainError? CitacaoNaoGarantida(
-        ConfiguracaoDeclarada configuracao,
-        FatosDasVersoesPublicadas publicadas,
-        IEnumerable<(string Citante, string Citado)> citacoes,
-        CodigoDoFormulario? formularioProprio,
-        IReadOnlyDictionary<string, string> membroPorAgregado)
-    {
-        foreach ((string citante, string citado) in citacoes)
-        {
-            if (FatoNaoGarantido(configuracao, citado, formularioProprio, publicadas, membroPorAgregado, []) is { } naoGarantido)
-            {
-                return ErroDeFatoNaoGarantido(citante, citado, naoGarantido);
-            }
-        }
-
-        return null;
-    }
-
-    private static DomainError ErroDeFatoNaoGarantido(
-        string citante, string citado, (string Fato, CodigoDoFormulario Produtor) naoGarantido)
-    {
-        string sujeito = string.Equals(citado, naoGarantido.Fato, StringComparison.Ordinal)
-            ? $"O fato '{citado}', citado por {citante}, não"
-            : $"O fato '{citado}', citado por {citante}, depende de '{naoGarantido.Fato}', que não";
-        return new DomainError(
-            RetificacaoErrorCodes.FatoAusenteDeVersaoPublicada,
-            $"{sujeito} é coletado pelo formulário de {naoGarantido.Produtor.Valor} em todas as versões publicadas do edital: quem preencheu esse formulário numa versão anterior não o informou.");
-    }
-
-    /// <summary>
-    /// O fato coletado por outro formulário e fora do que ele garante, entre o fato e as dependências
-    /// dele. O fato coletado encerra a busca: ele não depende de outro.
-    /// </summary>
-    internal static (string Fato, CodigoDoFormulario Produtor)? FatoNaoGarantido(
-        ConfiguracaoDeclarada configuracao,
-        string fato,
-        CodigoDoFormulario? formularioProprio,
-        FatosDasVersoesPublicadas publicadas,
-        IReadOnlyDictionary<string, string> membroPorAgregado,
-        HashSet<string> emAvaliacao)
-    {
-        if (configuracao.Coleta.Campos.FirstOrDefault(f => string.Equals(f.FatoCodigo, fato, StringComparison.Ordinal)) is { } coletado)
-        {
-            return configuracao.Coleta.Formularios.FirstOrDefault(f => f.Id == coletado.FormularioId)?.Codigo is { } produtor
-                && produtor != formularioProprio && !publicadas.Garante(produtor, fato)
-                ? (fato, produtor)
-                : null;
-        }
-
-        if (!emAvaliacao.Add(fato))
-        {
-            return null;
-        }
-
-        return DependenciaNaoGarantida(configuracao, fato, formularioProprio, publicadas, membroPorAgregado, emAvaliacao);
-    }
-
-    private static (string Fato, CodigoDoFormulario Produtor)? DependenciaNaoGarantida(
-        ConfiguracaoDeclarada configuracao,
-        string fato,
-        CodigoDoFormulario? formularioProprio,
-        FatosDasVersoesPublicadas publicadas,
-        IReadOnlyDictionary<string, string> membroPorAgregado,
-        HashSet<string> emAvaliacao)
-    {
-        foreach (string dependencia in FaseEfetivaDoFato.DependenciasDoFato(configuracao, fato, membroPorAgregado))
-        {
-            if (FatoNaoGarantido(configuracao, dependencia, formularioProprio, publicadas, membroPorAgregado, emAvaliacao) is { } naoGarantido)
-            {
-                return naoGarantido;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>As citações das regras de um formulário, com quem cita nomeado junto do formulário.</summary>
-    internal static IEnumerable<(string Citante, string Citado)> DoFormulario(
-        CodigoDoFormulario formulario, IEnumerable<(string Dono, string Citado)> citacoes) =>
-        citacoes.Select(c => ($"{c.Dono} do formulário de {formulario.Valor}", c.Citado));
-
-    /// <summary>
-    /// A regra de formulário que usa, de outro formulário, fato fora do que ele coletou em
-    /// todas as versões publicadas. Alcança o que o documento novo declara, inclusive a regra de
-    /// derivação que passou a fazer um derivado citado depender de fato novo. Sem versão publicada,
-    /// nenhum candidato preencheu versão anterior e não há o que conferir.
-    /// </summary>
-    internal static DomainError? PendenciaDeFatoAusenteDeVersaoPublicada(ConfiguracaoDeclarada configuracao, FatosDasVersoesPublicadas? publicadas) =>
-        publicadas is null
-            ? null
-            : configuracao.Coleta.Formularios
-                .Select(formulario => CitacaoNaoGarantidaDoFormulario(configuracao, publicadas, formulario))
-                .FirstOrDefault(static recusa => recusa is not null);
-
-    private static DomainError? CitacaoNaoGarantidaDoFormulario(
-        ConfiguracaoDeclarada configuracao, FatosDasVersoesPublicadas publicadas, FormularioProcesso formulario) =>
-        CitacaoNaoGarantida(
-            configuracao,
-            publicadas,
-            DoFormulario(
-                formulario.Codigo,
-                CitacoesDoFormulario(
-                    configuracao,
-                    formulario,
-                    [.. configuracao.Coleta.ItensDo(formulario)],
-                    [.. configuracao.Coleta.GruposDo(formulario)])
-                .Select(static c => (c.Dono, c.Citado))),
-            formulario.Codigo,
-            SemCatalogo);
 
     /// <summary>
     /// Trocar os itens de um formulário da inscrição não pode tirar um fato que uma regra de outro

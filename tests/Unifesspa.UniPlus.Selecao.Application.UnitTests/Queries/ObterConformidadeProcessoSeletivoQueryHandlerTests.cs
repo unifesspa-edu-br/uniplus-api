@@ -215,6 +215,22 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
             && i.Mensagem == "A versão do envelope não é suportada.");
     }
 
+    [Theory(DisplayName = "O item do gatilho da exigência fica pendente quando a condição cita dado que o processo não coleta, e cumprido quando o dado é conhecido")]
+    [InlineData("DADO_QUE_O_PROCESSO_NAO_COLETA", false)]
+    [InlineData("CPF", true)]
+    public async Task Handle_GatilhoDaExigencia_ItemDosDadosConhecidos(string dadoDoGatilho, bool cumprido)
+    {
+        TipoDocumentoView tipo = CadastrosVivos.TipoDocumento("LAUDO_MEDICO");
+        ProcessoSeletivo processo = QueExigeODocumento("PS painel do gatilho", tipo, dadoDoGatilho: dadoDoGatilho);
+
+        ConformidadeProcessoSeletivoDto? result = (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo)
+            .ComCatalogoDeFatos(CatalogoComODadoNaFaseDoProcesso("CPF"))
+            .ComTiposDocumento(TiposVivos(tipo))
+            .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
+
+        result!.Itens.Should().ContainSingle(i => i.Codigo == AvaliacaoDaConformidade.CodigoDoItemDosGatilhos).Which.Ok.Should().Be(cumprido);
+    }
+
     private static async Task<ConformidadeProcessoSeletivoDto?> ConformidadeAsync(ProcessoSeletivo processo) =>
         (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo).ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
 
@@ -258,6 +274,15 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
             .ComCatalogoDeFatos(CatalogoComDerivadosPendentes(fatos))
             .ComTiposDocumento(TiposVivos(tipo))
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
+    }
+
+    private static IFatoCandidatoReader CatalogoComODadoNaFaseDoProcesso(string codigo)
+    {
+        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
+            CatalogoDoConjuntoBasico.Fatos.Select(fato => fato.Codigo == codigo ? fato with { PontoResolucao = "RESULTADO_FINAL" } : fato)));
+
+        return catalogo;
     }
 
     private static IFatoCandidatoReader CatalogoComDerivadosPendentes(params string[] codigos)
