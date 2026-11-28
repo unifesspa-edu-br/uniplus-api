@@ -30,7 +30,7 @@ public sealed class MotivosEscolhidosTests
         FieldError recusa = OsMotivos(escolhido).Desativados(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
 
         recusa.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.MotivoDesativado);
-        recusa.Field.Should().Be("motivosDeDecisao");
+        recusa.Field.Should().Be("motivosDeDecisao[0]");
         recusa.Error.Message.Should().Be(
             "A fase 'Inscrição' tem o motivo RENDA_ACIMA_DO_LIMITE, desativado no cadastro depois de escolhido; troque-o antes de publicar.");
     }
@@ -99,7 +99,7 @@ public sealed class MotivosEscolhidosTests
         FieldError recusa = OsMotivos(escolhido).Desativados(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
 
         recusa.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.MotivoDesativado);
-        recusa.Field.Should().Be("motivosDeDecisao");
+        recusa.Field.Should().Be("motivosDeDecisao[0]");
         recusa.Error.Message.Should().StartWith("O motivo RENDA_ACIMA_DO_LIMITE está desativado no cadastro depois de escolhido");
     }
 
@@ -150,7 +150,7 @@ public sealed class MotivosEscolhidosTests
         FieldError recusa = OsMotivos(naEtapa).DeTipoNaoDeclarado(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
 
         recusa.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.TipoDeDecisaoNaoDeclarado);
-        recusa.Field.Should().Be("motivosDeDecisao");
+        recusa.Field.Should().Be("motivosDeDecisao[0]");
         recusa.Error.Message.Should().Be(
             "A etapa 'Prova objetiva' não declara o tipo de decisão ISENCAO_DA_TAXA do motivo RENDA_ACIMA_DO_LIMITE; declare o tipo ou retire o motivo.");
     }
@@ -166,6 +166,48 @@ public sealed class MotivosEscolhidosTests
 
         recusa.Error.Message.Should().Be(
             "A fase 'Inscrição' não declara o tipo de decisão ISENCAO_DA_TAXA do motivo RENDA_ACIMA_DO_LIMITE, que já consta do edital publicado e não pode ser retirado; declare o tipo de novo.");
+    }
+
+    [Fact(DisplayName = "A recusa do motivo desativado aponta a posição dele na ordem da exportação, não a da escolha lida")]
+    public void Desativados_DoisMotivos_ApontaAPosicaoDoSegundoNaExportacao()
+    {
+        ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
+        MotivoDeDecisao desativada = ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Favoravel, "B_DESATIVADO");
+        MotivoEscolhidoComOrigem aEscolhaDesativada = NaInscricao(processo, desativada, VersaoQueNasce);
+        MotivoEscolhidoComOrigem ativo = NaInscricao(processo, ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Desfavoravel, "A_ATIVO"), VersaoQueNasce);
+        desativada.Desativar();
+
+        FieldError recusa = OsMotivos(aEscolhaDesativada, ativo).Desativados(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
+
+        recusa.Field.Should().Be("motivosDeDecisao[1]");
+    }
+
+    [Fact(DisplayName = "A posição da recusa é contada sobre todos os motivos escolhidos, não só sobre os que compõem a versão")]
+    public void Desativados_UltimoNaExportacao_ApontaAPosicaoSobreTodosOsEscolhidos()
+    {
+        ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
+        MotivoDeDecisao desativada = ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Favoravel, "Z_DESATIVADO");
+        MotivoEscolhidoComOrigem aEscolhaDesativada = NaInscricao(processo, desativada, VersaoQueNasce);
+        MotivoEscolhidoComOrigem segundo = NaInscricao(processo, ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Desfavoravel, "B_ATIVO"), VersaoQueNasce);
+        MotivoEscolhidoComOrigem primeiro = NaInscricao(processo, ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Desfavoravel, "A_ATIVO"), VersaoQueNasce);
+        desativada.Desativar();
+
+        FieldError recusa = OsMotivos(aEscolhaDesativada, segundo, primeiro).Desativados(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
+
+        recusa.Field.Should().Be("motivosDeDecisao[2]");
+    }
+
+    [Fact(DisplayName = "A recusa do motivo de tipo não declarado aponta a posição dele na ordem da exportação")]
+    public void DeTipoNaoDeclarado_DoisMotivos_ApontaAPosicaoDoSegundo()
+    {
+        ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
+        MotivoEscolhidoComOrigem naFase = NaInscricao(processo, ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Desfavoravel, "A_NA_FASE"), VersaoQueNasce);
+        MotivoEscolhidoComOrigem naEtapa = Na(
+            processo, ProcessoParaMotivos.LugarDaEtapa(processo, "Prova objetiva"), ProcessoParaMotivos.DaIsencao("CADASTRO_UNICO", SentidoDoMotivo.Favoravel, "B_NA_ETAPA"), VersaoQueNasce);
+
+        FieldError recusa = OsMotivos(naEtapa, naFase).DeTipoNaoDeclarado(ProcessoParaMotivos.Lugares(processo)).Should().ContainSingle().Subject;
+
+        recusa.Field.Should().Be("motivosDeDecisao[1]");
     }
 
     [Fact(DisplayName = "O motivo de tipo que o lugar declara não é recusado")]

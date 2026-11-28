@@ -112,6 +112,8 @@ internal sealed class ConfiguracaoLidaBuilder
     {
         ProvaPresencial = _comProvaPresencial ? _base.ProvaPresencial : null,
         ImportacaoDoResultado = _base.ImportacaoDoResultado,
+        CadastroDeReserva = _base.CadastroDeReserva,
+        ManifestacaoDeInteresse = _base.ManifestacaoDeInteresse,
         MotivosDeDecisao = _base.MotivosDeDecisao,
         Origem = _origem,
     };

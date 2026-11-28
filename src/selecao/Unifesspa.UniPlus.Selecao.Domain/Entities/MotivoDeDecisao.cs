@@ -92,6 +92,26 @@ public sealed class MotivoDeDecisao : EntityBase, IAuditableEntity
     };
 
     /// <summary>
+    /// O motivo como o catálogo o tem, lido do documento: a identidade e a situação são as do cadastro, e o código já passou pela
+    /// criação do motivo quando entrou no catálogo.
+    /// </summary>
+    internal static MotivoDeDecisao DoCatalogo(MotivoDoCatalogoCitado citado)
+    {
+        ArgumentNullException.ThrowIfNull(citado);
+
+        return new()
+        {
+            Id = citado.OrigemId,
+            Tipo = citado.Tipo,
+            Codigo = CodigoMotivoDecisao.Reidratar(citado.Codigo),
+            Descricao = citado.Descricao,
+            Subclassificacao = citado.Subclassificacao,
+            Sentido = citado.Sentido,
+            Ativo = citado.Ativo,
+        };
+    }
+
+    /// <summary>
     /// Atualiza a descrição, único campo editável. Não altera <see cref="Ativo"/>: reativar e
     /// desativar são operações próprias, com a sua trilha, e escondê-las na edição faria uma
     /// retirada do cadastro passar por correção de texto.

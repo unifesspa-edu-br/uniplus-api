@@ -215,7 +215,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         new ExigenciasDeclaradas([.. _documentosExigidos], [.. _regrasDeComprovacao]),
         new ColetaDeclarada([.. _campos], [.. _gruposColetados], [.. _formularios], [.. _termosExigidos], [.. _opcoesDeclaradas], [.. _regrasDerivacao], ReferenciaTemporalFatos),
         new DivulgacaoETaxaDeclaradas(ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao))
-    { ProvaPresencial = ProvaPresencial, ImportacaoDoResultado = ImportacaoDoResultado, MotivosDeDecisao = [.. motivos] };
+    {
+        ProvaPresencial = ProvaPresencial,
+        ImportacaoDoResultado = ImportacaoDoResultado,
+        CadastroDeReserva = CadastroDeReserva,
+        ManifestacaoDeInteresse = ManifestacaoDeInteresse,
+        MotivosDeDecisao = [.. motivos],
+    };
 
     public static ProcessoSeletivo Criar(
         string nome,

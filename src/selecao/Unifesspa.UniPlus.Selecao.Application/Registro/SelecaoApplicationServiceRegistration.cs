@@ -208,11 +208,11 @@ public static class SelecaoApplicationServiceRegistration
     }
 
     // A leitura do documento só guarda o esquema, que é singleton; os serviços que decidem acesso ou leem cadastro e repositório são do escopo,
-    // e a leitura da identificação e do cronograma recebe as portas dos cadastros por construtor, sem service location.
+    // e a leitura da configuração do documento recebe as portas dos cadastros por construtor, sem service location.
     private static void AddRascunhoDoProcessoSeletivo(IServiceCollection services)
     {
         AddLeituraDosCadastrosCitados(services);
-        services.AddScoped<LeituraDaIdentificacaoEDoCronograma>();
+        services.AddScoped<LeituraDaConfiguracaoDoDocumento>();
         services.AddSingleton<LeituraDoDocumentoDaConfiguracao>();
         services.AddSingleton<PreparacaoDoDocumentoDoRascunho>();
         services.AddScoped<UnidadeDoDocumentoDoRascunho>();

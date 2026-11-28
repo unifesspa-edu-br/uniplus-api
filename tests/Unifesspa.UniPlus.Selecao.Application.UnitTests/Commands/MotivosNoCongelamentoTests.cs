@@ -37,7 +37,7 @@ public sealed class MotivosNoCongelamentoTests
 
         FieldError recusa = resposta.Errors.Should().ContainSingle().Subject;
         recusa.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.MotivoDesativado);
-        recusa.Field.Should().Be("/motivosDeDecisao");
+        recusa.Field.Should().MatchRegex(@"^/motivosDeDecisao/\d+$");
         eventos.Should().BeEmpty();
         await cenario.Servicos.NadaFoiGravadoAsync();
     }

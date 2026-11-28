@@ -2,8 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
@@ -50,6 +52,12 @@ public sealed class ConfiguracaoDeclarada
     public DeclaracaoDaProvaPresencial? ProvaPresencial { get; internal init; }
 
     public DeclaracaoDaImportacaoDoResultado? ImportacaoDoResultado { get; internal init; }
+
+    /// <summary>O cadastro de reserva por chamada; sem declaração, o processo não tem reserva em nenhuma chamada.</summary>
+    public CadastroDeReservaPorChamada CadastroDeReserva { get; internal init; } = CadastroDeReservaPorChamada.SemReserva;
+
+    /// <summary>A manifestação de interesse que o edital prevê; nula é a manifestação não prevista.</summary>
+    public ManifestacaoDeInteresse? ManifestacaoDeInteresse { get; internal init; }
 
     public IReadOnlyList<MotivoDeDecisaoDeclarado> MotivosDeDecisao { get; internal init; } = [];
 

@@ -4,7 +4,10 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -97,7 +100,7 @@ public sealed class DiagnosticoDoRascunhoTests
               "cadastroDeReserva": [ { "numeroDaChamada": 0, "pessoasDaReservaPorVaga": 0 } ], {{CenarioDoRascunho.SemProvaPresencial}} }
             """);
 
-        Pares(causas).Should().Equal(
+        Pares(causas).Should().ContainInOrder(
             ("/manifestacaoDeInteresse", ManifestacaoDeInteresseErrorCodes.CodigoDesconhecido),
             ("/documentosExigidos/exigencias/0/modeloId", ModeloDaExigenciaErrorCodes.ModeloNaoEncontrado),
             ("/cadastroDeReserva/0/numeroDaChamada", CadastroDeReservaErrorCodes.NumeroDaChamadaInvalido));
@@ -105,12 +108,49 @@ public sealed class DiagnosticoDoRascunhoTests
             Arg.Any<Guid>(), Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), Arg.Any<CancellationToken>());
     }
 
+    private static string DocumentoCom(string fase, string etapa, string exigencia) => $$"""
+        { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,
+          "identificacao": { "nome": "Processo fictício", "unidadeAdministradoraCodigo": "CEPS" },
+          "cronograma": { "fases": [ { "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO"{{fase}} } ] },
+          "etapas": [ { "chave": "objetiva", "faseChave": "inscricao"{{etapa}} } ],
+          "documentosExigidos": { "exigencias": [ { "chave": "identidade", "faseChave": "inscricao"{{exigencia}} } ] },
+          {{CenarioDoRascunho.SemProvaPresencial}} }
+        """;
+
+    private async Task<Result<RascunhoSalvoDto>> SalvarAsync(string documento) =>
+        await CriarRascunhoDeProcessoSeletivoCommandHandler.Handle(
+            new CriarRascunhoDeProcessoSeletivoCommand(documento),
+            _cenario.Preparacao,
+            _cenario.UnidadesDoDocumento,
+            _cenario.Rascunhos,
+            _cenario.UnitOfWork,
+            _cenario.Diagnostico,
+            CancellationToken.None);
+
+    [Theory(DisplayName = "O código de tipo de etapa, de banca ou de documento que o cadastro não tem salva o rascunho e aponta o campo do código no diagnóstico")]
+    [InlineData("""
+        , "bancasRequeridas": [ { "chave": "banca_a", "tipoBancaCodigo": "BANCA_QUE_NAO_EXISTE" } ]
+        """, "", "", "/cronograma/fases/0/bancasRequeridas/0/tipoBancaCodigo")]
+    [InlineData("", """, "tipoEtapaCodigo": "ETAPA_QUE_NAO_EXISTE" """, "", "/etapas/0/tipoEtapaCodigo")]
+    [InlineData("", "", """, "tipoDocumentoCodigo": "DOCUMENTO_QUE_NAO_EXISTE" """, "/documentosExigidos/exigencias/0/tipoDocumentoCodigo")]
+    public async Task CodigoDeCadastroInexistente_SalvaEApontaOCampoDoCodigo(string fase, string etapa, string exigencia, string campo)
+    {
+        _cenario.FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+
+        Result<RascunhoSalvoDto> salvo = await SalvarAsync(DocumentoCom(fase, etapa, exigencia));
+
+        salvo.IsSuccess.Should().BeTrue();
+        salvo.Value!.Diagnosticos.Select(static causa => causa.Field).Should().Contain(campo);
+        await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "O rascunho nulo é defeito de quem chama")]
     public async Task RascunhoNulo_Lanca()
     {
-        DocumentoConferidoAntesDeGravar conferido = await _cenario.Diagnostico.ConferirAntesDeGravarAsync(
+        Result<DocumentoConferidoAntesDeGravar> conferido = await _cenario.Diagnostico.ConferirAntesDeGravarAsync(
             DocumentoDoRascunho.Criar(CenarioDoRascunho.DocumentoValido(), null).Value!, CancellationToken.None);
-        Func<Task> diagnosticar = () => _cenario.Diagnostico.DiagnosticarAsync(null!, conferido, CancellationToken.None);
+        Func<Task> diagnosticar = () => _cenario.Diagnostico.DiagnosticarAsync(null!, conferido.Value!, CancellationToken.None);
 
         await diagnosticar.Should().ThrowAsync<ArgumentNullException>();
     }

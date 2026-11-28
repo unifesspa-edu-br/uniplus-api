@@ -60,11 +60,23 @@ public static class SubstituirRascunhoDeProcessoSeletivoCommandHandler
         }
 
         UnidadeView? nova = await unidades.ResolverAsync(preparado.Value!.CodigoDaUnidade, cancellationToken).ConfigureAwait(false);
-        DocumentoConferidoAntesDeGravar conferido = await diagnostico.ConferirAntesDeGravarAsync(preparado.Value.Documento, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoConferidoAntesDeGravar> conferido = await diagnostico.ConferirAntesDeGravarAsync(preparado.Value.Documento, cancellationToken).ConfigureAwait(false);
+        return conferido.IsFailure
+            ? Result<SubstituicaoPreparada>.Failure(conferido.Error!)
+            : await BloquearAsync(command, bloqueio, (preparado.Value.Documento, nova), conferido.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<SubstituicaoPreparada>> BloquearAsync(
+        SubstituirRascunhoDeProcessoSeletivoCommand command,
+        BloqueioDoRascunhoDeProcessoSeletivo bloqueio,
+        (DocumentoDoRascunho Documento, UnidadeView? UnidadeNova) novo,
+        DocumentoConferidoAntesDeGravar conferido,
+        CancellationToken cancellationToken)
+    {
         Result<RascunhoDeProcessoSeletivo> rascunho = await bloqueio.BloquearEConferirAsync(command.Id, command.Precondicao, cancellationToken).ConfigureAwait(false);
         return rascunho.IsFailure
             ? Result<SubstituicaoPreparada>.ValidationFailure(rascunho.Errors)
-            : Result<SubstituicaoPreparada>.Success(new SubstituicaoPreparada(rascunho.Value!, preparado.Value.Documento, nova, conferido));
+            : Result<SubstituicaoPreparada>.Success(new SubstituicaoPreparada(rascunho.Value!, novo.Documento, novo.UnidadeNova, conferido));
     }
 
     // A precondição ausente é a primeira recusa: nada do documento se lê antes dela.

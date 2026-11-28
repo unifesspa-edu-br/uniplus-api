@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os motivos que o processo escolheu, cada um com o motivo de origem no cadastro, lidos para a versão que nasce. O processo
@@ -19,6 +20,7 @@ public sealed class MotivosEscolhidos
     public const string CampoDosMotivos = "motivosDeDecisao";
 
     private readonly IReadOnlyList<MotivoEscolhidoComOrigem> _escolha;
+    private readonly IReadOnlyList<MotivoEscolhidoComOrigem> _naOrdemDaExportacao;
     private readonly int _numeroDaVersaoQueNasce;
 
     public MotivosEscolhidos(IReadOnlyList<MotivoEscolhidoComOrigem> escolha, int numeroDaVersaoQueNasce)
@@ -26,6 +28,8 @@ public sealed class MotivosEscolhidos
         ArgumentNullException.ThrowIfNull(escolha);
 
         _escolha = escolha;
+        _naOrdemDaExportacao = [.. OrdemDosMotivosNaExportacao.Ordenar(
+            escolha, static m => m.Escolhido.Tipo, static m => m.Escolhido.Codigo.Valor, static m => m.Escolhido.Lugar)];
         _numeroDaVersaoQueNasce = numeroDaVersaoQueNasce;
     }
 
@@ -41,10 +45,10 @@ public sealed class MotivosEscolhidos
         IEnumerable<FieldError> nosLugares = NosLugares(lugares)
             .Where(n => EstaDesativado(n.Motivo))
             .Select(n => Recusa(MotivoDeDecisaoErrorCodes.MotivoDesativado,
-                $"{n.Lugar.Descricao} tem o motivo {n.Motivo.Escolhido.Codigo.Valor}, desativado no cadastro depois de escolhido; troque-o antes de publicar."));
+                $"{n.Lugar.Descricao} tem o motivo {n.Motivo.Escolhido.Codigo.Valor}, desativado no cadastro depois de escolhido; troque-o antes de publicar.", n.Motivo));
         IEnumerable<FieldError> foraDosLugares = PorCodigo(_escolha.Where(m => !lugares.Contem(m.Escolhido.Lugar) && EstaDesativado(m)))
             .Select(m => Recusa(MotivoDeDecisaoErrorCodes.MotivoDesativado,
-                $"O motivo {m.Escolhido.Codigo.Valor} está desativado no cadastro depois de escolhido, e a fase ou a etapa dele não está na configuração lida; troque-o antes de publicar."));
+                $"O motivo {m.Escolhido.Codigo.Valor} está desativado no cadastro depois de escolhido, e a fase ou a etapa dele não está na configuração lida; troque-o antes de publicar.", m));
 
         return nosLugares.Concat(foraDosLugares);
     }
@@ -59,7 +63,7 @@ public sealed class MotivosEscolhidos
 
         return NosLugares(lugares)
             .Where(n => !n.Lugar.TiposDeDecisaoComParteRecusada && !n.Lugar.TiposDeDecisao.Contains(n.Motivo.Escolhido.Tipo))
-            .Select(n => Recusa(MotivoDeDecisaoErrorCodes.TipoDeDecisaoNaoDeclarado, MensagemDoTipoNaoDeclarado(n.Lugar, n.Motivo.Escolhido)));
+            .Select(n => Recusa(MotivoDeDecisaoErrorCodes.TipoDeDecisaoNaoDeclarado, MensagemDoTipoNaoDeclarado(n.Lugar, n.Motivo.Escolhido), n.Motivo));
     }
 
     /// <summary>Os motivos que a versão que nasce leva e que valem para a cobertura: sem os desativados e sem os de tipo que o lugar não declara.</summary>
@@ -97,7 +101,20 @@ public sealed class MotivosEscolhidos
             : $"{recusa}, que já consta do edital publicado e não pode ser retirado; declare o tipo de novo.";
     }
 
-    // O bloco dos motivos é um arranjo sem índice por código: o campo aponta o bloco, e a mensagem diz o lugar e o código.
-    private static FieldError Recusa(string codigo, string mensagem) =>
-        new(CampoDosMotivos, new DomainError(codigo, mensagem));
+    // A posição é a do item na configuração conferida, na ordem da exportação, contada sobre todos os motivos escolhidos: havendo recusa, a versão que nasce não existe, e por isso não se conta sobre os que a compõem.
+    private FieldError Recusa(string codigo, string mensagem, MotivoEscolhidoComOrigem motivo) =>
+        new($"{CampoDosMotivos}[{PosicaoNaExportacao(motivo)}]", new DomainError(codigo, mensagem));
+
+    private int PosicaoNaExportacao(MotivoEscolhidoComOrigem motivo)
+    {
+        for (int posicao = 0; posicao < _naOrdemDaExportacao.Count; posicao++)
+        {
+            if (ReferenceEquals(_naOrdemDaExportacao[posicao], motivo))
+            {
+                return posicao;
+            }
+        }
+
+        throw new InvalidOperationException("O motivo não está na escolha.");
+    }
 }

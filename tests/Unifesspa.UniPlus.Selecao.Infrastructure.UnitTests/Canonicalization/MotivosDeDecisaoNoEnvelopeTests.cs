@@ -45,6 +45,31 @@ public sealed class MotivosDeDecisaoNoEnvelopeTests
         primeiro["justificativaDaInclusao"].Should().BeNull();
     }
 
+    [Fact(DisplayName = "A escrita do bloco segue a ordem única da exportação, com código acentuado, tipos e lugares diferentes")]
+    public void Serializar_CodigosAcentuadosTiposELugares_SegueAOrdemDaExportacao()
+    {
+        MotivoDeDecisaoDeclarado[] motivos = EscolhasAcentuadasEmTiposELugaresDiferentes();
+
+        JsonArray bloco = SerializacaoDosMotivosDeDecisao.Serializar(motivos);
+
+        bloco.Select(static n => $"{n!["tipoDeDecisaoCodigo"]}|{n["codigo"]}|{n["lugar"]!["tipo"]}").Should().Equal(
+            "ANALISE_DOCUMENTAL|Z_A|FASE", "ANALISE_DOCUMENTAL|\u00C9_A|ETAPA", "ANALISE_DOCUMENTAL|\u00C9_A|FASE", "ISENCAO_DA_TAXA|\u00C9_A|FASE");
+    }
+
+    private static MotivoDeDecisaoDeclarado[] EscolhasAcentuadasEmTiposELugaresDiferentes()
+    {
+        LugarDaDecisao fase = LugarDaDecisao.DaFase(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        LugarDaDecisao etapa = LugarDaDecisao.DaEtapa(Guid.Parse("22222222-2222-2222-2222-222222222222"));
+
+        return
+        [
+            Motivo("Z_A", fase),
+            Motivo("\u00C9_A", etapa),
+            Motivo("E\u0301_A", fase) with { Tipo = TipoMotivoDeDecisao.IsencaoDaTaxa },
+            Motivo("E\u0301_A", fase),
+        ];
+    }
+
     [Fact]
     public void Serializar_SemMotivos_EscreveListaVazia() =>
         SerializacaoDosMotivosDeDecisao.Serializar([]).Should().BeEmpty();
