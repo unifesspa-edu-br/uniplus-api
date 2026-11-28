@@ -10,9 +10,12 @@
       (p.ex. BouncyCastle vinda de SSH.NET via Testcontainers) num runner sem cache.
     -->
     <IsTestProject>false</IsTestProject>
+    <ApoioDeTestes>true</ApoioDeTestes>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="../../BannedSymbols.txt" />
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

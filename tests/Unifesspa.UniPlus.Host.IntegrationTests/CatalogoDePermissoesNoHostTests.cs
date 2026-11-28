@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Reflection;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -18,6 +17,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.TestSupport;
 
 /// <summary>
 /// O catálogo de permissões montado pelo composition root real e os dois endpoints
@@ -55,22 +55,34 @@ public sealed class CatalogoDePermissoesNoHostTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    [Fact(DisplayName = "Todo enum de permissões do produto está registrado no catálogo da aplicação")]
-    public void Enums_EstaoTodosRegistrados()
+    [Fact(DisplayName = "O host registra o enum de permissões de cada módulo do produto")]
+    public void Enums_DoProduto_EstaoRegistrados()
     {
-        // Um enum esquecido ficaria fora do catálogo, do endpoint e de toda conferência.
-        // Carregados da pasta de saída: o CLR só carrega o assembly quando um tipo dele é usado.
-        Type[] enums = [.. Directory.GetFiles(AppContext.BaseDirectory, "Unifesspa.UniPlus.*.dll")
-            .Select(static caminho => Assembly.LoadFrom(caminho))
-            .SelectMany(static a => a.GetTypes())
-            .Where(static t => t.IsEnum && t.GetCustomAttribute<ModuloDePermissoesAttribute>() is not null)];
+        // Um enum esquecido ficaria fora do catálogo, do endpoint e de toda conferência; que a lista cobre o que o código
+        // declara é conferido pelo teste de arquitetura. O enum só de teste, que o host de teste registra, não é do produto.
+        IEnumerable<string?> registrados = _fixture.Factory.Services.GetServices<IFonteDeCatalogo>()
+            .Where(static f => f.TipoDoEnum != typeof(PermissaoDeTeste))
+            .Select(static f => f.TipoDoEnum.FullName);
 
-        enums.Should().Contain(typeof(PermissaoSelecao)).And.Contain(typeof(PermissaoAutorizacao));
+        registrados.Should().BeEquivalentTo(EnumsDePermissoesDoProduto.NomesCompletos);
+    }
 
-        IEnumerable<Type> registrados = _fixture.Factory.Services.GetServices<IFonteDeCatalogo>()
-            .Select(static f => f.TipoDoEnum);
+    [Fact(DisplayName = "O catálogo servido pelo host lista exatamente as permissões do catálogo registrado")]
+    public async Task Catalogo_Servido_ListaOsMesmosCodigosDoCatalogoRegistrado()
+    {
+        using HttpClient client = await ClienteComConcessaoAsync(CodigoDoCatalogo);
+        using HttpResponseMessage resposta = await client.GetAsync(new Uri(Catalogo, UriKind.Relative));
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
 
-        registrados.Should().BeEquivalentTo(enums);
+        string[] servidos = [.. corpo.EnumerateArray()
+            .SelectMany(static modulo => modulo.GetProperty("resources").EnumerateArray())
+            .SelectMany(static resource => resource.GetProperty("permissoes").EnumerateArray())
+            .Select(static permissao => permissao.GetProperty("codigo").GetString()!)];
+        string[] registrados = [.. _fixture.Factory.Services.GetRequiredService<CatalogoDaAplicacao>()
+            .Definicoes.Select(static d => d.Codigo)];
+
+        servidos.Should().BeEquivalentTo(registrados);
     }
 
     [Fact(DisplayName = "O catálogo publica a manutenção dos motivos e o papel do client no Keycloak que restou")]
@@ -93,13 +105,7 @@ public sealed class CatalogoDePermissoesNoHostTests : IAsyncLifetime
         using IServiceScope escopo = _fixture.Factory.Services.CreateScope();
         CatalogoDaAplicacao catalogo = escopo.ServiceProvider.GetRequiredService<CatalogoDaAplicacao>();
 
-        string[] implementadas = [.. typeof(GrantEfetivoAplicavelCheck).Assembly.GetTypes()
-            .Where(static t => t is { IsAbstract: false, IsInterface: false }
-                && typeof(IPermissaoCheck).IsAssignableFrom(t)
-                && t != typeof(ImpedimentoPorInscricaoCheck)
-                && t != typeof(DesignacaoNaBancaCheck))
-            .Select(static t => ((IPermissaoCheck)Activator.CreateInstance(t)!).Nome)
-            .Append(DesignacaoNaBancaCheck.NomeCanonico)];
+        string[] implementadas = [.. escopo.ServiceProvider.GetServices<IPermissaoCheck>().Select(static c => c.Nome)];
 
         catalogo.Definicoes.SelectMany(static d => d.Requisito.VerificacoesDeContexto)
             .Should().BeSubsetOf(implementadas)
