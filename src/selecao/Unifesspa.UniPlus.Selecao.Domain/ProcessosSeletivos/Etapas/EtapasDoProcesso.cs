@@ -91,8 +91,13 @@ public sealed record EtapasDoProcesso
     private static IEnumerable<int> PosicoesComIdRepetido(IEnumerable<Guid?> ids)
     {
         HashSet<Guid> vistos = [];
-        return ids.Select(static (id, posicao) => (id, posicao)).Where(par => par.id.HasValue && !vistos.Add(par.id.Value)).Select(static par => par.posicao);
+        return ids.Select(static (id, posicao) => (id, posicao))
+            .Where(par => EtapaJaIdentificada(par.id) && !vistos.Add(par.id!.Value))
+            .Select(static par => par.posicao);
     }
+
+    // Etapa nova vem sem id ou com o identificador vazio, e não participa da conferência de id repetido.
+    private static bool EtapaJaIdentificada(Guid? id) => id.HasValue && id.Value != Guid.Empty;
 
     public static DomainError IdRepetido() => new(
         "ProcessoSeletivo.IdEtapaDuplicado",
