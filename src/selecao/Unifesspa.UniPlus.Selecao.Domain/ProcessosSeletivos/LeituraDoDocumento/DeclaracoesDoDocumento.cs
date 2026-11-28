@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 
 /// <summary>
 /// O que o documento da configuração declara, copiado do JSON sem conferir regra: a identificação, as fases do cronograma, o
-/// cadastro de reserva por chamada, a manifestação de interesse, a prova presencial, a importação do resultado, as etapas de avaliação, a classificação, as vagas e as exigências de documentos, com a posição de cada parte no documento enviado e os códigos de
-/// catálogo como foram escritos. Os blocos seguintes entram aqui à medida que a leitura os alcança.
+/// cadastro de reserva por chamada, a manifestação de interesse, a prova presencial, a importação do resultado, as etapas de avaliação, a classificação, as vagas, as exigências de documentos, os formulários, os cálculos dos dados, a referência temporal, a divulgação e a taxa, com a posição de cada parte no documento enviado e os códigos de
+/// catálogo como foram escritos.
 /// </summary>
 public sealed record DeclaracoesDoDocumento(IdentificacaoNoDocumento Identificacao, IReadOnlyList<FaseNoDocumento> Fases)
 {
@@ -33,6 +33,21 @@ public sealed record DeclaracoesDoDocumento(IdentificacaoNoDocumento Identificac
 
     /// <summary>As exigências de documentos e as regras de comprovação como o documento as traz; o bloco ausente é nulo.</summary>
     public ExigenciasNoDocumento? Exigencias { get; init; }
+
+    /// <summary>Os formulários na ordem do documento; o bloco ausente é a lista vazia.</summary>
+    public IReadOnlyList<FormularioNoDocumento> Formularios { get; init; } = [];
+
+    /// <summary>Os cálculos dos dados do candidato na ordem do documento; o bloco ausente é a lista vazia.</summary>
+    public IReadOnlyList<CalculoNoDocumento> CalculosDosDados { get; init; } = [];
+
+    /// <summary>A referência temporal dos dados como o documento a traz; o bloco ausente é nulo.</summary>
+    public ReferenciaTemporalNoDocumento? ReferenciaTemporal { get; init; }
+
+    /// <summary>A divulgação como o documento a traz; o bloco ausente é nulo.</summary>
+    public DivulgacaoNoDocumento? Divulgacao { get; init; }
+
+    /// <summary>A taxa de inscrição como o documento a traz; o bloco ausente é nulo.</summary>
+    public TaxaNoDocumento? Taxa { get; init; }
 }
 
 /// <summary>
