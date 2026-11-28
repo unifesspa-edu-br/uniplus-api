@@ -21,9 +21,11 @@ using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Retificação do processo já publicado, em um ato só.
+/// Retificação do processo já publicado, pelo envio único do documento da configuração.
 /// </summary>
 [ApiController]
 [EmiteEsperaEsgotadaPelaTrava]
@@ -36,6 +38,12 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
     Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public; sem isso o MVC ignora a classe e nenhum endpoint é registrado.")]
 public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
 {
+    private const string DescricaoDoETag = "O ETag da versão que a retificação criou, para o If-Match da próxima retificação.";
+
+    private const string DescricaoDoCorpoAcimaDoLimite =
+        "O corpo passa de 2 MiB (uniplus.requisicao.corpo_acima_do_limite), ou o documento passa do limite de profundidade ou de nós do formato "
+        + "(uniplus.selecao.documento_da_configuracao.acima_do_limite).";
+
     private readonly ICommandBus _commandBus;
     private readonly IQueryBus _queryBus;
     private readonly IDomainErrorMapper _mapper;
@@ -51,44 +59,66 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     }
 
     /// <summary>
-    /// Retifica o processo já publicado (congelamento dos parâmetros na publicação, UNI-REQ-0019, ADR-0101/0103): registra um novo ato,
-    /// que emenda o ato criador da versão corrente e a sucede — a versão anterior
-    /// permanece imutável. O motivo é obrigatório.
-    /// <para>
-    /// O corpo é o de <see cref="ProcessoSeletivoPublicacaoController.Publicar"/> mais o <c>motivo</c>: o alvo da retificação
-    /// NÃO é informado pelo cliente — o servidor o infere do topo da cadeia de versões
-    /// (ADR-0101). E o tipo do ato continua vindo declarado: uma convocação retificada
-    /// continua convocação.
-    /// </para>
+    /// Retifica o processo já publicado pelo envio único do documento da configuração (UNI-REQ-0019, ADR-0101, ADR-0174): registra um
+    /// novo ato, que emenda o ato criador da versão corrente e a sucede; a versão anterior permanece imutável. O corpo traz o
+    /// documento inteiro, o motivo, o ato e o edital de retificação, e o <c>If-Match</c> traz o ETag da versão que a pessoa leu na
+    /// exportação. Por enquanto só o início e o fim de fases e de etapas podem mudar; o resto do documento tem de ser o da versão
+    /// vigente.
     /// </summary>
+    /// <remarks>
+    /// As permissões de configurar e de publicar o processo (UNI-REQ-0210) e o <c>If-Match</c> são conferidos antes de o corpo ser lido. Sem <c>If-Match</c> a resposta é 428; se a versão vigente já
+    /// não é a lida, 412. A recusa não grava nada, e todas as causas conferíveis voltam juntas em <c>errors[]</c>, com o ponteiro no
+    /// documento (por exemplo <c>/cronograma/fases/1/fim</c>) nas que apontam o documento. O alvo da retificação não é informado
+    /// pelo cliente: o servidor o infere do topo da cadeia de versões (ADR-0101). Repetir o envio com a mesma
+    /// <c>Idempotency-Key</c> e o mesmo corpo devolve a resposta guardada, sem segunda versão.
+    /// </remarks>
+    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosPublicar)]
     [HttpPost("{id:guid}/retificacoes")]
     [EndpointName("RetificarProcessoSeletivo")]
+    [ExigeOIfMatchDaRetificacao]
     [RequiresIdempotencyKey]
+    [PrecondicaoObrigatoria]
+    [RequestSizeLimit(LimitesDoDocumento.TamanhoMaximoEmBytes)]
+    [EmiteETag(Descricao = DescricaoDoETag)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
         Description = "Responde 409 quando outra publicação ou retificação concorrente congelou uma versão da configuração entre a leitura e a gravação desta (reler o processo e enviar novamente), quando o identificador legível já é de outro certame (uniplus.selecao.processo_seletivo.identificador_legivel_em_uso), o objeto já tem ato vivo do tipo (uniplus.publicacoes.ato_normativo.objeto_ja_tem_ato_vivo_do_tipo), o ato que se corrige já foi retificado (uniplus.publicacoes.ato_normativo.ato_ja_retificado) e quando outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge,
+        Description = DescricaoDoCorpoAcimaDoLimite)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Retificar(
         Guid id,
         [FromBody] RetificarProcessoSeletivoRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        Result resultado = await _commandBus
-            .Send(request.ParaComando(id), cancellationToken)
+        // O filtro já recusou o If-Match ausente ou malformado; aqui só se lê o valor que ele aceitou.
+        PrecondicaoIfMatch precondicao = PrecondicaoDaRetificacao.Exigir(ifMatch).Value!;
+
+        Result<string> resultado = await _commandBus
+            .Send(request.ParaComando(id, precondicao), cancellationToken)
             .ConfigureAwait(false);
 
-        if (resultado.IsSuccess)
-        {
-            return NoContent();
-        }
-
-        IActionResult actionResult = resultado.ToActionResult(_mapper);
-        return await EnriquecimentoDaPublicacao.EnriquecerComObrigatoriedadesReprovadasAsync(
-            _queryBus, resultado, actionResult, id, request.PeriodoInscricaoInicio, cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? RetificadoComETag(resultado.Value!) : await RecusaAsync(request, resultado, id, cancellationToken).ConfigureAwait(false);
     }
+
+    private NoContentResult RetificadoComETag(string etag)
+    {
+        Response.Headers.ETag = etag;
+        return NoContent();
+    }
+
+    private async Task<IActionResult> RecusaAsync(
+        RetificarProcessoSeletivoRequest request, Result<string> resultado, Guid id, CancellationToken cancellationToken) =>
+        await EnriquecimentoDaPublicacao.EnriquecerComObrigatoriedadesReprovadasAsync(
+            _queryBus, Result.ValidationFailure(resultado.Errors), resultado.ToActionResult(_mapper), id, request.PeriodoInscricaoInicio, cancellationToken)
+            .ConfigureAwait(false);
 }

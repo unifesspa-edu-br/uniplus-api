@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// pelo fim do período não é prorrogada depois que uma fase posterior começou, e o período que ainda corre ou a fase que
 /// nunca começou se prorrogam sempre. O período de isenção não se reduz e, iniciada e encerrada, não reabre. Na fase que
 /// ainda não começou, o início e o término mudam livremente, e o que o período de isenção precisa cumprir é conferido pelas
-/// regras de publicação sobre o cronograma novo. A fase retirada é recusa de <see cref="ConferenciaDasFasesIniciadas"/>.
+/// regras de publicação sobre o cronograma novo. A fase retirada é recusa da conferência da configuração.
 /// A fase se identifica pela fase canônica de origem e a etapa pelo <c>Id</c>. As recusas se acumulam, cada uma no
 /// campo do prazo (ADR-0125), e o campo aponta a fase ou a etapa pela posição dela na ordem canônica do documento novo, e não
 /// na lista como veio; no término vale a primeira, do mais específico ao mais geral.
@@ -77,17 +77,21 @@ public static class ConferenciaDosPrazosDaRetificacao
             ? []
             : [Recusa($"{caminho}.inicio", RetificacaoErrorCodes.InicioDeFaseIniciadaAlterado, $"A fase {basePublicada.Citacao} já começou, e o início dela não muda.")];
 
-    // O término é conferido do mais específico ao mais geral, e só a primeira recusa vale no campo.
-    private static IEnumerable<FieldError> RecusaDoTermino(FaseCronograma basePublicada, FaseCronograma nova, string caminho, AndamentoDasFases andamento) =>
-        basePublicada.Fim is { } fimPublicado && nova.Fim is { } fimNovo
-            && (RecusaDaJanelaDeIsencao(basePublicada, fimPublicado, fimNovo, andamento)
-                ?? RecusaDaProrrogacaoComFasePosteriorIniciada(basePublicada, fimPublicado, fimNovo, andamento)
-                ?? RecusaDoTerminoAntecipado(basePublicada, fimPublicado, fimNovo, andamento)) is { } recusa
-            ? [new FieldError($"{caminho}.fim", recusa)]
-            : [];
+    // O término é conferido do mais específico ao mais geral, e só a primeira recusa vale no campo. A fase sem término vale como a que
+    // termina depois de qualquer data, dos dois lados: retirar o término prorroga sem data, e pôr término onde não havia antecipa.
+    private static IEnumerable<FieldError> RecusaDoTermino(FaseCronograma basePublicada, FaseCronograma nova, string caminho, AndamentoDasFases andamento)
+    {
+        DateTimeOffset fimPublicado = basePublicada.Fim ?? DateTimeOffset.MaxValue;
+        DateTimeOffset fimNovo = nova.Fim ?? DateTimeOffset.MaxValue;
+        DomainError? recusa = RecusaDoPeriodoDeIsencao(basePublicada, fimPublicado, fimNovo, andamento)
+            ?? RecusaDaProrrogacaoComFasePosteriorIniciada(basePublicada, fimPublicado, fimNovo, andamento)
+            ?? RecusaDoTerminoAntecipado(basePublicada, fimPublicado, fimNovo, andamento);
+
+        return recusa is null ? [] : [new FieldError($"{caminho}.fim", recusa)];
+    }
 
     // A isenção que nunca começou não foi encerrada e se prorroga; a que começou e passou do fim não reabre.
-    private static DomainError? RecusaDaJanelaDeIsencao(FaseCronograma basePublicada, DateTimeOffset fimPublicado, DateTimeOffset fimNovo, AndamentoDasFases andamento)
+    private static DomainError? RecusaDoPeriodoDeIsencao(FaseCronograma basePublicada, DateTimeOffset fimPublicado, DateTimeOffset fimNovo, AndamentoDasFases andamento)
     {
         if (!basePublicada.ColetaSolicitacaoIsencao)
         {
@@ -96,11 +100,11 @@ public static class ConferenciaDosPrazosDaRetificacao
 
         if (fimPublicado < andamento.Fatos.Instante && fimNovo != fimPublicado && andamento.Da(basePublicada) != AndamentoDaFase.PorComecar)
         {
-            return new DomainError(RetificacaoErrorCodes.JanelaDeIsencaoEncerradaReaberta, $"O período de isenção da fase {basePublicada.Citacao} já encerrou, e ela não reabre.");
+            return new DomainError(RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto, $"O período de isenção da fase {basePublicada.Citacao} já encerrou, e ela não reabre.");
         }
 
         return fimNovo < fimPublicado
-            ? new DomainError(RetificacaoErrorCodes.JanelaDeIsencaoReduzida, $"O período de isenção da fase {basePublicada.Citacao} não se reduz.")
+            ? new DomainError(RetificacaoErrorCodes.PeriodoDeIsencaoReduzido, $"O período de isenção da fase {basePublicada.Citacao} não se reduz.")
             : null;
     }
 
@@ -166,7 +170,7 @@ public static class ConferenciaDosPrazosDaRetificacao
             .Select(etapa => Recusa(
                 $"etapas[{novasPorId[etapa.Id].Posicao}].inicio",
                 RetificacaoErrorCodes.InicioDeEtapaIniciadaAlterado,
-                $"A etapa '{etapa.Nome}' já começou, e o início dela não muda."));
+                "A etapa já começou, e o início dela não muda."));
     }
 
     private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));

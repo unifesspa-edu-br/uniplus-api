@@ -111,6 +111,34 @@ internal static class EstadoDaRetificacaoNoBanco
         }
     }
 
+    /// <summary>
+    /// Espera o banco registrar uma sessão que pede a trava do processo seletivo para leitura (o envio da inscrição) parada atrás
+    /// da conexão <paramref name="pidDaQuemSegura"/>, que é a da retificação com a confirmação retida.
+    /// </summary>
+    public static async Task AguardarInscricaoEsperandoPelaRetificacaoAsync(IServiceProvider servicos, int pidDaQuemSegura, TimeSpan limite)
+    {
+        using CancellationTokenSource prazo = new(limite);
+        try
+        {
+            while (await InscricoesEsperandoAsync(servicos, pidDaQuemSegura, prazo.Token) == 0)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(50), prazo.Token);
+            }
+        }
+        catch (OperationCanceledException cancelamento) when (prazo.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Nenhuma sessão de inscrição ficou esperando pela trava do processo seletivo retida pela conexão {pidDaQuemSegura}.", cancelamento);
+        }
+    }
+
+    private static Task<int> InscricoesEsperandoAsync(IServiceProvider servicos, int pidDaQuemSegura, CancellationToken cancellationToken) =>
+        ConsultarAsync(servicos, db => db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM pg_stat_activity
+            WHERE datname = current_database()
+              AND {pidDaQuemSegura} = ANY(pg_blocking_pids(pid))
+              AND query LIKE '%selecao.processos_seletivos%FOR SHARE%'
+            """).SingleAsync(cancellationToken));
+
     private static Task<int> SessoesEsperandoPelaTravaDeAsync(IServiceProvider servicos, int pidDaQuemSegura, int[] processosDaEsperante, CancellationToken cancellationToken) =>
         ConsultarAsync(servicos, db => db.Database.SqlQuery<int>($"""
             SELECT count(*)::int AS "Value" FROM pg_stat_activity

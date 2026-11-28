@@ -77,10 +77,10 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
 
     public int Ordem { get; private set; }
 
-    /// <summary>Início da janela própria da etapa, em UTC; ausente quando ela herda a da fase.</summary>
+    /// <summary>Início do período próprio da etapa, em UTC; ausente quando ela herda a da fase.</summary>
     public DateTimeOffset? Inicio { get; private set; }
 
-    /// <summary>Fim da janela própria, em UTC.</summary>
+    /// <summary>Fim do período próprio, em UTC.</summary>
     public DateTimeOffset? Fim { get; private set; }
 
     /// <summary>Se a etapa promete parecer individual por candidato, de que o candidato tira fundamento para recorrer.</summary>
@@ -150,20 +150,20 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         IdentificacaoDaEtapa identificacao,
         DeclaracaoDaAvaliacaoDaEtapa avaliacao,
         IReadOnlyList<ItemDeAvaliacao> itens,
-        JanelaDeTempo janela,
+        JanelaDeTempo periodo,
         PublicacoesDaEtapa publicacoes,
         IReadOnlyList<BancaDaEtapa> bancas)
     {
         ArgumentNullException.ThrowIfNull(identificacao);
         ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentNullException.ThrowIfNull(itens);
-        ArgumentNullException.ThrowIfNull(janela);
+        ArgumentNullException.ThrowIfNull(periodo);
         ArgumentNullException.ThrowIfNull(publicacoes);
         ArgumentNullException.ThrowIfNull(bancas);
 
         EtapaProcesso etapa = new() { Chave = chave };
         etapa.AdotarAvaliacao(identificacao, avaliacao, itens);
-        etapa.AdotarPublicacoes(janela, publicacoes, bancas);
+        etapa.AdotarPublicacoes(periodo, publicacoes, bancas);
 
         return etapa;
     }
@@ -259,9 +259,9 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         SubstituirItens(itens);
     }
 
-    private void AdotarPublicacoes(JanelaDeTempo janela, PublicacoesDaEtapa publicacoes, IReadOnlyList<BancaDaEtapa> bancas)
+    private void AdotarPublicacoes(JanelaDeTempo periodo, PublicacoesDaEtapa publicacoes, IReadOnlyList<BancaDaEtapa> bancas)
     {
-        AplicarJanelaEParecer(janela.Inicio, janela.Fim, publicacoes.EmiteParecerIndividual);
+        AplicarPeriodoEParecer(periodo.Inicio, periodo.Fim, publicacoes.EmiteParecerIndividual);
         FilhasDoAgregado.Substituir(_tiposDeDecisao, TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao));
         SubstituirProdutos(publicacoes.Produtos);
         SubstituirBancas(bancas);
@@ -271,7 +271,7 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId) =>
         ProcessoSeletivoId = processoSeletivoId;
 
-    /// <summary>Declara a janela própria da etapa, normalizada para UTC, e o parecer individual.</summary>
+    /// <summary>Declara o período próprio da etapa, normalizada para UTC, e o parecer individual.</summary>
     public Result DefinirJanelaEParecer(DateTimeOffset? inicio, DateTimeOffset? fim, bool emiteParecerIndividual)
     {
         if (ConferenciaDaDeclaracaoDaEtapa.JanelaInvertida(new JanelaDeTempo(inicio, fim)) is { } invertida)
@@ -279,7 +279,7 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
             return Result.Failure(invertida);
         }
 
-        AplicarJanelaEParecer(inicio, fim, emiteParecerIndividual);
+        AplicarPeriodoEParecer(inicio, fim, emiteParecerIndividual);
 
         return Result.Success();
     }
@@ -298,7 +298,14 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         return Result.Success();
     }
 
-    private void AplicarJanelaEParecer(DateTimeOffset? inicio, DateTimeOffset? fim, bool emiteParecerIndividual)
+    /// <summary>
+    /// Grava o início e o fim novos da mesma etapa, em UTC, sem tocar no parecer individual. Quem confere se o período novo é
+    /// aceito é a retificação, antes de gravar.
+    /// </summary>
+    internal void RetificarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim) =>
+        AplicarPeriodoEParecer(inicio, fim, EmiteParecerIndividual);
+
+    private void AplicarPeriodoEParecer(DateTimeOffset? inicio, DateTimeOffset? fim, bool emiteParecerIndividual)
     {
         Inicio = JanelaDeTempo.EmUtc(inicio);
         Fim = JanelaDeTempo.EmUtc(fim);
@@ -358,9 +365,9 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         CicloRecursal.TiposComCicloAberto(_produtos.Select(static p => (p.AtoCodigo, p.Papel)));
 
     /// <summary>
-    /// Substitui as janelas recursais por inteiro. Prova o que só a etapa enxerga: a âncora em ato
+    /// Substitui os prazos de recurso por inteiro. Prova o que só a etapa enxerga: a âncora em ato
     /// referencia um produto preliminar desta etapa, a âncora em ciência exige a promessa de parecer
-    /// individual, e não há duas janelas para o mesmo fato.
+    /// individual, e não há dois prazos para o mesmo fato.
     /// </summary>
     public Result DefinirRecursos(IReadOnlyList<RecursoDaEtapa> recursos)
     {

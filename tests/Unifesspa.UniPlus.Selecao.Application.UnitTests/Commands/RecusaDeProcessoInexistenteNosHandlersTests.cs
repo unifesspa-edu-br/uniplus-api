@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
@@ -56,6 +57,6 @@ public sealed class RecusaDeProcessoInexistenteNosHandlersTests
             OperacaoQueCongela.Publicar => servicos.PublicarAsync(
                 new PublicarProcessoSeletivoCommand(processoId, "001/2026", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto())),
             _ => servicos.RetificarAsync(
-                new RetificarProcessoSeletivoCommand(processoId, "Correção do prazo", "001/2026-R1", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto())),
+                new RetificarProcessoSeletivoCommand(processoId, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto())),
         };
 }

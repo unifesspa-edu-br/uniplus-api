@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Globalization;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -10,12 +11,19 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Time.Testing;
 
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Wolverine;
 
@@ -34,10 +42,13 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
 
     private readonly CascadingApiFactory _preparo;
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
+    private readonly bool _comInscricao;
 
-    private CenarioDaRetificacaoAtomica(CascadingApiFactory preparo, Guid processoId, Guid documentoDaAbertura)
+    private CenarioDaRetificacaoAtomica(CascadingApiFactory preparo, Guid processoId, Guid documentoDaAbertura, bool comInscricao)
     {
         _preparo = preparo;
+        Relogio = comInscricao ? new FakeTimeProvider(DateTimeOffset.UtcNow) : null;
+        _comInscricao = comInscricao;
         ProcessoId = processoId;
         DocumentoDaAbertura = documentoDaAbertura;
         _host = preparo.WithWebHostBuilder(ConfigurarOHost);
@@ -55,17 +66,34 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
 
     public ConexoesDasRetificacoes Conexoes { get; } = new();
 
+    /// <summary>A confirmação da inscrição, que o teste pode reter; só vale no cenário que inclui a inscrição.</summary>
+    public RetencaoDaConfirmacaoDaInscricao RetencaoDaInscricao { get; } = new();
+
+    /// <summary>O relógio do host, que o teste avança; só existe no cenário que inclui a inscrição.</summary>
+    public FakeTimeProvider? Relogio { get; }
+
     public HttpClient Cliente { get; }
 
     public IServiceProvider Servicos => _host.Services;
 
     /// <summary>Semeia o processo, publica a versão 1 pelo comando real e devolve o cenário pronto para retificar.</summary>
-    public static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome)
+    public static Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome) =>
+        PublicadoAsync(fixture, nome, fimDasInscricoes: null, comInscricao: false);
+
+    /// <summary>
+    /// Como <see cref="PublicadoAsync(CascadingFixture, string)"/>, com o fim do prazo de inscrição dado, o relógio do host nas
+    /// mãos do teste e a conferência de endereço que confirma o do candidato: o cenário em que a inscrição e a retificação
+    /// disputam o mesmo processo.
+    /// </summary>
+    public static Task<CenarioDaRetificacaoAtomica> PublicadoComInscricaoAsync(CascadingFixture fixture, string nome, DateTimeOffset fimDasInscricoes) =>
+        PublicadoAsync(fixture, nome, fimDasInscricoes, comInscricao: true);
+
+    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, bool comInscricao)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        (Guid processoId, Guid documentoId) = await SemearProcessoAsync(fixture.Factory, nome);
-        CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId);
+        (Guid processoId, Guid documentoId) = await SemearProcessoAsync(fixture.Factory, nome, fimDasInscricoes);
+        CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId, comInscricao);
         await cenario.PublicarAAberturaAsync();
 
         return cenario;
@@ -94,15 +122,15 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
             AtoDoProcesso(ProcessoId, tipoDoAto, "888/2026", new AtributosDoTipoAto(CongelaConfiguracao: true, UnicoPorObjeto: true, EfeitoIrreversivel: false, Nome: null)));
 
     /// <summary>Retifica pelo comando real, num escopo próprio; sem tipo de ato, usa o tipo de retificação do edital.</summary>
-    public async Task<Result> RetificarAsync(Guid documentoId, string? tipoDoAto = null)
+    public async Task<Result> RetificarAsync(Guid documentoId, string? tipoDoAto = null, Action<JsonObject>? alterarODocumento = null)
     {
         Conexoes.Marcar(documentoId);
         DadosDoAto ato = tipoDoAto is null ? DadosDoAtoDeTeste.Retificacao : DadosDoAtoDeTeste.Retificacao with { TipoAtoCodigo = tipoDoAto };
-        RetificarProcessoSeletivoCommand comando = new(
-            ProcessoId, "Correção do prazo de inscrição", Numero: "001/2026-R1", PeriodoInscricaoInicio: null,
-            PeriodoInscricaoFim: null, DocumentoEditalId: documentoId, Ato: ato);
+        RetificarProcessoSeletivoCommand comando = await RetificacaoPeloBarramentoDeTeste.ComandoAsync(
+            Servicos, ProcessoId, "Correção do prazo de inscrição", "001/2026-R1", documentoId, ato, alterarODocumento);
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
 
-        return await InvocarAsync(comando);
+        return await RetificacaoPeloBarramentoDeTeste.InvocarAsync(escopo.ServiceProvider.GetRequiredService<IMessageBus>(), comando);
     }
 
     public async ValueTask DisposeAsync()
@@ -119,7 +147,39 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
             ["TravaDoProcesso:EsperaMaxima"] = EsperaPelaTrava.ToString("c", CultureInfo.InvariantCulture),
         }));
         builder.ConfigureTestServices(servicos =>
-            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Controle, Conexoes)));
+        {
+            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Controle, Conexoes, RetencaoDaInscricao));
+            if (_comInscricao)
+            {
+                ConfigurarAInscricao(servicos);
+            }
+        });
+    }
+
+    private void ConfigurarAInscricao(IServiceCollection servicos)
+    {
+        servicos.RemoveAll<TimeProvider>();
+        servicos.AddSingleton<TimeProvider>(Relogio!);
+        servicos.RemoveAll<IConferenciaEnderecoGeo>();
+        servicos.AddSingleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
+            .ComMunicipio("1504208", "PA", "Marabá")
+            .ComCep("68500000", "1504208", "PA"));
+    }
+
+    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoAsync(
+        CascadingApiFactory api, string nome, DateTimeOffset? fimDasInscricoes)
+    {
+        if (fimDasInscricoes is null)
+        {
+            return await PublicacaoPeloEndpointDeTeste.SemearProcessoAsync(api, nome);
+        }
+
+        await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(),
+            new OpcoesDoProcessoSeletivoPublicavel { Nome = $"{nome} {Guid.CreateVersion7()}", FimDasInscricoes = fimDasInscricoes });
+
+        return (processo.Id, documento.Id);
     }
 
     private async Task PublicarAAberturaAsync()

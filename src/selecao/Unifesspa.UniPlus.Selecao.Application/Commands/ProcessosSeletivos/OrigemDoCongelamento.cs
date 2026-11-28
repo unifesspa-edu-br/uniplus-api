@@ -4,7 +4,9 @@ using Abstractions;
 
 using Domain.Entities;
 using Domain.ProcessosSeletivos.Edicao;
+using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.ProcessosSeletivos.Publicacao;
+using Domain.ProcessosSeletivos.Retificacao;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -32,6 +34,31 @@ internal abstract record OrigemDoCongelamento
     /// é conflito de estado, e a recusa impede o congelamento. Fica fora da ordem dos assuntos de regra da configuração.
     /// </summary>
     public abstract Result ConferirEstado(ProcessoSeletivo processo);
+
+    /// <summary>
+    /// A precondição do <c>If-Match</c> contra a versão vigente, lida depois da espera pelo bloqueio e conferida só depois do estado:
+    /// o processo que não está publicado ou o motivo ausente recusam antes de a versão ser comparada. A primeira publicação não tem versão.
+    /// </summary>
+    public abstract Result ConferirPrecondicao();
+
+    /// <summary>
+    /// A origem que liga as posições canônicas das causas às posições do documento recebido: a da própria declaração na primeira
+    /// publicação e, na retificação, a das fases e etapas que o documento enviado traz.
+    /// </summary>
+    public abstract OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao);
+
+    /// <summary>
+    /// A mudança que a operação aplica ao processo antes de a configuração ser conferida: nenhuma na primeira publicação, e na
+    /// retificação o início e o fim das fases e das etapas que o documento enviado traz.
+    /// </summary>
+    public abstract Result AplicarAoProcesso(ProcessoSeletivo processo);
+
+    /// <summary>
+    /// O que a operação confere sobre o que o processo já fez e o documento mudou, no instante único da operação: o corte da
+    /// retificação e as regras de prazo. A primeira publicação não tem o que conferir.
+    /// </summary>
+    public abstract Task<CondicoesConferidas> ConferirCondicoesAsync(
+        ConferenciaDasCondicoesDaRetificacao condicoes, ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken);
 
     /// <summary>
     /// O instante único da operação, lido depois da trava do processo: o do relógio na primeira publicação, e, na
@@ -77,6 +104,16 @@ internal sealed record PrimeiraPublicacao : OrigemDoCongelamento
     public override Result ConferirEstado(ProcessoSeletivo processo) =>
         TransicoesDaVersao.ConferirEstadoParaPublicar(processo.Situacao);
 
+    public override Result ConferirPrecondicao() => Result.Success();
+
+    public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao) => declaracao.Origem;
+
+    public override Result AplicarAoProcesso(ProcessoSeletivo processo) => Result.Success();
+
+    public override Task<CondicoesConferidas> ConferirCondicoesAsync(
+        ConferenciaDasCondicoesDaRetificacao condicoes, ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken) =>
+        Task.FromResult(CondicoesConferidas.Nenhuma);
+
     public override Result<InstanteDoComando> LerOInstante(LeituraDoInstanteDoComando instantes) =>
         instantes.Ler();
 
@@ -98,14 +135,33 @@ internal sealed record PrimeiraPublicacao : OrigemDoCongelamento
         Task.FromResult(Result<FatosDasVersoesPublicadas?>.Success(null));
 }
 
-/// <summary>A versão vigente sobre a qual uma retificação parte, o motivo dela e o que o codec leu da versão.</summary>
+/// <summary>A versão vigente sobre a qual uma retificação parte, o <c>If-Match</c> do pedido, o motivo e o que o codec leu da versão.</summary>
 internal sealed record BaseDaRetificacao(
-    VersaoConfiguracao VersaoVigente, string Motivo, Result<EnvelopeReidratado> VersaoReidratada);
+    VersaoConfiguracao VersaoVigente, PrecondicaoIfMatch Precondicao, string Motivo, Result<EnvelopeReidratado> VersaoReidratada);
 
-/// <summary>A retificação de ato único: parte da versão vigente, e os fatos já coletados saem das versões publicadas.</summary>
-internal sealed record RetificacaoDeAtoUnico(BaseDaRetificacao Base) : OrigemDoCongelamento
+/// <summary>O que o documento enviado muda em relação à versão base: as diferenças que ele traz e os períodos que ele escreve.</summary>
+internal sealed record DocumentoDaRetificacao(AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos);
+
+/// <summary>
+/// A retificação pelo envio único do documento: parte da versão vigente, e os fatos já coletados saem das versões publicadas.
+/// Hoje o documento só muda o início e o fim de fases e de etapas.
+/// </summary>
+internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, DocumentoDaRetificacao Documento) : OrigemDoCongelamento
 {
     public override string DescricaoDaOperacao => "na retificação";
+
+    public override Result ConferirPrecondicao() =>
+        TransicoesDaVersao.ConferirPrecondicaoDaRetificacao(Base.Precondicao, Base.VersaoVigente);
+
+    public override OrigemNoDocumento OrigemDasCausas(ConfiguracaoDeclarada declaracao) =>
+        Documento.Periodos.OrigemDasPosicoes(declaracao);
+
+    public override Result AplicarAoProcesso(ProcessoSeletivo processo) =>
+        processo.RetificarPeriodos(Documento.Periodos.SomenteDasPartesDe(processo.Declaracao()));
+
+    public override Task<CondicoesConferidas> ConferirCondicoesAsync(
+        ConferenciaDasCondicoesDaRetificacao condicoes, ProcessoSeletivo processo, InstanteDoComando instante, CancellationToken cancellationToken) =>
+        condicoes.ConferirAsync(processo, this, instante, cancellationToken);
 
     public override Result ConferirEstado(ProcessoSeletivo processo) =>
         TransicoesDaVersao.ConferirEstadoParaRetificar(processo.Id, processo.Situacao, Base.VersaoVigente, Base.Motivo);

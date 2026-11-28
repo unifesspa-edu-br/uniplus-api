@@ -30,6 +30,7 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
 {
     private const string Leandro = "leandro.viana";
     private const string Diogo = "diogo.souza";
+    private const string Marcos = "marcos.lima";
     private const string Etapa = "11111111-1111-1111-1111-111111111111";
 
     private readonly CascadingFixture _fixture;
@@ -59,7 +60,7 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        foreach (string contaId in new[] { Leandro, Diogo })
+        foreach (string contaId in new[] { Leandro, Diogo, Marcos })
         {
             await ConcessoesDeTeste.RemoverDaPessoaAsync(_fixture.Factory.Services, contaId);
         }
@@ -95,6 +96,24 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
         outroRecurso.StatusCode.Should().Be(HttpStatusCode.NotFound, motivo);
         string corpo = await administrador.Content.ReadAsStringAsync();
         corpo.Should().Contain("Processo seletivo não encontrado.").And.NotContain(processo.ToString());
+    }
+
+    [Fact(DisplayName = "A retificação exige as duas permissões: só configurar e só publicar recebem a recusa do processo, e com as duas a requisição chega ao recurso")]
+    public async Task Retificacao_ExigeConfigurarEPublicar()
+    {
+        (Guid processo, Guid unidade) = await SemearAsync();
+        string rota = $"/api/selecao/processos-seletivos/{processo}/retificacoes";
+        await ConcederNaUnidadeAsync(Leandro, unidade, PermissaoSelecao.ProcessosPublicar);
+        await ConcederNaUnidadeAsync(Diogo, unidade, PermissaoSelecao.ProcessosConfigurar);
+        await ConcederNaUnidadeAsync(Marcos, unidade, PermissaoSelecao.ProcessosPublicar, PermissaoSelecao.ProcessosConfigurar);
+
+        using HttpResponseMessage soPublica = await EnviarAsync(Leandro, "POST", rota);
+        using HttpResponseMessage soConfigura = await EnviarAsync(Diogo, "POST", rota);
+        using HttpResponseMessage comAsDuas = await EnviarAsync(Marcos, "POST", rota);
+
+        soPublica.StatusCode.Should().Be(HttpStatusCode.NotFound, "falta a permissão de configurar, e o processo recusa como o inexistente");
+        soConfigura.StatusCode.Should().Be(HttpStatusCode.NotFound, "falta a permissão de publicar, e o processo recusa como o inexistente");
+        comAsDuas.StatusCode.Should().NotBe(HttpStatusCode.NotFound).And.NotBe(HttpStatusCode.Forbidden).And.NotBe(HttpStatusCode.Unauthorized);
     }
 
     [Theory(DisplayName = "Recurso do processo: sem login responde 401")]

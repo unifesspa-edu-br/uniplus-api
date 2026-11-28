@@ -76,7 +76,7 @@ internal sealed class CenarioDeRetificacaoPublicada
     /// <summary>A versão publicada declarou um cronograma sem fases, que difere do que o processo tem agora.</summary>
     public void ComCronogramaPublicadoDiferenteDoDoProcesso() => ComCronogramaPublicado([]);
 
-    private void ComCronogramaPublicado(IReadOnlyList<FaseCronograma> fases)
+    public void ComCronogramaPublicado(IReadOnlyList<FaseCronograma> fases)
     {
         _configuracaoPublicada = ConfiguracaoPublicadaDeTeste.ComCronograma(
             _configuracaoPublicada, new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases));

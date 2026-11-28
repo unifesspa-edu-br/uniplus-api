@@ -33,6 +33,7 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
         Dictionary<Guid, IReadOnlySet<Guid>>? concorridas = null, bool inscricao = false, bool pedidoDeIsencao = false) => new()
         {
             Instante = FaseDaRetificacaoDeTeste.Instante,
+            ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>(),
             FasesIniciadas = FasesIniciadas.Nenhuma,
             ModalidadesConcorridasPorOferta = concorridas ?? [],
             HaInscricaoEnviada = inscricao,

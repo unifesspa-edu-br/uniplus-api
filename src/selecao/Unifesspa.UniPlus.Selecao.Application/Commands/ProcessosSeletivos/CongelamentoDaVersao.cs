@@ -10,7 +10,7 @@ using Kernel.Results;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 /// <summary>
-/// Congela uma versão de configuração, na ordem de recusa que a publicação e a retificação de ato único compartilham: a conferência do estado, o instante único da operação, o ato e o documento, a conferência
+/// Congela uma versão de configuração, na ordem de recusa que a publicação e a retificação de ato único compartilham: a conferência do estado e da precondição do <c>If-Match</c>, o instante único da operação, o ato e o documento, a conferência
 /// da configuração (<see cref="ConferenciaDaConfiguracaoAoCongelar"/>), a montagem do pedido, a transição do agregado e a
 /// gravação. O que difere entre as operações é a <see cref="OrigemDoCongelamento"/> e a transição que o handler passa. O
 /// handler carrega o agregado com bloqueio e confere o que precede a base.
@@ -23,8 +23,8 @@ public sealed class CongelamentoDaVersao(
     IUnitOfWork unitOfWork)
 {
     /// <summary>
-    /// A cópia refeita dos dados do item altera o agregado rastreado antes da conferência da configuração; a recusa não devolve exceção, então
-    /// o que ela mudou não pode ir para o banco: o rastreamento é descartado (ADR-0119).
+    /// A cópia refeita dos dados do item e a mudança que a operação aplica ao processo (os períodos, na retificação) alteram o agregado rastreado antes da
+    /// conferência da configuração; a recusa não devolve exceção, então o que elas mudaram não pode ir para o banco: o rastreamento é descartado (ADR-0119).
     /// </summary>
     internal async Task<(Result Resposta, IEnumerable<object> Eventos)> CongelarAsync(
         ProcessoSeletivo processo,
@@ -44,7 +44,7 @@ public sealed class CongelamentoDaVersao(
         return resultado;
     }
 
-    // O estado recusado é conflito e impede todo o resto; o documento e o tipo do ato, quando recusados, impedem a conferência da configuração.
+    // O estado recusado é conflito e impede todo o resto, e a precondição só se confere com o estado aceito; o documento e o tipo do ato, quando recusados, impedem a conferência da configuração.
     private async Task<(Result Resposta, IEnumerable<object> Eventos)> TentarCongelarAsync(
         ProcessoSeletivo processo,
         EditalDeclarado edital,
@@ -54,9 +54,10 @@ public sealed class CongelamentoDaVersao(
         CancellationToken cancellationToken)
     {
         Result estado = origem.ConferirEstado(processo);
-        if (estado.IsFailure)
+        Result precondicao = estado.IsFailure ? estado : origem.ConferirPrecondicao();
+        if (precondicao.IsFailure)
         {
-            return (estado, []);
+            return (precondicao, []);
         }
 
         Result<AtoEDocumentoConferidos> ato = await atoEDocumento
@@ -76,6 +77,12 @@ public sealed class CongelamentoDaVersao(
         Func<PedidoDeCongelamento, Task<Result<VersaoConfiguracao>>> transicao,
         CancellationToken cancellationToken)
     {
+        Result aplicada = origem.AplicarAoProcesso(processo);
+        if (aplicada.IsFailure)
+        {
+            return (aplicada, []);
+        }
+
         Result<ConfiguracaoConferida> conferida = await conferencia
             .ConferirAsync(processo, edital, ato, origem, cancellationToken).ConfigureAwait(false);
 

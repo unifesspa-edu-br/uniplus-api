@@ -15,6 +15,7 @@ using Services.ListagemDeInscricoes;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
+using Services.Retificacao;
 
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -291,6 +292,9 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDoContextoDeContagemDePrazos>();
         services.AddScoped<LeituraDasRegrasCitadasNaConfiguracao>();
         services.AddScoped<LeituraDasPrecedenciasDosCadastros>();
+        services.AddScoped<LeituraDosFatosDaExecucao>();
+        services.AddScoped<ComparacaoComAVersaoBase>();
+        services.AddScoped<ConferenciaDasCondicoesDaRetificacao>();
         services.AddScoped<MontagemDoCongelamento>();
         services.AddScoped<MontagemDaDivulgacao>();
         services.AddScoped<GravacaoDaVersaoCongelada>();

@@ -36,7 +36,7 @@ internal sealed class SubmissaoDeTeste(
     public IDocumentoDaInscricaoRepository Documentos { get; init; } = Substitute.For<IDocumentoDaInscricaoRepository>();
 
     public Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(SubmeterInscricaoCommand command) =>
-        SubmeterInscricaoCommandHandler.Handle(command, new InscricaoDoDono(inscricoes, usuario), CriarSubmissao(), unitOfWork, CancellationToken.None);
+        SubmeterInscricaoCommandHandler.Handle(command, processos, new InscricaoDoDono(inscricoes, usuario), CriarSubmissao(), unitOfWork, CancellationToken.None);
 
     private SubmissaoDaInscricao CriarSubmissao()
     {

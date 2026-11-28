@@ -39,17 +39,20 @@ public static class RetificacaoErrorCodes
     /// <summary>O término de uma fase em andamento foi antecipado.</summary>
     public const string TerminoDeFaseEmAndamentoAntecipado = "Retificacao.TerminoDeFaseEmAndamentoAntecipado";
 
-    /// <summary>O término da janela de isenção foi antecipado: a janela não se reduz.</summary>
-    public const string JanelaDeIsencaoReduzida = "Retificacao.JanelaDeIsencaoReduzida";
+    /// <summary>O término do período de isenção foi antecipado: o período não se reduz.</summary>
+    public const string PeriodoDeIsencaoReduzido = "Retificacao.PeriodoDeIsencaoReduzido";
 
-    /// <summary>O término da janela de isenção já encerrada foi alterado: a janela encerrada não reabre.</summary>
-    public const string JanelaDeIsencaoEncerradaReaberta = "Retificacao.JanelaDeIsencaoEncerradaReaberta";
+    /// <summary>O término do período de isenção já encerrado foi alterado: o período encerrado não reabre.</summary>
+    public const string PeriodoDeIsencaoEncerradoReaberto = "Retificacao.PeriodoDeIsencaoEncerradoReaberto";
 
     /// <summary>A retificação muda a regra ou os dados de um resultado preliminar publicado, e o bloco não declara o novo ciclo.</summary>
     public const string CicloNovoNaoDeclarado = "Retificacao.CicloNovoNaoDeclarado";
 
     /// <summary>O bloco declara novo ciclo para um item sem resultado preliminar publicado e com o ciclo ainda aberto.</summary>
     public const string CicloNovoDeItemSemPreliminarAberto = "Retificacao.CicloNovoDeItemSemPreliminarAberto";
+
+    /// <summary>A retificação muda no documento algo além do início e do fim de fases e etapas, que é o que ela aceita hoje.</summary>
+    public const string AlteracaoAindaNaoAceita = "Retificacao.AlteracaoAindaNaoAceita";
 
     /// <summary>O documento usa, de outro formulário, fato que ele não coletou em todas as versões publicadas.</summary>
     public const string FatoAusenteDeVersaoPublicada = "Retificacao.FatoAusenteDeVersaoPublicada";

@@ -1,0 +1,29 @@
+namespace Unifesspa.UniPlus.Selecao.API.Errors;
+
+using Microsoft.AspNetCore.Http;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+
+/// <summary>
+/// Recusas das condições da retificação sobre os prazos do cronograma publicado (UNI-REQ-0211, UNI-REQ-0106) e do corte que hoje
+/// limita a retificação ao início e ao fim de fases e etapas.
+/// </summary>
+internal static class ErrosDasCondicoesDaRetificacao
+{
+    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
+    [
+        new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", "A retificação ainda só aceita mudar o início e o fim de fases e etapas")),
+        new(RetificacaoErrorCodes.FaseConcluidaAlterada, Recusa("fase_concluida_alterada", "A fase concluída não muda o prazo")),
+        new(RetificacaoErrorCodes.InicioDeFaseIniciadaAlterado, Recusa("inicio_de_fase_iniciada_alterado", "O início de uma fase que já começou não muda")),
+        new(RetificacaoErrorCodes.InicioDeEtapaIniciadaAlterado, Recusa("inicio_de_etapa_iniciada_alterado", "O início de uma etapa que já começou não muda")),
+        new(RetificacaoErrorCodes.TerminoDaInscricaoAntecipado, Recusa("termino_da_inscricao_antecipado", "O término das inscrições não é antecipado")),
+        new(RetificacaoErrorCodes.TerminoDeFaseEmAndamentoAntecipado, Recusa("termino_de_fase_em_andamento_antecipado", "O término de uma fase em andamento não é antecipado")),
+        new(RetificacaoErrorCodes.ProrrogacaoComFasePosteriorIniciada, Recusa("prorrogacao_com_fase_posterior_iniciada", "A fase concluída não é prorrogada depois que uma fase posterior começou")),
+        new(RetificacaoErrorCodes.PeriodoDeIsencaoReduzido, Recusa("periodo_de_isencao_reduzido", "O período de isenção da taxa não se reduz")),
+        new(RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto, Recusa("periodo_de_isencao_encerrado_reaberto", "O período de isenção da taxa já encerrado não reabre")),
+    ];
+
+    private static DomainErrorMapping Recusa(string codigo, string titulo) =>
+        new(StatusCodes.Status422UnprocessableEntity, $"uniplus.selecao.retificacao.{codigo}", titulo);
+}

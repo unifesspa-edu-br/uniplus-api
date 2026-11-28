@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 
 using Domain.Entities;
 using Domain.Errors;
+using Domain.Interfaces;
 
 using DTOs.Comprovantes;
 
@@ -12,20 +13,27 @@ using Services.Inscricoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
-/// <summary>Envia ou corrige a inscrição do titular e confirma todas as evidências na mesma transação.</summary>
+/// <summary>
+/// Envia ou corrige a inscrição do titular e confirma todas as evidências na mesma transação. Bloqueia a linha do processo em modo
+/// compartilhado antes de qualquer leitura (UNI-REQ-0382): quem obtém o bloqueio primeiro decide primeiro. Se a inscrição vence, a
+/// retificação espera e vê a inscrição; se a retificação vence, a inscrição é decidida sobre a versão nova e o fim prorrogado.
+/// </summary>
 public static class SubmeterInscricaoCommandHandler
 {
     public static async Task<Result<ReciboDaInscricaoDto>> Handle(
         SubmeterInscricaoCommand command,
+        IProcessoSeletivoRepository processos,
         InscricaoDoDono inscricaoDoDono,
         SubmissaoDaInscricao submissao,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(inscricaoDoDono);
         ArgumentNullException.ThrowIfNull(submissao);
         ArgumentNullException.ThrowIfNull(unitOfWork);
+        await processos.TravarParaLeituraAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         Result<Inscricao> inscricao = await inscricaoDoDono.ObterAtivaAsync(
             command.ProcessoSeletivoId, "enviar a inscrição", cancellationToken).ConfigureAwait(false);
         return inscricao.IsFailure

@@ -143,7 +143,7 @@ internal sealed class DependenciasDosHandlersQueCongelam
     public Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync() =>
         _servicos.RetificarAsync(
             new RetificarProcessoSeletivoCommand(
-                Processo.Id, "Correção do prazo", "001/2026-R1", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: NovoAto()));
+                Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo", new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto()));
 
     private static DependenciasDosHandlersQueCongelam ComVersaoVigente(ProcessoSeletivo processo, VersaoConfiguracao versaoAtual)
     {

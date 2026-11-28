@@ -35,6 +35,7 @@ internal sealed class SelecaoDomainErrorRegistration : IDomainErrorRegistration
         .. ErrosDoCadastroDeReserva.Mapeamentos(),
         .. ErrosDaManifestacaoDeInteresse.Mapeamentos(),
         .. ErrosDoEnvelopeEDaRetificacao.Mapeamentos(),
+        .. ErrosDasCondicoesDaRetificacao.Mapeamentos(),
         .. ErrosDosDocumentosExigidos.Mapeamentos(),
         .. ErrosDaInscricao.Mapeamentos(),
         .. ErrosDasRegrasDeComprovacao.Mapeamentos(),

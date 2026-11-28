@@ -65,7 +65,7 @@ public sealed class ConformidadeEnemEndpointTests
 
         await PubliqueAsync(client, processo.Id, documento.Id);
         Guid documentoRetificacao = await ArrumeRetificacaoComAOfertaSemGrupoAsync(api, processo.Id);
-        HttpResponseMessage response = await PostAsync(client, $"{processo.Id}/retificacoes", NovoCorpoRetificacao(documentoRetificacao));
+        HttpResponseMessage response = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processo.Id, NovoCorpoRetificacao(documentoRetificacao));
 
         await ConfiraConformidadeInsuficienteComAOfertaNoDetalheAsync(response, oferta);
     }
@@ -80,7 +80,7 @@ public sealed class ConformidadeEnemEndpointTests
         await PubliqueAsync(client, processo.Id, documento.Id);
         Guid documentoRetificacao = await RetirarUnidadeESemearDocumentoAsync(api, processo.Id);
 
-        using HttpResponseMessage resposta = await PostAsync(client, $"{processo.Id}/retificacoes", NovoCorpoRetificacao(documentoRetificacao));
+        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processo.Id, NovoCorpoRetificacao(documentoRetificacao));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         string conteudo = await resposta.Content.ReadAsStringAsync();

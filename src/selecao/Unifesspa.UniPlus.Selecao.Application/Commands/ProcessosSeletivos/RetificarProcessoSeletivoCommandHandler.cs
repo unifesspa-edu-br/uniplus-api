@@ -2,69 +2,121 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
-using Domain.ProcessosSeletivos.Publicacao;
+using Domain.ProcessosSeletivos.Retificacao;
 
 using Kernel.Results;
 
 using Services;
+using Services.DocumentoDaConfiguracao;
+using Services.Retificacao;
 
 /// <summary>
-/// Handler convention-based do <see cref="RetificarProcessoSeletivoCommand"/>
-/// (congelamento dos parâmetros na publicação, UNI-REQ-0019, ADR-0101 + ADR-0005): carrega o agregado com a
-/// cadeia de Editais, lê a base da retificação, congela a versão com o documento
-/// confirmado (T3) e a configuração canonicalizada acrescida do bloco de retificação (ADR-0100/0101) e delega a
-/// orquestração de negócio a <see cref="ProcessoSeletivo.Retificar"/>.
-/// Cascading messages — o <see cref="Domain.Events.ProcessoPublicadoEvent"/>
-/// só é drenado depois do <c>SaveChanges</c> bem-sucedido.
+/// Handler convention-based do <see cref="RetificarProcessoSeletivoCommand"/> (UNI-REQ-0019, ADR-0101, ADR-0005, ADR-0174). A ordem
+/// das recusas é a do contrato: o documento ausente e a forma dele, antes do bloqueio; o bloqueio da linha do processo; o estado e o
+/// <c>If-Match</c>, lidos depois da espera; e então o congelamento, que aplica os períodos do documento ao processo, confere e grava
+/// a versão nova. Devolve o ETag da versão que nasceu. Cascading messages: o <see cref="Domain.Events.ProcessoPublicadoEvent"/> só
+/// é drenado depois do <c>SaveChanges</c> bem-sucedido.
 /// </summary>
 public static class RetificarProcessoSeletivoCommandHandler
 {
-    public static async Task<(Result Resposta, IEnumerable<object> Eventos)> Handle(
+    private const string CampoDaConfiguracao = "configuracao";
+
+    public static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> Handle(
         RetificarProcessoSeletivoCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
         CongelamentoDaVersao congelamento,
         LeituraDaBaseDaRetificacao leituraDaBase,
+        LeituraDoDocumentoDaConfiguracao leituraDoDocumento,
+        ComparacaoComAVersaoBase comparacao,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
         ArgumentNullException.ThrowIfNull(congelamento);
         ArgumentNullException.ThrowIfNull(leituraDaBase);
+        ArgumentNullException.ThrowIfNull(leituraDoDocumento);
+        ArgumentNullException.ThrowIfNull(comparacao);
 
-        ProcessoSeletivo? processo = await processoSeletivoRepository
-            .ObterParaMutacaoAsync(command.ProcessoSeletivoId, cancellationToken)
-            .ConfigureAwait(false);
-        return processo is null
-            ? (Result.Failure(AcessoAoProcesso.NaoEncontrado()), [])
-            : await RetificarAsync(processo, command, congelamento, leituraDaBase, cancellationToken).ConfigureAwait(false);
+        return await RetificarAsync(
+            command, new(processoSeletivoRepository, congelamento, leituraDaBase, leituraDoDocumento, comparacao), cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
+    private static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> RetificarAsync(
+        RetificarProcessoSeletivoCommand command, ServicosDaRetificacao servicos, CancellationToken cancellationToken)
+    {
+        Result<DocumentoLido> documento = LerODocumento(command, servicos.LeituraDoDocumento);
+        if (documento.IsFailure)
+        {
+            return (Result<string>.ValidationFailure(documento.Errors), []);
+        }
+
+        ProcessoSeletivo? processo = await servicos.Processos.ObterParaMutacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+
+        return processo is null
+            ? (Result<string>.Failure(AcessoAoProcesso.NaoEncontrado()), [])
+            : await RetificarOProcessoAsync(processo, command, documento.Value!, servicos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Result<DocumentoLido> LerODocumento(RetificarProcessoSeletivoCommand command, LeituraDoDocumentoDaConfiguracao leitura) =>
+        command.Configuracao is null
+            ? Result<DocumentoLido>.ValidationFailure([new FieldError(
+                CampoDaConfiguracao, new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o documento da configuração com as alterações da retificação."))])
+            : leitura.Ler(command.Configuracao);
+
+    private static async Task<(Result<string> Resposta, IEnumerable<object> Eventos)> RetificarOProcessoAsync(
         ProcessoSeletivo processo,
         RetificarProcessoSeletivoCommand command,
-        CongelamentoDaVersao congelamento,
-        LeituraDaBaseDaRetificacao leituraDaBase,
+        DocumentoLido documento,
+        ServicosDaRetificacao servicos,
         CancellationToken cancellationToken)
     {
-        Result<BaseDaRetificacao> baseLida = await leituraDaBase.DaVersaoPublicadaAsync(processo, command.Motivo, cancellationToken).ConfigureAwait(false);
-        return baseLida.IsFailure
-            ? (Result.ValidationFailure(baseLida.Errors), [])
-            : await CongelarAsync(processo, command, baseLida.Value!, congelamento, cancellationToken).ConfigureAwait(false);
+        Result<BaseDaRetificacao> baseLida = await servicos.LeituraDaBase
+            .DaVersaoPublicadaAsync(processo, command.Motivo, command.Precondicao, cancellationToken)
+            .ConfigureAwait(false);
+        if (baseLida.IsFailure)
+        {
+            return (Result<string>.ValidationFailure(baseLida.Errors), []);
+        }
+
+        (Result resposta, IEnumerable<object> eventos) = await CongelarAsync(processo, command, documento, baseLida.Value!, servicos, cancellationToken).ConfigureAwait(false);
+
+        return resposta.IsSuccess
+            ? (await ETagDaVersaoNovaAsync(processo, servicos, cancellationToken).ConfigureAwait(false), eventos)
+            : (Result<string>.ValidationFailure(resposta.Errors), eventos);
     }
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> CongelarAsync(
         ProcessoSeletivo processo,
         RetificarProcessoSeletivoCommand command,
+        DocumentoLido documento,
         BaseDaRetificacao baseDaRetificacao,
-        CongelamentoDaVersao congelamento,
+        ServicosDaRetificacao servicos,
         CancellationToken cancellationToken)
     {
-        EditalDeclarado edital = new(
-            command.Numero, command.PeriodoInscricaoInicio, command.PeriodoInscricaoFim, command.DocumentoEditalId, command.Anexos);
+        DocumentoDaRetificacao doDocumento = new(
+            servicos.Comparacao.Comparar(baseDaRetificacao.VersaoVigente, documento.Documento),
+            PeriodosRetificados.Das(DeclaracoesDoDocumentoLidas.De(documento.Documento)));
 
-        return congelamento.CongelarAsync(
-            processo, edital, command.Ato, new RetificacaoDeAtoUnico(baseDaRetificacao),
+        return servicos.Congelamento.CongelarAsync(
+            processo, command.Edital, command.Ato, new RetificacaoPeloDocumento(baseDaRetificacao, doDocumento),
             pedido => Task.FromResult(processo.Retificar(pedido, baseDaRetificacao.VersaoVigente, baseDaRetificacao.Motivo)),
             cancellationToken);
     }
+
+    // A versão que a retificação gravou é a de maior número do processo, lida na mesma transação que a gravou.
+    private static async Task<Result<string>> ETagDaVersaoNovaAsync(
+        ProcessoSeletivo processo, ServicosDaRetificacao servicos, CancellationToken cancellationToken)
+    {
+        VersaoConfiguracao versao = await servicos.Processos.ObterVersaoAtualAsync(processo.Id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("A retificação gravou a versão nova, e o processo não a devolve.");
+
+        return Result<string>.Success(versao.ETag);
+    }
+
+    private sealed record ServicosDaRetificacao(
+        IProcessoSeletivoRepository Processos,
+        CongelamentoDaVersao Congelamento,
+        LeituraDaBaseDaRetificacao LeituraDaBase,
+        LeituraDoDocumentoDaConfiguracao LeituraDoDocumento,
+        ComparacaoComAVersaoBase Comparacao);
 }

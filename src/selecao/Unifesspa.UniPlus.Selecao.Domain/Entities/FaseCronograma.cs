@@ -21,7 +21,7 @@ using ValueObjects;
 
 /// <summary>
 /// Uma fase do cronograma de um <see cref="ProcessoSeletivo"/>: o eixo <b>temporal</b> do certame
-/// (janela, ordem, unidade responsável, o que a fase publica), distinto do eixo de <b>pontuação</b>
+/// (período, ordem, unidade responsável, o que a fase publica), distinto do eixo de <b>pontuação</b>
 /// (<see cref="EtapaProcesso"/>). Snapshot-copy (ADR-0061) de uma <c>FaseCanonica</c> de Configuração,
 /// sem FK para o cadastro vivo.
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>A unidade responsável, opcional no rascunho e exigida na publicação.</summary>
     public UnidadeResponsavelSnapshot? UnidadeResponsavel { get; private set; }
 
-    /// <summary>Quando a data da fase é fixada (no edital ou na execução); decide a obrigatoriedade da janela.</summary>
+    /// <summary>Quando a data da fase é fixada (no edital ou na execução); decide a obrigatoriedade do período.</summary>
     public OrigemDataFase OrigemData { get; private set; }
 
     /// <summary>Se a fase agrupa etapas pontuadas: bicondicional com a existência de etapa.</summary>
@@ -70,16 +70,16 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>Se a fase coleta inscrição; decide o piso mínimo quando <see cref="OrigemCandidatos.InscricaoPropria"/>.</summary>
     public bool ColetaInscricao { get; private set; }
 
-    /// <summary>Se a fase abre a janela de pedido de isenção da taxa.</summary>
+    /// <summary>Se a fase abre o período de pedido de isenção da taxa.</summary>
     public bool ColetaSolicitacaoIsencao { get; private set; }
 
     /// <summary>Se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.</summary>
     public bool OrganizadaEmChamadas { get; private set; }
 
-    /// <summary>Início da janela, sempre em UTC (<c>Offset</c> zero).</summary>
+    /// <summary>Início do período, sempre em UTC (<c>Offset</c> zero).</summary>
     public DateTimeOffset? Inicio { get; private set; }
 
-    /// <summary>Fim da janela, sempre em UTC (<c>Offset</c> zero).</summary>
+    /// <summary>Fim do período, sempre em UTC (<c>Offset</c> zero).</summary>
     public DateTimeOffset? Fim { get; private set; }
 
     /// <summary>
@@ -127,7 +127,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     private FaseCronograma() { }
 
     /// <summary>
-    /// Cria uma fase do cronograma validando as invariantes locais (janela × <see cref="OrigemData"/>,
+    /// Cria uma fase do cronograma validando as invariantes locais (período × <see cref="OrigemData"/>,
     /// produtos × parecer × regra de recurso). Unicidade de ordem e de origem, precedência entre fases e
     /// bicondicional fase × etapa são da raiz (<see cref="ProcessoSeletivo.DefinirCronogramaFases"/>).
     /// </summary>
@@ -273,6 +273,13 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         ReporBancasRequeridasDe(origem);
         ReporRegraDeRecursoDe(origem, produtos);
     }
+
+    /// <summary>
+    /// Grava o início e o fim novos da mesma fase, em UTC, sem tocar no resto dela. Quem confere se o período novo é aceito é a
+    /// retificação, antes de gravar: o período invertido é julgado pelas regras de prazo, e não aqui.
+    /// </summary>
+    internal void RetificarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim) =>
+        DefinirCronograma(DecisoesDeCronograma() with { Inicio = inicio, Fim = fim });
 
     private OrigemCanonicaDaFase OrigemCanonica() => new(
         FaseCanonicaOrigemId, Codigo, OrigemData, AgrupaEtapas, PermiteComplementacao, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas)

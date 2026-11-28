@@ -67,7 +67,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         Result<LeiturasDoCongelamento> lidos = await LerOsCadastrosAsync(processo, ato, origem, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure)
         {
-            return Result<ConfiguracaoConferida>.ValidationFailure(NoDocumento(lidos.Errors, processo.Declaracao()));
+            return Result<ConfiguracaoConferida>.ValidationFailure(NoDocumento(lidos.Errors, processo.Declaracao(), origem));
         }
 
         Result<ConfiguracaoAptaACongelar> daConfiguracao = ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), lidos.Value!.Cadastros);
@@ -79,8 +79,9 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
     }
 
     // Os identificadores se tiram antes da conversão, porque leem o índice canônico que a causa emitiu e o ponteiro o troca pela posição de origem.
-    private static IReadOnlyList<FieldError> NoDocumento(IReadOnlyList<FieldError> causas, ConfiguracaoDeclarada declaracao) =>
-        PonteiroNoDocumento.Converter(IdentificacaoDosItensDaCausa.Identificar(causas, declaracao), declaracao.Origem);
+    // A posição de origem vem da operação: a do documento enviado na retificação, e a da própria declaração na publicação.
+    private static IReadOnlyList<FieldError> NoDocumento(IReadOnlyList<FieldError> causas, ConfiguracaoDeclarada declaracao, OrigemDoCongelamento origem) =>
+        PonteiroNoDocumento.Converter(IdentificacaoDosItensDaCausa.Identificar(causas, declaracao), origem.OrigemDasCausas(declaracao));
 
     // O fuso ausente é defeito de instalação (500), e não causa da configuração: recusa sozinho, sem ler os demais cadastros. O catálogo com a cópia refeita dos dados do item e os
     // tipos que a versão vigente já congelou são leituras independentes e acumulam as causas.
@@ -153,9 +154,10 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         ConfiguracaoDeclarada declaracao = processo.Declaracao();
         IReadOnlyList<FieldError> causas =
         [
-            .. NoDocumento([.. lidos.CausasDaAprovacao, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao),
+            .. NoDocumento([.. lidos.CausasDaAprovacao, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),
             .. daOperacao.CausasDoPedido,
-            .. NoDocumento(daOperacao.CausasDosFatos, declaracao),
+            .. NoDocumento([.. daOperacao.CausasDosFatos, .. daOperacao.CausasDosPrazos], declaracao, origem),
+            .. daOperacao.CausasDoCorte,
         ];
 
         return causas.Count > 0

@@ -28013,6 +28013,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado na retificação difere da versão publicada em algo que não é o início ou o fim de uma fase ou etapa. Por enquanto a retificação só aceita mudar esses prazos.",
+        "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração fora do prazo, todas são devolvidas juntas."
+      ],
+      "comoResolver": [
+        "Devolva ao documento o valor da versão publicada nos lugares apontados e mantenha só a mudança de início ou de fim de fases e etapas. Outras mudanças de configuração não são aceitas nesta retificação."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.ciclo_novo_de_item_sem_preliminar_aberto",
       "requisitos": [
         "UNI-REQ-0157",
@@ -28067,6 +28081,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado muda o prazo de uma fase que já foi concluída. O prazo de uma fase concluída não se altera.",
+        "A recusa é **422** e aponta o início ou o fim da fase no documento."
+      ],
+      "comoResolver": [
+        "Mantenha o início e o fim da fase concluída como estão na versão publicada e altere apenas fases que ainda não terminaram."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.fato_ausente_de_versao_publicada",
       "requisitos": [
         "UNI-REQ-0144"
@@ -28100,6 +28128,104 @@
       ],
       "ondeAparece": [
         "Definição dos itens do formulário de inscrição"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.inicio_de_etapa_iniciada_alterado",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado muda o início de uma etapa que já começou. O começo de uma etapa em andamento não se altera.",
+        "A recusa é **422** e aponta o início da etapa no documento."
+      ],
+      "comoResolver": [
+        "Mantenha o início da etapa como está na versão publicada. Se o que precisa mudar é o término, altere só o fim da etapa."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.inicio_de_fase_iniciada_alterado",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado muda o início de uma fase que já começou. O começo de uma fase em andamento não se altera.",
+        "A recusa é **422** e aponta o início da fase no documento."
+      ],
+      "comoResolver": [
+        "Mantenha o início da fase como está na versão publicada. Se o que precisa mudar é o término, altere só o fim da fase."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.periodo_de_isencao_encerrado_reaberto",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado reabre, por prorrogação do término, o período de solicitação de isenção da taxa que já encerrou.",
+        "A recusa é **422** e aponta o fim do período no documento."
+      ],
+      "comoResolver": [
+        "Mantenha o término do período de isenção como está na versão publicada."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.periodo_de_isencao_reduzido",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado reduz o período de solicitação de isenção da taxa. O período só pode ser mantido ou ampliado.",
+        "A recusa é **422** e aponta o início ou o fim do período no documento."
+      ],
+      "comoResolver": [
+        "Informe um período de isenção que contenha o da versão publicada, com início igual ou anterior e término igual ou posterior."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.prorrogacao_com_fase_posterior_iniciada",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado prorroga o término de uma fase concluída, mas uma fase posterior já começou. Prorrogar a fase anterior depois disso a faria sobrepor a fase que já está em curso.",
+        "A recusa é **422** e aponta o fim da fase no documento."
+      ],
+      "comoResolver": [
+        "Mantenha o término da fase concluída como está na versão publicada."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.termino_da_inscricao_antecipado",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado antecipa o término do período de inscrições, que só pode ser prorrogado.",
+        "A recusa é **422** e aponta o fim da fase de inscrição no documento."
+      ],
+      "comoResolver": [
+        "Informe um término igual ou posterior ao da versão publicada. Para encerrar as inscrições antes, a regra de negócio vigente não permite pela retificação."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.termino_de_fase_em_andamento_antecipado",
+      "requisitos": [
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "O documento enviado antecipa o término de uma fase que já está em andamento. Uma fase em andamento só pode ser prorrogada.",
+        "A recusa é **422** e aponta o fim da fase no documento."
+      ],
+      "comoResolver": [
+        "Informe um término igual ou posterior ao da versão publicada para a fase em andamento."
       ]
     },
     {

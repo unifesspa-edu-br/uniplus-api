@@ -31,7 +31,7 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     private static MotivoDoDocumento ComoNovo(MotivoDoDocumento motivo, string? justificativa) => motivo with { Justificativa = justificativa };
 
     private static AndamentoDasFases Andamento(FasesIniciadas? iniciadas = null) =>
-        new([], [], new FatosDaExecucao { Instante = Instante, FasesIniciadas = iniciadas ?? FasesIniciadas.Nenhuma });
+        new([], [], new FatosDaExecucao { Instante = Instante, FasesIniciadas = iniciadas ?? FasesIniciadas.Nenhuma, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() });
 
     private static FasesIniciadas ComAAvaliacaoIniciadaNaFase(Guid faseCanonicaOrigemId) =>
         new([KeyValuePair.Create(faseCanonicaOrigemId, (Guid?)null)], fasesProdutoras: [faseCanonicaOrigemId]);

@@ -130,4 +130,46 @@ public sealed class BloqueioDoRascunhoDeProcessoSeletivoTests : IClassFixture<Pr
 
         await travar.Should().ThrowAsync<EsperaPelaTravaEsgotadaException>();
     }
+
+    [Fact(DisplayName = "Dois bloqueios compartilhados do processo, como os de duas inscrições, convivem")]
+    public async Task TravarParaLeitura_DuasTransacoes_Convivem()
+    {
+        ProcessoSeletivo processo = await SemearProcessoAsync(_fixture, Guid.CreateVersion7());
+        await using TransacaoQueRetemBloqueios primeira = await TransacaoQueRetemBloqueios.IniciarAsync(_fixture);
+        await using TransacaoQueRetemBloqueios segunda = await TransacaoQueRetemBloqueios.IniciarAsync(_fixture);
+
+        await RepositorioDoProcessoCom(primeira).TravarParaLeituraAsync(processo.Id);
+        Func<Task> travarDeNovo = () => RepositorioDoProcessoCom(segunda).TravarParaLeituraAsync(processo.Id);
+
+        await travarDeNovo.Should().NotThrowAsync();
+    }
+
+    [Fact(DisplayName = "A retificação, que trava o processo para mudar, espera a inscrição que o trava para leitura e é recusada ao fim do limite")]
+    public async Task ObterParaMutacao_DoProcesso_InscricaoRetida_LancaEsperaEsgotada()
+    {
+        ProcessoSeletivo processo = await SemearProcessoAsync(_fixture, Guid.CreateVersion7());
+        await using TransacaoQueRetemBloqueios inscricao = await TransacaoQueRetemBloqueios.IniciarAsync(_fixture);
+        await RepositorioDoProcessoCom(inscricao).TravarParaLeituraAsync(processo.Id);
+        await using TransacaoQueRetemBloqueios retificacao = await TransacaoQueRetemBloqueios.IniciarAsync(_fixture);
+
+        Func<Task> retificar = () => RepositorioDoProcessoCom(retificacao).ObterParaMutacaoAsync(processo.Id);
+
+        await retificar.Should().ThrowAsync<EsperaPelaTravaEsgotadaException>();
+    }
+
+    [Fact(DisplayName = "A inscrição espera a retificação que trava o processo para mudar e é recusada ao fim do limite")]
+    public async Task TravarParaLeitura_RetificacaoRetida_LancaEsperaEsgotada()
+    {
+        ProcessoSeletivo processo = await SemearProcessoAsync(_fixture, Guid.CreateVersion7());
+        await using TransacaoQueRetemBloqueios retificacao = await TransacaoQueRetemBloqueios.IniciarAsync(_fixture);
+        await RepositorioDoProcessoCom(retificacao).ObterParaMutacaoAsync(processo.Id);
+        await using TransacaoQueRetemBloqueios inscricao = await TransacaoQueRetemBloqueios.IniciarAsync(_fixture);
+
+        Func<Task> inscrever = () => RepositorioDoProcessoCom(inscricao).TravarParaLeituraAsync(processo.Id);
+
+        await inscrever.Should().ThrowAsync<EsperaPelaTravaEsgotadaException>();
+    }
+
+    private static ProcessoSeletivoRepository RepositorioDoProcessoCom(TransacaoQueRetemBloqueios transacao) =>
+        new(transacao.Contexto, TimeProvider.System, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaCurta }));
 }

@@ -12,6 +12,10 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio ProcessoExclusivo { get; } =
         new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR UPDATE");
 
+    /// <summary>A linha do processo, compartilhada: quem decide sobre o processo sem mudá-lo (inscrição). Convive com outra compartilhada e espera a exclusiva.</summary>
+    public static InstrucaoDeBloqueio ProcessoCompartilhado { get; } =
+        new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR SHARE");
+
     /// <summary>A linha do rascunho, exclusiva: quem substitui, exclui ou publica o rascunho.</summary>
     public static InstrucaoDeBloqueio RascunhoExclusivo { get; } =
         new("SELECT 1 FROM selecao.rascunhos_processos_seletivos WHERE id = {1} FOR UPDATE");

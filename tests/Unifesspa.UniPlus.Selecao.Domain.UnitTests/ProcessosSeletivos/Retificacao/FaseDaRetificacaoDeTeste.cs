@@ -42,9 +42,9 @@ internal static class FaseDaRetificacaoDeTeste
             bancasRequeridas: []).Value!;
 
     /// <summary>A fase de data definida na execução, que começa no instante dado e ainda não tem data final.</summary>
-    internal static FaseCronograma SemDataFinal(int ordem, string codigo, DateTimeOffset inicio) =>
+    internal static FaseCronograma SemDataFinal(int ordem, string codigo, DateTimeOffset inicio, bool coletaInscricao = false, bool coletaIsencao = false) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: coletaInscricao, coletaSolicitacaoIsencao: coletaIsencao),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: inicio, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
             bancasRequeridas: []).Value!;

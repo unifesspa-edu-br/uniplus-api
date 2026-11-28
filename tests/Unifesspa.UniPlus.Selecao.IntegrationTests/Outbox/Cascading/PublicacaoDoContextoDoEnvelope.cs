@@ -64,14 +64,15 @@ internal static class PublicacaoDoContextoDoEnvelope
             {
                 numero,
                 // O período não é mais informado: o processo do cenário tem fase que coleta
-                // inscrição, e é da janela dela que o Edital passa a declarar o prazo (#1350).
+                // inscrição, e é do período dela que o Edital passa a declarar o prazo (#1350).
                 documentoEditalId,
                 ato = NovoAto(tipoAtoCodigo),
             });
 
     public static Task<HttpResponseMessage> RetificarAsync(this ContextoDoEnvelopeFechado contexto, Guid documentoEditalId, string motivo, string numero, string tipoAtoCodigo) =>
-        contexto.EnviarAsync(
-            HttpMethod.Post, $"{ContextoDoEnvelopeFechado.Rota}/{contexto.ProcessoId}/retificacoes",
+        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(
+            contexto.Client,
+            contexto.ProcessoId,
             new
             {
                 motivo,

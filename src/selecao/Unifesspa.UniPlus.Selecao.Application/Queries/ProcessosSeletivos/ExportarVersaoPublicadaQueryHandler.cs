@@ -28,7 +28,7 @@ public static class ExportarVersaoPublicadaQueryHandler
     private static VersaoPublicadaExportadaDto Projetar(VersaoConfiguracao versao, IProjecaoDaVersaoPublicada projecao)
     {
         VersaoPublicada entrada = new(versao.ProcessoSeletivoId, versao.NumeroVersao, versao.VigenteAPartirDe, versao.ConfiguracaoCongelada);
-        return new(projecao.Projetar(entrada), $"\"{versao.HashConfiguracao}\"");
+        return new(projecao.Projetar(entrada), versao.ETag);
     }
 
     private static async Task<Result<VersaoConfiguracao>> ObterPorNumeroAsync(Guid processoId, int numero, IProcessoSeletivoRepository repositorio, CancellationToken cancellationToken)

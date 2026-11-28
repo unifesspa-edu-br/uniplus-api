@@ -30,6 +30,8 @@ public sealed class ContratoPublicarRetificarTests
     private const string PathPublicar = "/api/selecao/processos-seletivos/{id}/publicacao";
     private const string PathRetificar = "/api/selecao/processos-seletivos/{id}/retificacoes";
 
+    private static readonly string[] SoDaRetificacao = ["motivo", "configuracao", "ciclosNovos"];
+
     private readonly CascadingFixture _fixture;
 
     public ContratoPublicarRetificarTests(CascadingFixture fixture)
@@ -69,14 +71,14 @@ public sealed class ContratoPublicarRetificarTests
     {
         (string Nome, string Json)[] publicarSemMotivo = [.. PropriedadesComSchema(corpoPublicar)];
         (string Nome, string Json)[] retificarSemMotivo =
-            [.. PropriedadesComSchema(corpoRetificar).Where(p => p.Nome != "motivo")];
+            [.. PropriedadesComSchema(corpoRetificar).Where(p => !SoDaRetificacao.Contains(p.Nome))];
         retificarSemMotivo.Should().BeEquivalentTo(
             publicarSemMotivo,
-            "retirado o motivo, o corpo da retificação é byte-a-byte o da publicação: retificar é "
-            + "publicar um ato que emenda outro, e nada mais o distingue");
+            "retirados o motivo, o documento da configuração e os ciclos novos, que só a retificação tem, o corpo "
+            + "da retificação é byte-a-byte o da publicação: retificar é publicar um ato que emenda outro");
         Obrigatorias(corpoRetificar).Except(Obrigatorias(corpoPublicar)).Should().BeEquivalentTo(
-            ["motivo"],
-            "a retificação exige motivo, e é a única exigência a mais que ela faz");
+            ["motivo", "configuracao"],
+            "a retificação exige motivo e o documento da configuração, e são as únicas exigências a mais que ela faz");
     }
 
     [Fact(DisplayName = "O corpo da retificação não carrega o id do ato emendado — o servidor o infere (ADR-0101)")]

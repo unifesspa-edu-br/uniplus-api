@@ -15,13 +15,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// Exige uma permissão da Seleção sobre o processo da rota (<c>{id}</c>, ou o parâmetro de <see cref="ParametroDaRota"/>), na unidade que o possui (ADR-0078, ADR-0151).
 /// Roda como filtro de autorização, antes do <i>model binding</i>: uma recusa de acesso não pode depender de o corpo ser
 /// válido, nem a resposta de um corpo inválido revelar que o processo existe.
+/// A operação que exige mais de uma permissão repete o atributo: cada exigência decide sozinha, e a recusa de qualquer uma encerra a requisição.
 /// </summary>
 /// <remarks>
 /// Negado e inexistente respondem o mesmo <c>404</c> do recurso, a identidade incompleta responde <c>401</c> e o
 /// impedimento por inscrição no processo responde <c>403</c>: quem tem a concessão já sabe que o processo existe. O filtro
 /// do catálogo (<c>ExigePermissao</c>) não serve a estas permissões porque não conhece a unidade dona do processo.
 /// </remarks>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
 public sealed class ExigePermissaoNoProcessoAttribute : Attribute, IAsyncAuthorizationFilter, IExigeAutorizacaoAlemDoLogin
 {
     private readonly PermissaoSelecao _permissao;
@@ -29,6 +30,9 @@ public sealed class ExigePermissaoNoProcessoAttribute : Attribute, IAsyncAuthori
     /// <summary>Cria a exigência.</summary>
     /// <param name="permissao">Permissão exigida na unidade dona do processo.</param>
     public ExigePermissaoNoProcessoAttribute(PermissaoSelecao permissao) => _permissao = permissao;
+
+    /// <summary>A permissão que esta exigência confere.</summary>
+    public PermissaoSelecao Permissao => _permissao;
 
     /// <summary>
     /// O alvo da decisão. Omitido, é o processo seletivo; as inscrições do processo guardam dado pessoal, então a decisão

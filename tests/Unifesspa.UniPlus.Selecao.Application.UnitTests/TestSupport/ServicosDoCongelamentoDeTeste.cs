@@ -12,6 +12,9 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
+using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -278,7 +281,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public ConferenciaDoAtoEDoDocumento AtoEDocumento() => new(Documentos, Repositorio, new ConferenciaDoTipoDeAto(TiposDeAto), Anexos(), LeituraDoInstante());
 
-    public LeituraDaBaseDaRetificacao LeituraDaBase() => new(Repositorio, Atos, Codecs);
+    public LeituraDaBaseDaRetificacao LeituraDaBase() => new(Repositorio, Codecs);
 
     public LeituraDasVersoesPublicadas VersoesPublicadas() => new(Repositorio, Codecs);
 
@@ -301,7 +304,19 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public ConferenciaDosDocumentosDaOperacao DocumentosDaOperacao() => new(Anexos(), ConformidadeLegal());
 
-    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao());
+    public IFasesIniciadasDoProcesso LeitorDeFasesIniciadas { get; } = FasesIniciadasSemNenhuma();
+
+    public LeituraDosFatosDaExecucao FatosDaExecucao() => new(LeitorDeFasesIniciadas, Atos);
+
+    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(FatosDaExecucao()));
+
+    private static IFasesIniciadasDoProcesso FasesIniciadasSemNenhuma()
+    {
+        IFasesIniciadasDoProcesso fases = Substitute.For<IFasesIniciadasDoProcesso>();
+        fases.ObterAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(FasesIniciadas.Nenhuma);
+
+        return fases;
+    }
 
     public ConferenciaDaConfiguracaoAoCongelar Conferencia() =>
         new(Catalogos(), Recopia(), MunicipiosNoGeo(), FusoDaConferencia ?? Fuso, CadastrosDaConfiguracao(), Operacao());
@@ -323,9 +338,35 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(PublicarProcessoSeletivoCommand comando) =>
         PublicarProcessoSeletivoCommandHandler.Handle(comando, Repositorio, Congelamento(), CancellationToken.None);
 
+    /// <summary>
+    /// O esquema do documento sem nenhum ponto declarado e a projeção da versão base vazia: a retificação de teste não traz
+    /// diferença nem período, e as conferências que a comparam com a base não têm o que apontar.
+    /// </summary>
+    public static IEsquemaDoDocumentoDaConfiguracao EsquemaVazio()
+    {
+        IEsquemaDoDocumentoDaConfiguracao esquema = Substitute.For<IEsquemaDoDocumentoDaConfiguracao>();
+        esquema.Forma.Returns(new FormaDoNo([], [], somenteLeitura: false, parte: null, () => new Dictionary<string, FormaDoNo>(), () => null));
+        esquema.Avaliar(Arg.Any<System.Text.Json.Nodes.JsonObject>()).Returns([]);
+
+        return esquema;
+    }
+
     public Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(RetificarProcessoSeletivoCommand comando) =>
-        RetificarProcessoSeletivoCommandHandler.Handle(
-            comando, Repositorio, Congelamento(), LeituraDaBase(), CancellationToken.None);
+        RetificarAsync(comando, EsquemaVazio(), new System.Text.Json.Nodes.JsonObject());
+
+    /// <summary>Retifica com o esquema do documento e a projeção da versão base que o cenário informa.</summary>
+    public async Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
+        RetificarProcessoSeletivoCommand comando, IEsquemaDoDocumentoDaConfiguracao esquema, System.Text.Json.Nodes.JsonObject documentoDaBase)
+    {
+        IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
+        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(documentoDaBase);
+
+        (Result<string> resposta, IEnumerable<object> eventos) = await RetificarProcessoSeletivoCommandHandler.Handle(
+            comando, Repositorio, Congelamento(), LeituraDaBase(), new LeituraDoDocumentoDaConfiguracao(esquema),
+            new ComparacaoComAVersaoBase(projecao, esquema), CancellationToken.None).ConfigureAwait(false);
+
+        return (resposta.IsSuccess ? Result.Success() : Result.ValidationFailure(resposta.Errors), eventos);
+    }
 
     public Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(Guid processoId) =>
         PublicarAsync(new PublicarProcessoSeletivoCommand(
@@ -333,7 +374,8 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(Guid processoId) =>
         RetificarAsync(new RetificarProcessoSeletivoCommand(
-            processoId, "Correção do prazo", "001/2026-R1", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: PublicacaoDeTeste.NovoAto()));
+            processoId, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção do prazo",
+            new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), PublicacaoDeTeste.NovoAto()));
 
     public AvaliacaoDaConformidade Avaliacao() => new(
         new LeituraDaVersaoPublicadaDoPainel(Repositorio, Codecs),

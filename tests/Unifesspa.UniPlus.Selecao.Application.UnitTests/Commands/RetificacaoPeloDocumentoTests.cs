@@ -1,0 +1,200 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
+
+/// <summary>
+/// A retificação pelo envio único do documento: o que se recusa antes de bloquear o processo, o <c>If-Match</c> conferido depois
+/// da espera, o corte que só deixa mudar o início e o fim de fases e etapas, as regras de prazo sobre o cronograma aplicado e a
+/// recusa que não deixa nada gravado.
+/// </summary>
+public sealed class RetificacaoPeloDocumentoTests
+{
+    private const string FimPublicado = "2026-01-31T00:00:00Z";
+
+    private static string Documento(string fim, string extra = "") =>
+        $$"""{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"{{fim}}"}]}{{extra}}}""";
+
+    private static JsonObject DocumentoDaBase() => (JsonObject)JsonNode.Parse(Documento(FimPublicado))!;
+
+    private static RetificarProcessoSeletivoCommand Comando(
+        Guid processoId, string? configuracao, PrecondicaoIfMatch? precondicao = null) => new(
+        processoId,
+        precondicao ?? PrecondicaoIfMatch.Curinga,
+        configuracao,
+        "Prorrogação das inscrições",
+        new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null),
+        NovoAto());
+
+    // A versão publicada tem as próprias cópias das fases, como a que o codec reidrata do envelope.
+    private static CenarioDeRetificacaoPublicada Publicado()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        cenario.ComCronogramaPublicado([.. cenario.Processo.CronogramaFases.Select(CopiaDaFase)]);
+
+        return cenario;
+    }
+
+    private static FaseCronograma CopiaDaFase(FaseCronograma fase) => FaseCronograma.Criar(
+        ChaveLocal.Criar(fase.Chave.Valor).Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(
+            fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
+        new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
+        new PublicacoesDaFase(Produtos: [.. fase.Produtos], EmiteParecerIndividual: false, RegraRecurso: null),
+        bancasRequeridas: []).Value!;
+
+    private static Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
+        CenarioDeRetificacaoPublicada cenario, string? configuracao, PrecondicaoIfMatch? precondicao = null) =>
+        cenario.Servicos.RetificarAsync(Comando(cenario.Processo.Id, configuracao, precondicao), EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), DocumentoDaBase());
+
+    [Fact(DisplayName = "Sem o documento, a recusa é do campo configuracao e o processo nem é bloqueado")]
+    public async Task SemDocumento_RecusaAntesDoBloqueio()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, _) = await RetificarAsync(cenario, configuracao: null);
+
+        resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("configuracao");
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
+    }
+
+    [Fact(DisplayName = "Documento que não é JSON é recusado antes do bloqueio e nada é lido da base")]
+    public async Task DocumentoMalformado_RecusaAntesDoBloqueio()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, _) = await RetificarAsync(cenario, "isto não é um documento");
+
+        resposta.IsFailure.Should().BeTrue();
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
+        await cenario.Servicos.Repositorio.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
+    }
+
+    [Fact(DisplayName = "O If-Match que não casa com a versão vigente é a precondição falha, e nada se confere nem se grava")]
+    public async Task IfMatchDeOutraVersao_PrecondicaoFalha()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(
+            cenario, Documento(FimPublicado), PrecondicaoIfMatch.DeTags(["\"de-outra-versao\""]));
+
+        resposta.Error!.Code.Should().Be(PrecondicaoErrorCodes.Falhou);
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.Atos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default);
+        await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "O If-Match com o ETag da versão vigente é aceito")]
+    public async Task IfMatchDaVersaoVigente_Aceito()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+        VersaoConfiguracao vigente = (await cenario.Servicos.Repositorio.ObterVersaoAtualAsync(cenario.Processo.Id, CancellationToken.None))!;
+
+        (Result resposta, _) = await RetificarAsync(cenario, Documento(FimPublicado), PrecondicaoIfMatch.DeTags([vigente.ETag]));
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+    }
+
+    [Fact(DisplayName = "Prorrogar o término das inscrições é aceito e a versão nova congela o prazo prorrogado")]
+    public async Task ProrrogarOTerminoDasInscricoes_CongelaOFimNovo()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+        string novoFim = "2026-02-15T00:00:00Z";
+
+        (Result resposta, _) = await RetificarAsync(cenario, Documento(novoFim));
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        FaseCronograma fase = cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Single();
+        fase.Fim.Should().Be(DateTimeOffset.Parse(novoFim, System.Globalization.CultureInfo.InvariantCulture));
+        fase.Chave.Valor.Should().Be("fase");
+    }
+
+    [Fact(DisplayName = "Antecipar o término das inscrições é recusado pela regra de prazo no ponteiro do documento, e nada é salvo")]
+    public async Task AntecipararOTerminoDasInscricoes_RecusaSemSalvar()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, Documento("2026-01-20T00:00:00Z"));
+
+        FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
+        causa.Error.Code.Should().Be(RetificacaoErrorCodes.TerminoDaInscricaoAntecipado);
+        causa.Field.Should().Be("/cronograma/fases/0/fim");
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        cenario.Servicos.UnitOfWork.Received().DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact(DisplayName = "Alteração que não é de prazo é recusada no ponteiro dela, junto da recusa de prazo, e nada é salvo")]
+    public async Task AlteracaoQueNaoEDePrazo_RecusaJuntoDoPrazo()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, _) = await RetificarAsync(cenario, Documento("2026-01-20T00:00:00Z", extra: ""","classificacao":{"regra":"outra"}"""));
+
+        resposta.Errors.Select(causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            ("/cronograma/fases/0/fim", RetificacaoErrorCodes.TerminoDaInscricaoAntecipado),
+            ("/classificacao", RetificacaoErrorCodes.AlteracaoAindaNaoAceita));
+        await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "Retirar a fase do documento é recusado pelo corte, no ponteiro da lista de fases")]
+    public async Task FaseRetiradaDoDocumento_RecusaNoPonteiroDaLista()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, _) = await RetificarAsync(cenario, """{"cronograma":{"fases":[]}}""");
+
+        resposta.Errors.Select(causa => causa.Field).Should().Contain("/cronograma/fases");
+        resposta.Errors.Select(causa => causa.Error.Code).Should().Contain(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+    }
+
+    [Fact(DisplayName = "O motivo obrigatório precede o If-Match: motivo em branco com If-Match de outra versão recusa o motivo, e não a precondição")]
+    public async Task MotivoEmBranco_PrecedeAPrecondicao()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+        RetificarProcessoSeletivoCommand comando = Comando(cenario.Processo.Id, Documento(FimPublicado), PrecondicaoIfMatch.DeTags(["\"de-outra-versao\""])) with { Motivo = "  " };
+
+        (Result resposta, _) = await cenario.Servicos.RetificarAsync(comando, EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), DocumentoDaBase());
+
+        resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("motivo");
+        await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "Os atos do processo são lidos uma só vez na retificação: o ciclo recursal usa os itens que os fatos da execução já trouxeram")]
+    public async Task Retificacao_LeOsAtosUmaSoVez()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+
+        (Result resposta, _) = await RetificarAsync(cenario, Documento(FimPublicado));
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        await cenario.Servicos.Atos.Received(1).ListarDoProcessoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "A recusa de prazo aponta a posição que a fase tem no documento recebido, e não a canônica")]
+    public async Task RecusaDePrazo_ApontaAPosicaoDoDocumento()
+    {
+        CenarioDeRetificacaoPublicada cenario = Publicado();
+        string documento = $$$"""{"cronograma":{"fases":[{"chave":"outra"},{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-20T00:00:00Z"}]}}""";
+
+        (Result resposta, _) = await RetificarAsync(cenario, documento);
+
+        resposta.Errors.Should().Contain(causa => causa.Error.Code == RetificacaoErrorCodes.TerminoDaInscricaoAntecipado && causa.Field == "/cronograma/fases/1/fim");
+    }
+}

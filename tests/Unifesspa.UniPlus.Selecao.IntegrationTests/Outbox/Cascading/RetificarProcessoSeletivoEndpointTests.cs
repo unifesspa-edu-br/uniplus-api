@@ -190,6 +190,18 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         return null;
     }
 
+    // O rascunho não tem versão publicada para exportar: o documento bem formado vem de outro processo publicado, e a recusa de
+    // estado vem antes de o conteúdo dele ser comparado.
+    private async Task<HttpRequestMessage> PedidoComODocumentoDeOutroProcessoAsync(Guid processoId, Guid documentoId)
+    {
+        (HttpClient outro, Guid outroProcesso, _) = await RetificacaoDeProcessoPublicadoDeTeste.PublicadoAsync(_fixture, nameof(Retificar_ProcessoRascunho_Retorna422));
+        (System.Text.Json.Nodes.JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(outro, outroProcesso);
+        System.Text.Json.Nodes.JsonObject corpo = RetificacaoDeProcessoPublicadoDeTeste.CorpoDa(documentoId);
+        corpo["configuracao"] = configuracao;
+
+        return EnvioUnicoDaRetificacaoDeTeste.PedidoCom(processoId, corpo, "*", MakeIdempotencyKey());
+    }
+
     [Fact(DisplayName =
         "POST /processos-seletivos/{id}/retificacoes em processo ainda em rascunho retorna 422 TransicaoInvalida (CA-09)")]
     public async Task Retificar_ProcessoRascunho_Retorna422()
@@ -198,11 +210,10 @@ public sealed class RetificarProcessoSeletivoEndpointTests
 
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
-
         (Guid processoId, Guid documentoId) = await SemearAsync(api, nameof(Retificar_ProcessoRascunho_Retorna422));
+        using HttpRequestMessage pedido = await PedidoComODocumentoDeOutroProcessoAsync(processoId, documentoId);
 
-        HttpResponseMessage response = await PostRetificarAsync(
-            client, processoId, documentoId, "motivo", MakeIdempotencyKey());
+        using HttpResponseMessage response = await client.SendAsync(pedido);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -267,17 +278,8 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         };
     }
 
-    private static async Task<HttpResponseMessage> PostRetificarCorpoAsync(HttpClient client, Guid processoId, JsonObject corpo)
-    {
-        using HttpRequestMessage request = new(HttpMethod.Post,
-            new Uri($"/api/selecao/processos-seletivos/{processoId}/retificacoes", UriKind.Relative))
-        {
-            Content = JsonContent.Create(corpo),
-        };
-        AppendTestAuth(request);
-        request.Headers.TryAddWithoutValidation("Idempotency-Key", MakeIdempotencyKey());
-        return await client.SendAsync(request).ConfigureAwait(false);
-    }
+    private static Task<HttpResponseMessage> PostRetificarCorpoAsync(HttpClient client, Guid processoId, JsonObject corpo) =>
+        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, corpo);
 
     private static object NovoCorpoRetificacao(Guid documentoEditalId, string motivo) => new
     {
@@ -308,18 +310,9 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         return await client.SendAsync(request).ConfigureAwait(false);
     }
 
-    private static async Task<HttpResponseMessage> PostRetificarAsync(
-        HttpClient client, Guid processoId, Guid documentoEditalId, string motivo, string idempotencyKey)
-    {
-        using HttpRequestMessage request = new(HttpMethod.Post,
-            new Uri($"/api/selecao/processos-seletivos/{processoId}/retificacoes", UriKind.Relative))
-        {
-            Content = JsonContent.Create(NovoCorpoRetificacao(documentoEditalId, motivo)),
-        };
-        AppendTestAuth(request);
-        request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
-        return await client.SendAsync(request).ConfigureAwait(false);
-    }
+    private static Task<HttpResponseMessage> PostRetificarAsync(
+        HttpClient client, Guid processoId, Guid documentoEditalId, string motivo, string idempotencyKey) =>
+        EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, NovoCorpoRetificacao(documentoEditalId, motivo), idempotencyKey);
 
     private static string MakeIdempotencyKey() => Guid.CreateVersion7().ToString("N");
 

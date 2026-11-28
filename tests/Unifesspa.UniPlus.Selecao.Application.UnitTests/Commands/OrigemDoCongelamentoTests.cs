@@ -60,7 +60,7 @@ public sealed class OrigemDoCongelamentoTests
     public void Retificacao_PartaDoAtoDaVersaoVigente()
     {
         (_, VersaoConfiguracao vigente) = ProcessoPublicado();
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()), ConfiguracaoDeTeste.SemAlteracoes);
 
         origem.Retificacao.Should().Be(new RetificacaoDoEdital(vigente.AtoCriadorId, MotivoDaRetificacao));
     }
@@ -70,9 +70,9 @@ public sealed class OrigemDoCongelamentoTests
     {
         (_, VersaoConfiguracao vigente) = ProcessoPublicado();
         var erroDoCodec = new DomainError("EnvelopeCodec.VersaoDesconhecida", "A versão não é reconhecida.");
-        var ilegivel = new BaseDaRetificacao(vigente, MotivoDaRetificacao, Result<EnvelopeReidratado>.Failure(erroDoCodec));
+        var ilegivel = new BaseDaRetificacao(vigente, PrecondicaoIfMatch.Curinga, MotivoDaRetificacao, Result<EnvelopeReidratado>.Failure(erroDoCodec));
 
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(ilegivel);
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(ilegivel, ConfiguracaoDeTeste.SemAlteracoes);
 
         origem.CongeladoNaVersaoVigente.Should().BeNull();
         origem.TiposJaCongelados().Error.Should().Be(erroDoCodec);
@@ -82,7 +82,7 @@ public sealed class OrigemDoCongelamentoTests
     public void VersaoSemAnexos_NaoHerdaNada()
     {
         (_, VersaoConfiguracao vigente) = ProcessoPublicado();
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()), ConfiguracaoDeTeste.SemAlteracoes);
 
         origem.AnexosVigentes(herdaOsDaVersao: true).Should().BeEmpty();
         origem.AnexosVigentes(herdaOsDaVersao: false).Should().BeEmpty();
@@ -92,7 +92,7 @@ public sealed class OrigemDoCongelamentoTests
     public void VersaoDeFormaInesperada_RecusaAHerancaDosAnexos()
     {
         (_, VersaoConfiguracao vigente) = ProcessoPublicado(Encoding.UTF8.GetBytes("{}"));
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto()), ConfiguracaoDeTeste.SemAlteracoes);
 
         Func<IReadOnlyList<AnexoDoEdital>> herdando = () => origem.AnexosVigentes(herdaOsDaVersao: true);
 
@@ -101,12 +101,12 @@ public sealed class OrigemDoCongelamentoTests
     }
 
     [Fact(DisplayName = "A retificação de ato único consulta as versões publicadas e, sem nenhuma, não tem fato já coletado")]
-    public async Task RetificacaoDeAtoUnico_ConsultaAsVersoesPublicadas()
+    public async Task RetificacaoPeloDocumento_ConsultaAsVersoesPublicadas()
     {
         (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
         servicos.Repositorio.ObterVersoesAsync(processo.Id, Arg.Any<CancellationToken>()).Returns([]);
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(Base(vigente, servicos.Codecs));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, servicos.Codecs), ConfiguracaoDeTeste.SemAlteracoes);
 
         Result<FatosDasVersoesPublicadas?> fatos = await origem.FatosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
 
@@ -116,14 +116,14 @@ public sealed class OrigemDoCongelamentoTests
     }
 
     [Fact(DisplayName = "A retificação de ato único recusa com o erro do codec quando uma versão publicada não é lida")]
-    public async Task RetificacaoDeAtoUnico_RecusaComOErroDoCodec()
+    public async Task RetificacaoPeloDocumento_RecusaComOErroDoCodec()
     {
         (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
         servicos.Repositorio.ObterVersoesAsync(processo.Id, Arg.Any<CancellationToken>()).Returns([vigente]);
         var erroDoCodec = new DomainError("EnvelopeCodec.VersaoDesconhecida", "A versão não é reconhecida.");
         servicos.Codecs.Reidratar(Arg.Any<VersaoConfiguracao>()).Returns(Result<EnvelopeReidratado>.Failure(erroDoCodec));
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(Base(vigente, servicos.Codecs));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, servicos.Codecs), ConfiguracaoDeTeste.SemAlteracoes);
 
         Result<FatosDasVersoesPublicadas?> fatos = await origem.FatosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
 
@@ -141,7 +141,7 @@ public sealed class OrigemDoCongelamentoTests
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
         VersaoPublicadaDeTeste.Publicar(processo, servicos.Repositorio, servicos.Codecs);
         VersaoConfiguracao vigente = (await servicos.Repositorio.ObterVersaoAtualAsync(processo.Id, CancellationToken.None))!;
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(Base(vigente, servicos.Codecs));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, servicos.Codecs), ConfiguracaoDeTeste.SemAlteracoes);
 
         origem.FasesDaVersaoPublicada().Should().BeEquivalentTo(processo.CronogramaFases);
     }
@@ -150,8 +150,8 @@ public sealed class OrigemDoCongelamentoTests
     public void VersaoIlegivel_NaoTemFasesParaComparar()
     {
         (_, VersaoConfiguracao vigente) = ProcessoPublicado();
-        var ilegivel = new BaseDaRetificacao(vigente, MotivoDaRetificacao, Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.VersaoDesconhecida", "A versão não é reconhecida.")));
-        OrigemDoCongelamento origem = new RetificacaoDeAtoUnico(ilegivel);
+        var ilegivel = new BaseDaRetificacao(vigente, PrecondicaoIfMatch.Curinga, MotivoDaRetificacao, Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.VersaoDesconhecida", "A versão não é reconhecida.")));
+        OrigemDoCongelamento origem = new RetificacaoPeloDocumento(ilegivel, ConfiguracaoDeTeste.SemAlteracoes);
 
         Func<IReadOnlyCollection<FaseCronograma>?> ler = origem.FasesDaVersaoPublicada;
 
@@ -168,9 +168,9 @@ public sealed class OrigemDoCongelamentoTests
         (_, VersaoConfiguracao vigente) = ProcessoPublicado();
         BaseDaRetificacao baseDaRetificacao = Base(vigente, CodecsDeTeste.QueReidrataSemTiposDeAto());
 
-        new RetificacaoDeAtoUnico(baseDaRetificacao).NumeroDaVersaoQueNasce.Should().Be(vigente.NumeroVersao + 1);
+        new RetificacaoPeloDocumento(baseDaRetificacao, ConfiguracaoDeTeste.SemAlteracoes).NumeroDaVersaoQueNasce.Should().Be(vigente.NumeroVersao + 1);
     }
 
     private static BaseDaRetificacao Base(VersaoConfiguracao vigente, IRegistroCodecsEnvelope codecs) =>
-        new(vigente, MotivoDaRetificacao, codecs.Reidratar(vigente));
+        new(vigente, PrecondicaoIfMatch.Curinga, MotivoDaRetificacao, codecs.Reidratar(vigente));
 }
