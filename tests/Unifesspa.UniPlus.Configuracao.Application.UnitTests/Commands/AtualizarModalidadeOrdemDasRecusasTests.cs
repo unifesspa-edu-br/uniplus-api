@@ -100,8 +100,8 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
 
         Recusas(resultado).Should().Equal(
             ("descricao", ModalidadeErrorCodes.DescricaoTamanho),
-            ("remanejamento.regra", ModalidadeErrorCodes.NaturezaRemanejamentoIncoerente),
             ("regraDeAplicabilidade[0]", "ClausulaDnf.ClausulaVazia"),
+            ("remanejamento.regra", ModalidadeErrorCodes.NaturezaRemanejamentoIncoerente),
             ("composicaoOrigem", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa),
             ("remanejamento.destino", ModalidadeErrorCodes.ReferenciaInexistenteOuInativa),
             ("nome", ModalidadeErrorCodes.NomeJaExiste));
