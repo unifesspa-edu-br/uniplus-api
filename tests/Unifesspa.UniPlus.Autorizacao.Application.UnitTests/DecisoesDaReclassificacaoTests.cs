@@ -148,7 +148,7 @@ public sealed class DecisoesDaReclassificacaoTests
         public VerificadorDeTeste Verificador { get; }
 
         public static DecidirReclassificacaoRequest Pedido(string? etapa = "PROTECAO_DE_DADOS", string? resultado = "LIBERADA", bool todas = true, IReadOnlyList<Guid>? concessoes = null) =>
-            new(etapa, resultado, concessoes, todas, null);
+            new(etapa, resultado, todas, concessoes);
 
         public Task<GravacaoDaOperacao<DecisaoDaReclassificacaoDto>> DecidirAsync(DecidirReclassificacaoRequest pedido, Guid? reclassificacaoId = null) =>
             _decisoes.DecidirAsync(reclassificacaoId ?? Reclassificacao.Id, pedido, Verificador, CancellationToken.None);

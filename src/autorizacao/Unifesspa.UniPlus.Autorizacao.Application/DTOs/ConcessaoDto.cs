@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>Concessão de acesso como a API a expõe. Traz o nome de exibição de quem age, nunca o CPF.</summary>
@@ -38,4 +41,6 @@ public sealed record OrigemDto(CodigoComRotulo<TipoDeOrigem> Tipo, Guid Id);
 /// <summary>Corpo do <c>POST /api/autorizacao/concessoes/{id}/revogacao</c>.</summary>
 /// <param name="Motivo">Obrigatório; fica na trilha.</param>
 /// <param name="ConfirmacaoEmail">Obrigatório: o e-mail do beneficiário, conferido sem diferenciar maiúsculas nem espaços nas pontas.</param>
-public sealed record RevogarConcessaoRequest(string? Motivo, string? ConfirmacaoEmail);
+public sealed record RevogarConcessaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? ConfirmacaoEmail);

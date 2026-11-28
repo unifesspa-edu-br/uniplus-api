@@ -1,13 +1,19 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>Corpo da suspensão, da desativação e da reativação do perfil: o motivo é obrigatório, de até 500 caracteres.</summary>
-public sealed record MotivoDaContencaoRequest(string? Motivo);
+public sealed record MotivoDaContencaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo);
 
 /// <summary>Corpo da decisão de uma etapa da retomada: <c>GESTAO_DE_ACESSOS</c> ou <c>PROTECAO_DE_DADOS</c>, com o motivo obrigatório.</summary>
-public sealed record RetomadaDaSuspensaoRequest(string? Etapa, string? Motivo);
+public sealed record RetomadaDaSuspensaoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Etapa,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Motivo);
 
 /// <summary>O que a decisão de uma etapa deixou: se a suspensão se fechou e as etapas que ainda faltam decidir.</summary>
 public sealed record RetomadaDaSuspensaoDto(bool Concluida, IReadOnlyList<CodigoComRotulo<EtapaDaVersao>> EtapasPendentes);

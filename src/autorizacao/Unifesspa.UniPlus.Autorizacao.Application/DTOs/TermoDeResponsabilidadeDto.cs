@@ -1,5 +1,9 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
+using System.ComponentModel;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+
 /// <summary>
 /// Uma versão publicada do termo de responsabilidade. O resumo é o SHA-256, em hexadecimal minúsculo, dos bytes UTF-8 do
 /// texto devolvido, que já vem normalizado: quem recebe recalcula o resumo sem normalizar de novo. O autor da publicação
@@ -18,4 +22,7 @@ public sealed record VersaoDoTermoResumoDto(Guid Id, int Numero, string Resumo, 
 /// A versão vigente que a tela carregou; nula se não havia nenhuma. Se outra foi publicada depois, a publicação é recusada
 /// com conflito.
 /// </param>
-public sealed record PublicarVersaoDoTermoRequest(string? Texto, string? Ato, Guid? VersaoVigenteEsperadaId);
+public sealed record PublicarVersaoDoTermoRequest(
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Texto,
+    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)] string? Ato,
+    Guid? VersaoVigenteEsperadaId);
