@@ -100,6 +100,8 @@ cada ofensor segue a **ordem de preferência da doc do Wolverine**:
    - `Lazy<ICacheService>` do Geo — não há forma `AddScoped<Lazy<T>, TImpl>()`
      equivalente.
 
+3. Tipo que o teste troca e que não pode ser de instância única. A correção preferida continua sendo a da origem: o tempo de vida certo (instância única) ou o tipo público. O teste não justifica o tipo público montado com `new` se ele for trocado em teste.
+
 **Layering (OCP/SRP):** cada módulo/host é dono dos seus opt-ins, declarados num
 `*CodegenRegistration` na sua própria `*.API` (onde os tipos são referenciáveis e onde
 referenciar `Wolverine.*` é permitido — a borda de composição, não a Application). O
