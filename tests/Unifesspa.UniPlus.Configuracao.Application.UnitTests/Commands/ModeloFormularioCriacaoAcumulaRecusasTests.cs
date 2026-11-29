@@ -5,11 +5,14 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
+using Unifesspa.UniPlus.Configuracao.Application.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -160,6 +163,33 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         gravado!.Ativo.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Criar_OpcoesDoDocumentoVazias_RecusaNoCampoDaLista()
+    {
+        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO");
+        CriarModeloFormularioCommand comando = new("MODELO_INSCRICAO", new DeclaracaoDoModeloInput(ServeAFaseDeInscricao: true, Obrigatorio: true),
+            new DescritivoDoModeloInput("Inscrição", null, null), Conteudo(documento));
+        Result<Guid> resultado = await _cenario.CriarAsync(comando);
+        Campos(resultado).Should().Contain(("conteudo.itens[0].regras.restricoes[0].entradas[0].valores", "RestricaoValor.OpcoesVazias"));
+    }
+
+    [Fact]
+    public async Task Criar_OpcaoDoDocumentoForaDoCatalogo_RecusaNoCampoDaLista()
+    {
+        FatoCandidato fato = CatalogoDeFatosBuilder.Declarado("DOCUMENTO_IDENTIFICACAO", TipoDoDado.Opcao, FonteValoresFato.Catalogo);
+        string[] codigos = ["RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"];
+        for (int i = 0; i < codigos.Length; i++) fato.AdicionarValorDominio(codigos[i], codigos[i], i, ativo: true).IsSuccess.Should().BeTrue();
+        CenarioDoHandlerDoModelo.Aprovar(fato);
+        _cenario.Fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([fato]);
+        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "INVALIDO");
+        CriarModeloFormularioCommand comando = new("MODELO_INSCRICAO", new DeclaracaoDoModeloInput(true, true),
+            new DescritivoDoModeloInput("Inscrição", null, null), Conteudo(documento));
+        Result<Guid> resultado = await _cenario.CriarAsync(comando);
+        resultado.IsSuccess.Should().BeFalse();
+        Campos(resultado).Should().Contain(("conteudo.itens[0].regras.restricoes[0].entradas[0].valores", "PredicadoDnf.ValorForaDoDominio"));
+        await _cenario.Repository.DidNotReceive().AdicionarAsync(Arg.Any<ModeloFormulario>(), Arg.Any<CancellationToken>());
     }
 
     private static EntradaDoGrupoColetadoDeTeste Grupo(string codigo, int ordem, string campo) =>

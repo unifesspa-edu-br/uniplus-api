@@ -22,8 +22,8 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     private static readonly int Teto = ConjuntoBasicoDaInscricao.Itens.Count;
 
     [Theory(DisplayName = "Os itens do cliente sobem acima da seção só quando colidem com ela, e os básicos omitidos entram")]
-    [InlineData(0, 28)]
-    [InlineData(28, 28)]
+    [InlineData(0, 35)]
+    [InlineData(28, 35)]
     [InlineData(40, 40)]
     public void MesclarItens_ItemDoCliente_SobeSoQuandoColide(int ordemEnviada, int ordemGravada)
     {
@@ -134,6 +134,19 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         });
     }
 
+    [Fact(DisplayName = "O item básico com valor de condição alterado é recusado")]
+    public void MesclarItens_BasicoComCondicaoAlterada_Recusa()
+    {
+        FatoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "CIN_DATA_VALIDADE");
+        IReadOnlyList<CondicaoPrecondicaoInput> clausula = item.Regras!.Exibicao![0];
+        CondicaoPrecondicaoInput alterada = clausula[0] with { Valor = JsonSerializer.SerializeToElement("OUTRO") };
+        FatoColetadoInput enviado = item with { Regras = item.Regras with { Exibicao = [[alterada, .. clausula.Skip(1)]] } };
+
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([enviado], [], ConjuntoBasicoDaInscricao.Itens);
+
+        erros.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.DadoBasicoAlterado);
+    }
+
     [Fact(DisplayName = "O item básico gravado com ordem e rótulo antigos é repetível e entra pela referência")]
     public void MesclarItens_BasicoComOrdemERotuloAntigos_EntraPelaReferencia()
     {
@@ -223,7 +236,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [InlineData("NATURALIZADO", Ternario.Verdadeiro, Ternario.Falso)]
     public void Avaliar_PelaNacionalidade(string nacionalidade, Ternario rgVisivel, Ternario documentosDoEstrangeiro)
     {
-        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", nacionalidade));
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", nacionalidade), ("DOCUMENTO_IDENTIFICACAO", "RG"));
 
         Item(avaliacao, "RG_NUMERO").Visivel.Should().Be(rgVisivel);
         Item(avaliacao, "NATURALIDADE_MUNICIPIO").Visivel.Should().Be(rgVisivel);
@@ -273,7 +286,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [InlineData("ESTRANGEIRO", "OUTRO", Ternario.Falso)]
     public void Avaliar_NomeDoOrgaoEmissorPeloOutro(string nacionalidade, string orgao, Ternario pedido)
     {
-        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", nacionalidade), ("RG_ORGAO_EMISSOR", orgao));
+        AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", nacionalidade), ("DOCUMENTO_IDENTIFICACAO", "RG"), ("RG_ORGAO_EMISSOR", orgao));
 
         Item(avaliacao, "RG_ORGAO_EMISSOR_OUTRO").Visivel.Should().Be(pedido);
         Item(avaliacao, "RG_ORGAO_EMISSOR_OUTRO").Obrigatorio.Should().Be(pedido);
@@ -285,7 +298,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     public void Avaliar_NomeDoOrgaoEmissorLongo_Viola(int tamanho, bool viola)
     {
         AvaliacaoFormulario avaliacao = Avaliar(
-            ("NACIONALIDADE", "NATO"), ("RG_ORGAO_EMISSOR", "OUTRO"), ("RG_ORGAO_EMISSOR_OUTRO", new string('A', tamanho)));
+            ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "RG"), ("RG_ORGAO_EMISSOR", "OUTRO"), ("RG_ORGAO_EMISSOR_OUTRO", new string('A', tamanho)));
 
         Item(avaliacao, "RG_ORGAO_EMISSOR_OUTRO").RestricoesVioladas.Any(static r => r is TamanhoTexto).Should().Be(viola);
     }
@@ -303,7 +316,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         EnvioDasRespostas envio = new(
             new DateTimeOffset(2026, 10, 11, 14, 0, 0, TimeSpan.Zero), TimeZoneInfo.FindSystemTimeZoneById("America/Belem"));
 
-        AvaliacaoFormulario avaliacao = Avaliar(envio, ("NACIONALIDADE", "NATO"), (fato, data));
+        AvaliacaoFormulario avaliacao = Avaliar(envio, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "RG"), (fato, data));
 
         Item(avaliacao, fato).RestricoesVioladas.Any(static r => r is FaixaDeData).Should().Be(viola);
     }

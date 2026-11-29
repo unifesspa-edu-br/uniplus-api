@@ -232,6 +232,7 @@ internal sealed class CenarioDeInscricaoPublicada
         ["DESEJA_NOME_SOCIAL"] = JsonSerializer.SerializeToElement(false),
         ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("BRASILEIRA"),
         ["CPF"] = JsonSerializer.SerializeToElement(PersonasDeTeste.FernandaDrumond.Valor),
+        ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement("RG"),
         ["RG_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
         ["RG_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
         ["RG_UF"] = JsonSerializer.SerializeToElement("PA"),

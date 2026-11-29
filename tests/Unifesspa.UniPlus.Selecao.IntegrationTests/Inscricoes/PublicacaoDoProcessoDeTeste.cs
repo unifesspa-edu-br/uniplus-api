@@ -45,7 +45,7 @@ internal static class PublicacaoDoProcessoDeTeste
     // Cada fato de seleção do conjunto básico precisa de uma entrada não vazia.
     private static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> ValoresDoConjuntoBasico()
     {
-        return new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(StringComparer.Ordinal)
+        return CatalogoDoConjuntoBasico.ComValoresCongelados(new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(StringComparer.Ordinal)
         {
             ["NACIONALIDADE"] = [new ValorDominioDeclaradoCongelado("BRASILEIRA", "Nacionalidade brasileira.", 0)],
             ["ESTADO_CIVIL"] = [new ValorDominioDeclaradoCongelado("SOLTEIRO", "Solteiro(a).", 0)],
@@ -58,7 +58,7 @@ internal static class PublicacaoDoProcessoDeTeste
             ["RG_ORGAO_EMISSOR"] = [new ValorDominioDeclaradoCongelado("SSP", "Secretaria de Segurança Pública (SSP)", 0)],
             ["RG_UF"] = [new ValorDominioDeclaradoCongelado("PA", "Pará.", 0)],
             ["NATURALIDADE_UF"] = [new ValorDominioDeclaradoCongelado("PA", "Pará.", 0)],
-        };
+        });
     }
 
     private static void AcrescentarOpcoesDoProcesso(

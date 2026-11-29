@@ -37,6 +37,7 @@ public sealed class CifraDosDocumentosDaVersaoFixadaTests
         await using UniPlusDbContext escrita = _cenario.CriarDbContext();
         (Guid processoId, InscricaoDto iniciar) = await _cenario.PublicarEIniciarAsync(escrita, processo, PersonasDeTeste.FernandaDrumond);
         iniciar.Formulario.Respostas.Keys.Should().Equal(["CPF"]);
+        iniciar.Formulario.Respostas["CPF"].GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Valor);
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         Inscricao? gravada = await _cenario.NovoRepositorioDeInscricao(leitura).ObterPorIdAsync(iniciar.Id);
         gravada.Should().NotBeNull();
@@ -47,7 +48,7 @@ public sealed class CifraDosDocumentosDaVersaoFixadaTests
     private static void ConferirProtecoes(ContextoDaVersaoFixada contexto)
     {
         contexto.Admitidas.Definicoes.Where(static f => f.Value.Identificador).Select(static f => f.Key).Should().BeEquivalentTo(
-            ["CPF", "RG_NUMERO", "PASSAPORTE_NUMERO", "RNM_NUMERO", "RG_NUMERO_MEMBRO"]);
+            ["CPF", "RG_NUMERO", "PASSAPORTE_NUMERO", "RNM_NUMERO", "RG_NUMERO_MEMBRO", "DOCUMENTO_IDENTIFICACAO_NUMERO"]);
         contexto.Admitidas.Definicoes.Where(static f => f.Value.CifraIndividual).Select(static f => f.Key).Should().BeEquivalentTo(
             ["IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"]);
     }

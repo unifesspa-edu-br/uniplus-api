@@ -39,7 +39,7 @@ public sealed class EixosDoItemNaRetificacaoTests
         FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be(CodigoDaRecusaDoEixoAlterado);
         causa.Error.Message.Should().Contain(Fato).And.Contain("tipo de campo");
-        causa.Field.Should().Be("/formularios/0/itens/28");
+        causa.Field.Should().Be("/formularios/0/itens/35");
         await ConferirAusenciaDeEfeitosAsync(cenario, eventos);
     }
 
@@ -52,7 +52,7 @@ public sealed class EixosDoItemNaRetificacaoTests
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
         resposta.Errors.Select(static e => e.Error.Code).Should().Equal(CodigoDaRecusaDoEixoAlterado, CodigoDaRecusaDoEixoAlterado);
-        resposta.Errors.Select(static e => e.Field).Should().Equal("/formularios/0/itens/28", null);
+        resposta.Errors.Select(static e => e.Field).Should().Equal("/formularios/0/itens/35", null);
         resposta.Errors[0].Error.Message.Should().Contain("tipo de campo");
         resposta.Errors[1].Error.Message.Should().Contain("domínio");
         await ConferirAusenciaDeEfeitosAsync(cenario, eventos);

@@ -34,6 +34,7 @@
     <!-- Expõe internals (ex.: CampusRepository) aos testes de integração —
          mesmo padrão de Infrastructure.Core e OrganizacaoInstitucional. -->
     <InternalsVisibleTo Include="Unifesspa.UniPlus.Configuracao.IntegrationTests" />
+    <InternalsVisibleTo Include="Unifesspa.UniPlus.Configuracao.Application.UnitTests" />
   </ItemGroup>
 
 </Project>

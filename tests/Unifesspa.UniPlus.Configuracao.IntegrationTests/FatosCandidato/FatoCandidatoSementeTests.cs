@@ -53,6 +53,7 @@ public sealed class FatoCandidatoSementeTests
 
     [Theory(DisplayName = "CA-01 — os fatos de sistema de número de documento são semeados como Identificador")]
     [InlineData("CPF")]
+    [InlineData("DOCUMENTO_IDENTIFICACAO_NUMERO")]
     [InlineData("RG_NUMERO")]
     [InlineData("PASSAPORTE_NUMERO")]
     [InlineData("RNM_NUMERO")]
@@ -127,7 +128,7 @@ public sealed class FatoCandidatoSementeTests
     {
         List<FatoCandidato> fatos = await FatosDeSistemaAsync();
 
-        fatos.Should().HaveCount(FatoCandidatoSeed.Itens.Count).And.HaveCount(59);
+        fatos.Should().HaveCount(FatoCandidatoSeed.Itens.Count).And.HaveCount(66);
         fatos.Select(f => f.Codigo).Should().OnlyHaveUniqueItems();
 
         foreach (FatoCandidatoSeedItem item in FatoCandidatoSeed.Itens)
@@ -244,7 +245,7 @@ public sealed class FatoCandidatoSementeTests
         List<FatoCandidato> fatos = await FatosDeSistemaAsync();
 
         CodigosComClassificacao(fatos, ClassificacaoDeProtecao.Identificador).Should().Equal(
-            "CPF", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
+            "CPF", "DOCUMENTO_IDENTIFICACAO_NUMERO", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
     }
 
     [Fact(DisplayName = "Nenhum fato de sistema é público; o nome social e os demais são pessoais")]

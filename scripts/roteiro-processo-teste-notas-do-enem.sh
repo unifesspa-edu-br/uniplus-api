@@ -199,7 +199,7 @@ respostas_da_persona() {
         ({"Feminino": "FEMININO", "Masculino": "MASCULINO"}[$p.sexo]) as $sexo | {
         NOME: $p.nome, DESEJA_NOME_SOCIAL: ($p.nome_social != null), NACIONALIDADE: "NATO",
         CPF: ($p.cpf | gsub("\\D"; "")), DATA_NASCIMENTO: ($p.data_nasc | split("/") | reverse | join("-")),
-        RG_NUMERO: $p.rg, RG_ORGAO_EMISSOR: "SSP", RG_UF: $g.uf,
+        DOCUMENTO_IDENTIFICACAO: "RG", RG_NUMERO: $p.rg, RG_ORGAO_EMISSOR: "SSP", RG_UF: $g.uf,
         RG_DATA_EMISSAO: ((($p.data_nasc | split("/")[2] | tonumber) + 18 | tostring) + "-01-01"),
         NATURALIDADE_UF: $g.uf, NATURALIDADE_MUNICIPIO: $g.codigoIbge,
         NOME_MAE: $p.mae, NOME_PAI: $p.pai, ESTADO_CIVIL: "SOLTEIRO", SEXO: $sexo, SEXO_CIVIL: $sexo,

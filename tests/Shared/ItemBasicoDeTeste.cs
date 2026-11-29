@@ -23,6 +23,8 @@ internal static class ItemBasicoDeTeste
         ["CPF"] = "CPF",
         ["EMAIL"] = "EMAIL",
         ["TELEFONE"] = "TELEFONE",
+        ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = "LIVRE",
+        ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = "LIVRE",
         ["RG_NUMERO"] = "LIVRE",
         ["RG_ORGAO_EMISSOR_OUTRO"] = "LIVRE",
         ["PASSAPORTE_NUMERO"] = "LIVRE",
@@ -35,6 +37,7 @@ internal static class ItemBasicoDeTeste
     {
         ["NOME_SOCIAL"] = "PUBLICO",
         ["CPF"] = "IDENTIFICADOR",
+        ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = "IDENTIFICADOR",
         ["RG_NUMERO"] = "IDENTIFICADOR",
         ["PASSAPORTE_NUMERO"] = "IDENTIFICADOR",
         ["RNM_NUMERO"] = "IDENTIFICADOR",
