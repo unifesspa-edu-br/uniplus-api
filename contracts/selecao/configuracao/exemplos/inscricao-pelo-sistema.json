@@ -158,6 +158,34 @@
           }
         }
       ]
+    },
+    {
+      "codigo": "RECURSO_AVALIACAO",
+      "obrigatorio": false,
+      "faseChave": "fase_avaliacao",
+      "titulo": "Formulário de recurso",
+      "paginas": [
+        {
+          "codigo": "REVISAO_E_ACEITE",
+          "tipo": "BLOCO",
+          "bloco": "REVISAO_E_ACEITE",
+          "titulo": "Revisão e aceite"
+        }
+      ]
+    },
+    {
+      "codigo": "RECURSO_RESULTADO_FINAL",
+      "obrigatorio": false,
+      "faseChave": "fase_resultado_final",
+      "titulo": "Formulário de recurso do resultado final",
+      "paginas": [
+        {
+          "codigo": "REVISAO_E_ACEITE",
+          "tipo": "BLOCO",
+          "bloco": "REVISAO_E_ACEITE",
+          "titulo": "Revisão e aceite"
+        }
+      ]
     }
   ],
   "opcoesDeCurso": {
@@ -287,6 +315,7 @@
           "admiteInstanciaSuperior": false,
           "efeitoSuspensivo": "PARA_TODOS_OS_RECURSOS",
           "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
+          "formularioCodigo": "RECURSO_RESULTADO_FINAL",
           "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
           "procedimentosDeRecurso": [
             {
@@ -392,6 +421,7 @@
           "prazoSegundaInstanciaUnidade": "DIAS_UTEIS",
           "efeitoSuspensivo": "UNIDADE_DECIDE_EM_CADA_RECURSO",
           "quemPodeRecorrer": "CADA_UM_CONTRA_O_PROPRIO_RESULTADO",
+          "formularioCodigo": "RECURSO_AVALIACAO",
           "procedimentosDeRecurso": [
             {
               "tipoDeDecisao": "CLASSIFICACAO",

@@ -20,6 +20,7 @@ public enum MotivoDaRecusaDosParametros
     PrazoSegundaInstanciaSemInstanciaSuperior,
     NaoGuardaComInstanciaSuperior,
     InstanciaSuperiorNaoDeclarada,
+    FormularioDoRecursoComFormatoInvalido,
 }
 
 /// <summary>
@@ -35,7 +36,7 @@ public sealed record RecusaDosParametrosDoRecurso(MotivoDaRecusaDosParametros Mo
     /// </summary>
     internal string? CodigoDeValidacao => Motivo switch
     {
-        MotivoDaRecusaDosParametros.PrazoPrecisaoInvalida => CodigosDeValidacao.Formato,
+        MotivoDaRecusaDosParametros.PrazoPrecisaoInvalida or MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido => CodigosDeValidacao.Formato,
         MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada => CodigosDeValidacao.Obrigatorio,
         _ => null,
     };

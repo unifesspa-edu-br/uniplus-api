@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
@@ -24,6 +25,7 @@ internal static class ProcessoParaCongelarPorAssunto
     internal const string ResultadoClassificacao = "RESULTADO_CLASSIFICACAO";
     internal const string AtoSemPapel = "ATO_SEM_PAPEL";
     internal const string CodigoDaFaseDoRecurso = "RESULTADO_PRELIMINAR";
+    private const string CodigoDoFormularioDoRecurso = "RECURSO_PRELIMINAR";
 
     private static readonly DateTimeOffset Agora = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly Guid ProdutoPreliminar = new("77770000-0000-4000-8000-000000000003");
@@ -34,12 +36,19 @@ internal static class ProcessoParaCongelarPorAssunto
             regraDeAplicabilidade: RegrasDeAplicabilidadeDeTeste.DaNatureza(NaturezaLegalModalidade.CotaReservada));
         RegrasDeAplicabilidadeDeTeste.DerivarOQueAOpcaoPelasCotasCita(processo);
         FormularioDeTeste.TrocarCronograma(processo, Cronograma()).IsSuccess.Should().BeTrue();
+        DeclararFormularioDoRecurso(processo);
         processo.DefinirAlgoritmoContagemPrazo(Regra(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), 'e')).IsSuccess.Should().BeTrue();
         Gravar(processo.DefinirEtapas([.. processo.Etapas, EtapaDeCorrecaoIndependenteDeTeste.Criar()]));
         ExigirDocumento(processo, Aplicabilidade.Geral, consequencia: null);
 
         return processo;
     }
+
+    private static void DeclararFormularioDoRecurso(ProcessoSeletivo processo) =>
+        Gravar(processo.DefinirFormulario(
+            new FormularioDeclarado(CodigoDoFormulario.Criar(CodigoDoFormularioDoRecurso).Value!,
+                processo.CronogramaFases.Single(static fase => fase.Codigo == CodigoDaFaseDoRecurso).Id, false),
+            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)));
 
     internal static void ExigirDocumento(ProcessoSeletivo processo, Aplicabilidade aplicabilidade, string? consequencia)
     {
@@ -111,7 +120,7 @@ internal static class ProcessoParaCongelarPorAssunto
             ],
             RegraRecurso: RegraRecursoFase.Criar(
                 Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'd'),
-                ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
+                ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = CodigoDoFormularioDoRecurso },
                 ProdutoPreliminar).Value!),
         bancasRequeridas: [BancasDeTeste.DeRecursosDaFase()]).Value!;
 

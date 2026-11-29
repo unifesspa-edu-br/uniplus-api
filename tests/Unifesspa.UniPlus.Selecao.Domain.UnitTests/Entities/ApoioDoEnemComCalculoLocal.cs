@@ -53,12 +53,14 @@ internal static class ApoioDoEnemComCalculoLocal
     internal static ProcessoSeletivo ProcessoConformeComEtapaQueCompoeNota()
     {
         ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, GrupoTecnologica)]);
+        RemoverFormularioDoRecurso(processo);
         FormularioDeTeste.TrocarCronograma(processo, [FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
                 OrigensDoTipoDeFaseDeTeste.Da(
                     Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
                 new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-                HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(),
+                HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso),
                 bancasRequeridas: HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso()).Value!]).IsSuccess.Should().BeTrue();
+        DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         processo.DefinirEtapas(
             [EtapaDeProvaObjetiva("Prova", CaraterEtapa.Classificatoria, 1, 1m, null, "RESULTADO_FINAL")])
             .IsSuccess.Should().BeTrue();

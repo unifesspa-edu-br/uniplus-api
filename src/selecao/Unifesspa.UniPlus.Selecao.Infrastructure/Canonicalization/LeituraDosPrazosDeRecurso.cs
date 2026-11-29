@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -138,7 +139,7 @@ internal static class LeituraDosPrazosDeRecurso
 
     private static void ExigirChavesDosParametros(LeitorEnvelope leitor, JsonObject objeto, string path) =>
         leitor.ExigirChaves(objeto, path, "prazoValor", "prazoUnidade", "admiteInstanciaSuperior",
-            "prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade", "efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga");
+            "prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade", "efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga", "formularioCodigo");
 
     private static ParametrosDeclaradosDoRecurso? LerParametros(LeitorEnvelope leitor, JsonObject objeto, string path)
     {
@@ -148,10 +149,11 @@ internal static class LeituraDosPrazosDeRecurso
         string efeito = leitor.Texto(objeto, "efeitoSuspensivo", path);
         string quemPodeRecorrer = leitor.Texto(objeto, "quemPodeRecorrer", path);
         string guarda = leitor.Texto(objeto, "guardaDaVaga", path);
+        string formulario = leitor.TextoNaoVazio(objeto, "formularioCodigo", path, CodigoDoFormulario.TamanhoMaximo);
 
         return leitor.Falhou
             ? null
-            : new ParametrosDeclaradosDoRecurso(interposicao, admiteInstanciaSuperior, segundaInstancia, efeito, quemPodeRecorrer, guarda);
+            : new ParametrosDeclaradosDoRecurso(interposicao, admiteInstanciaSuperior, segundaInstancia, efeito, quemPodeRecorrer, guarda, formulario);
     }
 
     private static PrazoDeclarado LerPrazo(LeitorEnvelope leitor, JsonObject objeto, string path, string prefixo, bool obrigatorio)

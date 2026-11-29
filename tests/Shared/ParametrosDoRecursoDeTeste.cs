@@ -35,7 +35,8 @@ internal static class ParametrosDoRecursoDeTeste
             conferidos.PrazoDaSegundaInstancia is { } segunda ? Declarado(segunda) : PrazoDeclarado.Ausente,
             conferidos.EfeitoSuspensivo.Codigo(),
             conferidos.QuemPodeRecorrer.Codigo(),
-            conferidos.GuardaDaVaga.Codigo());
+            conferidos.GuardaDaVaga.Codigo(),
+            conferidos.FormularioCodigo?.Valor);
 
     private static PrazoDeclarado Declarado(PrazoDoRecurso prazo) => new(prazo.Valor, prazo.Unidade.Codigo());
 

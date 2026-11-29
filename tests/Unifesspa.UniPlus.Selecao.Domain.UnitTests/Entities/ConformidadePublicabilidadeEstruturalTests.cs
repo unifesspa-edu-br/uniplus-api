@@ -50,7 +50,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTests
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso),
         bancasRequeridas: HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso()).Value!;
 
     private static void DefinirEDepoisRemoverAEtapaPontuada(ProcessoSeletivo processo)
@@ -72,7 +72,9 @@ public sealed class ConformidadePublicabilidadeEstruturalTests
         // DEPOIS removida via DefinirEtapas([]): a fase de avaliação fica órfã, e essa direção só
         // a conferência de publicação (LAZY) pega — é exatamente o defeito que o docblock de
         // PendenciaDoCronograma descreve como "defesa em profundidade".
+        RemoverFormularioDoRecurso(processo);
         FormularioDeTeste.TrocarCronograma(processo, [FaseDeResultadoFinal()]).IsSuccess.Should().BeTrue();
+        DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DefinirEDepoisRemoverAEtapaPontuada(processo);
 
         SoEstesItensVermelhos(processo, "cronograma_fase_agrupadora_sem_etapa_pontuada");
@@ -153,8 +155,8 @@ public sealed class ConformidadePublicabilidadeEstruturalTests
         FaseCronograma habilitacao = FaseDeHabilitacao();
 
         // O rascunho aceita a fase ainda sem unidade; só a publicação a exige.
-        FormularioDeTeste.TrocarCronograma(processo, [FaseBaseDaImportacao(), habilitacao])
-            .IsSuccess.Should().BeTrue();
+        FaseCronograma faseDoRecurso = FaseBaseDaImportacao();
+        TrocarCronogramaComFormularioDoRecurso(processo, [faseDoRecurso, habilitacao], faseDoRecurso);
 
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
             .Which.Codigo.Should().Be("cronograma_fase_sem_unidade_responsavel");
@@ -176,6 +178,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTests
     public void Cronograma_VagasSemFaseQueProduzResultado()
     {
         ProcessoSeletivo processo = ProcessoConforme();
+        RemoverFormularioDoRecurso(processo);
         FormularioDeTeste.TrocarCronograma(processo, [FaseDeMatricula()]).IsSuccess.Should().BeTrue();
 
         // A fase que homologa as inscrições publica o resultado, então sem resultado também falta a homologação: o item da falta de resultado é um dos vermelhos.

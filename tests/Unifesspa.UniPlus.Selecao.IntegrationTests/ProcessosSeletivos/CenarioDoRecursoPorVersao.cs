@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -64,6 +65,7 @@ internal sealed class CenarioDoRecursoPorVersao
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(nome, fase: FaseComRecursoEmDuasInstancias());
         DeclararORecursoDaEtapa(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
         // Prazo em horas conta em dia útil: o processo declara a convenção de contagem que usa.
         processo.DefinirAlgoritmoContagemPrazo(
             ReferenciaRegra.De(ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('d', 64))).IsSuccess.Should().BeTrue();
@@ -136,11 +138,11 @@ internal sealed class CenarioDoRecursoPorVersao
 
     private static ParametrosRegraPrazoRecurso ParametrosDaEtapa(
         PrazoDoRecurso interposicao, PrazoDoRecurso segunda, EfeitoSuspensivo efeito, QuemPodeRecorrer quemPodeRecorrer) =>
-        new(interposicao, AdmiteInstanciaSuperior: true, segunda, efeito, quemPodeRecorrer, GuardaDaVaga.AteOResultadoDefinitivo);
+        new(interposicao, AdmiteInstanciaSuperior: true, segunda, efeito, quemPodeRecorrer, GuardaDaVaga.AteOResultadoDefinitivo, CodigoDoFormulario.Criar("RECURSO_RESULTADO").Value!);
 
     private static ParametrosRegraPrazoRecurso ParametrosComSegundaInstanciaEm(
         PrazoDoRecurso segunda, EfeitoSuspensivo efeito, QuemPodeRecorrer quemPodeRecorrer) =>
-        new(new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: true, segunda, efeito, quemPodeRecorrer, GuardaDaVaga.AteOResultadoDefinitivo);
+        new(new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: true, segunda, efeito, quemPodeRecorrer, GuardaDaVaga.AteOResultadoDefinitivo, CodigoDoFormulario.Criar("RECURSO_RESULTADO").Value!);
 
     // O registro congelado da segunda versão é o da primeira com os parâmetros do recurso da fase e da etapa trocados, serializado
     // pelo perfil canônico, o mesmo que o codec exige na leitura.
@@ -244,7 +246,8 @@ internal sealed class CenarioDoRecursoPorVersao
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('d', 64)),
         ParametrosDoRecursoDeTeste.Declarados(
             48m, UnidadePrazo.Horas, admiteInstanciaSuperior: true, segundaInstancia: CongeladosNaPrimeira.PrazoDaSegundaInstancia,
-            quemPodeRecorrer: CongeladosNaPrimeira.QuemPodeRecorrer.Codigo()),
+            quemPodeRecorrer: CongeladosNaPrimeira.QuemPodeRecorrer.Codigo()) with
+        { FormularioCodigo = "RECURSO_RESULTADO" },
         preliminarId,
         HomologacaoDasInscricoesDeTeste.ProcedimentosDaHomologacao()).Value!;
 }

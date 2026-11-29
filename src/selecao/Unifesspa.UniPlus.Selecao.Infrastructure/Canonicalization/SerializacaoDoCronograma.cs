@@ -174,6 +174,7 @@ internal static class SerializacaoDoCronograma
         ["efeitoSuspensivo"] = parametros.EfeitoSuspensivo.Codigo(),
         ["quemPodeRecorrer"] = parametros.QuemPodeRecorrer.Codigo(),
         ["guardaDaVaga"] = parametros.GuardaDaVaga.Codigo(),
+        ["formularioCodigo"] = parametros.FormularioCodigo?.Valor,
     };
 
     private static string Valor(PrazoDoRecurso prazo) =>

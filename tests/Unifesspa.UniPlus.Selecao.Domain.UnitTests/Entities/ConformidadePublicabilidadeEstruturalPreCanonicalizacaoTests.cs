@@ -80,8 +80,8 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
     {
         ProcessoSeletivo processo = ProcessoConforme();
         FaseCronograma faseSemExtremo = FaseDeHomologacaoNaOrdem2();
-        FormularioDeTeste.TrocarCronograma(processo, [FaseBaseDaImportacao(), faseSemExtremo])
-            .IsSuccess.Should().BeTrue();
+        FaseCronograma faseDoRecurso = FaseBaseDaImportacao();
+        TrocarCronogramaComFormularioDoRecurso(processo, [faseDoRecurso, faseSemExtremo], faseDoRecurso);
 
         Guid faseComExigenciaId = processo.CronogramaFases.Single(f => f.Ordem == 1).Id;
         ExigirDeclaracaoDeMaioridade(processo, faseComExigenciaId);
@@ -273,8 +273,7 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
         ProcessoSeletivo processo = ProcessoConforme();
         FaseCronograma faseComExigencia = FaseBaseDaImportacao();
         FaseCronograma faseAncora = FaseDeHomologacao();
-        FormularioDeTeste.TrocarCronograma(processo, [faseComExigencia, faseAncora])
-            .IsSuccess.Should().BeTrue();
+        TrocarCronogramaComFormularioDoRecurso(processo, [faseComExigencia, faseAncora], faseComExigencia);
 
         ExigirDeclaracaoDeMaioridade(processo, faseComExigencia.Id);
 

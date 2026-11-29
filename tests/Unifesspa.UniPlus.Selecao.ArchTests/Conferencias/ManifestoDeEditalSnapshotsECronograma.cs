@@ -171,7 +171,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
             [("FaseCronogramaId", "FK interna.")]),
 
         [typeof(ParametrosRegraPrazoRecurso)] = (
-            ["PrazoDeInterposicao", "AdmiteInstanciaSuperior", "PrazoDaSegundaInstancia", "EfeitoSuspensivo", "QuemPodeRecorrer", "GuardaDaVaga"],
+            ["PrazoDeInterposicao", "AdmiteInstanciaSuperior", "PrazoDaSegundaInstancia", "EfeitoSuspensivo", "QuemPodeRecorrer", "GuardaDaVaga", "FormularioCodigo"],
             []),
 
         [typeof(PrazoDoRecurso)] = (["Valor", "Unidade"], []),

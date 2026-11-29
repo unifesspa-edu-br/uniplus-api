@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -126,6 +127,8 @@ internal static class ProcessoComCorrecaoIndependente
 
     private static ProcessoSeletivo ComEtapas(ProcessoSeletivo processo, params EtapaProcesso[] etapas)
     {
+        processo.DefinirFormulario(new FormularioDeclarado(CodigoDoFormulario.Criar("RECURSO").Value!,
+            processo.CronogramaFases.Single().Id, false), null, FormularioDeTeste.Paginas()).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
         processo.DefinirAlgoritmoContagemPrazo(
             RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
@@ -158,7 +161,7 @@ internal static class ProcessoComCorrecaoIndependente
             RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(),
             ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
             preliminar).Value!;
-        etapa.DefinirRecursos([RecursoDaEtapa.Criar(prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros), preliminar).Value!])
+        etapa.DefinirRecursos([RecursoDaEtapa.Criar(prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros) with { FormularioCodigo = "RECURSO" }, preliminar).Value!])
             .IsSuccess.Should().BeTrue();
     }
 }

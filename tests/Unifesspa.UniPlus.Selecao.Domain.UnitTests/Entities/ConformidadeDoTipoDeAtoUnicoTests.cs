@@ -62,7 +62,8 @@ public sealed class ConformidadeDoTipoDeAtoUnicoTests
             RegraCalculo = Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), 'b'),
             RegraOrdemAlocacao = Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), 'c'),
         }).Value!);
-        processo.DefinirCronogramaFases([.. fases, HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(ordem: 99)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([.. fases, HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(ordem: 99, formularioCodigo: ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso)], []).IsSuccess.Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single(f => f.Ordem == 99));
         DeclararNaoCobra(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
         return processo;

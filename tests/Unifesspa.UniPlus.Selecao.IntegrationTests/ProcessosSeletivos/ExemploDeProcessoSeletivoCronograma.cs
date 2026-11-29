@@ -174,7 +174,8 @@ internal static class ExemploDeProcessoSeletivoCronograma
         RegraRecursoFase.Criar(
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(
-                48m, UnidadePrazo.Horas, efeitoSuspensivo: "UNIDADE_DECIDE_EM_CADA_RECURSO", guardaDaVaga: "NAO_GUARDA"),
+                48m, UnidadePrazo.Horas, efeitoSuspensivo: "UNIDADE_DECIDE_EM_CADA_RECURSO", guardaDaVaga: "NAO_GUARDA") with
+            { FormularioCodigo = "RECURSO_RESULTADO" },
             // Ancora no resultado preliminar, não no gabarito preliminar: os dois têm o
             // mesmo papel, e é a identidade do produto que diz qual publicação abre a janela.
             ProdutoId(2, 2, variante),

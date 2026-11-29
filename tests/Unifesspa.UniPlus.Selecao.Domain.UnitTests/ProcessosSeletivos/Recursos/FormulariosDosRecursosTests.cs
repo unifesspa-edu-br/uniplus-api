@@ -1,0 +1,187 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using Xunit;
+
+public sealed class FormulariosDosRecursosTests
+{
+    [Fact]
+    public void Causas_RecursoSemFormulario_RecusaNoCampo() =>
+        Codigos(ApoioDosFormulariosDosRecursos.Configuracao(null, null, false)).Should().Equal(FormularioDoRecursoErrorCodes.NaoDeclarado);
+
+    [Fact]
+    public void Causas_FormularioInexistente_RecusaApenasInexistencia() =>
+        Codigos(ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false)).Should().Equal(FormularioDoRecursoErrorCodes.Inexistente);
+
+    [Fact]
+    public void Causas_FormularioDaMesmaFaseNaoObrigatorio_Aceita() =>
+        Codigos(ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", true, false)).Should().BeEmpty();
+
+    [Fact]
+    public void Causas_FormularioDeOutraFaseEObrigatorio_AcumulaNaOrdem() =>
+        Codigos(ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", false, true)).Should().Equal(
+            FormularioDoRecursoErrorCodes.DeOutraFase, FormularioDoRecursoErrorCodes.Obrigatorio);
+
+    [Fact]
+    public void Causas_FormularioSemFase_NaoJulgaFase() =>
+        Codigos(ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, true, criarFormulario: true)).Should().Equal(FormularioDoRecursoErrorCodes.Obrigatorio);
+
+    [Fact]
+    public void Causas_ListaDeFormulariosRecusada_NaoAfirmaInexistencia()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
+        Codigos(ComParteRecusada(configuracao, "formularios")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_RegraDaFaseRecusada_NaoJulgaFormulario()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao(null, null, false);
+        Codigos(ComParteRecusada(configuracao, "fases[0].regraRecurso")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_RecursoRetiradoPelaLeitura_NaoJulgaFormulario()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.ComEtapa(null, null, false);
+        configuracao.Avaliacao.Etapas[0].DefinirRecursos([]).IsSuccess.Should().BeTrue();
+        Codigos(ComParteRecusada(configuracao, "etapas[0].recursos")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_FaseDaEtapaAmbigua_NaoJulgaOutraFase()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.ComEtapa("RECURSO", false, true);
+        FaseCronograma duplicada = new ModeloDeFase(configuracao.Avaliacao.Etapas[0].FaseCodigo!, 3).Criar();
+        CronogramaDeclarado original = configuracao.Cronograma;
+        CronogramaDeclarado cronograma = new(original.Localidade, original.AlgoritmoContagemPrazo, [.. original.CronogramaFases, duplicada]);
+        ConfiguracaoDeclarada ambigua = new(configuracao.Identidade, cronograma, configuracao.Avaliacao, configuracao.Vagas,
+            configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+        Codigos(ambigua).Should().Equal(FormularioDoRecursoErrorCodes.Obrigatorio);
+    }
+
+    [Theory]
+    [InlineData(null, null, false, FormularioDoRecursoErrorCodes.NaoDeclarado)]
+    [InlineData("RECURSO", null, false, FormularioDoRecursoErrorCodes.Inexistente)]
+    [InlineData("RECURSO", true, true, FormularioDoRecursoErrorCodes.Obrigatorio)]
+    public void Causas_RecursoDaEtapa_RecusaNoCampo(string? codigo, bool? mesmaFase, bool obrigatorio, string esperado)
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.ComEtapa(codigo, mesmaFase, obrigatorio);
+        FieldError causa = FormulariosDosRecursos.Causas(configuracao, CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases)).Single();
+        causa.Field.Should().Be("etapas[0].recursos[0].formularioCodigo");
+        causa.Error.Code.Should().Be(esperado);
+    }
+
+    [Fact]
+    public void Causas_EtapaDeOutraFaseEObrigatorio_Acumula() =>
+        Codigos(ApoioDosFormulariosDosRecursos.ComEtapa("RECURSO", false, true)).Should().Equal(
+            FormularioDoRecursoErrorCodes.DeOutraFase, FormularioDoRecursoErrorCodes.Obrigatorio);
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData("RECURSO", true, true)]
+    [InlineData("RECURSO", true, false)]
+    public void Painel_ConformeSomenteComFormularioAdequado(string? codigo, bool? mesmaFase, bool esperado)
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao(codigo, mesmaFase, mesmaFase is true && !esperado);
+        ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().Be(esperado);
+    }
+
+    [Fact]
+    public void Painel_ListaDeFormulariosRecusada_FicaPendente()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
+        ChecklistDeConformidade.AvaliarConformidade(ComParteRecusada(configuracao, "formularios"), CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().BeFalse();
+    }
+
+    private static ConfiguracaoDeclarada ComParteRecusada(ConfiguracaoDeclarada configuracao, string caminho)
+    {
+        FieldError erro = new(caminho, new DomainError("erro", "Recusado."));
+        OrigemNoDocumento origem = OrigemNoDocumento.SoComPartesRecusadas([new ParteRecusada(caminho, null, 0, erro)]);
+        return configuracao.ComOrigemDoDocumento(origem);
+    }
+
+    private static string[] Codigos(ConfiguracaoDeclarada configuracao) =>
+        [.. FormulariosDosRecursos.Causas(configuracao, CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem))
+            .Select(static causa => causa.Error.Code)];
+}
+
+internal static class ApoioDosFormulariosDosRecursos
+{
+    internal static ConfiguracaoDeclarada Configuracao(string? codigo, bool? mesmaFase, bool obrigatorio, bool criarFormulario = false)
+    {
+        RegraRecursoFase regra = RegraRecursoFase.Criar(
+            ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
+            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = codigo },
+            ProcessoConformeFactory.ProdutoPreliminarId).Value!;
+        FaseCronograma fase = ProcessoConformeFactory.FaseConforme(regra);
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: fase);
+        FaseCronograma outra = new ModeloDeFase("OUTRA", 2).Criar();
+        ConfiguracaoDeclarada declaracao = ComOutraFase(processo.Declaracao(), outra);
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do([fase, outra]);
+        return ComFormulario(declaracao, cronograma, codigo, mesmaFase, obrigatorio, criarFormulario);
+    }
+
+    internal static ConfiguracaoDeclarada ComEtapa(string? codigo, bool? mesmaFase, bool obrigatorio)
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(codigo, mesmaFase, obrigatorio);
+        EtapaProcesso etapa = PendenciasDosProcedimentosDeRecursoTests.EtapaComJanela(ProcedimentosDeRecurso.Nenhum);
+        RecursoDaEtapa original = etapa.Recursos.Single();
+        RecursoDaEtapa recurso = RecursoDaEtapa.Criar(original.Regra,
+            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = codigo }, original.ProdutoAncoraId).Value!;
+        etapa.DefinirRecursos([recurso]).IsSuccess.Should().BeTrue();
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        processo.DefinirEtapas([etapa]).IsSuccess.Should().BeTrue();
+        return new(configuracao.Identidade, SemRecursoDaFase(configuracao), processo.Declaracao().Avaliacao,
+            configuracao.Vagas, configuracao.Exigencias, configuracao.Coleta, configuracao.DivulgacaoETaxa);
+    }
+
+    private static CronogramaDeclarado SemRecursoDaFase(ConfiguracaoDeclarada configuracao)
+    {
+        CronogramaDeclarado cronograma = configuracao.Cronograma;
+        FaseCronograma fase = cronograma.CronogramaFases[0];
+        fase.AtualizarDe(ProcessoConformeFactory.FaseConforme(), []);
+        return new(cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [fase, cronograma.CronogramaFases[1]]);
+    }
+
+    private static ConfiguracaoDeclarada ComOutraFase(ConfiguracaoDeclarada declaracao, FaseCronograma outra)
+    {
+        CronogramaDeclarado atual = declaracao.Cronograma;
+        CronogramaDeclarado cronograma = new(atual.Localidade, atual.AlgoritmoContagemPrazo, [.. atual.CronogramaFases, outra]);
+        return new(declaracao.Identidade, cronograma, declaracao.Avaliacao, declaracao.Vagas, declaracao.Exigencias, declaracao.Coleta, declaracao.DivulgacaoETaxa);
+    }
+
+    private static ConfiguracaoDeclarada ComFormulario(
+        ConfiguracaoDeclarada declaracao, CronogramaDoProcesso cronograma, string? codigo, bool? mesmaFase, bool obrigatorio, bool criarFormulario)
+    {
+        if (codigo is null || (mesmaFase is null && !criarFormulario))
+        {
+            return declaracao;
+        }
+
+        Guid? faseId = mesmaFase is null ? null : cronograma.Fases[mesmaFase.Value ? 0 : 1].Id;
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar(codigo).Value!, faseId, obrigatorio);
+        FormularioProcesso formulario = FormularioProcesso.Criar(declarado, cronograma, null, FormularioDeTeste.Paginas()).Value!;
+        ColetaDeclarada coleta = declaracao.Coleta;
+        ColetaDeclarada nova = new(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
+            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+        return new(declaracao.Identidade, declaracao.Cronograma, declaracao.Avaliacao, declaracao.Vagas, declaracao.Exigencias, nova, declaracao.DivulgacaoETaxa);
+    }
+}

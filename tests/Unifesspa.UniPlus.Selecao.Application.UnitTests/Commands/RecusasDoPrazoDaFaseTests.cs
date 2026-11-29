@@ -64,6 +64,23 @@ public sealed class RecusasDoPrazoDaFaseTests
             ("fases[0].regraRecurso.admiteInstanciaSuperior", CodigosDeValidacao.Obrigatorio));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("FORMULARIO_AINDA_INEXISTENTE")]
+    public async Task Handle_FormularioOpcional_GravaNosParametros(string? codigo)
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
+            .ComTipoDeAto(TipoAtoDaClassificacao()).ComRegraNoCatalogo(RegraDePrazoDeRecurso());
+        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        {
+            Produtos = [ProdutoDaClassificacao("PRELIMINAR")],
+            RegraRecurso = RecursoAncoradoNaClassificacao() with { FormularioCodigo = codigo },
+        };
+        Result resultado = await cenario.DefinirFasesAsync(fase);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        cenario.Processo.CronogramaFases.Single().RegraRecurso!.Parametros.FormularioCodigo?.Valor.Should().Be(codigo);
+    }
+
     private static Task<Result> DefinirFaseComAsync(ParametrosDoPedidoDoRecurso pedido)
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()

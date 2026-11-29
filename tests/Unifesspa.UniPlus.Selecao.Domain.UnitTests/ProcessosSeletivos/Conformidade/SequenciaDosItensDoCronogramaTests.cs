@@ -36,6 +36,7 @@ public sealed class SequenciaDosItensDoCronogramaTests
         "cronograma_ancora_do_recurso_da_etapa",
         "cronograma_candidatos_atendidos_das_bancas",
         "cronograma_procedimento_de_recurso",
+        "cronograma_formulario_do_recurso",
         "cronograma_banca_de_recursos_sem_candidatos_atendidos",
         "cronograma_recurso_com_banca_que_julga",
         "cronograma_instancia_superior_admitida_pelo_tipo_de_banca",

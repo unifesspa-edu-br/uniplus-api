@@ -28,7 +28,7 @@ internal static class ApoioDasBancasDoProcesso
 
     internal static RegraRecursoFase RegraDeRecurso() => RegraRecursoFase.Criar(
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
-        ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
+        ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso },
         ProcessoConformeFactory.ProdutoPreliminarId).Value!;
 
     internal static readonly ReferenciaRegra CorrecaoIndependente =
@@ -54,7 +54,7 @@ internal static class ApoioDasBancasDoProcesso
         ]).IsSuccess.Should().BeTrue();
         Guid preliminar = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         etapa.DefinirRecursos([RecursoDaEtapa.Criar(
-            RegraDeRecurso().Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(RegraDeRecurso().Parametros), preliminar).Value!]).IsSuccess.Should().BeTrue();
+            RegraDeRecurso().Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(RegraDeRecurso().Parametros) with { FormularioCodigo = ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso }, preliminar).Value!]).IsSuccess.Should().BeTrue();
         return etapa;
     }
 
@@ -62,6 +62,7 @@ internal static class ApoioDasBancasDoProcesso
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(bancas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), .. bancasDaFase ?? []]));
         processo.DefinirEtapas(etapas).IsSuccess.Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         return processo;
     }
 

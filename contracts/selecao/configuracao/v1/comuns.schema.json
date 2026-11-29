@@ -174,6 +174,11 @@
           "type": "string",
           "readOnly": true
         },
+        "formularioCodigo": {
+          "title": "Formulário do recurso",
+          "description": "Código do formulário do processo que o candidato preenche para recorrer. Na substituição integral, omitir apaga o formulário já indicado; a publicação recusa recurso sem formulário.",
+          "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
+        },
         "quemPodeRecorrer": {
           "title": "Quem pode recorrer",
           "description": "Quem pode apresentar o recurso, escolhido pelo edital entre três opções: todos os que participaram do ato (TODOS_OS_PARTICIPANTES_DO_ATO), cada candidato contra o próprio resultado (CADA_UM_CONTRA_O_PROPRIO_RESULTADO) ou só quem teve resultado desfavorável (SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL). A declaração é obrigatória para o cadastro e não tem valor padrão.",

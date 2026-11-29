@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -75,6 +76,7 @@ public sealed class FormularioObrigatorioDaPrimeiraFaseDepoisDaImportacaoTests
         ProcessoSeletivo processo = ImportadoConforme();
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
+        ApoioConformidadePublicabilidadeEstrutural.RemoverFormularioDoRecurso(processo);
         processo.DefinirCronogramaFases([FaseDeTeste.Criar(2, "HABILITACAO")], []).IsSuccess.Should().BeTrue();
 
         CodigosDaImportacao(processo).Should().Equal(ImportacaoDoResultadoErrorCodes.PrimeiraFaseForaDoCronograma);

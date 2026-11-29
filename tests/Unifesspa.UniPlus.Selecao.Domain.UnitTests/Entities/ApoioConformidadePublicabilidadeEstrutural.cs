@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -17,6 +18,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 internal static class ApoioConformidadePublicabilidadeEstrutural
 {
+    internal const string FormularioDoRecurso = "RECURSO_IMPORTACAO";
+
     /// <summary>Só os itens de <see cref="ProcessoSeletivo.AvaliarConformidade"/> que se espera ver vermelhos.</summary>
     internal static void SoEstesItensVermelhos(ProcessoSeletivo processo, params string[] itensVermelhos) =>
         SoEstesItensVermelhos(processo, ContagemDePrazosDeTeste.ComCalendarioVigente, itensVermelhos);
@@ -122,7 +125,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
 
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos: com o resultado preliminar, a janela de recurso e o definitivo.</summary>
     internal static FaseCronograma FaseBaseDaImportacao(Guid? faseCanonicaOrigemId = null, IReadOnlyList<BancaRequerida>? bancas = null) => FaseQueHomologa(
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(), bancas ?? HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso(), faseCanonicaOrigemId: faseCanonicaOrigemId);
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso), bancas ?? HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso(), faseCanonicaOrigemId: faseCanonicaOrigemId);
 
     private static FaseCronograma FaseQueHomologa(
         PublicacoesDaFase publicacoes, IReadOnlyList<BancaRequerida> bancas, bool coletaInscricao = false, bool coletaSolicitacaoIsencao = false,
@@ -184,11 +187,30 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             .IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseBaseDaImportacao()], []).IsSuccess.Should().BeTrue();
+        DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         DeclararTaxaSemCobranca(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
 
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         return processo;
+    }
+
+    internal static void RemoverFormularioDoRecurso(ProcessoSeletivo processo) =>
+        processo.RemoverFormulario(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!).IsSuccess.Should().BeTrue();
+
+    internal static void TrocarCronogramaComFormularioDoRecurso(
+        ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases, FaseCronograma faseDoRecurso)
+    {
+        RemoverFormularioDoRecurso(processo);
+        FormularioDeTeste.TrocarCronograma(processo, fases).IsSuccess.Should().BeTrue();
+        DeclararFormularioDoRecurso(processo, faseDoRecurso);
+    }
+
+    internal static void DeclararFormularioDoRecurso(ProcessoSeletivo processo, FaseCronograma fase)
+    {
+        processo.DefinirFormulario(
+            new FormularioDeclarado(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!, fase.Id, false),
+            null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).IsSuccess.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoVazioDaMatrizEstrutural() => ProcessoSeletivo.Criar(

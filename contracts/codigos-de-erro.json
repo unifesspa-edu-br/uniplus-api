@@ -5997,6 +5997,26 @@
       "titulo": "O tamanho máximo em bytes por formato, quando presente, deve ser maior que zero"
     },
     {
+      "codigo": "uniplus.selecao.formulario_do_recurso.de_outra_fase",
+      "status": 422,
+      "titulo": "O formulário do recurso é de outra fase"
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_do_recurso.inexistente",
+      "status": 422,
+      "titulo": "O processo não tem o formulário indicado no recurso"
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_do_recurso.nao_declarado",
+      "status": 422,
+      "titulo": "O recurso não indica o formulário que o candidato preenche"
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_do_recurso.obrigatorio",
+      "status": 422,
+      "titulo": "O formulário do recurso não pode ser obrigatório"
+    },
+    {
       "codigo": "uniplus.selecao.formulario_processo.chamadas_sem_formulario_obrigatorio",
       "status": 422,
       "titulo": "A fase organizada em chamadas não tem formulário obrigatório"

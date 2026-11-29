@@ -32,8 +32,8 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
         BancaRequerida deHomologacao = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], regra);
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
 
-        FormularioDeTeste.TrocarCronograma(processo, [ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)])])
-            .IsSuccess.Should().BeTrue();
+        FaseCronograma fase = ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)]);
+        ApoioConformidadePublicabilidadeEstrutural.TrocarCronogramaComFormularioDoRecurso(processo, [fase], fase);
 
         return processo;
     }
@@ -77,8 +77,8 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
         BancaRequerida deHomologacao = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], AtoIndividualSemVotacao());
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
 
-        FormularioDeTeste.TrocarCronograma(processo, [ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos), BancasDeTeste.DeRecursosDaFase()])])
-            .IsSuccess.Should().BeTrue();
+        FaseCronograma fase = ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos), BancasDeTeste.DeRecursosDaFase()]);
+        ApoioConformidadePublicabilidadeEstrutural.TrocarCronogramaComFormularioDoRecurso(processo, [fase], fase);
 
         Causas(processo).Should().BeEmpty();
     }

@@ -85,7 +85,8 @@ internal static class ExemploDeProcessoSeletivoEtapas
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(
                 3m, UnidadePrazo.DiasUteis, admiteInstanciaSuperior: true, segundaInstancia: new PrazoDoRecurso(1m, UnidadePrazo.DiasUteis),
-                efeitoSuspensivo: "PARA_TODOS_OS_RECURSOS"),
+                efeitoSuspensivo: "PARA_TODOS_OS_RECURSOS") with
+            { FormularioCodigo = "RECURSO_RESULTADO" },
             ProdutoDaObjetivaId(1, variante),
             ProcedimentosDoExemploSemAlvo()).Value!;
 
@@ -97,7 +98,7 @@ internal static class ExemploDeProcessoSeletivoEtapas
         RecursoDaEtapa.Reidratar(
             RecursoDaObjetivaId(2, variante),
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
-            ParametrosDoRecursoDeTeste.Declarados(5.0000m, UnidadePrazo.DiasUteis),
+            ParametrosDoRecursoDeTeste.Declarados(5.0000m, UnidadePrazo.DiasUteis) with { FormularioCodigo = "RECURSO_RESULTADO" },
             ProdutoDaObjetivaId(3, variante),
             ProcedimentosDoExemploComAlvos(variante)).Value!;
 

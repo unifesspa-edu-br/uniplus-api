@@ -6,8 +6,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 
 /// <summary>
 /// Forma das colunas dos <see cref="ParametrosRegraPrazoRecurso"/> embutidos, a mesma na regra de recurso da fase e no recurso da
@@ -28,12 +31,13 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     private const string ColunaDoEfeitoSuspensivo = "efeito_suspensivo";
     private const string ColunaDeQuemPodeRecorrer = "quem_pode_recorrer";
     private const string ColunaDaGuardaDaVaga = "guarda_da_vaga";
+    private const string ColunaDoFormulario = "formulario_codigo";
     private const string PrefixoDoPrazo = "prazo";
     private const string PrefixoDoPrazoDaSegundaInstancia = "prazo_segunda_instancia";
     private const string SufixoDaColunaDaUnidade = "_unidade";
     private const string ColunaDaUnidadeDoPrazo = PrefixoDoPrazo + SufixoDaColunaDaUnidade;
     private const string ColunaDaUnidadeDaSegundaInstancia = PrefixoDoPrazoDaSegundaInstancia + SufixoDaColunaDaUnidade;
-    // O nome da restrição da 2ª instância não repete "prazo" para caber nos 63 bytes que o PostgreSQL aceita em um identificador.
+    // A restrição do formulário tem até 59 caracteres; a da 2ª instância omite "prazo" para caber nos 63 bytes do PostgreSQL.
     private const string SufixoDaRestricaoDaUnidadeDaSegundaInstancia = "unidade_da_segunda_instancia";
 
     /// <summary>
@@ -64,6 +68,10 @@ internal static class ParametrosDoRecursoOwnedConfiguration
         parametros.Property(x => x.QuemPodeRecorrer).HasComment("Quem pode recorrer.").HasColumnName(ColunaDeQuemPodeRecorrer).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired();
         parametros.Property(x => x.GuardaDaVaga).HasComment("Guarda da vaga durante o recurso.").HasColumnName(ColunaDaGuardaDaVaga).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired();
 
+        parametros.Property(x => x.FormularioCodigo).HasColumnName(ColunaDoFormulario)
+            .HasConversion<CodigoDoFormularioValueConverter>().HasMaxLength(CodigoDoFormulario.TamanhoMaximo)
+            .HasComment("Código do formulário do processo que o candidato preenche para recorrer; a existência é conferida na publicação e na retificação.");
+
         return parametros;
     }
 
@@ -77,6 +85,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     private static void RestringirOpcoesDoRecurso<TDono>(TableBuilder<TDono> tabela, string nomeDaTabela)
         where TDono : class
     {
+        tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDoFormulario}_formato", $"{ColunaDoFormulario} ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDoEfeitoSuspensivo}", CodigosDoTipo<EfeitoSuspensivo>(ColunaDoEfeitoSuspensivo));
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDeQuemPodeRecorrer}", CodigosDoTipo<QuemPodeRecorrer>(ColunaDeQuemPodeRecorrer));
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDaGuardaDaVaga}", CodigosDoTipo<GuardaDaVaga>(ColunaDaGuardaDaVaga));

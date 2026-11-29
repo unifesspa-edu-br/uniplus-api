@@ -1,0 +1,81 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+internal static class FormulariosDosRecursos
+{
+    internal static IReadOnlyList<FieldError> Causas(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
+    [
+        .. configuracao.Origem.NaOrdemDeOrigem("etapas", configuracao.Avaliacao.Etapas.Count)
+            .SelectMany(i => DaEtapa(configuracao, cronograma, i)),
+        .. configuracao.Origem.NaOrdemDeOrigem("fases", configuracao.Cronograma.CronogramaFases.Count)
+            .SelectMany(i => DaFase(configuracao, cronograma, i)),
+    ];
+
+    internal static bool RecusadosPelaLeitura(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Origem.TemParteRecusadaEm("formularios")
+        || PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao)
+        || Enumerable.Range(0, configuracao.Avaliacao.Etapas.Count)
+            .Any(i => configuracao.Origem.TemParteRecusadaEm($"etapas[{i}].faseCodigo"));
+
+    private static IEnumerable<FieldError> DaEtapa(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, int posicao)
+    {
+        EtapaProcesso etapa = configuracao.Avaliacao.Etapas[posicao];
+        string lista = $"etapas[{posicao}].recursos";
+        FaseDeclarada? fase = etapa.FaseCodigo is { } codigo ? cronograma.FaseDeCodigo(codigo) : null;
+        return configuracao.Origem.NaOrdemDeOrigem(lista, etapa.Recursos.Count)
+            .SelectMany(i => DoRecurso(configuracao, cronograma, etapa.Recursos.ElementAt(i).Parametros.FormularioCodigo,
+                fase?.Id, fase?.Citacao, $"{lista}[{i}].formularioCodigo"));
+    }
+
+    private static IEnumerable<FieldError> DaFase(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, int posicao)
+    {
+        FaseCronograma fase = configuracao.Cronograma.CronogramaFases[posicao];
+        string campo = $"fases[{posicao}].regraRecurso";
+        return fase.RegraRecurso is { } recurso && !configuracao.Origem.TemParteRecusadaEm(campo)
+            ? DoRecurso(configuracao, cronograma, recurso.Parametros.FormularioCodigo, fase.Id, cronograma.Fases[posicao].Citacao, $"{campo}.formularioCodigo")
+            : [];
+    }
+
+    private static IEnumerable<FieldError> DoRecurso(
+        ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, CodigoDoFormulario? codigo,
+        Guid? faseId, CitacaoDaFase? fase, string campo)
+    {
+        if (codigo is null)
+        {
+            return [Erro(campo, FormularioDoRecursoErrorCodes.NaoDeclarado, "Indique o formulário do processo que o candidato preenche para recorrer.")];
+        }
+
+        FormularioDeclarado[] formularios = [.. configuracao.Coleta.FormulariosDeclarados.Where(f => f.Codigo == codigo)];
+        return formularios.Length == 0
+            ? Ausente(configuracao, codigo, campo)
+            : [.. formularios.SelectMany(f => Conferir(f, cronograma, faseId, fase, campo)).DistinctBy(e => e.Error.Code)];
+    }
+
+    private static IEnumerable<FieldError> Ausente(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, string campo) =>
+        configuracao.Origem.TemParteRecusadaEm("formularios") ? [] :
+        [Erro(campo, FormularioDoRecursoErrorCodes.Inexistente, $"O formulário '{codigo}' não existe no processo. Crie o formulário ou indique outro.")];
+
+    private static IEnumerable<FieldError> Conferir(
+        FormularioDeclarado formulario, CronogramaDoProcesso cronograma, Guid? faseId, CitacaoDaFase? fase, string campo)
+    {
+        if (formulario.FaseId is { } id && faseId is { } recursoId && id != recursoId && !cronograma.FaseSemJulgar(id)
+            && cronograma.Fases.FirstOrDefault(f => f.Id == id) is { } faseDoFormulario)
+        {
+            yield return Erro(campo, FormularioDoRecursoErrorCodes.DeOutraFase,
+                $"O formulário '{formulario.Codigo}' está ligado à fase {faseDoFormulario.Citacao}, e o recurso é da fase {fase}. Ligue o formulário à fase do recurso ou indique outro.");
+        }
+
+        if (formulario.Obrigatorio)
+        {
+            yield return Erro(campo, FormularioDoRecursoErrorCodes.Obrigatorio,
+                $"O formulário '{formulario.Codigo}' é obrigatório para todos os candidatos, mas só quem recorre o preenche. Marque-o como não obrigatório ou indique outro.");
+        }
+    }
+
+    private static FieldError Erro(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
+}

@@ -42,7 +42,8 @@ internal static class PartesComunsDoDocumentoLidas
         new PrazoDeclarado(Valor<decimal>(regra, "prazoSegundaInstanciaValor"), Texto(regra, "prazoSegundaInstanciaUnidade")),
         Texto(regra, "efeitoSuspensivo"),
         Texto(regra, "quemPodeRecorrer"),
-        Texto(regra, "guardaDaVaga"));
+        Texto(regra, "guardaDaVaga"),
+        Texto(regra, "formularioCodigo"));
 
     internal static ProcedimentoNoDocumento Procedimento(int posicao, JsonObject procedimento) => new(
         posicao,

@@ -110,6 +110,7 @@
     <Compile Include="../Shared/DeclaracoesObrigatoriasDeTeste.cs" Link="DeclaracoesObrigatoriasDeTeste.cs" />
     <Compile Include="../Shared/QuadroPesoAreaEnemDeTeste.cs" Link="QuadroPesoAreaEnemDeTeste.cs" />
     <Compile Include="../Shared/OfertaCursoDeTeste.cs" Link="OfertaCursoDeTeste.cs" />
+    <Compile Include="../Shared/FormularioDoRecursoDeTeste.cs" Link="FormularioDoRecursoDeTeste.cs" />
     <Compile Include="../Shared/FormularioDeTeste.cs" Link="FormularioDeTeste.cs" />
     <Compile Include="../Shared/ItemBasicoDeTeste.cs" Link="ItemBasicoDeTeste.cs" />
     <Compile Include="../Shared/VersoesPublicadasDeTeste.cs" Link="VersoesPublicadasDeTeste.cs" />

@@ -153,5 +153,6 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
             new PrazoDeclarado(declarada.PrazoSegundaInstanciaValor, declarada.PrazoSegundaInstanciaUnidade),
             declarada.EfeitoSuspensivo,
             declarada.QuemPodeRecorrer,
-            declarada.GuardaDaVaga);
+            declarada.GuardaDaVaga,
+            declarada.FormularioCodigo);
 }

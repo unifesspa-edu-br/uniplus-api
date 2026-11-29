@@ -3912,6 +3912,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     efeito_suspensivo = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO."),
                     quem_pode_recorrer = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Quem pode recorrer. Códigos: TODOS_OS_PARTICIPANTES_DO_ATO, CADA_UM_CONTRA_O_PROPRIO_RESULTADO, SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL."),
                     guarda_da_vaga = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA."),
+                    formulario_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do formulário do processo que o candidato preenche para recorrer; a existência é conferida na publicação e na retificação."),
                     publicacao_de_referencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da publicação usada como referência para o início do prazo."),
                     procedimentos_de_recurso = table.Column<string>(type: "jsonb", nullable: false, defaultValueSql: "'[]'::jsonb", comment: "Procedimentos de recurso declarados para a janela, um por matéria, em ordem canônica."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
@@ -3921,6 +3922,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 {
                     table.PrimaryKey("pk_recursos_configurados_da_etapa", x => x.id);
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
+                    table.CheckConstraint("ck_recursos_configurados_da_etapa_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
@@ -4104,6 +4106,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     efeito_suspensivo = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO."),
                     quem_pode_recorrer = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Quem pode recorrer. Códigos: TODOS_OS_PARTICIPANTES_DO_ATO, CADA_UM_CONTRA_O_PROPRIO_RESULTADO, SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL."),
                     guarda_da_vaga = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA."),
+                    formulario_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código do formulário do processo que o candidato preenche para recorrer; a existência é conferida na publicação e na retificação."),
                     publicacao_de_referencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da publicação usada como referência para o início do prazo."),
                     procedimentos_de_recurso = table.Column<string>(type: "jsonb", nullable: false, defaultValueSql: "'[]'::jsonb", comment: "Procedimentos de recurso declarados para a janela, um por matéria, em ordem canônica."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
@@ -4113,6 +4116,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 {
                     table.PrimaryKey("pk_recursos_configurados_da_fase", x => x.id);
                     table.CheckConstraint("ck_recursos_configurados_da_fase_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
+                    table.CheckConstraint("ck_recursos_configurados_da_fase_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                     table.CheckConstraint("ck_recursos_configurados_da_fase_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
                     table.CheckConstraint("ck_recursos_configurados_da_fase_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                     table.CheckConstraint("ck_recursos_configurados_da_fase_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");

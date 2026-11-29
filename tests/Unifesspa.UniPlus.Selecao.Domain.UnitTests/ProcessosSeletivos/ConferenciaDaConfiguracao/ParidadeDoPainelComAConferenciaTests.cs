@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -113,6 +114,43 @@ public sealed class ParidadeDoPainelComAConferenciaTests
             .Should().Equal("importacao_do_resultado");
         CausasQueImpedemCongelar.Assuntos.Where(assunto => assunto.Causas(contexto).Any()).Select(static assunto => assunto.Nome)
             .Should().Equal(NomeDoAssunto.ImportacaoDoResultado);
+    }
+
+    [Theory]
+    [InlineData(null, null, false, false)]
+    [InlineData("RECURSO", null, false, false)]
+    [InlineData("RECURSO", false, false, false)]
+    [InlineData("RECURSO", true, true, false)]
+    [InlineData("RECURSO", false, true, false)]
+    [InlineData("RECURSO", true, false, true)]
+    public void FormularioDoRecurso_PainelEConferenciaConcordam(string? codigo, bool? mesmaFase, bool obrigatorio, bool conforme)
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao(codigo, mesmaFase, obrigatorio);
+        VerificarParidadeDoFormulario(configuracao, conforme);
+    }
+
+    [Theory]
+    [InlineData(null, null, false, false)]
+    [InlineData("RECURSO", null, false, false)]
+    [InlineData("RECURSO", false, false, false)]
+    [InlineData("RECURSO", true, true, false)]
+    [InlineData("RECURSO", false, true, false)]
+    [InlineData("RECURSO", true, false, true)]
+    public void FormularioDoRecursoDaEtapa_PainelEConferenciaConcordam(string? codigo, bool? mesmaFase, bool obrigatorio, bool conforme)
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.ComEtapa(codigo, mesmaFase, obrigatorio);
+        VerificarParidadeDoFormulario(configuracao, conforme);
+    }
+
+    private static void VerificarParidadeDoFormulario(ConfiguracaoDeclarada configuracao, bool conforme)
+    {
+        ContextoDaConferencia contexto = ContextoDaConferencia.De(configuracao, CadastrosDeTeste.Padrao);
+        bool item = ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Padrao)
+            .Single(static i => i.Codigo == "cronograma_formulario_do_recurso").Ok;
+        bool causa = CausasQueImpedemCongelar.Assuntos.Single(static a => a.Nome == NomeDoAssunto.Recursos)
+            .Causas(contexto).Any(static c => c.Error.Code.StartsWith("uniplus.selecao.formulario_do_recurso.", StringComparison.Ordinal));
+        item.Should().Be(conforme);
+        causa.Should().Be(!conforme);
     }
 
     [Fact(DisplayName = "O catálogo de itens pendentes por assunto cobre exatamente os assuntos da conferência que o cenário de inscrição própria quebra")]
