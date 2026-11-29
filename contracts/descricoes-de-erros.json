@@ -23214,7 +23214,7 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "A estrutura do arquivo não corresponde ao leiaute escolhido: número de campos diferente, CPF, número de inscrição ou nota fora do formato, codificação que não é UTF-8, linha em branco no meio do arquivo, arquivo sem linhas, ou prova marcada como ausente com nota diferente de zero numa área. O arquivo é recusado inteiro, sem gravar nenhuma nota, para que a nota de uma área nunca seja gravada como se fosse de outra (UNI-REQ-0174). A mensagem de detalhe aponta a linha e a coluna, nunca o conteúdo, porque o arquivo traz dados pessoais."
+        "A estrutura do arquivo não corresponde ao leiaute escolhido: número de campos diferente, CPF, número de inscrição ou nota fora do formato, codificação que não é UTF-8, linha em branco no meio do arquivo, arquivo sem linhas, ou prova marcada como ausente com nota diferente de zero numa área. O arquivo é recusado inteiro, sem gravar nenhuma nota, para que a nota de uma área nunca seja gravada como se fosse de outra (UNI-REQ-0174). Quando a causa está numa linha, `errors[].posicaoNoArquivo` informa a linha e, para uma célula, a coluna. A mensagem também indica a posição; nenhum dos dois traz o conteúdo, porque o arquivo contém dados pessoais."
       ],
       "comoResolver": [
         "Confira se o leiaute escolhido é o do arquivo: o retorno de 20 campos vale para as edições a partir de 2024. Não edite o arquivo para fazê-lo passar. Se o INEP mudou o formato e o leiaute certo não está no catálogo, acione a equipe técnica. Quando a recusa é de prova ausente com nota, o arquivo está incoerente: o caminho é gerar de novo o arquivo com os CPFs, enviá-lo à plataforma do INEP e importar o retorno. Se o novo retorno continuar incoerente, acione a equipe técnica."
@@ -23259,7 +23259,7 @@
         "UNI-REQ-0174"
       ],
       "oQueAconteceu": [
-        "Uma das colunas de situação da prova traz um código diferente de presente (7) e ausente (6). Aceitá-lo poderia lançar como presente quem não fez a prova, ou o contrário, e a eliminação por falta depende dessa indicação. O arquivo é recusado inteiro, sem gravar nenhuma nota."
+        "Uma das colunas de situação da prova traz um código diferente de presente (7) e ausente (6). Aceitá-lo poderia lançar como presente quem não fez a prova, ou o contrário, e a eliminação por falta depende dessa indicação. O arquivo é recusado inteiro, sem gravar nenhuma nota. `errors[].posicaoNoArquivo` informa a linha e a coluna sem o conteúdo da célula."
       ],
       "comoResolver": [
         "Informe à equipe técnica a linha e a coluna da mensagem de detalhe, para que o significado do código seja confirmado com o CEPS e o leiaute seja atualizado. Não altere o arquivo."

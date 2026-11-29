@@ -43,7 +43,7 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
         }
         LeiauteDeRetornoDoInep retorno = (LeiauteDeRetornoDoInep)leiaute.Value!;
         Result<ArquivoDeRetornoLido> lido = Ler(command.Conteudo, retorno);
-        return lido.IsFailure ? Result<ImportacaoDeNotasPreparada>.Failure(lido.Error!)
+        return lido.IsFailure ? Result<ImportacaoDeNotasPreparada>.ValidationFailure(lido.Errors)
             : await CalcularIndicesAsync(command.Conteudo, retorno, lido.Value!.Linhas, cancellationToken).ConfigureAwait(false);
     }
 

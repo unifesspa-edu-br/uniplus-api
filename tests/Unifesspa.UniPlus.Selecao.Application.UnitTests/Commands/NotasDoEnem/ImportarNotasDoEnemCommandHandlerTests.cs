@@ -91,6 +91,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         Result<ImportacaoDeNotasDto> resultado = await Importar(Bytes([LinhaDe23Campos(Pessoas[0], 1)]));
 
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.ArquivoForaDoLeiaute);
+        resultado.Errors.Should().ContainSingle().Which.Should().Be(new FieldError("arquivo", resultado.Error, Posicao: new(1, null)));
         await _indices.DidNotReceiveWithAnyArgs().CalcularAsync(default!, default);
         await _cenario.Processos.DidNotReceiveWithAnyArgs().TravarAsync(default, default);
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
@@ -105,6 +106,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
 
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.CodigoDeSituacaoDesconhecido);
+        resultado.Errors.Should().ContainSingle().Which.Should().Be(new FieldError("arquivo", resultado.Error, Posicao: new(1, 13)));
         await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 

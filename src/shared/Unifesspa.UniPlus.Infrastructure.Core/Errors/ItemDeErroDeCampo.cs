@@ -13,11 +13,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <param name="Code">O código publicado do erro, resolvido pelo catálogo de erros.</param>
 /// <param name="Message">A mensagem do erro, que nunca repete o valor recusado.</param>
 /// <param name="Identificadores">O identificador estável de cada item de lista que o campo atravessa, na ordem do caminho; <see langword="null"/> quando a causa não aponta item com identificador, e então a chave não vai no fio.</param>
+/// <param name="PosicaoNoArquivo">Posição da causa no arquivo enviado, quando disponível.</param>
 public sealed record ItemDeErroDeCampo(
     [property: JsonPropertyName("field"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Field,
     [property: JsonPropertyName("code")] string Code,
     [property: JsonPropertyName("message")] string Message,
-    [property: JsonPropertyName("identificadores"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<IdentificadorDoItemNoFio>? Identificadores = null)
+    [property: JsonPropertyName("identificadores"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<IdentificadorDoItemNoFio>? Identificadores = null,
+    [property: JsonPropertyName("posicaoNoArquivo"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PosicaoNoArquivoNoFio? PosicaoNoArquivo = null)
 {
     public static ItemDeErroDeCampo De(FieldError erro, IDomainErrorMapper mapper)
     {
@@ -29,6 +31,7 @@ public sealed record ItemDeErroDeCampo(
             erro.Field,
             codigo,
             erro.Error.Message,
-            erro.Identificadores is { Count: > 0 } identificadores ? [.. identificadores.Select(IdentificadorDoItemNoFio.De)] : null);
+            erro.Identificadores is { Count: > 0 } identificadores ? [.. identificadores.Select(IdentificadorDoItemNoFio.De)] : null,
+            erro.Posicao is { } posicao ? new PosicaoNoArquivoNoFio(posicao.Linha, posicao.Coluna) : null);
     }
 }

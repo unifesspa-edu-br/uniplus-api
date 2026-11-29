@@ -85,6 +85,17 @@ public sealed class ItemDeErroDeCampoTests
             new ItemDeErroDeCampo("/a", "c", "m", [new IdentificadorDoItemNoFio("fases", "INSCRICAO")]), opcoes)
             .Should().Be("""{"field":"/a","code":"c","message":"m","identificadores":[{"lista":"fases","identificador":"INSCRICAO"}]}""");
 
+    [Theory(DisplayName = "posição usa nomes fixos e omite coluna ausente")]
+    [MemberData(nameof(PoliticasDeNomes))]
+    public void Serializar_Posicao_UsaFormaDoContrato(JsonSerializerOptions opcoes)
+    {
+        ItemDeErroDeCampo item = ItemDeErroDeCampo.De(Erro with { Posicao = new(12, 3) }, new MapeadorDeTeste());
+        JsonSerializer.Serialize(item, opcoes).Should().Contain("\"posicaoNoArquivo\":{\"linha\":12,\"coluna\":3}");
+        ItemDeErroDeCampo linha = item with { PosicaoNoArquivo = new(12, null) };
+        JsonSerializer.Serialize(linha, opcoes).Should().Contain("\"posicaoNoArquivo\":{\"linha\":12}");
+        JsonSerializer.Serialize(item with { PosicaoNoArquivo = null }, opcoes).Should().NotContain("posicaoNoArquivo");
+    }
+
     [Fact(DisplayName = "O erro e o mapeador são obrigatórios")]
     public void De_ArgumentoNulo_Lanca()
     {

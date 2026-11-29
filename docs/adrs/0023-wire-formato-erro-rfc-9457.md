@@ -179,3 +179,9 @@ Extensions adicionais não definidas aqui são proibidas em V1 sem ADR de extens
 - [RFC 7807 — Problem Details for HTTP APIs (predecessora)](https://www.rfc-editor.org/rfc/rfc7807.html).
 - [RFC 8141 — Uniform Resource Names (URNs)](https://www.rfc-editor.org/rfc/rfc8141.html) — base do `urn:uniplus:problem:{code}` provisório.
 - [W3C Trace Context](https://www.w3.org/TR/trace-context/) — formato do `traceId`.
+
+### Emenda — posição em arquivo lido por linhas (2026-11-29)
+
+A leitura do retorno do INEP recusa o arquivo inteiro na primeira divergência; a posição apenas no detalhe obrigaria o cliente a interpretar o texto. Em qualquer endpoint que recebe arquivo lido por linhas, a causa originada numa linha aponta o campo do pedido que contém o arquivo (no INEP, `field: "arquivo"`) e seu item em `errors[]` inclui `posicaoNoArquivo`: `linha` inteira a partir de 1 e `coluna` inteira a partir de 1, omitida para causa da linha inteira. Sem posição, o membro é omitido, nunca nulo. Ele nunca contém o valor da célula.
+
+O cliente localiza a causa sem interpretar a mensagem, que continua indicando a posição; o componente `ProblemDetails` no OpenAPI descreve o membro conforme a ADR-0030 e os códigos não mudam. Hoje a regra se aplica ao retorno do INEP. Foram descartadas a posição no topo (reservado a dados da resposta inteira), no texto de `field` e em `identificadores` (cujo significado é outro e cujos valores são texto).

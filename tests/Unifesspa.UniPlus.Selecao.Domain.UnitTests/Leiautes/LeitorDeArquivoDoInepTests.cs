@@ -166,6 +166,39 @@ public sealed class LeitorDeArquivoDoInepTests
         SemConteudoDaLinha(resultado.Error.Message, Fernanda);
     }
 
+    [Theory(DisplayName = "recusas de linha e de célula informam a posição sem conteúdo")]
+    [MemberData(nameof(PosicoesDasRecusas))]
+    public void Ler_ArquivoInvalido_InformaPosicao(byte[] arquivo, int linha, int? coluna, string codigo)
+    {
+        Result<ArquivoDeRetornoLido> resultado = Ler(arquivo);
+        FieldError causa = resultado.Errors.Should().ContainSingle().Subject;
+        causa.Field.Should().Be(LeitorDeArquivoDoInep.CampoDoArquivo);
+        causa.Error.Code.Should().Be(codigo);
+        causa.Posicao.Should().Be(new PosicaoNoArquivo(linha, coluna));
+        causa.Error.Message.Should().NotContain("***.999.999-**");
+    }
+
+    public static TheoryData<byte[], int, int?, string> PosicoesDasRecusas() => new()
+    {
+        { Bytes([Linha(Fernanda, 1), ""]), 2, null, NotasDoEnemErrorCodes.ArquivoForaDoLeiaute },
+        { Texto(Linha(Fernanda, 1) + "\n\r"), 2, null, NotasDoEnemErrorCodes.ArquivoForaDoLeiaute },
+        { Bytes([Linha(Fernanda, 1), LinhaDe23Campos(Fernanda, 2)]), 2, null, NotasDoEnemErrorCodes.ArquivoForaDoLeiaute },
+        { Bytes([Linha(Fernanda, 1), Linha(Fernanda, 2, cpf: "***.999.999-**")]), 2, 2, NotasDoEnemErrorCodes.ArquivoForaDoLeiaute },
+        { Bytes([Linha(Fernanda, 1), Linha(Fernanda, 2, situacoes: ["7", "7", "9", "7", "7"])]), 2, 11, NotasDoEnemErrorCodes.CodigoDeSituacaoDesconhecido },
+        { Bytes([Linha(Fernanda, 1), LinhaComMatematicaAusenteEComNota(Fernanda, 2)]), 2, 7, NotasDoEnemErrorCodes.ArquivoForaDoLeiaute },
+    };
+
+    [Theory(DisplayName = "recusas do arquivo inteiro não informam posição")]
+    [InlineData("")]
+    [InlineData("invalid-utf8")]
+    public void Ler_ArquivoSemPosicao_OmitePosicao(string caso)
+    {
+        byte[] bytes = string.IsNullOrEmpty(caso) ? [] : [0xFF];
+        FieldError causa = Ler(bytes).Errors.Should().ContainSingle().Subject;
+        causa.Field.Should().BeNull();
+        causa.Posicao.Should().BeNull();
+    }
+
     public static TheoryData<string, byte[]> ArquivosToleradosEquivalentes() => new()
     {
         { "CRLF em todas as linhas", Bytes([Linha(Fernanda, 1), Linha(PersonasDeTeste.Candidatas[1], 2)], fimDeLinha: "\r\n") },
