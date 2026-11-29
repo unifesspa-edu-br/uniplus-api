@@ -146,3 +146,27 @@ A regra da seção "Persistência" de gerar de novo a migration única quando o 
 - `dotnet ef migrations has-pending-model-changes` continua no CI.
 
 A partir do fim de 25/11, a estrutura das tabelas do processo e as chaves do documento da versão publicada só mudam por migration nova e com o veredito do arquiteto.
+
+## Emenda 3 (2026-11-29) — a migration única vale até a primeira implantação em produção, em 02/12/2026
+
+Decisões do líder técnico de 25/11/2026, 28/11/2026 e 29/11/2026.
+
+A Emenda 2 partia de uma premissa: haveria cadastro de processo em produção a partir do fim de 25/11/2026, com dado a preservar. Essa premissa caiu. Em 25/11, o líder técnico decidiu que o banco de produção será reconstruído do zero com a estrutura final da `main`, sem migrar o banco que existe hoje e sem preservar nenhum dado dele. Em 28/11, registrou que o ambiente de produção atual foi só um ensaio, sem dado real. Em 29/11, marcou a primeira implantação em produção para 02/12/2026 e a publicação do primeiro edital para 04/12/2026.
+
+Por isso, as regras da Emenda 2 passam a valer depois da primeira implantação em produção, em 02/12/2026, e não mais depois do fim de 25/11/2026. Até essa implantação:
+
+- Vale a regra da seção "Persistência": há uma migration só, a `Inicial`. Quando o modelo muda, ela é apagada e gerada de novo, junto com o snapshot. Ao rebasear, também se apaga e se gera de novo a `Inicial`, sobre o modelo que já está na `main`.
+- Não se escreve migration somada à `Inicial`, nem se trata a renomeação de coluna como renomeação: não há dado a preservar.
+- A base local pronta (`docker/base-local`) é gerada de novo no último commit do PR que muda o modelo.
+- `dotnet ef migrations has-pending-model-changes` continua rodando no CI.
+
+Depois da primeira implantação em produção, a Emenda 2 vale sem mudança: a `Inicial` fica fixa, cada mudança de modelo entra numa migration nova, somada à `Inicial`, a migration nova preserva o dado existente, e a estrutura das tabelas do processo e as chaves do documento da versão publicada só mudam por migration nova, com o veredito do arquiteto.
+
+### Trechos substituídos
+
+- **Emenda 2, primeiro parágrafo:** a regra passa a valer depois da primeira implantação em produção, em 02/12/2026, e não depois do fim de 25/11/2026, "depois da subida do cadastro do processo à produção".
+- **Emenda 2, segundo parágrafo:** a migration única gerada de novo quando o modelo muda vale até a primeira implantação em produção, em 02/12/2026, e não até o fim de 25/11/2026.
+- **Emenda 2, último parágrafo:** a exigência de migration nova e do veredito do arquiteto para mudar a estrutura das tabelas do processo e as chaves do documento da versão publicada começa na primeira implantação em produção, em 02/12/2026, e não no fim de 25/11.
+- Os itens da lista da Emenda 2 não mudam de conteúdo. Muda só a data em que passam a valer.
+
+**Consequências.** Até 02/12/2026, a estrutura do banco pode ser corrigida sem migrations somadas, e o banco de produção nasce de uma `Inicial` só, com a estrutura final. Depois da implantação, toda mudança de modelo tem uma migration própria que preserva o dado, como decidido na Emenda 2.
