@@ -27,7 +27,7 @@ public sealed class ClassificacaoDasPropriedadesDoPreliminarTests
         [nameof(FaseCronograma.UnidadeResponsavel)] = Entra("A origem da unidade define quem decide o preliminar; código, sigla e nome não mudam a entrada."),
         [nameof(FaseCronograma.OrigemData)] = Entra("Quando a data é fixada decide a obrigatoriedade do período."),
         [nameof(FaseCronograma.AgrupaEtapas)] = Entra("Muda de onde vem a nota da fase."),
-        [nameof(FaseCronograma.PermiteComplementacao)] = Entra("Muda o que o candidato pode acrescentar antes da decisão."),
+        [nameof(FaseCronograma.PermitePedidoDeReenvio)] = Entra("Muda o que o candidato pode acrescentar antes da decisão."),
         [nameof(FaseCronograma.ColetaInscricao)] = Entra("Muda quem entra no certame."),
         [nameof(FaseCronograma.ColetaSolicitacaoIsencao)] = Entra("Muda quem pede isenção."),
         [nameof(FaseCronograma.OrganizadaEmChamadas)] = NaoEntra("Só decide se o edital exige formulário obrigatório na fase; não muda o resultado que o preliminar publica."),

@@ -23,7 +23,7 @@ internal static class CronogramaComPreliminaresDeTeste
         new Guid("6666aaaa-0000-4000-8000-000000000001"),
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: OrigemDaFase, codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital,
-            agrupaEtapas: true, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome("Resultado final"),
+            agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome("Resultado final"),
         new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
             Produtos:

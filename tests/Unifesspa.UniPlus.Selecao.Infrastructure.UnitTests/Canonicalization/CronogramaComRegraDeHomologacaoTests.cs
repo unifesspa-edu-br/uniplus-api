@@ -149,7 +149,7 @@ public sealed class CronogramaComRegraDeHomologacaoTests
         IdDaFase,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: new Guid("4444dddd-0000-4000-8000-000000000001"), codigo: "HOMOLOGACAO_INSCRICOES", origemData: OrigemDataFase.NoEdital,
-            agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome("Homologação"),
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome("Homologação"),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000001"), "CEPS", "CEPS", "Centro de Processos Seletivos")),
         new PublicacoesDaFase(

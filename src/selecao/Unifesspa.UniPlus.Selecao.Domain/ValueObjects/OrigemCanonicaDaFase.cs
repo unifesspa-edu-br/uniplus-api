@@ -13,7 +13,7 @@ public sealed record OrigemCanonicaDaFase(
     string Codigo,
     OrigemDataFase OrigemData,
     bool AgrupaEtapas,
-    bool PermiteComplementacao,
+    bool PermitePedidoDeReenvio,
     bool ColetaInscricao,
     bool ColetaSolicitacaoIsencao,
     bool OrganizadaEmChamadas)

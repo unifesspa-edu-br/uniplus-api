@@ -11,9 +11,9 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>A fase do cronograma guarda os traços que a fase do cadastro tinha ao ser copiada; o cadastro alterado depois não os muda.</summary>
 public sealed class OrigemDoTipoDeFaseDoCadastroTests
 {
-    private static FaseCanonicaView Cadastro(bool organizadaEmChamadas) => new(
+    private static FaseCanonicaView Cadastro(bool organizadaEmChamadas, bool permitePedidoDeReenvio = false) => new(
         new Guid("4444dddd-0000-4000-8000-000000000005"), "HABILITACAO", "Habilitação", null,
-        AgrupaEtapas: false, PermiteComplementacao: false, BaseLegal: null, ColetaInscricao: false, ColetaSolicitacaoIsencao: false,
+        AgrupaEtapas: false, PermitePedidoDeReenvio: permitePedidoDeReenvio, BaseLegal: null, ColetaInscricao: false, ColetaSolicitacaoIsencao: false,
         OrganizadaEmChamadas: organizadaEmChamadas, OrigemData: "NO_EDITAL");
 
     private static FaseCronograma FaseCopiadaDe(FaseCanonicaView cadastro) => FaseCronograma.Criar(
@@ -41,5 +41,25 @@ public sealed class OrigemDoTipoDeFaseDoCadastroTests
 
         copiada.OrganizadaEmChamadas.Should().BeTrue();
         recopiadaDoCadastroAlterado.OrganizadaEmChamadas.Should().BeFalse();
+    }
+
+    [Theory(DisplayName = "A origem copiada do cadastro leva a permissão de pedido de reenvio à fase do cronograma")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void De_LevaAPermissaoDePedidoDeReenvio(bool permite)
+    {
+        OrigemCanonicaDaFaseDoCadastro.De(Cadastro(organizadaEmChamadas: false, permite)).PermitePedidoDeReenvio.Should().Be(permite);
+        FaseCopiadaDe(Cadastro(organizadaEmChamadas: false, permite)).PermitePedidoDeReenvio.Should().Be(permite);
+    }
+
+    [Fact(DisplayName = "Desligar o pedido de reenvio no cadastro depois da cópia não muda a fase já copiada")]
+    public void PedidoDeReenvioDesligadoDepois_NaoMudaAFaseCopiada()
+    {
+        FaseCronograma copiada = FaseCopiadaDe(Cadastro(organizadaEmChamadas: false, permitePedidoDeReenvio: true));
+
+        FaseCronograma recopiadaDoCadastroAlterado = FaseCopiadaDe(Cadastro(organizadaEmChamadas: false, permitePedidoDeReenvio: false));
+
+        copiada.PermitePedidoDeReenvio.Should().BeTrue();
+        recopiadaDoCadastroAlterado.PermitePedidoDeReenvio.Should().BeFalse();
     }
 }

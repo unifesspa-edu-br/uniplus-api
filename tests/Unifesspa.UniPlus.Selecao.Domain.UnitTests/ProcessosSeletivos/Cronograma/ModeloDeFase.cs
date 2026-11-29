@@ -65,7 +65,7 @@ internal sealed record ModeloDeFase(string Codigo, int Ordem)
     internal FaseCronograma Criar() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), Publicacoes(), Bancas).Value!;
 
     internal OrigemCanonicaDaFase Origem() => OrigensDoTipoDeFaseDeTeste.Da(
-        OrigemId, Codigo, OrigemData, AgrupaEtapas, permiteComplementacao: false, ColetaInscricao, ColetaSolicitacaoIsencao).ComNome(Nome);
+        OrigemId, Codigo, OrigemData, AgrupaEtapas, permitePedidoDeReenvio: false, ColetaInscricao, ColetaSolicitacaoIsencao).ComNome(Nome);
 
     internal DecisoesDeCronogramaDaFase Decisoes() =>
         new(Ordem, Inicio, Fim, ComUnidade ? UnidadeResponsavel : null) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior };

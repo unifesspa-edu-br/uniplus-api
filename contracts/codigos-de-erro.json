@@ -1217,11 +1217,6 @@
       "titulo": "Uma fase não coleta inscrição e solicitação de isenção ao mesmo tempo"
     },
     {
-      "codigo": "uniplus.configuracao.fase_canonica.complementacao_apenas_fases_permitidas",
-      "status": 422,
-      "titulo": "Complementação documental só é permitida na fase de homologação das inscrições"
-    },
-    {
       "codigo": "uniplus.configuracao.fase_canonica.descricao_tamanho",
       "status": 422,
       "titulo": "Tamanho da descrição da fase canônica inválido"

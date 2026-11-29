@@ -11,7 +11,7 @@ internal static class FaseOrganizadaEmChamadasDeTeste
         FaseCronograma.Criar(ChaveLocal.Criar(chave).Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false,
-                permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(true),
+                permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(true),
             new DecisoesDeCronogramaDaFase(
                 ordem, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
                 UnidadesDeTeste.Ceps),

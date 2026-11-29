@@ -213,7 +213,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
     // Não coleta inscrição nem isenção e não publica ato: sem resultado definitivo, a data final é o que fecha a fase.
     private static FaseCronograma FaseDeDataNaExecucaoSoComFim() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), CodigoFaseDeDataNaExecucao, OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: false,
+            Guid.CreateVersion7(), CodigoFaseDeDataNaExecucao, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(Ordem: 2, Inicio: null, Fim: PeriodoDeFevereiro.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),

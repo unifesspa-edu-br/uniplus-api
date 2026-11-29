@@ -31,7 +31,7 @@ public sealed class EntradaDoPreliminarDaFaseTests
         [nameof(FaseCronograma.EmiteParecerIndividual)] = () => Fase(publicacoes: p => p with { EmiteParecerIndividual = true }),
         [nameof(FaseCronograma.OrigemData)] = () => Fase(origem: o => o with { OrigemData = OrigemDataFase.NaExecucao }),
         [nameof(FaseCronograma.AgrupaEtapas)] = () => Fase(origem: o => o with { AgrupaEtapas = true }),
-        [nameof(FaseCronograma.PermiteComplementacao)] = () => Fase(origem: o => o with { PermiteComplementacao = true }),
+        [nameof(FaseCronograma.PermitePedidoDeReenvio)] = () => Fase(origem: o => o with { PermitePedidoDeReenvio = true }),
         [nameof(FaseCronograma.ColetaInscricao)] = () => Fase(origem: o => o with { ColetaInscricao = true }),
         [nameof(FaseCronograma.ColetaSolicitacaoIsencao)] = () => Fase(origem: o => o with { ColetaSolicitacaoIsencao = true }),
         [nameof(FaseCronograma.RegraRecurso)] = () => ComRecurso(prazo: 2m, ancora: 0, Materia),

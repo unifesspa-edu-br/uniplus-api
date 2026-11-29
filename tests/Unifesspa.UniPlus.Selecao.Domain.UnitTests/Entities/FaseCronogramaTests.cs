@@ -146,7 +146,7 @@ public sealed class FaseCronogramaTests
     private static FaseCronograma FaseReidratadaComJanelaEmBelem(DateTimeOffset instanteUtc) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         Guid.CreateVersion7(),
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: "RESULTADO_PRELIMINAR", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false,
+            origemId: Guid.CreateVersion7(), codigo: "RESULTADO_PRELIMINAR", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: instanteUtc.ToOffset(TimeSpan.FromHours(-3)), Fim: instanteUtc.AddDays(2).ToOffset(TimeSpan.FromHours(-3)), UnidadeResponsavel: UnidadesDeTeste.Ceps),

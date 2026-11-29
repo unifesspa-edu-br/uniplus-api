@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <param name="Nome">Nome do tipo de fase.</param>
 /// <param name="OrigemData">Código de quando a data do tipo de fase é fixada.</param>
 /// <param name="AgrupaEtapas">Obrigatório: informe se o tipo de fase agrupa as etapas pontuadas. Campo ausente ou nulo é recusado (422).</param>
-/// <param name="PermiteComplementacao">Obrigatório: informe se o tipo de fase admite complementação documental. Campo ausente ou nulo é recusado (422).</param>
+/// <param name="PermitePedidoDeReenvio">Obrigatório: informe se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie. Campo ausente ou nulo é recusado (422).</param>
 /// <param name="ColetaInscricao">Obrigatório: informe se o tipo de fase coleta inscrições. Campo ausente ou nulo é recusado (422).</param>
 /// <param name="ColetaSolicitacaoIsencao">Obrigatório: informe se o tipo de fase coleta a solicitação de isenção da taxa. Campo ausente ou nulo é recusado (422).</param>
 /// <param name="OrganizadaEmChamadas">Obrigatório: informe se o tipo de fase é organizada em chamadas. Campo ausente ou nulo é recusado (422).</param>
@@ -34,7 +34,7 @@ public sealed record AtualizarFaseCanonicaCommand(
     [property: ObrigatorioNoContrato]
     [property: Description(DescricoesDosSinalizadoresDoTipoDeFase.AgrupaEtapas)] bool? AgrupaEtapas,
     [property: ObrigatorioNoContrato]
-    [property: Description(DescricoesDosSinalizadoresDoTipoDeFase.PermiteComplementacao)] bool? PermiteComplementacao,
+    [property: Description(DescricoesDosSinalizadoresDoTipoDeFase.PermitePedidoDeReenvio)] bool? PermitePedidoDeReenvio,
     [property: ObrigatorioNoContrato]
     [property: Description(DescricoesDosSinalizadoresDoTipoDeFase.ColetaInscricao)] bool? ColetaInscricao,
     [property: ObrigatorioNoContrato]
@@ -47,5 +47,5 @@ public sealed record AtualizarFaseCanonicaCommand(
 {
     /// <summary>Os cinco sinalizadores do corpo, como chegaram, para a fase conferir.</summary>
     public SinalizadoresInformados Sinalizadores() =>
-        new(AgrupaEtapas, PermiteComplementacao, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas);
+        new(AgrupaEtapas, PermitePedidoDeReenvio, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas);
 }

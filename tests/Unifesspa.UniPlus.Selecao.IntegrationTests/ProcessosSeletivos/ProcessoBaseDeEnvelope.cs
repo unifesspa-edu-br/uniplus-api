@@ -59,10 +59,10 @@ internal static class ProcessoBaseDeEnvelope
             }).Value!).IsSuccess.Should().BeTrue();
 
     /// <summary>A fase única do processo mínimo: sem bancas e sem recurso, com um produto definitivo.</summary>
-    public static FaseCronograma FaseUnica(string codigo, string produtoCodigo, bool permiteComplementacao) =>
+    public static FaseCronograma FaseUnica(string codigo, string produtoCodigo, bool permitePedidoDeReenvio) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                origemId: Guid.CreateVersion7(), codigo: codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: permiteComplementacao, coletaInscricao: true,
+                origemId: Guid.CreateVersion7(), codigo: codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: permitePedidoDeReenvio, coletaInscricao: true,
                 coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(
                 Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

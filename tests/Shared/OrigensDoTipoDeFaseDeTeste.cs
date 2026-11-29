@@ -39,10 +39,10 @@ internal static class OrigensDoTipoDeFaseDeTeste
         string codigo,
         OrigemDataFase origemData,
         bool agrupaEtapas,
-        bool permiteComplementacao,
+        bool permitePedidoDeReenvio,
         bool coletaInscricao,
         bool coletaSolicitacaoIsencao) =>
-        new(origemId, codigo, origemData, agrupaEtapas, permiteComplementacao, coletaInscricao, coletaSolicitacaoIsencao,
+        new(origemId, codigo, origemData, agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaSolicitacaoIsencao,
             string.Equals(codigo, "HABILITACAO", StringComparison.Ordinal))
         {
             Nome = NomeDoCodigo(codigo),

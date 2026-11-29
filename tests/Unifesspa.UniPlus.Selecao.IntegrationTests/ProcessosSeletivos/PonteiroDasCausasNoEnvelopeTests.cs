@@ -60,7 +60,7 @@ public sealed class PonteiroDasCausasNoEnvelopeTests
 
     private static FaseCronograma Fase(string codigo, int ordem) => FaseCronograma.Criar(FormacaoDeChaveLocal.Formar("fase", codigo, new ChavesEmUso()),
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: true, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+            Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: true, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             ordem, new DateTimeOffset(2026, 1, ordem, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 2, ordem, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),

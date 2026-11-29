@@ -173,7 +173,7 @@ public sealed class ConferenciaDaRegraDeHomologacaoTests
 
     private static OrigemCanonicaDaFase Origem() => OrigensDoTipoDeFaseDeTeste.Da(
         Guid.CreateVersion7(), FaseDaRegra, OrigemDataFase.NaExecucao,
-        agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
+        agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
 
     private static DecisoesDeCronogramaDaFase Decisoes() => new(1, null, null, UnidadesDeTeste.Ceps);
 }

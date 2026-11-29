@@ -147,7 +147,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
     private static FaseCronograma FaseDeHabilitacao() => FaseCronograma.Criar(
         ChaveLocal.Criar("habilitacao").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HABILITACAO", OrigemDataFase.NoEdital,
-            agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(2, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1), UnidadesDeTeste.Ceps),
         new PublicacoesDaFase([ProdutoDaFase.Criar("HABILITACAO", PapelDaPublicacaoPrevista.Definitivo)], false, null),
         bancasRequeridas: []).Value!;

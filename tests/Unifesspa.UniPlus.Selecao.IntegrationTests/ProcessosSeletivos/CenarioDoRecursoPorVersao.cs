@@ -200,7 +200,7 @@ internal sealed class CenarioDoRecursoPorVersao
         PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(
             ProdutosDoResultado(preliminarId), RecursoEmDuasInstancias(preliminarId));
         OrigemCanonicaDaFase origem = OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: false,
+            Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false,
             coletaInscricao: true, coletaSolicitacaoIsencao: false);
         DecisoesDeCronogramaDaFase periodo = new(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),

@@ -85,7 +85,7 @@ public sealed class FatoDeElegibilidadeGateTests
 
     private static FaseCronograma FaseDoCronograma() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: "HABILITACAO", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false,
+            origemId: Guid.CreateVersion7(), codigo: "HABILITACAO", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 2, Inicio: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 2, 28, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

@@ -103,7 +103,7 @@ internal sealed class CenarioDoCicloNovoNaConferencia
     private static FaseCronograma ComOsProdutos(FaseCronograma fase, IReadOnlyList<ProdutoDaFase> produtos, DateTimeOffset fim) => FaseCronograma.Criar(
         fase.Chave,
         OrigensDoTipoDeFaseDeTeste.Da(
-            fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
+            fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fim, fase.UnidadeResponsavel),
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa() with { Produtos = [.. fase.Produtos, .. produtos] },
         [.. fase.BancasRequeridas]).Value!;

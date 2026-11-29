@@ -218,7 +218,7 @@ public sealed class ConferenciaDoCicloRecursalAbertoTests
     // A mesma fase, em versões diferentes do cronograma, tem a mesma fase canônica de origem.
     private FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(OrigemDe(codigo), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            OrigensDoTipoDeFaseDeTeste.Da(OrigemDe(codigo), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(Produtos: produtos, EmiteParecerIndividual: false, RegraRecurso: null),
             bancasRequeridas: []).Value!;

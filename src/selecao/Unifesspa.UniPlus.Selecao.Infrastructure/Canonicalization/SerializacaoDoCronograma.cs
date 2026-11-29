@@ -55,7 +55,7 @@ internal static class SerializacaoDoCronograma
         item["origemData"] = fase.OrigemData.Codigo();
         ContextoDosRotulos.Acrescentar(item, "origemData", fase.OrigemData);
         item["agrupaEtapas"] = fase.AgrupaEtapas;
-        item["permiteComplementacao"] = fase.PermiteComplementacao;
+        item["permitePedidoDeReenvio"] = fase.PermitePedidoDeReenvio;
         item["coletaInscricao"] = fase.ColetaInscricao;
         item["coletaSolicitacaoIsencao"] = fase.ColetaSolicitacaoIsencao;
         item["organizadaEmChamadas"] = fase.OrganizadaEmChamadas;

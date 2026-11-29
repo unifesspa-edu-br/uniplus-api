@@ -24,9 +24,9 @@ internal static class ApoioDosTestesDeFaseCanonica
     /// <summary>Os cinco sinalizadores informados: falsos, salvo o que o teste liga ou deixa ausente (<see langword="null"/>).</summary>
     internal static SinalizadoresInformados Sinalizadores(
         bool? agrupaEtapas = false,
-        bool? permiteComplementacao = false,
+        bool? permitePedidoDeReenvio = false,
         bool? coletaInscricao = false,
         bool? coletaSolicitacaoIsencao = false,
         bool? organizadaEmChamadas = false) =>
-        new(agrupaEtapas, permiteComplementacao, coletaInscricao, coletaSolicitacaoIsencao, organizadaEmChamadas);
+        new(agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaSolicitacaoIsencao, organizadaEmChamadas);
 }

@@ -27,7 +27,7 @@ public sealed class FaseCanonicaTests
         f.Codigo.Valor.Should().Be("AVALIACAO");
         f.Nome.Should().Be("Avaliação");
         f.Sinalizadores.AgrupaEtapas.Should().BeTrue();
-        f.Sinalizadores.PermiteComplementacao.Should().BeFalse();
+        f.Sinalizadores.PermitePedidoDeReenvio.Should().BeFalse();
         f.IsDeleted.Should().BeFalse();
     }
 

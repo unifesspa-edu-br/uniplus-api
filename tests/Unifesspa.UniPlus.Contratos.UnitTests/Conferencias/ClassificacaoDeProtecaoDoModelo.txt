@@ -903,7 +903,7 @@ configuracao.tipos_de_fase.is_deleted: Interno
 configuracao.tipos_de_fase.nome: Interno
 configuracao.tipos_de_fase.organizada_em_chamadas: Interno
 configuracao.tipos_de_fase.origem_data: Interno
-configuracao.tipos_de_fase.permite_complementacao: Interno
+configuracao.tipos_de_fase.permite_pedido_de_reenvio: Interno
 configuracao.tipos_de_fase.unidade_sugerida_nome: Interno
 configuracao.tipos_de_fase.unidade_sugerida_origem_id: Interno
 configuracao.tipos_de_fase.unidade_sugerida_sigla: Interno
@@ -1643,7 +1643,7 @@ selecao.fases_cronograma.no_mesmo_momento_da_anterior: Interno
 selecao.fases_cronograma.ordem: Interno
 selecao.fases_cronograma.organizada_em_chamadas: Interno
 selecao.fases_cronograma.origem_data: Interno
-selecao.fases_cronograma.permite_complementacao: Interno
+selecao.fases_cronograma.permite_pedido_de_reenvio: Interno
 selecao.fases_cronograma.processo_seletivo_id: Interno
 selecao.fases_cronograma.regra_de_homologacao: Interno
 selecao.fases_cronograma.tipo_fase_nome: Interno

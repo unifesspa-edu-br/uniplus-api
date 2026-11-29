@@ -16,7 +16,7 @@ public sealed class FaseCanonicaLidaPelaSelecaoTests
         using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(snapshot, JsonSerializerOptions.Web));
 
         json.RootElement.EnumerateObject().Select(static p => p.Name).Should().BeEquivalentTo(
-            ["origemId", "codigo", "agrupaEtapas", "permiteComplementacao", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "origemData"],
+            ["origemId", "codigo", "agrupaEtapas", "permitePedidoDeReenvio", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "origemData"],
             "a Seleção resolve a unidade responsável no cadastro e nunca lê a sugestão copiada na fase canônica; campo novo exige decisão");
     }
 }

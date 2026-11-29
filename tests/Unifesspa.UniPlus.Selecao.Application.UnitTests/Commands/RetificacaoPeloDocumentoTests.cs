@@ -55,7 +55,7 @@ public sealed class RetificacaoPeloDocumentoTests
     private static FaseCronograma CopiaDaFase(FaseCronograma fase) => FaseCronograma.Criar(
         ChaveLocal.Criar(fase.Chave.Valor).Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
+            fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
         new PublicacoesDaFase(Produtos: [.. fase.Produtos], EmiteParecerIndividual: false, RegraRecurso: null),
         bancasRequeridas: []).Value!;

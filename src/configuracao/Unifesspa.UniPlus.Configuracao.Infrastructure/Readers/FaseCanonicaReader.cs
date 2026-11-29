@@ -75,7 +75,7 @@ internal sealed class FaseCanonicaReader : IFaseCanonicaReader
             f.Nome,
             f.Descricao,
             f.Sinalizadores.AgrupaEtapas,
-            f.Sinalizadores.PermiteComplementacao,
+            f.Sinalizadores.PermitePedidoDeReenvio,
             f.BaseLegal,
             f.Sinalizadores.ColetaInscricao,
             f.Sinalizadores.ColetaSolicitacaoIsencao,

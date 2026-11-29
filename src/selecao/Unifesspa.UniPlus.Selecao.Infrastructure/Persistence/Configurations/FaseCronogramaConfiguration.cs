@@ -77,7 +77,7 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
             .IsUnique().HasDatabaseName("ux_fases_cronograma_processo_chave_local");
         builder.Property(f => f.ProcessoSeletivoId).HasComment("Processo seletivo ao qual a fase pertence.");
         builder.Property(f => f.AgrupaEtapas).HasComment("Indica se a fase agrupa etapas de avaliação.");
-        builder.Property(f => f.PermiteComplementacao).HasComment("Indica se a fase permite complementar informações.");
+        builder.Property(f => f.PermitePedidoDeReenvio).HasComment("Indica se, nesta fase, quem analisa um documento pode pedir o reenvio dele.");
         builder.Property(f => f.ColetaInscricao).HasComment("Indica se a fase recebe inscrições.");
         builder.Property(f => f.ColetaSolicitacaoIsencao).HasComment("Indica se a fase recebe pedidos de isenção da taxa.");
         builder.Property(f => f.OrganizadaEmChamadas).HasComment("Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.");

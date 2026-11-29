@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// vocabulário canônico é fixo. Além do formato, o código deve pertencer ao
 /// conjunto canônico de fases (<see cref="FaseCanonicaCatalogo"/>).</para>
 /// <para>As invariantes de coerência dos <see cref="Sinalizadores"/> com o código (agrupamento
-/// de etapas só para a fase de avaliação, complementação só nas fases legalmente permitidas,
+/// de etapas só para a fase de avaliação,
 /// marca de solicitação de isenção só na fase de isenção) e entre eles (coletar inscrição e
 /// solicitação de isenção são exclusivos) são conferidas pela factory <see cref="Criar"/> e por
 /// <see cref="Atualizar"/>, revalidadas contra o código imutável. A remoção é sempre soft-delete; nunca bloqueada — o único
@@ -52,7 +52,7 @@ public sealed class FaseCanonica : SoftDeletableEntity, IAuditableEntity
     public string? BaseLegal { get; private set; }
 
     /// <summary>
-    /// O que a fase faz no certame: agrupa etapas, admite complementação, coleta inscrição ou coleta
+    /// O que a fase faz no certame: agrupa etapas, permite pedir o reenvio de documento, coleta inscrição ou coleta
     /// solicitação de isenção. Substituído por inteiro a cada atualização.
     /// </summary>
     /// <remarks>

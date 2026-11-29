@@ -64,7 +64,7 @@ internal sealed class EnvelopeDoCertameBuilder
         ["id"] = fase.Id.ToString(),
         ["coletaInscricao"] = fase.ColetaInscricao,
         ["coletaSolicitacaoIsencao"] = false,
-        ["permiteComplementacao"] = false,
+        ["permitePedidoDeReenvio"] = false,
         ["codigo"] = "INSCRICAO",
         ["ordem"] = 1,
         ["inicio"] = Instante(fase.Inicio),

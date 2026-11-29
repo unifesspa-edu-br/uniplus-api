@@ -21,7 +21,7 @@ internal static class LeituraDoCronograma
 {
     private static readonly string[] ChavesDaFase =
     [
-        "id", "chave", "ordem", "noMesmoMomentoDaAnterior", "tipoFaseOrigemId", "codigo", "tipoFaseNome", "origemData", "agrupaEtapas", "permiteComplementacao",
+        "id", "chave", "ordem", "noMesmoMomentoDaAnterior", "tipoFaseOrigemId", "codigo", "tipoFaseNome", "origemData", "agrupaEtapas", "permitePedidoDeReenvio",
         "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "inicio", "fim", "publicacoesPrevistas",
         "emiteParecerIndividual", "bancasRequeridas", "regraRecurso", "unidadeResponsavel", "tiposDeDecisao", "regraDeHomologacao",
     ];
@@ -84,7 +84,7 @@ internal static class LeituraDoCronograma
         string codigo = leitor.TextoNaoVazio(item, "codigo", path, LimitesDoEnvelope.FaseCodigo);
         OrigemDataFase origemData = leitor.CodigoDeContrato<OrigemDataFase>(item, "origemData", path);
         bool agrupaEtapas = leitor.Booleano(item, "agrupaEtapas", path);
-        bool permiteComplementacao = leitor.Booleano(item, "permiteComplementacao", path);
+        bool permitePedidoDeReenvio = leitor.Booleano(item, "permitePedidoDeReenvio", path);
         bool coletaInscricao = leitor.Booleano(item, "coletaInscricao", path);
         bool coletaSolicitacaoIsencao = leitor.Booleano(item, "coletaSolicitacaoIsencao", path);
         bool organizadaEmChamadas = leitor.Booleano(item, "organizadaEmChamadas", path);
@@ -92,7 +92,7 @@ internal static class LeituraDoCronograma
 
         return string.IsNullOrWhiteSpace(nome)
             ? null
-            : new(origemId, codigo, origemData, agrupaEtapas, permiteComplementacao, coletaInscricao, coletaSolicitacaoIsencao, organizadaEmChamadas) { Nome = nome };
+            : new(origemId, codigo, origemData, agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaSolicitacaoIsencao, organizadaEmChamadas) { Nome = nome };
     }
 
     // A unidade responsável vem depois das filhas na ordem da gramática, e completa estas decisões.

@@ -23074,7 +23074,7 @@
           "origemId",
           "origemData",
           "agrupaEtapas",
-          "permiteComplementacao",
+          "permitePedidoDeReenvio",
           "coletaInscricao",
           "coletaSolicitacaoIsencao",
           "organizadaEmChamadas"
@@ -23091,7 +23091,7 @@
           "agrupaEtapas": {
             "type": "boolean"
           },
-          "permiteComplementacao": {
+          "permitePedidoDeReenvio": {
             "type": "boolean"
           },
           "coletaInscricao": {
@@ -23148,7 +23148,7 @@
           "fim",
           "coletaInscricao",
           "coletaSolicitacaoIsencao",
-          "permiteComplementacao"
+          "permitePedidoDeReenvio"
         ],
         "type": "object",
         "properties": {
@@ -23179,7 +23179,7 @@
           "coletaSolicitacaoIsencao": {
             "type": "boolean"
           },
-          "permiteComplementacao": {
+          "permitePedidoDeReenvio": {
             "type": "boolean"
           }
         }

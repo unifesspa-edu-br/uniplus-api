@@ -43,7 +43,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
     /// <summary>A fase que coleta a inscrição, agrupa as etapas e publica o resultado que homologa as inscrições.</summary>
     internal static FaseCronograma FaseDeResultadoFinal(OpcoesDoProcessoSeletivoPublicavel opcoes, Dictionary<string, ReferenciaRegra>? regras = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
+            origemId: opcoes.OrigemDaFaseDeResultado ?? Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: opcoes.ComInscricaoNaFaseDeResultado || (opcoes.Origem == OrigemCandidatos.InscricaoPropria && !opcoes.ComDadosDaInscricao),
             coletaSolicitacaoIsencao: opcoes.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(
             Ordem: opcoes.OrdemDaFaseDeResultado, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: opcoes.FimDasInscricoes ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: opcoes.UnidadeResponsavel ?? UnidadesDeTeste.Ceps),
@@ -119,7 +119,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
     ];
 
     public static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearAsync(
-        UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes)
+        UniPlusDbContext db, OpcoesDoProcessoSeletivoPublicavel opcoes, TimeProvider? relogio = null)
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(opcoes);
@@ -127,7 +127,7 @@ internal static class ProcessoSeletivoPublicavelSeeder
         await GarantirCalendarioVigenteDoRecursoAsync(db, opcoes);
         ProcessoSeletivo processo = CriarProcesso(db, opcoes);
         await ConfigurarAsync(db, processo, opcoes);
-        DocumentoAPublicar documento = CriarDocumentoConfirmado(processo);
+        DocumentoAPublicar documento = CriarDocumentoConfirmado(processo, relogio ?? TimeProvider.System);
         await PersistirProcessoEDocumentoAsync(db, processo, documento);
         return (processo, documento);
     }
@@ -249,10 +249,10 @@ internal static class ProcessoSeletivoPublicavelSeeder
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, fada: opcoes.DeclaraOFada);
     }
 
-    private static DocumentoAPublicar CriarDocumentoConfirmado(ProcessoSeletivo processo)
+    private static DocumentoAPublicar CriarDocumentoConfirmado(ProcessoSeletivo processo, TimeProvider relogio)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        Result confirmarResult = documento.Confirmar(1024, HashFixo, TimeProvider.System);
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeDocumento.Pdf, relogio, TimeSpan.FromMinutes(15)).Value!;
+        Result confirmarResult = documento.Confirmar(1024, HashFixo, relogio);
         confirmarResult.IsSuccess.Should().BeTrue(confirmarResult.Error?.Message);
         return documento;
     }

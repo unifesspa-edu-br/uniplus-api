@@ -16825,7 +16825,7 @@
           "nome",
           "origemData",
           "agrupaEtapas",
-          "permiteComplementacao",
+          "permitePedidoDeReenvio",
           "coletaInscricao",
           "coletaSolicitacaoIsencao",
           "organizadaEmChamadas"
@@ -16856,9 +16856,9 @@
             "type": "boolean",
             "description": "Se o tipo de fase agrupa as etapas pontuadas. Obrigat\u00F3rio: ausente ou nulo \u00E9 recusado (422)."
           },
-          "permiteComplementacao": {
+          "permitePedidoDeReenvio": {
             "type": "boolean",
-            "description": "Se o tipo de fase admite complementa\u00E7\u00E3o documental. Obrigat\u00F3rio: ausente ou nulo \u00E9 recusado (422)."
+            "description": "Se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie. Obrigat\u00F3rio: ausente ou nulo \u00E9 recusado (422)."
           },
           "coletaInscricao": {
             "type": "boolean",
@@ -18695,7 +18695,7 @@
           "nome",
           "origemData",
           "agrupaEtapas",
-          "permiteComplementacao",
+          "permitePedidoDeReenvio",
           "coletaInscricao",
           "coletaSolicitacaoIsencao",
           "organizadaEmChamadas"
@@ -18718,9 +18718,9 @@
             "type": "boolean",
             "description": "Se o tipo de fase agrupa as etapas pontuadas. Obrigat\u00F3rio: ausente ou nulo \u00E9 recusado (422)."
           },
-          "permiteComplementacao": {
+          "permitePedidoDeReenvio": {
             "type": "boolean",
-            "description": "Se o tipo de fase admite complementa\u00E7\u00E3o documental. Obrigat\u00F3rio: ausente ou nulo \u00E9 recusado (422)."
+            "description": "Se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie. Obrigat\u00F3rio: ausente ou nulo \u00E9 recusado (422)."
           },
           "coletaInscricao": {
             "type": "boolean",
@@ -21068,9 +21068,8 @@
           "nome",
           "descricao",
           "agrupaEtapas",
-          "permiteComplementacao",
+          "permitePedidoDeReenvio",
           "admiteAgruparEtapas",
-          "admiteComplementacao",
           "baseLegal",
           "coletaInscricao",
           "coletaSolicitacaoIsencao",
@@ -21100,13 +21099,10 @@
           "agrupaEtapas": {
             "type": "boolean"
           },
-          "permiteComplementacao": {
+          "permitePedidoDeReenvio": {
             "type": "boolean"
           },
           "admiteAgruparEtapas": {
-            "type": "boolean"
-          },
-          "admiteComplementacao": {
             "type": "boolean"
           },
           "baseLegal": {

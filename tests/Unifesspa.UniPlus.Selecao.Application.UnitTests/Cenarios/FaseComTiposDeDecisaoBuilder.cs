@@ -13,7 +13,7 @@ internal static class FaseComTiposDeDecisaoBuilder
 
     private static OrigemCanonicaDaFase Origem(FaseCronograma fase) =>
         OrigensDoTipoDeFaseDeTeste.Da(fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
-            fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao).ComNome(fase.TipoFaseNome);
+            fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao).ComNome(fase.TipoFaseNome);
 
     private static DecisoesDeCronogramaDaFase Cronograma(FaseCronograma fase) =>
         new(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel)

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.UnitTests.Mappings;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Application.DTOs;
@@ -10,20 +12,19 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 public sealed class FaseCanonicaMappingTests
 {
     [Theory(DisplayName = "O DTO diz o que o código da fase admite, sem depender do que está gravado")]
-    [InlineData("INSCRICAO", false, false)]
-    [InlineData("AVALIACAO", true, false)]
-    [InlineData("HOMOLOGACAO_INSCRICOES", false, true)]
-    [InlineData("HABILITACAO", false, false)]
-    public void ToDto_ExpoeOQueOCodigoAdmite(string codigo, bool admiteAgruparEtapas, bool admiteComplementacao)
+    [InlineData("INSCRICAO", false)]
+    [InlineData("AVALIACAO", true)]
+    [InlineData("HOMOLOGACAO_INSCRICOES", false)]
+    [InlineData("HABILITACAO", false)]
+    public void ToDto_ExpoeOQueOCodigoAdmite(string codigo, bool admiteAgruparEtapas)
     {
         FaseCanonica fase = CriarFaseSemSinalizadores(codigo);
 
         FaseCanonicaDto dto = fase.ToDto();
 
         dto.AdmiteAgruparEtapas.Should().Be(admiteAgruparEtapas);
-        dto.AdmiteComplementacao.Should().Be(admiteComplementacao);
         dto.AgrupaEtapas.Should().BeFalse("o sinalizador gravado é independente do que o código admite");
-        dto.PermiteComplementacao.Should().BeFalse("o sinalizador gravado é independente do que o código admite");
+        dto.PermitePedidoDeReenvio.Should().BeFalse("o sinalizador gravado é independente do que o código admite");
     }
 
     [Fact(DisplayName = "O DTO mantém o sinalizador gravado ao lado do que o código admite")]
@@ -32,12 +33,22 @@ public sealed class FaseCanonicaMappingTests
         FaseCanonica fase = FaseCanonica.Criar(
             "HOMOLOGACAO_INSCRICOES", "Homologação das inscrições", null, baseLegal: null, origemData: "NO_EDITAL",
             sinalizadores: new SinalizadoresInformados(
-                AgrupaEtapas: false, PermiteComplementacao: true, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false)).Value!;
+                AgrupaEtapas: false, PermitePedidoDeReenvio: true, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false)).Value!;
 
         FaseCanonicaDto dto = fase.ToDto();
 
-        dto.PermiteComplementacao.Should().BeTrue();
-        dto.AdmiteComplementacao.Should().BeTrue();
+        dto.PermitePedidoDeReenvio.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A resposta do tipo de fase traz o pedido de reenvio e não traz mais o que a lista fixa admitia")]
+    public void ToDto_RespostaSemAdmiteComplementacao()
+    {
+        FaseCanonicaDto dto = CriarFaseSemSinalizadores("HABILITACAO").ToDto();
+
+        using JsonDocument resposta = JsonDocument.Parse(JsonSerializer.Serialize(dto, JsonSerializerOptions.Web));
+
+        resposta.RootElement.TryGetProperty("admiteComplementacao", out _).Should().BeFalse();
+        resposta.RootElement.GetProperty("permitePedidoDeReenvio").GetBoolean().Should().BeFalse();
     }
 
     [Theory(DisplayName = "O DTO projeta a marca de organizada em chamadas como a fase a tem")]
@@ -48,7 +59,7 @@ public sealed class FaseCanonicaMappingTests
         FaseCanonica fase = FaseCanonica.Criar(
             "HABILITACAO", "Habilitação", null, baseLegal: null, origemData: "NO_EDITAL",
             sinalizadores: new SinalizadoresInformados(
-                AgrupaEtapas: false, PermiteComplementacao: false, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: organizada)).Value!;
+                AgrupaEtapas: false, PermitePedidoDeReenvio: false, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: organizada)).Value!;
 
         fase.ToDto().OrganizadaEmChamadas.Should().Be(organizada);
     }
@@ -77,5 +88,5 @@ public sealed class FaseCanonicaMappingTests
         FaseCanonica.Criar(
             codigo, "Fase de teste", null, baseLegal: null, origemData: "NO_EDITAL",
             sinalizadores: new SinalizadoresInformados(
-                AgrupaEtapas: false, PermiteComplementacao: false, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false)).Value!;
+                AgrupaEtapas: false, PermitePedidoDeReenvio: false, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false)).Value!;
 }

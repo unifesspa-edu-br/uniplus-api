@@ -354,7 +354,7 @@ internal static class FormularioDeTeste
     /// <summary>A fase de inscrição do cronograma de teste, no período dado ou no padrão de março de 2026, com ou sem a publicação prevista dela.</summary>
     public static FaseCronograma FaseDeInscricao(int ordem, DateTimeOffset? inicio = null, DateTimeOffset? fim = null, bool comPublicacao = true) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), "INSCRICAO", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: true,
+            Guid.CreateVersion7(), "INSCRICAO", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             ordem, Inicio: inicio ?? new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero), Fim: fim ?? new DateTimeOffset(2026, 3, 20, 12, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

@@ -33,7 +33,7 @@ internal static class EntradaDoPreliminarDaFase
         Linha("emiteParecerIndividual", fase.EmiteParecerIndividual),
         Linha("origemData", fase.OrigemData),
         Linha("agrupaEtapas", fase.AgrupaEtapas),
-        Linha("permiteComplementacao", fase.PermiteComplementacao),
+        Linha("permitePedidoDeReenvio", fase.PermitePedidoDeReenvio),
         Linha("coletaInscricao", fase.ColetaInscricao),
         Linha("coletaSolicitacaoIsencao", fase.ColetaSolicitacaoIsencao),
     ];

@@ -34,8 +34,8 @@ public sealed class CatalogoDeFasesCanonicasTests
 
     /// <summary>
     /// O HasData escreve direto no banco. Submeter cada item à factory é o que impede o seed de materializar um
-    /// dado que a tela recusaria — por exemplo, agrupar etapas fora da avaliação ou permitir complementação fora
-    /// do rol legal.
+    /// dado que a tela recusaria — por exemplo, agrupar etapas fora da avaliação ou coletar inscrição e pedido de
+    /// isenção na mesma fase.
     /// </summary>
     [Fact(DisplayName = "Cada fase do seed é aceita pela factory do agregado")]
     public void Seed_PassaPelaFactory()
@@ -55,7 +55,7 @@ public sealed class CatalogoDeFasesCanonicasTests
         item.Descricao,
         item.BaseLegal,
         item.OrigemData.Codigo(),
-        new SinalizadoresInformados(item.AgrupaEtapas, item.PermiteComplementacao, item.ColetaInscricao, item.ColetaSolicitacaoIsencao, item.OrganizadaEmChamadas));
+        new SinalizadoresInformados(item.AgrupaEtapas, item.PermitePedidoDeReenvio, item.ColetaInscricao, item.ColetaSolicitacaoIsencao, item.OrganizadaEmChamadas));
 
     [Fact(DisplayName = "Os identificadores do seed são únicos e do prefixo determinístico")]
     public void Seed_IdentificadoresDeterministicos()
@@ -82,12 +82,12 @@ public sealed class CatalogoDeFasesCanonicasTests
             .Should().Equal("INSCRICAO");
     }
 
-    [Fact(DisplayName = "Complementação documental só nas fases legalmente permitidas")]
-    public void Seed_ComplementacaoApenasOndeALeiPermite()
+    [Fact(DisplayName = "A semente permite pedir reenvio de documento só na homologação das inscrições")]
+    public void Seed_PedidoDeReenvioSoNaHomologacaoDasInscricoes()
     {
-        FaseCanonicaSeed.Itens.Where(item => item.PermiteComplementacao)
+        FaseCanonicaSeed.Itens.Where(item => item.PermitePedidoDeReenvio)
             .Select(item => item.Codigo)
-            .Should().BeEquivalentTo(FaseCanonicaCatalogo.CodigosComComplementacaoPermitida);
+            .Should().Equal("HOMOLOGACAO_INSCRICOES");
     }
 
     [Fact(DisplayName = "Só a lista de espera e a chamada têm a data definida na execução")]
@@ -119,7 +119,7 @@ public sealed class CatalogoDeFasesCanonicasTests
         item.ColetaInscricao.Should().BeFalse();
         item.ColetaSolicitacaoIsencao.Should().BeFalse();
         item.AgrupaEtapas.Should().BeFalse();
-        item.PermiteComplementacao.Should().BeFalse();
+        item.PermitePedidoDeReenvio.Should().BeFalse();
         item.BaseLegal.Should().Be(
             "Lei nº 13.146/2015, art. 2º §1º e art. 30; Lei nº 12.711/2012 c/c Lei nº 13.409/2016");
     }

@@ -38,7 +38,7 @@ internal static class ProjecaoDaFaseDoCronograma
         OrigemId: fase.FaseCanonicaOrigemId,
         OrigemData: CodigoComRotulo<OrigemDataFase>.De(fase.OrigemData),
         AgrupaEtapas: fase.AgrupaEtapas,
-        PermiteComplementacao: fase.PermiteComplementacao,
+        PermitePedidoDeReenvio: fase.PermitePedidoDeReenvio,
         ColetaInscricao: fase.ColetaInscricao,
         ColetaSolicitacaoIsencao: fase.ColetaSolicitacaoIsencao,
         OrganizadaEmChamadas: fase.OrganizadaEmChamadas);

@@ -75,18 +75,34 @@ internal static class LeituraDoCertameCronograma
     {
         faseLida = null;
         if (item is not JsonObject fase
-            || !PrimitivasDaProjecao.TentarInteiro(fase, "ordem", out int ordem)
-            || !PrimitivasDaProjecao.TentarTexto(fase, "codigo", out string codigo)
-            || !PrimitivasDaProjecao.TentarInstanteOpcional(fase, "inicio", out DateTimeOffset? inicio)
-            || !PrimitivasDaProjecao.TentarInstanteOpcional(fase, "fim", out DateTimeOffset? fim)
-            || !PrimitivasDaProjecao.TentarBooleano(fase, "coletaInscricao", out bool coletaInscricao)
-            || !PrimitivasDaProjecao.TentarBooleano(fase, "coletaSolicitacaoIsencao", out bool coletaIsencao)
-            || !PrimitivasDaProjecao.TentarBooleano(fase, "permiteComplementacao", out bool permiteComplementacao))
+            || !TentarPosicaoEPeriodo(fase, out int ordem, out string codigo, out DateTimeOffset? inicio, out DateTimeOffset? fim)
+            || !TentarMarcasDoTipo(fase, out bool coletaInscricao, out bool coletaIsencao, out bool permitePedidoDeReenvio))
         {
             return false;
         }
 
-        faseLida = new FaseCronogramaCertameDto(ordem, codigo, inicio, fim, coletaInscricao, coletaIsencao, permiteComplementacao);
+        faseLida = new FaseCronogramaCertameDto(ordem, codigo, inicio, fim, coletaInscricao, coletaIsencao, permitePedidoDeReenvio);
         return true;
+    }
+
+    private static bool TentarPosicaoEPeriodo(
+        JsonObject fase, out int ordem, out string codigo, out DateTimeOffset? inicio, out DateTimeOffset? fim)
+    {
+        codigo = string.Empty;
+        inicio = null;
+        fim = null;
+        return PrimitivasDaProjecao.TentarInteiro(fase, "ordem", out ordem)
+            && PrimitivasDaProjecao.TentarTexto(fase, "codigo", out codigo)
+            && PrimitivasDaProjecao.TentarInstanteOpcional(fase, "inicio", out inicio)
+            && PrimitivasDaProjecao.TentarInstanteOpcional(fase, "fim", out fim);
+    }
+
+    private static bool TentarMarcasDoTipo(JsonObject fase, out bool coletaInscricao, out bool coletaIsencao, out bool permitePedidoDeReenvio)
+    {
+        coletaIsencao = false;
+        permitePedidoDeReenvio = false;
+        return PrimitivasDaProjecao.TentarBooleano(fase, "coletaInscricao", out coletaInscricao)
+            && PrimitivasDaProjecao.TentarBooleano(fase, "coletaSolicitacaoIsencao", out coletaIsencao)
+            && PrimitivasDaProjecao.TentarBooleano(fase, "permitePedidoDeReenvio", out permitePedidoDeReenvio);
     }
 }

@@ -15,20 +15,20 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// nunca pelo código (ADR-0113).
 /// </remarks>
 /// <param name="AgrupaEtapas">Informa se o tipo de fase agrupa as etapas pontuadas — só o de avaliação.</param>
-/// <param name="PermiteComplementacao">Informa se o tipo de fase admite complementação documental — só onde a lei permite.</param>
+/// <param name="PermitePedidoDeReenvio">Informa se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie.</param>
 /// <param name="ColetaInscricao">Informa se o tipo de fase coleta inscrições.</param>
 /// <param name="ColetaSolicitacaoIsencao">Informa se o tipo de fase coleta a solicitação de isenção da taxa — exclusiva do tipo de fase de solicitação de isenção e incompatível com a coleta de inscrição.</param>
 /// <param name="OrganizadaEmChamadas">Informa se o tipo de fase se repete em chamadas, cada uma com os seus convocados.</param>
 public sealed record SinalizadoresInformados(
     bool? AgrupaEtapas,
-    bool? PermiteComplementacao,
+    bool? PermitePedidoDeReenvio,
     bool? ColetaInscricao,
     bool? ColetaSolicitacaoIsencao,
     bool? OrganizadaEmChamadas)
 {
     /// <summary>
     /// As recusas das marcas, acumuladas na ordem: a ausência de cada uma, a coerência com o código
-    /// (agrupamento de etapas, complementação e marca de solicitação de isenção) e a exclusividade
+    /// (agrupamento de etapas e marca de solicitação de isenção) e a exclusividade
     /// entre coletar inscrição e coletar solicitação de isenção. A coerência com o código só vale
     /// para um <paramref name="codigoReconhecido"/> (formato válido e pertencente ao conjunto
     /// canônico); com <see langword="null"/> o código foi recusado (relatá-la seria um segundo erro
@@ -52,7 +52,7 @@ public sealed record SinalizadoresInformados(
     internal SinalizadoresDaFase Confirmados() =>
         new(
             AgrupaEtapas!.Value,
-            PermiteComplementacao!.Value,
+            PermitePedidoDeReenvio!.Value,
             ColetaInscricao!.Value,
             ColetaSolicitacaoIsencao!.Value,
             OrganizadaEmChamadas!.Value);
@@ -60,7 +60,7 @@ public sealed record SinalizadoresInformados(
     private FieldError?[] RecusasDeAusencia() =>
     [
         RecusaDeAusencia(AgrupaEtapas, "agrupaEtapas", "Informe se o tipo de fase agrupa as etapas pontuadas."),
-        RecusaDeAusencia(PermiteComplementacao, "permiteComplementacao", "Informe se o tipo de fase admite complementação documental."),
+        RecusaDeAusencia(PermitePedidoDeReenvio, "permitePedidoDeReenvio", "Informe se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie."),
         RecusaDeAusencia(ColetaInscricao, "coletaInscricao", "Informe se o tipo de fase coleta inscrições."),
         RecusaDeAusencia(ColetaSolicitacaoIsencao, "coletaSolicitacaoIsencao", "Informe se o tipo de fase coleta a solicitação de isenção da taxa."),
         RecusaDeAusencia(OrganizadaEmChamadas, "organizadaEmChamadas", "Informe se o tipo de fase é organizada em chamadas."),
@@ -83,7 +83,6 @@ public sealed record SinalizadoresInformados(
         return
         [
             RecusaDoAgrupamentoDeEtapas(codigo),
-            RecusaDaComplementacao(codigo),
             RecusaDaMarcaDeSolicitacaoIsencao(codigo),
         ];
     }
@@ -93,13 +92,6 @@ public sealed record SinalizadoresInformados(
             ? new("agrupaEtapas", new DomainError(
                 FaseCanonicaErrorCodes.AgrupaEtapasApenasAvaliacao,
                 "Apenas a fase de avaliação agrupa etapas pontuadas."))
-            : null;
-
-    private FieldError? RecusaDaComplementacao(string codigo) =>
-        PermiteComplementacao is true && !FaseCanonicaCatalogo.AdmiteComplementacao(codigo)
-            ? new("permiteComplementacao", new DomainError(
-                FaseCanonicaErrorCodes.ComplementacaoApenasFasesPermitidas,
-                "Complementação documental só é permitida na fase de homologação das inscrições."))
             : null;
 
     /// <remarks>

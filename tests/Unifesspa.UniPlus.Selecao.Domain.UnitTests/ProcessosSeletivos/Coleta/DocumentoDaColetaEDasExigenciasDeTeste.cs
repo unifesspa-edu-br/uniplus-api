@@ -62,5 +62,5 @@ internal static class DocumentoDaColetaEDasExigenciasDeTeste
 
     private static OrigemCanonicaDaFase Fase(string codigo, bool coletaInscricao) =>
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao, coletaSolicitacaoIsencao: false);
+            Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao, coletaSolicitacaoIsencao: false);
 }
