@@ -124,12 +124,13 @@ public sealed class ComprovanteDoTitularTests
         const string NumeroDoRg = "12.868.927-4";
         Inscricao inscricao = UmaInscricao();
         ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(
-            ("CPF", PersonasDeTeste.FernandaDrumond.Valor), ("RG_NUMERO", NumeroDoRg)));
+            ("CPF", PersonasDeTeste.FernandaDrumond.Valor), ("RG_NUMERO", NumeroDoRg), ("DOCUMENTO_IDENTIFICACAO_NUMERO", "DOC-EXEMPLO")));
 
         ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope(BasicosE()));
 
         string json = JsonSerializer.Serialize(dto);
-        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain(NumeroDoRg);
+        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain(NumeroDoRg).And.NotContain("DOC-EXEMPLO");
+        TodosOsItens(dto).Single(i => i.Rotulo == RotuloDoBasico("DOCUMENTO_IDENTIFICACAO_NUMERO")).Valor!.Value.GetString().Should().Be("•••••••");
         TodosOsItens(dto).Single(i => i.Rotulo == RotuloDoBasico("RG_NUMERO")).Valor!.Value.GetString().Should().Be("•••••••");
         TodosOsItens(dto).Single(i => i.Rotulo == RotuloDoBasico("CPF")).Valor!.Value.GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
     }

@@ -35,6 +35,11 @@ internal sealed class CenarioDaInscricaoGravada
         ["MODALIDADES"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: true, Identificador: false),
         ["ENDERECO_RESIDENCIAL"] = new(TipoDoValorDeResposta.Endereco, Multivalorado: false, Identificador: false),
         ["RG_NUMERO"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true),
+        ["DOCUMENTO_IDENTIFICACAO"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
+        ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: false),
+        ["DOCUMENTO_IDENTIFICACAO_UF"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
+        ["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"] = new(TipoDoValorDeResposta.Data, Multivalorado: false, Identificador: false),
+        ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true),
         ["PARENTESCO"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
         ["SEXO_CIVIL"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
         ["IDENTIDADE_GENERO"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false, CifraIndividual: true),
@@ -43,7 +48,7 @@ internal sealed class CenarioDaInscricaoGravada
 
     internal static readonly RespostasAdmitidas Admitidas = new(
         DefinicoesDasRespostas,
-        new HashSet<string>(StringComparer.Ordinal) { "CPF", "NOME_SOCIAL", "DESEJA_NOME_SOCIAL", "DATA_NASCIMENTO", "MODALIDADES", "ENDERECO_RESIDENCIAL", "RG_NUMERO", "SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL" },
+        new HashSet<string>(StringComparer.Ordinal) { "CPF", "NOME_SOCIAL", "DESEJA_NOME_SOCIAL", "DATA_NASCIMENTO", "MODALIDADES", "ENDERECO_RESIDENCIAL", "RG_NUMERO", "DOCUMENTO_IDENTIFICACAO", "DOCUMENTO_IDENTIFICACAO_NUMERO", "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "DOCUMENTO_IDENTIFICACAO_UF", "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL" },
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
         {
             ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "RG_NUMERO", "PARENTESCO" },

@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -23,6 +24,8 @@ public sealed class ConjuntoBasicoDoModeloTests
         ["NOME"] = "LIVRE",
         ["NOME_SOCIAL"] = "NOME_PESSOA",
         ["CPF"] = "CPF",
+        ["DOCUMENTO_IDENTIFICACAO_NUMERO"] = "LIVRE",
+        ["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"] = "LIVRE",
         ["RG_NUMERO"] = "LIVRE",
         ["RG_ORGAO_EMISSOR_OUTRO"] = "LIVRE",
         ["PASSAPORTE_NUMERO"] = "LIVRE",
@@ -139,6 +142,47 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         erros.Select(static e => (e.Field, e.Error.Code)).Should().BeEmpty();
     }
+
+    [Fact]
+    public void ComASecaoDosDadosBasicos_SemItensBasicos_RepoeConjunto()
+    {
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
+        erros.Should().BeEmpty();
+        mesclada!.Itens!.Select(static i => i.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+    }
+
+    [Fact]
+    public void ComASecaoDosDadosBasicos_SomenteDocumento_RepoeDemaisEPreservaOpcoes()
+    {
+        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [documento] };
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
+        erros.Should().BeEmpty();
+        mesclada!.Itens!.Select(static i => i.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+        mesclada.Itens!.Single(static i => i.FatoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
+    }
+
+    [Fact]
+    public void ComASecaoDosDadosBasicos_DocumentoOmitido_PreservaRestricaoGravada()
+    {
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
+        ConteudoDoModeloInput gravado = entrada with { Itens = [ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN")] };
+        (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, gravado);
+        erros.Should().BeEmpty();
+        mesclada!.Itens!.Single(static i => i.FatoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(gravado.Itens![0].Regras!.Restricoes);
+    }
+
+    [Fact]
+    public void Ler_ListaDeValoresVazia_RecusaNoCampoDaLista()
+    {
+        LeituraDoConteudo leitura = new(Formatos);
+        ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO")] };
+        leitura.Ler(entrada);
+        leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
+            ("itens[0].regras.restricoes[0].entradas[0].valores", "RestricaoValor.OpcoesVazias"));
+    }
+
 
     private static ConteudoDoModelo ConteudoComOConjunto() =>
         ConjuntoBasicoDoModelo.Mesclar(new ConteudoDoModelo("Inscrição", [Dados], [], [], [], []), Formatos);

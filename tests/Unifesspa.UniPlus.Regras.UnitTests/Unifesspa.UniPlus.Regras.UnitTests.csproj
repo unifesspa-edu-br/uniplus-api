@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/ItemComOpcoesBuilder.cs" Link="ItemComOpcoesBuilder.cs" />
     <Compile Include="../Shared/EntradaDoFatoColetadoDeTeste.cs" Link="EntradaDoFatoColetadoDeTeste.cs" />
     <Compile Include="../Shared/CorpoJsonDeTeste.cs" Link="CorpoJsonDeTeste.cs" />
     <Compile Include="../Shared/EntradaDoGrupoColetadoDeTeste.cs" Link="EntradaDoGrupoColetadoDeTeste.cs" />

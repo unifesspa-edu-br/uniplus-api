@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
@@ -9,7 +10,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Leituras;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -125,6 +131,48 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
         FatoColetado copiado = _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Subject;
         copiado.Impedimento!.Mensagem.Should().Be(Mensagem);
         copiado.FatosCitados.Should().Equal("COR_RACA");
+    }
+
+    [Fact(DisplayName = "Todos os itens básicos lidos da configuração podem ser repetidos sem mudança")]
+    public async Task ProjetarFormularios_ItensBasicos_RepeticaoAceita()
+    {
+        (await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, []))).IsSuccess.Should().BeTrue();
+        ProcessoSeletivo processo = _cenario.Processo;
+        QuantidadesDosDadosCitados quantidades = QuantidadesDeTeste.DeUmValor([.. FatosCitadosNoProcesso.De(processo)]);
+        IReadOnlyList<FatoColetadoDto> lidos = ProjecaoDaColeta.ProjetarFormularios(processo, quantidades).Single().Coleta.Itens;
+        FatoColetadoInput[] enviados = [.. lidos.Select(static item => LerParaEscrita(JsonSerializer.SerializeToNode(item)!))];
+
+        enviados.Select(static i => i.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+        (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, [], ConjuntoBasicoDaInscricao.Itens);
+        erros.Should().BeEmpty();
+    }
+
+    private static FatoColetadoInput LerParaEscrita(JsonNode node)
+    {
+        ReduzirCodigos(node);
+        return node.Deserialize<FatoColetadoInput>()!;
+    }
+
+    private static void ReduzirCodigos(JsonNode node)
+    {
+        if (node is JsonObject objeto) ReduzirObjeto(objeto);
+        else if (node is JsonArray array)
+        {
+            foreach (JsonNode? filho in array.Where(static filho => filho is not null))
+            {
+                ReduzirCodigos(filho!);
+            }
+        }
+    }
+
+    private static void ReduzirObjeto(JsonObject objeto)
+    {
+        foreach (KeyValuePair<string, JsonNode?> propriedade in objeto.ToArray())
+        {
+            if (propriedade.Value is JsonObject codigo && codigo.TryGetPropertyValue("Codigo", out JsonNode? valor) && codigo.ContainsKey("Rotulo"))
+                objeto[propriedade.Key] = valor!.DeepClone();
+            else if (propriedade.Value is { } filho) ReduzirCodigos(filho);
+        }
     }
 
     [Fact(DisplayName = "O modelo de inscrição que altera um dado básico é recusado na posição do item no modelo")]

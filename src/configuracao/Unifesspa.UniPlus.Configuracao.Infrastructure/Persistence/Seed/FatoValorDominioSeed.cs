@@ -49,6 +49,15 @@ public static class FatoValorDominioSeed
     /// </summary>
     public static IReadOnlyList<FatoValorDominioSeedItem> Itens { get; } =
     [
+        new(SeedId(83), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "RG", "RG", 0, true),
+        new(SeedId(84), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "CIN", "CIN", 1, true),
+        new(SeedId(85), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "CNH", "CNH", 2, true),
+        new(SeedId(86), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "CARTEIRA_DE_TRABALHO", "Carteira de trabalho", 3, true),
+        new(SeedId(87), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "CARTEIRA_CONSELHO_PROFISSIONAL", "Carteira profissional emitida por conselho", 4, true),
+        new(SeedId(88), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "PASSAPORTE", "Passaporte", 5, true),
+        new(SeedId(89), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "IDENTIDADE_FUNCIONAL", "Carteira de identificação funcional", 6, true),
+        new(SeedId(90), FatoCandidatoId("DOCUMENTO_IDENTIFICACAO"), "IDENTIDADE_MILITAR", "Identidade militar", 7, true),
+
         // ── COR_RACA ───────────────────────────────────────────────────────
         // A descrição é o nome da opção; a orientação, o que o candidato precisa saber sobre ela.
         new(SeedId(1), FatoCandidatoId("COR_RACA"), "BRANCA", "Branca", 0, true),

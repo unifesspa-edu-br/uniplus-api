@@ -31,7 +31,7 @@ internal static class FormularioDoEnvioDeTeste
     internal static readonly Guid ProcessoId = Guid.CreateVersion7();
 
     /// <summary>
-    /// As respostas de TODO o conjunto básico do candidato (25 fatos, UNI-REQ-0144): toda inscrição
+    /// As respostas do conjunto básico do candidato: toda inscrição
     /// coleta esses fatos na seção reservada, então o veredito de submissão só passa quando todos
     /// os obrigatórios estão preenchidos — não só o item que o teste declara além do básico.
     /// Escolhas que mantêm os condicionais fora de obrigatoriedade: nacionalidade NATO (sem
@@ -41,6 +41,10 @@ internal static class FormularioDoEnvioDeTeste
     internal static Dictionary<string, JsonElement> RespostasDoConjuntoBasico(Cpf cpf)
     {
         Dictionary<string, JsonElement> respostas = RespostasDeIdentificacao(cpf);
+        foreach ((string codigo, JsonElement valor) in RespostasDoRg())
+        {
+            respostas.Add(codigo, valor);
+        }
         foreach ((string codigo, JsonElement valor) in RespostasComplementares())
         {
             respostas.Add(codigo, valor);
@@ -55,15 +59,20 @@ internal static class FormularioDoEnvioDeTeste
         ["DESEJA_NOME_SOCIAL"] = JsonSerializer.SerializeToElement(false),
         ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("NATO"),
         ["CPF"] = JsonSerializer.SerializeToElement(cpf.Valor),
-        ["RG_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
-        ["RG_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
-        ["RG_UF"] = JsonSerializer.SerializeToElement("PA"),
-        ["RG_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
         ["DATA_NASCIMENTO"] = JsonSerializer.SerializeToElement("2000-01-01"),
         ["NATURALIDADE_UF"] = JsonSerializer.SerializeToElement("PA"),
         ["NATURALIDADE_MUNICIPIO"] = JsonSerializer.SerializeToElement("1501402"),
         ["NOME_MAE"] = JsonSerializer.SerializeToElement("Maria Drumond"),
         ["ESTADO_CIVIL"] = JsonSerializer.SerializeToElement("SOLTEIRO"),
+    };
+
+    private static Dictionary<string, JsonElement> RespostasDoRg() => new(StringComparer.Ordinal)
+    {
+        ["DOCUMENTO_IDENTIFICACAO"] = JsonSerializer.SerializeToElement("RG"),
+        ["RG_NUMERO"] = JsonSerializer.SerializeToElement("1234567"),
+        ["RG_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement("SSP"),
+        ["RG_UF"] = JsonSerializer.SerializeToElement("PA"),
+        ["RG_DATA_EMISSAO"] = JsonSerializer.SerializeToElement("2010-01-01"),
     };
 
     private static Dictionary<string, JsonElement> RespostasComplementares() => new(StringComparer.Ordinal)

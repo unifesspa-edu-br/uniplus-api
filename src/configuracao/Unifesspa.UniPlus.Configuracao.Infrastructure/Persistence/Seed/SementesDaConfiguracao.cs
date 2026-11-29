@@ -62,7 +62,7 @@ public static class SementesDaConfiguracao
         AplicacaoDosComandosDaSemente.ExecutarAsync(contexto, Comandos(), logger, cancellationToken);
 
     // A ordem respeita as chaves estrangeiras: o tipo, os termos e os fatos antes dos modelos que os citam.
-    private static IReadOnlyList<ComandoDaSemente> Comandos() =>
+    internal static IReadOnlyList<ComandoDaSemente> Comandos() =>
     [
         .. SementePsrMedicina2027.ComandosDoTipoTermosEFatos(),
         .. SementePsrMedicina2027.ComandosDosModelos(),

@@ -212,6 +212,7 @@ instalar() {
     codigo=$(ler_codigo_no_mailpit "$(jq -r '.email' <<< "$executor_json")")
 
     log "Passo 4 — confirmando com o código lido no Mailpit"
+    token_executor=$(token_do_usuario "$EXECUTOR")
     chamar "o passo 4 (confirmar)" 204 POST "$API_URL/api/autorizacao/instalacao/confirmacao" "$token_executor" \
         -H "Content-Type: application/json" -d "$(jq -nc --arg codigo "$codigo" '{codigo: $codigo}')"
 }

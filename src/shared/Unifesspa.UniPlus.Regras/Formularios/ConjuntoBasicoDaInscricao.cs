@@ -57,15 +57,9 @@ public static class ConjuntoBasicoDaInscricao
     private const string Nacionalidade = "NACIONALIDADE";
     private const string Estrangeiro = "ESTRANGEIRO";
     private const string TipoDeLocalidade = "TIPO_ENDERECO";
-    private const string OrgaoEmissor = "RG_ORGAO_EMISSOR";
-
-    /// <summary>O órgão emissor fora da lista, cujo nome o candidato escreve.</summary>
-    private const string OutroOrgaoEmissor = "OUTRO";
 
     private const string AjudaDoNomeSocial =
         "Vem da sua conta e não pode ser alterado aqui. Para cadastrar ou alterar, salve a inscrição, acesse Meu perfil no menu da sua conta e depois volte para concluir.";
-
-    private const int TamanhoMaximoDoNomeDoOrgaoEmissor = 60;
 
     /// <summary>
     /// Quantos anos antes do envio a data de nascimento e a de emissão do RG ainda são plausíveis: o
@@ -81,7 +75,6 @@ public static class ConjuntoBasicoDaInscricao
     private static readonly string CampoDeData = TipoDeCampo.Data.Codigo();
     private static readonly string Sempre = TipoObrigatoriedade.Sempre.Codigo();
     private static readonly IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> QuandoNaoEstrangeiro = Quando(Nacionalidade, Operador.Diferente.Codigo(), Estrangeiro);
-    private static readonly IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> QuandoEstrangeiro = Quando(Nacionalidade, Operador.Igual.Codigo(), Estrangeiro);
 
     private static readonly IReadOnlyList<RestricaoValorInput> DataPlausivel =
     [
@@ -96,6 +89,9 @@ public static class ConjuntoBasicoDaInscricao
 
     /// <summary>Os itens da seção, na ordem em que são coletados.</summary>
     public static IReadOnlyList<FatoColetadoInput> Itens { get; } = MontarItens();
+
+    /// <summary>O único item básico que admite ajustar as opções permitidas.</summary>
+    public const string ItemComOpcoesConfiguraveis = "DOCUMENTO_IDENTIFICACAO";
 
     /// <summary>Os códigos dos fatos do conjunto básico.</summary>
     public static IReadOnlySet<string> Fatos { get; } = Itens.Select(static i => i.FatoCodigo).ToFrozenSet(StringComparer.Ordinal);
@@ -138,7 +134,12 @@ public static class ConjuntoBasicoDaInscricao
             .ToDictionary(static g => g.FatoCodigo, StringComparer.Ordinal);
 
     private static FatoColetadoInput ComOrdemERotuloDoConjunto(FatoColetadoInput gravado, FatoColetadoInput canonico, int ordem) =>
-        gravado with { Ordem = ordem, Apresentacao = ComRotuloDe(gravado.Apresentacao, canonico.Apresentacao) };
+        AtualizarCondicoesDoDocumento(gravado, canonico) with { Ordem = ordem, Apresentacao = ComRotuloDe(gravado.Apresentacao, canonico.Apresentacao) };
+
+    private static FatoColetadoInput AtualizarCondicoesDoDocumento(FatoColetadoInput gravado, FatoColetadoInput canonico) =>
+        DocumentoDeIdentificacaoDaInscricao.ItensCondicionadosAoSeletor.Contains(gravado.FatoCodigo, StringComparer.Ordinal) && gravado.Regras is not null && canonico.Regras is not null
+            ? gravado with { Regras = gravado.Regras with { Exibicao = canonico.Regras.Exibicao, Obrigatoriedade = canonico.Regras.Obrigatoriedade } }
+            : gravado;
 
     private static ApresentacaoDoCampoInput? ComRotuloDe(ApresentacaoDoCampoInput? gravada, ApresentacaoDoCampoInput? canonica) =>
         (gravada ?? canonica) is { } apresentacao ? apresentacao with { Rotulo = canonica?.Rotulo } : null;
@@ -220,10 +221,18 @@ public static class ConjuntoBasicoDaInscricao
 
         if (Fatos.Contains(enviado.FatoCodigo))
         {
-            return enviado.Ordem is null ? enviado : basicos.GetValueOrDefault(enviado.FatoCodigo) ?? enviado;
+            return enviado.Ordem is null ? enviado : ItemBasicoMesclado(enviado, basicos);
         }
 
         return enviado with { Ordem = enviado.Ordem + deslocamento };
+    }
+
+    private static FatoColetadoInput ItemBasicoMesclado(FatoColetadoInput enviado, Dictionary<string, FatoColetadoInput> basicos)
+    {
+        FatoColetadoInput referencia = basicos.GetValueOrDefault(enviado.FatoCodigo) ?? enviado;
+        return enviado.FatoCodigo == ItemComOpcoesConfiguraveis && enviado.Regras is not null
+            ? referencia with { Regras = referencia.Regras! with { Restricoes = enviado.Regras.Restricoes } }
+            : referencia;
     }
 
     /// <summary>
@@ -282,7 +291,7 @@ public static class ConjuntoBasicoDaInscricao
     {
         List<FatoColetadoInput> itens =
         [
-            .. Identificacao(), .. DocumentoDeIdentidade(), .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
+            .. Identificacao(), .. DocumentoDeIdentificacaoDaInscricao.Itens, .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
         ];
 
         return [.. itens.Select(static (item, ordem) => item with { Ordem = ordem, PaginaCodigo = CodigoDaSecao })];
@@ -295,18 +304,6 @@ public static class ConjuntoBasicoDaInscricao
         Item(NomeSocial, "Nome social", CampoDeTexto, Quando(DesejaNomeSocial, Operador.Igual.Codigo(), true), ajuda: AjudaDoNomeSocial),
         Item(Nacionalidade, "Nacionalidade", CampoDeSelecao),
         Item(Cpf, "CPF", CampoDeTexto),
-    ];
-
-    private static FatoColetadoInput[] DocumentoDeIdentidade() =>
-    [
-        Item("RG_NUMERO", "Número do RG", CampoDeTexto, QuandoNaoEstrangeiro),
-        Item(OrgaoEmissor, "Órgão emissor do RG", CampoDeSelecao, QuandoNaoEstrangeiro),
-        Item("RG_ORGAO_EMISSOR_OUTRO", "Nome do órgão emissor", CampoDeTexto, Quando(OrgaoEmissor, Operador.Igual.Codigo(), OutroOrgaoEmissor),
-            [new RestricaoValorInput(TipoRestricaoValor.TamanhoTexto.Codigo(), Maximo: TamanhoMaximoDoNomeDoOrgaoEmissor)]),
-        Item("RG_UF", "UF de emissão do RG", CampoDeSelecao, QuandoNaoEstrangeiro),
-        Item("RG_DATA_EMISSAO", "Data de emissão do RG", CampoDeData, QuandoNaoEstrangeiro, DataPlausivel),
-        Item("PASSAPORTE_NUMERO", "Número do passaporte", CampoDeTexto, QuandoEstrangeiro),
-        Item("RNM_NUMERO", "Número do Registro Nacional Migratório (RNM)", CampoDeTexto, QuandoEstrangeiro),
     ];
 
     private static FatoColetadoInput[] Nascimento() =>

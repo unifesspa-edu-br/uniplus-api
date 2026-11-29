@@ -64,6 +64,7 @@ internal static class InscricaoPelaBordaDeTeste
         ["DESEJA_NOME_SOCIAL"] = false,
         ["NACIONALIDADE"] = "NATO",
         ["CPF"] = PersonasDeTeste.FernandaDrumond.Valor,
+        ["DOCUMENTO_IDENTIFICACAO"] = "RG",
         ["RG_NUMERO"] = "1234567",
         ["RG_ORGAO_EMISSOR"] = "SSP",
         ["RG_UF"] = "PA",

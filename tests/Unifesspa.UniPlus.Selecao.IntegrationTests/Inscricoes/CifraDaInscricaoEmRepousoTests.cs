@@ -62,6 +62,48 @@ public sealed class CifraDaInscricaoEmRepousoTests
         await ConferirQueOGravadoDoCpfEstaCifradoAsync(original.Id);
     }
 
+    [Fact]
+    public async Task NumeroDoDocumento_FicaCifradoIndividualmenteEVoltaAoTitular()
+    {
+        const string numero = "DOC-EXEMPLO";
+        Inscricao original = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        original.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+            Respostas(("DOCUMENTO_IDENTIFICACAO_NUMERO", numero)), SemGrupos(), []), Admitidas, PrecondicaoDe(original));
+        await _cenario.GravarAsync(original);
+        string sql = RespostaDoDocumento.Replace("RG_NUMERO", "DOCUMENTO_IDENTIFICACAO_NUMERO", StringComparison.Ordinal);
+        List<(object Texto, byte[] Cifrado)> linhas = await _cenario.ConsultarAsync(sql, original.Id, static l => (l["valor_texto"], (byte[])l["valor_cifrado"]));
+        linhas.Should().ContainSingle();
+        linhas[0].Texto.Should().Be(DBNull.Value);
+        Encoding.UTF8.GetString(linhas[0].Cifrado).Should().NotContain(numero);
+        await ConferirNumeroReveladoAsync(original.Id, numero);
+    }
+
+    private async Task ConferirNumeroReveladoAsync(Guid inscricaoId, string numero)
+    {
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        InscricaoRepository leitura = _cenario.Repositorio(contexto);
+        RespostaIdentificadora identificador = (await leitura.LocalizarIdentificadorAsync(inscricaoId, "DOCUMENTO_IDENTIFICACAO_NUMERO", null, null))!;
+        (await leitura.LerIdentificadorAsync(identificador.RespostaId)).Should().Be(numero);
+    }
+
+    [Fact]
+    public async Task Rascunho_DocumentoEscolhidoESeuNumero_SaoRelidos()
+    {
+        Inscricao original = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        original.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+            Respostas(("DOCUMENTO_IDENTIFICACAO", "CNH"), ("DOCUMENTO_IDENTIFICACAO_NUMERO", "DOC-EXEMPLO"),
+                ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "Órgão fictício"), ("DOCUMENTO_IDENTIFICACAO_UF", "PA"), ("DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "2010-01-01")),
+            SemGrupos(), []), Admitidas, PrecondicaoDe(original)).IsSuccess.Should().BeTrue();
+        await _cenario.GravarAsync(original);
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        Inscricao relida = (await _cenario.Repositorio(contexto).ObterPorIdAsync(original.Id))!;
+        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO"].GetString().Should().Be("CNH");
+        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_NUMERO"].GetString().Should().Be("DOC-EXEMPLO");
+        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR"].GetString().Should().Be("Órgão fictício");
+        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_UF"].GetString().Should().Be("PA");
+        relida.Formulario.Preenchimento.Respostas["DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO"].GetString().Should().Be("2010-01-01");
+    }
+
     [Fact(DisplayName = "O identificador cifrado de valor numérico é revelado como o texto do número, sem falhar")]
     public async Task IdentificadorNumerico_ERevelado()
     {

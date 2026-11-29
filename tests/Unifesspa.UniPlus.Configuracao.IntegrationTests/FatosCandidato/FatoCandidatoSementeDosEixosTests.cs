@@ -92,6 +92,13 @@ public sealed class FatoCandidatoSementeDosEixosTests
         ("ORIENTACAO_SEXUAL", "059", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:ORIENTACAO_SEXUAL", "INSCRICAO"),
         ("MODALIDADE_SEGUNDA_OPCAO", "060", TipoDoDado.Opcao, OrigemFato.Calculado, QuantidadeDeValores.VariosValores, "ATRIBUTO_CANDIDATO:MODALIDADE_SEGUNDA_OPCAO", "INSCRICAO"),
         ("CIDADE_DE_PROVA", "061", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIDADE_DE_PROVA", "INSCRICAO"),
+        ("DOCUMENTO_IDENTIFICACAO", "062", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO", "INSCRICAO"),
+        ("DOCUMENTO_IDENTIFICACAO_NUMERO", "063", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_NUMERO", "INSCRICAO"),
+        ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "064", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "INSCRICAO"),
+        ("DOCUMENTO_IDENTIFICACAO_UF", "065", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_UF", "INSCRICAO"),
+        ("DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "066", TipoDoDado.Data, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO", "INSCRICAO"),
+        ("CIN_VALIDADE_INDETERMINADA", "067", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_VALIDADE_INDETERMINADA", "INSCRICAO"),
+        ("CIN_DATA_VALIDADE", "068", TipoDoDado.Data, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIN_DATA_VALIDADE", "INSCRICAO"),
     ];
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -184,7 +191,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
         List<FatoValorDominio> valores = await ctx.FatosValorDominio.AsNoTracking()
             .Where(v => ctx.Set<FatoCandidato>().Any(f => f.Id == v.FatoCandidatoId && f.SemeadoPeloSistema))
             .ToListAsync();
-        valores.Should().HaveCount(FatoValorDominioSeed.Itens.Count).And.HaveCount(80);
+        valores.Should().HaveCount(FatoValorDominioSeed.Itens.Count).And.HaveCount(88);
 
         await ConferirCorRacaAsync(ctx, valores);
         await ConferirSexoENacionalidadeAsync(ctx, valores);

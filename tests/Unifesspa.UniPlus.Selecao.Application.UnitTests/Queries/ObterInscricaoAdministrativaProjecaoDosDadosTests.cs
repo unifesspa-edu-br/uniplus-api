@@ -59,12 +59,14 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     }
 
     [Theory(DisplayName = "O item do identificador depende de consultar o mascarado e de poder revelar: valor e podeRevelar de cada combinação")]
-    [InlineData(true, true, true, true)]
-    [InlineData(true, false, true, false)]
-    public async Task Identificador_PorConsultarERevelar(bool consultar, bool revelar, bool comValor, bool podeRevelar)
+    [InlineData("PASSAPORTE_NUMERO", true, true, true, true)]
+    [InlineData("PASSAPORTE_NUMERO", true, false, true, false)]
+    [InlineData("DOCUMENTO_IDENTIFICACAO_NUMERO", true, true, true, true)]
+    [InlineData("DOCUMENTO_IDENTIFICACAO_NUMERO", true, false, true, false)]
+    public async Task Identificador_PorConsultarERevelar(string codigo, bool consultar, bool revelar, bool comValor, bool podeRevelar)
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(CpfDeErick)
-            .Fato("PASSAPORTE_NUMERO", "IDENTIFICADOR", TipoDeCampo.Texto, Texto("FX123456"));
+            .Fato(codigo, "IDENTIFICADOR", TipoDeCampo.Texto, Texto("FX123456"));
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", Permissoes(consultar, revelar));
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, diogo);
