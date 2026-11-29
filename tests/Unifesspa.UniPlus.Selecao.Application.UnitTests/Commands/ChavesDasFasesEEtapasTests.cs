@@ -41,7 +41,7 @@ public sealed class ChavesDasFasesEEtapasTests
     public async Task DefinirFases_RegravacaoDaFaseReconhecida_PreservaChave()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput entrada = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput entrada = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
         (await cenario.DefinirFasesAsync(entrada)).IsSuccess.Should().BeTrue();
         ChaveLocal chave = cenario.Processo.CronogramaFases.Single().Chave;
         (await cenario.DefinirFasesAsync(entrada)).IsSuccess.Should().BeTrue();

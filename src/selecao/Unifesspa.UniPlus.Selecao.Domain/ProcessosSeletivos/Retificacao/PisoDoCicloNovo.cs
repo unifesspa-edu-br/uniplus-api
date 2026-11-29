@@ -25,7 +25,7 @@ internal static class PisoDoCicloNovo
         HashSet<Guid> etapasAtingidas = EtapasAtingidas(fasesDaBase, etapasDaBase, etapasNovas, fasesAtingidas);
         IEnumerable<IdentidadeDoItemDoEdital> produtosAtingidos =
         [
-            .. fasesDaBase.Where(fase => fasesAtingidas.Contains(fase.FaseCanonicaOrigemId))
+            .. fasesDaBase.Where(fase => fasesAtingidas.Contains(fase.TipoFaseOrigemId))
                 .SelectMany(static fase => fase.Produtos.Select(produto => IdentidadeDoItemDoEdital.DaFase(fase, produto))),
             .. etapasDaBase.Where(etapa => etapasAtingidas.Contains(etapa.Id))
                 .SelectMany(static etapa => etapa.Produtos.Select(produto => IdentidadeDoItemDoEdital.DaEtapa(etapa, produto))),
@@ -36,8 +36,8 @@ internal static class PisoDoCicloNovo
 
     private static HashSet<Guid> FasesAtingidas(IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<FaseCronograma> fasesNovas)
     {
-        Dictionary<Guid, FaseCronograma> novasPorOrigem = fasesNovas.ToDictionary(static fase => fase.FaseCanonicaOrigemId);
-        HashSet<Guid> mantidas = [.. fasesDaBase.Select(static fase => fase.FaseCanonicaOrigemId).Where(novasPorOrigem.ContainsKey)];
+        Dictionary<Guid, FaseCronograma> novasPorOrigem = fasesNovas.ToDictionary(static fase => fase.TipoFaseOrigemId);
+        HashSet<Guid> mantidas = [.. fasesDaBase.Select(static fase => fase.TipoFaseOrigemId).Where(novasPorOrigem.ContainsKey)];
         Dictionary<Guid, HashSet<Guid>> antesNaBase = MantidasAntesDeCada(fasesDaBase, mantidas);
         Dictionary<Guid, HashSet<Guid>> antesNasNovas = MantidasAntesDeCada(fasesNovas, mantidas);
         HashSet<Guid> alteradas = FasesAlteradas(fasesDaBase, novasPorOrigem, antesNaBase, antesNasNovas);
@@ -57,9 +57,9 @@ internal static class PisoDoCicloNovo
         Dictionary<Guid, HashSet<Guid>> antesNasNovas) =>
     [
         .. fasesDaBase
-            .Where(fase => novasPorOrigem.TryGetValue(fase.FaseCanonicaOrigemId, out FaseCronograma? nova)
-                && (EntradaOuMarcaMudou(fase, nova) || !antesNaBase[fase.FaseCanonicaOrigemId].SetEquals(antesNasNovas[fase.FaseCanonicaOrigemId])))
-            .Select(static fase => fase.FaseCanonicaOrigemId),
+            .Where(fase => novasPorOrigem.TryGetValue(fase.TipoFaseOrigemId, out FaseCronograma? nova)
+                && (EntradaOuMarcaMudou(fase, nova) || !antesNaBase[fase.TipoFaseOrigemId].SetEquals(antesNasNovas[fase.TipoFaseOrigemId])))
+            .Select(static fase => fase.TipoFaseOrigemId),
     ];
 
     private static bool EntradaOuMarcaMudou(FaseCronograma daBase, FaseCronograma nova) =>
@@ -70,11 +70,11 @@ internal static class PisoDoCicloNovo
     private static Dictionary<Guid, HashSet<Guid>> MantidasAntesDeCada(IReadOnlyCollection<FaseCronograma> fasesDaVersao, HashSet<Guid> mantidas)
     {
         OrdemDoCronograma ordem = OrdemDoCronograma.Do(fasesDaVersao);
-        FaseCronograma[] daVersao = [.. fasesDaVersao.Where(fase => mantidas.Contains(fase.FaseCanonicaOrigemId))];
+        FaseCronograma[] daVersao = [.. fasesDaVersao.Where(fase => mantidas.Contains(fase.TipoFaseOrigemId))];
 
         return daVersao.ToDictionary(
-            static fase => fase.FaseCanonicaOrigemId,
-            fase => daVersao.Where(outra => ordem.Posterior(fase, outra)).Select(static outra => outra.FaseCanonicaOrigemId).ToHashSet());
+            static fase => fase.TipoFaseOrigemId,
+            fase => daVersao.Where(outra => ordem.Posterior(fase, outra)).Select(static outra => outra.TipoFaseOrigemId).ToHashSet());
     }
 
     private static HashSet<Guid> EtapasAtingidas(
@@ -96,5 +96,5 @@ internal static class PisoDoCicloNovo
 
     private static bool EstaNaFaseAtingida(EtapaProcesso etapa, IReadOnlyCollection<FaseCronograma> fasesDaBase, HashSet<Guid> fasesAtingidas) =>
         fasesDaBase.FirstOrDefault(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal)) is { } fase
-        && fasesAtingidas.Contains(fase.FaseCanonicaOrigemId);
+        && fasesAtingidas.Contains(fase.TipoFaseOrigemId);
 }

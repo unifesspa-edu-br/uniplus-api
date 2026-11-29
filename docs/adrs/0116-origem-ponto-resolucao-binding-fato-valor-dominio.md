@@ -82,14 +82,14 @@ origem nunca alimenta a avaliação do predicado (invariante que a ADR-0111 já
 estabelecia para o eixo `Natureza`); o efeito é só descritivo/de binding.
 
 **Ponto de resolução:** `FatoCandidato.PontoResolucao: string`, validado
-contra `FaseCanonicaCatalogo.EhCanonico(...)` (o conjunto fechado de catorze
-códigos, sem depender de linha viva em `fases_canonicas` — decopla do fato de a
+contra `TipoFaseCatalogo.EhCanonico(...)` (o conjunto fechado de catorze
+códigos, sem depender de linha viva em `tipos_de_fase` — decopla do fato de a
 tabela ser povoada operacionalmente pós-deploy). Todos os fatos desta colheita
 (os nove existentes + `NACIONALIDADE`/`TIPO_DEFICIENCIA`) resolvem em
 `INSCRICAO`. A verificação que recusa uma condição citando fato de fase posterior
 (comparando o ponto de resolução contra a fase da exigência, via a tabela de
-precedência entre fases já existente — migration
-`AddPrecedenciaFaseEAtributosFaseCanonica` — nunca por posição em lista, que
+precedência entre fases já existente — migration `Inicial` do
+`Monolito.Persistencia` — nunca por posição em lista, que
 não é ordenada semanticamente) é implementado na Story #916 (PR2), que
 consome este campo.
 

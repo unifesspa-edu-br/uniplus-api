@@ -46,7 +46,7 @@ public sealed class MotivosNoLugarEndpointTests : IAsyncLifetime
 
         IReadOnlyList<JsonElement> escolhidos = await _chamadas.LerAsync(processoId);
         escolhidos.Should().HaveCount(2);
-        escolhidos.Count(e => e.GetProperty("lugar").GetProperty("faseCanonicaOrigemId").ValueKind == JsonValueKind.String).Should().Be(1);
+        escolhidos.Count(e => e.GetProperty("lugar").GetProperty("tipoFaseOrigemId").ValueKind == JsonValueKind.String).Should().Be(1);
         escolhidos.Count(e => e.GetProperty("lugar").GetProperty("etapaId").ValueKind == JsonValueKind.String).Should().Be(1);
         repetida.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await CodigoDoErroAsync(repetida)).Should().Be("uniplus.selecao.motivo_de_decisao.ja_escolhido");

@@ -22,7 +22,7 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
     private static readonly CodigosCitadosPorCadastro SemCodigos = new([], null, [], [], [], null, [], []);
 
     private readonly ITipoProcessoReader _tiposDeProcesso = Substitute.For<ITipoProcessoReader>();
-    private readonly IFaseCanonicaReader _fasesCanonicas = Substitute.For<IFaseCanonicaReader>();
+    private readonly ITipoFaseReader _tiposDeFase = Substitute.For<ITipoFaseReader>();
     private readonly ITipoBancaReader _tiposDeBanca = Substitute.For<ITipoBancaReader>();
     private readonly ICategoriaDocumentoReader _categorias = Substitute.For<ICategoriaDocumentoReader>();
     private readonly ITipoEtapaReader _tiposDeEtapa = Substitute.For<ITipoEtapaReader>();
@@ -31,9 +31,9 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
     private readonly LeituraDosCadastrosDaConfiguracaoCitados _leitura;
 
     public LeituraDosCadastrosDaConfiguracaoCitadosTests() =>
-        _leitura = new(_tiposDeProcesso, _fasesCanonicas, _tiposDeBanca, _categorias, _tiposDeEtapa, _pesosPorArea, _tiposDeDocumento);
+        _leitura = new(_tiposDeProcesso, _tiposDeFase, _tiposDeBanca, _categorias, _tiposDeEtapa, _pesosPorArea, _tiposDeDocumento);
 
-    private static FaseCanonicaView Fase(string codigo, string origemData = "NO_EDITAL") =>
+    private static TipoFaseView Fase(string codigo, string origemData = "NO_EDITAL") =>
         new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, true, null, true, false, false, origemData);
 
     private static TipoBancaView TipoCadastrado(TipoDeBanca tipo) => new(Guid.CreateVersion7(), tipo, $"Banca {tipo.Codigo()}", null, null, PapelDaBanca.ImportaCandidatos, false, false, []);
@@ -46,7 +46,7 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
     private void CadastrosComOsCodigosCitados()
     {
         _tiposDeProcesso.ObterAtivoPorCodigoAsync("SISU", Arg.Any<CancellationToken>()).Returns(new TipoProcessoView(Guid.CreateVersion7(), "SISU", "Sistema de Seleção", null));
-        _fasesCanonicas.ListarVivasPorCodigosAsync(Lote("INSCRICAO", "RECURSO"), Arg.Any<CancellationToken>()).Returns([Fase("INSCRICAO"), Fase("RECURSO")]);
+        _tiposDeFase.ListarVivasPorCodigosAsync(Lote("INSCRICAO", "RECURSO"), Arg.Any<CancellationToken>()).Returns([Fase("INSCRICAO"), Fase("RECURSO")]);
         _tiposDeBanca.ListarVivosPorCodigosAsync(Lote("BANCA_ANALISE_DOCUMENTAL"), Arg.Any<CancellationToken>()).Returns([TipoCadastrado(TipoDeBanca.AnaliseDocumental)]);
         _categorias.ListarVivasPorCodigosAsync(Lote("RENDA", "IDENTIDADE"), Arg.Any<CancellationToken>()).Returns([Categoria("RENDA"), Categoria("IDENTIDADE")]);
     }
@@ -57,14 +57,14 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
         CadastrosComOsCodigosCitados();
 
         Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(
-            SemCodigos with { TipoDeProcesso = "SISU", FasesCanonicas = ["INSCRICAO", "RECURSO"], TiposDeBanca = ["BANCA_ANALISE_DOCUMENTAL"], CategoriasDeDocumento = ["RENDA", "IDENTIDADE"] },
+            SemCodigos with { TipoDeProcesso = "SISU", TiposFase = ["INSCRICAO", "RECURSO"], TiposDeBanca = ["BANCA_ANALISE_DOCUMENTAL"], CategoriasDeDocumento = ["RENDA", "IDENTIDADE"] },
             CancellationToken.None);
 
         lidos.Value!.TiposDeProcesso.Keys.Should().Equal("SISU");
-        lidos.Value.FasesCanonicas.Keys.Should().Equal("INSCRICAO", "RECURSO");
+        lidos.Value.TiposFase.Keys.Should().Equal("INSCRICAO", "RECURSO");
         ConferirOsTiposDeBancaLidos(lidos.Value.TiposDeBanca);
         lidos.Value.CategoriasDeDocumento.Keys.Should().Equal("RENDA", "IDENTIDADE");
-        await _fasesCanonicas.Received(1).ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+        await _tiposDeFase.Received(1).ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
         await _tiposDeBanca.Received(1).ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
         await _categorias.Received(1).ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
         await _tiposDeProcesso.Received(1).ObterAtivoPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -83,9 +83,9 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
         Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(SemCodigos, CancellationToken.None);
 
         lidos.IsSuccess.Should().BeTrue();
-        lidos.Value!.FasesCanonicas.Should().BeEmpty();
+        lidos.Value!.TiposFase.Should().BeEmpty();
         await _tiposDeProcesso.DidNotReceiveWithAnyArgs().ObterAtivoPorCodigoAsync(default!, default);
-        await _fasesCanonicas.DidNotReceiveWithAnyArgs().ListarVivasPorCodigosAsync(default!, default);
+        await _tiposDeFase.DidNotReceiveWithAnyArgs().ListarVivasPorCodigosAsync(default!, default);
         await _tiposDeBanca.DidNotReceiveWithAnyArgs().ListarVivosPorCodigosAsync(default!, default);
         await _categorias.DidNotReceiveWithAnyArgs().ListarVivasPorCodigosAsync(default!, default);
         await _tiposDeEtapa.DidNotReceiveWithAnyArgs().ListarAtivosPorCodigosAsync(default!, default);
@@ -95,26 +95,26 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitadosTests
     [Fact(DisplayName = "O código que o cadastro não tem vivo fica fora do dicionário, sem recusar a leitura")]
     public async Task CodigoQueOCadastroNaoTem_FicaFora()
     {
-        _fasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO")]);
+        _tiposDeFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO")]);
         _tiposDeProcesso.ObterAtivoPorCodigoAsync(default!, default).ReturnsForAnyArgs((TipoProcessoView?)null);
 
         Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(
-            SemCodigos with { TipoDeProcesso = "INEXISTENTE", FasesCanonicas = ["INSCRICAO", "INEXISTENTE"] }, CancellationToken.None);
+            SemCodigos with { TipoDeProcesso = "INEXISTENTE", TiposFase = ["INSCRICAO", "INEXISTENTE"] }, CancellationToken.None);
 
         lidos.IsSuccess.Should().BeTrue();
-        lidos.Value!.FasesCanonicas.Keys.Should().Equal("INSCRICAO");
+        lidos.Value!.TiposFase.Keys.Should().Equal("INSCRICAO");
         lidos.Value.TiposDeProcesso.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A fase canônica congela o id, o código e os traços que ela herda do cadastro")]
-    public async Task FaseCanonica_CongelaOsTracosDoCadastro()
+    [Fact(DisplayName = "O tipo de fase congela o id, o código e os traços que ela herda do cadastro")]
+    public async Task TipoFase_CongelaOsTracosDoCadastro()
     {
-        FaseCanonicaView fase = Fase("EXECUCAO", "NA_EXECUCAO");
-        _fasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([fase]);
+        TipoFaseView fase = Fase("EXECUCAO", "NA_EXECUCAO");
+        _tiposDeFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([fase]);
 
-        Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(SemCodigos with { FasesCanonicas = ["EXECUCAO"] }, CancellationToken.None);
+        Result<CadastrosDaConfiguracaoCitados> lidos = await _leitura.LerAsync(SemCodigos with { TiposFase = ["EXECUCAO"] }, CancellationToken.None);
 
-        lidos.Value!.FasesCanonicas["EXECUCAO"].Should().Be(OrigensDoTipoDeFaseDeTeste.Da(
+        lidos.Value!.TiposFase["EXECUCAO"].Should().Be(OrigensDoTipoDeFaseDeTeste.Da(
             fase.Id, "EXECUCAO", OrigemDataFase.NaExecucao, false, true, true, false).ComNome(fase.Nome));
     }
 

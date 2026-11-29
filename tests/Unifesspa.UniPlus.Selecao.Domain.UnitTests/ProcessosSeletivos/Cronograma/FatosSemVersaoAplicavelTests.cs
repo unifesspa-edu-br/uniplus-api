@@ -83,7 +83,7 @@ public sealed class FatosSemVersaoAplicavelTests
         FasesDaVersaoPublicada maisRecente = Versao(faseDaMaisRecente, vigenteAPartirDe: Vigencia.AddDays(30));
         InicioDasFases inicio = Inicio([maisRecente, maisAntiga], FatoDoTipo(tipo, etapa.Id, Vigencia.AddDays(-10)));
 
-        inicio.FasesIniciadas(Abertura).Should().Equal(faseDaMaisAntiga.FaseCanonicaOrigemId);
+        inicio.FasesIniciadas(Abertura).Should().Equal(faseDaMaisAntiga.TipoFaseOrigemId);
     }
 
     private static FatosDoInicioDasFases FatoDoTipo(TipoDeFato tipo, Guid etapaId, DateTimeOffset instante) => tipo switch

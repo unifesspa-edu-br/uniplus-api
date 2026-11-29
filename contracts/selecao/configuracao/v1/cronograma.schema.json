@@ -18,7 +18,7 @@
   "$defs": {
     "fase": {
       "title": "Fase do cronograma",
-      "description": "Uma fase do processo. A chave local e a fase canônica são obrigatórias: as datas, a unidade e o resto podem faltar num rascunho.",
+      "description": "Uma fase do processo. A chave local e o tipo de fase são obrigatórios: as datas, a unidade e o resto podem faltar num rascunho.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -39,8 +39,8 @@
           "$ref": "comuns.schema.json#/$defs/chave"
         },
         "tipoFaseCodigo": {
-          "title": "Fase canônica",
-          "description": "Código da fase no catálogo de fases canônicas, por exemplo INSCRICAO ou RESULTADO_FINAL.",
+          "title": "Tipo de fase",
+          "description": "Código do tipo de fase no catálogo de tipos de fase, por exemplo INSCRICAO ou RESULTADO_FINAL.",
           "$ref": "comuns.schema.json#/$defs/codigoDeCadastro"
         },
         "tipoFaseNome": {

@@ -81,7 +81,7 @@ public sealed class InclusaoDeMotivoTests
     public void EtapaInexistente_Recusa()
     {
         ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
-        Guid idDeFase = processo.CronogramaFases[0].FaseCanonicaOrigemId;
+        Guid idDeFase = processo.CronogramaFases[0].TipoFaseOrigemId;
 
         Incluir(processo, LugarDaDecisao.DaEtapa(Guid.CreateVersion7()), Desfavoravel()).Error!.Code.Should().Be(MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada);
         Incluir(processo, LugarDaDecisao.DaEtapa(idDeFase), Desfavoravel()).Error!.Code.Should().Be(MotivoDeDecisaoErrorCodes.FaseOuEtapaNaoEncontrada);

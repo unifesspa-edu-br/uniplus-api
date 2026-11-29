@@ -22,10 +22,10 @@ public sealed class MotivosDosLugaresDoCronogramaTests
     public async Task Rascunho_FaseQueSai_LevaOsMotivos()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput queFica = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
-        FaseCronogramaInput queSai = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with { Ordem = 2 };
+        FaseCronogramaInput queFica = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
+        FaseCronogramaInput queSai = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Ordem = 2 };
         (await cenario.DefinirFasesAsync(queFica, queSai)).IsSuccess.Should().BeTrue();
-        MotivoDeDecisaoDoProcesso naFaseQueSai = Escolhido(cenario.Processo, LugarDaDecisao.DaFase(queSai.FaseCanonicaId), Motivo());
+        MotivoDeDecisaoDoProcesso naFaseQueSai = Escolhido(cenario.Processo, LugarDaDecisao.DaFase(queSai.TipoFaseId), Motivo());
         cenario.MotivosEscolhidos.ListarEscolhaAtualAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns([naFaseQueSai]);
 
         Result resultado = await cenario.DefinirFasesAsync(queFica);

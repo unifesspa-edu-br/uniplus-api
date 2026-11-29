@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// seguinte, guarda esta identidade.
 /// </para>
 /// <para>
-/// O lugar é a fase canônica de origem da fase, única no cronograma, ou o <c>Id</c> da etapa, que a
+/// O lugar é o tipo de fase de origem da fase, única no cronograma, ou o <c>Id</c> da etapa, que a
 /// reidratação da configuração preserva. O nome da etapa e o código da fase são rótulos editoriais; a
 /// ordem muda quando o cronograma desloca as fases.
 /// </para>
@@ -54,7 +54,7 @@ public sealed record IdentidadeDoItemDoEdital
         ArgumentNullException.ThrowIfNull(fase);
         ArgumentNullException.ThrowIfNull(produto);
 
-        return new($"{PrefixoDaFase}{fase.FaseCanonicaOrigemId:D}", produto.AtoCodigo, produto.Papel);
+        return new($"{PrefixoDaFase}{fase.TipoFaseOrigemId:D}", produto.AtoCodigo, produto.Papel);
     }
 
     public static IdentidadeDoItemDoEdital DaEtapa(EtapaProcesso etapa, ProdutoDaEtapa produto)
@@ -70,7 +70,7 @@ public sealed record IdentidadeDoItemDoEdital
     /// preenchida. Só reconhece a chave na forma que <see cref="Chave"/> escreve: o prefixo do lugar, a identidade na forma
     /// <c>D</c> em minúsculas e o separador. Qualquer outra forma devolve nulo, e a identidade vazia é devolvida como vazia.
     /// </summary>
-    public static (Guid? FaseCanonicaOrigemId, Guid? EtapaProcessoId)? LugarGravadoNaChave(string chave)
+    public static (Guid? TipoFaseOrigemId, Guid? EtapaProcessoId)? LugarGravadoNaChave(string chave)
     {
         ArgumentNullException.ThrowIfNull(chave);
 

@@ -165,7 +165,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoRecusasJuntasTests
     public async Task Handle_RegraDeRecursoRecusada_AcumulaComAsDemaisFases()
     {
         CenarioDoCronogramaDeFases cenario = Cenario().ComRegraNoCatalogo(RegraDoFadaDeTeste());
-        FaseCronogramaInput outraFase = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with { Ordem = 2, RegraDeHomologacao = Regra("OUTRO_RESULTADO") };
+        FaseCronogramaInput outraFase = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Ordem = 2, RegraDeHomologacao = Regra("OUTRO_RESULTADO") };
 
         Result resultado = await cenario.DefinirFasesAsync(FaseComRecursoRecusado(cenario, Regra()), outraFase);
 
@@ -183,7 +183,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoRecusasJuntasTests
             Inicio = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
             Fim = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
         };
-        FaseCronogramaInput outraFase = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with { Ordem = 2, RegraDeHomologacao = Regra("OUTRO_RESULTADO") };
+        FaseCronogramaInput outraFase = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Ordem = 2, RegraDeHomologacao = Regra("OUTRO_RESULTADO") };
 
         Result resultado = await cenario.DefinirFasesAsync(comJanelaInvertida, outraFase);
 

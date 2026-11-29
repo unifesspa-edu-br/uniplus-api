@@ -32,7 +32,7 @@ public static class ConfiguracaoDbSets
 
         public DbSet<Modalidade> Modalidades => contexto.Set<Modalidade>();
 
-        public DbSet<FaseCanonica> FasesCanonicas => contexto.Set<FaseCanonica>();
+        public DbSet<TipoFase> TiposFase => contexto.Set<TipoFase>();
 
         public DbSet<TipoBanca> TiposBanca => contexto.Set<TipoBanca>();
 

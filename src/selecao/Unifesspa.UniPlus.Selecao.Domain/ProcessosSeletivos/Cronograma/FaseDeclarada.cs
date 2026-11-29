@@ -34,12 +34,12 @@ public sealed record FaseDeclarada
     public const string CampoDaRegraDeHomologacao = "regraDeHomologacao";
 
     private readonly IReadOnlySet<string> _caminhosComParteRecusada;
-    private readonly OrigemCanonicaDaFase _origem;
+    private readonly OrigemDoTipoDeFase _origem;
     private readonly DecisoesDeCronogramaDaFase _decisoes;
 
     private FaseDeclarada(
         Guid id,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes,
         AtosDaFase atos,
         BancasDaFase bancas,
@@ -103,7 +103,7 @@ public sealed record FaseDeclarada
 
     public static FaseDeclarada Declarar(
         Guid id,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancas,

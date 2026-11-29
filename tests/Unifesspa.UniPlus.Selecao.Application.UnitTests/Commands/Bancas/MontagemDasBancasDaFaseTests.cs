@@ -289,14 +289,14 @@ public sealed class MontagemDasBancasDaFaseTests
         new BancaRequeridaInput(TipoDocumental.Id, [], RegrasDeDeliberacaoDeTeste.ComTresViolacoes()));
 
     private static FaseCronogramaInput Fase(params BancaRequeridaInput[] bancas) => new(
-        Ordem: 1, FaseCanonicaId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [],
+        Ordem: 1, TipoFaseId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [],
         BancasRequeridas: bancas, RegraRecurso: null)
     {
         NoMesmoMomentoDaAnterior = false,
     };
 
     private static MontagemDasBancasDaFase Montagem() => new(new CadastrosDasFases(
-        Substitute.For<IFaseCanonicaReader>(),
+        Substitute.For<ITipoFaseReader>(),
         Substitute.For<IResolvedorDaUnidadeResponsavel>(),
         TiposDeBanca(),
         Categorias(),

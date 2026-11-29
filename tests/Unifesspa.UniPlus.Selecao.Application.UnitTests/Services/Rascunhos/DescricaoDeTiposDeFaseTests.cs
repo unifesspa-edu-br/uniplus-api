@@ -19,11 +19,11 @@ public sealed class DescricaoDeTiposDeFaseTests
             { "chave": "c", "tipoFaseCodigo": "FASE_DESATIVADA" } ] } }
         """;
 
-    private readonly IFaseCanonicaReader _fases = Substitute.For<IFaseCanonicaReader>();
+    private readonly ITipoFaseReader _fases = Substitute.For<ITipoFaseReader>();
 
     public DescricaoDeTiposDeFaseTests() =>
         _fases.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+            .Returns([new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
 
     [Fact(DisplayName = "O nome do tipo de fase entra logo depois do código, e o cadastro é lido uma vez com os códigos distintos")]
     public async Task Descrever_FasesComTipoConhecido_TrazONomeAoLadoDoCodigo()

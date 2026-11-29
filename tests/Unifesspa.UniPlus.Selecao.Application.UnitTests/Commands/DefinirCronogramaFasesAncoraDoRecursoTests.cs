@@ -22,7 +22,7 @@ public sealed class DefinirCronogramaFasesAncoraDoRecursoTests
     public async Task Handle_RegraRecursoDeTipoIncompativel_Recusa()
     {
         CenarioDoCronogramaDeFases cenario = CenarioComTipoDaClassificacao(TipoAtoDaClassificacao()).ComRegraNoCatalogo(RegraDoFadaDeTeste());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             RegraRecurso = RecursoAncoradoNaClassificacao() with { RegraCodigo = RegraDoFadaDeTeste().Codigo },
         };
@@ -144,9 +144,9 @@ public sealed class DefinirCronogramaFasesAncoraDoRecursoTests
     public async Task Handle_DuasFasesComOMesmoAtoAncora_ResolveCadaAncoraNaPropriaFase()
     {
         CenarioDoCronogramaDeFases cenario = CenarioComTipoDaClassificacao(TipoAtoDaClassificacao());
-        FaseCronogramaInput biopsicossocial = FaseDeRecursoSobAClassificacao(cenario, FaseCanonicaRecorrivel() with { Codigo = "AVALIACAO_BIOPSICOSSOCIAL" }, ordem: 1);
-        FaseCronogramaInput preliminar = FaseDeRecursoSobAClassificacao(cenario, FaseCanonicaRecorrivel(), ordem: 2);
-        FaseCronogramaInput conclusiva = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Ordem = 3 };
+        FaseCronogramaInput biopsicossocial = FaseDeRecursoSobAClassificacao(cenario, TipoFaseRecorrivel() with { Codigo = "AVALIACAO_BIOPSICOSSOCIAL" }, ordem: 1);
+        FaseCronogramaInput preliminar = FaseDeRecursoSobAClassificacao(cenario, TipoFaseRecorrivel(), ordem: 2);
+        FaseCronogramaInput conclusiva = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Ordem = 3 };
 
         Result resultado = await cenario.DefinirFasesAsync(biopsicossocial, preliminar, conclusiva);
 
@@ -158,14 +158,14 @@ public sealed class DefinirCronogramaFasesAncoraDoRecursoTests
         CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(tipo).ComRegraNoCatalogo(RegraDePrazoDeRecurso());
 
     private static FaseCronogramaInput FaseRecorrivelAncorada(CenarioDoCronogramaDeFases cenario, params ProdutoDaFaseInput[] produtos) =>
-        cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        cenario.CadastrarFase(TipoFaseRecorrivel()) with
         {
             Produtos = produtos,
             RegraRecurso = RecursoAncoradoNaClassificacao(),
         };
 
-    private static FaseCronogramaInput FaseDeRecursoSobAClassificacao(CenarioDoCronogramaDeFases cenario, FaseCanonicaView faseCanonica, int ordem) =>
-        cenario.CadastrarFase(faseCanonica) with
+    private static FaseCronogramaInput FaseDeRecursoSobAClassificacao(CenarioDoCronogramaDeFases cenario, TipoFaseView tipoFase, int ordem) =>
+        cenario.CadastrarFase(tipoFase) with
         {
             Ordem = ordem,
             Produtos = [ProdutoDaClassificacao("PRELIMINAR")],

@@ -23,9 +23,9 @@ internal static class CorpoDoCronogramaComMarca
     /// Uma fase do corpo, com a marca declarada (falsa, quando não informada). O período é de dez dias do mês informado, para
     /// fases em meses diferentes não se sobreporem.
     /// </summary>
-    internal static JsonObject Fase(Guid faseCanonicaId, int ordem, int mes, bool marca = false)
+    internal static JsonObject Fase(Guid tipoFaseId, int ordem, int mes, bool marca = false)
     {
-        JsonObject fase = FaseSemAMarca(faseCanonicaId, ordem, mes);
+        JsonObject fase = FaseSemAMarca(tipoFaseId, ordem, mes);
         fase["noMesmoMomentoDaAnterior"] = marca;
 
         return fase;
@@ -46,10 +46,10 @@ internal static class CorpoDoCronogramaComMarca
     }
 
     /// <summary>Uma fase do corpo sem a propriedade da marca, como o cliente que não a conhece.</summary>
-    internal static JsonObject FaseSemAMarca(Guid faseCanonicaId, int ordem, int mes) => new()
+    internal static JsonObject FaseSemAMarca(Guid tipoFaseId, int ordem, int mes) => new()
     {
         ["ordem"] = ordem,
-        ["faseCanonicaId"] = faseCanonicaId,
+        ["tipoFaseId"] = tipoFaseId,
         ["inicio"] = Instante(mes, 1),
         ["fim"] = Instante(mes, 10),
         ["produtos"] = new JsonArray(),

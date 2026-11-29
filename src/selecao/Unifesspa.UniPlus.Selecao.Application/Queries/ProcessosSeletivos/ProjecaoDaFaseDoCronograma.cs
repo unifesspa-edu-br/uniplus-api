@@ -30,19 +30,19 @@ internal static class ProjecaoDaFaseDoCronograma
 
     private static ReferenciaTemporalDaFaseDto? ProjetarReferencia(ReferenciaTemporalFatos? referencia, IEnumerable<FaseCronograma> fases) =>
         referencia is null ? null : new(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data,
-            fases.FirstOrDefault(f => f.Id == referencia.FaseId)?.FaseCanonicaOrigemId);
+            fases.FirstOrDefault(f => f.Id == referencia.FaseId)?.TipoFaseOrigemId);
 
     internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
         fase.Id,
         fase.Chave.Valor,
         fase.Codigo,
-        ProjetarFaseCanonica(fase),
+        ProjetarTipoFase(fase),
         ProjetarCronogramaDaFase(fase),
         ProjetarPublicacoes(fase, quantidades),
         ProjetarBancasRequeridas(fase));
 
-    private static FaseCanonicaCongeladaDto ProjetarFaseCanonica(FaseCronograma fase) => new(
-        OrigemId: fase.FaseCanonicaOrigemId,
+    private static TipoFaseCongeladaDto ProjetarTipoFase(FaseCronograma fase) => new(
+        OrigemId: fase.TipoFaseOrigemId,
         OrigemData: CodigoComRotulo<OrigemDataFase>.De(fase.OrigemData),
         AgrupaEtapas: fase.AgrupaEtapas,
         PermitePedidoDeReenvio: fase.PermitePedidoDeReenvio,

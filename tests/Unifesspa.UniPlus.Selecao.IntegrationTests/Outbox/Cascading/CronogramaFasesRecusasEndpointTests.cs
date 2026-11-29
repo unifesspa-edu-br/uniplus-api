@@ -39,7 +39,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
     /// <summary>
     /// Duas fases do catálogo canônico, já semeadas, ligadas por uma aresta de precedência
     /// que a ordem 1→2 respeita, sem sobreposição de períodos; nenhuma das duas agrupa etapas.
-    /// O código da fase canônica pertence a um vocabulário fechado, então não há como
+    /// O código do tipo de fase pertence a um vocabulário fechado, então não há como
     /// inventar um par privado para esta suíte.
     /// </summary>
     private const string CodigoFasePreliminar = "HETEROIDENTIFICACAO";
@@ -54,7 +54,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
     private const string CodigoAtoQueNaoEhResultado = "LOTE_RECUSAS_ATO_AVISO";
 
     /// <summary>
-    /// Fase canônica de data definida na execução: o cronograma aceita só a data final.
+    /// Tipo de fase de data definida na execução: o cronograma aceita só a data final.
     /// </summary>
     private const string CodigoFaseDeDataNaExecucao = "CHAMADA";
 
@@ -171,7 +171,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
     public async Task FaseDeDataNaExecucao_SoComFim_Aceita()
     {
         CascadingApiFactory api = _fixture.Factory;
-        Guid faseId = await ObterFaseCanonicaSemeadaAsync(api, CodigoFaseDeDataNaExecucao);
+        Guid faseId = await ObterTipoFaseSemeadaAsync(api, CodigoFaseDeDataNaExecucao);
         Guid processoId = await SemearProcessoEmRascunhoAsync(api, "PS fase só com data final", OrigemCandidatos.ImportacaoExterna);
         object[] fases = [FaseDoCronograma(1, faseId, new PeriodoDaFase(null, PeriodoDeFevereiro.Fim), [])];
 
@@ -225,18 +225,18 @@ public sealed class CronogramaFasesRecusasEndpointTests
         HttpClient client = api.CreateClient();
 
         await TiposDeAtoSeeder.SemearTiposAsync(api.Services, TiposDeAtoDoCenario);
-        Guid fasePreliminarId = await ObterFaseCanonicaSemeadaAsync(api, CodigoFasePreliminar);
-        Guid faseDefinitivaId = await ObterFaseCanonicaSemeadaAsync(api, CodigoFaseDefinitiva);
+        Guid fasePreliminarId = await ObterTipoFaseSemeadaAsync(api, CodigoFasePreliminar);
+        Guid faseDefinitivaId = await ObterTipoFaseSemeadaAsync(api, CodigoFaseDefinitiva);
         Guid processoId = await SemearProcessoEmRascunhoAsync(api, "PS recusas", OrigemCandidatos.ImportacaoExterna);
 
         return new CenarioDoCronograma(client, processoId, fasePreliminarId, faseDefinitivaId);
     }
 
     private static object FaseDoCronograma(
-        int ordem, Guid faseCanonicaId, PeriodoDaFase periodo, object[] produtos, object[]? bancasRequeridas = null) => new
+        int ordem, Guid tipoFaseId, PeriodoDaFase periodo, object[] produtos, object[]? bancasRequeridas = null) => new
         {
             ordem,
-            faseCanonicaId,
+            tipoFaseId,
             inicio = periodo.Inicio,
             fim = periodo.Fim,
             produtos,

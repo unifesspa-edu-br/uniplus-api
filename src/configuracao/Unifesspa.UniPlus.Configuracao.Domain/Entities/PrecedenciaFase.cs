@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Aresta de precedência entre duas <see cref="FaseCanonica"/> (UNI-REQ-0064): a
+/// Aresta de precedência entre duas <see cref="TipoFase"/> (UNI-REQ-0064): a
 /// <see cref="AntecessoraCodigo"/> precede a <see cref="SucessoraCodigo"/> no
 /// cronograma de um processo seletivo, com ou sem sobreposição de janela
 /// permitida (<see cref="PermiteSobreposicao"/>). O grafo de precedências é
@@ -28,7 +28,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <b>parâmetro</b> da factory (ADR-0042, domínio nunca navega/consulta); self-loop
 /// só compara os dois códigos entre si e pode ser avaliada antes de qualquer
 /// leitura do grafo (ver <see cref="ValidarCodigos"/>).</para>
-/// <para>Ao contrário de <see cref="FaseCanonica"/>, este cadastro <b>é</b>
+/// <para>Ao contrário de <see cref="TipoFase"/>, este cadastro <b>é</b>
 /// seed-governado: as quatro arestas estruturais do ciclo de vida do processo
 /// seletivo são semeadas via migration (mesmo molde de <c>RegraCatalogo</c>), e o
 /// CRUD admin permanece disponível para acrescentar novas arestas conforme o CEPS

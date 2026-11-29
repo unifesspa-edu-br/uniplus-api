@@ -11,18 +11,18 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 /// <summary>
 /// Os cadastros que a edição do cronograma consulta. A unidade responsável e a categoria de documento são
 /// lidas uma vez por chave, porque um cronograma real repete a mesma categoria em bancas de fases
-/// diferentes; a fase canônica, o tipo de banca e a regra são lidos a cada uso. O catálogo de fatos, de que o
+/// diferentes; o tipo de fase, o tipo de banca e a regra são lidos a cada uso. O catálogo de fatos, de que o
 /// enquadramento da regra de homologação depende, é lido uma vez por edição.
 /// </summary>
 internal sealed class CadastrosDasFases(
-    IFaseCanonicaReader faseCanonicaReader,
+    ITipoFaseReader tipoFaseReader,
     IResolvedorDaUnidadeResponsavel unidadeResponsavelResolvedor,
     ITipoBancaReader tipoBancaReader,
     ICategoriaDocumentoReader categoriaDocumentoReader,
     IRegraCatalogoReader regraCatalogoReader,
     IFatoCandidatoReader fatoCandidatoReader)
 {
-    public IFaseCanonicaReader FasesCanonicas { get; } = faseCanonicaReader;
+    public ITipoFaseReader TiposFase { get; } = tipoFaseReader;
 
     public ITipoBancaReader TiposDeBanca { get; } = tipoBancaReader;
 

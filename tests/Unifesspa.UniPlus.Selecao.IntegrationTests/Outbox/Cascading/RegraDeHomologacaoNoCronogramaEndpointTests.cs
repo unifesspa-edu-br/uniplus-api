@@ -204,10 +204,10 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
             .Select(static e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString()))];
     }
 
-    private static object Fase(Guid faseCanonicaId, object? regra) => new
+    private static object Fase(Guid tipoFaseId, object? regra) => new
     {
         ordem = 1,
-        faseCanonicaId,
+        tipoFaseId,
         inicio = Inicio,
         fim = Fim,
         produtos = new object[] { new { atoCodigo = ResultadoDaFase, papel = "DEFINITIVO" } },
@@ -222,7 +222,7 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
         using HttpRequestMessage request = new(
             HttpMethod.Put, new Uri($"/api/selecao/processos-seletivos/{processoId}/cronograma-fases", UriKind.Relative))
         {
-            Content = JsonContent.Create(new[] { Fase(await FaseCanonicaAsync(), regra) }),
+            Content = JsonContent.Create(new[] { Fase(await TipoFaseAsync(), regra) }),
         };
         Autenticar(request);
         request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
@@ -240,11 +240,11 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
 
     private async Task<FaseCronogramaDto> LerFaseAsync(Guid processoId) => (await LerProcessoAsync(processoId)).CronogramaFases.Single();
 
-    private async Task<Guid> FaseCanonicaAsync()
+    private async Task<Guid> TipoFaseAsync()
     {
         await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        List<FaseCanonica> vivas = await db.FasesCanonicas.AsNoTracking().ToListAsync();
+        List<TipoFase> vivas = await db.TiposFase.AsNoTracking().ToListAsync();
         return vivas.Single(static fase => string.Equals(fase.Codigo.Valor, CodigoDaFase, StringComparison.Ordinal)).Id;
     }
 

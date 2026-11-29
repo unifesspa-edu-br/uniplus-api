@@ -47,7 +47,7 @@ internal sealed record PontaDaPrecedencia(
         _ when !CodigoFase.EhValido(normalizado) => Recusa(
             CodigoFormatoInvalido,
             "deve iniciar com letra maiúscula e conter letras maiúsculas, dígitos e sublinhados separados."),
-        _ when !FaseCanonicaCatalogo.EhCanonico(normalizado) => Recusa(
+        _ when !TipoFaseCatalogo.EhCanonico(normalizado) => Recusa(
             CodigoForaDoConjuntoCanonico,
             "não pertence ao conjunto canônico."),
         _ => null,

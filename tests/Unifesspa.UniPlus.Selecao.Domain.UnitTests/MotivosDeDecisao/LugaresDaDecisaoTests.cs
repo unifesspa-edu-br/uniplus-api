@@ -24,7 +24,7 @@ public sealed class LugaresDaDecisaoTests
     public void Contem_FaseEEtapaNaoSeConfundem()
     {
         ProcessoSeletivo processo = ProcessoParaMotivos.Rascunho();
-        Guid identidadeDaFase = processo.CronogramaFases[0].FaseCanonicaOrigemId;
+        Guid identidadeDaFase = processo.CronogramaFases[0].TipoFaseOrigemId;
 
         ProcessoParaMotivos.Lugares(processo).Contem(LugarDaDecisao.DaEtapa(identidadeDaFase)).Should().BeFalse();
     }

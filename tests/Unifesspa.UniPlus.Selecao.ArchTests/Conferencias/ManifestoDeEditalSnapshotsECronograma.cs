@@ -33,7 +33,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         [typeof(MotivoDeDecisaoDeclarado)] = (
             ["Tipo", "Codigo", "Lugar", "Descricao", "Subclassificacao", "Sentido", "VersaoDeEntrada", "JustificativaDaInclusao"],
             []),
-        [typeof(LugarDaDecisao)] = (["FaseCanonicaOrigemId", "EtapaProcessoId"], []),
+        [typeof(LugarDaDecisao)] = (["TipoFaseOrigemId", "EtapaProcessoId"], []),
 
         [typeof(DadosEdital)] = (
             ["Numero", "PeriodoInscricaoInicio", "PeriodoInscricaoFim", "DocumentoEditalId", "Anexos"],
@@ -99,7 +99,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
 
         [typeof(FaseCronograma)] = (
             [
-                "Chave", "Ordem", "NoMesmoMomentoDaAnterior", "FaseCanonicaOrigemId", "Codigo", "OrigemData",
+                "Chave", "Ordem", "NoMesmoMomentoDaAnterior", "TipoFaseOrigemId", "Codigo", "OrigemData",
                 "AgrupaEtapas", "PermitePedidoDeReenvio",
                 "ColetaInscricao", "ColetaSolicitacaoIsencao", "OrganizadaEmChamadas", "Inicio", "Fim", "ReferenciaTemporalDosDados",
                 "Produtos",

@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record CadastrosDaConfiguracaoCitados(
     IReadOnlyDictionary<string, TipoProcessoSnapshot> TiposDeProcesso,
-    IReadOnlyDictionary<string, OrigemCanonicaDaFase> FasesCanonicas,
+    IReadOnlyDictionary<string, OrigemDoTipoDeFase> TiposFase,
     IReadOnlyDictionary<string, TipoDeBancaCopiado> TiposDeBanca,
     IReadOnlyDictionary<string, CategoriaDeDocumentoCitada> CategoriasDeDocumento,
     IReadOnlyDictionary<string, TipoEtapaSnapshot> TiposDeEtapa,
@@ -21,13 +21,13 @@ internal sealed record CadastrosDaConfiguracaoCitados(
     IReadOnlyDictionary<string, CopiaDoTipoDeDocumento> TiposDeDocumento);
 
 /// <summary>
-/// Lê os cadastros de Configuração que o documento cita: o tipo de processo, a fase canônica, o tipo de banca, o tipo de etapa, a
+/// Lê os cadastros de Configuração que o documento cita: o tipo de processo, o tipo de fase, o tipo de banca, o tipo de etapa, a
 /// categoria de documento e o quadro de pesos por área do ENEM da resolução. Cada código distinto vai uma vez ao cadastro, os que têm consulta em lote numa só chamada, e o cadastro de que o
 /// documento não cita código não é consultado. Cada leitura é do cadastro vivo, e quem a congela é a leitura do documento.
 /// </summary>
 public sealed class LeituraDosCadastrosDaConfiguracaoCitados(
     ITipoProcessoReader tiposDeProcesso,
-    IFaseCanonicaReader fasesCanonicas,
+    ITipoFaseReader tiposDeFase,
     ITipoBancaReader tiposDeBanca,
     ICategoriaDocumentoReader categoriasDeDocumento,
     ITipoEtapaReader tiposDeEtapa,
@@ -42,7 +42,7 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitados(
             ? Result<CadastrosDaConfiguracaoCitados>.Failure(tipo.Error!)
             : Result<CadastrosDaConfiguracaoCitados>.Success(new(
                 tipo.Value!,
-                await FasesCanonicasAsync(codigos.FasesCanonicas, cancellationToken).ConfigureAwait(false),
+                await TiposFaseAsync(codigos.TiposFase, cancellationToken).ConfigureAwait(false),
                 await TiposDeBancaAsync(codigos.TiposDeBanca, cancellationToken).ConfigureAwait(false),
                 await CategoriasAsync(codigos.CategoriasDeDocumento, cancellationToken).ConfigureAwait(false),
                 await TiposDeEtapaAsync(codigos.TiposDeEtapa, cancellationToken).ConfigureAwait(false),
@@ -65,12 +65,12 @@ public sealed class LeituraDosCadastrosDaConfiguracaoCitados(
             : Result<IReadOnlyDictionary<string, TipoProcessoSnapshot>>.Success(new Dictionary<string, TipoProcessoSnapshot> { [codigo!] = snapshot.Value! });
     }
 
-    private async Task<IReadOnlyDictionary<string, OrigemCanonicaDaFase>> FasesCanonicasAsync(
+    private async Task<IReadOnlyDictionary<string, OrigemDoTipoDeFase>> TiposFaseAsync(
         IReadOnlyList<string> codigos, CancellationToken cancellationToken) =>
         codigos.Count == 0
-            ? new Dictionary<string, OrigemCanonicaDaFase>()
-            : (await fasesCanonicas.ListarVivasPorCodigosAsync(codigos, cancellationToken).ConfigureAwait(false))
-                .ToDictionary(static fase => fase.Codigo, OrigemCanonicaDaFaseDoCadastro.De, StringComparer.Ordinal);
+            ? new Dictionary<string, OrigemDoTipoDeFase>()
+            : (await tiposDeFase.ListarVivasPorCodigosAsync(codigos, cancellationToken).ConfigureAwait(false))
+                .ToDictionary(static fase => fase.Codigo, OrigemDoTipoDeFaseDoCadastro.De, StringComparer.Ordinal);
 
     private async Task<IReadOnlyDictionary<string, TipoDeBancaCopiado>> TiposDeBancaAsync(
         IReadOnlyList<string> codigos, CancellationToken cancellationToken) =>

@@ -20,28 +20,28 @@ public sealed class PrimeiroFatoDaFaseTests
     {
         FaseDaVersaoPublicada fase = UmaFase(inicio: Abertura);
         FasesDaVersaoPublicada versao = Versao(fase);
-        InicioDasFases inicio = Inicio([versao], SemFatos with { Atos = [AtoDaFase(fase.FaseCanonicaOrigemId, Abertura)] });
+        InicioDasFases inicio = Inicio([versao], SemFatos with { Atos = [AtoDaFase(fase.TipoFaseOrigemId, Abertura)] });
 
-        inicio.PrimeirosFatos(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
-        inicio.FasesIniciadas(Agora).Should().Equal(fase.FaseCanonicaOrigemId);
-        inicio.FasesProdutoras(Agora).Should().Equal(fase.FaseCanonicaOrigemId);
+        inicio.PrimeirosFatos(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
+        inicio.FasesIniciadas(Agora).Should().Equal(fase.TipoFaseOrigemId);
+        inicio.FasesProdutoras(Agora).Should().Equal(fase.TipoFaseOrigemId);
     }
 
     [Fact(DisplayName = "No empate entre o ato da fase e a inscrição recebida, vale o ato, que é da própria fase")]
     public void Empate_AtoDaFaseEInscricao_ValeOAto()
     {
         FaseDaVersaoPublicada fase = UmaFase(coletaInscricao: true);
-        FatosDoInicioDasFases fatos = SemFatos with { Atos = [AtoDaFase(fase.FaseCanonicaOrigemId, Abertura)], InscricoesRecebidas = [Abertura] };
+        FatosDoInicioDasFases fatos = SemFatos with { Atos = [AtoDaFase(fase.TipoFaseOrigemId, Abertura)], InscricoesRecebidas = [Abertura] };
 
         Inicio([Versao(fase)], fatos).PrimeirosFatos(Agora).Should().ContainSingle()
-            .Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, null, Abertura));
+            .Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, null, Abertura));
     }
 
     [Fact(DisplayName = "O fato mais antigo vale mesmo quando listado depois dos demais")]
     public void FatoMaisAntigo_ValeMesmoListadoDepois()
     {
         FaseDaVersaoPublicada fase = UmaFase(coletaInscricao: true);
-        FatosDoInicioDasFases fatos = SemFatos with { Atos = [AtoDaFase(fase.FaseCanonicaOrigemId, Abertura.AddDays(3))], InscricoesRecebidas = [Abertura] };
+        FatosDoInicioDasFases fatos = SemFatos with { Atos = [AtoDaFase(fase.TipoFaseOrigemId, Abertura.AddDays(3))], InscricoesRecebidas = [Abertura] };
 
         Inicio([Versao(fase)], fatos).PrimeirosFatos(Agora).Should().ContainSingle().Which.Instante.Should().Be(Abertura);
     }

@@ -27,7 +27,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDo
 /// </summary>
 /// <remarks>
 /// As duas fases usadas são de data definida na execução, o que dispensa o período e deixa o
-/// assunto sendo só a unidade. A fase canônica pertence a um vocabulário fechado e está
+/// assunto sendo só a unidade. O tipo de fase pertence a um vocabulário fechado e está
 /// semeada por migration.
 /// </remarks>
 [Collection(CascadingCollection.Name)]
@@ -165,8 +165,8 @@ public sealed class UnidadeResponsavelPorFaseEndpointTests
     {
         CascadingApiFactory api = _fixture.Factory;
         HttpClient client = api.CreateClient();
-        Guid chamadaId = await ObterFaseCanonicaSemeadaAsync(api, CodigoFaseDaChamada);
-        Guid listaDeEsperaId = await ObterFaseCanonicaSemeadaAsync(api, CodigoFaseDaListaDeEspera);
+        Guid chamadaId = await ObterTipoFaseSemeadaAsync(api, CodigoFaseDaChamada);
+        Guid listaDeEsperaId = await ObterTipoFaseSemeadaAsync(api, CodigoFaseDaListaDeEspera);
         Guid processoId = await SemearProcessoEmRascunhoAsync(
             api, $"PS unidade por fase — {nome}", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemCandidatos.ImportacaoExterna);
 
@@ -174,14 +174,14 @@ public sealed class UnidadeResponsavelPorFaseEndpointTests
     }
 
     private sealed record Contexto(
-        CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, Guid PrimeiraFaseCanonicaId, Guid SegundaFaseCanonicaId)
+        CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, Guid PrimeiraTipoFaseId, Guid SegundoTipoDeFaseId)
     {
         public async Task<HttpResponseMessage> PutCronogramaAsync(Guid? primeiraUnidadeId, Guid? segundaUnidadeId)
         {
             object[] fases =
             [
-                Fase(1, PrimeiraFaseCanonicaId, primeiraUnidadeId),
-                Fase(2, SegundaFaseCanonicaId, segundaUnidadeId),
+                Fase(1, PrimeiraTipoFaseId, primeiraUnidadeId),
+                Fase(2, SegundoTipoDeFaseId, segundaUnidadeId),
             ];
 
             return await EnviarCronogramaAsync(Client, ProcessoId, fases).ConfigureAwait(false);
@@ -259,10 +259,10 @@ public sealed class UnidadeResponsavelPorFaseEndpointTests
             await org.SaveChangesAsync().ConfigureAwait(false);
         }
 
-        private static object Fase(int ordem, Guid faseCanonicaId, Guid? unidadeResponsavelId) => new
+        private static object Fase(int ordem, Guid tipoFaseId, Guid? unidadeResponsavelId) => new
         {
             ordem,
-            faseCanonicaId,
+            tipoFaseId,
             inicio = (DateTimeOffset?)null,
             fim = (DateTimeOffset?)null,
             produtos = Array.Empty<object>(),

@@ -78,11 +78,11 @@ public sealed class PrecedenciaFaseTests
     {
         Result<PrecedenciaFase> comoSucessora = Criar(
             antecessora: "INSCRICAO",
-            sucessora: FaseCanonicaCatalogo.CodigoSolicitacaoIsencao,
+            sucessora: TipoFaseCatalogo.CodigoSolicitacaoIsencao,
             permiteSobreposicao: true);
 
         Result<PrecedenciaFase> comoAntecessora = Criar(
-            antecessora: FaseCanonicaCatalogo.CodigoSolicitacaoIsencao,
+            antecessora: TipoFaseCatalogo.CodigoSolicitacaoIsencao,
             sucessora: "HOMOLOGACAO_INSCRICOES");
 
         comoSucessora.IsSuccess.Should().BeTrue();

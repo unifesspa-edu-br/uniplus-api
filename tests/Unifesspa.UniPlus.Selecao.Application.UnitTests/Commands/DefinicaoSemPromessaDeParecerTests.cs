@@ -20,7 +20,7 @@ public sealed class DefinicaoSemPromessaDeParecerTests
     {
         CenarioDoCronogramaDeFases cenario =
             CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(FasesDoCronogramaDeTeste.TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FasesDoCronogramaDeTeste.FaseCanonicaDoResultadoFinal()) with { Ordem = 1 };
+        FaseCronogramaInput fase = cenario.CadastrarFase(FasesDoCronogramaDeTeste.TipoFaseDoResultadoFinal()) with { Ordem = 1 };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 

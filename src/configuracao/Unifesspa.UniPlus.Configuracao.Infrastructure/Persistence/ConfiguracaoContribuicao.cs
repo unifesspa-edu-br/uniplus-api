@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
@@ -19,7 +20,8 @@ public sealed class ConfiguracaoContribuicao : IContribuicaoDoModulo
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ConfiguracaoContribuicao).Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ConfiguracaoContribuicao).Assembly, tipo => tipo != typeof(PrecedenciaFaseConfiguration));
+        modelBuilder.ApplyConfiguration(new PrecedenciaFaseConfiguration());
 
         // Busca por proximidade indexada (GIN trigram) do catálogo de termos de consentimento por nome, sem ILIKE em
         // full scan. O índice de expressão, que o HasIndex fluente não representa, vive no script do módulo.

@@ -53,14 +53,14 @@ public sealed class SuspensaoPorParteRecusadaNaListaDeFasesTests
         cronograma.ItemDaExistenciaDeFases().Ok.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "A ordem repetida e a fase canônica repetida entre as fases adotadas continuam recusadas com fase recusada")]
-    public void OrdemEFaseCanonicaRepetidas_ComFaseRecusada_ContinuamRecusadas()
+    [Fact(DisplayName = "A ordem repetida e o tipo de fase repetido entre as fases adotadas continuam recusadas com fase recusada")]
+    public void OrdemETipoFaseRepetidas_ComFaseRecusada_ContinuamRecusadas()
     {
         FaseCronograma[] fases = [FaseQueNaoColetaNemProduzResultado("A", 1), FaseQueNaoColetaNemProduzResultado("A", 1)];
 
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(fases, ComPartesRecusadas(FasesRecusadas));
 
-        CamposDasRecusas(cronograma).Should().Equal("fases[1].ordem", "fases[1].faseCanonicaId");
+        CamposDasRecusas(cronograma).Should().Equal("fases[1].ordem", "fases[1].tipoFaseId");
         cronograma.ItemDasFasesEmConjunto().Ok.Should().BeFalse();
     }
 

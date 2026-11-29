@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCronogramaDeTeste;
 
 /// <summary>
-/// A resolução das dependências cross-módulo do <see cref="DefinirCronogramaFasesCommandHandler"/> — fase canônica,
+/// A resolução das dependências cross-módulo do <see cref="DefinirCronogramaFasesCommandHandler"/> — tipo de fase,
 /// tipo de banca e categoria de documento, do cadastro de Configuração; regra, do catálogo de regras — e os
 /// erros nomeados que cada resolução malsucedida produz.
 /// </summary>
@@ -44,18 +44,18 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
 
-    [Fact(DisplayName = "Handle com FaseCanonicaId que não resolve no cadastro retorna FaseCronograma.FaseCanonicaNaoEncontrada")]
-    public async Task Handle_FaseCanonicaNaoEncontrada_Recusa()
+    [Fact(DisplayName = "Handle com TipoFaseId que não resolve no cadastro retorna FaseCronograma.TipoFaseNaoEncontrado")]
+    public async Task Handle_TipoFaseNaoEncontrado_Recusa()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
-        cenario.FaseCanonicaReader.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns((FaseCanonicaView?)null);
+        cenario.TipoFaseReader.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((TipoFaseView?)null);
         Guid faseDoPedido = Guid.Parse("fa5ec0de-0000-7000-8000-00000000fa5e");
 
         Result resultado = await cenario.DefinirFasesAsync(EntradaDaFase(faseDoPedido));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("FaseCronograma.FaseCanonicaNaoEncontrada");
+        resultado.Error!.Code.Should().Be("FaseCronograma.TipoFaseNaoEncontrado");
         resultado.Error.Message.Should().Be("O tipo de fase escolhido não existe no catálogo ou foi removido.")
             .And.NotContainEquivalentOf("fa5ec0de");
     }
@@ -65,7 +65,7 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
         cenario.Processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -111,7 +111,7 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
         cenario.RegraCatalogoReader.ObterAsync("REGRA_INEXISTENTE", "v1", Arg.Any<CancellationToken>()).Returns((RegraCatalogo?)null);
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             Produtos = [ProdutoDaClassificacao("PRELIMINAR")],
             RegraRecurso = RecursoAncoradoNaClassificacao() with { RegraCodigo = "REGRA_INEXISTENTE" },
@@ -135,7 +135,7 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
         cenario.CategoriaDocumentoReader.ObterPorIdAsync(categoriaRemovida, Arg.Any<CancellationToken>())
             .Returns((CategoriaDocumentoView?)null);
 
-        return cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
+        return cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             BancasRequeridas = [new BancaRequeridaInput(tipoBancaId, [categoriaViva, categoriaRemovida])],
         };
@@ -146,11 +146,11 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
     private static FaseCronogramaInput[] FasesComPapelIndevidoETipoDeBancaMorto(CenarioDoCronogramaDeFases cenario)
     {
         cenario.TipoBancaReader.ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TipoBancaView?)null);
-        FaseCronogramaInput primeira = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
+        FaseCronogramaInput primeira = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             Produtos = [ProdutoDoComunicado("DEFINITIVO")],
         };
-        FaseCronogramaInput segunda = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
+        FaseCronogramaInput segunda = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             Ordem = 2,
             BancasRequeridas = [new BancaRequeridaInput(Guid.CreateVersion7(), [])],

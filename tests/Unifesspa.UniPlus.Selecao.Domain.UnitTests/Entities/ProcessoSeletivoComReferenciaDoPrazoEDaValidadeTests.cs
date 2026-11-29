@@ -19,10 +19,10 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumen
 /// </summary>
 public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
 {
-    private static FaseCronograma FaseComFim(int ordem, string codigo, DateTimeOffset? fim, Guid? faseCanonicaOrigemId = null) => FaseCronograma.Criar(
+    private static FaseCronograma FaseComFim(int ordem, string codigo, DateTimeOffset? fim, Guid? tipoFaseOrigemId = null) => FaseCronograma.Criar(
         ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            faseCanonicaOrigemId ?? Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
+            tipoFaseOrigemId ?? Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
@@ -135,7 +135,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(exigida, referenciada);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(exigida.Id, PrazoNoFimDaFase(referenciada.Id), null));
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.FaseCanonicaOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.TipoFaseOrigemId)], []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("FaseCronograma.ReferenciadaPorExigenciaViva");
@@ -150,7 +150,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(exigida, referenciada);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(exigida.Id, null, ValidadeNoInicioDaFase(referenciada.Id)));
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.FaseCanonicaOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", exigida.TipoFaseOrigemId)], []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("FaseCronograma.ReferenciadaPorExigenciaViva");
@@ -166,7 +166,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(referenciada, exigida, queFica);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(exigida.Id, PrazoNoFimDaFase(referenciada.Id), null));
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "RESULTADO", queFica.FaseCanonicaOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "RESULTADO", queFica.TipoFaseOrigemId)], []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario);
@@ -180,7 +180,7 @@ public sealed class ProcessoSeletivoComReferenciaDoPrazoEDaValidadeTests
         ProcessoSeletivo processo = ProcessoComFases(fase);
         ExigirDocumentos(processo, ExigenciaComPrazoEValidade(fase.Id, PrazoNoFimDaFase(fase.Id), null));
 
-        Result resultado = processo.DefinirCronogramaFases([FaseComFim(1, "ANALISE", fim: null, fase.FaseCanonicaOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([FaseComFim(1, "ANALISE", fim: null, fase.TipoFaseOrigemId)], []);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }

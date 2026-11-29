@@ -59,9 +59,9 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Payload
 /// </para>
 /// <para>
 /// A golden fixture de <c>ExemploDeProcessoSeletivo</c> <b>não é oráculo</b> deste teste: a API de cronograma
-/// resolve <c>FaseCanonicaId</c>/<c>TiposBancaIds</c> contra o catálogo vivo de Configuração, e o
+/// resolve <c>TipoFaseId</c>/<c>TiposBancaIds</c> contra o catálogo vivo de Configuração, e o
 /// envelope produzido por HTTP é semanticamente equivalente ao do exemplo de domínio, não idêntico
-/// byte a byte. Os catálogos que os handlers resolvem (fases canônicas, tipos de banca, ofertas de
+/// byte a byte. Os catálogos que os handlers resolvem (tipos de fase, tipos de banca, ofertas de
 /// curso, referência de reserva demográfica, unidade administradora) não têm <c>HasData</c> — são
 /// semeados aqui, diretamente pelo <c>DbContext</c> de cada módulo, sob o mesmo Postgres
 /// compartilhado que a <see cref="CascadingFixture"/> já provisiona para o host inteiro. Falta de

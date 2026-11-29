@@ -49,7 +49,7 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
 
         builder.Property(f => f.Ordem).HasComment("Posição da fase no cronograma.").IsRequired();
         builder.Property(f => f.NoMesmoMomentoDaAnterior).HasComment("Indica se a fase ocorre no mesmo momento da fase anterior.").HasColumnName("no_mesmo_momento_da_anterior").HasDefaultValue(false).IsRequired();
-        builder.Property(f => f.FaseCanonicaOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase de origem copiado ao definir o cronograma.").IsRequired();
+        builder.Property(f => f.TipoFaseOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase de origem copiado ao definir o cronograma.").IsRequired();
         builder.Property(f => f.Codigo).HasComment("Código da fase de origem copiado ao definir o cronograma. Exemplo: HOMOLOGACAO_INSCRICOES.").HasMaxLength(CodigoMaxLength).IsRequired();
         builder.Property(f => f.TipoFaseNome).HasColumnName("tipo_fase_nome").HasMaxLength(FaseCronograma.TipoFaseNomeMaxLength).IsRequired()
             .HasComment("Nome do tipo de fase copiado do cadastro ao definir o cronograma.");
@@ -95,14 +95,14 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
 
         builder.MapearTiposDeDecisao();
 
-        // Ordem e fase canônica únicas por processo — a rejeição em
+        // Ordem e tipo de fase únicos por processo — a rejeição em
         // ProcessoSeletivo.DefinirCronogramaFases é check-then-act não-atômico; a
         // constraint do banco é a defesa realmente atômica (mesmo padrão de
         // CriterioDesempateConfiguration).
         builder.HasIndex(f => new { f.ProcessoSeletivoId, f.Ordem })
             .IsUnique()
             .HasDatabaseName("ux_fases_cronograma_processo_ordem");
-        builder.HasIndex(f => new { f.ProcessoSeletivoId, f.FaseCanonicaOrigemId })
+        builder.HasIndex(f => new { f.ProcessoSeletivoId, f.TipoFaseOrigemId })
             .IsUnique()
             .HasDatabaseName("ux_fases_cronograma_processo_tipo_fase");
 

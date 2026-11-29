@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.PrecedenciasFase;
 
-using System.Diagnostics.CodeAnalysis;
-
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -22,10 +20,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 /// domínio (formato, conjunto canônico, self-loop).
 /// </summary>
 [Collection(ConfiguracaoDbCollection.Name)]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit collection fixture exige tipo de teste público.")]
 public sealed class PrecedenciaFasePersistenceTests
 {
     private const string AdminA = "admin-a";
@@ -144,10 +138,10 @@ public sealed class PrecedenciaFasePersistenceTests
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         Func<Task> comoSucessora = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.precedencias_entre_fases (id, antecessora_codigo, sucessora_codigo, permite_sobreposicao, created_at, is_deleted) VALUES ({Guid.CreateVersion7()}, {"INSCRICAO"}, {FaseCanonicaCatalogo.CodigoSolicitacaoIsencao}, {true}, {DateTimeOffset.UtcNow}, {false})");
+            $"INSERT INTO configuracao.precedencias_entre_fases (id, antecessora_codigo, sucessora_codigo, permite_sobreposicao, created_at, is_deleted) VALUES ({Guid.CreateVersion7()}, {"INSCRICAO"}, {TipoFaseCatalogo.CodigoSolicitacaoIsencao}, {true}, {DateTimeOffset.UtcNow}, {false})");
 
         Func<Task> comoAntecessora = async () => await ctx.Database.ExecuteSqlAsync(
-            $"INSERT INTO configuracao.precedencias_entre_fases (id, antecessora_codigo, sucessora_codigo, permite_sobreposicao, created_at, is_deleted) VALUES ({Guid.CreateVersion7()}, {FaseCanonicaCatalogo.CodigoSolicitacaoIsencao}, {"HOMOLOGACAO_INSCRICOES"}, {false}, {DateTimeOffset.UtcNow}, {false})");
+            $"INSERT INTO configuracao.precedencias_entre_fases (id, antecessora_codigo, sucessora_codigo, permite_sobreposicao, created_at, is_deleted) VALUES ({Guid.CreateVersion7()}, {TipoFaseCatalogo.CodigoSolicitacaoIsencao}, {"HOMOLOGACAO_INSCRICOES"}, {false}, {DateTimeOffset.UtcNow}, {false})");
 
         await comoSucessora.Should().NotThrowAsync(
             "a migration acrescentou o código ao CHECK da sucessora");

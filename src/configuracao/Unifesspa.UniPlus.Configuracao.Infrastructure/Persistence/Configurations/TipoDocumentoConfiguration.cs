@@ -83,7 +83,7 @@ public sealed class TipoDocumentoConfiguration
 
         // Categoria é o código de uma CategoriaDocumento do cadastro, guardado como
         // texto sem chave estrangeira — referência classificatória, no molde de
-        // PrecedenciaFase → FaseCanonica. Sem CHECK de domínio: o vocabulário deixou
+        // PrecedenciaFase → TipoFase. Sem CHECK de domínio: o vocabulário deixou
         // de ser fechado em código, e quem responde pela existência é o handler.
         // O teto acompanha o do código no cadastro (CodigoCategoriaDocumento).
         builder.Property(t => t.Categoria)

@@ -49,7 +49,7 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
     /// </summary>
     /// <remarks>
     /// Deliberadamente NÃO é <c>INSCRICAO</c> nem <c>AVALIACAO</c>: o Postgres da collection
-    /// é compartilhado, o código da fase canônica é único entre as vivas, e
+    /// é compartilhado, o código do tipo de fase é único entre as vivas, e
     /// <see cref="EnvelopeFechadoE2ETests"/> insere esses dois sem conferir se já existem —
     /// semear qualquer um deles aqui faria aquela suíte violar a unicidade dependendo da
     /// ordem de execução.
@@ -90,8 +90,8 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
         HttpResponseMessage primeira = await ctx.PutCronogramaFasesAsync("2027-01-25T11:00:00Z", "2027-01-27T21:00:00Z");
         primeira.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        // Mesma fase canônica: DefinirCronogramaFases reconcilia a linha existente por
-        // FaseCanonicaOrigemId (AtualizarDe) em vez de recriá-la.
+        // Mesmo tipo de fase: DefinirCronogramaFases reconcilia a linha existente por
+        // TipoFaseOrigemId (AtualizarDe) em vez de recriá-la.
         HttpResponseMessage segunda = await ctx.PutCronogramaFasesAsync("2027-02-01T05:00:00-03:00", "2027-02-03T15:00:00-03:00");
         segunda.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
@@ -110,7 +110,7 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
         persistida.Fim!.Value.Offset.Should().Be(TimeSpan.Zero);
     }
 
-    private sealed record Contexto(CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, Guid FaseCanonicaId)
+    private sealed record Contexto(CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, Guid TipoFaseId)
     {
         public Task<HttpResponseMessage> PutCronogramaFasesAsync(string inicio, string fim) =>
             EnviarCronogramaComCorpoCruAsync(Client, ProcessoId, CorpoDaFase(inicio, fim));
@@ -130,7 +130,7 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
         private string CorpoDaFase(string inicio, string fim) => $$"""
             [{
               "ordem": 1,
-              "faseCanonicaId": "{{FaseCanonicaId}}",
+              "tipoFaseId": "{{TipoFaseId}}",
               "inicio": "{{inicio}}",
               "fim": "{{fim}}",
               "produtos": [],
@@ -152,21 +152,21 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
         CascadingApiFactory api = _fixture.Factory;
         HttpClient client = api.CreateClient();
 
-        Guid faseCanonicaId = await ObterOuCriarFaseCanonicaAsync(api);
+        Guid tipoFaseId = await ObterOuCriarTipoFaseAsync(api);
         Guid processoId = await SemearProcessoEmRascunhoAsync(
             api, $"PS período com deslocamento — {nome}", OrigemCandidatos.InscricaoPropria);
 
-        return new Contexto(api, client, processoId, faseCanonicaId);
+        return new Contexto(api, client, processoId, tipoFaseId);
     }
 
     /// <summary>
-    /// O código da fase canônica é único entre as vivas e o Postgres da collection é
+    /// O código do tipo de fase é único entre as vivas e o Postgres da collection é
     /// compartilhado — cada caso desta suíte reaproveita a fase que o primeiro semeou, em
     /// vez de inserir de novo.
     /// </summary>
-    private static async Task<Guid> ObterOuCriarFaseCanonicaAsync(CascadingApiFactory api)
+    private static async Task<Guid> ObterOuCriarTipoFaseAsync(CascadingApiFactory api)
     {
-        FaseCanonica? existente = await ProcurarFaseCanonicaAsync(api, CodigoFaseComPeriodo);
+        TipoFase? existente = await ProcurarTipoFaseAsync(api, CodigoFaseComPeriodo);
         if (existente is not null)
         {
             return existente.Id;
@@ -178,13 +178,13 @@ public sealed class CronogramaFasesPeriodoComDeslocamentoEndpointTests
 
     private static async Task<Guid> CriarFaseDeEnsalamentoAsync(UniPlusDbContext config)
     {
-        Result<FaseCanonica> criada = FaseCanonica.Criar(
+        Result<TipoFase> criada = TipoFase.Criar(
             CodigoFaseComPeriodo, "Ensalamento", null, baseLegal: null, origemData: "NO_EDITAL",
             sinalizadores: new Unifesspa.UniPlus.Configuracao.Domain.ValueObjects.SinalizadoresInformados(
                 AgrupaEtapas: false, PermitePedidoDeReenvio: false, ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false));
         criada.IsSuccess.Should().BeTrue(criada.Error?.Message);
 
-        config.FasesCanonicas.Add(criada.Value!);
+        config.TiposFase.Add(criada.Value!);
         await config.SaveChangesAsync().ConfigureAwait(false);
         return criada.Value!.Id;
     }

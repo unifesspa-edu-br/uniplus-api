@@ -58,11 +58,11 @@ public sealed class CandidatosAtendidosPersistenciaTests : IClassFixture<Process
     [Fact(DisplayName = "Regravar o cronograma repõe os candidatos atendidos sem deixar categoria órfã da banca que saiu")]
     public async Task RedefinirCronograma_OutrosCandidatosAtendidos_SubstituiSemDeixarOrfa()
     {
-        Guid faseCanonicaOrigemId = Guid.CreateVersion7();
+        Guid tipoFaseOrigemId = Guid.CreateVersion7();
         Guid tipoBanca = Guid.CreateVersion7();
-        Guid processoId = await GravarAsync("PS candidatos atendidos reposto", faseCanonicaOrigemId, BancaComCandidatosAtendidos(tipoBanca, "RENDA"));
+        Guid processoId = await GravarAsync("PS candidatos atendidos reposto", tipoFaseOrigemId, BancaComCandidatosAtendidos(tipoBanca, "RENDA"));
 
-        await RedefinirAsync(processoId, faseCanonicaOrigemId, BancaComCandidatosAtendidos(tipoBanca, "ESCOLARIDADE"));
+        await RedefinirAsync(processoId, tipoFaseOrigemId, BancaComCandidatosAtendidos(tipoBanca, "ESCOLARIDADE"));
 
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = await CarregarAsync(db, processoId);
@@ -107,22 +107,22 @@ public sealed class CandidatosAtendidosPersistenciaTests : IClassFixture<Process
             TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental, tipoBanca),
             [CategoriaJulgada.Criar(Guid.CreateVersion7(), categoriaCodigo, categoriaCodigo)]);
 
-    private async Task<Guid> GravarAsync(string nome, Guid faseCanonicaOrigemId, params BancaRequerida[] bancas)
+    private async Task<Guid> GravarAsync(string nome, Guid tipoFaseOrigemId, params BancaRequerida[] bancas)
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = NovoProcesso($"{nome} {Guid.CreateVersion7()}");
-        processo.DefinirCronogramaFases([Fase(faseCanonicaOrigemId, bancas)], [])
+        processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, bancas)], [])
             .IsSuccess.Should().BeTrue();
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
         return processo.Id;
     }
 
-    private async Task RedefinirAsync(Guid processoId, Guid faseCanonicaOrigemId, params BancaRequerida[] bancas)
+    private async Task RedefinirAsync(Guid processoId, Guid tipoFaseOrigemId, params BancaRequerida[] bancas)
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = await CarregarAsync(db, processoId);
-        Result redefinicao = processo.DefinirCronogramaFases([Fase(faseCanonicaOrigemId, bancas)], []);
+        Result redefinicao = processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, bancas)], []);
         redefinicao.IsSuccess.Should().BeTrue(redefinicao.Error?.Message);
         await db.SaveChangesAsync();
     }
@@ -132,10 +132,10 @@ public sealed class CandidatosAtendidosPersistenciaTests : IClassFixture<Process
         UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static FaseCronograma Fase(Guid faseCanonicaOrigemId, IReadOnlyList<BancaRequerida> bancas) =>
+    private static FaseCronograma Fase(Guid tipoFaseOrigemId, IReadOnlyList<BancaRequerida> bancas) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                origemId: faseCanonicaOrigemId, codigo: "ANALISE_DOCUMENTAL", origemData: OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
+                origemId: tipoFaseOrigemId, codigo: "ANALISE_DOCUMENTAL", origemData: OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
                 coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(Produtos: [], RegraRecurso: null),

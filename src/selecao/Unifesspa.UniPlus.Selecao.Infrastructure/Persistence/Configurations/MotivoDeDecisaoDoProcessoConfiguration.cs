@@ -51,7 +51,7 @@ internal sealed class MotivoDeDecisaoDoProcessoConfiguration : IEntityTypeConfig
         builder.OwnsOne(m => m.Lugar, lugar =>
         {
             lugar.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
-            lugar.Property(l => l.FaseCanonicaOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase à qual a escolha se aplica, quando a decisão é de uma fase.");
+            lugar.Property(l => l.TipoFaseOrigemId).HasColumnName("tipo_fase_origem_id").HasComment("Identificador da fase à qual a escolha se aplica, quando a decisão é de uma fase.");
             lugar.Property(l => l.EtapaProcessoId).HasColumnName("etapa_processo_id").HasComment("Identificador da etapa à qual a escolha se aplica, quando a decisão é de uma etapa.");
         });
         builder.Navigation(m => m.Lugar).IsRequired();

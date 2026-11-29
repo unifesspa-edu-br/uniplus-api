@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Uma aresta do grafo de precedência entre fases canônicas (Story #851 §3.3) — cópia,
+/// Uma aresta do grafo de precedência entre tipos de fase (Story #851 §3.3) — cópia,
 /// dentro do Domain de Seleção, do que <c>IPrecedenciaFaseReader.ListarVivasAsync</c>
 /// (módulo Configuração, ADR-0056) devolve.
 /// </summary>

@@ -37,7 +37,7 @@ código.
 - Promover o enum `TipoEtapa` a entidade dentro do próprio módulo Seleção.
 - Manter os tipos em Configuração, consumir por reader e congelar cópia por valor
   — mesmo padrão já estabelecido para `TipoProcesso` (ADR-0122).
-- Vincular `EtapaProcesso` a `FaseCanonica` (também em Configuração) em vez de um
+- Vincular `EtapaProcesso` a `TipoFase` (também em Configuração) em vez de um
   cadastro próprio.
 
 ## Resultado da decisão
@@ -45,7 +45,7 @@ código.
 **Escolhida:** "Manter os tipos em Configuração, consumir por reader e congelar
 cópia por valor", pelo mesmo motivo da ADR-0122 — separa a administração do
 vocabulário da configuração do processo, sem acoplamento de banco, e mantém a
-evidência histórica autocontida. A opção de vincular a `FaseCanonica` foi
+evidência histórica autocontida. A opção de vincular a `TipoFase` foi
 descartada porque fase é estrutura **temporal** (o eixo do cronograma) e etapa é
 componente **pontuável** (peso, caráter, nota mínima) — grandezas distintas
 (ADR-0113).
@@ -80,10 +80,9 @@ ambiente, o avanço não cria decodificador de compatibilidade retroativa — me
 política já aplicada ao bump anterior (0.0.6→0.0.7, ADR-0122): fixture nova,
 `0.0.7` deixa de ser reconhecida.
 
-O enum `TipoEtapa.cs`, órfão, é removido no mesmo incremento. Uma fitness
-function (`SelecaoSemRamificacaoPorTipoEtapaTests`) trava as duas regressões
-possíveis: o enum voltar a existir como fonte de verdade, e o avaliador voltar a
-acessar `EtapaProcesso.Nome`.
+O enum `TipoEtapa.cs`, órfão, é removido no mesmo incremento. A suíte
+`AvaliadorEtapaObrigatoriaTests` verifica que a avaliação usa o código do tipo
+congelado e independe de `EtapaProcesso.Nome`.
 
 Esta decisão emenda a ADR-0056 quanto à residência de `TipoEtapa` e emenda a
 ADR-0114 quanto à comparação de `EtapaObrigatoria`. Ela não altera a decisão

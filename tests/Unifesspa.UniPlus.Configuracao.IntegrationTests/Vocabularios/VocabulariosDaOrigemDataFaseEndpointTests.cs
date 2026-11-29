@@ -8,7 +8,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 
 /// <summary>
-/// Contrato HTTP do vocabulário da fase canônica: as origens da data da fase, com código e rótulo literais, na ordem de
+/// Contrato HTTP do vocabulário do tipo de fase: as origens da data da fase, com código e rótulo literais, na ordem de
 /// declaração, sem exigir autenticação.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]

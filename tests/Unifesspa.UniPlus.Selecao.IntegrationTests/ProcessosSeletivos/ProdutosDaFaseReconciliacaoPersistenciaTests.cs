@@ -33,13 +33,13 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
     [Fact(DisplayName = "Redefinir o cronograma trocando o papel do mesmo ato reusa a linha rastreada — o Id do produto sobrevive")]
     public async Task RedefinirCronograma_MesmoAtoComOutroPapel_ReusaALinhaEPreservaOId()
     {
-        Guid faseCanonicaOrigemId = Guid.CreateVersion7();
-        ProcessoSeletivo gravado = await GravarProcessoComCronogramaAsync($"PS produtos {Guid.CreateVersion7()}", faseCanonicaOrigemId, [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", papel: null)]);
+        Guid tipoFaseOrigemId = Guid.CreateVersion7();
+        ProcessoSeletivo gravado = await GravarProcessoComCronogramaAsync($"PS produtos {Guid.CreateVersion7()}", tipoFaseOrigemId, [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", papel: null)]);
         Guid produtoIdAntes = gravado.CronogramaFases.Single().Produtos.Single().Id;
 
         // O mesmo ato_codigo com outro papel, mais a publicação definitiva da mesma
         // matéria: é a edição comum de quem passa a declarar o ciclo recursal da fase.
-        await RedefinirCronogramaAsync(gravado.Id, faseCanonicaOrigemId, PreliminarEDefinitivaDaHomologacao());
+        await RedefinirCronogramaAsync(gravado.Id, tipoFaseOrigemId, PreliminarEDefinitivaDaHomologacao());
 
         AfirmarQuePreliminarReusouALinhaRastreada(await ObterProdutosDaFaseAsync(gravado.Id), produtoIdAntes);
     }
@@ -54,14 +54,14 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
     [Fact(DisplayName = "A mesma matéria ganha a publicação definitiva ao lado da preliminar que já existia")]
     public async Task RedefinirCronograma_MesmaMateriaEmDoisPapeis_PersisteAsDuas()
     {
-        Guid faseCanonicaOrigemId = Guid.CreateVersion7();
+        Guid tipoFaseOrigemId = Guid.CreateVersion7();
 
         // Começa só com a definitiva porque a fase que publica preliminar precisa de quem
         // conclua o ciclo: o estado intermediário de um par pela metade o agregado recusa.
-        ProcessoSeletivo gravado = await GravarProcessoComCronogramaAsync($"PS matéria {Guid.CreateVersion7()}", faseCanonicaOrigemId, [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)]);
+        ProcessoSeletivo gravado = await GravarProcessoComCronogramaAsync($"PS matéria {Guid.CreateVersion7()}", tipoFaseOrigemId, [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)]);
         Guid definitivaIdAntes = gravado.CronogramaFases.Single().Produtos.Single().Id;
 
-        await RedefinirCronogramaAsync(gravado.Id, faseCanonicaOrigemId, PreliminarEDefinitivaDaHomologacao());
+        await RedefinirCronogramaAsync(gravado.Id, tipoFaseOrigemId, PreliminarEDefinitivaDaHomologacao());
 
         AfirmarQueDefinitivaPreexistenteSobreviveEPreliminarChegou(await ObterProdutosDaFaseAsync(gravado.Id), definitivaIdAntes);
     }
@@ -69,12 +69,12 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
     [Fact(DisplayName = "Produto que sai da declaração é removido da tabela, sem sobrar linha órfã")]
     public async Task RedefinirCronograma_ProdutoRemovido_SaiDaTabela()
     {
-        Guid faseCanonicaOrigemId = Guid.CreateVersion7();
+        Guid tipoFaseOrigemId = Guid.CreateVersion7();
         ProcessoSeletivo gravado = await GravarProcessoComCronogramaAsync(
-            $"PS produtos removidos {Guid.CreateVersion7()}", faseCanonicaOrigemId, PreliminarEDefinitivaDaHomologacao());
+            $"PS produtos removidos {Guid.CreateVersion7()}", tipoFaseOrigemId, PreliminarEDefinitivaDaHomologacao());
 
         await RedefinirCronogramaAsync(
-            gravado.Id, faseCanonicaOrigemId, [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)]);
+            gravado.Id, tipoFaseOrigemId, [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)]);
 
         (await ObterProdutosDaFaseAsync(gravado.Id)).Should().ContainSingle()
             .Which.Papel.Should().Be(PapelDaPublicacaoPrevista.Definitivo);
@@ -108,11 +108,11 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
     ];
 
     private async Task<ProcessoSeletivo> GravarProcessoComCronogramaAsync(
-        string nome, Guid faseCanonicaOrigemId, IReadOnlyList<ProdutoDaFase> produtos)
+        string nome, Guid tipoFaseOrigemId, IReadOnlyList<ProdutoDaFase> produtos)
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = NovoProcesso(nome);
-        processo.DefinirCronogramaFases([Fase(faseCanonicaOrigemId, produtos)], []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, produtos)], []).IsSuccess.Should().BeTrue();
 
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
@@ -120,12 +120,12 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
     }
 
     private async Task RedefinirCronogramaAsync(
-        Guid processoId, Guid faseCanonicaOrigemId, IReadOnlyList<ProdutoDaFase> produtos)
+        Guid processoId, Guid tipoFaseOrigemId, IReadOnlyList<ProdutoDaFase> produtos)
     {
         await using UniPlusDbContext db = _fixture.CreateDbContext();
         ProcessoSeletivo processo = await CarregarAsync(db, processoId);
 
-        Result redefinicao = processo.DefinirCronogramaFases([Fase(faseCanonicaOrigemId, produtos)], []);
+        Result redefinicao = processo.DefinirCronogramaFases([Fase(tipoFaseOrigemId, produtos)], []);
 
         redefinicao.IsSuccess.Should().BeTrue(redefinicao.Error?.Message);
         await db.SaveChangesAsync();
@@ -143,10 +143,10 @@ public sealed class ProdutosDaFaseReconciliacaoPersistenciaTests : IClassFixture
         UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static FaseCronograma Fase(Guid faseCanonicaOrigemId, IReadOnlyList<ProdutoDaFase> produtos) =>
+    private static FaseCronograma Fase(Guid tipoFaseOrigemId, IReadOnlyList<ProdutoDaFase> produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                origemId: faseCanonicaOrigemId, codigo: "HOMOLOGACAO_INSCRICOES", origemData: OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
+                origemId: tipoFaseOrigemId, codigo: "HOMOLOGACAO_INSCRICOES", origemData: OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
                 coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(Produtos: produtos, RegraRecurso: null),

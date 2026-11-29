@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,15 +15,11 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <summary>
 /// Configuração EF Core de <see cref="PrecedenciaFase"/> — a tabela
 /// <c>precedencias_entre_fases</c> (UNI-REQ-0139, story #851). CRUD-administrado (como
-/// <c>FaseCanonica</c>) e <b>seed-governado</b> (como <c>RegraCatalogo</c>/
+/// <c>TipoFase</c>) e <b>seed-governado</b> (como <c>RegraCatalogo</c>/
 /// <c>FatoCandidato</c>): as quatro arestas estruturais de §3.3 são materializadas
 /// via <c>HasData</c>, e o CRUD admin continua disponível para
 /// acrescentar novas arestas.
 /// </summary>
-[SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Instanciada via EF Core ModelBuilder.ApplyConfigurationsFromAssembly por reflection.")]
 internal sealed class PrecedenciaFaseConfiguration : IEntityTypeConfiguration<PrecedenciaFase>
 {
     private const int CodigoMaxLength = 60;
@@ -72,14 +66,14 @@ internal sealed class PrecedenciaFaseConfiguration : IEntityTypeConfiguration<Pr
             "ck_precedencias_entre_fases_sucessora_formato",
             $"sucessora_codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
 
-        // Domínio fechado das fases canônicas (defesa em profundidade).
+        // Domínio fechado dos tipos de fase (defesa em profundidade).
         table.HasCheckConstraint(
             "ck_precedencias_entre_fases_antecessora_canonica",
-            $"antecessora_codigo IN ({SqlDosCodigosDeContrato.Lista(FaseCanonicaCatalogo.Codigos)})");
+            $"antecessora_codigo IN ({SqlDosCodigosDeContrato.Lista(TipoFaseCatalogo.Codigos)})");
 
         table.HasCheckConstraint(
             "ck_precedencias_entre_fases_sucessora_canonica",
-            $"sucessora_codigo IN ({SqlDosCodigosDeContrato.Lista(FaseCanonicaCatalogo.Codigos)})");
+            $"sucessora_codigo IN ({SqlDosCodigosDeContrato.Lista(TipoFaseCatalogo.Codigos)})");
 
         // Defesa em profundidade contra self-loop via insert cru (a guarda
         // primária é a factory PrecedenciaFase.Criar).

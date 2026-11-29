@@ -24,8 +24,8 @@ public sealed class NomeDaCategoriaNaBancaDaFaseTests
         cenario.TipoBancaReader.ObterPorIdAsync(tipoId, Arg.Any<CancellationToken>()).Returns(Tipo(tipoId));
         cenario.CategoriaDocumentoReader.ObterPorIdAsync(categoriaId, Arg.Any<CancellationToken>())
             .Returns(new CategoriaDocumentoView(categoriaId, "RENDA", "Renda", null, 0));
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { BancasRequeridas = [new(tipoId, [categoriaId])] };
-        CadastrosDasFases cadastros = new(cenario.FaseCanonicaReader, cenario.UnidadeResponsavel, cenario.TipoBancaReader,
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { BancasRequeridas = [new(tipoId, [categoriaId])] };
+        CadastrosDasFases cadastros = new(cenario.TipoFaseReader, cenario.UnidadeResponsavel, cenario.TipoBancaReader,
             cenario.CategoriaDocumentoReader, cenario.RegraCatalogoReader, cenario.FatoCandidatoReader);
 
         Result<List<BancaRequerida>> resultado = await new MontagemDasBancasDaFase(cadastros, new()).MontarAsync(fase, 0, [], CancellationToken.None);

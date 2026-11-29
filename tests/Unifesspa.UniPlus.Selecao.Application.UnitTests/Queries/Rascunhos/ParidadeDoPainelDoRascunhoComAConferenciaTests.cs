@@ -62,8 +62,8 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     private async Task<Julgamento> JulgarODocumentoAsync(string documento)
     {
         _cenario.Tipos.ObterAtivoPorCodigoAsync("SISU", Arg.Any<CancellationToken>()).Returns(new TipoProcessoView(Guid.CreateVersion7(), "SISU", "Sistema de Seleção Unificada", null));
-        _cenario.FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
-            [new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+        _cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
         RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, documento);
         Result<ConfiguracaoDoRascunho> montada = await new ConfiguracaoDoRascunhoAPublicar(_cenario.Leitura, _cenario.UnidadesDoDocumento)
             .MontarAsync(rascunho, Instante, CancellationToken.None);

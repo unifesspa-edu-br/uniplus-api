@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// O maior cronograma que o cadastro aceita: cada fase canônica uma vez, porque o cronograma recusa a mesma fase duas vezes, e
+/// O maior cronograma que o cadastro aceita: cada tipo de fase uma vez, porque o cronograma recusa a mesma fase duas vezes, e
 /// em cada uma todos os tipos de banca com todas as categorias de documento, todos os tipos de ato como produto, todos os
 /// tipos de decisão e a regra de recurso. O que não tem teto no cadastro — procedimentos de recurso, bancas do mesmo tipo — usa a quantidade do catálogo.
 /// </summary>

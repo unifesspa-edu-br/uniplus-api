@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 /// <summary>
 /// DTO read-only de <c>PrecedenciaFase</c> para consumo cross-módulo via
 /// <see cref="IPrecedenciaFaseReader"/> (ADR-0056). Uma aresta do grafo de
-/// precedências entre fases canônicas: o Módulo Seleção lê o grafo vigente para
+/// precedências entre tipos de fase: o Módulo Seleção lê o grafo vigente para
 /// validar o cronograma de um processo — o gate lê o dado, nunca um literal de
 /// código de fase.
 /// </summary>

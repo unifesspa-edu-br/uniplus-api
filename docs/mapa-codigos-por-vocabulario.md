@@ -8,7 +8,7 @@ Quatro vocabulários distintos usam palavras parecidas. Cada um é fechado e pr�
 
 | Vocabulário | Pergunta que responde | Onde vive | Natureza |
 |---|---|---|---|
-| Fase canônica | Em que momento do ciclo o processo está | `FaseCanonicaCatalogo` (domínio fechado) e cadastro `fases_canonicas` | Domínio fechado em código que o cadastro referencia; nome e sinalizadores são editáveis |
+| Tipo de fase | Em que momento do ciclo o processo está | `TipoFaseCatalogo` (domínio fechado) e cadastro `tipos_de_fase` | Domínio fechado em código que o cadastro referencia; nome e sinalizadores são editáveis |
 | Tipo de decisão | Que tipo de decisão um motivo justifica | `TipoMotivoDeDecisao` e `TipoMotivoDeDecisaoCodigo` | Vocabulário fechado em código |
 | Formulário | Para que serve o formulário (finalidade) e de que modelo partiu (código do modelo) | `EstruturaFormulario` (finalidade) e cadastro `modelos_formulario` (código do modelo) | Finalidade fechada em código; modelo é cadastro |
 | Tipo de ato | Que ato normativo se publica | Cadastro versionado de Publicações; `seeds/seed-tipos-ato.json` é a referência | Cadastro configurável, sem literal no domínio (ADR-0103) |
@@ -25,7 +25,7 @@ Ações usadas na coluna "Ação":
 
 | Vocabulário | Código atual | Código novo | Definido em | Ação |
 |---|---|---|---|---|
-| Fase canônica | `HOMOLOGACAO` | `HOMOLOGACAO_INSCRICOES` | `FaseCanonicaCatalogo.Descritos` e `FaseCanonicaSeed` (Configuracao) | renomear |
+| Tipo de fase | `HOMOLOGACAO` | `HOMOLOGACAO_INSCRICOES` | `TipoFaseCatalogo.Descritos` e `TipoFaseSeed` (Configuracao) | renomear |
 | Tipo de decisão | `HOMOLOGACAO_DAS_INSCRICOES` | `HOMOLOGACAO_DAS_INSCRICOES` (mantido) | `TipoMotivoDeDecisaoCodigo` (Selecao.Domain) | manter |
 | Formulário | nenhum | não se aplica | as finalidades são `INSCRICAO`, `ISENCAO_TAXA` e `HABILITACAO`; não existe finalidade nem modelo de homologação | manter; ver PA-5 |
 | Tipo de ato | `HOMOLOGACAO_INSCRICOES` | `HOMOLOGACAO_INSCRICOES` (mantido) | `seeds/seed-tipos-ato.json` (cadastro de Publicações) | manter |
@@ -36,7 +36,7 @@ Nenhum código canônico `HOMOLOGACAO` sozinho sobrevive em nenhum vocabulário 
 
 | Vocabulário | Código atual | Código novo | Definido em | Ação |
 |---|---|---|---|---|
-| Fase canônica | `HABILITACAO` | mantido neste mapa | `FaseCanonicaCatalogo.Descritos`, `FaseCanonicaSeed` e `PrecedenciaFaseSeed` | manter; ponto em aberto para o líder técnico (PA-1) |
+| Tipo de fase | `HABILITACAO` | mantido neste mapa | `TipoFaseCatalogo.Descritos`, `TipoFaseSeed` e `PrecedenciaFaseSeed` | manter; ponto em aberto para o líder técnico (PA-1) |
 | Tipo de decisão | `ANALISE_DOCUMENTAL` (avaliada na fase `HABILITACAO`) | mantido | `TipoMotivoDeDecisaoCodigo`; `PoliticaDaAnaliseDocumental` cita a fase | manter; PA-3 |
 | Formulário | finalidade `HABILITACAO` | mantido neste mapa | `EstruturaFormulario.FinalidadeHabilitacao` | manter; ponto em aberto para o líder técnico (PA-2) |
 | Tipo de ato | `HOMOLOGACAO_HABILITACAO` (seed) e `RESULTADO_HABILITACAO` (só no catálogo de HML) | mantidos | `seeds/seed-tipos-ato.json`; mapa de consolidação do HML | manter; PA-4 |
@@ -86,15 +86,15 @@ Resultado dos comandos de busca por área (contagem de arquivos com o token):
 | Web (`uniplus-web`) | 62 | seção 3.10 |
 | Portal (`uniplus-developers`) | 6 | seção 3.11 |
 
-O conjunto de fases também é citado por constante sem literal (`FaseCanonicaCatalogo.CodigoInscricao`, `CodigoAvaliacao`, `CodigoSolicitacaoIsencao`); essas constantes não mudam.
+O conjunto de fases também é citado por constante sem literal (`TipoFaseCatalogo.CodigoInscricao`, `CodigoAvaliacao`, `CodigoSolicitacaoIsencao`); essas constantes não mudam.
 
 Limite da classificação por linha nas seções 3.6 e 3.10: ela foi feita por padrão de texto, conferida linha a linha nas ocorrências ambíguas de `HABILITACAO` da API e, no web, deixada como "fase ou finalidade" onde o texto não distingue. A ação nunca depende dessa distinção enquanto PA-1 e PA-2 estiverem abertos (as duas são "manter"). Quem executar a #2322 e a [uniplus-web#1446](https://github.com/unifesspa-edu-br/uniplus-web/issues/1446) repete o `grep` acima antes de abrir o PR: toda linha que restar com `HOMOLOGACAO` sozinho, fora das migrações aplicadas, precisa constar neste mapa com ação "manter" e a justificativa.
 
-## 3. Vocabulário 1: fase canônica
+## 3. Vocabulário 1: tipo de fase
 
 ### 3.1 Os quatorze códigos
 
-Origem única do conjunto: `FaseCanonicaCatalogo.Descritos` (`src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Enums/FaseCanonicaCatalogo.cs`), que deriva `Codigos`. O cadastro (`configuracao.fases_canonicas`, semeado por `FaseCanonicaSeed` e pela migração `SemeiaFasesCanonicas`) referencia cada um deles; nome, descrição e sinalizadores são editáveis, e o código não é.
+Origem única do conjunto: `TipoFaseCatalogo.Descritos` (`src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Enums/TipoFaseCatalogo.cs`), que deriva `Codigos`. O cadastro (`configuracao.tipos_de_fase`, semeado por `TipoFaseSeed` e pela migração `SemeiaTiposFase`) referencia cada um deles; nome, descrição e sinalizadores são editáveis, e o código não é.
 
 | Código atual | Código novo ou mantido | Ação |
 |---|---|---|
@@ -119,8 +119,8 @@ Origem única do conjunto: `FaseCanonicaCatalogo.Descritos` (`src/configuracao/U
 
 | O que | Natureza | Observação |
 |---|---|---|
-| Conjunto de códigos de fase (`FaseCanonicaCatalogo.Codigos`) | fechado em código | Guarda do domínio (`FaseCanonica.EhCanonico`), validator e CHECKs do banco derivam dele. Renomear o código é mudar o catálogo e uma migração nova |
-| Linha do cadastro (`fases_canonicas`: nome, descrição, unidade sugerida, `permite_pedido_de_reenvio`, `coleta_inscricao` e demais sinalizadores) | cadastro configurável | Edita-se sem deploy. O sinalizador `permite_pedido_de_reenvio` vale para qualquer tipo de fase; não há lista fixa de códigos |
+| Conjunto de códigos de fase (`TipoFaseCatalogo.Codigos`) | fechado em código | Guarda do domínio (`TipoFase.EhCanonico`), validator e CHECKs do banco derivam dele. Renomear o código é mudar o catálogo e uma migração nova |
+| Linha do cadastro (`tipos_de_fase`: nome, descrição, unidade sugerida, `permite_pedido_de_reenvio`, `coleta_inscricao` e demais sinalizadores) | cadastro configurável | Edita-se sem deploy. O sinalizador `permite_pedido_de_reenvio` vale para qualquer tipo de fase; não há lista fixa de códigos |
 | Aresta de precedência (`precedencias_entre_fases`) | cadastro configurável, com seed de quatro arestas | Cita códigos de fase por valor, sem chave estrangeira |
 | Fase do cronograma de um processo (`fases_cronograma`) | snapshot congelado na publicação | Copia o código por valor; a decisão de publicação lê o snapshot, nunca o cadastro vivo |
 | Capacidade de uma fase (coleta de inscrição, coleta de solicitação de isenção, produtos que declara) | configuração da fase | É por ela, e não pelo código, que o sistema reconhece o que a fase faz. A isenção já funciona assim (`PoliticaDaIsencaoDaTaxa.AvaliaNaFase` usa `ColetaSolicitacaoIsencao`) |
@@ -131,16 +131,16 @@ O mapa não cria regra por código de fase. As regras por código que já existe
 
 | # | Arquivo | Símbolo | Uso | Ação |
 |---|---|---|---|---|
-| 1 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Enums/FaseCanonicaCatalogo.cs` | `Descritos` (linha 43) | `new("HOMOLOGACAO", "Homologação das inscrições")` | renomear para `HOMOLOGACAO_INSCRICOES`, mesmo rótulo |
+| 1 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Enums/TipoFaseCatalogo.cs` | `Descritos` (linha 43) | `new("HOMOLOGACAO", "Homologação das inscrições")` | renomear para `HOMOLOGACAO_INSCRICOES`, mesmo rótulo |
 | 2 | idem | `Descritos` (linhas 50 e 54) | `HABILITACAO`, `HOMOLOGACAO_RESULTADO_FINAL` | manter (PA-1 para o primeiro) |
 | 3 | idem | `CodigosComComplementacaoPermitida` (linha 73) | `"HOMOLOGACAO"` | retirada: a lista fixa saiu; cada tipo de fase declara `PermitePedidoDeReenvio` |
-| 4 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Seed/FaseCanonicaSeed.cs` | linha 59 | seed da fase `HOMOLOGACAO` | renomear |
+| 4 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Seed/TipoFaseSeed.cs` | linha 59 | seed da fase `HOMOLOGACAO` | renomear |
 | 5 | idem | linhas 113 e 119 | seed de `HABILITACAO` e `HOMOLOGACAO_RESULTADO_FINAL` | manter (PA-1 para o primeiro) |
 | 6 | `.../Persistence/Seed/PrecedenciaFaseSeed.cs` | linha 30 | aresta `INSCRICAO` para `HOMOLOGACAO` | renomear a sucessora; a aresta continua existindo |
 | 7 | idem | linhas 33, 34 e 35 | arestas com `HABILITACAO` e `HOMOLOGACAO_RESULTADO_FINAL` | manter (PA-1 para as duas primeiras) |
-| 8 | `.../Persistence/Configurations/FaseCanonicaConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECK `ck_fases_canonicas_codigo_canonico` e a semente (o CHECK da complementação saiu), todos gerados do catálogo e do `FaseCanonicaSeed` | derivado; a #2322 traz a migração que troca o código em dados e CHECKs |
+| 8 | `.../Persistence/Configurations/TipoFaseConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECK `ck_tipos_de_fase_codigo_canonico` e a semente (o CHECK da complementação saiu), todos gerados do catálogo e do `TipoFaseSeed` | derivado; a #2322 traz a migração que troca o código em dados e CHECKs |
 | 9 | `.../Persistence/Configurations/PrecedenciaFaseConfiguration.cs` | `ConfigurarChecks`, `HasData` | CHECKs `ck_precedencias_entre_fases_antecessora_canonica` e `ck_precedencias_entre_fases_sucessora_canonica` e a semente | derivado; mesma migração |
-| 10 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Contracts/FaseCanonicaSnapshot.cs` | comentário do parâmetro `Codigo` (linha 20) | exemplo `"HOMOLOGACAO"` | renomear o exemplo |
+| 10 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Contracts/TipoFaseSnapshot.cs` | comentário do parâmetro `Codigo` (linha 20) | exemplo `"HOMOLOGACAO"` | renomear o exemplo |
 | 11 | `src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/FaseCronograma.cs` | comentário de `Codigo` (linha 62) | exemplo `"HOMOLOGACAO"` | renomear o exemplo |
 | 12 | idem | `FinalidadesQueAtende` (linha 112) | compara `Codigo` com `FormularioProcesso.CodigoFaseHabilitacao` para decidir que a fase atende a finalidade `Habilitacao` | manter; ponto em aberto para o líder técnico (PA-3) |
 | 13 | `src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/FormularioProcesso.cs` | `CodigoFaseHabilitacao` (linha 19) | constante `"HABILITACAO"` | manter; PA-1 e PA-3 |
@@ -149,12 +149,12 @@ O mapa não cria regra por código de fase. As regras por código que já existe
 | 16 | idem | `PoliticaDaHeteroidentificacao`, `PoliticaDaAvaliacaoBiopsicossocial`, `PoliticaDaClassificacao` | `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL`, `CLASSIFICACAO` | manter; PA-3 |
 | 17 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Seed/SementePsrMedicina2027.cs` | `PontoHabilitacao` (linha 47) | `"HABILITACAO"` como ponto de resolução de cinco fatos semeados da habilitação (linhas 198 a 225) | manter; PA-1. O ponto de resolução é um código de fase gravado em `fato_candidato.ponto_resolucao` (seção 7) |
 | 18 | `.../Persistence/Seed/FatoCandidatoSeed.cs` | `PontoResolucaoInscricao` (linha 61) | `"INSCRICAO"` | manter |
-| 19 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/FatoCandidato.cs` | `ValidarPontoResolucao` (linha 259) e checagem de precedência (linha 554) | valida o ponto contra `FaseCanonicaCatalogo.EhCanonico`; sem literal | derivado |
+| 19 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/FatoCandidato.cs` | `ValidarPontoResolucao` (linha 259) e checagem de precedência (linha 554) | valida o ponto contra `TipoFaseCatalogo.EhCanonico`; sem literal | derivado |
 | 20 | `src/configuracao/.../Entities/ModeloFormulario.cs`, `.../Converters/ConteudoDoModeloJson.cs`, `src/configuracao/.../Application/Commands/ModelosFormulario/ConteudoLido.cs`, `.../Mappings/ModeloFormularioMapping.cs`, `Configuracao.Contracts/ModeloFormularioView.cs` | `FaseCodigo` do documento exigido do modelo (linhas 94, 636 e 686; 71; 115 e 142; 45; 35) | o modelo cita a fase por código, em JSON, sem literal no código | derivado; o dado fica no cadastro de modelos (seção 7) |
 | 21 | `src/selecao/.../Application/Commands/ProcessosSeletivos/SelecaoDosDocumentosDoModelo.cs` | linhas 150 a 155 | resolve a fase do modelo pelo código no cronograma do processo e **recusa com mensagem** se não a encontra; sem literal | derivado; o modelo com código antigo é recusado ao aplicar, e não ignorado |
 | 22 | `src/selecao/.../Domain/Entities/EtapaProcesso.cs` e `Infrastructure/Persistence/Configurations/EtapaProcessoConfiguration.cs` | `FaseCodigo` / coluna `fase_codigo` | etapa ligada à fase por código; sem literal | derivado; dado (seção 7) |
 | 23 | `src/selecao/.../Persistence/Configurations/FaseCronogramaConfiguration.cs`; `Canonicalization/LeituraDoCronograma.cs`, `LeituraDasEtapas.cs`, `SerializacaoDasEtapas.cs`; `Repositories/FasesNoEnvelope.cs` | `codigo` da fase; `faseCodigo` da etapa, no envelope congelado | sem literal; o envelope da versão publicada guarda o código e entra no hash | derivado; dado imutável por desenho (seção 7) |
-| 24 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/FaseCanonica.cs` (linha 233) e `Configuracao.API/Errors/FaseCanonicaErrorMappings.cs` (linha 65) | mensagem "só é permitida na fase de homologação das inscrições" | prosa, sem código | manter (conferir com a página de erro do portal, seção 3.11) |
+| 24 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/TipoFase.cs` (linha 233) e `Configuracao.API/Errors/TipoFaseErrorMappings.cs` (linha 65) | mensagem "só é permitida na fase de homologação das inscrições" | prosa, sem código | manter (conferir com a página de erro do portal, seção 3.11) |
 
 Nenhum literal de fase aparece em `contracts/` (o OpenAPI declara `codigo` como texto livre, sem enumeração), nas coleções Postman, na configuração de permissões nem em `.github/`, `docker/` e `infra/`.
 
@@ -164,11 +164,11 @@ As fases mantidas decidem comportamento por código nestes pontos de produção.
 
 | Arquivo | Linha | Código | Uso | Ação |
 |---|---|---|---|---|
-| `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/FaseCanonica.cs` | 208 | `SOLICITACAO_ISENCAO` | coerência da coleta de solicitação de isenção com o código | manter |
+| `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/TipoFase.cs` | 208 | `SOLICITACAO_ISENCAO` | coerência da coleta de solicitação de isenção com o código | manter |
 | idem | 222 | `AVALIACAO` | só a fase de avaliação pode agrupar etapas | manter |
 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Services/ConferenciaDaRegraDeAplicabilidade.cs` | 88 e 89 | `INSCRICAO` | confere se o fato é conhecido até a inscrição | manter |
-| `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Configurations/FaseCanonicaConfiguration.cs` | 146 | `AVALIACAO` | CHECK `ck_fases_canonicas_agrupa_etapas` | manter |
-| `.../Persistence/Seed/FaseCanonicaSeed.cs` | 47, 53 e 71 | `INSCRICAO`, `SOLICITACAO_ISENCAO`, `AVALIACAO` | seed de fase | manter |
+| `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Configurations/TipoFaseConfiguration.cs` | 146 | `AVALIACAO` | CHECK `ck_tipos_de_fase_agrupa_etapas` | manter |
+| `.../Persistence/Seed/TipoFaseSeed.cs` | 47, 53 e 71 | `INSCRICAO`, `SOLICITACAO_ISENCAO`, `AVALIACAO` | seed de fase | manter |
 | `.../Persistence/Seed/FatoCandidatoSeed.cs` | 61 e 315 | `INSCRICAO`, `SOLICITACAO_ISENCAO` | ponto de resolução de fatos semeados | manter |
 | `.../Persistence/Seed/SementePsrMedicina2027.cs` | 46, 507 e 509 | `INSCRICAO` | ponto de resolução e fase do documento exigido do modelo | manter |
 
@@ -198,11 +198,11 @@ Não há migration por módulo: a `Inicial` do `MonolitoDbContext` (`src/host/Un
 
 | Onde | O que contém | Ação |
 |---|---|---|
-| `FaseCanonicaConfiguration.cs`, `PrecedenciaFaseConfiguration.cs` | CHECKs que listam o código e a semente das fases e das arestas, derivados do catálogo | derivados; trocam com o catálogo |
+| `TipoFaseConfiguration.cs`, `PrecedenciaFaseConfiguration.cs` | CHECKs que listam o código e a semente das fases e das arestas, derivados do catálogo | derivados; trocam com o catálogo |
 | `src/configuracao/.../Persistence/Scripts/*.sql` | sementes de tipos de processo e de etapa e as restrições fora do EF | conferir `HOMOLOGACAO` sozinho e trocar |
 | `Migrations/*_Inicial.cs`, `*.Designer.cs`, `MonolitoDbContextModelSnapshot.cs` | instantâneo gerado do modelo | gerados; regerar com `dotnet ef migrations add Inicial` |
 
-Na troca de `HOMOLOGACAO` por `HOMOLOGACAO_INSCRICOES`, o catálogo e os CHECKs de `fases_canonicas` (código), `precedencias_entre_fases` (antecessora e sucessora) e `fato_candidato.ponto_resolucao` saem do modelo e das sementes; o JSON de `modelos_formulario.conteudo` onde `faseCodigo` cita o código é conteúdo de cadastro. As linhas de `fases_cronograma`, `etapas_processo` e as versões congeladas são dados de processo, e o caminho delas é o recadastro (seção 7).
+Na troca de `HOMOLOGACAO` por `HOMOLOGACAO_INSCRICOES`, o catálogo e os CHECKs de `tipos_de_fase` (código), `precedencias_entre_fases` (antecessora e sucessora) e `fato_candidato.ponto_resolucao` saem do modelo e das sementes; o JSON de `modelos_formulario.conteudo` onde `faseCodigo` cita o código é conteúdo de cadastro. As linhas de `fases_cronograma`, `etapas_processo` e as versões congeladas são dados de processo, e o caminho delas é o recadastro (seção 7).
 
 ### 3.5 Valores citados em outras camadas do código de produção
 
@@ -234,9 +234,9 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Selecao.IntegrationTests/MotivosDeDecisao/MotivoDeDecisaoAdminEndpointTests.cs` | decisao-HOMOLOGACAO_DAS_INSCRICOES | 385 | manter |
 | `Configuracao.IntegrationTests/FatosCandidato/FatoCandidatoAdminEndpointTests.cs` | fase-HABILITACAO | 87,266,312,326,354,371,495 | manter (ponto em aberto) |
 | `Configuracao.IntegrationTests/Sementes/SementePsrMedicina2027Tests.cs` | modelo-codigo | 38 | manter |
-| `Configuracao.IntegrationTests/FasesCanonicas/FaseCanonicaPersistenceTests.cs` | fase-HABILITACAO | 170 | manter (ponto em aberto) |
-| `Configuracao.IntegrationTests/FasesCanonicas/FaseCanonicaEndpointTests.cs` | fase-HOMOLOGACAO | 168,181 | renomear |
-| `Configuracao.IntegrationTests/FasesCanonicas/FaseCanonicaEndpointTests.cs` | fase-HABILITACAO | 242,248 | manter (ponto em aberto) |
+| `Configuracao.IntegrationTests/TiposFase/TipoFasePersistenceTests.cs` | fase-HABILITACAO | 170 | manter (ponto em aberto) |
+| `Configuracao.IntegrationTests/TiposFase/TipoFaseEndpointTests.cs` | fase-HOMOLOGACAO | 168,181 | renomear |
+| `Configuracao.IntegrationTests/TiposFase/TipoFaseEndpointTests.cs` | fase-HABILITACAO | 242,248 | manter (ponto em aberto) |
 | `Configuracao.IntegrationTests/PrecedenciasFase/PrecedenciaFaseEndpointTests.cs` | fase-HABILITACAO | 225 | manter (ponto em aberto) |
 | `Configuracao.IntegrationTests/Vocabularios/VocabulariosEndpointTests.cs` | fase-HOMOLOGACAO | 102 | renomear |
 | `Configuracao.IntegrationTests/Vocabularios/VocabulariosEndpointTests.cs` | fase-HABILITACAO | 109 | manter (ponto em aberto) |
@@ -269,9 +269,9 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Configuracao.Domain.UnitTests/Entities/PrecedenciaFaseTests.cs` | fase-HOMOLOGACAO-resultado-final | 229 | manter |
 | `Configuracao.Domain.UnitTests/Entities/ModeloFormularioTests.cs` | modelo-codigo | 38,281,378 | manter |
 | `Configuracao.Domain.UnitTests/Entities/AprovacaoDaProtecaoTests.cs` | fase-HABILITACAO | 187 | manter (ponto em aberto) |
-| `Configuracao.Domain.UnitTests/Entities/FaseCanonicaTests.cs` | fase-HOMOLOGACAO-resultado-final | 86 | manter |
-| `Configuracao.Domain.UnitTests/Entities/FaseCanonicaTests.cs` | fase-HOMOLOGACAO | 218,227,235,304 | renomear |
-| `Configuracao.Domain.UnitTests/Entities/FaseCanonicaTests.cs` | fase-HABILITACAO | 247,256,264 | manter (ponto em aberto) |
+| `Configuracao.Domain.UnitTests/Entities/TipoFaseTests.cs` | fase-HOMOLOGACAO-resultado-final | 86 | manter |
+| `Configuracao.Domain.UnitTests/Entities/TipoFaseTests.cs` | fase-HOMOLOGACAO | 218,227,235,304 | renomear |
+| `Configuracao.Domain.UnitTests/Entities/TipoFaseTests.cs` | fase-HABILITACAO | 247,256,264 | manter (ponto em aberto) |
 | `Configuracao.Domain.UnitTests/Services/RegrasPadraoTests.cs` | fase-HABILITACAO | 144,147,152 | manter (ponto em aberto) |
 | `Configuracao.Domain.UnitTests/Services/AlteracaoDaDefinicaoDoFatoTests.cs` | fase-HABILITACAO | 27,35,48,61,69,81,90,226,227,230,231,289,297,298,300,329,382,386,400,406,417,433,451,452,456,457,463,464 | manter (ponto em aberto) |
 | `Configuracao.Domain.UnitTests/Services/AgregadoDoAdministradorTests.cs` | fase-HABILITACAO | 71,100,101,123,124,216,222 | manter (ponto em aberto) |
@@ -294,13 +294,13 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Portal.UnitTests/Certames/ComposicaoDaPaginaDoCertameTests.cs` | ato (dado de teste; `HOMOLOGACAO` é um código de tipo de ato fictício do dado, não de fase) | 22 | manter; a renomeação da fase não o alcança. Trocar por `HOMOLOGACAO_INSCRICOES`, código de ato do seed, é opcional e só alinha o dado de teste ao seed |
 | `Selecao.Domain.UnitTests/Entities/ConformidadePublicabilidadeEstruturalTests.cs` | fase-HABILITACAO | 256,271 | manter (ponto em aberto) |
 | `Selecao.Domain.UnitTests/Entities/ConformidadePublicabilidadeEstruturalTests.cs` | fase-HOMOLOGACAO | 635,672 | renomear |
-| `Configuracao.Application.UnitTests/Commands/AtualizarFaseCanonicaCommandHandlerTests.cs` | fase-HOMOLOGACAO | 60 | renomear |
+| `Configuracao.Application.UnitTests/Commands/AtualizarTipoFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 60 | renomear |
 | `ArchTests/SolutionRules/PublicacoesSemRamificacaoPorTipoAtoTests.cs` | ato (cadastro) | 13 | manter |
 | `Configuracao.Application.UnitTests/Queries/PreVisualizarModeloFormularioQueryHandlerTests.cs` | modelo-codigo | 221 | manter |
 | `Configuracao.Application.UnitTests/Commands/CriarPrecedenciaFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 20,62,102,116,120 | renomear |
 | `Selecao.Domain.UnitTests/Entities/FaseCronogramaTests.cs` | ato (cadastro) | 274,275 | manter |
 | `Configuracao.Application.UnitTests/Commands/RemoverPrecedenciaFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 20 | renomear |
-| `Configuracao.Application.UnitTests/Commands/CriarFaseCanonicaCommandHandlerTests.cs` | fase-HOMOLOGACAO | 72 | renomear |
+| `Configuracao.Application.UnitTests/Commands/CriarTipoFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 72 | renomear |
 | `Configuracao.Application.UnitTests/Commands/ModeloFormularioCommandHandlerTests.cs` | modelo-codigo | 234,397,413 | manter |
 | `Configuracao.Application.UnitTests/Commands/ModeloFormularioCommandHandlerTests.cs` | finalidade-HABILITACAO | 397 | manter (ponto em aberto) |
 | `Configuracao.Application.UnitTests/Commands/AtualizarPrecedenciaFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 53,62 | renomear |
@@ -315,8 +315,8 @@ Observações sobre os testes:
 
 - Os testes de `fase-HOMOLOGACAO` com valor literal (`"HOMOLOGACAO"`) viram `"HOMOLOGACAO_INSCRICOES"`. Onde o teste só precisa de uma fase qualquer com `permite_pedido_de_reenvio`, prefira a constante nova do catálogo a um segundo literal.
 - `PrecedenciaFasePersistenceTests.cs` e `PrecedenciaFaseTests.cs` conferem o seed das seis arestas contra a lista escrita à mão; o par `INSCRICAO` para `HOMOLOGACAO` muda nos dois.
-- `VocabulariosEndpointTests.cs` confere a resposta do vocabulário de fases (`GET /api/configuracao/vocabularios/fases-canonicas`): passa a esperar `HOMOLOGACAO_INSCRICOES` e a não devolver `HOMOLOGACAO`.
-- `FaseCanonicaEndpointTests.cs`: as linhas 168 e 181 usam `HOMOLOGACAO` como código válido de uma fase criada em testes de coerência (`agrupaEtapas` e origem de data): renomear o literal. As linhas 242 e 248 usam `HABILITACAO` num teste de criação com unidade sugerida: manter (PA-1). A recusa do código antigo é teste novo, que a #2322 escreve.
+- `VocabulariosEndpointTests.cs` confere a resposta do vocabulário de fases (`GET /api/configuracao/vocabularios/tipos-de-fase`): passa a esperar `HOMOLOGACAO_INSCRICOES` e a não devolver `HOMOLOGACAO`.
+- `TipoFaseEndpointTests.cs`: as linhas 168 e 181 usam `HOMOLOGACAO` como código válido de uma fase criada em testes de coerência (`agrupaEtapas` e origem de data): renomear o literal. As linhas 242 e 248 usam `HABILITACAO` num teste de criação com unidade sugerida: manter (PA-1). A recusa do código antigo é teste novo, que a #2322 escreve.
 - `ConformidadeCronogramaTests.cs`, `ProcessoSeletivoCronogramaTests.cs` e `ProcessoSeletivoDocumentosExigidosTests.cs` usam `HOMOLOGACAO` como fase de cronograma de teste: renomear.
 
 ### 3.7 Scripts da API
@@ -348,17 +348,17 @@ O roteiro de teste não cita `HOMOLOGACAO`; quem o usa em HML precisa do cadastr
 
 ### 3.10 Web
 
-Varrido na `main` do `uniplus-web`. O SDK do web não é gerado a partir do OpenAPI para estes códigos: `libs/shared-data/openapi/*.openapi.json` não os enumera, e a lista de códigos que o web usa é escrita à mão em `libs/shared-data/src/lib/api/configuracao/fases-canonicas.api.ts` (`CODIGOS_FASE_CANONICA`, que "espelha" o catálogo da API).
+Varrido na `main` do `uniplus-web`. O SDK do web não é gerado a partir do OpenAPI para estes códigos: `libs/shared-data/openapi/*.openapi.json` não os enumera, e a lista de códigos que o web usa é escrita à mão em `libs/shared-data/src/lib/api/configuracao/tipos-de-fase.api.ts` (`CODIGOS_TIPO_FASE`, que "espelha" o catálogo da API).
 
 Código de produção do web:
 
 | Arquivo | Linha | Uso | Ação |
 |---|---|---|---|
-| `libs/shared-data/src/lib/api/configuracao/fases-canonicas.api.ts` | 29 | `'HOMOLOGACAO'` em `CODIGOS_FASE_CANONICA` | renomear |
+| `libs/shared-data/src/lib/api/configuracao/tipos-de-fase.api.ts` | 29 | `'HOMOLOGACAO'` em `CODIGOS_TIPO_FASE` | renomear |
 | idem | 36 e 40 | `'HABILITACAO'`, `'HOMOLOGACAO_RESULTADO_FINAL'` | manter (PA-1 para o primeiro) |
-| `apps/configuracao/src/app/features/fases-canonicas/fase-canonica-form.ts` | 6 | `CODIGOS_FASE_COM_COMPLEMENTACAO = ['HOMOLOGACAO', 'RECURSOS']` | retirar: a lista fixa saiu; o formulário mostra a marca "Permite pedir reenvio de documento" para todo tipo de fase |
-| `apps/configuracao/src/app/features/fases-canonicas/fase-canonica-formulario.component.html` | 257 | texto exibido ao usuário: "Aplicável apenas às fases HOMOLOGACAO e RECURSOS." | renomear (texto de tela; mudança de tela fica na uniplus-web#1446) |
-| `apps/configuracao/src/app/features/fases-canonicas/fases-canonicas-lista.component.html` | 67 | `fase.codigo === 'HABILITACAO'` decide um trecho da lista | manter; PA-1 e PA-3 |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipo-fase-form.ts` | 6 | `CODIGOS_FASE_COM_COMPLEMENTACAO = ['HOMOLOGACAO', 'RECURSOS']` | retirar: a lista fixa saiu; o formulário mostra a marca "Permite pedir reenvio de documento" para todo tipo de fase |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipo-fase-formulario.component.html` | 257 | texto exibido ao usuário: "Aplicável apenas às fases HOMOLOGACAO e RECURSOS." | renomear (texto de tela; mudança de tela fica na uniplus-web#1446) |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipos-de-fase-lista.component.html` | 67 | `fase.codigo === 'HABILITACAO'` decide um trecho da lista | manter; PA-1 e PA-3 |
 | `apps/selecao/src/app/features/processo-seletivo/wizard/passos/formulario/formularios-por-finalidade.ts` | 26, 28, 48 e 49 | `FINALIDADE_HABILITACAO`, `FASE_HABILITACAO` e a regra "a finalidade `HABILITACAO` só se oferece na fase com esse código" | manter; PA-2 e PA-3 |
 | `libs/shared-ui/src/lib/components/editor-de-formulario/modelo/constantes.ts` | 30 | opção de finalidade `{ valor: 'HABILITACAO', rotulo: 'Habilitação' }` | manter; PA-2 |
 | `apps/selecao/src/app/features/processo-seletivo/wizard/modelos/exigencias.models.ts` | 71 | comentário com a finalidade | manter; PA-2 |
@@ -371,10 +371,10 @@ Todos os arquivos do web com os tokens, produção e teste, por arquivo (a açã
 | `apps/configuracao-e2e/src/specs/precedencias-fase.escritas.flow.spec.ts` | fase-HOMOLOGACAO | 13 | renomear |
 | `apps/configuracao-e2e/src/specs/precedencias-fase.flow.spec.ts` | fase-HOMOLOGACAO | 22,41,136,139,226,278,320 | renomear |
 | `apps/configuracao-e2e/src/specs/precedencias-fase.visual.spec.ts` | fase-HOMOLOGACAO | 14 | renomear |
-| `apps/configuracao/src/app/features/fases-canonicas/fase-canonica-form.ts` | fase-HOMOLOGACAO | 6 | renomear |
-| `apps/configuracao/src/app/features/fases-canonicas/fase-canonica-formulario.component.html` | fase-HOMOLOGACAO | 257 | renomear |
-| `apps/configuracao/src/app/features/fases-canonicas/fases-canonicas-lista.component.html` | fase-HABILITACAO | 67 | manter (ponto em aberto) |
-| `apps/configuracao/src/app/features/fases-canonicas/fases-canonicas.page.spec.ts` | fase-HOMOLOGACAO | 257 | renomear |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipo-fase-form.ts` | fase-HOMOLOGACAO | 6 | renomear |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipo-fase-formulario.component.html` | fase-HOMOLOGACAO | 257 | renomear |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipos-de-fase-lista.component.html` | fase-HABILITACAO | 67 | manter (ponto em aberto) |
+| `apps/configuracao/src/app/features/tipos-de-fase/tipos-de-fase.page.spec.ts` | fase-HOMOLOGACAO | 257 | renomear |
 | `apps/configuracao/src/app/features/fatos-candidato/fatos-candidato.testing.ts` | fase-HOMOLOGACAO | 134 | renomear |
 | `apps/configuracao/src/app/features/modelos-formulario/modelo-formulario-edicao.page.spec.ts` | fase-HOMOLOGACAO | 177,501,512,518 | renomear |
 | `apps/configuracao/src/app/features/precedencias-fase/precedencia-form.spec.ts` | fase-HOMOLOGACAO | 18,31,60,65 | renomear |
@@ -440,9 +440,9 @@ Todos os arquivos do web com os tokens, produção e teste, por arquivo (a açã
 | `apps/selecao/src/app/features/processo-seletivo/wizard/shared/producao-dos-fatos.spec.ts` | HABILITACAO (fase ou finalidade) | 57,119,176,233,278,296,311,418,425,453 | manter (ponto em aberto) |
 | `apps/selecao/src/app/features/processo-seletivo/wizard/shared/producao-dos-fatos.spec.ts` | fase-HABILITACAO | 128,130,140,149,168,183,346,354,355,380,423,439 | manter (ponto em aberto) |
 | `apps/selecao/src/app/features/processo-seletivo/wizard/shared/producao-dos-fatos.spec.ts` | finalidade-HABILITACAO | 345,379 | manter (ponto em aberto) |
-| `libs/shared-data/src/lib/api/configuracao/fases-canonicas.api.ts` | fase-HOMOLOGACAO | 29 | renomear |
-| `libs/shared-data/src/lib/api/configuracao/fases-canonicas.api.ts` | HABILITACAO (fase ou finalidade) | 36 | manter (ponto em aberto) |
-| `libs/shared-data/src/lib/api/configuracao/fases-canonicas.api.ts` | fase-HOMOLOGACAO-resultado-final | 40 | manter |
+| `libs/shared-data/src/lib/api/configuracao/tipos-de-fase.api.ts` | fase-HOMOLOGACAO | 29 | renomear |
+| `libs/shared-data/src/lib/api/configuracao/tipos-de-fase.api.ts` | HABILITACAO (fase ou finalidade) | 36 | manter (ponto em aberto) |
+| `libs/shared-data/src/lib/api/configuracao/tipos-de-fase.api.ts` | fase-HOMOLOGACAO-resultado-final | 40 | manter |
 | `libs/shared-data/src/lib/api/configuracao/precedencias-fase.api.spec.ts` | fase-HOMOLOGACAO | 26 | renomear |
 | `libs/shared-data/src/lib/api/publicacoes/tipos-ato.api.spec.ts` | ato (cadastro) | 24 | manter |
 | `libs/shared-data/src/lib/api/publicacoes/tipos-ato.api.spec.ts` | ato (código de tipo de ato na URL, teste de escape; `RESULTADO/HOMOLOGACAO` não é fase) | 126,129 | manter |
@@ -462,8 +462,8 @@ Não é alterado por esta issue. A uniplus-developers#455 já foi integrada; o q
 | `src/data/produto/requisitos-mvp-selecao.ts` | 141 | lista dos dezesseis códigos de fase, com `HOMOLOGACAO` | ponto para o portal: renomear |
 | `src/data/produto/requisitos-mvp-selecao.ts` | 6744 | separa o vocabulário de tipos de decisão do de fases e de bancas | manter |
 | `src/data/produto/requisitos-mvp-selecao.ts` | 7878 | já diz que a fase é reconhecida pela capacidade configurada e cita `HOMOLOGACAO_INSCRICOES` | manter |
-| `docs/erros/uniplus.configuracao.fases_canonicas.codigo_fora_do_conjunto_canonico.mdx` | 31 | lista os códigos aceitos, com `HOMOLOGACAO` | ponto para o portal: renomear |
-| `docs/erros/uniplus.configuracao.fases_canonicas.complementacao_apenas_fases_permitidas.mdx` | 4, 10, 11, 25 e 34 | código retirado (a lista fixa saiu) | ponto para o portal: retirar a página |
+| `docs/erros/uniplus.configuracao.tipos_de_fase.codigo_fora_do_conjunto_canonico.mdx` | 31 | lista os códigos aceitos, com `HOMOLOGACAO` | ponto para o portal: renomear |
+| `docs/erros/uniplus.configuracao.tipos_de_fase.complementacao_apenas_fases_permitidas.mdx` | 4, 10, 11, 25 e 34 | código retirado (a lista fixa saiu) | ponto para o portal: retirar a página |
 | `docs/erros/uniplus.selecao.formulario_processo.codigo_duplicado.mdx` | 38 e 39 | exemplo com código de formulário `HABILITACAO_COMPLEMENTAR` no lugar de `HABILITACAO` (finalidade) | manter; PA-2 |
 | `docs/erros/uniplus.selecao.motivo_de_decisao.tipo_obrigatorio.mdx` | 24 e 30 | lista os seis tipos de decisão, com `HOMOLOGACAO_DAS_INSCRICOES` | manter |
 | `docs/erros/uniplus.selecao.processo_seletivo.tipo_de_ato_unico_declarado_mais_de_uma_vez.mdx` | 81 e 82 | cita `RESULTADO_HOMOLOGACAO` e `HOMOLOGACAO_INSCRICOES` como tipos de ato | manter; PA-4 |
@@ -580,11 +580,11 @@ Só a fase tem código renomeado. Onde o código antigo deixa de ser aceito, e c
 
 | Onde | Como o código antigo é recusado |
 |---|---|
-| Criação e atualização de fase canônica | "fora do conjunto canônico" (`uniplus.configuracao.fases_canonicas.codigo_fora_do_conjunto_canonico`), pela guarda de domínio e pelo validator |
+| Criação e atualização de tipo de fase | "fora do conjunto canônico" (`uniplus.configuracao.tipos_de_fase.codigo_fora_do_conjunto_canonico`), pela guarda de domínio e pelo validator |
 | Criação e atualização de precedência de fase | mesma recusa, pela guarda de domínio |
 | Ponto de resolução de fato (`FatoCandidato.ValidarPontoResolucao`) | recusa `FatoCandidato.PontoResolucaoInvalido`, porque o ponto precisa ser código canônico |
 | Aplicação de um modelo de formulário a um processo | recusa com mensagem quando a fase que o `faseCodigo` do documento cita não existe no cronograma do processo (`SelecaoDosDocumentosDoModelo`) |
-| Banco: `fases_canonicas` e `precedencias_entre_fases` | CHECKs recriados sem o código antigo; o `INSERT` direto é recusado |
+| Banco: `tipos_de_fase` e `precedencias_entre_fases` | CHECKs recriados sem o código antigo; o `INSERT` direto é recusado |
 | Cadastro e edição do próprio modelo de formulário | **não** recusa: o `faseCodigo` do documento só é conferido quanto a estar preenchido e a ser texto válido, e é normalizado, sem conferência contra o catálogo (ver PA-7) |
 
 O vocabulário de fases passa a devolver `HOMOLOGACAO_INSCRICOES` com o mesmo rótulo e a não devolver `HOMOLOGACAO`. Nenhum código de tipo de decisão, de finalidade de formulário nem de tipo de ato muda nesta entrega, então nenhum deles tem código antigo a recusar.
@@ -595,7 +595,7 @@ O seed da API chega ao HML por migração; o que não chega é o dado de process
 
 | Onde (schema e tabela) | Coluna | Natureza | Caminho no HML |
 |---|---|---|---|
-| `configuracao.fases_canonicas` | `codigo` | seed e cadastro | a migração nova troca o código; sem recadastro |
+| `configuracao.tipos_de_fase` | `codigo` | seed e cadastro | a migração nova troca o código; sem recadastro |
 | `configuracao.precedencias_entre_fases` | `antecessora_codigo`, `sucessora_codigo` | seed e cadastro | a migração nova troca; sem recadastro |
 | `configuracao.fato_candidato` | `ponto_resolucao` | cadastro | a migração nova troca onde valer `HOMOLOGACAO`; as sementes só usam `INSCRICAO` e `HABILITACAO` |
 | `configuracao.modelos_formulario` | `conteudo` (JSON, `documentosExigidos[].faseCodigo`) | cadastro | a migração nova reescreve o JSON; modelos de HML recadastrados a partir do backup precisam trazer o código novo |
@@ -606,7 +606,7 @@ O seed da API chega ao HML por migração; o que não chega é o dado de process
 Conferência a rodar no HML, em leitura, antes de apagar (substitui adivinhar o que está no backup):
 
 ```sql
-SELECT 'fases_canonicas' AS tabela, count(*) FROM configuracao.fases_canonicas WHERE codigo = 'HOMOLOGACAO'
+SELECT 'tipos_de_fase' AS tabela, count(*) FROM configuracao.tipos_de_fase WHERE codigo = 'HOMOLOGACAO'
 UNION ALL SELECT 'precedencias_entre_fases', count(*) FROM configuracao.precedencias_entre_fases
   WHERE 'HOMOLOGACAO' IN (antecessora_codigo, sucessora_codigo)
 UNION ALL SELECT 'fato_candidato', count(*) FROM configuracao.fato_candidato WHERE ponto_resolucao = 'HOMOLOGACAO'

@@ -245,7 +245,7 @@ public sealed class FaseCronogramaAtualizacaoTests
 
         (viva.Ordem, viva.ColetaInscricao)
             .Should().Be((3, true));
-        viva.FaseCanonicaOrigemId.Should().Be(nova.FaseCanonicaOrigemId);
+        viva.TipoFaseOrigemId.Should().Be(nova.TipoFaseOrigemId);
         viva.UnidadeResponsavel.Should().Be(UnidadesDeTeste.Cga);
     }
 

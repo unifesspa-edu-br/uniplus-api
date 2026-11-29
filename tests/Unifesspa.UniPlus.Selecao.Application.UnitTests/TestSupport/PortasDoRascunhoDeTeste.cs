@@ -23,7 +23,7 @@ internal static class PortasDoRascunhoDeTeste
         servicos.AddSingleton(Substitute.For<IPesoAreaEnemReader>());
         servicos.AddSingleton(Substitute.For<IModeloDeDocumentoRepository>());
         servicos.AddSingleton(Substitute.For<ICategoriaDocumentoReader>());
-        servicos.AddSingleton(Substitute.For<IFaseCanonicaReader>());
+        servicos.AddSingleton(Substitute.For<ITipoFaseReader>());
         servicos.AddSingleton(Substitute.For<ITipoBancaReader>());
         servicos.AddSingleton(Substitute.For<ITipoEtapaReader>());
         servicos.AddSingleton(Substitute.For<ITipoAtoPublicadoReader>());

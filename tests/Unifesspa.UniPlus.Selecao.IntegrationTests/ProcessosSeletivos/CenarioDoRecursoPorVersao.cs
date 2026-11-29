@@ -225,7 +225,7 @@ internal sealed class CenarioDoRecursoPorVersao
         Guid preliminarId = Guid.CreateVersion7();
         PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(
             ProdutosDoResultado(preliminarId), RecursoEmDuasInstancias(preliminarId));
-        OrigemCanonicaDaFase origem = OrigensDoTipoDeFaseDeTeste.Da(
+        OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false,
             coletaInscricao: true, coletaSolicitacaoIsencao: false);
         DecisoesDeCronogramaDaFase periodo = new(

@@ -28,7 +28,7 @@ internal static class MotivosDaIsencaoDeTeste
 
     private static IEnumerable<LugarDaDecisao> LugaresQueDeclaramOTipo(ProcessoSeletivo processo) =>
     [
-        .. processo.CronogramaFases.Where(static f => f.TiposDeDecisao.Contains(TipoMotivoDeDecisao.IsencaoDaTaxa)).Select(static f => LugarDaDecisao.DaFase(f.FaseCanonicaOrigemId)),
+        .. processo.CronogramaFases.Where(static f => f.TiposDeDecisao.Contains(TipoMotivoDeDecisao.IsencaoDaTaxa)).Select(static f => LugarDaDecisao.DaFase(f.TipoFaseOrigemId)),
         .. processo.Etapas.Where(static e => e.TiposDeDecisao.Contains(TipoMotivoDeDecisao.IsencaoDaTaxa)).Select(static e => LugarDaDecisao.DaEtapa(e.Id)),
     ];
 

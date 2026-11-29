@@ -211,7 +211,7 @@ public static class CriacaoDoFato
             : null;
 
     private static (string Codigo, string Mensagem)? RecusaDoPontoAnteriorAoMembro(FatoCandidato membro, string ponto, CatalogoDeFatos catalogo) =>
-        FaseCanonicaCatalogo.EhCanonico(ponto) && ValidadorRegrasPadrao.Precede(ponto, membro.PontoResolucao, catalogo.Precedencias)
+        TipoFaseCatalogo.EhCanonico(ponto) && ValidadorRegrasPadrao.Precede(ponto, membro.PontoResolucao, catalogo.Precedencias)
             ? (FatoCandidatoErrorCodes.PontoResolucaoAnteriorADependencia,
                 $"O agregado resolve em {ponto}, antes de '{membro.Codigo}', que só é conhecido em {membro.PontoResolucao}.")
             : null;

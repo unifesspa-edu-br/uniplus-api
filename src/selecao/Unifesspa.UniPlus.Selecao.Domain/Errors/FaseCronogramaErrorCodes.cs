@@ -7,7 +7,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 public static class FaseCronogramaErrorCodes
 {
-    public const string FaseCanonicaNaoEncontrada = "FaseCronograma.FaseCanonicaNaoEncontrada";
+    public const string TipoFaseNaoEncontrado = "FaseCronograma.TipoFaseNaoEncontrado";
     public const string TipoBancaNaoEncontrado = "FaseCronograma.TipoBancaNaoEncontrado";
     public const string CategoriaDocumentoNaoEncontrada = "FaseCronograma.CategoriaDocumentoNaoEncontrada";
     public const string UnidadeResponsavelNaoEncontrada = "FaseCronograma.UnidadeResponsavelNaoEncontrada";

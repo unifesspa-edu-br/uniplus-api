@@ -11,22 +11,22 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// O que os testes do cronograma de fases declaram: as fases canônicas do cadastro, as entradas de fase
+/// O que os testes do cronograma de fases declaram: os tipos de fase do cadastro, as entradas de fase
 /// do payload, os tipos de ato do catálogo de Publicações e as regras do catálogo de regras.
 /// </summary>
 internal static class FasesDoCronogramaDeTeste
 {
     public const string AtoDaClassificacao = "RESULTADO_CLASSIFICACAO";
 
-    public static FaseCanonicaView FaseCanonicaDoResultadoFinal() =>
-        FaseCanonica("RESULTADO_FINAL", "Resultado Final");
+    public static TipoFaseView TipoFaseDoResultadoFinal() =>
+        TipoFase("RESULTADO_FINAL", "Resultado Final");
 
-    public static FaseCanonicaView FaseCanonicaRecorrivel() =>
-        FaseCanonica("RESULTADO_PRELIMINAR", "Resultado preliminar");
+    public static TipoFaseView TipoFaseRecorrivel() =>
+        TipoFase("RESULTADO_PRELIMINAR", "Resultado preliminar");
 
-    public static FaseCronogramaInput EntradaDaFase(Guid faseCanonicaId) => new(
+    public static FaseCronogramaInput EntradaDaFase(Guid tipoFaseId) => new(
         Ordem: 1,
-        FaseCanonicaId: faseCanonicaId,
+        TipoFaseId: tipoFaseId,
         Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
         Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
         Produtos: [ProdutoDaClassificacao("DEFINITIVO")],
@@ -76,7 +76,7 @@ internal static class FasesDoCronogramaDeTeste
     public static RegraCatalogo RegraDoFadaDeTeste() =>
         RegraDoCatalogo("FADA_MULTIPLICATIVO", TipoRegra.RegraFada, "base legal");
 
-    private static FaseCanonicaView FaseCanonica(string codigo, string nome) => new(
+    private static TipoFaseView TipoFase(string codigo, string nome) => new(
         Guid.CreateVersion7(), codigo, nome, null,
         AgrupaEtapas: false, PermitePedidoDeReenvio: false, BaseLegal: null,
         ColetaInscricao: false, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false, OrigemData: "NO_EDITAL");

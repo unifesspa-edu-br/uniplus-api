@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 /// nascem a cada montagem, e por isso o serviço não tem estado entre elas.
 /// </summary>
 public sealed class MontagemDasFases(
-    IFaseCanonicaReader faseCanonicaReader,
+    ITipoFaseReader tipoFaseReader,
     IResolvedorDaUnidadeResponsavel unidadeResponsavelResolvedor,
     ITipoBancaReader tipoBancaReader,
     ICategoriaDocumentoReader categoriaDocumentoReader,
@@ -29,7 +29,7 @@ public sealed class MontagemDasFases(
         CancellationToken cancellationToken)
     {
         CadastrosDasFases cadastros = new(
-            faseCanonicaReader, unidadeResponsavelResolvedor, tipoBancaReader, categoriaDocumentoReader, regraCatalogoReader, fatoCandidatoReader);
+            tipoFaseReader, unidadeResponsavelResolvedor, tipoBancaReader, categoriaDocumentoReader, regraCatalogoReader, fatoCandidatoReader);
         return new FasesEmMontagem(processo, cadastros, atos).MontarAsync(fases, cancellationToken);
     }
 }

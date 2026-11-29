@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 internal sealed record CodigosCitadosPorCadastro(
     IReadOnlyList<string> Unidades,
     string? TipoDeProcesso,
-    IReadOnlyList<string> FasesCanonicas,
+    IReadOnlyList<string> TiposFase,
     IReadOnlyList<string> TiposDeBanca,
     IReadOnlyList<string> CategoriasDeDocumento,
     string? Localidade,
@@ -118,7 +118,7 @@ internal static class CodigosCitadosNoDocumento
         return new(
             CodigosDistintos.De([identificacao.UnidadeAdministradoraCodigo, .. fases.Select(static fase => fase.Referencias.UnidadeResponsavelCodigo)]),
             identificacao.TipoProcessoCodigo,
-            CodigosDistintos.De(fases.Select(static fase => fase.Referencias.FaseCanonicaCodigo)),
+            CodigosDistintos.De(fases.Select(static fase => fase.Referencias.TipoFaseCodigo)),
             CodigosDistintos.De(bancas.Select(static banca => banca.TipoBancaCodigo)),
             CodigosDistintos.De(bancas.SelectMany(static banca => banca.CategoriasDocumentoCodigos)),
             identificacao.LocalidadeCodigoIbge,

@@ -34,7 +34,7 @@ public sealed class FatoDeEtapaEmDuasFasesTests
         FasesDaVersaoPublicada versao = new(Guid.CreateVersion7(), Vigencia, null, [primeira, segunda]);
         InicioDasFases inicio = Inicio([versao], FatoDoTipo(tipo, etapa.Id, versao.VersaoId));
 
-        inicio.FasesIniciadas(Abertura.AddDays(1)).Should().BeEquivalentTo([primeira.FaseCanonicaOrigemId, segunda.FaseCanonicaOrigemId]);
+        inicio.FasesIniciadas(Abertura.AddDays(1)).Should().BeEquivalentTo([primeira.TipoFaseOrigemId, segunda.TipoFaseOrigemId]);
         inicio.PrimeirosFatos(Abertura.AddDays(1)).Should().HaveCount(2);
         inicio.FasesProdutoras(Abertura.AddDays(1)).Should().BeEmpty();
     }

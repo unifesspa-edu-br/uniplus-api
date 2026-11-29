@@ -171,7 +171,7 @@ public sealed class ConferenciaDaRegraDeHomologacaoTests
     private static FaseDeclarada Declarar(RegraDeHomologacaoDasInscricoes regra, ProdutoDaFase[] produtos, IReadOnlySet<string> colecoesRecusadas) =>
         FaseDeclarada.Declarar(Guid.CreateVersion7(), Origem(), Decisoes(), Publicando(regra, produtos), [], colecoesRecusadas);
 
-    private static OrigemCanonicaDaFase Origem() => OrigensDoTipoDeFaseDeTeste.Da(
+    private static OrigemDoTipoDeFase Origem() => OrigensDoTipoDeFaseDeTeste.Da(
         Guid.CreateVersion7(), FaseDaRegra, OrigemDataFase.NaExecucao,
         agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
 

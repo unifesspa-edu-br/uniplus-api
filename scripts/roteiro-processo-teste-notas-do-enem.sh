@@ -135,7 +135,7 @@ definir_classificacao() {
 }
 
 obter_fase_classificacao() {
-    FASE_CLASSIFICACAO_ID=$(api_get "/api/configuracao/fases-canonicas?limit=100" | jq -r '.[] | select(.codigo=="CLASSIFICACAO") | .id')
+    FASE_CLASSIFICACAO_ID=$(api_get "/api/configuracao/tipos-de-fase?limit=100" | jq -r '.[] | select(.codigo=="CLASSIFICACAO") | .id')
     exigir_id "FASE_CLASSIFICACAO_ID" "$FASE_CLASSIFICACAO_ID"
 }
 

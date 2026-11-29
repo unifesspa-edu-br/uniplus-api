@@ -20,7 +20,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioProcessoSe
 public sealed class RecusasAcumuladasNaGravacaoDoCronogramaTests
 {
     private const string OrdemRepetida = "ProcessoSeletivo.OrdemFaseDuplicada";
-    private const string OrigemRepetidaCodigo = "ProcessoSeletivo.FaseCanonicaDuplicada";
+    private const string OrigemRepetidaCodigo = "ProcessoSeletivo.TipoFaseDuplicado";
     private const string PrecedenciaViolada = "ProcessoSeletivo.PrecedenciaFaseViolada";
     private const string FaseDoFormulario = FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario;
 

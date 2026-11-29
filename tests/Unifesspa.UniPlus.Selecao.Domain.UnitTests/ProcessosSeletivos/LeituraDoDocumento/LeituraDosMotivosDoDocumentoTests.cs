@@ -38,7 +38,7 @@ public sealed class LeituraDosMotivosDoDocumentoTests
         MotivosLidos lidos = Lidos(NaFase(0), NaEtapa(1));
 
         lidos.Escolhidos.Should().HaveCount(2);
-        lidos.Escolhidos.Select(static motivo => motivo.Escolhido.Lugar.FaseCanonicaOrigemId.HasValue).Should().Equal(true, false);
+        lidos.Escolhidos.Select(static motivo => motivo.Escolhido.Lugar.TipoFaseOrigemId.HasValue).Should().Equal(true, false);
         lidos.Escolhidos.Should().OnlyContain(static motivo => motivo.Escolhido.PendenteNa(NumeroDaVersao));
         Recusas(lidos).Should().BeEmpty();
     }

@@ -59,13 +59,13 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     [
         .. primeirosFatos
             .Where(static f => CondicoesDoInicioDaFase.PodeComecar(f).IsSuccess)
-            .Select(static f => f.FaseCanonicaOrigemId),
+            .Select(static f => f.TipoFaseOrigemId),
     ];
 
     private static List<FatoQuePodeIniciarAFase> PrimeiroDeCadaFase(IEnumerable<FatoQuePodeIniciarAFase> fatos) =>
     [
         .. fatos
-            .GroupBy(static f => f.FaseCanonicaOrigemId)
+            .GroupBy(static f => f.TipoFaseOrigemId)
             .Select(static g => g.MinBy(static f => f.Instante)!),
     ];
 
@@ -122,18 +122,18 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     private static IEnumerable<FatoQuePodeIniciarAFase> DoPeriodoAberto(
         FasesDaVersaoPublicada versao, FaseDaVersaoPublicada fase, IEnumerable<DateTimeOffset?> datas, DateTimeOffset agora) =>
         versao.PrimeiraDataQueChegouEnquantoVigia(datas, agora) is { } data
-            ? [new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, data > versao.VigenteAPartirDe ? data : versao.VigenteAPartirDe)]
+            ? [new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, data > versao.VigenteAPartirDe ? data : versao.VigenteAPartirDe)]
             : [];
 
     // O ato da fase vale para a fase em qualquer versão em que ela aparece, porque a origem é estável.
     private IEnumerable<FatoQuePodeIniciarAFase> DoAtoNoLugarDaFase(AtoPublicadoNoLugar ato) =>
-        ato.FaseCanonicaOrigemId is { } origem && Versoes.Any(v => v.TemAFase(origem))
+        ato.TipoFaseOrigemId is { } origem && Versoes.Any(v => v.TemAFase(origem))
             ? [new FatoQuePodeIniciarAFase(origem, null, ato.Instante)]
             : [];
 
     // A avaliação iniciada na fase vale para a fase direto, sem conferir versão nem a existência dela no cronograma.
     private static IEnumerable<FatoQuePodeIniciarAFase> DaAvaliacaoNaFase(AvaliacaoIniciadaNoLugar avaliacao) =>
-        avaliacao.Lugar.FaseCanonicaOrigemId is { } origem
+        avaliacao.Lugar.TipoFaseOrigemId is { } origem
             ? [new FatoQuePodeIniciarAFase(origem, null, avaliacao.Instante)]
             : [];
 
@@ -158,7 +158,7 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
         FasesDaVersaoPublicada? versao = VersaoVigenteEm(instante);
 
         return versao?.FaseQueRecebeInscricaoEm(instante) is { } fase
-            ? [new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, instante)]
+            ? [new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, instante)]
             : [];
     }
 
@@ -169,7 +169,7 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     private static IEnumerable<FatoQuePodeIniciarAFase> DaEtapaNaVersao(FasesDaVersaoPublicada? versao, Guid etapaId, DateTimeOffset instante) =>
         versao is null
             ? []
-            : versao.FasesComAEtapa(etapaId).Select(f => new FatoQuePodeIniciarAFase(f.FaseCanonicaOrigemId, versao, instante));
+            : versao.FasesComAEtapa(etapaId).Select(f => new FatoQuePodeIniciarAFase(f.TipoFaseOrigemId, versao, instante));
 
     // A versão vigente no instante é a de maior vigência já iniciada nele; antes da primeira vigência vale a mais antiga.
     private FasesDaVersaoPublicada? VersaoVigenteEm(DateTimeOffset instante) =>

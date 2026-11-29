@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// Quando a data de uma <see cref="Entities.FaseCanonica"/> é fixada (UNI-REQ-0064):
+/// Quando a data de uma <see cref="Entities.TipoFase"/> é fixada (UNI-REQ-0064):
 /// no próprio edital (<see cref="NoEdital"/>) ou na execução do processo, pela unidade
 /// responsável pela fase (<see cref="NaExecucao"/>). O código de contrato de cada membro nunca muda.
 /// A ordem de declaração é a de exibição.

@@ -19,7 +19,7 @@ public sealed record AndamentoDasFases(
     {
         ArgumentNullException.ThrowIfNull(faseDaBase);
 
-        if (!Fatos.FasesIniciadas.Contem(faseDaBase.FaseCanonicaOrigemId))
+        if (!Fatos.FasesIniciadas.Contem(faseDaBase.TipoFaseOrigemId))
         {
             return AndamentoDaFase.PorComecar;
         }

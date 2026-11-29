@@ -36,21 +36,21 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
         FasesIniciadas daFase = await _cenario.IniciadasAsync(daFaseId, DateTimeOffset.UtcNow);
         FasesIniciadas daEtapa = await _cenario.IniciadasAsync(daEtapaId, DateTimeOffset.UtcNow);
 
-        daFase.AvaliacaoComecou(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId)).Should().BeTrue();
-        daEtapa.Contem(outraFase.FaseCanonicaOrigemId).Should().BeTrue();
-        daEtapa.AvaliacaoComecou(LugarDaDecisao.DaFase(outraFase.FaseCanonicaOrigemId)).Should().BeFalse();
+        daFase.AvaliacaoComecou(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)).Should().BeTrue();
+        daEtapa.Contem(outraFase.TipoFaseOrigemId).Should().BeTrue();
+        daEtapa.AvaliacaoComecou(LugarDaDecisao.DaFase(outraFase.TipoFaseOrigemId)).Should().BeFalse();
     }
 
     [Fact(DisplayName = "A fonte da avaliação iniciada na fase inicia a avaliação da fase mesmo com o período futuro")]
     public async Task Iniciadas_FonteNoLugarDaFase_IniciaAAvaliacao()
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS fonte no lugar da fase", Abertura);
-        AvaliacaoIniciadaNoLugar avaliacao = new(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId), DateTimeOffset.UtcNow);
+        AvaliacaoIniciadaNoLugar avaliacao = new(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), DateTimeOffset.UtcNow);
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow, new FonteFixa(avaliacao));
 
         iniciadas.AvaliacaoComecou(avaliacao.Lugar).Should().BeTrue();
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
     }
 
     [Fact(DisplayName = "A fonte da avaliação iniciada na etapa inicia a etapa e a fase para a autorização, e não a avaliação da fase")]
@@ -62,8 +62,8 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow, new FonteFixa(avaliacao));
 
         iniciadas.AvaliacaoComecou(avaliacao.Lugar).Should().BeTrue();
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
-        iniciadas.AvaliacaoComecou(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId)).Should().BeFalse();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
+        iniciadas.AvaliacaoComecou(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)).Should().BeFalse();
     }
 
     [Fact(DisplayName = "A fonte com várias avaliações iniciadas no lugar inicia a avaliação só a partir do instante do primeiro deles")]
@@ -71,7 +71,7 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS fonte com varios avaliacoes", Abertura);
         DateTimeOffset primeiro = Abertura.AddDays(-20);
-        LugarDaDecisao lugar = LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(fase.TipoFaseOrigemId);
         FonteFixa fonte = new(new AvaliacaoIniciadaNoLugar(lugar, primeiro.AddDays(5)), new AvaliacaoIniciadaNoLugar(lugar, primeiro));
 
         FasesIniciadas antes = await _cenario.IniciadasAsync(processoId, primeiro.AddTicks(-1), fonte);
@@ -87,13 +87,13 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS ato posterior ao instante", Abertura);
         DateTimeOffset antesDoAto = DateTimeOffset.UtcNow;
         await _cenario.SemearAtoAsync(processoId, IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()));
-        LugarDaDecisao lugar = LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(fase.TipoFaseOrigemId);
 
         FasesIniciadas noPassado = await _cenario.IniciadasAsync(processoId, antesDoAto);
         FasesIniciadas depois = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
         noPassado.AvaliacaoComecou(lugar).Should().BeFalse();
-        noPassado.Contem(fase.FaseCanonicaOrigemId).Should().BeFalse();
+        noPassado.Contem(fase.TipoFaseOrigemId).Should().BeFalse();
         depois.AvaliacaoComecou(lugar).Should().BeTrue();
     }
 
@@ -118,7 +118,7 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
         FasesIniciadasNoInstante resultado = await leitor.ObterAgoraAsync(processoId);
 
         resultado.Instante.Should().Be(agora);
-        resultado.Fases.AvaliacaoComecou(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId)).Should().BeTrue("o período da fase abriu em Abertura");
+        resultado.Fases.AvaliacaoComecou(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)).Should().BeTrue("o período da fase abriu em Abertura");
     }
 
     private sealed class FonteFixa(params AvaliacaoIniciadaNoLugar[] avaliacoes) : IFonteDaAvaliacaoIniciadaNoLugar

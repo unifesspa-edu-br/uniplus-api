@@ -80,7 +80,7 @@ public sealed class MotivosDosLugaresQueSaemEndpointTests : IAsyncLifetime
     private async Task<object> FaseDaInscricaoAsync() => new
     {
         ordem = 1,
-        faseCanonicaId = await LugaresDoProcessoDeTeste.FaseDoCatalogoAsync(_chamadas.Services, ProcessoComFaseQueSaiDeTeste.CodigoDaFaseQueFica),
+        tipoFaseId = await LugaresDoProcessoDeTeste.FaseDoCatalogoAsync(_chamadas.Services, ProcessoComFaseQueSaiDeTeste.CodigoDaFaseQueFica),
         inicio = new DateTimeOffset(2030, 1, 10, 0, 0, 0, TimeSpan.Zero),
         fim = new DateTimeOffset(2030, 1, 20, 0, 0, 0, TimeSpan.Zero),
         produtos = Array.Empty<object>(),

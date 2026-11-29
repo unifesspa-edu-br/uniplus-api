@@ -16,7 +16,7 @@ public sealed class LugarGravadoNaChaveTests
 {
     private static readonly Guid Identidade = Guid.Parse("0197a3f2-5b8c-7d21-9c4e-3a6f8b1d2e90");
 
-    [Fact(DisplayName = "A chave do item de uma fase devolve a fase canônica de origem dela")]
+    [Fact(DisplayName = "A chave do item de uma fase devolve o tipo de fase de origem dela")]
     public void ChaveDaFase_DevolveAFaseDeOrigem()
     {
         FaseCronograma fase = FaseDeTeste.Criar(1, "FASE");
@@ -24,7 +24,7 @@ public sealed class LugarGravadoNaChaveTests
 
         (Guid? daFase, Guid? daEtapa) = IdentidadeDoItemDoEdital.LugarGravadoNaChave(chave)!.Value;
 
-        daFase.Should().Be(fase.FaseCanonicaOrigemId);
+        daFase.Should().Be(fase.TipoFaseOrigemId);
         daEtapa.Should().BeNull();
     }
 

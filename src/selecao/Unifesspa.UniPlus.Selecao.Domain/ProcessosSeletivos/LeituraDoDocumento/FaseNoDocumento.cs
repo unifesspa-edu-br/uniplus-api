@@ -23,8 +23,8 @@ public sealed record FaseNoDocumento(
     public ReferenciaTemporalNoDocumento? ReferenciaTemporalDosDados { get; init; }
 }
 
-/// <summary>O que a fase cita por código: a fase canônica e a unidade que responde por ela.</summary>
-public sealed record ReferenciasDaFaseNoDocumento(string FaseCanonicaCodigo, string? UnidadeResponsavelCodigo);
+/// <summary>O que a fase cita por código: o tipo de fase e a unidade que responde por ela.</summary>
+public sealed record ReferenciasDaFaseNoDocumento(string TipoFaseCodigo, string? UnidadeResponsavelCodigo);
 
 /// <summary>O que a fase publica e decide: os atos, os tipos de decisão e a regra de homologação das inscrições.</summary>
 public sealed record PublicacoesNoDocumento(

@@ -61,7 +61,7 @@
                   "// Sufixo único por execução — evita colisão de código/slug/sigla/identificador",
                   "// em reexecuções contra o mesmo banco (Campus/Curso/Modalidade/TipoDocumento/",
                   "// Unidade e o identificador legível do processo não toleram 409 como",
-                  "// Instituição/FaseCanonica/TipoAto toleram). 6 dígitos aleatórios: um módulo",
+                  "// Instituição/TipoFase/TipoAto toleram). 6 dígitos aleatórios: um módulo",
                   "// de timestamp repete a cada ~16m40s, e duas execuções nesse intervalo colidiam.",
                   "pm.environment.set('run_suffix', Math.floor(100000 + Math.random() * 900000));",
                   "// Modo token pronto: com a variável access_token preenchida (ex.: token copiado",
@@ -961,7 +961,7 @@
           ]
         },
         {
-          "name": "Criar Fase Canônica (AVALIACAO)",
+          "name": "Criar Tipo de Fase (AVALIACAO)",
           "request": {
             "method": "POST",
             "header": [
@@ -977,7 +977,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/configuracao/admin/fases-canonicas",
+              "raw": "{{base_url}}/api/configuracao/admin/tipos-de-fase",
               "host": [
                 "{{base_url}}"
               ],
@@ -985,7 +985,7 @@
                 "api",
                 "configuracao",
                 "admin",
-                "fases-canonicas"
+                "tipos-de-fase"
               ]
             },
             "auth": {
@@ -1018,7 +1018,7 @@
                   "pm.test('201 Created ou 409 (código canônico único)', () => {",
                   "  pm.expect([201, 409]).to.include(pm.response.code);",
                   "  if (pm.response.code === 201) {",
-                  "    pm.environment.set('fase_canonica_id', pm.response.json());",
+                  "    pm.environment.set('tipo_fase_id', pm.response.json());",
                   "  }",
                   "});"
                 ]
@@ -1027,19 +1027,19 @@
           ]
         },
         {
-          "name": "Obter Fase Canônica por código (fallback se já existia)",
+          "name": "Obter Tipo de Fase por código (fallback se já existia)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/configuracao/fases-canonicas",
+              "raw": "{{base_url}}/api/configuracao/tipos-de-fase",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "configuracao",
-                "fases-canonicas"
+                "tipos-de-fase"
               ]
             },
             "auth": {
@@ -1060,13 +1060,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 e resolve fase_canonica_id se ainda vazio', () => {",
+                  "pm.test('200 e resolve tipo_fase_id se ainda vazio', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  if (!pm.environment.get('fase_canonica_id')) {",
+                  "  if (!pm.environment.get('tipo_fase_id')) {",
                   "    const arr = pm.response.json();",
                   "    const achada = (arr.items || arr).find(f => f.codigo === 'AVALIACAO');",
                   "    pm.expect(achada, 'AVALIACAO deve existir').to.not.be.undefined;",
-                  "    pm.environment.set('fase_canonica_id', achada.id);",
+                  "    pm.environment.set('tipo_fase_id', achada.id);",
                   "  }",
                   "});"
                 ]
@@ -1075,7 +1075,7 @@
           ]
         },
         {
-          "name": "Criar Fase Canônica (INSCRICAO)",
+          "name": "Criar Tipo de Fase (INSCRICAO)",
           "request": {
             "method": "POST",
             "header": [
@@ -1091,7 +1091,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/configuracao/admin/fases-canonicas",
+              "raw": "{{base_url}}/api/configuracao/admin/tipos-de-fase",
               "host": [
                 "{{base_url}}"
               ],
@@ -1099,7 +1099,7 @@
                 "api",
                 "configuracao",
                 "admin",
-                "fases-canonicas"
+                "tipos-de-fase"
               ]
             },
             "auth": {
@@ -1132,7 +1132,7 @@
                   "pm.test('201 Created ou 409 (código canônico único)', () => {",
                   "  pm.expect([201, 409]).to.include(pm.response.code);",
                   "  if (pm.response.code === 201) {",
-                  "    pm.environment.set('fase_canonica_inscricao_id', pm.response.json());",
+                  "    pm.environment.set('tipo_fase_inscricao_id', pm.response.json());",
                   "  }",
                   "});"
                 ]
@@ -1141,19 +1141,19 @@
           ]
         },
         {
-          "name": "Obter Fase Canônica por código (INSCRICAO, fallback se já existia)",
+          "name": "Obter Tipo de Fase por código (INSCRICAO, fallback se já existia)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/configuracao/fases-canonicas",
+              "raw": "{{base_url}}/api/configuracao/tipos-de-fase",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "configuracao",
-                "fases-canonicas"
+                "tipos-de-fase"
               ]
             },
             "auth": {
@@ -1174,13 +1174,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 e resolve fase_canonica_inscricao_id se ainda vazio', () => {",
+                  "pm.test('200 e resolve tipo_fase_inscricao_id se ainda vazio', () => {",
                   "  pm.response.to.have.status(200);",
-                  "  if (!pm.environment.get('fase_canonica_inscricao_id')) {",
+                  "  if (!pm.environment.get('tipo_fase_inscricao_id')) {",
                   "    const arr = pm.response.json();",
                   "    const achada = (arr.items || arr).find(f => f.codigo === 'INSCRICAO');",
                   "    pm.expect(achada, 'INSCRICAO deve existir').to.not.be.undefined;",
-                  "    pm.environment.set('fase_canonica_inscricao_id', achada.id);",
+                  "    pm.environment.set('tipo_fase_inscricao_id', achada.id);",
                   "  }",
                   "});"
                 ]
@@ -1288,7 +1288,7 @@
           }
         }
       ],
-      "description": "Árvore mínima Campus→LocalOferta→Curso→OfertaCurso + Modalidade + TipoDocumento + FaseCanonica exigida pelas dimensões de ProcessoSeletivo. Nenhum destes recursos é pré-seedado (exceto o catálogo interno regras_do_catalogo, referenciado só por código)."
+      "description": "Árvore mínima Campus→LocalOferta→Curso→OfertaCurso + Modalidade + TipoDocumento + TipoFase exigida pelas dimensões de ProcessoSeletivo. Nenhum destes recursos é pré-seedado (exceto o catálogo interno regras_do_catalogo, referenciado só por código)."
     },
     {
       "name": "ProcessoSeletivo — Configuração",
@@ -1777,7 +1777,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"ordem\": 1,\n    \"faseCanonicaId\": \"{{fase_canonica_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"faseCanonicaId\": \"{{fase_canonica_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
+              "raw": "[\n  {\n    \"ordem\": 1,\n    \"tipoFaseId\": \"{{tipo_fase_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"tipoFaseId\": \"{{tipo_fase_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4620,7 +4620,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"ordem\": 1,\n    \"faseCanonicaId\": \"{{fase_canonica_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
+              "raw": "[\n  {\n    \"ordem\": 1,\n    \"tipoFaseId\": \"{{tipo_fase_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5149,7 +5149,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"ordem\": 1,\n    \"faseCanonicaId\": \"{{fase_canonica_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"faseCanonicaId\": \"{{fase_canonica_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
+              "raw": "[\n  {\n    \"ordem\": 1,\n    \"tipoFaseId\": \"{{tipo_fase_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"tipoFaseId\": \"{{tipo_fase_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5767,7 +5767,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"ordem\": 1,\n    \"faseCanonicaId\": \"{{fase_canonica_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"faseCanonicaId\": \"{{fase_canonica_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
+              "raw": "[\n  {\n    \"ordem\": 1,\n    \"tipoFaseId\": \"{{tipo_fase_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"tipoFaseId\": \"{{tipo_fase_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6378,7 +6378,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"ordem\": 1,\n    \"faseCanonicaId\": \"{{fase_canonica_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"faseCanonicaId\": \"{{fase_canonica_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
+              "raw": "[\n  {\n    \"ordem\": 1,\n    \"tipoFaseId\": \"{{tipo_fase_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"tipoFaseId\": \"{{tipo_fase_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6993,7 +6993,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "[\n  {\n    \"ordem\": 1,\n    \"faseCanonicaId\": \"{{fase_canonica_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"faseCanonicaId\": \"{{fase_canonica_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
+              "raw": "[\n  {\n    \"ordem\": 1,\n    \"tipoFaseId\": \"{{tipo_fase_inscricao_id}}\",\n    \"inicio\": \"2025-12-01T00:00:00Z\",\n    \"fim\": \"2025-12-31T00:00:00Z\",\n    \"produtos\": [],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  },\n  {\n    \"ordem\": 2,\n    \"tipoFaseId\": \"{{tipo_fase_id}}\",\n    \"inicio\": \"2026-01-01T00:00:00Z\",\n    \"fim\": \"2026-01-31T00:00:00Z\",\n    \"produtos\": [{ \"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\" }],\n    \"bancasRequeridas\": [],\n    \"regraRecurso\": null\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"

@@ -88,9 +88,9 @@ public sealed record SinalizadoresInformados(
     }
 
     private FieldError? RecusaDoAgrupamentoDeEtapas(string codigo) =>
-        AgrupaEtapas is true && !FaseCanonicaCatalogo.AdmiteAgruparEtapas(codigo)
+        AgrupaEtapas is true && !TipoFaseCatalogo.AdmiteAgruparEtapas(codigo)
             ? new("agrupaEtapas", new DomainError(
-                FaseCanonicaErrorCodes.AgrupaEtapasApenasAvaliacao,
+                TipoFaseErrorCodes.AgrupaEtapasApenasAvaliacao,
                 "Apenas a fase de avaliação agrupa etapas pontuadas."))
             : null;
 
@@ -101,16 +101,16 @@ public sealed record SinalizadoresInformados(
     /// </remarks>
     private FieldError? RecusaDaMarcaDeSolicitacaoIsencao(string codigo) =>
         ColetaSolicitacaoIsencao is { } marca
-        && marca != string.Equals(codigo, FaseCanonicaCatalogo.CodigoSolicitacaoIsencao, StringComparison.Ordinal)
+        && marca != string.Equals(codigo, TipoFaseCatalogo.CodigoSolicitacaoIsencao, StringComparison.Ordinal)
             ? new("coletaSolicitacaoIsencao", new DomainError(
-                FaseCanonicaErrorCodes.SolicitacaoIsencaoApenasNaFaseDeIsencao,
+                TipoFaseErrorCodes.SolicitacaoIsencaoApenasNaFaseDeIsencao,
                 "A marca de solicitação de isenção pertence à fase de isenção, e só a ela."))
             : null;
 
     private FieldError? RecusaDaColetaSimultaneaDeInscricaoEIsencao() =>
         ColetaInscricao is true && ColetaSolicitacaoIsencao is true
             ? new("coletaSolicitacaoIsencao", new DomainError(
-                FaseCanonicaErrorCodes.ColetaInscricaoEIsencaoMutuamenteExclusivas,
+                TipoFaseErrorCodes.ColetaInscricaoEIsencaoMutuamenteExclusivas,
                 "Uma fase não coleta inscrição e solicitação de isenção ao mesmo tempo — são períodos distintos, cada um com o seu prazo."))
             : null;
 }

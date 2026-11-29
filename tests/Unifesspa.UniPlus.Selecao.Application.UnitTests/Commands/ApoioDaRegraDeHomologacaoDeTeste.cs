@@ -52,7 +52,7 @@ internal static class ApoioDaRegraDeHomologacaoDeTeste
     internal static CenarioDoCronogramaDeFases Cenario() =>
         CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao()).ComFatosNoCatalogo(Fato(FatoDoVocabulario));
     internal static FaseCronogramaInput Fase(CenarioDoCronogramaDeFases cenario, RegraDeHomologacaoInput? regra) =>
-        cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { RegraDeHomologacao = regra };
+        cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { RegraDeHomologacao = regra };
 
     internal static (string? Campo, string Codigo)[] Recusas(Result resultado) =>
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];

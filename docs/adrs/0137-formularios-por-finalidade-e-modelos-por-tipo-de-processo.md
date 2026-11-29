@@ -35,7 +35,7 @@ Hoje o processo seletivo tem um único formulário, o de inscrição, montado do
 
 **Escolhida:** "Um formulário por finalidade no processo, com modelos aplicados por cópia", porque separa o que cada finalidade coleta, permite reaproveitar o formulário entre editais e preserva o processo de mudanças posteriores no modelo.
 
-- **Finalidades:** `INSCRICAO`, `ISENCAO_TAXA` e `HABILITACAO`, cada uma com a sua fase canônica e os blocos de sistema que admite e que exige. Uma finalidade nova entra por ADR.
+- **Finalidades:** `INSCRICAO`, `ISENCAO_TAXA` e `HABILITACAO`, cada uma com o seu tipo de fase e os blocos de sistema que admite e que exige. Uma finalidade nova entra por ADR.
 - **Regras no item:** exibição, obrigatoriedade (sempre, nunca ou quando) e restrição de valor, inclusive opções condicionadas às respostas anteriores, filtradas por fato anterior ou formadas pelas respostas de itens anteriores; essa dependência entra no grafo, e a resposta que deixa de valer é invalidada. Etapas são seções ou blocos de sistema, e a ordem é a de etapa e item. Uma regra só cita fato anterior, fato de finalidade anterior ou derivado com dependências anteriores.
 - **Produtor único:** cada fato tem um único campo que o produz no processo. A fase efetiva de um fato no processo é a mais tardia entre o ponto de resolução do catálogo, a fase do formulário que o produz e a fase efetiva das suas dependências.
 - **Modelos:** o administrador compõe modelos por tipo de processo e finalidade no módulo Configuração. O processo, em rascunho, recebe uma cópia por valor (ADR-0061), que pode ajustar; alterar o modelo depois não altera o processo. Um fato já produzido por outra finalidade continua na mais cedo.

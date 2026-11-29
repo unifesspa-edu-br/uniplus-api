@@ -21,7 +21,7 @@ internal sealed record CatalogoVivo(
     IReadOnlyDictionary<Guid, string> NomesDasFases);
 
 /// <summary>Lê o catálogo de fatos e os tipos de documento vivos, uma só vez por operação.</summary>
-public sealed class ConferenciaDoCatalogoEDaProtecao(IFatoCandidatoReader fatos, ITipoDocumentoReader tiposDeDocumento, IFaseCanonicaReader fases)
+public sealed class ConferenciaDoCatalogoEDaProtecao(IFatoCandidatoReader fatos, ITipoDocumentoReader tiposDeDocumento, ITipoFaseReader fases)
 {
     internal async Task<CatalogoVivo> LerAsync(ProcessoSeletivo processo, CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public sealed class ConferenciaDoCatalogoEDaProtecao(IFatoCandidatoReader fatos,
             .LerTiposVivosAsync(processo, tiposDeDocumento, cancellationToken)
             .ConfigureAwait(false);
 
-        IReadOnlyList<FaseCanonicaView> fasesVivas = await fases.ListarVivasPorCodigosAsync(
+        IReadOnlyList<TipoFaseView> fasesVivas = await fases.ListarVivasPorCodigosAsync(
             [.. processo.CronogramaFases.Select(static fase => fase.Codigo).Distinct(StringComparer.Ordinal)], cancellationToken).ConfigureAwait(false);
 
         return new CatalogoVivo(

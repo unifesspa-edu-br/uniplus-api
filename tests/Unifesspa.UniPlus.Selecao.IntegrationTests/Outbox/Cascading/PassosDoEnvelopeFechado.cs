@@ -180,7 +180,7 @@ internal static class PassosDoEnvelopeFechado
     // (COR_RACA de seleção única; BAIXA_RENDA exibido quando COR_RACA=PRETA).
     internal static async Task DeclararFormularioAsync(Cenario c)
     {
-        Guid faseDeInscricaoId = (await c.Ctx.ObterProcessoAsync()).CronogramaFases.Single(f => f.FaseCanonica.ColetaInscricao).Id;
+        Guid faseDeInscricaoId = (await c.Ctx.ObterProcessoAsync()).CronogramaFases.Single(f => f.TipoFase.ColetaInscricao).Id;
 
         await ExecutarPassoAsync(
             () => c.Ctx.PutFormularioAsync("Formulário de Inscrição — PS Rico E2E", faseDeInscricaoId),

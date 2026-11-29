@@ -195,7 +195,7 @@ public sealed class EtapasNoCronogramaTests
         EtapasDoProcesso etapas = Etapas(EtapaNaFase("PROVAS"));
 
         Causas(EtapasNoCronograma.ConferirFasesQueAgrupamEtapas(cronograma, etapas))
-            .Should().Equal(("fases[1].faseCanonicaId", "ProcessoSeletivo.AvaliacaoSemEtapa"));
+            .Should().Equal(("fases[1].tipoFaseId", "ProcessoSeletivo.AvaliacaoSemEtapa"));
         EtapasNoCronograma.ConferirFasesQueAgrupamEtapas(cronograma, etapas).Single().Error.Message
             .Should().Be("Fase que agrupa etapas no cronograma, e nenhuma etapa declara acontecer nela.");
     }

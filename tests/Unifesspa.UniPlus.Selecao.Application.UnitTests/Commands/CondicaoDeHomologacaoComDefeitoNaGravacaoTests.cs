@@ -22,7 +22,7 @@ public sealed class CondicaoDeHomologacaoComDefeitoNaGravacaoTests
         CondicaoPrecondicaoInput defeito = new(CondicaoDeHomologacaoComDefeitoDeTeste.Dado, "ALGUM_DE", JsonSerializer.SerializeToElement(CondicaoDeHomologacaoComDefeitoDeTeste.Valor));
         CondicaoDeHomologacaoInput condicao = new("RESULTADO_NO_RETORNO_DO_INEP", CondicaoDeHomologacaoComDefeitoDeTeste.Edicao, CondicaoDeHomologacaoComDefeitoDeTeste.Motivo, [[defeito]]);
         RegraDeHomologacaoInput regra = new(AtoDaClassificacao, [new([condicao])]);
-        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { RegraDeHomologacao = regra });
+        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { RegraDeHomologacao = regra });
         resultado.Errors.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(
             CondicaoDeHomologacaoComDefeitoDeTeste.Causas.Select(causa => (causa.Codigo, (string?)(Campo + "." + causa.Campo))));
     }

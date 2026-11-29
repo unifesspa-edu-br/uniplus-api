@@ -34,7 +34,7 @@ public sealed class PedidoDeReenvioPublicadoEndpointTests(CascadingFixture fixtu
     public async Task Publicar_TipoDeFaseAlterado_MantemPedidoDeReenvioNaVersao()
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        FaseCanonica fase = (await ProcurarFaseCanonicaAsync(fixture.Factory, Codigo))!;
+        TipoFase fase = (await ProcurarTipoFaseAsync(fixture.Factory, Codigo))!;
         bool original = fase.Sinalizadores.PermitePedidoDeReenvio;
         try
         {
@@ -49,7 +49,7 @@ public sealed class PedidoDeReenvioPublicadoEndpointTests(CascadingFixture fixtu
 
     private async Task PublicarEConferirAsync(Guid faseId)
     {
-        FaseCanonica fase = (await ProcurarFaseCanonicaAsync(fixture.Factory, Codigo))!;
+        TipoFase fase = (await ProcurarTipoFaseAsync(fixture.Factory, Codigo))!;
         fase.Sinalizadores.PermitePedidoDeReenvio.Should().BeTrue();
         (Guid processoId, Guid documentoId) = await SemearAsync(fase);
         await using WebApplicationFactory<HostAssemblyMarker> host = fixture.Factory.WithWebHostBuilder(builder =>
@@ -58,13 +58,13 @@ public sealed class PedidoDeReenvioPublicadoEndpointTests(CascadingFixture fixtu
         using HttpResponseMessage resposta = await PublicarAsync(cliente, processoId, documentoId);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         await DefinirMarcaAsync(faseId, false);
-        (await ProcurarFaseCanonicaAsync(fixture.Factory, Codigo))!.Sinalizadores.PermitePedidoDeReenvio.Should().BeFalse();
+        (await ProcurarTipoFaseAsync(fixture.Factory, Codigo))!.Sinalizadores.PermitePedidoDeReenvio.Should().BeFalse();
         JsonNode publicada = await LerFasePublicadaAsync(cliente, processoId);
         publicada["tipoFaseOrigemId"]!.GetValue<Guid>().Should().Be(faseId);
         publicada["permitePedidoDeReenvio"]!.GetValue<bool>().Should().BeTrue();
     }
 
-    private async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(FaseCanonica fase)
+    private async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(TipoFase fase)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -72,9 +72,9 @@ public sealed class PedidoDeReenvioPublicadoEndpointTests(CascadingFixture fixtu
         return (processo.Id, documento.Id);
     }
 
-    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(FaseCanonica fase)
+    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(TipoFase fase)
     {
-        OrigemCanonicaDaFase origem = FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital(Codigo) with
+        OrigemDoTipoDeFase origem = FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital(Codigo) with
         {
             OrigemId = fase.Id,
             PermitePedidoDeReenvio = fase.Sinalizadores.PermitePedidoDeReenvio,

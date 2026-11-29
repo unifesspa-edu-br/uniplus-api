@@ -17,15 +17,15 @@ public sealed class LeituraDosNomesDasFasesTests
     {
         ProcessoSeletivo processo = ProcessosDoPainelDeConformidade.QueDeclaraOTipoUnicoNoCronograma();
         FaseCronograma fase = processo.CronogramaFases.Single();
-        IFaseCanonicaReader leitor = Substitute.For<IFaseCanonicaReader>();
+        ITipoFaseReader leitor = Substitute.For<ITipoFaseReader>();
         leitor.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new FaseCanonicaView(fase.FaseCanonicaOrigemId, fase.Codigo, "Classificação", null, false, false, null, false, false, false, "NA_EXECUCAO")]);
+            .Returns([new TipoFaseView(fase.TipoFaseOrigemId, fase.Codigo, "Classificação", null, false, false, null, false, false, false, "NA_EXECUCAO")]);
         ServicosDoCongelamentoDeTeste servicos = new();
         ConferenciaDoCatalogoEDaProtecao catalogos = new(servicos.CatalogoDeFatos, servicos.TiposDocumento, leitor);
 
         CatalogoVivo resultado = await catalogos.LerAsync(processo, CancellationToken.None);
 
-        resultado.NomesDasFases.Should().ContainKey(fase.FaseCanonicaOrigemId).WhoseValue.Should().Be("Classificação");
+        resultado.NomesDasFases.Should().ContainKey(fase.TipoFaseOrigemId).WhoseValue.Should().Be("Classificação");
         await leitor.Received(1).ListarVivasPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(codigos => codigos.SequenceEqual(new[] { fase.Codigo })), Arg.Any<CancellationToken>());
     }
 }

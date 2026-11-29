@@ -142,9 +142,9 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
     private static ProcessoSeletivo ProcessoConformeComDuasFasesDeIsencao()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        Guid origem = processo.CronogramaFases.Single().FaseCanonicaOrigemId;
+        Guid origem = processo.CronogramaFases.Single().TipoFaseOrigemId;
         processo.DefinirCronogramaFases(
-            [FaseBase(coletaSolicitacaoIsencao: true, faseCanonicaOrigemId: origem), FaseQueResponde(2, "SOLICITACAO_ISENCAO_COMPLEMENTAR", inscricao: false, isencao: true)], [])
+            [FaseBase(coletaSolicitacaoIsencao: true, tipoFaseOrigemId: origem), FaseQueResponde(2, "SOLICITACAO_ISENCAO_COMPLEMENTAR", inscricao: false, isencao: true)], [])
             .IsSuccess.Should().BeTrue();
         return processo;
     }

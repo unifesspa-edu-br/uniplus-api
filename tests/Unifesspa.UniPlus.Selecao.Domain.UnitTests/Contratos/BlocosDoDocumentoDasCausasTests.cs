@@ -148,7 +148,7 @@ public sealed class BlocosDoDocumentoDasCausasTests
     [Fact(DisplayName = "O ponteiro que o esquema não tem é apontado no primeiro segmento ausente, e o campo de nome do pedido não resolve")]
     public void PonteiroInexistente_ApontaOPrimeiroSegmentoAusente()
     {
-        Esquema.PrimeiroSegmentoAusente("/cronograma/fases/2/faseCanonicaId").Should().Be("/cronograma/fases/2/faseCanonicaId");
+        Esquema.PrimeiroSegmentoAusente("/cronograma/fases/2/tipoFaseId").Should().Be("/cronograma/fases/2/tipoFaseId");
         Esquema.PrimeiroSegmentoAusente("/etapas/0/conceito/tipo").Should().Be("/etapas/0/conceito");
         Esquema.PrimeiroSegmentoAusente("/cronograma/fases/2/tipoFaseCodigo").Should().BeNull();
         Esquema.PrimeiroSegmentoAusente("/motivos/0").Should().Be("/motivos");

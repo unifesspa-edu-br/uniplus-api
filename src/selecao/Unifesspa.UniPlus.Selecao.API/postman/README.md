@@ -103,7 +103,7 @@ Ou importe ambos os arquivos no Postman e selecione o ambiente — a coleção r
 | **Auth** | Password grant contra o Keycloak do realm configurado, ou token pronto via `access_token` |
 | **Setup — Publicações** | `POST admin/tipos-ato` (EDITAL_ABERTURA, EDITAL_RETIFICACAO) — tolera 409 em reexecuções |
 | **Setup — Organização** | `POST admin/instituicao` (singleton, tolera 409) + `GET instituicao` + `POST admin/unidades` |
-| **Setup — Configuração** | Árvore Campus→LocalOferta→Curso→OfertaCurso + TipoDocumento + FaseCanonica (nenhum pré-seedado), a leitura das modalidades `AC` e `AC_PCD` do catálogo semeado, e a leitura dos catálogos de tipo de processo (`SISU`) e de tipo de etapa (`PROVA_OBJETIVA`, `ENTREVISTA`), que a criação do processo e as etapas referenciam por id |
+| **Setup — Configuração** | Árvore Campus→LocalOferta→Curso→OfertaCurso + TipoDocumento + TipoFase (nenhum pré-seedado), a leitura das modalidades `AC` e `AC_PCD` do catálogo semeado, e a leitura dos catálogos de tipo de processo (`SISU`) e de tipo de etapa (`PROVA_OBJETIVA`, `ENTREVISTA`), que a criação do processo e as etapas referenciam por id |
 | **ProcessoSeletivo — Configuração** | `Criar` (com tipo, localidade e identificador legível) + as dimensões `Definir*` (etapas, atendimento-especializado, distribuição-vagas, classificação, cronograma-fases, fada, critérios-desempate, referência-temporal-fatos, **formulário de inscrição e os seus itens** e **regras-derivação** — antes dos documentos, porque uma condição só pode citar fato que o processo coleta ou deriva —, **documentos-exigidos** com os 4 sub-casos de gatilho DNF da 7.3 (GERAL/nível de ensino, `MODALIDADE ALGUM_DE`/laudo de `AC_PCD`, `CONDICAO_ATENDIMENTO IGUAL`/laudo, conjunção AND/reservista) + 4 testes de borda (`[Borda]`, 422 com asserção no `code` do `ProblemDetails`)) |
 | **ProcessoSeletivo — Leitura** | `Listar`, `ObterPorId`, `ObterConformidade`, `ObterConformidadeLegal` |
 | **Rascunho do processo seletivo** | `POST` do documento da configuração (guarda `rascunho_id` e o ETag) → `GET` da exportação → `PUT` com `If-Match` (revisão 2) → `DELETE` com `If-Match` |
@@ -136,7 +136,7 @@ todo fato do vocabulário (Story #917) tem `PontoResolucao = "INSCRICAO"` — se
 uma fase `INSCRICAO` no cronograma, o gate (corretamente) recusa qualquer
 condição que os referencie. **Não é bug de produção** — o gate está
 funcionando como projetado (congelamento dos parâmetros na publicação, UNI-REQ-0019, fail-closed); nenhum edital real teria
-cronograma sem fase de inscrição. Corrigido acrescentando uma `FaseCanonica`/
+cronograma sem fase de inscrição. Corrigido acrescentando uma `TipoFase`/
 `FaseCronograma` de código `INSCRICAO` (ordem 1, anterior à `AVALIACAO`) ao
 Setup e ao cronograma da coleção.
 
@@ -237,8 +237,8 @@ risco desproporcional a um problema cosmético. Documentado como comentário em
   (`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`); a coleção usa `IDENTIDADE_SMK_{{run_suffix}}`. Com
   hífen, o `POST` responde `422` e a coleção segue sem `tipo_documento_id`, o que
   derruba toda a cadeia de documentos exigidos adiante.
-- `FaseCanonica.AgrupaEtapas=true` só é aceito para o código canônico
-  `AVALIACAO` (`FaseCanonica.AgrupaEtapasApenasAvaliacao`) — a coleção cria a fase
+- `TipoFase.AgrupaEtapas=true` só é aceito para o código canônico
+  `AVALIACAO` (`TipoFase.AgrupaEtapasApenasAvaliacao`) — a coleção cria a fase
   canônica com esse código, não um código arbitrário como `RESULTADO_FINAL`.
 - Cada produto declarado por uma fase do cronograma é resolvido contra o catálogo de
   Publicações, e o papel só é aceito em tipo de ato que o catálogo classifica como

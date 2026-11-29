@@ -7922,7 +7922,7 @@
         ]
       }
     },
-    "/api/selecao/processos-seletivos/{id}/fases/{faseCanonicaOrigemId}/motivos-de-decisao/{motivoDeDecisaoId}": {
+    "/api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoDeDecisaoId}": {
       "put": {
         "tags": [
           "ProcessoSeletivo"
@@ -7939,7 +7939,7 @@
             }
           },
           {
-            "name": "faseCanonicaOrigemId",
+            "name": "tipoFaseOrigemId",
             "in": "path",
             "required": true,
             "schema": {
@@ -8060,7 +8060,7 @@
             }
           },
           {
-            "name": "faseCanonicaOrigemId",
+            "name": "tipoFaseOrigemId",
             "in": "path",
             "required": true,
             "schema": {
@@ -19120,7 +19120,7 @@
       },
       "DocumentoDaConfiguracaoCronogramaFase": {
         "title": "Fase do cronograma",
-        "description": "Uma fase do processo. A chave local e a fase can\u00F4nica s\u00E3o obrigat\u00F3rias: as datas, a unidade e o resto podem faltar num rascunho.",
+        "description": "Uma fase do processo. A chave local e o tipo de fase s\u00E3o obrigat\u00F3rios: as datas, a unidade e o resto podem faltar num rascunho.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -19141,8 +19141,8 @@
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
           },
           "tipoFaseCodigo": {
-            "title": "Fase can\u00F4nica",
-            "description": "C\u00F3digo da fase no cat\u00E1logo de fases can\u00F4nicas, por exemplo INSCRICAO ou RESULTADO_FINAL.",
+            "title": "Tipo de fase",
+            "description": "C\u00F3digo do tipo de fase no cat\u00E1logo de tipos de fase, por exemplo INSCRICAO ou RESULTADO_FINAL.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCadastro"
           },
           "tipoFaseNome": {
@@ -23110,42 +23110,6 @@
           }
         }
       },
-      "FaseCanonicaCongeladaDto": {
-        "required": [
-          "origemId",
-          "origemData",
-          "agrupaEtapas",
-          "permitePedidoDeReenvio",
-          "coletaInscricao",
-          "coletaSolicitacaoIsencao",
-          "organizadaEmChamadas"
-        ],
-        "type": "object",
-        "properties": {
-          "origemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "origemData": {
-            "$ref": "#/components/schemas/OrigemDataFase"
-          },
-          "agrupaEtapas": {
-            "type": "boolean"
-          },
-          "permitePedidoDeReenvio": {
-            "type": "boolean"
-          },
-          "coletaInscricao": {
-            "type": "boolean"
-          },
-          "coletaSolicitacaoIsencao": {
-            "type": "boolean"
-          },
-          "organizadaEmChamadas": {
-            "type": "boolean"
-          }
-        }
-      },
       "FaseComProdutosPrevistosDto": {
         "required": [
           "id",
@@ -23230,7 +23194,7 @@
           "id",
           "chave",
           "codigo",
-          "faseCanonica",
+          "tipoFase",
           "cronograma",
           "publicacoes",
           "bancasRequeridas"
@@ -23247,8 +23211,8 @@
           "codigo": {
             "type": "string"
           },
-          "faseCanonica": {
-            "$ref": "#/components/schemas/FaseCanonicaCongeladaDto"
+          "tipoFase": {
+            "$ref": "#/components/schemas/TipoFaseCongeladaDto"
           },
           "cronograma": {
             "$ref": "#/components/schemas/CronogramaDaFaseDto"
@@ -23277,7 +23241,7 @@
       "FaseCronogramaInput": {
         "required": [
           "ordem",
-          "faseCanonicaId",
+          "tipoFaseId",
           "produtos",
           "bancasRequeridas",
           "noMesmoMomentoDaAnterior"
@@ -23289,7 +23253,7 @@
             "description": "Posi\u00E7\u00E3o da fase no cronograma, na ordem em que as fases acontecem.",
             "format": "int32"
           },
-          "faseCanonicaId": {
+          "tipoFaseId": {
             "type": "string",
             "description": "Identificador da fase no cadastro de fases da Configura\u00E7\u00E3o. O sistema copia os dados vigentes da fase, e o cliente n\u00E3o os declara.",
             "format": "uuid"
@@ -25977,12 +25941,12 @@
       },
       "LugarDoMotivoDto": {
         "required": [
-          "faseCanonicaOrigemId",
+          "tipoFaseOrigemId",
           "etapaId"
         ],
         "type": "object",
         "properties": {
-          "faseCanonicaOrigemId": {
+          "tipoFaseOrigemId": {
             "type": [
               "null",
               "string"
@@ -29999,7 +29963,7 @@
         "required": [
           "tipo",
           "data",
-          "faseCanonicaId"
+          "tipoFaseId"
         ],
         "type": "object",
         "properties": {
@@ -30013,7 +29977,7 @@
             ],
             "format": "date"
           },
-          "faseCanonicaId": {
+          "tipoFaseId": {
             "type": [
               "null",
               "string"
@@ -30026,7 +29990,7 @@
         "required": [
           "tipo",
           "data",
-          "faseCanonicaId"
+          "tipoFaseId"
         ],
         "type": "object",
         "properties": {
@@ -30043,7 +30007,7 @@
             ],
             "format": "date"
           },
-          "faseCanonicaId": {
+          "tipoFaseId": {
             "type": [
               "null",
               "string"
@@ -32149,6 +32113,42 @@
             "type": "boolean"
           },
           "exigeCorrecaoIndependente": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TipoFaseCongeladaDto": {
+        "required": [
+          "origemId",
+          "origemData",
+          "agrupaEtapas",
+          "permitePedidoDeReenvio",
+          "coletaInscricao",
+          "coletaSolicitacaoIsencao",
+          "organizadaEmChamadas"
+        ],
+        "type": "object",
+        "properties": {
+          "origemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "origemData": {
+            "$ref": "#/components/schemas/OrigemDataFase"
+          },
+          "agrupaEtapas": {
+            "type": "boolean"
+          },
+          "permitePedidoDeReenvio": {
+            "type": "boolean"
+          },
+          "coletaInscricao": {
+            "type": "boolean"
+          },
+          "coletaSolicitacaoIsencao": {
+            "type": "boolean"
+          },
+          "organizadaEmChamadas": {
             "type": "boolean"
           }
         }

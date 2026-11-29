@@ -77,9 +77,9 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
         FasesIniciadas depois = await leitor.ObterAsync(processoId, Abertura.AddDays(1));
         FasesIniciadas semProcesso = await leitor.ObterAsync(Guid.CreateVersion7(), Abertura.AddDays(1));
 
-        antes.Contem(fase.FaseCanonicaOrigemId).Should().BeFalse();
-        depois.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
-        semProcesso.Contem(fase.FaseCanonicaOrigemId).Should().BeFalse();
+        antes.Contem(fase.TipoFaseOrigemId).Should().BeFalse();
+        depois.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
+        semProcesso.Contem(fase.TipoFaseOrigemId).Should().BeFalse();
     }
 
     [Fact(DisplayName = "O ato do item que a fase declara faz a fase contar como iniciada antes da janela")]
@@ -90,7 +90,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
     }
 
     [Fact(DisplayName = "O ato de uma etapa faz a fase que a contém contar como iniciada")]
@@ -101,7 +101,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
     }
 
     [Fact(DisplayName = "O ato de um item de outra fase com o mesmo tipo não inicia a fase")]
@@ -114,7 +114,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeFalse();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeFalse();
     }
 
     [Fact(DisplayName = "A importação de notas do ENEM numa etapa da fase faz a fase contar como iniciada")]
@@ -127,8 +127,8 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
         FasesIniciadas deOutroProcesso = await _cenario.IniciadasAsync(outroProcessoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
-        deOutroProcesso.Contem(outraFase.FaseCanonicaOrigemId).Should().BeFalse();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
+        deOutroProcesso.Contem(outraFase.TipoFaseOrigemId).Should().BeFalse();
     }
 
     [Fact(DisplayName = "A versão de vigência futura não vale: a unidade da fase é a da versão que já vige")]
@@ -155,7 +155,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue("a janela da primeira versão já abriu");
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue("a janela da primeira versão já abriu");
     }
 
     [Fact(DisplayName = "A fase iniciada retirada numa versão e reinserida na seguinte continua contando como iniciada")]
@@ -167,7 +167,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
     }
 
     [Fact(DisplayName = "A janela adiada antes de abrir não faz a fase contar como iniciada")]
@@ -178,7 +178,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, Abertura.AddDays(5));
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeFalse("a versão que previa a janela foi substituída antes de ela abrir");
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeFalse("a versão que previa a janela foi substituída antes de ela abrir");
     }
 
     [Fact(DisplayName = "A janela adiada depois de abrir continua contando como fase iniciada")]
@@ -189,7 +189,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, Abertura.AddDays(5));
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue("a janela abriu enquanto a versão que a previa vigia");
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue("a janela abriu enquanto a versão que a previa vigia");
     }
 
     [Fact(DisplayName = "A versão de vigência futura não entra como evidência: a janela dela, já no passado, não inicia a fase")]
@@ -200,7 +200,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeFalse("a sucessora ainda não vige");
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeFalse("a sucessora ainda não vige");
     }
 
     [Fact(DisplayName = "A inscrição recebida inicia só a fase que a recebeu, e não as outras que também coletam")]
@@ -213,7 +213,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(primeira.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(primeira.TipoFaseOrigemId).Should().BeTrue();
         iniciadas.Contem(segundaOrigem).Should().BeFalse("a inscrição foi recebida na primeira fase que coleta");
     }
 
@@ -227,7 +227,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow.AddDays(60));
 
-        iniciadas.Contem(primeira.FaseCanonicaOrigemId).Should().BeTrue("a etapa era da primeira fase quando as notas foram importadas");
+        iniciadas.Contem(primeira.TipoFaseOrigemId).Should().BeTrue("a etapa era da primeira fase quando as notas foram importadas");
         iniciadas.Contem(segundaOrigem).Should().BeFalse("a etapa só passou à segunda fase depois da importação");
     }
 
@@ -241,7 +241,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow.AddDays(10));
 
-        iniciadas.Contem(primeira.FaseCanonicaOrigemId).Should().BeTrue("o lote fixou a versão em que a etapa era da primeira fase");
+        iniciadas.Contem(primeira.TipoFaseOrigemId).Should().BeTrue("o lote fixou a versão em que a etapa era da primeira fase");
         iniciadas.Contem(segundaOrigem).Should().BeFalse("a versão da segunda fase ainda não foi divulgada");
     }
 }

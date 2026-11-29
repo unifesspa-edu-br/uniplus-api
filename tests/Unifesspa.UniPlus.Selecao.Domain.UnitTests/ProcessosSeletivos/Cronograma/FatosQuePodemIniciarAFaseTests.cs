@@ -23,7 +23,7 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FasesDaVersaoPublicada versao = Versao(fase);
         InicioDasFases inicio = Inicio([versao], SemFatos);
 
-        inicio.FatosDaPropriaFase(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+        inicio.FatosDaPropriaFase(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "O período declarado antes de a versão vigorar só conta a partir da vigência da versão")]
@@ -43,16 +43,16 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FasesDaVersaoPublicada versao = Versao(fase);
         InicioDasFases inicio = Inicio([versao], SemFatos);
 
-        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "O ato no lugar da fase vale pela fase de origem, sem versão aplicável, no instante da publicação")]
     public void AtoNoLugarDaFase_ValePelaFaseDeOrigem()
     {
         FaseDaVersaoPublicada fase = UmaFase();
-        InicioDasFases inicio = Inicio([Versao(fase)], SemFatos with { Atos = [AtoDaFase(fase.FaseCanonicaOrigemId, Abertura)] });
+        InicioDasFases inicio = Inicio([Versao(fase)], SemFatos with { Atos = [AtoDaFase(fase.TipoFaseOrigemId, Abertura)] });
 
-        inicio.FatosDaPropriaFase(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, null, Abertura));
+        inicio.FatosDaPropriaFase(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, null, Abertura));
     }
 
     [Fact(DisplayName = "O ato no lugar da etapa vale para a fase que a contém na versão vigente no instante da publicação")]
@@ -63,7 +63,7 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FasesDaVersaoPublicada versao = Versao(fase);
         InicioDasFases inicio = Inicio([versao], SemFatos with { Atos = [AtoDaEtapa(etapa.Id, Abertura)] });
 
-        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "A importação de notas vale pela versão que a importação fixou, no instante da importação")]
@@ -75,7 +75,7 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FatosDoInicioDasFases fatos = SemFatos with { Importacoes = [new ImportacaoDeNotasNaEtapa(etapa.Id, versao.VersaoId, Abertura)] };
 
         Inicio([versao], fatos).FatosDeEtapaOuInscricao(Agora).Should().ContainSingle()
-            .Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+            .Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "O envio ao INEP vale para a fase que contém a etapa na versão vigente no instante da geração")]
@@ -86,7 +86,7 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FasesDaVersaoPublicada versao = Versao(fase);
         InicioDasFases inicio = Inicio([versao], SemFatos with { EnviosAoInep = [new EnvioAoInepDaEtapa(etapa.Id, Abertura)] });
 
-        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "A inscrição recebida vale para a fase que coleta com o período aberto no instante dela")]
@@ -98,7 +98,7 @@ public sealed class FatosQuePodemIniciarAFaseTests
         InicioDasFases inicio = Inicio([versao], SemFatos with { InscricoesRecebidas = [Abertura] });
 
         inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle()
-            .Which.Should().Be(new FatoQuePodeIniciarAFase(comPeriodoAberto.FaseCanonicaOrigemId, versao, Abertura));
+            .Which.Should().Be(new FatoQuePodeIniciarAFase(comPeriodoAberto.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "A inscrição recebida sem período que a contenha vale para a primeira fase que coleta")]
@@ -109,17 +109,17 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FasesDaVersaoPublicada versao = new(Guid.CreateVersion7(), Vigencia, null, [primeira, segunda]);
 
         Inicio([versao], SemFatos with { InscricoesRecebidas = [Abertura] }).FatosDeEtapaOuInscricao(Agora).Should().ContainSingle()
-            .Which.FaseCanonicaOrigemId.Should().Be(primeira.FaseCanonicaOrigemId);
+            .Which.TipoFaseOrigemId.Should().Be(primeira.TipoFaseOrigemId);
     }
 
     [Fact(DisplayName = "A avaliação iniciada na fase vale pela fase, sem versão aplicável, no instante do registro")]
     public void AvaliacaoNaFase_ValePelaFase()
     {
         FaseDaVersaoPublicada fase = UmaFase();
-        AvaliacaoIniciadaNoLugar avaliacao = new(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId), Abertura);
+        AvaliacaoIniciadaNoLugar avaliacao = new(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), Abertura);
         InicioDasFases inicio = Inicio([Versao(fase)], SemFatos with { AvaliacoesIniciadas = [avaliacao] });
 
-        inicio.FatosDaPropriaFase(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, null, Abertura));
+        inicio.FatosDaPropriaFase(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, null, Abertura));
     }
 
     [Fact(DisplayName = "A avaliação iniciada na etapa vale para a fase que a contém na versão vigente no instante do registro")]
@@ -131,7 +131,7 @@ public sealed class FatosQuePodemIniciarAFaseTests
         AvaliacaoIniciadaNoLugar avaliacao = new(LugarDaDecisao.DaEtapa(etapa.Id), Abertura);
         InicioDasFases inicio = Inicio([versao], SemFatos with { AvaliacoesIniciadas = [avaliacao] });
 
-        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+        inicio.FatosDeEtapaOuInscricao(Agora).Should().ContainSingle().Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 
     [Fact(DisplayName = "O período de uma versão que não vigorou não gera fato")]
@@ -151,6 +151,6 @@ public sealed class FatosQuePodemIniciarAFaseTests
         FatosDoInicioDasFases fatos = SemFatos with { Importacoes = [new ImportacaoDeNotasNaEtapa(etapa.Id, Guid.CreateVersion7(), Abertura)] };
 
         Inicio([versao], fatos).FatosDeEtapaOuInscricao(Agora).Should().ContainSingle()
-            .Which.Should().Be(new FatoQuePodeIniciarAFase(fase.FaseCanonicaOrigemId, versao, Abertura));
+            .Which.Should().Be(new FatoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, Abertura));
     }
 }

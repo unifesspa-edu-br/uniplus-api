@@ -26,7 +26,7 @@ internal static class ConfiguracaoLidaDeTeste
         {
             Unidades = dasFases.Unidades,
             TiposDeProcesso = dasFases.TiposDeProcesso,
-            FasesCanonicas = dasFases.FasesCanonicas,
+            TiposFase = dasFases.TiposFase,
             CategoriasDeDocumento = dasFases.CategoriasDeDocumento,
             Localidades = dasFases.Localidades,
             TiposDeBanca = dasEtapas.TiposDeBanca,

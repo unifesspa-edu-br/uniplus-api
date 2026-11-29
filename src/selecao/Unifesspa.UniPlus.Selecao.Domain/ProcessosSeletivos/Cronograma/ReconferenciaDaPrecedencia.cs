@@ -20,7 +20,7 @@ public static class ReconferenciaDaPrecedencia
 
     private static IEnumerable<FaseLidaPelaConferencia> FasesComoAConferenciaAsLe(IEnumerable<FaseCronograma> fases) =>
         fases
-            .Select(static fase => new FaseLidaPelaConferencia(fase.FaseCanonicaOrigemId, fase.Codigo, fase.Ordem, fase.NoMesmoMomentoDaAnterior, fase.Inicio, fase.Fim))
+            .Select(static fase => new FaseLidaPelaConferencia(fase.TipoFaseOrigemId, fase.Codigo, fase.Ordem, fase.NoMesmoMomentoDaAnterior, fase.Inicio, fase.Fim))
             .OrderBy(static fase => fase.OrigemId);
 
     private sealed record FaseLidaPelaConferencia(

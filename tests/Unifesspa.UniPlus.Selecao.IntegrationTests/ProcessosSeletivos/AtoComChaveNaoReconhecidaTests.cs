@@ -42,7 +42,7 @@ public sealed class AtoComChaveNaoReconhecidaTests : IClassFixture<ProcessoSelet
     public async Task Iniciadas_AtoComIdentidadeEmMaiusculas_NaoIniciaAFase(bool consultaDepoisDaDivulgacao)
     {
         ProcessoComAto processo = await ProcessoComAtoAsync("PS ato com identidade em maiusculas");
-        string identidadeEmMaiusculas = processo.Fase.FaseCanonicaOrigemId.ToString("D").ToUpperInvariant();
+        string identidadeEmMaiusculas = processo.Fase.TipoFaseOrigemId.ToString("D").ToUpperInvariant();
         await _cenario.SubstituirAChaveDosAtosAsync(processo.ProcessoId, $"fase:{identidadeEmMaiusculas}|RESULTADO|-");
 
         FasesIniciadas iniciadas = await IniciadasAsync(processo, consultaDepoisDaDivulgacao);
@@ -57,7 +57,7 @@ public sealed class AtoComChaveNaoReconhecidaTests : IClassFixture<ProcessoSelet
 
         FasesIniciadas iniciadas = await IniciadasAsync(processo, consultaDepoisDaDivulgacao: true);
 
-        iniciadas.AvaliacaoComecou(LugarDaDecisao.DaFase(processo.Fase.FaseCanonicaOrigemId)).Should().BeTrue();
+        iniciadas.AvaliacaoComecou(LugarDaDecisao.DaFase(processo.Fase.TipoFaseOrigemId)).Should().BeTrue();
     }
 
     private sealed record ProcessoComAto(Guid ProcessoId, FaseCronograma Fase, EtapaProcesso Etapa, DateTimeOffset InstanteAntesDoAto);
@@ -76,8 +76,8 @@ public sealed class AtoComChaveNaoReconhecidaTests : IClassFixture<ProcessoSelet
 
     private static void NadaComecou(FasesIniciadas iniciadas, ProcessoComAto processo)
     {
-        iniciadas.Contem(processo.Fase.FaseCanonicaOrigemId).Should().BeFalse();
-        iniciadas.AvaliacaoComecou(LugarDaDecisao.DaFase(processo.Fase.FaseCanonicaOrigemId)).Should().BeFalse();
+        iniciadas.Contem(processo.Fase.TipoFaseOrigemId).Should().BeFalse();
+        iniciadas.AvaliacaoComecou(LugarDaDecisao.DaFase(processo.Fase.TipoFaseOrigemId)).Should().BeFalse();
         iniciadas.ContemEtapa(processo.Etapa.Id).Should().BeFalse();
     }
 }

@@ -122,8 +122,8 @@ public sealed class MarcaDasChamadasCongeladaNaVersaoEndpointTests
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        List<FaseCanonica> vivas = await db.FasesCanonicas.AsNoTracking().ToListAsync();
-        FaseCanonica fase = vivas.Single(static f => string.Equals(f.Codigo.Valor, CodigoDaFase, StringComparison.Ordinal));
+        List<TipoFase> vivas = await db.TiposFase.AsNoTracking().ToListAsync();
+        TipoFase fase = vivas.Single(static f => string.Equals(f.Codigo.Valor, CodigoDaFase, StringComparison.Ordinal));
         return (fase.Id, fase.Sinalizadores.OrganizadaEmChamadas);
     }
 }

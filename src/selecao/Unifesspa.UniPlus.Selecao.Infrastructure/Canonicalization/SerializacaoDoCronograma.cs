@@ -40,16 +40,16 @@ internal static class SerializacaoDoCronograma
     internal static JsonObject SerializarFase(FaseCronograma fase)
     {
         JsonObject item = new() { ["id"] = fase.Id, ["chave"] = fase.Chave.Valor, ["bancasRequeridas"] = SerializarBancasRequeridas(fase) };
-        AcrescentarOrigemCanonica(item, fase);
+        AcrescentarOrigemDoTipoDeFase(item, fase);
         AcrescentarDecisoesDeCronograma(item, fase);
         AcrescentarPublicacoes(item, fase);
 
         return item;
     }
 
-    private static void AcrescentarOrigemCanonica(JsonObject item, FaseCronograma fase)
+    private static void AcrescentarOrigemDoTipoDeFase(JsonObject item, FaseCronograma fase)
     {
-        item["tipoFaseOrigemId"] = fase.FaseCanonicaOrigemId;
+        item["tipoFaseOrigemId"] = fase.TipoFaseOrigemId;
         item["codigo"] = HashCanonicalComputer.NormalizeNfc(fase.Codigo);
         item["tipoFaseNome"] = HashCanonicalComputer.NormalizeNfc(fase.TipoFaseNome);
         item["origemData"] = fase.OrigemData.Codigo();

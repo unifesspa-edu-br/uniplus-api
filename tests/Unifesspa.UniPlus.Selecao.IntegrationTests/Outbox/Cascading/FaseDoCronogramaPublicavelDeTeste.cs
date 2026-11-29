@@ -14,13 +14,13 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 internal static class FaseDoCronogramaPublicavelDeTeste
 {
     /// <summary>A origem do catálogo com o período no edital e nenhuma marca ligada, nem a de chamadas da HABILITACAO; quem precisa de marca usa <c>with</c>.</summary>
-    internal static OrigemCanonicaDaFase OrigemNoEdital(string codigo) =>
+    internal static OrigemDoTipoDeFase OrigemNoEdital(string codigo) =>
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
             coletaSolicitacaoIsencao: false).ComChamadas(false);
 
     internal static FaseCronograma Criar(
-        OrigemCanonicaDaFase origem, int ordem, DateTimeOffset inicio, DateTimeOffset fim, bool noMesmoMomentoDaAnterior = false) =>
+        OrigemDoTipoDeFase origem, int ordem, DateTimeOffset inicio, DateTimeOffset fim, bool noMesmoMomentoDaAnterior = false) =>
         FaseCronograma.Criar(FormacaoDeChaveLocal.Formar("fase", origem.Codigo, new ChavesEmUso()),
             origem,
             new DecisoesDeCronogramaDaFase(ordem, inicio, fim, UnidadeResponsavel: UnidadesDeTeste.Ceps) { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },

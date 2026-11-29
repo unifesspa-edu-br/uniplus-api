@@ -316,7 +316,7 @@ preservado — não relaxado.
 **Seed em migration** — lista fechada, e é a que importa manter atualizada:
 
 `Modalidade`, `FatoCandidato`, `FatoValorDominio`, `CategoriaDocumento`, `PrecedenciaFase`,
-`RegraCatalogo`, `TipoDocumento`, `TipoEtapa`, `TipoProcesso` e `FaseCanonica`.
+`RegraCatalogo`, `TipoDocumento`, `TipoEtapa`, `TipoProcesso` e `TipoFase`.
 
 `RegraCatalogo` tem regime próprio dentro do grupo: além de não ter CRUD — `RegrasCatalogoController`
 expõe só `GET` —, a [ADR-0112](0112-fronteira-append-only-do-catalogo-de-regras.md) o submete a
@@ -357,7 +357,7 @@ guarda o nome anterior.)
 O critério reclassifica exatamente o que a prática já havia movido — sinal de que descreve a razão
 que os autores seguiram sem nomear.
 
-A exceção é `FaseCanonica`, que a prática **não** havia movido: a classificação aqui é
+A exceção é `TipoFase`, que a prática **não** havia movido: a classificação aqui é
 prospectiva. A implementação, e com ela a emenda da
 [ADR-0113](0113-fase-x-etapa-eixo-temporal-e-eixo-de-pontuacao.md) — que hoje declara a fase
 100% CRUD-administrada, sem seed —, vêm na mudança que a semeia. Até lá, base recém-migrada
@@ -450,7 +450,7 @@ Ou seja: o caminho de escrita responde **quem** pode alterar; o regime de congel
 qualquer outro caminho.
 
 **A prescrição vale para a semente que se acrescenta depois da migration inicial.** As sementes do módulo
-`Configuracao` por `HasData` (modalidades, categorias e tipos de documento, fases canônicas, precedências) entram como
+`Configuracao` por `HasData` (modalidades, categorias e tipos de documento, tipos de fase, precedências) entram como
 `InsertData` da migration inicial, que só roda em banco vazio: não há código ocupado por um administrador que o conflito
 possa abortar. A semente que se acrescenta com o banco já em uso segue a forma tolerante (`INSERT ... ON CONFLICT DO
 NOTHING`), como as sementes por código do módulo, que rodam na etapa posterior à migration.

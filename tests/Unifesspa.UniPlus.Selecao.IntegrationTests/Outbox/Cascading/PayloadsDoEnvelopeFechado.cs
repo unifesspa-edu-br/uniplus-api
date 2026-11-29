@@ -81,7 +81,7 @@ internal static class PayloadsDoEnvelopeFechado
     internal static object FaseDeInscricao(CatalogosSemeados catalogos) => new
     {
         ordem = 1,
-        faseCanonicaId = catalogos.FaseInscricaoId,
+        tipoFaseId = catalogos.FaseInscricaoId,
         inicio = new DateTimeOffset(2026, 3, 2, 0, 0, 0, TimeSpan.Zero),
         fim = new DateTimeOffset(2026, 3, 20, 23, 59, 59, TimeSpan.Zero),
         produtos = Array.Empty<object>(),
@@ -97,7 +97,7 @@ internal static class PayloadsDoEnvelopeFechado
     internal static object FaseDeResultado(CatalogosSemeados catalogos) => new
     {
         ordem = 2,
-        faseCanonicaId = catalogos.FaseDeResultadoId,
+        tipoFaseId = catalogos.FaseDeResultadoId,
         inicio = new DateTimeOffset(2026, 3, 25, 0, 0, 0, TimeSpan.Zero),
         fim = new DateTimeOffset(2026, 3, 25, 18, 0, 0, TimeSpan.Zero),
         produtos = ProdutosDoResultado(),
@@ -157,7 +157,7 @@ internal static class PayloadsDoEnvelopeFechado
     internal static object FaseDeAvaliacao(CatalogosSemeados catalogos) => new
     {
         ordem = 3,
-        faseCanonicaId = catalogos.FaseAvaliacaoId,
+        tipoFaseId = catalogos.FaseAvaliacaoId,
         inicio = new DateTimeOffset(2026, 3, 22, 8, 0, 0, TimeSpan.Zero),
         fim = new DateTimeOffset(2026, 3, 22, 18, 0, 0, TimeSpan.Zero),
         produtos = Array.Empty<object>(),

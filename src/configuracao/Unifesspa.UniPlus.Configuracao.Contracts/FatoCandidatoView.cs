@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <paramref name="ValoresDominioDeclarados"/>, ou <see langword="null"/> quando o fato não tem
 /// valores no catálogo.
 /// </param>
-/// <param name="PontoResolucao">Código canônico da fase (<c>FaseCanonicaCatalogo</c>) em que o valor do fato fica conhecido.</param>
+/// <param name="PontoResolucao">Código canônico da fase (<c>TipoFaseCatalogo</c>) em que o valor do fato fica conhecido.</param>
 /// <param name="Binding">Referência de onde/como o valor é produzido, no formato <c>"{PREFIXO}:{REFERENCIA}"</c>.</param>
 /// <param name="ValoresDominioDeclarados">
 /// Descrição por valor de um categórico estático (ADR-0116), ou <see langword="null"/>

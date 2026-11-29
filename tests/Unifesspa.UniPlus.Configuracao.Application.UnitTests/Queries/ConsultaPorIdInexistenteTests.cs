@@ -11,12 +11,13 @@ using Unifesspa.UniPlus.Configuracao.Application.Queries.Campi;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.CategoriasDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.CondicoesAtendimento;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.Cursos;
-using Unifesspa.UniPlus.Configuracao.Application.Queries.FasesCanonicas;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.FatosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.LocaisOferta;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.Modalidades;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.OfertasCurso;
+using Unifesspa.UniPlus.Configuracao.Application.Queries.TiposFase;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 
 /// <summary>Leitura de um cadastro pelo Id: o Id que não existe é recusado com o código de não encontrado do cadastro.</summary>
@@ -100,17 +101,17 @@ public sealed class ConsultaPorIdInexistenteTests
         resultado.Error!.Code.Should().Be("Curso.NaoEncontrado");
     }
 
-    [Fact(DisplayName = "FaseCanonica: o Id inexistente é recusado como não encontrado")]
-    public async Task FaseCanonica_IdInexistente_RecusaNaoEncontrado()
+    [Fact(DisplayName = "TipoFase: o Id inexistente é recusado como não encontrado")]
+    public async Task TipoFase_IdInexistente_RecusaNaoEncontrado()
     {
-        IFaseCanonicaRepository repository = Substitute.For<IFaseCanonicaRepository>();
-        repository.ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((FaseCanonica?)null);
+        ITipoFaseRepository repository = Substitute.For<ITipoFaseRepository>();
+        repository.ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TipoFase?)null);
 
-        Kernel.Results.Result<FaseCanonicaDto> resultado = await ObterFaseCanonicaPorIdQueryHandler.Handle(
-            new ObterFaseCanonicaPorIdQuery(Guid.NewGuid()), repository, CancellationToken.None);
+        Kernel.Results.Result<TipoFaseDto> resultado = await ObterTipoFasePorIdQueryHandler.Handle(
+            new ObterTipoFasePorIdQuery(Guid.NewGuid()), repository, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("FaseCanonica.NaoEncontrada");
+        resultado.Error!.Code.Should().Be(TipoFaseErrorCodes.NaoEncontrado);
     }
 
     [Fact(DisplayName = "LocalOferta: o Id inexistente é recusado como não encontrado")]

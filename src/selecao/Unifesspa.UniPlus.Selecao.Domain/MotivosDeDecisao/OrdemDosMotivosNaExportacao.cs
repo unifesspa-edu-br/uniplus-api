@@ -36,12 +36,12 @@ public static class OrdemDosMotivosNaExportacao
     public static string TipoDoLugar(LugarDaDecisao lugar)
     {
         ArgumentNullException.ThrowIfNull(lugar);
-        return lugar.FaseCanonicaOrigemId.HasValue ? TipoFase : TipoEtapa;
+        return lugar.TipoFaseOrigemId.HasValue ? TipoFase : TipoEtapa;
     }
 
     public static Guid IdDoLugar(LugarDaDecisao lugar)
     {
         ArgumentNullException.ThrowIfNull(lugar);
-        return lugar.FaseCanonicaOrigemId ?? lugar.EtapaProcessoId.GetValueOrDefault();
+        return lugar.TipoFaseOrigemId ?? lugar.EtapaProcessoId.GetValueOrDefault();
     }
 }

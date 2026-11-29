@@ -9,7 +9,7 @@ public sealed record EtapaIniciada(Guid Id, string Nome, bool NaVersaoVigente);
 
 /// <summary>
 /// As fases do cronograma publicado que já começaram, com a unidade que cada uma tem na versão publicada, pela
-/// identidade estável da fase (a fase canônica de origem), e as que ainda estão no cronograma da versão publicada
+/// identidade estável da fase (o tipo de fase de origem), e as que ainda estão no cronograma da versão publicada
 /// vigente, e as etapas que já começaram. É o fato de que a retificação precisa para recusar a troca da unidade e a
 /// remoção de uma fase ou de uma etapa em andamento.
 /// </summary>
@@ -21,7 +21,7 @@ public sealed record FasesIniciadas
     private readonly HashSet<Guid> _fasesProdutoras;
 
     /// <summary>
-    /// Cria o conjunto a partir da fase canônica de origem e da unidade publicada de cada fase iniciada, e da citação (o nome) das
+    /// Cria o conjunto a partir do tipo de fase de origem e da unidade publicada de cada fase iniciada, e da citação (o nome) das
     /// fases iniciadas que a versão publicada vigente ainda traz no cronograma: só essas podem ser removidas. As etapas
     /// iniciadas seguem a mesma regra. As fases produtoras são as que começaram por algo que pertence à própria fase: a
     /// janela dela, um ato dela ou uma decisão no lugar dela.
@@ -54,20 +54,20 @@ public sealed record FasesIniciadas
     {
         ArgumentNullException.ThrowIfNull(lugar);
 
-        return lugar.FaseCanonicaOrigemId is { } fase
+        return lugar.TipoFaseOrigemId is { } fase
             ? _fasesProdutoras.Contains(fase)
             : lugar.EtapaProcessoId is { } etapa && ContemEtapa(etapa);
     }
 
     /// <summary>Se a fase de origem informada já começou.</summary>
-    public bool Contem(Guid faseCanonicaOrigemId) => _unidadesPublicadas.ContainsKey(faseCanonicaOrigemId);
+    public bool Contem(Guid tipoFaseOrigemId) => _unidadesPublicadas.ContainsKey(tipoFaseOrigemId);
 
     /// <summary>Se a fase já começou e a unidade dela não é a publicada.</summary>
     public bool UnidadeTrocada(FaseCronograma fase)
     {
         ArgumentNullException.ThrowIfNull(fase);
 
-        return _unidadesPublicadas.TryGetValue(fase.FaseCanonicaOrigemId, out Guid? publicada)
+        return _unidadesPublicadas.TryGetValue(fase.TipoFaseOrigemId, out Guid? publicada)
             && publicada != fase.UnidadeResponsavel?.OrigemId;
     }
 
@@ -79,7 +79,7 @@ public sealed record FasesIniciadas
     {
         ArgumentNullException.ThrowIfNull(fases);
 
-        HashSet<Guid> restantes = [.. fases.Select(static f => f.FaseCanonicaOrigemId)];
+        HashSet<Guid> restantes = [.. fases.Select(static f => f.TipoFaseOrigemId)];
 
         return _citacoesNaVersaoVigente.Where(f => !restantes.Contains(f.Key)).Select(static f => f.Value);
     }
@@ -92,7 +92,7 @@ public sealed record FasesIniciadas
     {
         ArgumentNullException.ThrowIfNull(fase);
 
-        return _citacoesNaVersaoVigente.TryGetValue(fase.FaseCanonicaOrigemId, out CitacaoDaFase? publicada) ? publicada : fase.Citacao;
+        return _citacoesNaVersaoVigente.TryGetValue(fase.TipoFaseOrigemId, out CitacaoDaFase? publicada) ? publicada : fase.Citacao;
     }
 
     /// <summary>As etapas iniciadas que a versão publicada vigente ainda traz e que não estão entre as informadas.</summary>

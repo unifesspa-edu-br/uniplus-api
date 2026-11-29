@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O cronograma como conjunto de fases: existência (que a parte recusada na lista suspende), ordem única, fase canônica única,
+/// O cronograma como conjunto de fases: existência (que a parte recusada na lista suspende), ordem única, tipo de fase único,
 /// a marca "no mesmo momento da anterior" e a precedência que o cadastro declara entre elas. Cada causa sai na posição da fase
 /// que a repete ou a viola.
 /// </summary>
@@ -19,7 +19,7 @@ internal static class EstruturaDoCronograma
     [
         .. FasesAusentes(cronograma),
         .. OrdensRepetidas(cronograma.Fases),
-        .. FasesCanonicasRepetidas(cronograma.Fases),
+        .. TiposFaseRepetidas(cronograma.Fases),
         .. PrimeiraFaseNoMesmoMomentoDaAnterior(cronograma),
     ];
 
@@ -82,7 +82,7 @@ internal static class EstruturaDoCronograma
 
     // Origem e código repetidos são a mesma causa: o cadastro só garante código único entre as fases não excluídas, então
     // origens diferentes podem congelar o mesmo código.
-    private static IEnumerable<FieldError> FasesCanonicasRepetidas(IReadOnlyList<FaseDeclarada> fases)
+    private static IEnumerable<FieldError> TiposFaseRepetidas(IReadOnlyList<FaseDeclarada> fases)
     {
         HashSet<Guid> origens = [];
         HashSet<string> codigos = new(StringComparer.Ordinal);
@@ -93,7 +93,7 @@ internal static class EstruturaDoCronograma
             if (origemRepetida || codigoRepetido)
             {
                 yield return CronogramaDoProcesso.NaFase(
-                    posicao, "faseCanonicaId", new DomainError("ProcessoSeletivo.FaseCanonicaDuplicada", "A mesma fase canônica não pode aparecer duas vezes no cronograma."));
+                    posicao, "tipoFaseId", new DomainError("ProcessoSeletivo.TipoFaseDuplicado", "O mesmo tipo de fase não pode aparecer duas vezes no cronograma."));
             }
         }
     }

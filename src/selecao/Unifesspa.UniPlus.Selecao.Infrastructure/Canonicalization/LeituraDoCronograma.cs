@@ -68,7 +68,7 @@ internal static class LeituraDoCronograma
         Guid id = leitor.Identificador(item, "id", path);
         ChaveLocal chave = ChavesNoEnvelope.Ler(leitor, item, path);
         int ordem = leitor.Inteiro(item, "ordem", path);
-        OrigemCanonicaDaFase? origem = LerOrigemCanonica(leitor, item, path);
+        OrigemDoTipoDeFase? origem = LerOrigemDoTipoDeFase(leitor, item, path);
         DecisoesDeCronogramaDaFase decisoes = LerDecisoesSemUnidade(leitor, item, path, ordem);
 
         return leitor.Falhou || origem is null
@@ -77,7 +77,7 @@ internal static class LeituraDoCronograma
     }
 
     // O nome ausente já falhou a leitura; sem ele a origem não existe, e quem chamou não monta a fase.
-    private static OrigemCanonicaDaFase? LerOrigemCanonica(LeitorEnvelope leitor, JsonObject item, string path)
+    private static OrigemDoTipoDeFase? LerOrigemDoTipoDeFase(LeitorEnvelope leitor, JsonObject item, string path)
     {
         Guid origemId = leitor.Identificador(item, "tipoFaseOrigemId", path);
         string codigo = leitor.TextoNaoVazio(item, "codigo", path, LimitesDoEnvelope.FaseCodigo);
@@ -108,7 +108,7 @@ internal static class LeituraDoCronograma
         JsonObject item,
         string path,
         (Guid Id, ChaveLocal Chave) identidade,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes)
     {
         IReadOnlyList<ProdutoDaFase> produtos = LerProdutosDaFase(leitor, item, path);
@@ -128,7 +128,7 @@ internal static class LeituraDoCronograma
     private static FaseCronograma? Montar(
         LeitorEnvelope leitor,
         (Guid Id, ChaveLocal Chave) identidade,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes,
         PublicacoesDaFase publicacoes,
         BancasLidas<BancaRequerida> bancas,
@@ -150,7 +150,7 @@ internal static class LeituraDoCronograma
     // envelope incoerente tem de virar recusa nomeada.
     private static Result<FaseCronograma> ConferirEReidratar(
         (Guid Id, ChaveLocal Chave) identidade,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancas)
@@ -168,7 +168,7 @@ internal static class LeituraDoCronograma
 
     private static Result<FaseCronograma> Reidratar(
         (Guid Id, ChaveLocal Chave) identidade,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase decisoes,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancas) =>

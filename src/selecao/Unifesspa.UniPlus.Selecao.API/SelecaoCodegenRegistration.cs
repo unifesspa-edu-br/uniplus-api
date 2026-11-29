@@ -50,11 +50,11 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IReferenciaReservaDemograficaReader>();
     }
 
-    // Mesmo motivo das leituras de atendimento e oferta. Cronograma de fases: fase canônica, tipo de banca,
+    // Mesmo motivo das leituras de atendimento e oferta. Cronograma de fases: tipo de fase, tipo de banca,
     // precedências entre fases, calendário de dias úteis vigente e tipos de etapa, congelados por snapshot-copy.
     private static void OptInDasLeiturasDoCronograma(WolverineOptions opts)
     {
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IFaseCanonicaReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoFaseReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoBancaReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrecedenciaFaseReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICalendarioVigenteReader>();

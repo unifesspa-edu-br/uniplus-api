@@ -316,10 +316,10 @@ setup_configuracao() {
         || fail "A oferta de Medicina cadastrada deve ter regime INTEGRAL e os turnos MATUTINO e VESPERTINO. Confira a oferta $OFERTA_CURSO_ID."
     ok "campus=$CAMPUS_ID local_oferta=$LOCAL_OFERTA_ID curso=$CURSO_ID oferta_curso=$OFERTA_CURSO_ID"
 
-    log "Setup — fases canônicas e referência de reserva demográfica"
-    # As fases vêm do catálogo semeado (FaseCanonicaSeed).
+    log "Setup — tipos de fase e referência de reserva demográfica"
+    # As fases vêm do catálogo semeado (TipoFaseSeed).
     local fases
-    fases=$(api_get "/api/configuracao/fases-canonicas?limit=100")
+    fases=$(api_get "/api/configuracao/tipos-de-fase?limit=100")
     FASE_INSCRICAO_ID=$(jq -r '.[] | select(.codigo=="INSCRICAO") | .id' <<< "$fases")
     FASE_RESULTADO_ID=$(jq -r '.[] | select(.codigo=="RESULTADO_FINAL") | .id' <<< "$fases")
     FASE_CHAMADA_ID=$(jq -r '.[] | select(.codigo=="CHAMADA") | .id' <<< "$fases")
@@ -939,13 +939,13 @@ definir_cronograma_fases() {
     banca_homologacao=$(banca_requerida BANCA_HOMOLOGACAO_INSCRICOES)
     fases="[
         {
-            \"ordem\": 1, \"faseCanonicaId\": \"$FASE_INSCRICAO_ID\",
+            \"ordem\": 1, \"tipoFaseId\": \"$FASE_INSCRICAO_ID\",
             \"inicio\": \"$inicio_inscricao\", \"fim\": \"$fim_inscricao\",
             \"produtos\": [],
             \"bancasRequeridas\": [], \"regraRecurso\": null
         },
         {
-            \"ordem\": 2, \"faseCanonicaId\": \"$FASE_RESULTADO_ID\",
+            \"ordem\": 2, \"tipoFaseId\": \"$FASE_RESULTADO_ID\",
             \"inicio\": \"$inicio_resultado\", \"fim\": \"$fim_resultado\",
             \"produtos\": [{\"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\"}],
             \"bancasRequeridas\": [$banca_homologacao], \"regraRecurso\": null, \"tiposDeDecisao\": [\"HOMOLOGACAO_DAS_INSCRICOES\"],
@@ -959,18 +959,18 @@ definir_cronograma_fases() {
             }
         },
         {
-            \"ordem\": 3, \"faseCanonicaId\": \"$FASE_HABILITACAO_ID\",
+            \"ordem\": 3, \"tipoFaseId\": \"$FASE_HABILITACAO_ID\",
             \"inicio\": \"$inicio_habilitacao\", \"fim\": \"$fim_habilitacao\",
             \"produtos\": [],
             \"bancasRequeridas\": [], \"regraRecurso\": null
         },
         {
-            \"ordem\": 4, \"faseCanonicaId\": \"$FASE_CHAMADA_ID\",
+            \"ordem\": 4, \"tipoFaseId\": \"$FASE_CHAMADA_ID\",
             \"inicio\": \"$(na_data 2027-02-18 00:00:00)\", \"fim\": \"$(na_data 2027-03-05 23:59:59)\",
             \"produtos\": [], \"bancasRequeridas\": [], \"regraRecurso\": null
         },
         {
-            \"ordem\": 5, \"faseCanonicaId\": \"$FASE_MATRICULA_ID\",
+            \"ordem\": 5, \"tipoFaseId\": \"$FASE_MATRICULA_ID\",
             \"inicio\": \"$(na_data 2027-02-19 00:00:00)\", \"fim\": \"$(na_data 2027-03-11 23:59:59)\",
             \"produtos\": [], \"bancasRequeridas\": [], \"regraRecurso\": null
         }
@@ -980,7 +980,7 @@ definir_cronograma_fases() {
     if [ -n "${FASE_CLASSIFICACAO_ID:-}" ]; then
         fases=$(jq -c --arg fase "$FASE_CLASSIFICACAO_ID" --arg inicio "$(na_data 2027-01-17 00:00:00)" --arg fim "$(na_data 2027-01-25 23:59:59)" \
             --argjson banca_notas "$(banca_requerida BANCA_IMPORTACAO_NOTAS_INEP)" '
-            [.[0], {ordem: 2, faseCanonicaId: $fase, inicio: $inicio, fim: $fim, produtos: [],
+            [.[0], {ordem: 2, tipoFaseId: $fase, inicio: $inicio, fim: $fim, produtos: [],
                 bancasRequeridas: [$banca_notas], regraRecurso: null}]
             + (.[1:] | map(.ordem += 1))' <<< "$fases")
     fi
@@ -1048,7 +1048,7 @@ declarar_formulario() {
     fase=$(jq -c --arg codigo "$fase_codigo" '[.cronogramaFases[] | select(.codigo == $codigo)][0] // empty' <<< "$processo")
     [ -n "$fase" ] || fail "fase $fase_codigo não encontrada no cronograma do processo $PROCESSO_ID"
     modelo=$(api_get "/api/configuracao/admin/modelos-formulario/$modelo_id")
-    jq -e --argjson fase "$fase" '.declaracao.serveAFaseDeInscricao == $fase.faseCanonica.coletaInscricao' <<< "$modelo" >/dev/null \
+    jq -e --argjson fase "$fase" '.declaracao.serveAFaseDeInscricao == $fase.tipoFase.coletaInscricao' <<< "$modelo" >/dev/null \
         || fail "o modelo $modelo_id declara servir à fase de inscrição de forma diferente da fase $fase_codigo do cronograma"
     api PUT "/api/selecao/admin/processos-seletivos/$PROCESSO_ID/formularios/$codigo" "$(jq -nc \
         --argjson fase "$fase" --argjson modelo "$modelo" '{

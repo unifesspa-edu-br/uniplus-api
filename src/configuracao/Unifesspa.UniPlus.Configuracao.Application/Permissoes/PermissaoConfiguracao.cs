@@ -64,13 +64,13 @@ public enum PermissaoConfiguracao
         ClassificacaoDeProtecao.Interno)]
     CursosManter = 6,
 
-    /// <summary>Manter cadastro das fases canônicas.</summary>
+    /// <summary>Manter cadastro dos tipos de fase.</summary>
     [Permissao(
-        "configuracao:fases-canonicas:manter",
-        "Manter cadastro das fases canônicas",
-        "Cria, altera e remove as fases canônicas dos processos seletivos.",
+        "configuracao:tipos-de-fase:manter",
+        "Manter cadastro dos tipos de fase",
+        "Cria, altera e remove os tipos de fase dos processos seletivos.",
         ClassificacaoDeProtecao.Interno)]
-    FasesCanonicasManter = 7,
+    TiposFaseManter = 7,
 
     /// <summary>Manter cadastro dos fatos do candidato.</summary>
     [Permissao(

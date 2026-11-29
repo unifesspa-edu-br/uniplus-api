@@ -32,7 +32,7 @@ internal sealed class ProcessoEmRascunhoParaOCronograma
         Dictionary<string, Guid> fases = [];
         foreach (string codigo in codigosDasFases)
         {
-            fases[codigo] = await ObterFaseCanonicaSemeadaAsync(fixture.Factory, codigo);
+            fases[codigo] = await ObterTipoFaseSemeadaAsync(fixture.Factory, codigo);
         }
 
         Guid processoId = await SemearProcessoEmRascunhoAsync(fixture.Factory, "PS cronograma com a marca", OrigemCandidatos.ImportacaoExterna);

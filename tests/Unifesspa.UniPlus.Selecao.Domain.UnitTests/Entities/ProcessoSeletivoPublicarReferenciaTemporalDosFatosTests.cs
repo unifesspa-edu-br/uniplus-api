@@ -70,7 +70,7 @@ public sealed class ProcessoSeletivoPublicarReferenciaTemporalDosFatosTests
         FaseCronograma original = processo.CronogramaFases.Single();
         ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value!;
         return FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(origemId: original.FaseCanonicaOrigemId, codigo: original.Codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+            OrigensDoTipoDeFaseDeTeste.Da(origemId: original.TipoFaseOrigemId, codigo: original.Codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(1, original.Inicio, original.Fim, UnidadesDeTeste.Ceps) { ReferenciaTemporalDosDados = referencia },
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(), [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
     }

@@ -6,4 +6,4 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 /// ato no lugar da fase e a avaliação iniciada na fase valem para a fase pela identidade dela. Para o fato do período, o
 /// instante é o maior entre a data declarada e o início da vigência da versão que a declarou.
 /// </summary>
-public sealed record FatoQuePodeIniciarAFase(Guid FaseCanonicaOrigemId, FasesDaVersaoPublicada? VersaoAplicavel, DateTimeOffset Instante);
+public sealed record FatoQuePodeIniciarAFase(Guid TipoFaseOrigemId, FasesDaVersaoPublicada? VersaoAplicavel, DateTimeOffset Instante);

@@ -38,7 +38,7 @@ public sealed class EstruturaDoCronogramaTests
                 ("fases[2].ordem", "ProcessoSeletivo.OrdemFaseDuplicada"));
     }
 
-    [Fact(DisplayName = "A mesma fase canônica duas vezes é recusada na segunda ocorrência")]
+    [Fact(DisplayName = "O mesmo tipo de fase duas vezes é recusado na segunda ocorrência")]
     public void ConferirEstrutura_MesmaOrigem_RecusaASegunda()
     {
         Guid origem = Guid.CreateVersion7();
@@ -46,14 +46,14 @@ public sealed class EstruturaDoCronogramaTests
         Estrutura(
             new ModeloDeFase("A", 1) { OrigemId = origem }.Declarar(),
             new ModeloDeFase("OUTRO", 2) { OrigemId = origem }.Declarar())
-            .Should().Equal(("fases[1].faseCanonicaId", "ProcessoSeletivo.FaseCanonicaDuplicada"));
+            .Should().Equal(("fases[1].tipoFaseId", "ProcessoSeletivo.TipoFaseDuplicado"));
     }
 
-    [Fact(DisplayName = "O mesmo código com origens diferentes também é fase canônica duplicada")]
+    [Fact(DisplayName = "O mesmo código com origens diferentes também é tipo de fase duplicada")]
     public void ConferirEstrutura_MesmoCodigoComOrigensDiferentes_RecusaASegunda()
     {
         Estrutura(new ModeloDeFase("A", 1).Declarar(), new ModeloDeFase("A", 2).Declarar())
-            .Should().Equal(("fases[1].faseCanonicaId", "ProcessoSeletivo.FaseCanonicaDuplicada"));
+            .Should().Equal(("fases[1].tipoFaseId", "ProcessoSeletivo.TipoFaseDuplicado"));
     }
 
     [Fact(DisplayName = "As causas saem por assunto e, dentro dela, pela posição de entrada")]
@@ -64,6 +64,6 @@ public sealed class EstruturaDoCronogramaTests
             new ModeloDeFase("A", 1).Declarar())
             .Should().Equal(
                 ("fases[1].ordem", "ProcessoSeletivo.OrdemFaseDuplicada"),
-                ("fases[1].faseCanonicaId", "ProcessoSeletivo.FaseCanonicaDuplicada"));
+                ("fases[1].tipoFaseId", "ProcessoSeletivo.TipoFaseDuplicado"));
     }
 }

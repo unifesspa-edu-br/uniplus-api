@@ -17,7 +17,7 @@ public sealed class LeituraDasFasesTests
 {
     private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;
 
-    [Fact(DisplayName = "Duas fases declaradas entram com a fase canônica do cadastro, a unidade e a ordem pela posição mais 1")]
+    [Fact(DisplayName = "Duas fases declaradas entram com o tipo de fase do cadastro, a unidade e a ordem pela posição mais 1")]
     public void DuasFases_EntramNaOrdemDaPosicao()
     {
         IdentificacaoECronogramaLidos lidos = Ler(Documento(Fase(0, "inscricao"), Fase(1, "resultado", "RESULTADO", "CGA")));
@@ -28,19 +28,19 @@ public sealed class LeituraDasFasesTests
         lidos.Origem.PartesRecusadas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A fase canônica que o cadastro não tem recusa a fase inteira no campo que a cita")]
-    public void FaseCanonica_Inexistente_RecusaAFase()
+    [Fact(DisplayName = "O tipo de fase que o cadastro não tem recusa a fase inteira no campo que a cita")]
+    public void TipoFase_Inexistente_RecusaAFase()
     {
         IdentificacaoECronogramaLidos lidos = Ler(Documento(Fase(0, "digitada", "FASE-DIGITADA"), Fase(1, "resultado", "RESULTADO")));
 
         lidos.Cronograma.CronogramaFases.Should().ContainSingle();
-        PartesRecusadas(lidos).Should().Equal(("/cronograma/fases/0/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada));
+        PartesRecusadas(lidos).Should().Equal(("/cronograma/fases/0/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
         Mensagens(lidos).Should().NotContain(mensagem => mensagem.Contains("DIGITADA", StringComparison.Ordinal));
         Cronograma(lidos).TemParteRecusadaNaListaDeFases.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "A fase canônica inexistente não esconde as recusas independentes da mesma fase")]
-    public void FaseCanonica_Inexistente_AcumulaRecusasIndependentes()
+    [Fact(DisplayName = "O tipo de fase inexistente não esconde as recusas independentes da mesma fase")]
+    public void TipoFase_Inexistente_AcumulaRecusasIndependentes()
     {
         FaseNoDocumento fase = Fase(0, "fase", "FASE-DIGITADA", "UNIDADE-DIGITADA")
             .Publicando(Preliminar(3, "ATO-DIGITADO"));
@@ -69,7 +69,7 @@ public sealed class LeituraDasFasesTests
         IdentificacaoECronogramaLidos lidos = Ler(Documento(Fase(0, "digitada", "FASE-DIGITADA"), Fase(1, "resultado", "RESULTADO", "UNIDADE-DIGITADA")));
 
         PartesRecusadas(lidos).Should().Equal(
-            ("/cronograma/fases/0/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada),
+            ("/cronograma/fases/0/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado),
             ("/cronograma/fases/1/unidadeResponsavelCodigo", FaseCronogramaErrorCodes.UnidadeResponsavelNaoEncontrada));
         ParteRecusada daUnidade = lidos.Origem.PartesRecusadas[1];
         daUnidade.Caminho.Should().Be("fases[0].unidadeResponsavel");

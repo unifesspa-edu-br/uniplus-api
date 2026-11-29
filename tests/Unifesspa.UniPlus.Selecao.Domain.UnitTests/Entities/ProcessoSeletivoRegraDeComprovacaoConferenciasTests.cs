@@ -24,9 +24,9 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     private static ProcessoSeletivo NovoProcesso(OrigemCandidatos origem = OrigemCandidatos.ImportacaoExterna) =>
         ProcessoSeletivo.Criar("PS Conferências de Grupo", TiposDeProcessoDeTeste.Sisu, origem, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static FaseCronograma NovaFase(Guid faseCanonicaOrigemId, bool permitePedidoDeReenvio) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma NovaFase(Guid tipoFaseOrigemId, bool permitePedidoDeReenvio) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            faseCanonicaOrigemId, "INSCRICAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: permitePedidoDeReenvio, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            tipoFaseOrigemId, "INSCRICAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: permitePedidoDeReenvio, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
@@ -113,14 +113,14 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void Cronograma_FaseComExigenciasDeixaDePermitirComplementacao_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        Guid faseCanonicaOrigemId = Guid.CreateVersion7();
-        FaseCronograma faseComComplementacao = NovaFase(faseCanonicaOrigemId, permitePedidoDeReenvio: true);
+        Guid tipoFaseOrigemId = Guid.CreateVersion7();
+        FaseCronograma faseComComplementacao = NovaFase(tipoFaseOrigemId, permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([faseComComplementacao], []).IsSuccess.Should().BeTrue();
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(faseComComplementacao.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [regraDeDocumento]).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirCronogramaFases([NovaFase(faseCanonicaOrigemId, permitePedidoDeReenvio: false)], []);
+        Result resultado = processo.DefinirCronogramaFases([NovaFase(tipoFaseOrigemId, permitePedidoDeReenvio: false)], []);
 
         resultado.IsSuccess.Should().BeTrue();
         processo.DocumentosExigidos.Should().ContainSingle();

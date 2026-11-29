@@ -181,7 +181,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         RegraDeHomologacaoInput regra = Regra(
             AtoDaClassificacao, Alternativa(Condicao(enquadramento: Enquadramento(FatoDoVocabulario)), Condicao(enquadramento: Enquadramento(FatoDoVocabulario, valor: false))));
         FaseCronogramaInput primeira = Fase(cenario, regra);
-        FaseCronogramaInput segunda = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with { Ordem = 2, RegraDeHomologacao = regra };
+        FaseCronogramaInput segunda = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Ordem = 2, RegraDeHomologacao = regra };
 
         Result resultado = await cenario.DefinirFasesAsync(primeira, segunda);
 

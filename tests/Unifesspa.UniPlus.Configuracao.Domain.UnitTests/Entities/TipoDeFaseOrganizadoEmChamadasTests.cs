@@ -5,7 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 
-using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities.ApoioDosTestesDeFaseCanonica;
+using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.Entities.ApoioDosTestesDeTipoFase;
 
 public sealed class TipoDeFaseOrganizadoEmChamadasTests
 {
@@ -19,7 +19,7 @@ public sealed class TipoDeFaseOrganizadoEmChamadasTests
     [InlineData("HOMOLOGACAO_INSCRICOES")]
     public void Criar_ComAMarca_GuardaAMarca(string codigo)
     {
-        Result<FaseCanonica> resultado = Criar(codigo: codigo, sinalizadores: Sinalizadores(organizadaEmChamadas: true));
+        Result<TipoFase> resultado = Criar(codigo: codigo, sinalizadores: Sinalizadores(organizadaEmChamadas: true));
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Sinalizadores.OrganizadaEmChamadas.Should().BeTrue();
@@ -28,7 +28,7 @@ public sealed class TipoDeFaseOrganizadoEmChamadasTests
     [Fact(DisplayName = "A marca de organizada em chamadas não interfere na coleta de inscrição nem de isenção")]
     public void Criar_ComAMarcaEColetaDeInscricao_Aceita()
     {
-        FaseCanonica fase = Criar(sinalizadores: Sinalizadores(coletaInscricao: true, organizadaEmChamadas: true)).Value!;
+        TipoFase fase = Criar(sinalizadores: Sinalizadores(coletaInscricao: true, organizadaEmChamadas: true)).Value!;
 
         fase.Sinalizadores.ColetaInscricao.Should().BeTrue();
         fase.Sinalizadores.OrganizadaEmChamadas.Should().BeTrue();
@@ -37,7 +37,7 @@ public sealed class TipoDeFaseOrganizadoEmChamadasTests
     [Fact(DisplayName = "Atualizar liga e desliga a marca de organizada em chamadas")]
     public void Atualizar_AlteraAMarca()
     {
-        FaseCanonica fase = Criar(codigo: "HABILITACAO", nome: "Habilitação").Value!;
+        TipoFase fase = Criar(codigo: "HABILITACAO", nome: "Habilitação").Value!;
 
         fase.Atualizar("Habilitação", null, null, "NO_EDITAL", Sinalizadores(organizadaEmChamadas: true)).IsSuccess.Should().BeTrue();
         fase.Sinalizadores.OrganizadaEmChamadas.Should().BeTrue();

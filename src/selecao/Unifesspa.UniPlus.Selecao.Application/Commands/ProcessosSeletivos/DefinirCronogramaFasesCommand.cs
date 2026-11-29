@@ -110,7 +110,7 @@ public sealed record BancaRequeridaInput(
 /// <summary>
 /// Entrada de uma fase do cronograma, usada por
 /// <see cref="DefinirCronogramaFasesCommand"/>. O handler resolve
-/// <see cref="FaseCanonicaId"/> e <see cref="BancasRequeridas"/> contra o módulo
+/// <see cref="TipoFaseId"/> e <see cref="BancasRequeridas"/> contra o módulo
 /// Configuração e congela os atributos vigentes por valor (cópia congelada,
 /// ADR-0061) — o cliente não os declara diretamente.
 /// </summary>
@@ -132,7 +132,7 @@ public sealed record FaseCronogramaInput(
     [property: Description("Posição da fase no cronograma, na ordem em que as fases acontecem.")]
     int Ordem,
     [property: Description("Identificador da fase no cadastro de fases da Configuração. O sistema copia os dados vigentes da fase, e o cliente não os declara.")]
-    Guid FaseCanonicaId,
+    Guid TipoFaseId,
     [property: Description("Tudo o que a fase publica, com o papel de cada publicação.")]
     IReadOnlyList<ProdutoDaFaseInput> Produtos,
     [property: Description("As bancas que a fase exige.")]
@@ -164,12 +164,12 @@ public sealed record FaseCronogramaInput(
     public ReferenciaTemporalDaFaseInput? ReferenciaTemporalDosDados { get; init; }
 }
 
-/// <summary>Referência temporal da fase, com a fase citada pela identidade canônica.</summary>
-public sealed record ReferenciaTemporalDaFaseInput(string? Tipo, DateOnly? Data, Guid? FaseCanonicaId);
+/// <summary>Referência temporal da fase, com a fase citada pela identidade do tipo de fase.</summary>
+public sealed record ReferenciaTemporalDaFaseInput(string? Tipo, DateOnly? Data, Guid? TipoFaseId);
 
 /// <summary>
 /// Substitui integralmente o cronograma de fases do processo (CA-06):
-/// o handler resolve, via <c>IFaseCanonicaReader</c>/<c>ITipoBancaReader</c>/
+/// o handler resolve, via <c>ITipoFaseReader</c>/<c>ITipoBancaReader</c>/
 /// <c>ICategoriaDocumentoReader</c>/<c>IPrecedenciaFaseReader</c> (módulo Configuração,
 /// ADR-0056) e
 /// <c>ITipoAtoPublicadoReader</c> (módulo Publicações), os snapshots-copy e o grafo

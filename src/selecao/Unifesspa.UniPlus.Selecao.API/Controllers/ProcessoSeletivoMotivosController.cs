@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Application.Commands.MotivosDeDecisaoDoProcesso;
 using Application.Commands.ProcessosSeletivos;
 using Application.DTOs;
@@ -31,10 +29,6 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 [Route("processos-seletivos")]
 [Tags("ProcessoSeletivo")]
 [Authorize]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public; sem isso o MVC ignora a classe e nenhum endpoint é registrado.")]
 public sealed class ProcessoSeletivoMotivosController : ControllerBase
 {
     private readonly ICommandBus _commandBus;
@@ -73,15 +67,15 @@ public sealed class ProcessoSeletivoMotivosController : ControllerBase
     /// publicação e a retificação conferem.
     /// </summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
-    [HttpPut("{id:guid}/fases/{faseCanonicaOrigemId:guid}/motivos-de-decisao/{motivoDeDecisaoId:guid}")]
+    [HttpPut("{id:guid}/fases/{tipoFaseOrigemId:guid}/motivos-de-decisao/{motivoDeDecisaoId:guid}")]
     [EndpointName("IncluirMotivoDeDecisaoNaFase")]
     [RequiresIdempotencyKey]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public Task<IActionResult> IncluirNaFase(Guid id, Guid faseCanonicaOrigemId, Guid motivoDeDecisaoId, CancellationToken cancellationToken) =>
-        IncluirAsync(id, LugarDaFase(faseCanonicaOrigemId), motivoDeDecisaoId, cancellationToken);
+    public Task<IActionResult> IncluirNaFase(Guid id, Guid tipoFaseOrigemId, Guid motivoDeDecisaoId, CancellationToken cancellationToken) =>
+        IncluirAsync(id, LugarDaFase(tipoFaseOrigemId), motivoDeDecisaoId, cancellationToken);
 
     /// <summary>
     /// Inclui na etapa o motivo do cadastro, só em rascunho. Não confere se a etapa declara o tipo de decisão do motivo: a
@@ -100,15 +94,15 @@ public sealed class ProcessoSeletivoMotivosController : ControllerBase
 
     /// <summary>Retira da fase o motivo escolhido, só em rascunho; o publicado não sai (UNI-REQ-0124).</summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
-    [HttpDelete("{id:guid}/fases/{faseCanonicaOrigemId:guid}/motivos-de-decisao/{motivoDeDecisaoId:guid}")]
+    [HttpDelete("{id:guid}/fases/{tipoFaseOrigemId:guid}/motivos-de-decisao/{motivoDeDecisaoId:guid}")]
     [EndpointName("RetirarMotivoDeDecisaoDaFase")]
     [RequiresIdempotencyKey]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public Task<IActionResult> RetirarDaFase(Guid id, Guid faseCanonicaOrigemId, Guid motivoDeDecisaoId, CancellationToken cancellationToken) =>
-        RetirarAsync(id, LugarDaFase(faseCanonicaOrigemId), motivoDeDecisaoId, cancellationToken);
+    public Task<IActionResult> RetirarDaFase(Guid id, Guid tipoFaseOrigemId, Guid motivoDeDecisaoId, CancellationToken cancellationToken) =>
+        RetirarAsync(id, LugarDaFase(tipoFaseOrigemId), motivoDeDecisaoId, cancellationToken);
 
     /// <summary>Retira da etapa o motivo escolhido, só em rascunho; o publicado não sai (UNI-REQ-0124).</summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
@@ -123,8 +117,8 @@ public sealed class ProcessoSeletivoMotivosController : ControllerBase
         RetirarAsync(id, LugarDaEtapa(etapaId), motivoDeDecisaoId, cancellationToken);
 
     // A identidade vazia não designa fase nem etapa: o lugar não existe, e o domínio não a aceita como lugar.
-    private static LugarDaDecisao? LugarDaFase(Guid faseCanonicaOrigemId) =>
-        faseCanonicaOrigemId == Guid.Empty ? null : LugarDaDecisao.DaFase(faseCanonicaOrigemId);
+    private static LugarDaDecisao? LugarDaFase(Guid tipoFaseOrigemId) =>
+        tipoFaseOrigemId == Guid.Empty ? null : LugarDaDecisao.DaFase(tipoFaseOrigemId);
 
     private static LugarDaDecisao? LugarDaEtapa(Guid etapaId) =>
         etapaId == Guid.Empty ? null : LugarDaDecisao.DaEtapa(etapaId);

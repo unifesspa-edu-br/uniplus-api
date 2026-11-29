@@ -77,7 +77,7 @@ public sealed class LeituraDosCadastrosCitadosTests
 
     private static LeituraDosCadastrosDaConfiguracaoCitados CadastrosDaConfiguracaoSemRegistro() => new(
         Substitute.For<ITipoProcessoReader>(),
-        Substitute.For<IFaseCanonicaReader>(),
+        Substitute.For<ITipoFaseReader>(),
         Substitute.For<ITipoBancaReader>(),
         Substitute.For<ICategoriaDocumentoReader>(),
         Substitute.For<ITipoEtapaReader>(),

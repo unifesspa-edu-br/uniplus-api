@@ -43,7 +43,7 @@ public sealed class ChamadasSemFormularioObrigatorioNaPublicacaoEndpointTests
         recusas.Select(static erro => (erro.Codigo, erro.Campo)).Should().Equal((Codigo, "/cronograma/fases/1"), (Codigo, "/cronograma/fases/2"));
     }
 
-    [Fact(DisplayName = "Cada recusa traz a lista de fases com o código do tipo de fase recusada, e o identificador aponta a mesma fase do campo")]
+    [Fact(DisplayName = "Cada recusa traz a lista de fases com o código do tipo de fase recusado, e o identificador aponta a mesma fase do campo")]
     public async Task DuasFasesEmChamadasSemObrigatorio_CadaRecusaIdentificaASuaFase()
     {
         IReadOnlyList<ErroDaRecusa> recusas = await RecusasDaPublicacaoAsync(nameof(DuasFasesEmChamadasSemObrigatorio_CadaRecusaIdentificaASuaFase));

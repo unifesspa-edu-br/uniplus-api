@@ -34,7 +34,7 @@ public sealed class DefinirCronogramaFasesTiposDeDecisaoTests
     private const string TipoForaDoVocabulario = "RECURSO_DA_BANCA";
 
     private static FaseCronogramaInput FaseDoCadastro(CenarioDoCronogramaDeFases cenario, int ordem, params string?[] tipos) =>
-        cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Ordem = ordem, TiposDeDecisao = tipos };
+        cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Ordem = ordem, TiposDeDecisao = tipos };
 
     private static FaseCronogramaInput FaseSemCadastro(int ordem, params string?[] tipos) =>
         EntradaDaFase(Guid.CreateVersion7()) with { Ordem = ordem, TiposDeDecisao = tipos };
@@ -56,7 +56,7 @@ public sealed class DefinirCronogramaFasesTiposDeDecisaoTests
 
     private static FaseCronogramaInput FaseComProcedimentoDaClassificacao(
         CenarioDoCronogramaDeFases cenario, params string?[] tiposDeDecisao) =>
-        cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        cenario.CadastrarFase(TipoFaseRecorrivel()) with
         {
             Produtos = ProdutosPreliminarEDefinitivo(),
             TiposDeDecisao = tiposDeDecisao,
@@ -91,7 +91,7 @@ public sealed class DefinirCronogramaFasesTiposDeDecisaoTests
     public async Task Handle_FaseSemTipos_GravaDeclaracaoVazia()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDaFaseConforme();
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -169,14 +169,14 @@ public sealed class DefinirCronogramaFasesTiposDeDecisaoTests
     }
 
     [Fact(DisplayName = "Fase anterior com cadastro inexistente interrompe a montagem: a recusa de tipo da fase seguinte não é julgada")]
-    public async Task Handle_CanonicaInexistenteNaFaseZeroETipoInvalidoNaFaseUm_DevolveAInterrupcaoDaFaseZero()
+    public async Task Handle_TipoDeFaseInexistenteNaFaseZeroETipoInvalidoNaFaseUm_DevolveAInterrupcaoDaFaseZero()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
         FaseCronogramaInput[] fases = [FaseSemCadastro(1, Classificacao), FaseSemCadastro(2, TipoForaDoVocabulario)];
 
         Result resultado = await cenario.DefinirFasesAsync(fases);
 
-        Recusas(resultado).Should().Equal(("fases[0].faseCanonicaId", "FaseCronograma.FaseCanonicaNaoEncontrada"));
+        Recusas(resultado).Should().Equal(("fases[0].tipoFaseId", "FaseCronograma.TipoFaseNaoEncontrado"));
     }
 
     [Fact(DisplayName = "A recusa dos tipos não muda o processo nem grava")]

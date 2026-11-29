@@ -60,7 +60,7 @@ public sealed class EtapaForaDaVersaoAplicavelTests
         ImportacaoDeNotasNaEtapa importacao = new(cenario.Etapa.Id, cenario.VersaoComAEtapa.VersaoId, cenario.InstanteNaVersaoSemAEtapa);
 
         Inicio(cenario.Versoes, SemFatos with { Importacoes = [importacao] }).FasesIniciadas(Agora)
-            .Should().Equal(cenario.FaseComAEtapa.FaseCanonicaOrigemId);
+            .Should().Equal(cenario.FaseComAEtapa.TipoFaseOrigemId);
     }
 
     private static FatosDoInicioDasFases FatoDoTipo(TipoDeFato tipo, Guid etapaId, DateTimeOffset instante) => tipo switch

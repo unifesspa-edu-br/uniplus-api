@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 
 /// <summary>
 /// Leitor cross-módulo de <c>PrecedenciaFase</c> (ADR-0056). Expõe o grafo de
-/// precedências vivo entre fases canônicas para consumo por outros bounded
+/// precedências vivo entre tipos de fase para consumo por outros bounded
 /// contexts (ex.: o Módulo Seleção ao validar o cronograma de um processo) sem
 /// acesso direto ao banco de Configuração (ADR-0054). Acrescentar uma aresta ao
 /// cadastro muda o veredicto do consumidor sem recompilar.

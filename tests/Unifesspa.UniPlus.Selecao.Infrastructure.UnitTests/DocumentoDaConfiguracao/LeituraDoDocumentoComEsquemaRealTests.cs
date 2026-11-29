@@ -130,8 +130,8 @@ public sealed class LeituraDoDocumentoComEsquemaRealTests
         resultado.Errors.Select(static causa => causa.Error.Message).Should().NotContain(static mensagem => mensagem.Contains("SEGREDO", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "A fase sem a fase canônica e a fase com ordem são recusadas no ponteiro da fase, com o código de cada causa")]
-    public void Fase_SemFaseCanonicaOuComOrdem_ERecusadaNoPonteiroDaFase()
+    [Fact(DisplayName = "A fase sem o tipo de fase e a fase com ordem são recusadas no ponteiro da fase, com o código de cada causa")]
+    public void Fase_SemTipoFaseOuComOrdem_ERecusadaNoPonteiroDaFase()
     {
         Result<DocumentoLido> resultado = Ler("""
             "cronograma": { "fases": [ { "chave": "inscricao" }, { "chave": "resultado", "tipoFaseCodigo": "RESULTADO_FINAL", "ordem": 2 } ] }

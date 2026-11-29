@@ -88,7 +88,7 @@ public sealed class LeituraDosCadastrosCitados(
         {
             Unidades = unidadesLidas,
             TiposDeProcesso = daConfiguracao.TiposDeProcesso,
-            FasesCanonicas = daConfiguracao.FasesCanonicas,
+            TiposFase = daConfiguracao.TiposFase,
             TiposDeBanca = daConfiguracao.TiposDeBanca,
             CategoriasDeDocumento = daConfiguracao.CategoriasDeDocumento,
             TiposDeEtapa = daConfiguracao.TiposDeEtapa,
