@@ -267,6 +267,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("beneficiario_conta_id");
 
                     b.Property<string>("BeneficiarioEmail")
+                        .IsRequired()
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
                         .HasColumnName("beneficiario_email");
@@ -12813,8 +12814,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("Aplicabilidade")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("aplicabilidade")
                         .HasComment("A quem a exigência se aplica: todos os candidatos ou só quem atende às condições da exigência. Códigos: GERAL, CONDICIONAL.");
 
@@ -13038,8 +13039,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("Carater")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("carater")
                         .HasComment("Finalidade da etapa na avaliação: classificatoria, eliminatoria ou ambas. Códigos: CLASSIFICATORIA, ELIMINATORIA, AMBAS.");
 
@@ -13055,13 +13056,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<bool>("EmiteParecerIndividual")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("emite_parecer_individual")
-                        .HasComment("Indica se a etapa emite parecer individual para cada candidato.");
-
                     b.Property<string>("FaseCodigo")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
@@ -13074,8 +13068,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Fim do período próprio da etapa; ausente quando usa o período da fase.");
 
                     b.Property<string>("FormaDeAvaliacao")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("forma_de_avaliacao")
                         .HasComment("Como a nota da etapa é obtida; ausente quando não definida. Códigos: OBJETIVA, HUMANA.");
 
@@ -13214,11 +13208,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<bool>("EmiteParecerIndividual")
-                        .HasColumnType("boolean")
-                        .HasColumnName("emite_parecer_individual")
-                        .HasComment("Indica se a fase emite parecer individual para cada candidato.");
-
                     b.Property<Guid>("FaseCanonicaOrigemId")
                         .HasColumnType("uuid")
                         .HasColumnName("tipo_fase_origem_id")
@@ -13253,8 +13242,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("OrigemData")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("origem_data")
                         .HasComment("Momento em que as datas da fase são definidas. Códigos: NO_EDITAL, NA_EXECUCAO.");
 
@@ -13415,8 +13404,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("OrigemValores")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("origem_valores")
                         .HasComment("Origem das opções. Códigos: CATALOGO, OPCOES_DO_PROCESSO, MUNICIPIOS_DO_FADA, UNIDADES_FEDERATIVAS, MUNICIPIOS_DA_PROVA_PRESENCIAL.");
 
@@ -14868,8 +14857,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("aviso");
 
                     b.Property<string>("Bloco")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("bloco")
                         .HasComment("O bloco que o sistema monta; nulo na seção. Códigos: COMPROVACAO_DOCUMENTAL, MODALIDADES_CALCULADAS, REVISAO_E_ACEITE.");
 
@@ -14903,8 +14892,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("tipo")
                         .HasComment("O que a página é. Códigos: SECAO, BLOCO.");
 
@@ -14973,8 +14962,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Indica se o registro foi excluído logicamente.");
 
                     b.Property<string>("ManifestacaoDeInteresse")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("manifestacao_de_interesse")
                         .HasComment("Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA.");
 
@@ -14985,8 +14974,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Property<string>("Situacao")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("situacao")
                         .HasComment("Situação do processo seletivo. Códigos: RASCUNHO, PUBLICADO, ENCERRADO, CANCELADO.");
 
@@ -15046,8 +15035,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Identificador do registro ao qual esta configuração pertence.");
 
                     b.Property<string>("Papel")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("papel")
                         .HasComment("Papel da publicação no resultado, quando aplicável. Códigos: PRELIMINAR, DEFINITIVO.");
 
@@ -15098,8 +15087,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Identificador do registro ao qual esta configuração pertence.");
 
                     b.Property<string>("Papel")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
                         .HasColumnName("papel")
                         .HasComment("Papel da publicação no resultado, quando aplicável. Códigos: PRELIMINAR, DEFINITIVO.");
 
@@ -15225,6 +15214,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
+
+                            t.HasCheckConstraint("ck_recursos_configurados_da_etapa_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                         });
@@ -16009,6 +16000,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
+
+                            t.HasCheckConstraint("ck_recursos_configurados_da_fase_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                         });
@@ -17044,6 +17037,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("conta_id");
 
                             b1.Property<string>("Email")
+                                .IsRequired()
                                 .HasMaxLength(254)
                                 .HasColumnType("character varying(254)")
                                 .HasColumnName("email");
@@ -22071,8 +22065,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasComment("Número da chamada do processo, a partir de 1.");
 
                             b1.Property<string>("Participacao")
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
                                 .HasColumnName("participacao_da_reserva")
                                 .HasComment("O que a reserva faz quando a chamada a convoca; vazio na chamada sem reserva. Códigos: ANTECIPA_A_HABILITACAO, ASSUME_NA_MESMA_CHAMADA.");
 
@@ -22306,8 +22300,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.Property<string>("OrigemCandidatos")
                                 .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
                                 .HasColumnName("origem_candidatos")
                                 .HasComment("Como os candidatos chegam ao processo. Códigos: INSCRICAO_PROPRIA, IMPORTACAO_EXTERNA.");
 
@@ -22563,17 +22557,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.Property<string>("EfeitoSuspensivo")
                                 .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
                                 .HasColumnName("efeito_suspensivo")
                                 .HasComment("Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO.");
 
                             b1.Property<string>("GuardaDaVaga")
                                 .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
                                 .HasColumnName("guarda_da_vaga")
                                 .HasComment("Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA.");
+
+                            b1.Property<string>("QuemPodeRecorrer")
+                                .IsRequired()
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("quem_pode_recorrer")
+                                .HasComment("Quem pode recorrer. Códigos: TODOS_OS_PARTICIPANTES_DO_ATO, CADA_UM_CONTRA_O_PROPRIO_RESULTADO, SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL.");
 
                             b1.HasKey("RecursoDaEtapaId");
 
@@ -22591,8 +22592,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.Property<string>("Unidade")
                                         .IsRequired()
-                                        .HasMaxLength(30)
-                                        .HasColumnType("character varying(30)")
+                                        .HasMaxLength(40)
+                                        .HasColumnType("character varying(40)")
                                         .HasColumnName("prazo_segunda_instancia_unidade")
                                         .HasComment("Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS.");
 
@@ -22619,8 +22620,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.Property<string>("Unidade")
                                         .IsRequired()
-                                        .HasMaxLength(30)
-                                        .HasColumnType("character varying(30)")
+                                        .HasMaxLength(40)
+                                        .HasColumnType("character varying(40)")
                                         .HasColumnName("prazo_unidade")
                                         .HasComment("Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS.");
 
@@ -22833,17 +22834,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             b1.Property<string>("EfeitoSuspensivo")
                                 .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
                                 .HasColumnName("efeito_suspensivo")
                                 .HasComment("Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO.");
 
                             b1.Property<string>("GuardaDaVaga")
                                 .IsRequired()
-                                .HasMaxLength(30)
-                                .HasColumnType("character varying(30)")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
                                 .HasColumnName("guarda_da_vaga")
                                 .HasComment("Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA.");
+
+                            b1.Property<string>("QuemPodeRecorrer")
+                                .IsRequired()
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("quem_pode_recorrer")
+                                .HasComment("Quem pode recorrer. Códigos: TODOS_OS_PARTICIPANTES_DO_ATO, CADA_UM_CONTRA_O_PROPRIO_RESULTADO, SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL.");
 
                             b1.HasKey("RegraRecursoFaseId");
 
@@ -22861,8 +22869,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.Property<string>("Unidade")
                                         .IsRequired()
-                                        .HasMaxLength(30)
-                                        .HasColumnType("character varying(30)")
+                                        .HasMaxLength(40)
+                                        .HasColumnType("character varying(40)")
                                         .HasColumnName("prazo_segunda_instancia_unidade")
                                         .HasComment("Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS.");
 
@@ -22889,8 +22897,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     b2.Property<string>("Unidade")
                                         .IsRequired()
-                                        .HasMaxLength(30)
-                                        .HasColumnType("character varying(30)")
+                                        .HasMaxLength(40)
+                                        .HasColumnType("character varying(40)")
                                         .HasColumnName("prazo_unidade")
                                         .HasComment("Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS.");
 

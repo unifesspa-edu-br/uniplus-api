@@ -922,7 +922,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do processo seletivo."),
                     nome = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false, comment: "Nome do processo seletivo informado no cadastro."),
-                    origem_candidatos = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Como os candidatos chegam ao processo. Códigos: INSCRICAO_PROPRIA, IMPORTACAO_EXTERNA."),
+                    origem_candidatos = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Como os candidatos chegam ao processo. Códigos: INSCRICAO_PROPRIA, IMPORTACAO_EXTERNA."),
                     identificador_legivel = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, comment: "Identificador legível escolhido no cadastro; dele derivam o endereço público do certame e a chave no acervo."),
                     tipo_processo_origem_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do tipo de processo no cadastro de origem, copiado na criação."),
                     tipo_processo_codigo = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false, comment: "Código do tipo de processo copiado do cadastro na criação."),
@@ -935,7 +935,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     unidade_administradora_cidade_codigo_ibge = table.Column<string>(type: "character(7)", fixedLength: true, maxLength: 7, nullable: true, comment: "Cópia do código IBGE da cidade da Unidade administradora no momento da criação, quando a unidade a informa."),
                     unidade_administradora_cidade_nome = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true, comment: "Cópia do nome de exibição da cidade da Unidade administradora no momento da criação."),
                     unidade_administradora_cidade_uf = table.Column<string>(type: "character(2)", fixedLength: true, maxLength: 2, nullable: true, comment: "Cópia da UF da cidade da Unidade administradora no momento da criação."),
-                    situacao = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Situação do processo seletivo. Códigos: RASCUNHO, PUBLICADO, ENCERRADO, CANCELADO."),
+                    situacao = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Situação do processo seletivo. Códigos: RASCUNHO, PUBLICADO, ENCERRADO, CANCELADO."),
                     unidade_administradora_origem_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da unidade administradora no cadastro de origem, copiado na criação e mantido sem alteração."),
                     localidade_codigo_ibge = table.Column<string>(type: "character(7)", fixedLength: true, maxLength: 7, nullable: false, comment: "Código IBGE do município cujo calendário rege a contagem dos prazos — o único valor normativo da localidade."),
                     localidade_nome = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false, comment: "Nome do município da localidade regente — guardado para exibição, não entra em cálculo de prazo."),
@@ -949,7 +949,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     tem_prova_presencial = table.Column<bool>(type: "boolean", nullable: true, comment: "Declara se o processo tem prova presencial. Nulo = ainda não declarado."),
                     primeira_fase_depois_importacao_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Identificador da fase do cronograma que é a primeira depois da importação do resultado. Nulo = ainda não declarada."),
                     importacao_declarada = table.Column<bool>(type: "boolean", nullable: true, comment: "Sempre verdadeiro quando o processo declara a importação do resultado; nulo = ainda não declarada."),
-                    manifestacao_de_interesse = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA."),
+                    manifestacao_de_interesse = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "Manifestação de interesse declarada pelo edital. Nulo = não prevista. Códigos: UMA_VEZ, CONFIRMA_A_CADA_CHAMADA."),
                     aplica_fada = table.Column<bool>(type: "boolean", nullable: true, comment: "Indica se o processo aplica o Fator de Atenuação das Desigualdades de Acesso (FADA); ausente quando ainda não declarado."),
                     numero_de_opcoes_de_curso = table.Column<int>(type: "integer", nullable: true, comment: "Quantos cursos o candidato escolhe na inscrição (1 ou 2). Nulo = ainda não declarado."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
@@ -1876,7 +1876,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     emissor = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     instalacao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
+                    email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
                     nome = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true)
                 },
                 constraints: table =>
@@ -2300,7 +2300,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     numero_da_chamada = table.Column<int>(type: "integer", nullable: false, comment: "Número da chamada do processo, a partir de 1."),
                     pessoas_da_reserva_por_vaga = table.Column<int>(type: "integer", nullable: false, comment: "Quantas pessoas da reserva a chamada convoca por vaga, além de quem ocupa a vaga; zero é a chamada sem reserva."),
-                    participacao_da_reserva = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "O que a reserva faz quando a chamada a convoca; vazio na chamada sem reserva. Códigos: ANTECIPA_A_HABILITACAO, ASSUME_NA_MESMA_CHAMADA."),
+                    participacao_da_reserva = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "O que a reserva faz quando a chamada a convoca; vazio na chamada sem reserva. Códigos: ANTECIPA_A_HABILITACAO, ASSUME_NA_MESMA_CHAMADA."),
                     processo_seletivo_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Processo seletivo que declara o cadastro de reserva.")
                 },
                 constraints: table =>
@@ -2584,7 +2584,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     processo_seletivo_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Processo seletivo ao qual a etapa pertence."),
                     fase_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: true, comment: "Código da fase do cronograma em que a etapa acontece."),
                     nome = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false, comment: "Nome da etapa no processo seletivo."),
-                    carater = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Finalidade da etapa na avaliação: classificatoria, eliminatoria ou ambas. Códigos: CLASSIFICATORIA, ELIMINATORIA, AMBAS."),
+                    carater = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Finalidade da etapa na avaliação: classificatoria, eliminatoria ou ambas. Códigos: CLASSIFICATORIA, ELIMINATORIA, AMBAS."),
                     tipo_etapa_origem_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do tipo de etapa de origem, copiado na definição."),
                     tipo_etapa_codigo = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false, comment: "Código do tipo de etapa copiado na definição."),
                     tipo_etapa_nome = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false, comment: "Nome do tipo de etapa copiado na definição."),
@@ -2596,14 +2596,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     nota_minima = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true, comment: "Nota mínima exigida na etapa, quando definida."),
                     nota_maxima = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true, comment: "Nota máxima da escala da etapa com nota; ausente na etapa sem nota e na do ENEM."),
                     passo_do_lancamento = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true, comment: "De quanto em quanto a nota pode ser lançada; vale só para a nota digitada."),
-                    forma_de_avaliacao = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Como a nota da etapa é obtida; ausente quando não definida. Códigos: OBJETIVA, HUMANA."),
+                    forma_de_avaliacao = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "Como a nota da etapa é obtida; ausente quando não definida. Códigos: OBJETIVA, HUMANA."),
                     apuracao_avaliacao_codigo = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true, comment: "Código da regra de consolidação das notas, quando definida."),
                     apuracao_avaliacao_versao = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: true, comment: "Versão da regra de consolidação das notas, quando definida."),
                     apuracao_avaliacao_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: true, comment: "Resumo que identifica o conteúdo da regra de consolidação, quando definida."),
                     ordem = table.Column<int>(type: "integer", nullable: false, comment: "Posição da etapa no processo, a partir de um."),
                     inicio = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Início do período próprio da etapa; ausente quando usa o período da fase."),
                     fim = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Fim do período próprio da etapa; ausente quando usa o período da fase."),
-                    emite_parecer_individual = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se a etapa emite parecer individual para cada candidato."),
                     tipos_de_decisao = table.Column<string[]>(type: "text[]", nullable: false, defaultValueSql: "'{}'::text[]", comment: "Tipos de decisão que a fase ou a etapa declara produzir, sem repetição. Códigos: ISENCAO_DA_TAXA, HOMOLOGACAO_DAS_INSCRICOES, ANALISE_DOCUMENTAL, HETEROIDENTIFICACAO, AVALIACAO_BIOPSICOSSOCIAL, CLASSIFICACAO, GABARITO_DA_PROVA, NOTA_DA_ETAPA."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
@@ -2647,7 +2646,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     unidade_responsavel_codigo = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true, comment: "Código da unidade responsável no cadastro, copiado ao salvar a fase."),
                     unidade_responsavel_sigla = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true, comment: "Sigla da unidade responsável, copiada quando definida."),
                     unidade_responsavel_nome = table.Column<string>(type: "character varying(250)", maxLength: 250, nullable: true, comment: "Nome da unidade responsável, copiado quando definida."),
-                    origem_data = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Momento em que as datas da fase são definidas. Códigos: NO_EDITAL, NA_EXECUCAO."),
+                    origem_data = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Momento em que as datas da fase são definidas. Códigos: NO_EDITAL, NA_EXECUCAO."),
                     agrupa_etapas = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase agrupa etapas de avaliação."),
                     permite_pedido_de_reenvio = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se, nesta fase, quem analisa um documento pode pedir o reenvio dele."),
                     coleta_inscricao = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase recebe inscrições."),
@@ -2655,7 +2654,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     organizada_em_chamadas = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório."),
                     inicio = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Início do período da fase, quando definido."),
                     fim = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Fim do período da fase, quando definido."),
-                    emite_parecer_individual = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase emite parecer individual para cada candidato."),
                     regra_de_homologacao = table.Column<string>(type: "jsonb", nullable: true, comment: "Regra de homologação das inscrições que a fase declara: o resultado que publica a lista e as alternativas de condições, na ordem declarada. Nula quando a fase não homologa."),
                     tipos_de_decisao = table.Column<string[]>(type: "text[]", nullable: false, defaultValueSql: "'{}'::text[]", comment: "Tipos de decisão que a fase ou a etapa declara produzir, sem repetição. Códigos: ISENCAO_DA_TAXA, HOMOLOGACAO_DAS_INSCRICOES, ANALISE_DOCUMENTAL, HETEROIDENTIFICACAO, AVALIACAO_BIOPSICOSSOCIAL, CLASSIFICACAO, GABARITO_DA_PROVA, NOTA_DA_ETAPA."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
@@ -3878,7 +3876,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro."),
                     etapa_processo_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro ao qual esta configuração pertence."),
                     ato_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false, comment: "Código do ato previsto para publicação."),
-                    papel = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Papel da publicação no resultado, quando aplicável. Códigos: PRELIMINAR, DEFINITIVO."),
+                    papel = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "Papel da publicação no resultado, quando aplicável. Códigos: PRELIMINAR, DEFINITIVO."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
@@ -3907,12 +3905,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     regra_versao = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false, comment: "Versão da regra aplicada ao prazo de recurso."),
                     regra_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false, comment: "Resumo do conteúdo da regra aplicada ao prazo de recurso."),
                     prazo_valor = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: false, comment: "Duração do prazo de recurso na unidade informada."),
-                    prazo_unidade = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
+                    prazo_unidade = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
                     admite_instancia_superior = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se há recurso à instância superior."),
                     prazo_segunda_instancia_valor = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true, comment: "Duração do prazo de recurso na unidade informada."),
-                    prazo_segunda_instancia_unidade = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
-                    efeito_suspensivo = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO."),
-                    guarda_da_vaga = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA."),
+                    prazo_segunda_instancia_unidade = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
+                    efeito_suspensivo = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO."),
+                    quem_pode_recorrer = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Quem pode recorrer. Códigos: TODOS_OS_PARTICIPANTES_DO_ATO, CADA_UM_CONTRA_O_PROPRIO_RESULTADO, SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL."),
+                    guarda_da_vaga = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA."),
                     publicacao_de_referencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da publicação usada como referência para o início do prazo."),
                     procedimentos_de_recurso = table.Column<string>(type: "jsonb", nullable: false, defaultValueSql: "'[]'::jsonb", comment: "Procedimentos de recurso declarados para a janela, um por matéria, em ordem canônica."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
@@ -3924,6 +3923,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
+                    table.CheckConstraint("ck_recursos_configurados_da_etapa_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                     table.ForeignKey(
                         name: "fk_recursos_configurados_da_etapa_etapa",
@@ -3996,7 +3996,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     finalidade_tratamento = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false, comment: "Finalidade do tratamento dos dados do documento, copiada do tipo de documento."),
                     hipotese_legal = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Hipótese legal do tratamento dos dados do documento, copiada do tipo de documento."),
                     dados_comprovados = table.Column<string[]>(type: "text[]", nullable: false, comment: "Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados."),
-                    aplicabilidade = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "A quem a exigência se aplica: todos os candidatos ou só quem atende às condições da exigência. Códigos: GERAL, CONDICIONAL."),
+                    aplicabilidade = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "A quem a exigência se aplica: todos os candidatos ou só quem atende às condições da exigência. Códigos: GERAL, CONDICIONAL."),
                     obrigatorio = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a falta do documento impede a inscrição de seguir."),
                     consequencia_do_descumprimento = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "O que acontece com o candidato quando o documento é indeferido; vazio quando a exigência não determina resultado. Códigos: ELIMINA_DO_PROCESSO, RETIRA_A_MODALIDADE, RETIRA_O_ACRESCIMO."),
                     formatos_permitidos_qualquer = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se o documento pode ser enviado em qualquer formato de arquivo."),
@@ -4068,7 +4068,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro."),
                     fase_cronograma_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro ao qual esta configuração pertence."),
                     ato_codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false, comment: "Código do ato previsto para publicação."),
-                    papel = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Papel da publicação no resultado, quando aplicável. Códigos: PRELIMINAR, DEFINITIVO."),
+                    papel = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "Papel da publicação no resultado, quando aplicável. Códigos: PRELIMINAR, DEFINITIVO."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "Data e hora da última alteração, quando houver.")
                 },
@@ -4097,12 +4097,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     regra_versao = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false, comment: "Versão da regra aplicada ao prazo de recurso."),
                     regra_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false, comment: "Resumo do conteúdo da regra aplicada ao prazo de recurso."),
                     prazo_valor = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: false, comment: "Duração do prazo de recurso na unidade informada."),
-                    prazo_unidade = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
+                    prazo_unidade = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
                     admite_instancia_superior = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se há recurso à instância superior."),
                     prazo_segunda_instancia_valor = table.Column<decimal>(type: "numeric(18,4)", precision: 18, scale: 4, nullable: true, comment: "Duração do prazo de recurso na unidade informada."),
-                    prazo_segunda_instancia_unidade = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
-                    efeito_suspensivo = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO."),
-                    guarda_da_vaga = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA."),
+                    prazo_segunda_instancia_unidade = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "Unidade do prazo. Códigos: HORAS, DIAS, DIAS_UTEIS."),
+                    efeito_suspensivo = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO."),
+                    quem_pode_recorrer = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Quem pode recorrer. Códigos: TODOS_OS_PARTICIPANTES_DO_ATO, CADA_UM_CONTRA_O_PROPRIO_RESULTADO, SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL."),
+                    guarda_da_vaga = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Guarda da vaga durante o recurso. Códigos: ATE_O_RESULTADO_DEFINITIVO, NAO_GUARDA."),
                     publicacao_de_referencia_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador da publicação usada como referência para o início do prazo."),
                     procedimentos_de_recurso = table.Column<string>(type: "jsonb", nullable: false, defaultValueSql: "'[]'::jsonb", comment: "Procedimentos de recurso declarados para a janela, um por matéria, em ordem canônica."),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, comment: "Data e hora de criação do registro."),
@@ -4114,6 +4115,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     table.CheckConstraint("ck_recursos_configurados_da_fase_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
                     table.CheckConstraint("ck_recursos_configurados_da_fase_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
                     table.CheckConstraint("ck_recursos_configurados_da_fase_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
+                    table.CheckConstraint("ck_recursos_configurados_da_fase_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
                     table.CheckConstraint("ck_recursos_configurados_da_fase_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                     table.ForeignKey(
                         name: "fk_recursos_configurados_da_fase_fase",
@@ -4176,8 +4178,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     formulario_processo_id = table.Column<Guid>(type: "uuid", nullable: false),
                     codigo = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false),
                     ordem = table.Column<int>(type: "integer", nullable: false),
-                    tipo = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "O que a página é. Códigos: SECAO, BLOCO."),
-                    bloco = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "O bloco que o sistema monta; nulo na seção. Códigos: COMPROVACAO_DOCUMENTAL, MODALIDADES_CALCULADAS, REVISAO_E_ACEITE."),
+                    tipo = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "O que a página é. Códigos: SECAO, BLOCO."),
+                    bloco = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true, comment: "O bloco que o sistema monta; nulo na seção. Códigos: COMPROVACAO_DOCUMENTAL, MODALIDADES_CALCULADAS, REVISAO_E_ACEITE."),
                     titulo = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
                     descricao = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     aviso = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
@@ -4404,7 +4406,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     beneficiario_emissor = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     beneficiario_conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     beneficiario_nome = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true),
-                    beneficiario_email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: true),
+                    beneficiario_email = table.Column<string>(type: "character varying(254)", maxLength: 254, nullable: false),
                     perfil_id = table.Column<Guid>(type: "uuid", nullable: false),
                     versao_id = table.Column<Guid>(type: "uuid", nullable: true),
                     escopo_tipo = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, comment: "Códigos: UNIDADE, INSTITUICAO."),
@@ -4694,7 +4696,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     ajuda = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true, comment: "Orientação adicional exibida junto ao campo, quando houver."),
                     pedir_confirmacao = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a resposta deve ser confirmada pela pessoa candidata."),
                     restricoes = table.Column<string>(type: "jsonb", nullable: false, comment: "Restrições aplicadas à resposta, em JSON."),
-                    origem_valores = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Origem das opções. Códigos: CATALOGO, OPCOES_DO_PROCESSO, MUNICIPIOS_DO_FADA, UNIDADES_FEDERATIVAS, MUNICIPIOS_DA_PROVA_PRESENCIAL."),
+                    origem_valores = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Origem das opções. Códigos: CATALOGO, OPCOES_DO_PROCESSO, MUNICIPIOS_DO_FADA, UNIDADES_FEDERATIVAS, MUNICIPIOS_DA_PROVA_PRESENCIAL."),
                     formato = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true, comment: "Formato esperado da resposta, quando especificado."),
                     classificacao_protecao = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Classificação de proteção do dado coletado."),
                     hipotese_legal = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false, comment: "Hipótese legal que fundamenta o tratamento do dado."),
