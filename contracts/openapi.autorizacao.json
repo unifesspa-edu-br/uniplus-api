@@ -8597,6 +8597,13 @@
           },
           "ativa": {
             "type": "boolean"
+          },
+          "emailDoBeneficiario": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "E-mail do benefici\u00E1rio, o mesmo que a revoga\u00E7\u00E3o confere; s\u00F3 vem para quem pode revogar a concess\u00E3o (permiss\u00E3o de administrar concess\u00F5es)"
           }
         }
       },

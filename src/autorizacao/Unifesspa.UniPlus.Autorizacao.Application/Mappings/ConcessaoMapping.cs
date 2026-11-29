@@ -12,14 +12,14 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// <summary>Mapeamento <see cref="Concessao"/> para <see cref="ConcessaoDto"/> e para a trilha.</summary>
 public static class ConcessaoMapping
 {
-    public static ConcessaoDto ToDto(ConcessaoComPerfil item, DateTimeOffset agora)
+    public static ConcessaoDto ToDto(ConcessaoComPerfil item, DateTimeOffset agora, bool comEmail)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return ToDto(item.Concessao, item.PerfilNome.Valor, item.Versao, agora);
+        return ToDto(item.Concessao, item.PerfilNome.Valor, item.Versao, agora, comEmail);
     }
 
-    private static ConcessaoDto ToDto(Concessao c, string perfilNome, int? versao, DateTimeOffset agora) =>
+    private static ConcessaoDto ToDto(Concessao c, string perfilNome, int? versao, DateTimeOffset agora, bool comEmail) =>
         new(
             c.Id,
             new IdentidadeDto(c.BeneficiarioEmissor, c.BeneficiarioContaId, c.BeneficiarioNome),
@@ -33,7 +33,8 @@ public static class ConcessaoMapping
             RevogadaPorPessoa(c),
             c.RevogadaPelaRevisaoId,
             c.MotivoRevogacao,
-            c.EstaAtiva(agora));
+            c.EstaAtiva(agora),
+            comEmail ? c.BeneficiarioEmail : null);
 
     /// <summary>
     /// Eventos que a própria concessão sabe contar: a concessão, o vencimento derivado da vigência no instante da leitura,

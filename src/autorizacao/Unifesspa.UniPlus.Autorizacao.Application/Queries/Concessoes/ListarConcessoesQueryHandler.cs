@@ -1,11 +1,9 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Queries.Concessoes;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Mappings;
-using Unifesspa.UniPlus.Autorizacao.Application.Permissoes;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 
 /// <summary>
@@ -15,56 +13,47 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 /// </summary>
 public static class ListarConcessoesQueryHandler
 {
-    private static readonly PermissionRequirement Administrar =
-        CatalogoDePermissoes<PermissaoAutorizacao>.Obter(PermissaoAutorizacao.ConcessoesAdministrar).Requisito;
+    public static async Task<ListarConcessoesResult> Handle(ListarConcessoesQuery query, IConcessaoRepository repository, IVerificadorDeAcesso verificador,
+        TimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        Validar(query, repository, verificador, timeProvider);
+        DateTimeOffset agora = timeProvider.GetUtcNow();
+        (IReadOnlyList<ConcessaoComPerfil> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) =
+            await ListarAsync(query, repository, agora, cancellationToken).ConfigureAwait(false);
+        if (itens.Count == 0)
+        {
+            return new ListarConcessoesResult([], anterior, proximo);
+        }
+        (DecisaoPermitida? Permitida, bool ComEmail) acesso = await LiberarAsync(verificador, itens, cancellationToken).ConfigureAwait(false);
+        return CriarResultado(itens, anterior, proximo, agora, acesso);
+    }
 
-    private static readonly PermissionRequirement Consultar =
-        CatalogoDePermissoes<PermissaoAutorizacao>.Obter(PermissaoAutorizacao.ConcessoesConsultar).Requisito;
+    private static ListarConcessoesResult CriarResultado(
+        IReadOnlyList<ConcessaoComPerfil> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo,
+        DateTimeOffset agora, (DecisaoPermitida? Permitida, bool ComEmail) acesso) =>
+        acesso.Permitida is null
+            ? new ListarConcessoesResult([], null, null)
+            : new ListarConcessoesResult([.. itens.Select(i => ConcessaoMapping.ToDto(i, agora, acesso.ComEmail))], anterior, proximo);
 
-    public static async Task<ListarConcessoesResult> Handle(
-        ListarConcessoesQuery query,
-        IConcessaoRepository repository,
-        IVerificadorDeAcesso verificador,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken)
+    private static Task<(IReadOnlyList<ConcessaoComPerfil> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarAsync(
+        ListarConcessoesQuery query, IConcessaoRepository repository, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        FiltroDeConcessoes filtro = new(query.PessoaEmissor, query.PessoaContaId, query.UnidadeId, query.PerfilId, query.Situacao, agora);
+
+        return repository.ListarPaginadoAsync(filtro, query.AfterSortKey, query.AfterId, query.Limit, query.Direction, cancellationToken);
+    }
+
+    private static Task<(DecisaoPermitida? Permitida, bool ComEmail)> LiberarAsync(
+        IVerificadorDeAcesso verificador, IReadOnlyList<ConcessaoComPerfil> itens, CancellationToken cancellationToken) =>
+        AcessoAConcessao.LiberarAsync(verificador, [.. itens.Select(static i => i.Id)], cancellationToken);
+
+    private static void Validar(
+        ListarConcessoesQuery query, IConcessaoRepository repository,
+        IVerificadorDeAcesso verificador, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(timeProvider);
-
-        DateTimeOffset agora = timeProvider.GetUtcNow();
-        FiltroDeConcessoes filtro = new(query.PessoaEmissor, query.PessoaContaId, query.UnidadeId, query.PerfilId, query.Situacao, agora);
-        (IReadOnlyList<ConcessaoComPerfil> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) = await repository
-            .ListarPaginadoAsync(filtro, query.AfterSortKey, query.AfterId, query.Limit, query.Direction, cancellationToken)
-            .ConfigureAwait(false);
-
-        await RegistrarCadaConcessaoAsync(verificador, itens, cancellationToken).ConfigureAwait(false);
-
-        return new ListarConcessoesResult([.. itens.Select(i => ConcessaoMapping.ToDto(i, agora))], anterior, proximo);
     }
-
-    // A permissão que autorizou na borda é a que nomeia cada concessão exibida: administrar, se a pessoa a tem, senão
-    // consultar.
-    private static async Task RegistrarCadaConcessaoAsync(
-        IVerificadorDeAcesso verificador, IReadOnlyList<ConcessaoComPerfil> itens, CancellationToken cancellationToken)
-    {
-        if (itens.Count == 0)
-        {
-            return;
-        }
-
-        DecisaoDeAcesso leitura = await AvaliarAsync(verificador, Administrar, cancellationToken).ConfigureAwait(false);
-        leitura = leitura is DecisaoPermitida ? leitura : await AvaliarAsync(verificador, Consultar, cancellationToken).ConfigureAwait(false);
-        if (leitura is DecisaoPermitida permitida)
-        {
-            await verificador.RegistrarParaCadaAsync(
-                permitida, ResourceTiposAutorizacao.Concessao, [.. itens.Select(static i => i.Id)], cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private static Task<DecisaoDeAcesso> AvaliarAsync(
-        IVerificadorDeAcesso verificador, PermissionRequirement permissao, CancellationToken cancellationToken) =>
-        verificador.AvaliarAsync(
-            permissao, ResourceContext.From(ResourceTiposAutorizacao.Concessao, permissao.Sensibilidade).Value, cancellationToken);
 }
