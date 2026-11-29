@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
@@ -13,6 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// <param name="RevogadaPelaRevisaoId">A revisão das concessões que revogou a concessão; nula quando a revogação foi de uma pessoa.</param>
 /// <param name="ValidaAte">Fim da vigência, quando a concessão é por prazo.</param>
 /// <param name="Ativa">Derivada da revogação e da vigência no momento da leitura.</param>
+/// <param name="EmailDoBeneficiario">E-mail do beneficiário, o mesmo que a revogação confere; só vem para quem pode revogar a concessão (permissão de administrar concessões).</param>
 public sealed record ConcessaoDto(
     Guid Id,
     IdentidadeDto Beneficiario,
@@ -26,7 +28,8 @@ public sealed record ConcessaoDto(
     IdentidadeDto? RevogadaPor,
     Guid? RevogadaPelaRevisaoId,
     string? MotivoRevogacao,
-    bool Ativa);
+    bool Ativa,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), Description("E-mail do beneficiário, o mesmo que a revogação confere; só vem para quem pode revogar a concessão (permissão de administrar concessões)")] string? EmailDoBeneficiario);
 
 /// <summary>Pessoa pelo par emissor e <c>contaId</c> do token, com o nome de exibição gravado quando ela agiu. Nunca traz CPF.</summary>
 /// <param name="Nome">Nome social quando há, senão o civil; nulo no registro que não o gravou.</param>

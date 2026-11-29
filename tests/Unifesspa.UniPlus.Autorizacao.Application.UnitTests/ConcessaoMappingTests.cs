@@ -20,7 +20,7 @@ public sealed class ConcessaoMappingTests
     {
         Concessao concessao = ConcessaoBuilder.DoPerfil(PerfilComum(), Catalogo).Construir();
 
-        ConcessaoDto dto = ConcessaoMapping.ToDto(Item(concessao), Agora);
+        ConcessaoDto dto = ConcessaoMapping.ToDto(Item(concessao), Agora, comEmail: false);
 
         (dto.Escopo.Tipo.Codigo, dto.Escopo.Tipo.Rotulo, dto.Origem.Tipo.Codigo, dto.Origem.Tipo.Rotulo)
             .Should().Be(("UNIDADE", "Unidade", "PEDIDO", "Pedido"));
@@ -33,7 +33,7 @@ public sealed class ConcessaoMappingTests
             .DaOrigem(new OrigemDaConcessao(TipoDeOrigem.Instalacao, Guid.NewGuid()))
             .Construir();
 
-        ConcessaoDto dto = ConcessaoMapping.ToDto(Item(concessao), Agora);
+        ConcessaoDto dto = ConcessaoMapping.ToDto(Item(concessao), Agora, comEmail: false);
 
         (dto.Escopo.Tipo.Codigo, dto.Escopo.Tipo.Rotulo, dto.Origem.Tipo.Codigo, dto.Origem.Tipo.Rotulo)
             .Should().Be(("INSTITUICAO", "Instituição", "INSTALACAO", "Instalação"));

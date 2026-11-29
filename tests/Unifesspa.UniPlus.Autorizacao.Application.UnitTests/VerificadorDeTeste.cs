@@ -13,6 +13,8 @@ internal sealed class VerificadorDeTeste(string contaId, string[] permitidas) : 
 {
     public List<IReadOnlyCollection<RegistroDecisaoAcesso>> Gravados { get; } = [];
 
+    public Exception? FalhaAoRegistrar { get; init; }
+
     public Task<DecisaoDeAcesso> AvaliarAsync(
         PermissionRequirement requisito, ResourceContext? resource = null, CancellationToken cancellationToken = default)
     {
@@ -60,6 +62,11 @@ internal sealed class VerificadorDeTeste(string contaId, string[] permitidas) : 
     public Task RegistrarParaCadaAsync(
         DecisaoPermitida permitida, string resourceTipo, IReadOnlyCollection<Guid> resourceIds, bool resourceEhInscricao = false, CancellationToken cancellationToken = default)
     {
+        if (FalhaAoRegistrar is { } falha)
+        {
+            throw falha;
+        }
+
         Gravados.Add(PoliticaDeRegistroDeAcesso.PorResource(permitida, resourceTipo, resourceIds, resourceEhInscricao));
         return Task.CompletedTask;
     }
@@ -72,6 +79,6 @@ internal sealed class VerificadorDeTeste(string contaId, string[] permitidas) : 
             AuthorizationSubject.From(UsuarioRef.From("https://idp.exemplo/realms/unifesspa", contaId).Value!, "jti-teste").Value!,
             requisito,
             alvo,
-            AuthorizationRequestContext.From("req-1", DateTimeOffset.UtcNow, OrigemRequisicao.Api).Value!,
+            AuthorizationRequestContext.From("req-1", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), OrigemRequisicao.Api).Value!,
             decisao);
 }
