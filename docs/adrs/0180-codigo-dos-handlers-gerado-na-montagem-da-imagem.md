@@ -23,7 +23,7 @@ Em HML, a memória do host cresceu junto com o número de assemblies carregados,
 
 Opção escolhida: gerar o código na montagem da imagem Docker.
 
-Fora de `Development`, o Wolverine roda em `TypeLoadMode.Static`: carrega o código de ligação já compilado no assembly do executável e não compila nada durante o uso. Em `Development`, inclusive nos testes de integração, continua `Dynamic`.
+Fora de `Development`, o Wolverine roda em `TypeLoadMode.Static`: carrega o código de ligação já compilado no assembly do executável e não compila nada durante o uso. Nos testes de integração roda em `TypeLoadMode.Auto`, sobre o código gerado pelo `codegen write` no mesmo build, sem gravá-lo no repositório. No modo dinâmico a suíte chegava a 26,7 GB de memória e caía; com o código gerado, o pico foi de 4,27 GB (api#3250). No desenvolvimento local continua `Dynamic`.
 
 O código é gerado na montagem da imagem Docker, pelo comando do próprio Wolverine (`codegen write`), no estágio de compilação dos Dockerfiles do Host e da Portal, antes da publicação. O comando usa `ASPNETCORE_ENVIRONMENT=Production` e a configuração fictícia de `.config/codegen.env`, porque o código depende dos serviços registrados e o registro muda conforme a configuração. O código gerado não é gravado no repositório. Não há conferência na partida: um handler sem código gerado falha ao ser chamado.
 
@@ -51,7 +51,7 @@ O código é gerado com todas as integrações ligadas, por exemplo o SIGAA. Num
 
 ### Riscos aceitos
 
-- Os testes de integração exercitam o código gerado em `Dynamic`, e não o carregado em `Static`. O gerador é o mesmo; muda só a forma de carregar.
+- Os testes de integração exercitam o código gerado com a composição de produção, a mesma da linha 28. Esse código monta com `new` o que consegue montar, e esses objetos não respeitam a troca de serviço feita no teste. Por isso, todo serviço que uma fábrica de teste troca chega ao handler pelo contêiner: ou é de instância única, com o substituto no mesmo tempo de vida, ou está em `AlwaysUseServiceLocationFor`. A fábrica base dos testes recusa a troca que não cumpre essa regra; o teste não acrescenta handler a mensagem que a produção já trata; a entrega se observa pelo rastreamento do Wolverine.
 - A ordem das linhas geradas pode variar entre montagens. Só mudam de lugar linhas independentes entre si, e o programa faz a mesma coisa.
 - Não há conferência na partida. Se uma geração parcial terminar sem erro, um handler sem código gerado falhará ao ser chamado. As defesas são os passos dos Dockerfiles: interromper a montagem se a geração falhar e conferir se o Host gerou ao menos um arquivo.
 - Um defeito que só se manifesta em `Static` aparece no HML, antes da produção.
