@@ -8,6 +8,9 @@ public sealed record DomainError(string Code, string Message);
 /// </summary>
 public sealed record IdentificadorDoItem(string Lista, string Identificador);
 
+/// <summary>Posição, começando em 1, de uma causa no arquivo enviado.</summary>
+public sealed record PosicaoNoArquivo(int Linha, int? Coluna);
+
 /// <summary>
 /// Um <see cref="DomainError"/> associado ao campo de origem — usado quando um
 /// <see cref="Result"/> agrega mais de uma violação (ex.: várias regras de
@@ -24,7 +27,7 @@ public sealed record IdentificadorDoItem(string Lista, string Identificador);
 /// </para>
 /// </summary>
 public sealed record FieldError(
-    string? Field, DomainError Error, string? Origem = null, IReadOnlyList<IdentificadorDoItem>? Identificadores = null)
+    string? Field, DomainError Error, string? Origem = null, IReadOnlyList<IdentificadorDoItem>? Identificadores = null, PosicaoNoArquivo? Posicao = null)
 {
     /// <summary>A causa no caminho do item: sem campo, aponta o próprio item; caminho vazio aponta a raiz.</summary>
     public FieldError NoCaminhoDoItem(string caminhoDoItem) =>

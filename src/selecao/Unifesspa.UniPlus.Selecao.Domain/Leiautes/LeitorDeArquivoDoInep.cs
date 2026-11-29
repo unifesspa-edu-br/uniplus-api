@@ -18,6 +18,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 public static class LeitorDeArquivoDoInep
 {
+    public const string CampoDoArquivo = "arquivo";
+
     private static readonly byte[] MarcaBom = [0xEF, 0xBB, 0xBF];
 
     public static Result<ArquivoDeRetornoLido> Ler(ReadOnlySpan<byte> conteudo, LeiauteDeRetornoDoInep leiaute)
@@ -48,7 +50,7 @@ public static class LeitorDeArquivoDoInep
             Result<LinhaDeRetorno> linha = LerLinha(linhas[i], i + 1, leiaute);
             if (linha.IsFailure)
             {
-                return Result<ArquivoDeRetornoLido>.Failure(linha.Error!);
+                return Result<ArquivoDeRetornoLido>.ValidationFailure(linha.Errors);
             }
 
             lidas.Add(linha.Value!);
@@ -90,18 +92,18 @@ public static class LeitorDeArquivoDoInep
     {
         if (linha.Length == 0)
         {
-            return Result<LinhaDeRetorno>.Failure(ForaDoLeiaute($"Linha {numeroDaLinha}: linha em branco."));
+            return ForaDoLeiaute($"Linha {numeroDaLinha}: linha em branco.", numeroDaLinha);
         }
 
         if (linha.Contains('\r', StringComparison.Ordinal))
         {
-            return Result<LinhaDeRetorno>.Failure(ForaDoLeiaute($"Linha {numeroDaLinha}: retorno de carro fora do fim de linha."));
+            return ForaDoLeiaute($"Linha {numeroDaLinha}: retorno de carro fora do fim de linha.", numeroDaLinha);
         }
 
         string[] campos = linha.Split(LeiauteDeRetornoDoInep.Separador);
         if (campos.Length != leiaute.QuantidadeDeCampos)
         {
-            return Result<LinhaDeRetorno>.Failure(ForaDoLeiaute($"Linha {numeroDaLinha}: o arquivo tem {campos.Length} campos e o leiaute escolhido espera {leiaute.QuantidadeDeCampos}."));
+            return ForaDoLeiaute($"Linha {numeroDaLinha}: o arquivo tem {campos.Length} campos e o leiaute escolhido espera {leiaute.QuantidadeDeCampos}.", numeroDaLinha);
         }
 
         string cpf = string.Empty;
@@ -153,8 +155,8 @@ public static class LeitorDeArquivoDoInep
                 && situacoes[coluna.Area!] == SituacaoDaProvaNoEnem.Ausente
                 && notas[coluna.Area!] != 0m)
             {
-                return Result<LinhaDeRetorno>.Failure(ForaDoLeiaute(
-                    $"Linha {numeroDaLinha}, coluna {coluna.Posicao + 1} (nota): a prova está ausente e a nota não é zero."));
+                return ForaDoLeiaute(
+                    $"Linha {numeroDaLinha}, coluna {coluna.Posicao + 1} (nota): a prova está ausente e a nota não é zero.", numeroDaLinha, coluna.Posicao + 1);
             }
         }
 
@@ -169,12 +171,12 @@ public static class LeitorDeArquivoDoInep
         int numeroDaColuna = coluna.Posicao + 1;
         if (falha == FalhaDeCelula.CodigoDeSituacaoDesconhecido)
         {
-            return Result<LinhaDeRetorno>.Failure(new DomainError(
+            return Recusa(new DomainError(
                 NotasDoEnemErrorCodes.CodigoDeSituacaoDesconhecido,
-                $"Linha {numeroDaLinha}, coluna {numeroDaColuna}: código de situação da prova que o leiaute não reconhece."));
+                $"Linha {numeroDaLinha}, coluna {numeroDaColuna}: código de situação da prova que o leiaute não reconhece."), numeroDaLinha, numeroDaColuna);
         }
 
-        return Result<LinhaDeRetorno>.Failure(ForaDoLeiaute($"Linha {numeroDaLinha}, coluna {numeroDaColuna} ({Descrever(coluna.Campo)}): valor fora do formato do leiaute."));
+        return ForaDoLeiaute($"Linha {numeroDaLinha}, coluna {numeroDaColuna} ({Descrever(coluna.Campo)}): valor fora do formato do leiaute.", numeroDaLinha, numeroDaColuna);
     }
 
     private static string Descrever(CampoDoRetorno campo) => campo switch
@@ -187,6 +189,12 @@ public static class LeitorDeArquivoDoInep
         CampoDoRetorno.Situacao => "situação da prova",
         _ => "campo sem uso",
     };
+
+    private static Result<LinhaDeRetorno> ForaDoLeiaute(string mensagem, int linha, int? coluna = null) =>
+        Recusa(ForaDoLeiaute(mensagem), linha, coluna);
+
+    private static Result<LinhaDeRetorno> Recusa(DomainError erro, int linha, int? coluna) =>
+        Result<LinhaDeRetorno>.ValidationFailure([new FieldError(CampoDoArquivo, erro, Posicao: new(linha, coluna))]);
 
     private static DomainError ForaDoLeiaute(string mensagem) =>
         new(NotasDoEnemErrorCodes.ArquivoForaDoLeiaute, mensagem);

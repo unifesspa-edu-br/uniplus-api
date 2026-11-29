@@ -34,6 +34,8 @@ using Microsoft.OpenApi;
 /// </summary>
 public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocumentTransformer
 {
+    private static readonly string[] NomesDosIndices = ["linha", "coluna"];
+
     private const string ProblemDetailsSchemaName = "ProblemDetails";
     private const string RetryablePropertyName = ResultExtensions.RetryableExtensionName;
 
@@ -84,6 +86,8 @@ public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocume
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(context);
 
+        AjustarPosicaoNosDiagnosticos(document);
+
         if (document.Components?.Schemas?.TryGetValue(ProblemDetailsSchemaName, out IOpenApiSchema? schema) != true
             || schema is not OpenApiSchema problemDetails)
         {
@@ -93,6 +97,44 @@ public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocume
         DeclararAsExtensoes(problemDetails);
 
         return Task.CompletedTask;
+    }
+
+    // O gerador envolve referências anuláveis depois dos schema transformers. Na resposta,
+    // a posição e a coluna nulas são omitidas; quando presentes, os índices começam em 1.
+    private static void AjustarPosicaoNosDiagnosticos(OpenApiDocument document)
+    {
+        if (document.Components?.Schemas is not { } schemas)
+        {
+            return;
+        }
+
+        AjustarReferenciaDaPosicao(document, schemas);
+        AjustarIndicesDaPosicao(schemas);
+    }
+
+    private static void AjustarReferenciaDaPosicao(OpenApiDocument document, IDictionary<string, IOpenApiSchema> schemas)
+    {
+        if (schemas.TryGetValue(nameof(ItemDeErroDeCampo), out IOpenApiSchema? item)
+            && item is OpenApiSchema { Properties: { } propriedades })
+        {
+            propriedades["posicaoNoArquivo"] = new OpenApiSchemaReference(nameof(PosicaoNoArquivoNoFio), document);
+        }
+
+    }
+
+    private static void AjustarIndicesDaPosicao(IDictionary<string, IOpenApiSchema> schemas)
+    {
+        if (schemas.TryGetValue(nameof(PosicaoNoArquivoNoFio), out IOpenApiSchema? posicao)
+            && posicao is OpenApiSchema { Properties: { } indices })
+        {
+            foreach (OpenApiSchema indice in NomesDosIndices
+                .Select(nome => indices[nome])
+                .OfType<OpenApiSchema>())
+            {
+                indice.Type = JsonSchemaType.Integer;
+                indice.Minimum = "1";
+            }
+        }
     }
 
     private static void DeclararAsExtensoes(OpenApiSchema problemDetails)
@@ -156,10 +198,23 @@ public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocume
             ["code"] = Texto("O código publicado do erro."),
             ["message"] = Texto("A mensagem do erro, que nunca repete o valor recusado."),
             ["identificadores"] = Identificadores(),
+            ["posicaoNoArquivo"] = PosicaoNoArquivo(),
         },
     };
 
     private static OpenApiSchema Texto(string descricao) => new() { Type = JsonSchemaType.String, Description = descricao };
+
+    private static OpenApiSchema PosicaoNoArquivo() => new()
+    {
+        Type = JsonSchemaType.Object,
+        Description = "Posição da causa no arquivo enviado, sem o conteúdo da célula; ausente quando não há posição.",
+        Required = new HashSet<string>(["linha"], StringComparer.Ordinal),
+        Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
+        {
+            ["linha"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Description = "Linha do arquivo, começando em 1." },
+            ["coluna"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Description = "Coluna, começando em 1; ausente para causa da linha inteira." },
+        },
+    };
 
     private static OpenApiSchema Identificadores() => new()
     {

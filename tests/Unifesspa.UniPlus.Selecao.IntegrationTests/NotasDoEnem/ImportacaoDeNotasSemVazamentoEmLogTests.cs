@@ -44,6 +44,7 @@ public sealed class ImportacaoDeNotasSemVazamentoEmLogTests
 
         invalido.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         valido.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await invalido.Content.ReadAsStringAsync()).Should().NotContain("***.999.999-**");
         ConferirLogsSemDadoDaImportacao(string.Join('\n', logs.Mensagens));
     }
 
@@ -55,6 +56,7 @@ public sealed class ImportacaoDeNotasSemVazamentoEmLogTests
     private static void ConferirLogsSemDadoDaImportacao(string todos)
     {
         todos.Should().Contain("de notas do ENEM importado", "a captura precisa ter alcançado o log da importação");
+        todos.Should().NotContain("***.999.999-**");
         ConferirSemCpfNemInscricao(todos);
         NotasPadrao.Should().AllSatisfy(nota => NotaEmLog.Aparece(todos, nota).Should().BeFalse($"a nota {nota} não pode estar num log"));
     }
@@ -64,7 +66,7 @@ public sealed class ImportacaoDeNotasSemVazamentoEmLogTests
         Linha(Pessoas[0], 1),
         Linha(Pessoas[1], 2),
         Linha(Pessoas[5], 3),
-        Linha(Pessoas[6], 4).Replace("960", "96x", StringComparison.Ordinal),
+        Linha(Pessoas[6], 4, cpf: "***.999.999-**"),
     ]);
 
     private static void ConferirSemCpfNemInscricao(string todos)

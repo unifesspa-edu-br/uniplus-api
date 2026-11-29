@@ -413,6 +413,25 @@
                     }
                   },
                   "description": "O identificador est\u00E1vel de cada item de lista que o campo atravessa, na ordem do caminho, para achar o item mesmo depois de outra grava\u00E7\u00E3o mudar as posi\u00E7\u00F5es. Ausente quando a viola\u00E7\u00E3o n\u00E3o aponta item com identificador; o identificador que j\u00E1 n\u00E3o existe n\u00E3o aponta outro item."
+                },
+                "posicaoNoArquivo": {
+                  "required": [
+                    "linha"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "linha": {
+                      "minimum": 1,
+                      "type": "integer",
+                      "description": "Linha do arquivo, come\u00E7ando em 1."
+                    },
+                    "coluna": {
+                      "minimum": 1,
+                      "type": "integer",
+                      "description": "Coluna, come\u00E7ando em 1; ausente para causa da linha inteira."
+                    }
+                  },
+                  "description": "Posi\u00E7\u00E3o da causa no arquivo enviado, sem o conte\u00FAdo da c\u00E9lula; ausente quando n\u00E3o h\u00E1 posi\u00E7\u00E3o."
                 }
               }
             },

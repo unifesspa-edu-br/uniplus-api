@@ -170,6 +170,32 @@ public sealed class ImportacaoDeNotasEndpointTests
         (await QuantidadeDeLotesAsync(client, cenario)).Should().Be(0);
     }
 
+    [Fact(DisplayName = "recusas de linha e de célula trazem posição no arquivo")]
+    public async Task Importar_ArquivoInvalido_InformaPosicao()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using HttpResponseMessage linha = await ImportarAsync(client, cenario, Bytes([LinhaDe23Campos(Pessoas[0], 1)]));
+        using HttpResponseMessage celula = await ImportarAsync(client, cenario, Bytes([Linha(Pessoas[0], 1, situacoes: ["7", "7", "7", "7", "5"])]));
+        await ConferirPosicaoAsync(linha, 1, null);
+        await ConferirPosicaoAsync(celula, 1, 13);
+    }
+
+    private static async Task ConferirPosicaoAsync(HttpResponseMessage resposta, int linha, int? coluna)
+    {
+        using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement item = documento.RootElement.GetProperty("errors")[0];
+        item.GetProperty("field").GetString().Should().Be("arquivo");
+        JsonElement posicao = item.GetProperty("posicaoNoArquivo");
+        posicao.GetProperty("linha").GetInt32().Should().Be(linha);
+        bool temColuna = posicao.TryGetProperty("coluna", out JsonElement valor);
+        temColuna.Should().Be(coluna.HasValue);
+        if (coluna.HasValue)
+        {
+            valor.GetInt32().Should().Be(coluna.Value);
+        }
+    }
+
     private static async Task<HttpResponseMessage> ImportarSemArquivoAsync(HttpClient client, Cenario cenario)
     {
         using MultipartFormDataContent formulario = new() { { new StringContent("INEP_ENEM_RETORNO"), "leiauteCodigo" }, { new StringContent("v1"), "leiauteVersao" } };

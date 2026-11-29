@@ -54,7 +54,7 @@ public sealed class RecursoNaOpenApiTests
         JsonNode identificador = erro["properties"]!["identificadores"]!["items"]!;
 
         erro["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Equal("code", "message");
-        erro["properties"]!.AsObject().Select(static p => p.Key).Should().Equal("field", "code", "message", "identificadores");
+        erro["properties"]!.AsObject().Select(static p => p.Key).Should().Equal("field", "code", "message", "identificadores", "posicaoNoArquivo");
         identificador["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Equal("lista", "identificador");
     }
 }

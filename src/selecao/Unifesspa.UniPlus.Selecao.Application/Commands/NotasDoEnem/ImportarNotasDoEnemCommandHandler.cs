@@ -25,7 +25,7 @@ public static class ImportarNotasDoEnemCommandHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(relogio);
         Result<ImportacaoDeNotasPreparada> preparada = await preparacao.PrepararAsync(command, cancellationToken).ConfigureAwait(false);
-        return preparada.IsFailure ? Result<ImportacaoDeNotasDto>.Failure(preparada.Error!)
+        return preparada.IsFailure ? Result<ImportacaoDeNotasDto>.ValidationFailure(preparada.Errors)
             : await ConcluirEConfirmarAsync(command, preparada.Value!, importacao, processos, unitOfWork, relogio, cancellationToken).ConfigureAwait(false);
     }
 

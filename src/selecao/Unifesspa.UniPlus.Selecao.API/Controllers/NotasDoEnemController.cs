@@ -39,7 +39,6 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
     Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public; sem isso o MVC ignora a classe e nenhum endpoint é registrado.")]
 public sealed class NotasDoEnemController : ControllerBase
 {
-    private const string CampoDoArquivo = "arquivo";
     private const string CampoDoLeiauteCodigo = "leiauteCodigo";
     private const string CampoDoLeiauteVersao = "leiauteVersao";
 
@@ -172,7 +171,7 @@ public sealed class NotasDoEnemController : ControllerBase
     [EndpointName("ImportarNotasDoEnem")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.NotasEnemImportar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [Consumes("multipart/form-data")]
-    [CorpoMultipart(CampoDoArquivo, CamposDeTexto = [CampoDoLeiauteCodigo, CampoDoLeiauteVersao])]
+    [CorpoMultipart(LeitorDeArquivoDoInep.CampoDoArquivo, CamposDeTexto = [CampoDoLeiauteCodigo, CampoDoLeiauteVersao])]
     [DesligaOVinculoDoFormulario]
     [RequestSizeLimit(LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
@@ -194,7 +193,7 @@ public sealed class NotasDoEnemController : ControllerBase
         {
             return recusa;
         }
-        IFormFile? arquivo = formulario!.Files.GetFile(CampoDoArquivo);
+        IFormFile? arquivo = formulario!.Files.GetFile(LeitorDeArquivoDoInep.CampoDoArquivo);
         recusa = ValidarArquivoDoRetorno(arquivo);
         if (recusa is not null)
         {
