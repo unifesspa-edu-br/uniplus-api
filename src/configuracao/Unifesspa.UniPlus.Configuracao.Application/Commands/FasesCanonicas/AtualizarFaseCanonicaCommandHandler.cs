@@ -14,8 +14,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// coletar inscrição e coletar solicitação de isenção, para a validação vencer a inexistência
 /// (ADR-0125). Encontrada a fase,
 /// <c>Atualizar</c> confere o corpo inteiro contra o código gravado, que o comando não traz por
-/// ser imutável: agrupamento de etapas, complementação documental e marca de solicitação de
-/// isenção. A troca da unidade sugerida é conferida no
+/// ser imutável: agrupamento de etapas e marca de solicitação de isenção. A troca da unidade sugerida é conferida no
 /// cadastro de unidades e acumula com as recusas do agregado; havendo recusa, o que a edição já
 /// mudou na fase rastreada é descartado, porque o SaveChangesAsync do outbox roda depois do
 /// handler mesmo na falha. A fase não é referenciada por chave estrangeira.

@@ -19,7 +19,7 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 /// <param name="OrigemId">Id (Guid v7) da fase viva de origem, no momento do congelamento.</param>
 /// <param name="Codigo">Código canônico congelado (ex.: "HOMOLOGACAO_INSCRICOES").</param>
 /// <param name="AgrupaEtapas">Sinalizador de agrupamento de etapas pontuadas congelado.</param>
-/// <param name="PermiteComplementacao">Sinalizador de complementação documental congelado.</param>
+/// <param name="PermitePedidoDeReenvio">Se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie; valor congelado.</param>
 /// <param name="ColetaInscricao">Sinalizador de coleta de inscrição congelado.</param>
 /// <param name="ColetaSolicitacaoIsencao">Sinalizador de coleta da solicitação de isenção congelado.</param>
 /// <param name="OrganizadaEmChamadas">Sinalizador de fase organizada em chamadas congelado.</param>
@@ -28,7 +28,7 @@ public sealed record FaseCanonicaSnapshot(
     Guid OrigemId,
     string Codigo,
     bool AgrupaEtapas,
-    bool PermiteComplementacao,
+    bool PermitePedidoDeReenvio,
     bool ColetaInscricao,
     bool ColetaSolicitacaoIsencao,
     bool OrganizadaEmChamadas,

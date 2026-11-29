@@ -24,7 +24,7 @@ internal static class LigacaoAoFormulario
     /// <summary>A fase do cronograma que coleta a inscrição, na ordem dada.</summary>
     public static FaseCronograma FaseQueColetaAInscricao(int ordem = 1) => FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: true,
+            Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             ordem, Inicio: new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, 20, 12, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

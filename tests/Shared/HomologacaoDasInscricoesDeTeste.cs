@@ -58,7 +58,7 @@ internal static class HomologacaoDasInscricoesDeTeste
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos, com o ciclo de recurso completo, na ordem dada.</summary>
     internal static FaseCronograma FaseQueHomologaComRecurso(int ordem, string codigo = "HOMOLOGACAO_DAS_INSCRICOES", string resultado = "RESULTADO_DA_HOMOLOGACAO") => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         PublicacoesDaFaseQueHomologaComRecurso(resultado),
         bancasRequeridas: BancasDaFaseQueHomologaComRecurso()).Value!;

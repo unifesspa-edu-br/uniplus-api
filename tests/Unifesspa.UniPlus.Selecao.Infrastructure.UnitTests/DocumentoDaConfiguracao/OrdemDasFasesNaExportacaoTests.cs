@@ -55,7 +55,7 @@ public sealed class OrdemDasFasesNaExportacaoTests
         FaseCronograma.Criar(
             ChaveLocal.Criar(chave).Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                origemId: Guid.NewGuid(), codigo: codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false,
+                origemId: Guid.NewGuid(), codigo: codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false,
                 coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome(codigo),
             new DecisoesDeCronogramaDaFase(
                 Ordem: ordem, Inicio: new DateTimeOffset(2026, inicio, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, inicio, 20, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

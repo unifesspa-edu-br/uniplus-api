@@ -109,7 +109,7 @@ public sealed class FaseCanonicaReaderPorCodigosTests : IAsyncLifetime
         using JsonDocument documento = JsonDocument.Parse(json);
         documento.RootElement.EnumerateObject().Select(static p => p.Name)
             .Should().BeEquivalentTo(
-                ["id", "codigo", "nome", "descricao", "agrupaEtapas", "permiteComplementacao", "baseLegal", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "origemData"],
+                ["id", "codigo", "nome", "descricao", "agrupaEtapas", "permitePedidoDeReenvio", "baseLegal", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "origemData"],
                 "campo novo no contrato exige decidir se a unidade sugerida deve ser entregue");
     }
 
@@ -160,6 +160,6 @@ public sealed class FaseCanonicaReaderPorCodigosTests : IAsyncLifetime
         FaseCanonica.Criar(
             codigo, $"Fase {codigo}", null, null, "NO_EDITAL",
             new SinalizadoresInformados(
-                AgrupaEtapas: false, PermiteComplementacao: false, ColetaInscricao: false,
+                AgrupaEtapas: false, PermitePedidoDeReenvio: false, ColetaInscricao: false,
                 ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false)).Value!;
 }

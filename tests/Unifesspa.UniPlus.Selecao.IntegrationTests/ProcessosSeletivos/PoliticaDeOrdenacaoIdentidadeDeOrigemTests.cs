@@ -26,7 +26,7 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
     private static FaseCronograma FaseDeAlfaFase() => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         id: IdFixo(1),
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: "ALFA_FASE", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: true, coletaInscricao: true,
+            origemId: Guid.CreateVersion7(), codigo: "ALFA_FASE", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: true, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 2, Inicio: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 2, 28, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
@@ -36,7 +36,7 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
     private static FaseCronograma FaseDeZetaFase() => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         id: IdFixo(2),
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: "ZETA_FASE", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: true, coletaInscricao: true,
+            origemId: Guid.CreateVersion7(), codigo: "ZETA_FASE", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: true, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
@@ -112,7 +112,7 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
 
     private static FaseCronograma FaseComAsBancas(string codigo, params BancaRequerida[] bancas) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: true, coletaInscricao: true,
+            origemId: Guid.CreateVersion7(), codigo: codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: true, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

@@ -30,7 +30,7 @@ internal sealed record CorpoDoTipoDeFase
 
     public bool? AgrupaEtapas { get; init; } = false;
 
-    public bool? PermiteComplementacao { get; init; } = false;
+    public bool? PermitePedidoDeReenvio { get; init; } = false;
 
     public bool? ColetaInscricao { get; init; } = false;
 

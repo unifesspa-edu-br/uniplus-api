@@ -3897,8 +3897,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_tipos_de_fase_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
-                            t.HasCheckConstraint("ck_tipos_de_fase_complementacao", "permite_complementacao = false OR codigo IN ('HOMOLOGACAO_INSCRICOES')");
-
                             t.HasCheckConstraint("ck_tipos_de_fase_inscricao_e_isencao_exclusivas", "NOT (coleta_inscricao AND coleta_solicitacao_isencao)");
 
                             t.HasCheckConstraint("ck_tipos_de_fase_origem_data", "origem_data IN ('NO_EDITAL', 'NA_EXECUCAO')");
@@ -13260,10 +13258,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("origem_data")
                         .HasComment("Momento em que as datas da fase são definidas. Códigos: NO_EDITAL, NA_EXECUCAO.");
 
-                    b.Property<bool>("PermiteComplementacao")
+                    b.Property<bool>("PermitePedidoDeReenvio")
                         .HasColumnType("boolean")
-                        .HasColumnName("permite_complementacao")
-                        .HasComment("Indica se a fase permite complementar informações.");
+                        .HasColumnName("permite_pedido_de_reenvio")
+                        .HasComment("Indica se, nesta fase, quem analisa um documento pode pedir o reenvio dele.");
 
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
@@ -17905,12 +17903,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("organizada_em_chamadas")
                                 .HasComment("Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.");
 
-                            b1.Property<bool>("PermiteComplementacao")
+                            b1.Property<bool>("PermitePedidoDeReenvio")
                                 .ValueGeneratedOnAdd()
                                 .HasColumnType("boolean")
                                 .HasDefaultValue(false)
-                                .HasColumnName("permite_complementacao")
-                                .HasComment("Indica se a fase permite complementação.");
+                                .HasColumnName("permite_pedido_de_reenvio")
+                                .HasComment("Indica se, nas fases deste tipo, quem analisa um documento pode pedir o reenvio dele.");
 
                             b1.HasKey("FaseCanonicaId");
 
@@ -17928,7 +17926,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = true,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -17937,7 +17935,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = true,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -17946,7 +17944,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = true
+                                    PermitePedidoDeReenvio = true
                                 },
                                 new
                                 {
@@ -17955,7 +17953,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -17964,7 +17962,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -17973,7 +17971,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -17982,7 +17980,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -17991,7 +17989,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -18000,7 +17998,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -18009,7 +18007,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = true,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -18018,7 +18016,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -18027,7 +18025,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -18036,7 +18034,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 },
                                 new
                                 {
@@ -18045,7 +18043,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     ColetaInscricao = false,
                                     ColetaSolicitacaoIsencao = false,
                                     OrganizadaEmChamadas = false,
-                                    PermiteComplementacao = false
+                                    PermitePedidoDeReenvio = false
                                 });
                         });
 

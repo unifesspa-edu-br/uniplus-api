@@ -43,7 +43,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false,
-                permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+                permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(
                 ordem, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
                 UnidadeResponsavel: UnidadesDeTeste.Ceps),
@@ -53,7 +53,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 atual.FaseCanonicaOrigemId, atual.Codigo, atual.OrigemData, atual.AgrupaEtapas,
-                atual.PermiteComplementacao, atual.ColetaInscricao, atual.ColetaSolicitacaoIsencao),
+                atual.PermitePedidoDeReenvio, atual.ColetaInscricao, atual.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(atual.Ordem, atual.Inicio, atual.Fim, unidade),
             new PublicacoesDaFase([.. atual.Produtos], atual.EmiteParecerIndividual, atual.RegraRecurso),
             [.. atual.BancasRequeridas]).Value!;

@@ -12,7 +12,7 @@ namespace Unifesspa.UniPlus.Configuracao.Contracts;
 /// <param name="Nome">Rótulo de apresentação.</param>
 /// <param name="Descricao">Descrição livre opcional.</param>
 /// <param name="AgrupaEtapas">Verdadeiro apenas para a fase de avaliação (agrupa Etapas pontuadas).</param>
-/// <param name="PermiteComplementacao">Se a fase admite reenvio/complementação documental.</param>
+/// <param name="PermitePedidoDeReenvio">Se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie.</param>
 /// <param name="BaseLegal">Base legal opcional.</param>
 /// <param name="ColetaInscricao">Se a fase coleta inscrição (decide o piso mínimo quando a origem é inscrição própria).</param>
 /// <param name="ColetaSolicitacaoIsencao">Se a fase abre o período em que o candidato pede isenção da taxa.</param>
@@ -24,7 +24,7 @@ public sealed record FaseCanonicaView(
     string Nome,
     string? Descricao,
     bool AgrupaEtapas,
-    bool PermiteComplementacao,
+    bool PermitePedidoDeReenvio,
     string? BaseLegal,
     bool ColetaInscricao,
     bool ColetaSolicitacaoIsencao,

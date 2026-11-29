@@ -24,9 +24,9 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     private static ProcessoSeletivo NovoProcesso(OrigemCandidatos origem = OrigemCandidatos.ImportacaoExterna) =>
         ProcessoSeletivo.Criar("PS Conferências de Grupo", TiposDeProcessoDeTeste.Sisu, origem, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static FaseCronograma NovaFase(Guid faseCanonicaOrigemId, bool permiteComplementacao) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma NovaFase(Guid faseCanonicaOrigemId, bool permitePedidoDeReenvio) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            faseCanonicaOrigemId, "INSCRICAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permiteComplementacao: permiteComplementacao, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            faseCanonicaOrigemId, "INSCRICAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: permitePedidoDeReenvio, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
         bancasRequeridas: []).Value!;
@@ -47,7 +47,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void Grupo_AcrescimoNaoOferecido_Bloqueia()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
@@ -66,7 +66,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void Grupo_ComConsequenciaEBaseLegalPendente_ReprovaConformidade()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
@@ -83,7 +83,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void Grupo_ComConsequenciaEBaseLegalResolvida_AprovaConformidade()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
@@ -100,7 +100,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void Grupo_FaseSemComplementacao_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: false);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: false);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
@@ -114,13 +114,13 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         Guid faseCanonicaOrigemId = Guid.CreateVersion7();
-        FaseCronograma faseComComplementacao = NovaFase(faseCanonicaOrigemId, permiteComplementacao: true);
+        FaseCronograma faseComComplementacao = NovaFase(faseCanonicaOrigemId, permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([faseComComplementacao], []).IsSuccess.Should().BeTrue();
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(faseComComplementacao.Id), 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [regraDeDocumento]).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirCronogramaFases([NovaFase(faseCanonicaOrigemId, permiteComplementacao: false)], []);
+        Result resultado = processo.DefinirCronogramaFases([NovaFase(faseCanonicaOrigemId, permitePedidoDeReenvio: false)], []);
 
         resultado.IsSuccess.Should().BeTrue();
         processo.DocumentosExigidos.Should().ContainSingle();
@@ -130,7 +130,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void RegraDeDocumentoSemGrupo_QuantidadeMinimaMaiorQueUm_NaoBloqueia()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0, quantidadeMinima: 2).Value!;
@@ -145,7 +145,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void RegraDeDocumentoSemGrupo_ComCriterioDeDistincaoDasApresentacoes_NaoBloqueia()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(
@@ -162,7 +162,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void RegraDeDocumentoSemGrupo_CardinalidadePadrao_NaoBloqueia()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
@@ -175,7 +175,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
 
     private static FaseCronograma FaseDeInscricao() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: true, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+            Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: true, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("INSCRICAO", PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false, RegraRecurso: null),
@@ -213,7 +213,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
     public void Grupo_ComItens_NaoBloqueia()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: true);
+        FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permitePedidoDeReenvio: true);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;

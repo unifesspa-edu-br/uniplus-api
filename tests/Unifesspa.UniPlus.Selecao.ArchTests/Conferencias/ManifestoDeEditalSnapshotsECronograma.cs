@@ -100,7 +100,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         [typeof(FaseCronograma)] = (
             [
                 "Chave", "Ordem", "NoMesmoMomentoDaAnterior", "FaseCanonicaOrigemId", "Codigo", "OrigemData",
-                "AgrupaEtapas", "PermiteComplementacao",
+                "AgrupaEtapas", "PermitePedidoDeReenvio",
                 "ColetaInscricao", "ColetaSolicitacaoIsencao", "OrganizadaEmChamadas", "Inicio", "Fim",
                 "Produtos", "EmiteParecerIndividual",
                 "BancasRequeridas", "RegraRecurso", "UnidadeResponsavel", "TiposDeDecisao",

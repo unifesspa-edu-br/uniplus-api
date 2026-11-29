@@ -80,17 +80,6 @@ public sealed class FaseCanonicaCoerenciaDosSinalizadoresTests
         r.Errors[0].Error.Code.Should().Be(FaseCanonicaErrorCodes.AgrupaEtapasApenasAvaliacao);
     }
 
-    [Fact(DisplayName = "Solicitação de isenção não permite complementação documental")]
-    public void Criar_SolicitacaoIsencaoComComplementacao_Falha()
-    {
-        Result<FaseCanonica> r = Criar(
-            codigo: FaseCanonicaCatalogo.CodigoSolicitacaoIsencao,
-            sinalizadores: Sinalizadores(permiteComplementacao: true, coletaSolicitacaoIsencao: true));
-
-        r.IsFailure.Should().BeTrue();
-        r.Errors[0].Error.Code.Should().Be(FaseCanonicaErrorCodes.ComplementacaoApenasFasesPermitidas);
-    }
-
     // ── Coerência agrupa_etapas ⇒ avaliação ────────────────────────────────────
 
     [Fact(DisplayName = "Agrupar etapas verdadeiro para a fase de avaliação é aceito")]
@@ -112,25 +101,30 @@ public sealed class FaseCanonicaCoerenciaDosSinalizadoresTests
         r.Error!.Code.Should().Be(FaseCanonicaErrorCodes.AgrupaEtapasApenasAvaliacao);
     }
 
-    // ── Coerência permite_complementacao ⇒ fases permitidas ────────────────────
+    // ── Pedido de reenvio: qualquer tipo de fase pode permitir ─────────────────
 
-    [Fact(DisplayName = "Permitir complementação verdadeiro em fase permitida é aceito")]
-    public void Criar_ComplementacaoFasePermitida_Aceita()
+    public static TheoryData<string> TodosOsCodigos => [.. FaseCanonicaCatalogo.Codigos];
+
+    [Theory(DisplayName = "Criar qualquer tipo de fase com o pedido de reenvio permitido é aceito")]
+    [MemberData(nameof(TodosOsCodigos))]
+    public void Criar_PedidoDeReenvioPermitido_AceitaEmQualquerTipoDeFase(string codigo)
     {
-        Result<FaseCanonica> r = Criar(
-            codigo: "HOMOLOGACAO_INSCRICOES", nome: "Fase", sinalizadores: Sinalizadores(permiteComplementacao: true));
+        Result<FaseCanonica> r = Criar(codigo: codigo, sinalizadores: ComPedidoDeReenvioPermitido(codigo));
 
         r.IsSuccess.Should().BeTrue();
+        r.Value!.Sinalizadores.PermitePedidoDeReenvio.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Permitir complementação verdadeiro em fase vedada (habilitação) é rejeitado")]
-    public void Criar_ComplementacaoFaseVedada_Falha()
+    [Theory(DisplayName = "Alterar qualquer tipo de fase para permitir o pedido de reenvio é aceito")]
+    [MemberData(nameof(TodosOsCodigos))]
+    public void Atualizar_PedidoDeReenvioPermitido_AceitaEmQualquerTipoDeFase(string codigo)
     {
-        Result<FaseCanonica> r = Criar(
-            codigo: "HABILITACAO", nome: "Habilitação", sinalizadores: Sinalizadores(permiteComplementacao: true));
+        FaseCanonica f = Criar(codigo: codigo).Value!;
 
-        r.IsFailure.Should().BeTrue();
-        r.Error!.Code.Should().Be(FaseCanonicaErrorCodes.ComplementacaoApenasFasesPermitidas);
+        Result r = f.Atualizar("Fase", null, null, "NO_EDITAL", ComPedidoDeReenvioPermitido(codigo));
+
+        r.IsSuccess.Should().BeTrue();
+        f.Sinalizadores.PermitePedidoDeReenvio.Should().BeTrue();
     }
 
     // ── Atualização e acumulação ───────────────────────────────────────────────
@@ -161,27 +155,25 @@ public sealed class FaseCanonicaCoerenciaDosSinalizadoresTests
         resultado.Errors[0].Error.Code.Should().Be(FaseCanonicaErrorCodes.CodigoForaDoConjuntoCanonico);
     }
 
-    [Fact(DisplayName = "Todas as marcas incoerentes acumulam as quatro recusas na ordem: agrupamento, complementação, marca e exclusividade")]
-    public void Criar_QuatroMarcasIncoerentes_AcumulaAsQuatroRecusasNaOrdem()
+    [Fact(DisplayName = "Todas as marcas incoerentes acumulam as três recusas na ordem: agrupamento, marca de isenção e exclusividade")]
+    public void Criar_MarcasIncoerentes_AcumulaAsTresRecusasNaOrdem()
     {
-        Result<FaseCanonica> resultado = CriarHabilitacaoComAsQuatroMarcasLigadas();
+        Result<FaseCanonica> resultado = CriarHabilitacaoComAsMarcasLigadas();
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("agrupaEtapas", FaseCanonicaErrorCodes.AgrupaEtapasApenasAvaliacao),
-            ("permiteComplementacao", FaseCanonicaErrorCodes.ComplementacaoApenasFasesPermitidas),
             ("coletaSolicitacaoIsencao", FaseCanonicaErrorCodes.SolicitacaoIsencaoApenasNaFaseDeIsencao),
             ("coletaSolicitacaoIsencao", FaseCanonicaErrorCodes.ColetaInscricaoEIsencaoMutuamenteExclusivas));
     }
 
-    [Fact(DisplayName = "Cada uma das quatro recusas traz a mensagem da sua regra")]
-    public void Criar_QuatroMarcasIncoerentes_CadaRecusaTrazASuaMensagem()
+    [Fact(DisplayName = "Cada uma das três recusas traz a mensagem da sua regra")]
+    public void Criar_MarcasIncoerentes_CadaRecusaTrazASuaMensagem()
     {
-        Result<FaseCanonica> resultado = CriarHabilitacaoComAsQuatroMarcasLigadas();
+        Result<FaseCanonica> resultado = CriarHabilitacaoComAsMarcasLigadas();
 
         resultado.Errors.Select(e => e.Error.Message).Should().Equal(
             "Apenas a fase de avaliação agrupa etapas pontuadas.",
-            "Complementação documental só é permitida na fase de homologação das inscrições.",
             "A marca de solicitação de isenção pertence à fase de isenção, e só a ela.",
             "Uma fase não coleta inscrição e solicitação de isenção ao mesmo tempo — são períodos distintos, cada um com o seu prazo.");
     }
@@ -268,9 +260,14 @@ public sealed class FaseCanonicaCoerenciaDosSinalizadoresTests
         r.IsSuccess.Should().BeTrue();
     }
 
-    private static Result<FaseCanonica> CriarHabilitacaoComAsQuatroMarcasLigadas() =>
+    private static Result<FaseCanonica> CriarHabilitacaoComAsMarcasLigadas() =>
         Criar(
             codigo: "HABILITACAO",
             sinalizadores: Sinalizadores(
-                agrupaEtapas: true, permiteComplementacao: true, coletaInscricao: true, coletaSolicitacaoIsencao: true));
+                agrupaEtapas: true, permitePedidoDeReenvio: true, coletaInscricao: true, coletaSolicitacaoIsencao: true));
+
+    private static SinalizadoresInformados ComPedidoDeReenvioPermitido(string codigo) =>
+        Sinalizadores(
+            permitePedidoDeReenvio: true,
+            coletaSolicitacaoIsencao: codigo == FaseCanonicaCatalogo.CodigoSolicitacaoIsencao);
 }

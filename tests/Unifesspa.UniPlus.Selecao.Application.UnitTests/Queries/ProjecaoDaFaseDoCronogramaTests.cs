@@ -28,12 +28,12 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     private static readonly DateTimeOffset Inicio = new(2027, 2, 1, 3, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Fim = new(2027, 2, 11, 2, 59, 59, TimeSpan.Zero);
 
-    private static OrigemCanonicaDaFase Origem(bool agrupaEtapas, bool permiteComplementacao, bool coletaInscricao, bool coletaIsencao) => OrigensDoTipoDeFaseDeTeste.Da(
+    private static OrigemCanonicaDaFase Origem(bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao, bool coletaIsencao) => OrigensDoTipoDeFaseDeTeste.Da(
         origemId: OrigemId,
         codigo: "RESULTADO_PRELIMINAR",
         origemData: OrigemDataFase.NoEdital,
         agrupaEtapas: agrupaEtapas,
-        permiteComplementacao: permiteComplementacao,
+        permitePedidoDeReenvio: permitePedidoDeReenvio,
         coletaInscricao: coletaInscricao,
         coletaSolicitacaoIsencao: coletaIsencao);
 
@@ -60,11 +60,11 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
         []);
 
     private static FaseCronograma FaseCompleta(
-        bool agrupaEtapas = true, bool permiteComplementacao = false, bool coletaInscricao = true, bool coletaIsencao = false,
+        bool agrupaEtapas = true, bool permitePedidoDeReenvio = false, bool coletaInscricao = true, bool coletaIsencao = false,
         RegraDeHomologacaoDasInscricoes? regraDeHomologacao = null, bool noMesmoMomentoDaAnterior = false) =>
         FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             FaseId,
-            Origem(agrupaEtapas, permiteComplementacao, coletaInscricao, coletaIsencao),
+            Origem(agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaIsencao),
             Cronograma(new UnidadeResponsavelSnapshot(UnidadeId, "CEPS", "CEPS", "Centro de Processos Seletivos"), noMesmoMomentoDaAnterior),
             new PublicacoesDaFase(
                 Produtos: Produtos(),
@@ -77,7 +77,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     private static FaseCronograma FaseSemUnidadeNemPublicacoes() =>
         FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             FaseId,
-            Origem(agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaIsencao: false),
+            Origem(agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaIsencao: false),
             Cronograma(unidade: null),
             new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
             []);
@@ -112,9 +112,9 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     [InlineData(false, false, true, true)]
     [InlineData(true, false, true, false)]
     [InlineData(false, true, false, true)]
-    public void ProjetarFase_TracosDaFaseCanonica_CaemNoCampoCerto(bool agrupaEtapas, bool permiteComplementacao, bool coletaInscricao, bool coletaIsencao)
+    public void ProjetarFase_TracosDaFaseCanonica_CaemNoCampoCerto(bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao, bool coletaIsencao)
     {
-        FaseCronograma fase = FaseCompleta(agrupaEtapas, permiteComplementacao, coletaInscricao, coletaIsencao);
+        FaseCronograma fase = FaseCompleta(agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaIsencao);
 
         FaseCanonicaCongeladaDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).FaseCanonica;
 
@@ -122,7 +122,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             OrigemId: OrigemId,
             OrigemData: CodigoComRotulo<OrigemDataFase>.De(OrigemDataFase.NoEdital),
             AgrupaEtapas: agrupaEtapas,
-            PermiteComplementacao: permiteComplementacao,
+            PermitePedidoDeReenvio: permitePedidoDeReenvio,
             ColetaInscricao: coletaInscricao,
             ColetaSolicitacaoIsencao: coletaIsencao,
             OrganizadaEmChamadas: fase.OrganizadaEmChamadas));

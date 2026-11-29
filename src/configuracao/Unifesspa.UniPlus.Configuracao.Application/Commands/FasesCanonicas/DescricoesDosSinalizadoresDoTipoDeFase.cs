@@ -7,7 +7,7 @@ internal static class DescricoesDosSinalizadoresDoTipoDeFase
 
     public const string AgrupaEtapas = "Se o tipo de fase agrupa as etapas pontuadas." + Recusa;
 
-    public const string PermiteComplementacao = "Se o tipo de fase admite complementação documental." + Recusa;
+    public const string PermitePedidoDeReenvio = "Se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie." + Recusa;
 
     public const string ColetaInscricao = "Se o tipo de fase coleta inscrições." + Recusa;
 

@@ -35,7 +35,7 @@ internal static class ApoioDoEnvelopeCodec
 
     internal static (ProcessoSeletivo Processo, FaseCronograma Fase) ProcessoDeInscricao(string titulo)
     {
-        FaseCronograma fase = ProcessoBaseDeEnvelope.FaseUnica("INSCRICAO", "INSCRICAO", permiteComplementacao: true);
+        FaseCronograma fase = ProcessoBaseDeEnvelope.FaseUnica("INSCRICAO", "INSCRICAO", permitePedidoDeReenvio: true);
         return (ProcessoBaseDeEnvelope.Montar(titulo, fase), fase);
     }
 

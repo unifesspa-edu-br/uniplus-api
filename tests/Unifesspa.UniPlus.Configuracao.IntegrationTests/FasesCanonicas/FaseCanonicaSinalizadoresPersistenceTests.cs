@@ -58,16 +58,29 @@ public sealed class FaseCanonicaSinalizadoresPersistenceTests
     [InlineData("HOMOLOGACAO_INSCRICOES", false, true, false)]
     [InlineData("RESULTADO_FINAL", false, false, true)]
     public async Task Sinalizadores_GravadosVoltamIguaisNaLeitura(
-        string codigo, bool agrupaEtapas, bool permiteComplementacao, bool coletaInscricao)
+        string codigo, bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao)
     {
         await LiberarSlotAsync(codigo);
-        SinalizadoresInformados sinalizadores = new(agrupaEtapas, permiteComplementacao, coletaInscricao, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false);
+        SinalizadoresInformados sinalizadores = new(agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, ColetaSolicitacaoIsencao: false, OrganizadaEmChamadas: false);
         FaseCanonica fase = FaseCanonica.Criar(codigo, "Fase", null, null, "NO_EDITAL", sinalizadores).Value!;
         await GravarComoAsync("admin-a", fase);
 
         FaseCanonica lida = await LerAsync(fase.Id);
 
         lida.Sinalizadores.Should().Be(fase.Sinalizadores);
+    }
+
+    [Fact(DisplayName = "A habilitação grava com o pedido de reenvio permitido: o banco não restringe a marca por código")]
+    public async Task PedidoDeReenvio_HabilitacaoGravaComAMarcaLigada()
+    {
+        await LiberarSlotAsync("HABILITACAO");
+        SinalizadoresInformados sinalizadores = new(false, PermitePedidoDeReenvio: true, false, false, false);
+        FaseCanonica fase = FaseCanonica.Criar("HABILITACAO", "Habilitação", null, null, "NO_EDITAL", sinalizadores).Value!;
+        await GravarComoAsync("admin-a", fase);
+
+        FaseCanonica lida = await LerAsync(fase.Id);
+
+        lida.Sinalizadores.PermitePedidoDeReenvio.Should().BeTrue();
     }
 
     [Theory(DisplayName = "A marca de organizada em chamadas grava na coluna própria e volta igual na leitura")]
@@ -96,7 +109,7 @@ public sealed class FaseCanonicaSinalizadoresPersistenceTests
         await AtualizarComoAsync("admin-b", fase.Id, new SinalizadoresInformados(false, true, false, false, false));
 
         FaseCanonica lida = await LerAsync(fase.Id);
-        lida.Sinalizadores.PermiteComplementacao.Should().BeTrue();
+        lida.Sinalizadores.PermitePedidoDeReenvio.Should().BeTrue();
         lida.UpdatedBy.Should().Be("admin-b");
     }
 

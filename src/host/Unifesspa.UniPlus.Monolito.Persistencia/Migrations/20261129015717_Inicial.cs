@@ -1314,7 +1314,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     descricao = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true, comment: "Descrição do propósito da fase, quando informada."),
                     base_legal = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true, comment: "Fundamento legal da fase, quando informado."),
                     agrupa_etapas = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se a fase agrupa etapas de avaliação."),
-                    permite_complementacao = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se a fase permite complementação."),
+                    permite_pedido_de_reenvio = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se, nas fases deste tipo, quem analisa um documento pode pedir o reenvio dele."),
                     coleta_inscricao = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se a fase coleta inscrições."),
                     coleta_solicitacao_isencao = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se a fase coleta solicitações de isenção."),
                     organizada_em_chamadas = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório."),
@@ -1336,7 +1336,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     table.CheckConstraint("ck_tipos_de_fase_agrupa_etapas", "agrupa_etapas = false OR codigo = 'AVALIACAO'");
                     table.CheckConstraint("ck_tipos_de_fase_codigo_canonico", "codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'LISTA_ESPERA', 'CHAMADA')");
                     table.CheckConstraint("ck_tipos_de_fase_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
-                    table.CheckConstraint("ck_tipos_de_fase_complementacao", "permite_complementacao = false OR codigo IN ('HOMOLOGACAO_INSCRICOES')");
                     table.CheckConstraint("ck_tipos_de_fase_inscricao_e_isencao_exclusivas", "NOT (coleta_inscricao AND coleta_solicitacao_isencao)");
                     table.CheckConstraint("ck_tipos_de_fase_origem_data", "origem_data IN ('NO_EDITAL', 'NA_EXECUCAO')");
                     table.CheckConstraint("ck_tipos_de_fase_solicitacao_isencao", "coleta_solicitacao_isencao = (codigo = 'SOLICITACAO_ISENCAO')");
@@ -2650,7 +2649,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     unidade_responsavel_nome = table.Column<string>(type: "character varying(250)", maxLength: 250, nullable: true, comment: "Nome da unidade responsável, copiado quando definida."),
                     origem_data = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Momento em que as datas da fase são definidas. Códigos: NO_EDITAL, NA_EXECUCAO."),
                     agrupa_etapas = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase agrupa etapas de avaliação."),
-                    permite_complementacao = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase permite complementar informações."),
+                    permite_pedido_de_reenvio = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se, nesta fase, quem analisa um documento pode pedir o reenvio dele."),
                     coleta_inscricao = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase recebe inscrições."),
                     coleta_solicitacao_isencao = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase recebe pedidos de isenção da taxa."),
                     organizada_em_chamadas = table.Column<bool>(type: "boolean", nullable: false, comment: "Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório."),
@@ -5730,7 +5729,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             migrationBuilder.InsertData(
                 schema: "configuracao",
                 table: "tipos_de_fase",
-                columns: new[] { "id", "base_legal", "codigo", "created_at", "created_by", "deleted_at", "deleted_by", "descricao", "is_deleted", "nome", "origem_data", "unidade_sugerida_nome", "unidade_sugerida_origem_id", "unidade_sugerida_sigla", "updated_at", "updated_by", "permite_complementacao" },
+                columns: new[] { "id", "base_legal", "codigo", "created_at", "created_by", "deleted_at", "deleted_by", "descricao", "is_deleted", "nome", "origem_data", "unidade_sugerida_nome", "unidade_sugerida_origem_id", "unidade_sugerida_sigla", "updated_at", "updated_by", "permite_pedido_de_reenvio" },
                 values: new object[] { new Guid("f45e0000-0000-7000-8000-000000000003"), null, "HOMOLOGACAO_INSCRICOES", new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, null, null, "Conferência das inscrições recebidas e publicação de quais foram homologadas.", false, "Homologação das inscrições", "NO_EDITAL", null, null, null, null, null, true });
 
             migrationBuilder.InsertData(

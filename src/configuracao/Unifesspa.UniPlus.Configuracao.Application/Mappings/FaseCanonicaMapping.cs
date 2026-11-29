@@ -13,8 +13,8 @@ public static class FaseCanonicaMapping
         ArgumentNullException.ThrowIfNull(fase);
         return new FaseCanonicaDto(
             fase.Id, fase.Codigo.Valor, fase.Nome, fase.Descricao,
-            fase.Sinalizadores.AgrupaEtapas, fase.Sinalizadores.PermiteComplementacao,
-            FaseCanonicaCatalogo.AdmiteAgruparEtapas(fase.Codigo.Valor), FaseCanonicaCatalogo.AdmiteComplementacao(fase.Codigo.Valor),
+            fase.Sinalizadores.AgrupaEtapas, fase.Sinalizadores.PermitePedidoDeReenvio,
+            FaseCanonicaCatalogo.AdmiteAgruparEtapas(fase.Codigo.Valor),
             fase.BaseLegal, fase.Sinalizadores.ColetaInscricao, fase.Sinalizadores.ColetaSolicitacaoIsencao,
             fase.Sinalizadores.OrganizadaEmChamadas,
             CodigoComRotulo<OrigemDataFase>.De(fase.OrigemData),

@@ -94,7 +94,7 @@ public sealed record FaseCronogramaDto(
 /// canônicas publica — a origem deste campo é aquele cadastro, não a escrita daqui.
 /// </param>
 /// <param name="AgrupaEtapas">Se a fase agrupa etapas de avaliação.</param>
-/// <param name="PermiteComplementacao">Se a fase admite complementação de documentos.</param>
+/// <param name="PermitePedidoDeReenvio">Se, nesta fase, quem analisa um documento pode pedir que a pessoa candidata o reenvie.</param>
 /// <param name="ColetaInscricao">Se a fase coleta a inscrição.</param>
 /// <param name="ColetaSolicitacaoIsencao">Se a fase coleta a solicitação de isenção da taxa.</param>
 /// <param name="OrganizadaEmChamadas">Se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.</param>
@@ -102,7 +102,7 @@ public sealed record FaseCanonicaCongeladaDto(
     Guid OrigemId,
     CodigoComRotulo<OrigemDataFase> OrigemData,
     bool AgrupaEtapas,
-    bool PermiteComplementacao,
+    bool PermitePedidoDeReenvio,
     bool ColetaInscricao,
     bool ColetaSolicitacaoIsencao,
     bool OrganizadaEmChamadas);

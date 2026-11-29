@@ -54,7 +54,7 @@ internal static class ExemploDeConfiguracao
         processo.DefinirCronogramaFases([
             FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
                 OrigensDoTipoDeFaseDeTeste.Da(
-                    origemId: new Guid("44444444-4444-4444-4444-444444444444"), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: false,
+                    origemId: new Guid("44444444-4444-4444-4444-444444444444"), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false,
                     coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome("Resultado final"),
                 new DecisoesDeCronogramaDaFase(
                     Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),

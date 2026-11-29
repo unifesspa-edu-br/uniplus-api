@@ -49,7 +49,7 @@ internal static class ProcessoComFaseQueSaiDeTeste
 
     private static FaseCronograma FaseDeAvaliacao() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            origemId: Guid.CreateVersion7(), codigo: CodigoDaFaseQueSai, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permiteComplementacao: false,
+            origemId: Guid.CreateVersion7(), codigo: CodigoDaFaseQueSai, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 2, Inicio: new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 2, 10, 0, 0, 0, TimeSpan.Zero),

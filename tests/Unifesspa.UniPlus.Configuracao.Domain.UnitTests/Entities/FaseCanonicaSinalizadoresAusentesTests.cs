@@ -14,7 +14,7 @@ public sealed class FaseCanonicaSinalizadoresAusentesTests
 {
     [Theory(DisplayName = "Sinalizador ausente é recusado com o campo e a orientação do próprio sinalizador")]
     [InlineData("agrupaEtapas", "Informe se o tipo de fase agrupa as etapas pontuadas.")]
-    [InlineData("permiteComplementacao", "Informe se o tipo de fase admite complementação documental.")]
+    [InlineData("permitePedidoDeReenvio", "Informe se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie.")]
     [InlineData("coletaInscricao", "Informe se o tipo de fase coleta inscrições.")]
     [InlineData("coletaSolicitacaoIsencao", "Informe se o tipo de fase coleta a solicitação de isenção da taxa.")]
     [InlineData("organizadaEmChamadas", "Informe se o tipo de fase é organizada em chamadas.")]
@@ -28,13 +28,13 @@ public sealed class FaseCanonicaSinalizadoresAusentesTests
         resultado.Errors[0].Error.Message.Should().Be(orientacao);
     }
 
-    [Fact(DisplayName = "Os cinco sinalizadores ausentes saem na ordem: agrupaEtapas, permiteComplementacao, coletaInscricao, coletaSolicitacaoIsencao, organizadaEmChamadas")]
+    [Fact(DisplayName = "Os cinco sinalizadores ausentes saem na ordem: agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaSolicitacaoIsencao, organizadaEmChamadas")]
     public void Criar_CincoSinalizadoresAusentes_RecusaNaOrdem()
     {
         Result<FaseCanonica> resultado = Criar(sinalizadores: new SinalizadoresInformados(null, null, null, null, null));
 
         resultado.Errors.Select(recusa => recusa.Field).Should().Equal(
-            "agrupaEtapas", "permiteComplementacao", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas");
+            "agrupaEtapas", "permitePedidoDeReenvio", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas");
         resultado.Errors.Should().OnlyContain(recusa => recusa.Error.Code == CodigosDeValidacao.Obrigatorio);
     }
 
@@ -60,15 +60,15 @@ public sealed class FaseCanonicaSinalizadoresAusentesTests
             ("coletaInscricao", CodigosDeValidacao.Obrigatorio));
     }
 
-    [Fact(DisplayName = "Complementação ausente com agrupar etapas ligado fora da avaliação recusa a ausência e depois a coerência com o código")]
+    [Fact(DisplayName = "Pedido de reenvio ausente com agrupar etapas ligado fora da avaliação recusa a ausência e depois a coerência com o código")]
     public void Criar_AusenciaComAgrupaEtapasForaDaAvaliacao_AcumulaAusenciaECoerencia()
     {
         Result<FaseCanonica> resultado = Criar(
             codigo: "HOMOLOGACAO_INSCRICOES",
-            sinalizadores: Sinalizadores(agrupaEtapas: true, permiteComplementacao: null));
+            sinalizadores: Sinalizadores(agrupaEtapas: true, permitePedidoDeReenvio: null));
 
         resultado.Errors.Select(recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
-            ("permiteComplementacao", CodigosDeValidacao.Obrigatorio),
+            ("permitePedidoDeReenvio", CodigosDeValidacao.Obrigatorio),
             ("agrupaEtapas", FaseCanonicaErrorCodes.AgrupaEtapasApenasAvaliacao));
     }
 
@@ -113,10 +113,31 @@ public sealed class FaseCanonicaSinalizadoresAusentesTests
         FaseCanonica fase = Criar(codigo: "INSCRICAO", sinalizadores: Sinalizadores(coletaInscricao: true)).Value!;
         SinalizadoresDaFase gravados = fase.Sinalizadores;
 
-        Result resultado = fase.Atualizar("Inscrição", null, null, "NO_EDITAL", Sinalizadores(permiteComplementacao: null));
+        Result resultado = fase.Atualizar("Inscrição", null, null, "NO_EDITAL", Sinalizadores(permitePedidoDeReenvio: null));
 
-        resultado.Errors.Select(recusa => recusa.Field).Should().Equal("permiteComplementacao");
+        resultado.Errors.Select(recusa => recusa.Field).Should().Equal("permitePedidoDeReenvio");
         fase.Sinalizadores.Should().BeSameAs(gravados);
+    }
+
+    [Fact(DisplayName = "Validar o que não depende do código recusa os cinco sinalizadores ausentes, na ordem")]
+    public void ValidarOQueNaoDependeDoCodigo_CincoSinalizadoresAusentes_RecusaNaOrdem()
+    {
+        Result resultado = FaseCanonica.ValidarOQueNaoDependeDoCodigo(
+            "Fase", null, null, "NO_EDITAL", new SinalizadoresInformados(null, null, null, null, null));
+
+        resultado.Errors.Select(recusa => recusa.Field).Should().Equal(
+            "agrupaEtapas", "permitePedidoDeReenvio", "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas");
+        resultado.Errors.Should().OnlyContain(recusa => recusa.Error.Code == CodigosDeValidacao.Obrigatorio);
+    }
+
+    [Fact(DisplayName = "Validar o que não depende do código recusa o pedido de reenvio ausente com a orientação dele")]
+    public void ValidarOQueNaoDependeDoCodigo_PedidoDeReenvioAusente_Recusa()
+    {
+        Result resultado = FaseCanonica.ValidarOQueNaoDependeDoCodigo(
+            "Fase", null, null, "NO_EDITAL", Sinalizadores(permitePedidoDeReenvio: null));
+
+        resultado.Errors.Select(recusa => (recusa.Field, recusa.Error.Code, recusa.Error.Message)).Should().Equal(
+            ("permitePedidoDeReenvio", CodigosDeValidacao.Obrigatorio, "Informe se, nas fases deste tipo, quem analisa um documento pode pedir que a pessoa candidata o reenvie."));
     }
 
     [Fact(DisplayName = "Validar o que não depende do código recusa o sinalizador ausente")]
@@ -133,7 +154,7 @@ public sealed class FaseCanonicaSinalizadoresAusentesTests
         campo switch
         {
             "agrupaEtapas" => Sinalizadores(agrupaEtapas: null),
-            "permiteComplementacao" => Sinalizadores(permiteComplementacao: null),
+            "permitePedidoDeReenvio" => Sinalizadores(permitePedidoDeReenvio: null),
             "coletaInscricao" => Sinalizadores(coletaInscricao: null),
             "coletaSolicitacaoIsencao" => Sinalizadores(coletaSolicitacaoIsencao: null),
             _ => Sinalizadores(organizadaEmChamadas: null),

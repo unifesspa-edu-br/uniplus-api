@@ -3879,21 +3879,6 @@
       ]
     },
     {
-      "codigo": "uniplus.configuracao.fase_canonica.complementacao_apenas_fases_permitidas",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O sinalizador **permite complementação** (campo `permiteComplementacao`) foi\nenviado como verdadeiro numa fase cujo código não é\n`HOMOLOGACAO_INSCRICOES`.",
-        "A legislação permite complementação/reenvio documental só na homologação das\ninscrições — a habilitação é deliberadamente excluída (o SiSU veda\ncomplementação nessa fase). A complementação durante o recurso acontece na\nfase de origem do ato recorrido, pela permissão do tipo dessa fase; não há\nfase de recursos."
-      ],
-      "comoResolver": [
-        "Envie `permiteComplementacao: false`, ou — se a intenção é mesmo permitir\ncomplementação — isso só é válido na fase de código\n`HOMOLOGACAO_INSCRICOES`."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica, quando o código não é HOMOLOGACAO_INSCRICOES",
-        "Atualização de uma fase canônica, quando o código não é HOMOLOGACAO_INSCRICOES"
-      ]
-    },
-    {
       "codigo": "uniplus.configuracao.fase_canonica.descricao_tamanho",
       "requisitos": [],
       "oQueAconteceu": [
@@ -19867,7 +19852,7 @@
       "codigo": "uniplus.selecao.fase_cronograma.fase_canonica_nao_encontrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada fase do cronograma do processo é uma cópia de um tipo de fase do catálogo do módulo Configuração: dele vêm o código da fase, a origem da data, se a fase coleta inscrição ou o pedido de isenção, se agrupa etapas e se permite complementação de documentos. O pedido de definição do cronograma (`PUT .../cronograma-fases`) indicou, em `fases[n].faseCanonicaId`, um tipo de fase que não existe no catálogo ou que foi removido. A mensagem não repete o identificador; o campo `fases[n].faseCanonicaId` indica a fase recusada.",
+        "Cada fase do cronograma do processo é uma cópia de um tipo de fase do catálogo do módulo Configuração: dele vêm o código da fase, a origem da data, se a fase coleta inscrição ou o pedido de isenção, se agrupa etapas e se permite pedir o reenvio de documento. O pedido de definição do cronograma (`PUT .../cronograma-fases`) indicou, em `fases[n].faseCanonicaId`, um tipo de fase que não existe no catálogo ou que foi removido. A mensagem não repete o identificador; o campo `fases[n].faseCanonicaId` indica a fase recusada.",
         "A recusa **interrompe a montagem do cronograma** na fase citada: sem o tipo de fase, não há de onde copiar nem como conferir o resto dessa fase. As fases\nanteriores da lista são montadas normalmente, e as violações que elas já tiveram\n(período, atos, bancas, por exemplo) saem na mesma resposta, no array `errors[]`; as\nfases seguintes não chegam a ser conferidas. Nada é gravado."
       ],
       "comoResolver": [

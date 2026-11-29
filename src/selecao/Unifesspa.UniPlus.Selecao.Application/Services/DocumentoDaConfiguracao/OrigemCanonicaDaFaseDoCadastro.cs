@@ -13,7 +13,7 @@ internal static class OrigemCanonicaDaFaseDoCadastro
         canonica.Codigo,
         CatalogoDe<OrigemDataFase>.Obter(canonica.OrigemData),
         canonica.AgrupaEtapas,
-        canonica.PermiteComplementacao,
+        canonica.PermitePedidoDeReenvio,
         canonica.ColetaInscricao,
         canonica.ColetaSolicitacaoIsencao,
         canonica.OrganizadaEmChamadas)

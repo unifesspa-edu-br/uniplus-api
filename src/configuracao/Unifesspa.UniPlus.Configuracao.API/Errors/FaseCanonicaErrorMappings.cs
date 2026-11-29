@@ -58,12 +58,6 @@ internal static class FaseCanonicaErrorMappings
                 "uniplus.configuracao.fase_canonica.agrupa_etapas_apenas_avaliacao",
                 "Apenas a fase de avaliação agrupa etapas pontuadas")),
 
-        new(FaseCanonicaErrorCodes.ComplementacaoApenasFasesPermitidas,
-            new DomainErrorMapping(
-                StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.fase_canonica.complementacao_apenas_fases_permitidas",
-                "Complementação documental só é permitida na fase de homologação das inscrições")),
-
         new(FaseCanonicaErrorCodes.SolicitacaoIsencaoApenasNaFaseDeIsencao,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,

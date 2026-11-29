@@ -114,8 +114,8 @@ internal sealed class FaseCanonicaConfiguration : IEntityTypeConfiguration<FaseC
         sinalizadores.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         sinalizadores.Property(s => s.AgrupaEtapas)
             .HasColumnName("agrupa_etapas").IsRequired().HasDefaultValue(false);
-        sinalizadores.Property(s => s.PermiteComplementacao)
-            .HasColumnName("permite_complementacao").IsRequired().HasDefaultValue(false);
+        sinalizadores.Property(s => s.PermitePedidoDeReenvio)
+            .HasColumnName("permite_pedido_de_reenvio").IsRequired().HasDefaultValue(false);
         sinalizadores.Property(s => s.ColetaInscricao)
             .HasColumnName("coleta_inscricao").IsRequired().HasDefaultValue(false);
         sinalizadores.Property(s => s.ColetaSolicitacaoIsencao)
@@ -123,7 +123,7 @@ internal sealed class FaseCanonicaConfiguration : IEntityTypeConfiguration<FaseC
         sinalizadores.Property(s => s.OrganizadaEmChamadas)
             .HasColumnName("organizada_em_chamadas").IsRequired().HasDefaultValue(false);
         sinalizadores.Property(s => s.AgrupaEtapas).HasComment("Indica se a fase agrupa etapas de avaliação.");
-        sinalizadores.Property(s => s.PermiteComplementacao).HasComment("Indica se a fase permite complementação.");
+        sinalizadores.Property(s => s.PermitePedidoDeReenvio).HasComment("Indica se, nas fases deste tipo, quem analisa um documento pode pedir o reenvio dele.");
         sinalizadores.Property(s => s.ColetaInscricao).HasComment("Indica se a fase coleta inscrições.");
         sinalizadores.Property(s => s.ColetaSolicitacaoIsencao).HasComment("Indica se a fase coleta solicitações de isenção.");
         sinalizadores.Property(s => s.OrganizadaEmChamadas).HasComment("Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.");
@@ -135,7 +135,7 @@ internal sealed class FaseCanonicaConfiguration : IEntityTypeConfiguration<FaseC
         {
             FaseCanonicaId = item.Id,
             item.AgrupaEtapas,
-            item.PermiteComplementacao,
+            item.PermitePedidoDeReenvio,
             item.ColetaInscricao,
             item.ColetaSolicitacaoIsencao,
             item.OrganizadaEmChamadas,
@@ -192,17 +192,12 @@ internal sealed class FaseCanonicaConfiguration : IEntityTypeConfiguration<FaseC
             $"origem_data IN ({SqlDosCodigosDeContrato.Lista<OrigemDataFase>()})");
     }
 
-    // Coerência: agrupa_etapas verdadeiro apenas para a fase de avaliação, e
-    // permite_complementacao verdadeiro apenas nas fases legalmente permitidas.
+    // Coerência: agrupa_etapas verdadeiro apenas para a fase de avaliação.
     private static void ConfigurarChecksDosSinalizadoresDaAvaliacao(TableBuilder<FaseCanonica> table)
     {
         table.HasCheckConstraint(
             "ck_tipos_de_fase_agrupa_etapas",
             $"agrupa_etapas = false OR codigo = '{FaseCanonicaCatalogo.CodigoAvaliacao}'");
-
-        table.HasCheckConstraint(
-            "ck_tipos_de_fase_complementacao",
-            $"permite_complementacao = false OR codigo IN ({SqlDosCodigosDeContrato.Lista(FaseCanonicaCatalogo.CodigosComComplementacaoPermitida)})");
     }
 
     // Coerência: a marca de solicitação de isenção existe na fase de isenção, e só nela;

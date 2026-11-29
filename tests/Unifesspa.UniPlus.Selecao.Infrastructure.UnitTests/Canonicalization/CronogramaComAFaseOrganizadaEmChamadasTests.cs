@@ -25,7 +25,7 @@ public sealed class CronogramaComAFaseOrganizadaEmChamadasTests
         new Guid("6666aaaa-0000-4000-8000-000000000003"),
         OrigensDoTipoDeFaseDeTeste.Da(
             new Guid("4444dddd-0000-4000-8000-000000000003"), "HABILITACAO", OrigemDataFase.NoEdital,
-            agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(organizada),
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(organizada),
         new DecisoesDeCronogramaDaFase(
             Ordem: 2, Inicio: null, Fim: null, UnidadeResponsavel: new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000003"), "CEPS", "CEPS", "Centro de Processos Seletivos")),
         new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),

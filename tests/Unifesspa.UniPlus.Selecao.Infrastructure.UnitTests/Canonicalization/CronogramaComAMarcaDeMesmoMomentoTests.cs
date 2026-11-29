@@ -24,7 +24,7 @@ public sealed class CronogramaComAMarcaDeMesmoMomentoTests
         new Guid("6666aaaa-0000-4000-8000-000000000002"),
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: new Guid("4444dddd-0000-4000-8000-000000000002"), codigo: "INSCRICAO", origemData: OrigemDataFase.NoEdital,
-            agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: true, coletaSolicitacaoIsencao: false).ComNome("Inscrição"),
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false).ComNome("Inscrição"),
         new DecisoesDeCronogramaDaFase(
             Ordem: 2, Inicio: null, Fim: null, UnidadeResponsavel: new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000002"), codigo, "CEPS", "Centro de Processos Seletivos"))
         { NoMesmoMomentoDaAnterior = marcada },

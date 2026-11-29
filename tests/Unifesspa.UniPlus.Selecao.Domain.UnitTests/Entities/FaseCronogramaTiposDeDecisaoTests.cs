@@ -24,7 +24,7 @@ public sealed class FaseCronogramaTiposDeDecisaoTests
 
     private static OrigemCanonicaDaFase Origem(OrigemDataFase origemData = OrigemDataFase.NaExecucao) => OrigensDoTipoDeFaseDeTeste.Da(
         Guid.CreateVersion7(), "RESULTADO_PRELIMINAR", origemData,
-        agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
+        agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
 
     private static DecisoesDeCronogramaDaFase Cronograma() => new(1, null, null, UnidadesDeTeste.Ceps);
 

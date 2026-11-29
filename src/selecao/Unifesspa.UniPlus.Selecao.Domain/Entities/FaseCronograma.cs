@@ -65,7 +65,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>Se a fase agrupa etapas pontuadas: bicondicional com a existência de etapa.</summary>
     public bool AgrupaEtapas { get; private set; }
 
-    public bool PermiteComplementacao { get; private set; }
+    public bool PermitePedidoDeReenvio { get; private set; }
 
     /// <summary>Se a fase coleta inscrição; decide o piso mínimo quando <see cref="OrigemCandidatos.InscricaoPropria"/>.</summary>
     public bool ColetaInscricao { get; private set; }
@@ -282,7 +282,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         DefinirCronograma(DecisoesDeCronograma() with { Inicio = inicio, Fim = fim });
 
     private OrigemCanonicaDaFase OrigemCanonica() => new(
-        FaseCanonicaOrigemId, Codigo, OrigemData, AgrupaEtapas, PermiteComplementacao, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas)
+        FaseCanonicaOrigemId, Codigo, OrigemData, AgrupaEtapas, PermitePedidoDeReenvio, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas)
     { Nome = TipoFaseNome };
 
     private DecisoesDeCronogramaDaFase DecisoesDeCronograma() =>
@@ -295,7 +295,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         TipoFaseNome = origem.Nome.Trim();
         OrigemData = origem.OrigemData;
         AgrupaEtapas = origem.AgrupaEtapas;
-        PermiteComplementacao = origem.PermiteComplementacao;
+        PermitePedidoDeReenvio = origem.PermitePedidoDeReenvio;
         ColetaInscricao = origem.ColetaInscricao;
         ColetaSolicitacaoIsencao = origem.ColetaSolicitacaoIsencao;
         OrganizadaEmChamadas = origem.OrganizadaEmChamadas;

@@ -16,7 +16,7 @@ internal static class FaseDoCronogramaPublicavelDeTeste
     /// <summary>A origem do catálogo com o período no edital e nenhuma marca ligada, nem a de chamadas da HABILITACAO; quem precisa de marca usa <c>with</c>.</summary>
     internal static OrigemCanonicaDaFase OrigemNoEdital(string codigo) =>
         OrigensDoTipoDeFaseDeTeste.Da(
-            Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permiteComplementacao: false, coletaInscricao: false,
+            Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
             coletaSolicitacaoIsencao: false).ComChamadas(false);
 
     internal static FaseCronograma Criar(

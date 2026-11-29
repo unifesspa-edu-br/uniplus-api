@@ -75,7 +75,7 @@ internal sealed class FaseReidratadaBuilder
         FaseCronograma.Adotar(_fase.Chave, Origem(), Decisoes(), Publicacoes(), _bancas);
 
     private OrigemCanonicaDaFase Origem() => new(
-        _fase.FaseCanonicaOrigemId, _fase.Codigo, _fase.OrigemData, _fase.AgrupaEtapas, _fase.PermiteComplementacao,
+        _fase.FaseCanonicaOrigemId, _fase.Codigo, _fase.OrigemData, _fase.AgrupaEtapas, _fase.PermitePedidoDeReenvio,
         _fase.ColetaInscricao, _fase.ColetaSolicitacaoIsencao, _fase.OrganizadaEmChamadas)
     { Nome = _fase.TipoFaseNome };
 

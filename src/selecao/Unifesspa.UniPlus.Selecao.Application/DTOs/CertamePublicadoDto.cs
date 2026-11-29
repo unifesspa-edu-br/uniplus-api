@@ -160,7 +160,7 @@ public sealed record FaseCronogramaCertameDto(
     DateTimeOffset? Fim,
     bool ColetaInscricao,
     bool ColetaSolicitacaoIsencao,
-    bool PermiteComplementacao);
+    bool PermitePedidoDeReenvio);
 
 /// <summary>Formatos de arquivo aceitos numa exigência documental.</summary>
 /// <remarks>

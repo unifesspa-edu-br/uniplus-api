@@ -14,7 +14,7 @@ internal static class ApoioDosComandosDeFaseCanonica
             Nome: "Fase de teste",
             OrigemData: "NO_EDITAL",
             AgrupaEtapas: false,
-            PermiteComplementacao: false,
+            PermitePedidoDeReenvio: false,
             ColetaInscricao: false,
             ColetaSolicitacaoIsencao: false,
             OrganizadaEmChamadas: false);
@@ -25,7 +25,7 @@ internal static class ApoioDosComandosDeFaseCanonica
             Nome: "Fase de teste",
             OrigemData: "NO_EDITAL",
             AgrupaEtapas: false,
-            PermiteComplementacao: false,
+            PermitePedidoDeReenvio: false,
             ColetaInscricao: false,
             ColetaSolicitacaoIsencao: false,
             OrganizadaEmChamadas: false);

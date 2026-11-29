@@ -62,21 +62,7 @@ public static class FaseCanonicaCatalogo
     /// </summary>
     public static IReadOnlyList<string> Codigos { get; } = [.. Descritos.Select(static d => d.Codigo)];
 
-    /// <summary>
-    /// Fases em que a legislação permite complementação/reenvio documental —
-    /// só a homologação das inscrições, e a complementação durante o recurso fica nela, pela fase de origem.
-    /// A habilitação é deliberadamente excluída (o SiSU veda complementação nessa fase). Outro tipo de
-    /// fase só entra aqui com base legal, por mudança do próprio catálogo.
-    /// </summary>
-    public static readonly IReadOnlyList<string> CodigosComComplementacaoPermitida =
-    [
-        "HOMOLOGACAO_INSCRICOES",
-    ];
-
     private static readonly HashSet<string> CodigosSet = new(Codigos, StringComparer.Ordinal);
-
-    private static readonly HashSet<string> ComplementacaoSet =
-        new(CodigosComComplementacaoPermitida, StringComparer.Ordinal);
 
     /// <summary>Indica se <paramref name="codigo"/> pertence ao conjunto canônico de fases.</summary>
     public static bool EhCanonico(string? codigo) =>
@@ -85,8 +71,4 @@ public static class FaseCanonicaCatalogo
     /// <summary>Indica se a fase <paramref name="codigo"/> é a única que agrupa Etapas pontuadas — a de avaliação.</summary>
     public static bool AdmiteAgruparEtapas(string? codigo) =>
         string.Equals(codigo, CodigoAvaliacao, StringComparison.Ordinal);
-
-    /// <summary>Indica se a fase <paramref name="codigo"/> admite complementação documental por lei.</summary>
-    public static bool AdmiteComplementacao(string? codigo) =>
-        codigo is not null && ComplementacaoSet.Contains(codigo);
 }

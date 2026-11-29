@@ -229,6 +229,6 @@ public sealed class FaseCanonicaEndpointTests
         fase.GetProperty("nome").GetString().Should().Be("Chamada");
         fase.GetProperty("agrupaEtapas").GetBoolean().Should().BeFalse();
         fase.GetProperty("admiteAgruparEtapas").GetBoolean().Should().BeFalse("só a avaliação admite agrupar etapas");
-        fase.GetProperty("admiteComplementacao").GetBoolean().Should().BeFalse("a chamada não está entre as fases que a lei permite complementar");
+        fase.TryGetProperty("admiteComplementacao", out _).Should().BeFalse("a lista fixa de tipos de fase que admitiam o pedido de reenvio saiu");
     }
 }

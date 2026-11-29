@@ -76,7 +76,7 @@ internal static class CadastrosCitadosDoProcessoDeTeste
     }
 
     private static OrigemCanonicaDaFase FaseCanonica(FaseCronograma fase) => new(
-        fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermiteComplementacao, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
+        fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
     {
         Nome = fase.TipoFaseNome,
     };
