@@ -14,6 +14,7 @@ public enum MotivoDaRecusaDosParametros
     PrazoSemUnidadeDeclaravel,
     PrazoEmFracaoDeDiaUtil,
     EfeitoSuspensivoNaoDeclarado,
+    QuemPodeRecorrerNaoDeclarado,
     GuardaDaVagaNaoDeclaravel,
     PrazoSegundaInstanciaNaoDeclarado,
     PrazoSegundaInstanciaSemInstanciaSuperior,
@@ -23,7 +24,7 @@ public enum MotivoDaRecusaDosParametros
 
 /// <summary>
 /// A recusa de um parâmetro do recurso: o motivo, que vira o código de erro da entidade, o campo recusado, relativo ao
-/// recurso (<c>prazoValor</c>, <c>prazoSegundaInstanciaUnidade</c>, <c>efeitoSuspensivo</c>, <c>guardaDaVaga</c>), e a
+/// recurso (<c>prazoValor</c>, <c>prazoSegundaInstanciaUnidade</c>, <c>efeitoSuspensivo</c>, <c>quemPodeRecorrer</c>, <c>guardaDaVaga</c>), e a
 /// mensagem já redigida, que nunca repete o valor recebido.
 /// </summary>
 public sealed record RecusaDosParametrosDoRecurso(MotivoDaRecusaDosParametros Motivo, string Campo, string Mensagem)

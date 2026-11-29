@@ -286,6 +286,7 @@
           "publicacaoDeReferenciaAtoCodigo": "RESULTADO_FINAL",
           "admiteInstanciaSuperior": false,
           "efeitoSuspensivo": "PARA_TODOS_OS_RECURSOS",
+          "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
           "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
           "procedimentosDeRecurso": [
             {
@@ -391,6 +392,7 @@
           "prazoSegundaInstanciaValor": 3,
           "prazoSegundaInstanciaUnidade": "DIAS_UTEIS",
           "efeitoSuspensivo": "UNIDADE_DECIDE_EM_CADA_RECURSO",
+          "quemPodeRecorrer": "CADA_UM_CONTRA_O_PROPRIO_RESULTADO",
           "procedimentosDeRecurso": [
             {
               "tipoDeDecisao": "CLASSIFICACAO",

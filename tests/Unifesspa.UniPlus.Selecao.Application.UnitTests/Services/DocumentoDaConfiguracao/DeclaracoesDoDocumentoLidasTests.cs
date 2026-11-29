@@ -51,7 +51,7 @@ public sealed class DeclaracoesDoDocumentoLidasTests
               "regraCodigo": "PRAZO-ANCORADO", "regraVersao": "v2", "prazoValor": 2.5, "prazoUnidade": "DIAS_UTEIS",
               "publicacaoDeReferenciaAtoCodigo": "RESULTADO_PRELIMINAR", "admiteInstanciaSuperior": true,
               "prazoSegundaInstanciaValor": 3, "prazoSegundaInstanciaUnidade": "HORAS",
-              "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO", "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
+              "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO", "quemPodeRecorrer": "CADA_UM_CONTRA_O_PROPRIO_RESULTADO", "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
               "procedimentosDeRecurso": [
                 { "tipoDeDecisao": "ANALISE_DOCUMENTAL", "regra": { "codigo": "PROCEDIMENTO-CONFERENCIA", "versao": "v1" } },
                 { "tipoDeDecisao": "NOTA_DA_ETAPA", "alvo": { "areaDoEnem": "REDACAO" }, "regra": { "codigo": "PROCEDIMENTO-RECALCULO", "versao": "v1" } },
@@ -198,7 +198,8 @@ public sealed class DeclaracoesDoDocumentoLidasTests
         regra.Regra.Should().Be(new ReferenciaDeRegraNoDocumento("PRAZO-ANCORADO", "v2"));
         regra.AtoAncoraCodigo.Should().Be("RESULTADO_PRELIMINAR");
         regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(
-            new PrazoDeclarado(2.5m, "DIAS_UTEIS"), true, new PrazoDeclarado(3m, "HORAS"), "SEM_EFEITO_SUSPENSIVO", "ATE_O_RESULTADO_DEFINITIVO"));
+            new PrazoDeclarado(2.5m, "DIAS_UTEIS"), true, new PrazoDeclarado(3m, "HORAS"),
+            "SEM_EFEITO_SUSPENSIVO", "CADA_UM_CONTRA_O_PROPRIO_RESULTADO", "ATE_O_RESULTADO_DEFINITIVO"));
     }
 
     [Fact(DisplayName = "O procedimento de recurso copia a posição, o tipo de decisão, o alvo e a regra, e a regra ausente é referência vazia")]
@@ -230,7 +231,7 @@ public sealed class DeclaracoesDoDocumentoLidasTests
             { "cronograma": { "fases": [ { "chave": "analise", "tipoFaseCodigo": "ANALISE", "regraRecurso": { "regraCodigo": "PRAZO-ANCORADO" } } ] } }
             """).RegraDeRecurso!;
 
-        regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null));
+        regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null, null));
         regra.Regra.Should().Be(new ReferenciaDeRegraNoDocumento("PRAZO-ANCORADO", null));
         regra.AtoAncoraCodigo.Should().BeNull();
         regra.Procedimentos.Should().BeEmpty();

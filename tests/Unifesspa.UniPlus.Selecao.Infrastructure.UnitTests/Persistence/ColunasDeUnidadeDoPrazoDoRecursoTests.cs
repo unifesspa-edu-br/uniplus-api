@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 /// </summary>
 public sealed class ColunasDeUnidadeDoPrazoDoRecursoTests
 {
-    private const int LarguraDoCodigoDeContrato = 30;
+    private const int LarguraDoCodigoDeContrato = 40;
 
     [Theory(DisplayName = "A unidade do prazo do recurso cabe em um código de contrato")]
     [InlineData("recursos_configurados_da_fase", "prazo_unidade")]

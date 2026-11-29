@@ -44,6 +44,7 @@ internal static class LinhasDaEntradaDoPreliminar
         Linha($"{campo}.prazoUnidade", parametros.PrazoDeInterposicao.Unidade.Codigo()),
         Linha($"{campo}.admiteInstanciaSuperior", parametros.AdmiteInstanciaSuperior),
         Linha($"{campo}.efeitoSuspensivo", parametros.EfeitoSuspensivo.Codigo()),
+        Linha($"{campo}.quemPodeRecorrer", parametros.QuemPodeRecorrer.Codigo()),
         Linha($"{campo}.guardaDaVaga", parametros.GuardaDaVaga.Codigo()),
     ];
 

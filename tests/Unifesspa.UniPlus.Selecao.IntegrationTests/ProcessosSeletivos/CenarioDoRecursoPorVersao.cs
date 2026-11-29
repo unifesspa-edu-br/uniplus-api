@@ -22,8 +22,9 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// superior. No recurso da fase mudam o prazo da 2ª instância (72 horas na primeira, 48 horas na segunda) e o efeito suspensivo
 /// (sem efeito suspensivo na primeira, para todos os recursos na segunda). No recurso da etapa mudam o prazo e o prazo da 2ª
 /// instância (120 e 96 horas na primeira; 72 e 24 horas na segunda) e o efeito suspensivo (sem efeito suspensivo na primeira,
-/// a unidade decidindo em cada recurso na segunda). O envelope grava o rótulo do efeito ao lado do código, e os dois trocam
-/// juntos. A guarda da vaga é a mesma nas duas versões, porque a instância superior exige guardar a vaga até o resultado
+/// a unidade decidindo em cada recurso na segunda). Quem pode recorrer também muda: na fase, cada candidato contra o próprio
+/// resultado na primeira e só quem teve resultado desfavorável na segunda; na etapa, o contrário. O envelope grava o rótulo do
+/// efeito e o de quem pode recorrer ao lado do código, e cada par troca junto. A guarda da vaga é a mesma nas duas versões, porque a instância superior exige guardar a vaga até o resultado
 /// definitivo. Os valores da etapa diferem dos da fase, para que uma leitura trocada de lugar seja percebida. A leitura é a que
 /// os consumidores do recurso usam: a configuração congelada na versão vigente num instante.
 /// </summary>
@@ -36,16 +37,18 @@ internal sealed class CenarioDoRecursoPorVersao
     public static readonly DateTimeOffset VigenciaDaSegunda = VigenciaDaPrimeira.AddDays(2);
 
     public static readonly ParametrosRegraPrazoRecurso CongeladosNaPrimeira = ParametrosComSegundaInstanciaEm(
-        new PrazoDoRecurso(72m, UnidadePrazo.Horas), EfeitoSuspensivo.SemEfeitoSuspensivo);
+        new PrazoDoRecurso(72m, UnidadePrazo.Horas), EfeitoSuspensivo.SemEfeitoSuspensivo, QuemPodeRecorrer.CadaUmContraOProprioResultado);
 
     public static readonly ParametrosRegraPrazoRecurso CongeladosNaSegunda = ParametrosComSegundaInstanciaEm(
-        new PrazoDoRecurso(48m, UnidadePrazo.Horas), EfeitoSuspensivo.ParaTodosOsRecursos);
+        new PrazoDoRecurso(48m, UnidadePrazo.Horas), EfeitoSuspensivo.ParaTodosOsRecursos, QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel);
 
     public static readonly ParametrosRegraPrazoRecurso CongeladosDaEtapaNaPrimeira = ParametrosDaEtapa(
-        new PrazoDoRecurso(120m, UnidadePrazo.Horas), new PrazoDoRecurso(96m, UnidadePrazo.Horas), EfeitoSuspensivo.SemEfeitoSuspensivo);
+        new PrazoDoRecurso(120m, UnidadePrazo.Horas), new PrazoDoRecurso(96m, UnidadePrazo.Horas), EfeitoSuspensivo.SemEfeitoSuspensivo,
+        QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel);
 
     public static readonly ParametrosRegraPrazoRecurso CongeladosDaEtapaNaSegunda = ParametrosDaEtapa(
-        new PrazoDoRecurso(72m, UnidadePrazo.Horas), new PrazoDoRecurso(24m, UnidadePrazo.Horas), EfeitoSuspensivo.UnidadeDecideEmCadaRecurso);
+        new PrazoDoRecurso(72m, UnidadePrazo.Horas), new PrazoDoRecurso(24m, UnidadePrazo.Horas), EfeitoSuspensivo.UnidadeDecideEmCadaRecurso,
+        QuemPodeRecorrer.CadaUmContraOProprioResultado);
 
     private readonly ProcessoSeletivoDbFixture _fixture;
     private readonly CenarioDeVersaoVigentePersistida _persistencia;
@@ -86,6 +89,15 @@ internal sealed class CenarioDoRecursoPorVersao
         return (vigente.NumeroDaVersao, vigente.Configuracao.Avaliacao.Etapas.Single().Recursos.Single().Parametros);
     }
 
+    /// <summary>Os parâmetros do recurso da fase e os da etapa como as tabelas os guardam, lidos de volta do banco.</summary>
+    public async Task<(ParametrosRegraPrazoRecurso DaFase, ParametrosRegraPrazoRecurso DaEtapa)> LerOsParametrosDasTabelasAsync(Guid processoId)
+    {
+        await using UniPlusDbContext context = _fixture.CreateDbContext();
+        ProcessoSeletivo processo = (await ProcessoSeletivoRepositoryDeTeste.Criar(context).ObterComConfiguracaoAsync(processoId, CancellationToken.None))!;
+
+        return (processo.CronogramaFases.Single().RegraRecurso!.Parametros, processo.Etapas.Single().Recursos.Single().Parametros);
+    }
+
     /// <summary>O código e o rótulo do efeito suspensivo gravados no envelope da versão vigente no instante, no recurso da fase.</summary>
     public async Task<(string Codigo, string Rotulo)> LerOEfeitoGravadoDaFaseAsync(Guid processoId, DateTimeOffset instante) =>
         EfeitoGravadoEm(ParametrosDoRecursoDaFase(await LerOEnvelopeVigenteAsync(processoId, instante)));
@@ -122,11 +134,13 @@ internal sealed class CenarioDoRecursoPorVersao
         return lida.Value!;
     }
 
-    private static ParametrosRegraPrazoRecurso ParametrosDaEtapa(PrazoDoRecurso interposicao, PrazoDoRecurso segunda, EfeitoSuspensivo efeito) =>
-        new(interposicao, AdmiteInstanciaSuperior: true, segunda, efeito, GuardaDaVaga.AteOResultadoDefinitivo);
+    private static ParametrosRegraPrazoRecurso ParametrosDaEtapa(
+        PrazoDoRecurso interposicao, PrazoDoRecurso segunda, EfeitoSuspensivo efeito, QuemPodeRecorrer quemPodeRecorrer) =>
+        new(interposicao, AdmiteInstanciaSuperior: true, segunda, efeito, quemPodeRecorrer, GuardaDaVaga.AteOResultadoDefinitivo);
 
-    private static ParametrosRegraPrazoRecurso ParametrosComSegundaInstanciaEm(PrazoDoRecurso segunda, EfeitoSuspensivo efeito) =>
-        new(new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: true, segunda, efeito, GuardaDaVaga.AteOResultadoDefinitivo);
+    private static ParametrosRegraPrazoRecurso ParametrosComSegundaInstanciaEm(
+        PrazoDoRecurso segunda, EfeitoSuspensivo efeito, QuemPodeRecorrer quemPodeRecorrer) =>
+        new(new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: true, segunda, efeito, quemPodeRecorrer, GuardaDaVaga.AteOResultadoDefinitivo);
 
     // O registro congelado da segunda versão é o da primeira com os parâmetros do recurso da fase e da etapa trocados, serializado
     // pelo perfil canônico, o mesmo que o codec exige na leitura.
@@ -152,6 +166,7 @@ internal sealed class CenarioDoRecursoPorVersao
         parametros["prazoSegundaInstanciaValor"] = "48.0000";
         parametros["prazoSegundaInstanciaUnidade"] = UnidadePrazo.Horas.Codigo();
         TrocarOEfeitoSuspensivo(parametros, CongeladosNaSegunda.EfeitoSuspensivo);
+        TrocarQuemPodeRecorrer(parametros, CongeladosNaSegunda.QuemPodeRecorrer);
     }
 
     private static void TrocarOsParametrosDaEtapa(JsonObject envelope)
@@ -162,6 +177,7 @@ internal sealed class CenarioDoRecursoPorVersao
         parametros["prazoSegundaInstanciaValor"] = "24.0000";
         parametros["prazoSegundaInstanciaUnidade"] = UnidadePrazo.Horas.Codigo();
         TrocarOEfeitoSuspensivo(parametros, CongeladosDaEtapaNaSegunda.EfeitoSuspensivo);
+        TrocarQuemPodeRecorrer(parametros, CongeladosDaEtapaNaSegunda.QuemPodeRecorrer);
     }
 
     // O envelope grava o código do efeito e, ao lado, o rótulo dele no contexto: os dois trocam juntos.
@@ -169,6 +185,13 @@ internal sealed class CenarioDoRecursoPorVersao
     {
         parametros["efeitoSuspensivo"] = efeito.Codigo();
         parametros["contexto"]!["efeitoSuspensivoRotulo"] = efeito.Rotulo();
+    }
+
+    // Como o efeito, quem pode recorrer é gravado com o código e, ao lado, o rótulo no contexto: os dois trocam juntos.
+    private static void TrocarQuemPodeRecorrer(JsonObject parametros, QuemPodeRecorrer quemPodeRecorrer)
+    {
+        parametros["quemPodeRecorrer"] = quemPodeRecorrer.Codigo();
+        parametros["contexto"]!["quemPodeRecorrerRotulo"] = quemPodeRecorrer.Rotulo();
     }
 
     private static JsonObject ParametrosDoRecursoDaFase(JsonObject envelope) =>
@@ -220,7 +243,8 @@ internal sealed class CenarioDoRecursoPorVersao
     private static RegraRecursoFase RecursoEmDuasInstancias(Guid preliminarId) => RegraRecursoFase.Criar(
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('d', 64)),
         ParametrosDoRecursoDeTeste.Declarados(
-            48m, UnidadePrazo.Horas, admiteInstanciaSuperior: true, segundaInstancia: CongeladosNaPrimeira.PrazoDaSegundaInstancia),
+            48m, UnidadePrazo.Horas, admiteInstanciaSuperior: true, segundaInstancia: CongeladosNaPrimeira.PrazoDaSegundaInstancia,
+            quemPodeRecorrer: CongeladosNaPrimeira.QuemPodeRecorrer.Codigo()),
         preliminarId,
         HomologacaoDasInscricoesDeTeste.ProcedimentosDaHomologacao()).Value!;
 }

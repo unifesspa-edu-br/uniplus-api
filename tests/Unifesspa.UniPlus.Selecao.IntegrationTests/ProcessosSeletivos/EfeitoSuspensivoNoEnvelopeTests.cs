@@ -63,5 +63,6 @@ public sealed class EfeitoSuspensivoNoEnvelopeTests
         PerfilCanonicoV1.Instancia.Serializar(SerializacaoDoCronograma.SerializarParametrosRegraPrazoRecurso(ParametrosCom(efeito))));
 
     private static ParametrosRegraPrazoRecurso ParametrosCom(EfeitoSuspensivo efeito) => new(
-        new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: false, PrazoDaSegundaInstancia: null, efeito, GuardaDaVaga.AteOResultadoDefinitivo);
+        new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: false, PrazoDaSegundaInstancia: null, efeito, QuemPodeRecorrer.TodosOsParticipantesDoAto,
+        GuardaDaVaga.AteOResultadoDefinitivo);
 }

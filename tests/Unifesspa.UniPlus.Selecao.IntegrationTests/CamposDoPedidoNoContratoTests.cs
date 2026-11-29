@@ -68,11 +68,11 @@ public sealed class CamposDoPedidoNoContratoTests
         ["OcorrenciaSimuladaInput"] = ["id"],
         ["PrazoDeEmissaoInput"] = ["escolha"],
         ["ProcedimentoDeRecursoInput"] = ["regraCodigo", "regraVersao", "tipoDeDecisao"],
-        ["RecursoDaEtapaInput"] = ["atoAncoraCodigo", "efeitoSuspensivo", "prazoUnidade", "prazoValor"],
+        ["RecursoDaEtapaInput"] = ["atoAncoraCodigo", "efeitoSuspensivo", "prazoUnidade", "prazoValor", "quemPodeRecorrer"],
         ["ReferenciaRegraInput"] = ["codigo", "versao"],
         ["RegraDeComprovacaoInformada"] = ["forma"],
         ["RegraDeDeliberacaoInput"] = ["integrantes", "modo", "suplentes"],
-        ["RegraRecursoFaseInput"] = ["efeitoSuspensivo", "prazoUnidade", "prazoValor"],
+        ["RegraRecursoFaseInput"] = ["efeitoSuspensivo", "prazoUnidade", "prazoValor", "quemPodeRecorrer"],
         ["RequisitosDoDocumentoInput"] = ["formatosPermitidos"],
         ["ValidadeDoDocumentoInput"] = ["escolha"],
     };

@@ -57,6 +57,7 @@ internal static class FasesDoCronogramaDeTeste
         PrazoSegundaInstanciaValor: null,
         PrazoSegundaInstanciaUnidade: null,
         EfeitoSuspensivo: "SEM_EFEITO_SUSPENSIVO",
+        QuemPodeRecorrer: "TODOS_OS_PARTICIPANTES_DO_ATO",
         GuardaDaVaga: null);
 
     public static TipoAtoPublicadoView TipoAtoDaClassificacao() => new(

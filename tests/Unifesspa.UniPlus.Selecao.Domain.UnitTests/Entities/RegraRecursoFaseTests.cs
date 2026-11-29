@@ -116,6 +116,28 @@ public sealed class RegraRecursoFaseTests
         resultado.Value!.Parametros.EfeitoSuspensivo.Should().Be(esperado);
     }
 
+    [Theory(DisplayName = "A regra da fase aceita cada uma das três opções de quem pode recorrer")]
+    [InlineData("TODOS_OS_PARTICIPANTES_DO_ATO", QuemPodeRecorrer.TodosOsParticipantesDoAto)]
+    [InlineData("CADA_UM_CONTRA_O_PROPRIO_RESULTADO", QuemPodeRecorrer.CadaUmContraOProprioResultado)]
+    [InlineData("SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel)]
+    public void QuemPodeRecorrerDeclarado_Cria(string codigo, QuemPodeRecorrer esperado)
+    {
+        Result<RegraRecursoFase> resultado = RegraRecursoFase.Criar(
+            RegraAncorada(), ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: codigo), ProdutoAncoraId);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Parametros.QuemPodeRecorrer.Should().Be(esperado);
+    }
+
+    [Fact(DisplayName = "A regra da fase sem quem pode recorrer declarado é recusada com o código do dono")]
+    public void QuemPodeRecorrerNaoDeclarado_Recusa()
+    {
+        Result<RegraRecursoFase> resultado = RegraRecursoFase.Criar(
+            RegraAncorada(), ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: null), ProdutoAncoraId);
+
+        resultado.Error!.Code.Should().Be("RegraRecursoFase.QuemPodeRecorrerNaoDeclarado");
+    }
+
     [Fact(DisplayName = "Sem instância superior e sem prazo da 2ª instância, a regra é criada sem prazo da 2ª instância")]
     public void SemInstanciaSuperior_SemPrazoDaSegundaInstancia()
     {

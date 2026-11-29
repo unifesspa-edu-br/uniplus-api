@@ -146,6 +146,17 @@ public sealed class ConfiguracaoDoRecursoNaVersaoVigenteTests
         (await _cenario.LerOEfeitoGravadoDaEtapaAsync(processoId, VigenciaDaSegunda)).Should().Be(CodigoERotuloDe(CongeladosDaEtapaNaSegunda.EfeitoSuspensivo));
     }
 
+    [Fact(DisplayName = "As duas tabelas de recurso devolvem, lidas do banco, quem pode recorrer gravado na abertura, uma opção em cada")]
+    public async Task Tabelas_DevolvemQuemPodeRecorrerGravado()
+    {
+        Guid processoId = await _cenario.PublicarAberturaEGravarSegundaVersaoAsync(nameof(Tabelas_DevolvemQuemPodeRecorrerGravado));
+
+        (ParametrosRegraPrazoRecurso daFase, ParametrosRegraPrazoRecurso daEtapa) = await _cenario.LerOsParametrosDasTabelasAsync(processoId);
+
+        daFase.QuemPodeRecorrer.Should().Be(QuemPodeRecorrer.CadaUmContraOProprioResultado);
+        daEtapa.QuemPodeRecorrer.Should().Be(QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel);
+    }
+
     [Fact(DisplayName = "Um microssegundo antes da primeira versão, não há versão vigente e nenhum parâmetro do recurso, da fase ou da etapa, é devolvido")]
     public async Task Ler_AntesDaPrimeiraVersao_NaoTemVersaoVigente()
     {

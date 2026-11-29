@@ -32,6 +32,29 @@ public sealed class CodigosDeContratoDoRecursoTests
                 [EfeitoSuspensivo.UnidadeDecideEmCadaRecurso] = "UNIDADE_DECIDE_EM_CADA_RECURSO",
             });
 
+    [Fact(DisplayName = "Cada opção de quem pode recorrer tem o código que o contrato publica")]
+    public void QuemPodeRecorrer_CodigoDeCadaValor() =>
+        Enum.GetValues<QuemPodeRecorrer>().ToDictionary(static v => v, static v => v.Codigo())
+            .Should().Equal(new Dictionary<QuemPodeRecorrer, string>
+            {
+                [QuemPodeRecorrer.TodosOsParticipantesDoAto] = "TODOS_OS_PARTICIPANTES_DO_ATO",
+                [QuemPodeRecorrer.CadaUmContraOProprioResultado] = "CADA_UM_CONTRA_O_PROPRIO_RESULTADO",
+                [QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel] = "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
+            });
+
+    [Fact(DisplayName = "Cada opção de quem pode recorrer tem o rótulo e a descrição que a leitura de opções exige")]
+    public void QuemPodeRecorrer_RotuloEDescricaoDeCadaValor()
+    {
+        Enum.GetValues<QuemPodeRecorrer>().ToDictionary(static v => v, static v => v.Rotulo())
+            .Should().Equal(new Dictionary<QuemPodeRecorrer, string>
+            {
+                [QuemPodeRecorrer.TodosOsParticipantesDoAto] = "Todos os que participaram do ato",
+                [QuemPodeRecorrer.CadaUmContraOProprioResultado] = "Cada candidato, contra o próprio resultado",
+                [QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel] = "Só quem teve resultado desfavorável",
+            });
+        Enum.GetValues<QuemPodeRecorrer>().Should().OnlyContain(static v => !string.IsNullOrWhiteSpace(v.Descricao()));
+    }
+
     [Fact(DisplayName = "Cada guarda da vaga tem o código que o contrato publica")]
     public void GuardaDaVaga_CodigoDeCadaValor() =>
         Enum.GetValues<GuardaDaVaga>().ToDictionary(static v => v, static v => v.Codigo())

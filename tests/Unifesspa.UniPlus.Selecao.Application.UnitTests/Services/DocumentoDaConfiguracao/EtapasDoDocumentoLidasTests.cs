@@ -33,7 +33,7 @@ public sealed class EtapasDoDocumentoLidasTests
           ],
           "recursos": [
             { "regraCodigo": "PRAZO-ANCORADO", "regraVersao": "v1", "prazoValor": 2, "prazoUnidade": "DIAS_UTEIS",
-              "publicacaoDeReferenciaAtoCodigo": "RESULTADO_PRELIMINAR", "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO",
+              "publicacaoDeReferenciaAtoCodigo": "RESULTADO_PRELIMINAR", "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO", "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
               "procedimentosDeRecurso": [ { "tipoDeDecisao": "NOTA_DA_ETAPA", "alvo": { "itemDeAvaliacaoChave": "coesao" }, "regra": { "codigo": "PROCEDIMENTO-RECALCULO", "versao": "v1" } } ] },
             { }
           ]
@@ -132,6 +132,7 @@ public sealed class EtapasDoDocumentoLidasTests
         recurso.Regra.AtoAncoraCodigo.Should().Be("RESULTADO_PRELIMINAR");
         recurso.Regra.Parametros.PrazoDeInterposicao.Should().Be(new PrazoDeclarado(2m, "DIAS_UTEIS"));
         recurso.Regra.Parametros.EfeitoSuspensivo.Should().Be("SEM_EFEITO_SUSPENSIVO");
+        recurso.Regra.Parametros.QuemPodeRecorrer.Should().Be("SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL");
         recurso.Regra.Procedimentos.Should().Equal(
             new ProcedimentoNoDocumento(0, TipoMotivoDeDecisao.NotaDaEtapa, new("coesao", null), new("PROCEDIMENTO-RECALCULO", "v1")));
     }
@@ -144,7 +145,7 @@ public sealed class EtapasDoDocumentoLidasTests
         recursos.Select(static recurso => recurso.PosicaoNoDocumento).Should().Equal(0, 1);
         recursos[1].Regra.Regra.Should().Be(new ReferenciaDeRegraNoDocumento(null, null));
         recursos[1].Regra.AtoAncoraCodigo.Should().BeNull();
-        recursos[1].Regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null));
+        recursos[1].Regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null, null));
     }
 
     [Fact(DisplayName = "A etapa só com a chave fica com tudo ausente: nulos, listas vazias e sem marca de parecer individual")]

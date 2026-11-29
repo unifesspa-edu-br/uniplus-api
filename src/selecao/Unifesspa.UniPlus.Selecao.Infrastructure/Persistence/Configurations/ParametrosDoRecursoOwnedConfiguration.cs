@@ -26,6 +26,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     private const int PrecisaoDoPrazo = 18;
     private const int EscalaDoPrazo = 4;
     private const string ColunaDoEfeitoSuspensivo = "efeito_suspensivo";
+    private const string ColunaDeQuemPodeRecorrer = "quem_pode_recorrer";
     private const string ColunaDaGuardaDaVaga = "guarda_da_vaga";
     private const string PrefixoDoPrazo = "prazo";
     private const string PrefixoDoPrazoDaSegundaInstancia = "prazo_segunda_instancia";
@@ -36,7 +37,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     private const string SufixoDaRestricaoDaUnidadeDaSegundaInstancia = "unidade_da_segunda_instancia";
 
     /// <summary>
-    /// Restringe, na tabela dona, o efeito suspensivo, a guarda da vaga e as unidades dos dois prazos aos códigos de contrato
+    /// Restringe, na tabela dona, o efeito suspensivo, quem pode recorrer, a guarda da vaga e as unidades dos dois prazos aos códigos de contrato
     /// de cada tipo. Cada restrição olha uma só coluna: nenhuma delas liga uma escolha a outra declaração do recurso.
     /// </summary>
     public static void RestringirCodigosDosParametrosDoRecurso<TDono>(TableBuilder<TDono> tabela, string nomeDaTabela)
@@ -44,7 +45,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
     {
         ArgumentNullException.ThrowIfNull(tabela);
 
-        RestringirEfeitoSuspensivoEGuardaDaVaga(tabela, nomeDaTabela);
+        RestringirOpcoesDoRecurso(tabela, nomeDaTabela);
         RestringirUnidadesDosPrazos(tabela, nomeDaTabela);
     }
 
@@ -60,6 +61,7 @@ internal static class ParametrosDoRecursoOwnedConfiguration
         parametros.OwnsOne(x => x.PrazoDaSegundaInstancia, prazo => ConfigurarPrazo(prazo, PrefixoDoPrazoDaSegundaInstancia));
         parametros.Property(x => x.AdmiteInstanciaSuperior).HasComment("Indica se há recurso à instância superior.").HasColumnName("admite_instancia_superior").IsRequired();
         parametros.Property(x => x.EfeitoSuspensivo).HasComment("Efeito suspensivo do recurso na 1ª instância.").HasColumnName(ColunaDoEfeitoSuspensivo).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired();
+        parametros.Property(x => x.QuemPodeRecorrer).HasComment("Quem pode recorrer.").HasColumnName(ColunaDeQuemPodeRecorrer).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired();
         parametros.Property(x => x.GuardaDaVaga).HasComment("Guarda da vaga durante o recurso.").HasColumnName(ColunaDaGuardaDaVaga).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired();
 
         return parametros;
@@ -72,10 +74,11 @@ internal static class ParametrosDoRecursoOwnedConfiguration
         prazo.Property(x => x.Unidade).HasComment("Unidade do prazo.").HasColumnName(prefixo + SufixoDaColunaDaUnidade).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo);
     }
 
-    private static void RestringirEfeitoSuspensivoEGuardaDaVaga<TDono>(TableBuilder<TDono> tabela, string nomeDaTabela)
+    private static void RestringirOpcoesDoRecurso<TDono>(TableBuilder<TDono> tabela, string nomeDaTabela)
         where TDono : class
     {
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDoEfeitoSuspensivo}", CodigosDoTipo<EfeitoSuspensivo>(ColunaDoEfeitoSuspensivo));
+        tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDeQuemPodeRecorrer}", CodigosDoTipo<QuemPodeRecorrer>(ColunaDeQuemPodeRecorrer));
         tabela.HasCheckConstraint($"ck_{nomeDaTabela}_{ColunaDaGuardaDaVaga}", CodigosDoTipo<GuardaDaVaga>(ColunaDaGuardaDaVaga));
     }
 

@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Os parâmetros já conferidos do recurso de uma fase (<see cref="Entities.RegraRecursoFase"/>) ou de uma etapa
-/// (<see cref="Entities.RecursoDaEtapa"/>): os prazos, o efeito suspensivo da 1ª instância e a guarda da vaga. Só se chega
+/// (<see cref="Entities.RecursoDaEtapa"/>): os prazos, o efeito suspensivo da 1ª instância, quem pode recorrer e a guarda da vaga. Só se chega
 /// a eles por <see cref="ParametrosDeclaradosDoRecurso.Conferir"/>.
 /// </summary>
 /// <remarks>
@@ -23,17 +23,19 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="AdmiteInstanciaSuperior">Se o recurso admite instância superior. Obrigatória e sem valor padrão: quem configura decide, para que nenhum edital seja registrado sem dizer se o recurso termina na 1ª instância.</param>
 /// <param name="PrazoDaSegundaInstancia">Prazo para apresentar o recurso na 2ª instância; só existe quando o recurso admite instância superior.</param>
 /// <param name="EfeitoSuspensivo">A escolha do efeito suspensivo, obrigatória, da 1ª instância.</param>
+/// <param name="QuemPodeRecorrer">Quem pode recorrer, obrigatório: quem configura decide, sem valor padrão.</param>
 /// <param name="GuardaDaVaga">Se a vaga em disputa fica guardada; guardar até o resultado definitivo é o que vale quando o edital não declara.</param>
 public sealed record ParametrosRegraPrazoRecurso(
     PrazoDoRecurso PrazoDeInterposicao,
     bool AdmiteInstanciaSuperior,
     PrazoDoRecurso? PrazoDaSegundaInstancia,
     EfeitoSuspensivo EfeitoSuspensivo,
+    QuemPodeRecorrer QuemPodeRecorrer,
     GuardaDaVaga GuardaDaVaga)
 {
     // Para o EF: os dois prazos são entidades embutidas, e o EF não os liga a parâmetro de construtor.
     private ParametrosRegraPrazoRecurso()
-        : this(null!, false, null, default, default)
+        : this(null!, false, null, default, default, default)
     {
     }
 }

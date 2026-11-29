@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os parâmetros do recurso que os testes declaram a uma fase ou a uma etapa: sem efeito suspensivo, guarda da vaga até o
+/// Os parâmetros do recurso que os testes declaram a uma fase ou a uma etapa: sem efeito suspensivo, todos os participantes do ato podem recorrer, guarda da vaga até o
 /// resultado definitivo (a que vale quando o edital não declara) e, por padrão, sem instância superior.
 /// </summary>
 internal static class ParametrosDoRecursoDeTeste
@@ -17,12 +17,14 @@ internal static class ParametrosDoRecursoDeTeste
         bool? admiteInstanciaSuperior = false,
         PrazoDoRecurso? segundaInstancia = null,
         string? efeitoSuspensivo = "SEM_EFEITO_SUSPENSIVO",
+        string? quemPodeRecorrer = "TODOS_OS_PARTICIPANTES_DO_ATO",
         string? guardaDaVaga = null) =>
         new(
             new PrazoDeclarado(valor, unidade.Codigo()),
             admiteInstanciaSuperior,
             segundaInstancia is null ? PrazoDeclarado.Ausente : Declarado(segundaInstancia),
             efeitoSuspensivo,
+            quemPodeRecorrer,
             guardaDaVaga);
 
     /// <summary>A declaração que repete os parâmetros já conferidos de outra regra de recurso.</summary>
@@ -32,6 +34,7 @@ internal static class ParametrosDoRecursoDeTeste
             conferidos.AdmiteInstanciaSuperior,
             conferidos.PrazoDaSegundaInstancia is { } segunda ? Declarado(segunda) : PrazoDeclarado.Ausente,
             conferidos.EfeitoSuspensivo.Codigo(),
+            conferidos.QuemPodeRecorrer.Codigo(),
             conferidos.GuardaDaVaga.Codigo());
 
     private static PrazoDeclarado Declarado(PrazoDoRecurso prazo) => new(prazo.Valor, prazo.Unidade.Codigo());

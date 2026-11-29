@@ -49,6 +49,21 @@ public sealed class ParametrosDoRecursoNoDocumentoTests
         Esquema.Avaliar(Documento(naFase, recurso)).Should().BeEmpty();
     }
 
+    [Theory(DisplayName = "O documento aceita cada uma das três opções de quem pode recorrer, na fase e na etapa")]
+    [InlineData("TODOS_OS_PARTICIPANTES_DO_ATO", false)]
+    [InlineData("CADA_UM_CONTRA_O_PROPRIO_RESULTADO", false)]
+    [InlineData("SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", false)]
+    [InlineData("TODOS_OS_PARTICIPANTES_DO_ATO", true)]
+    [InlineData("CADA_UM_CONTRA_O_PROPRIO_RESULTADO", true)]
+    [InlineData("SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", true)]
+    public void QuemPodeRecorrer_CadaOpcao_Aceita(string opcao, bool naFase)
+    {
+        JsonObject recurso = Recurso();
+        recurso["quemPodeRecorrer"] = opcao;
+
+        Esquema.Avaliar(Documento(naFase, recurso)).Should().BeEmpty();
+    }
+
     [Theory(DisplayName = "A exportação da versão publicada mantém a opção de efeito suspensivo escolhida")]
     [InlineData("PARA_TODOS_OS_RECURSOS")]
     [InlineData("SEM_EFEITO_SUSPENSIVO")]
@@ -59,7 +74,7 @@ public sealed class ParametrosDoRecursoNoDocumentoTests
             {"tiposDeAto":[{"codigo":"RESULTADO","nome":"Resultado"}],"cronogramaFases":{"fases":[{"chave":"fase","codigo":"INSCRICAO","bancasRequeridas":[],
             "publicacoesPrevistas":[{"id":"produto","atoCodigo":"RESULTADO","papel":"PRELIMINAR"}],
             "regraRecurso":{"regra":{"codigo":"PRAZO","versao":"v1","hash":"hash"},"publicacaoDeReferenciaId":"produto",
-            "parametros":{"prazoValor":"2.0000","prazoUnidade":"DIAS_UTEIS","admiteInstanciaSuperior":false,"efeitoSuspensivo":"EFEITO_DECLARADO","guardaDaVaga":"NAO_GUARDA"},
+            "parametros":{"prazoValor":"2.0000","prazoUnidade":"DIAS_UTEIS","admiteInstanciaSuperior":false,"efeitoSuspensivo":"EFEITO_DECLARADO","quemPodeRecorrer":"TODOS_OS_PARTICIPANTES_DO_ATO","guardaDaVaga":"NAO_GUARDA"},
             "procedimentos":[]}}]}}
             """;
         string congelado = modelo.Replace("EFEITO_DECLARADO", efeito, StringComparison.Ordinal);
@@ -87,6 +102,7 @@ public sealed class ParametrosDoRecursoNoDocumentoTests
     [InlineData("prazoSegundaInstanciaUnidade", "\"meses\"")]
     [InlineData("prazoSegundaInstanciaUnidade", "7")]
     [InlineData("efeitoSuspensivo", "\"comEfeitoSuspensivo\"")]
+    [InlineData("quemPodeRecorrer", "\"qualquerUm\"")]
     [InlineData("guardaDaVaga", "\"talvez\"")]
     [InlineData("guardaDaVaga", "1")]
     public void CodigoOuTipoInvalido_RecusaNoCampo(string campo, string json)
@@ -94,6 +110,8 @@ public sealed class ParametrosDoRecursoNoDocumentoTests
         JsonObject recurso = Recurso();
         recurso[campo] = JsonNode.Parse(json);
 
+        // Confere só o campo: com valor inválido, o esquema recusa o recurso inteiro como campo desconhecido
+        // em vez de apontar o valor inválido (#3245).
         Esquema.Avaliar(Documento(false, recurso)).Select(c => c.Field)
             .Should().Contain($"/etapas/0/recursos/0/{campo}");
     }

@@ -87,7 +87,7 @@ public sealed class DefinirEtapasNotaDoEnemTests
 
     private static RecursoDaEtapaInput RecursoEmAtoPublicado() => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
-        2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", "RESULTADO_CLASSIFICACAO", null, null, null);
+        2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", "RESULTADO_CLASSIFICACAO", "TODOS_OS_PARTICIPANTES_DO_ATO", null, null, null);
 
     private static IRegraCatalogoReader CatalogoComARegraDeRecursoEmAto()
     {

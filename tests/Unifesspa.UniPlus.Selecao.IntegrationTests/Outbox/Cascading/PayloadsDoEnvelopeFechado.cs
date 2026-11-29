@@ -144,6 +144,7 @@ internal static class PayloadsDoEnvelopeFechado
         ["prazoSegundaInstanciaValor"] = 2.1234m,
         ["prazoSegundaInstanciaUnidade"] = "HORAS",
         ["efeitoSuspensivo"] = "SEM_EFEITO_SUSPENSIVO",
+        ["quemPodeRecorrer"] = "TODOS_OS_PARTICIPANTES_DO_ATO",
     };
 
     internal static object BancaDoTipo(Guid tipoBancaId) => new

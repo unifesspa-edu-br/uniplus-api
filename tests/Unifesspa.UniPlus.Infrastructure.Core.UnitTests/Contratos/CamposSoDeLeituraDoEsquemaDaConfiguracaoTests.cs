@@ -65,6 +65,7 @@ public sealed class CamposSoDeLeituraDoEsquemaDaConfiguracaoTests
     [InlineData("comuns.schema.json", "$defs/propriedadesDoRecurso/properties/prazoUnidadeRotulo")]
     [InlineData("comuns.schema.json", "$defs/propriedadesDoRecurso/properties/prazoSegundaInstanciaUnidadeRotulo")]
     [InlineData("comuns.schema.json", "$defs/propriedadesDoRecurso/properties/efeitoSuspensivoRotulo")]
+    [InlineData("comuns.schema.json", "$defs/propriedadesDoRecurso/properties/quemPodeRecorrerRotulo")]
     [InlineData("comuns.schema.json", "$defs/propriedadesDoRecurso/properties/guardaDaVagaRotulo")]
     [InlineData("comuns.schema.json", "$defs/publicacaoPrevista/properties/papelRotulo")]
     [InlineData("comuns.schema.json", "$defs/procedimentoDeRecurso/properties/tipoDeDecisaoRotulo")]

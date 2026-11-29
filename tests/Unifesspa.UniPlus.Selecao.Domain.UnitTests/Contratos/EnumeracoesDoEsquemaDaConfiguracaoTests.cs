@@ -46,6 +46,7 @@ public sealed class EnumeracoesDoEsquemaDaConfiguracaoTests
         (Comuns, $"{Recurso}/prazoUnidade", () => Codigos<UnidadePrazo>(static v => v.Codigo())),
         (Comuns, $"{Recurso}/prazoSegundaInstanciaUnidade", () => Codigos<UnidadePrazo>(static v => v.Codigo())),
         (Comuns, $"{Recurso}/efeitoSuspensivo", () => Codigos<EfeitoSuspensivo>(static v => v.Codigo())),
+        (Comuns, $"{Recurso}/quemPodeRecorrer", () => Codigos<QuemPodeRecorrer>(static v => v.Codigo())),
         (Comuns, $"{Recurso}/guardaDaVaga", () => Codigos<GuardaDaVaga>(static v => v.Codigo())),
         (Condicoes, "/$defs/condicao/properties/operador", () => Codigos<Operador>(static v => v.Codigo())),
         (Condicoes, "/$defs/obrigatoriedade/properties/tipo", () => Codigos<TipoObrigatoriedade>(static v => v.Codigo())),

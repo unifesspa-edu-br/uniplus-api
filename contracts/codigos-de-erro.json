@@ -5167,6 +5167,11 @@
       "titulo": "O prazo do recurso precisa declarar dias úteis ou horas"
     },
     {
+      "codigo": "uniplus.selecao.configuracao_do_recurso_da_etapa.quem_pode_recorrer_nao_declarado",
+      "status": 422,
+      "titulo": "O recurso precisa declarar quem pode recorrer"
+    },
+    {
       "codigo": "uniplus.selecao.configuracao_do_recurso_da_fase.efeito_suspensivo_nao_declarado",
       "status": 422,
       "titulo": "O período de recurso precisa declarar um efeito suspensivo aceito"
@@ -5210,6 +5215,11 @@
       "codigo": "uniplus.selecao.configuracao_do_recurso_da_fase.prazo_sem_unidade_declaravel",
       "status": 422,
       "titulo": "O prazo do recurso precisa declarar dias úteis ou horas"
+    },
+    {
+      "codigo": "uniplus.selecao.configuracao_do_recurso_da_fase.quem_pode_recorrer_nao_declarado",
+      "status": 422,
+      "titulo": "O recurso precisa declarar quem pode recorrer"
     },
     {
       "codigo": "uniplus.selecao.configuracao_taxa_inscricao.fundamento_desconhecido",

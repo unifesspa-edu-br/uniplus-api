@@ -160,6 +160,7 @@ internal static class SerializacaoDoCronograma
         ContextoDosRotulos.Acrescentar(objeto, "prazoUnidade", parametros.PrazoDeInterposicao.Unidade);
         ContextoDosRotulos.Acrescentar(objeto, "prazoSegundaInstanciaUnidade", parametros.PrazoDaSegundaInstancia?.Unidade);
         ContextoDosRotulos.Acrescentar(objeto, "efeitoSuspensivo", parametros.EfeitoSuspensivo);
+        ContextoDosRotulos.Acrescentar(objeto, "quemPodeRecorrer", parametros.QuemPodeRecorrer);
         ContextoDosRotulos.Acrescentar(objeto, "guardaDaVaga", parametros.GuardaDaVaga);
         return objeto;
     }
@@ -172,6 +173,7 @@ internal static class SerializacaoDoCronograma
         ["prazoSegundaInstanciaValor"] = parametros.PrazoDaSegundaInstancia is { } segunda ? Valor(segunda) : null,
         ["prazoSegundaInstanciaUnidade"] = parametros.PrazoDaSegundaInstancia?.Unidade.Codigo(),
         ["efeitoSuspensivo"] = parametros.EfeitoSuspensivo.Codigo(),
+        ["quemPodeRecorrer"] = parametros.QuemPodeRecorrer.Codigo(),
         ["guardaDaVaga"] = parametros.GuardaDaVaga.Codigo(),
     };
 

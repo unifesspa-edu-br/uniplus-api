@@ -24,6 +24,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
         AdmiteInstanciaSuperior: false,
         new PrazoDeclarado(1m, "DIAS_UTEIS"),
         EfeitoSuspensivo: null,
+        QuemPodeRecorrer: null,
         GuardaDaVaga: "talvez");
 
     private static readonly ParametrosDeclaradosDoRecurso Valido = ParametrosDoRecursoDeTeste.Declarados();
@@ -38,6 +39,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
         [MotivoDaRecusaDosParametros.PrazoSemUnidadeDeclaravel] = Valido with { PrazoDeInterposicao = new PrazoDeclarado(1m, null) },
         [MotivoDaRecusaDosParametros.PrazoEmFracaoDeDiaUtil] = Valido with { PrazoDeInterposicao = new PrazoDeclarado(1.5m, "DIAS_UTEIS") },
         [MotivoDaRecusaDosParametros.EfeitoSuspensivoNaoDeclarado] = Valido with { EfeitoSuspensivo = null },
+        [MotivoDaRecusaDosParametros.QuemPodeRecorrerNaoDeclarado] = Valido with { QuemPodeRecorrer = "qualquer" },
         [MotivoDaRecusaDosParametros.GuardaDaVagaNaoDeclaravel] = Valido with { GuardaDaVaga = "talvez" },
         [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaNaoDeclarado] = ComInstanciaSuperior with { PrazoDaSegundaInstancia = PrazoDeclarado.Ausente },
         [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaSemInstanciaSuperior] = Valido with { PrazoDaSegundaInstancia = new PrazoDeclarado(1m, "HORAS") },
@@ -48,7 +50,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
     [Fact(DisplayName = "Causas independentes são acumuladas na ordem nas duas entidades, cada uma com o código do dono")]
     public void Criar_RecusasIndependentes_AcumulaNasDuasEntidades()
     {
-        string[] sufixos = ["PrazoNaoPositivo", "EfeitoSuspensivoNaoDeclarado", "GuardaDaVagaNaoDeclaravel", "PrazoSegundaInstanciaSemInstanciaSuperior"];
+        string[] sufixos = ["PrazoNaoPositivo", "EfeitoSuspensivoNaoDeclarado", "QuemPodeRecorrerNaoDeclarado", "GuardaDaVagaNaoDeclaravel", "PrazoSegundaInstanciaSemInstanciaSuperior"];
 
         RegraRecursoFase.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Error.Code)
             .Should().Equal(sufixos.Select(static sufixo => $"RegraRecursoFase.{sufixo}"));
@@ -59,7 +61,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
     [Fact(DisplayName = "O campo de cada recusa é relativo ao recurso, nas duas entidades")]
     public void Criar_CampoRelativoAoRecurso()
     {
-        string[] campos = ["prazoValor", "efeitoSuspensivo", "guardaDaVaga", "prazoSegundaInstanciaValor"];
+        string[] campos = ["prazoValor", "efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga", "prazoSegundaInstanciaValor"];
 
         RegraRecursoFase.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Field).Should().Equal(campos);
         RecursoDaEtapa.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Field).Should().Equal(campos);
@@ -100,6 +102,6 @@ public sealed class RecusasDosParametrosDoRecursoTests
 
         erros.Select(static erro => erro.Error.Code).Should().StartWith("RegraRecursoFase.RegraCatalogoInvalida");
         erros[0].Field.Should().BeEmpty();
-        erros.Should().HaveCount(5);
+        erros.Should().HaveCount(6);
     }
 }

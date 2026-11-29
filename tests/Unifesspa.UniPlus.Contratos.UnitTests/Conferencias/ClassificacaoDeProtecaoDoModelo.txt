@@ -1959,6 +1959,7 @@ selecao.recursos_configurados_da_etapa.prazo_unidade: Interno
 selecao.recursos_configurados_da_etapa.prazo_valor: Interno
 selecao.recursos_configurados_da_etapa.procedimentos_de_recurso: Interno
 selecao.recursos_configurados_da_etapa.publicacao_de_referencia_id: Interno
+selecao.recursos_configurados_da_etapa.quem_pode_recorrer: Interno
 selecao.recursos_configurados_da_etapa.regra_codigo: Interno
 selecao.recursos_configurados_da_etapa.regra_hash: Interno
 selecao.recursos_configurados_da_etapa.regra_versao: Interno
@@ -1975,6 +1976,7 @@ selecao.recursos_configurados_da_fase.prazo_unidade: Interno
 selecao.recursos_configurados_da_fase.prazo_valor: Interno
 selecao.recursos_configurados_da_fase.procedimentos_de_recurso: Interno
 selecao.recursos_configurados_da_fase.publicacao_de_referencia_id: Interno
+selecao.recursos_configurados_da_fase.quem_pode_recorrer: Interno
 selecao.recursos_configurados_da_fase.regra_codigo: Interno
 selecao.recursos_configurados_da_fase.regra_hash: Interno
 selecao.recursos_configurados_da_fase.regra_versao: Interno

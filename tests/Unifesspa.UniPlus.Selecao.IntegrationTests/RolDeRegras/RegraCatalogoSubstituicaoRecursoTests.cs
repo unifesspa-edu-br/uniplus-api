@@ -81,6 +81,7 @@ public sealed class RegraCatalogoSubstituicaoRecursoTests
     [Theory(DisplayName = "O documento declara os parâmetros do recurso como opcionais na forma: o domínio confere cada um")]
     [InlineData("prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade")]
     [InlineData("efeitoSuspensivo", "guardaDaVaga")]
+    [InlineData("quemPodeRecorrer", "quemPodeRecorrerRotulo")]
     public void EsquemaDoDocumento_ParametrosDoRecurso_DeclaraCamposOpcionais(string primeiro, string segundo)
     {
         JsonNode recurso = ArquivosDoEsquema.DoAssembly().PorNome["comuns.schema.json"]["$defs"]!["propriedadesDoRecurso"]!;

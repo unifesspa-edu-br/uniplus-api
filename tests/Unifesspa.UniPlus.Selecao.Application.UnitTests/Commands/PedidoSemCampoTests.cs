@@ -38,6 +38,7 @@ public sealed class PedidoSemCampoTests
         { "prazoValor", "prazoValor" },
         { "prazoUnidade", "prazoUnidade" },
         { "efeitoSuspensivo", "efeitoSuspensivo" },
+        { "quemPodeRecorrer", "quemPodeRecorrer" },
     };
 
     public static TheoryData<string> CamposDoRecursoAceitos => new()
@@ -137,6 +138,7 @@ public sealed class PedidoSemCampoTests
         recurso.AdmiteInstanciaSuperior,
         new PrazoDeclarado(recurso.PrazoSegundaInstanciaValor, recurso.PrazoSegundaInstanciaUnidade),
         recurso.EfeitoSuspensivo,
+        recurso.QuemPodeRecorrer,
         recurso.GuardaDaVaga);
 
     private static Task<Result<Guid>> CriarAsync(CriarMotivoDeDecisaoCommand comando) =>
@@ -149,7 +151,7 @@ public sealed class PedidoSemCampoTests
 
     private static RecursoDaEtapaInput RecursoValido() => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false,
-        "SEM_EFEITO_SUSPENSIVO", null, null, null, null, null);
+        "SEM_EFEITO_SUSPENSIVO", null, "TODOS_OS_PARTICIPANTES_DO_ATO", null, null, null, null);
 
     private static CriarMotivoDeDecisaoCommand MotivoValido() => new(
         TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), "RENDA_ACIMA_DO_LIMITE", "Renda familiar per capita acima do limite legal.",

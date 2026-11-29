@@ -119,6 +119,7 @@ public sealed class TextoObrigatorioDasEtapasEndpointTests(CascadingFixture fixt
         ["prazoUnidade"] = "HORAS",
         ["admiteInstanciaSuperior"] = false,
         ["efeitoSuspensivo"] = "SEM_EFEITO_SUSPENSIVO",
+        ["quemPodeRecorrer"] = "TODOS_OS_PARTICIPANTES_DO_ATO",
         ["atoAncoraCodigo"] = CheckpointsDoEnvelopeFechado.CodigoAtoResultado,
     };
 

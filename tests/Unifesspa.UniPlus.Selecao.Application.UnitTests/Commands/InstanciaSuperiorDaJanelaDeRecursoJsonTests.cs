@@ -61,14 +61,14 @@ public sealed class InstanciaSuperiorDaJanelaDeRecursoJsonTests
           "regraCodigo": "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "regraVersao": "v1",
           "prazoValor": 2, "prazoUnidade": "DIAS_UTEIS", "atoAncoraCodigo": "RESULTADO_PRELIMINAR",
           "admiteInstanciaSuperior": true, "prazoSegundaInstanciaValor": 3, "prazoSegundaInstanciaUnidade": "HORAS",
-          "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO", "guardaDaVaga": "NAO_GUARDA"
+          "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO", "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", "guardaDaVaga": "NAO_GUARDA"
         }
         """;
 
         RegraRecursoFaseInput? regra = JsonSerializer.Deserialize<RegraRecursoFaseInput>(json, Options);
 
         regra.Should().NotBeNull();
-        (regra!.PrazoUnidade, regra.PrazoSegundaInstanciaUnidade, regra.EfeitoSuspensivo, regra.GuardaDaVaga)
-            .Should().Be(("DIAS_UTEIS", "HORAS", "SEM_EFEITO_SUSPENSIVO", "NAO_GUARDA"));
+        (regra!.PrazoUnidade, regra.PrazoSegundaInstanciaUnidade, regra.EfeitoSuspensivo, regra.QuemPodeRecorrer, regra.GuardaDaVaga)
+            .Should().Be(("DIAS_UTEIS", "HORAS", "SEM_EFEITO_SUSPENSIVO", "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", "NAO_GUARDA"));
     }
 }

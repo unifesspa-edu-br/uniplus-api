@@ -17,6 +17,7 @@ public sealed class RecusasDoPrazoDaFaseTests
     {
         PrazoValor = 0m,
         EfeitoSuspensivo = null,
+        QuemPodeRecorrer = null,
         GuardaDaVaga = "talvez",
         PrazoSegundaInstanciaValor = 1m,
         PrazoSegundaInstanciaUnidade = "HORAS",
@@ -30,6 +31,7 @@ public sealed class RecusasDoPrazoDaFaseTests
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ("fases[0].regraRecurso.prazoValor", "RegraRecursoFase.PrazoNaoPositivo"),
             ("fases[0].regraRecurso.efeitoSuspensivo", "RegraRecursoFase.EfeitoSuspensivoNaoDeclarado"),
+            ("fases[0].regraRecurso.quemPodeRecorrer", "RegraRecursoFase.QuemPodeRecorrerNaoDeclarado"),
             ("fases[0].regraRecurso.guardaDaVaga", "RegraRecursoFase.GuardaDaVagaNaoDeclaravel"),
             ("fases[0].regraRecurso.prazoSegundaInstanciaValor", "RegraRecursoFase.PrazoSegundaInstanciaSemInstanciaSuperior"));
     }
@@ -83,6 +85,7 @@ public sealed class RecusasDoPrazoDaFaseTests
         PrazoSegundaInstanciaValor = pedido.PrazoSegundaInstanciaValor,
         PrazoSegundaInstanciaUnidade = pedido.PrazoSegundaInstanciaUnidade,
         EfeitoSuspensivo = pedido.EfeitoSuspensivo,
+        QuemPodeRecorrer = pedido.QuemPodeRecorrer,
         GuardaDaVaga = pedido.GuardaDaVaga,
     };
 }
