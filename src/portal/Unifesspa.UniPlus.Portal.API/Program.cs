@@ -1,6 +1,7 @@
 using JasperFx;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 using Serilog;
 
@@ -129,6 +130,9 @@ if (modoDeMigration == MigrationExecutionMode.ApplyAndExit)
 {
     return await app.AplicarMigrationsEEncerrarAsync().ConfigureAwait(false);
 }
+
+// Valida antes de o executor JasperFx poder descartar o contêiner durante uma falha de subida.
+_ = app.Services.GetRequiredService<IOptions<OrigensOptions>>().Value;
 
 // Antes de tudo: o log de request e toda URL absoluta emitida adiante dependem do
 // scheme original, que só existe no header que o proxy manda.
