@@ -14,26 +14,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// Uma janela recursal aberta por uma <see cref="EtapaProcesso"/> (0..*).
 /// </summary>
 /// <remarks>
-/// <para>
 /// É coleção, e não 0..1 como na fase, porque a etapa pode abrir mais de um ciclo: a prova
 /// objetiva divulga o gabarito preliminar e, depois, o resultado preliminar da prova — cada
 /// um com o seu prazo, correndo de instantes diferentes. Uma regra por fase tornaria o
-/// certame inexprimível.
-/// </para>
-/// <para>
-/// A <see cref="Ancora"/> diz de que instante o prazo corre. Contra <b>ato publicado</b>, é
-/// o instante da publicação, e a regra referencia o produto preliminar que a abre. Contra
-/// <b>ciência individual</b>, é o instante em que o candidato toma ciência da decisão que o
-/// alcança — o parecer de indeferimento de um documento, por exemplo —, e aí não há produto
-/// a referenciar: a decisão não foi publicada a ninguém além dele.
-/// </para>
+/// certame inexprimível. O prazo corre sempre da divulgação do resultado preliminar que
+/// <see cref="ProdutoAncoraId"/> referencia.
 /// </remarks>
 public sealed class RecursoDaEtapa : EntityBase
 {
     public Guid EtapaProcessoId { get; private set; }
-
-    /// <summary>De que instante o prazo de interposição corre.</summary>
-    public EventoInicialDoPrazo Ancora { get; private set; }
 
     /// <summary>Referência simbólica à regra de prazo no catálogo institucional.</summary>
     public ReferenciaRegra Regra { get; private set; } = null!;
@@ -41,10 +30,7 @@ public sealed class RecursoDaEtapa : EntityBase
     /// <summary>Os prazos, o efeito suspensivo da 1ª instância e a guarda da vaga já conferidos.</summary>
     public ParametrosRegraPrazoRecurso Parametros { get; private set; } = null!;
 
-    /// <summary>
-    /// O produto preliminar em que o prazo ancora — obrigatório na âncora de ato publicado,
-    /// vazio na de ciência individual, que não tem publicação a referenciar.
-    /// </summary>
+    /// <summary>O resultado preliminar da etapa de cuja divulgação o prazo corre.</summary>
     public Guid ProdutoAncoraId { get; private set; }
 
     /// <summary>Como o recurso de cada matéria que a etapa produz é revisado; vazio quando nenhum foi declarado.</summary>
@@ -52,13 +38,15 @@ public sealed class RecursoDaEtapa : EntityBase
 
     private RecursoDaEtapa() { }
 
+    /// <summary>O campo da regra de prazo do recurso, relativo ao recurso, que a recusa da regra aponta.</summary>
+    public const string CampoDaRegra = "regraCodigo";
+
     /// <summary>
     /// Cria a configuração do recurso da etapa. Que a regra exista no catálogo é I/O, de Application (ADR-0042); que a publicação de referência pertença à
     /// etapa e seja preliminar é conferido pela etapa, que é quem enxerga os dois lados. Cada recusa de parâmetro traz o campo
     /// relativo ao recurso.
     /// </summary>
     public static Result<RecursoDaEtapa> Criar(
-        EventoInicialDoPrazo? ancora,
         ReferenciaRegra regra,
         ParametrosDeclaradosDoRecurso declarados,
         Guid produtoAncoraId,
@@ -68,47 +56,34 @@ public sealed class RecursoDaEtapa : EntityBase
         ArgumentNullException.ThrowIfNull(declarados);
 
         (ParametrosRegraPrazoRecurso? conferidos, IReadOnlyList<RecusaDosParametrosDoRecurso> recusas) = declarados.Conferir();
-        List<FieldError> erros = Validar(ancora, regra, recusas);
-        return conferidos is null || ancora is not { } eventoInicial || erros.Count > 0
+        List<FieldError> erros = RecusasDaRegraEDosParametros(regra, recusas);
+
+        return conferidos is null || erros.Count > 0
             ? Result<RecursoDaEtapa>.ValidationFailure(erros)
-            : Result<RecursoDaEtapa>.Success(Novo(eventoInicial, regra, conferidos, produtoAncoraId, procedimentos));
+            : Result<RecursoDaEtapa>.Success(Novo(regra, conferidos, produtoAncoraId, procedimentos));
     }
 
-    private static RecursoDaEtapa Novo(EventoInicialDoPrazo ancora, ReferenciaRegra regra,
-        ParametrosRegraPrazoRecurso parametros, Guid produtoAncoraId, ProcedimentosDeRecurso? procedimentos) => new()
+    private static RecursoDaEtapa Novo(
+        ReferenciaRegra regra, ParametrosRegraPrazoRecurso parametros, Guid produtoAncoraId, ProcedimentosDeRecurso? procedimentos) => new()
         {
-            Ancora = ancora,
             Regra = regra,
             Parametros = parametros,
             ProdutoAncoraId = produtoAncoraId,
             Procedimentos = procedimentos ?? ProcedimentosDeRecurso.Nenhum,
         };
 
-    private static List<FieldError> Validar(
-        EventoInicialDoPrazo? ancora, ReferenciaRegra regra, IReadOnlyList<RecusaDosParametrosDoRecurso> recusas)
+    // A regra que não conta o prazo de uma publicação vem antes das recusas dos parâmetros, na ordem em que o recurso é declarado.
+    private static List<FieldError> RecusasDaRegraEDosParametros(ReferenciaRegra regra, IReadOnlyList<RecusaDosParametrosDoRecurso> recusas) =>
+        RecusaDaRegra(regra) is { } recusaDaRegra
+            ? [new FieldError(CampoDaRegra, recusaDaRegra), .. recusas.Select(ComoErro)]
+            : [.. recusas.Select(ComoErro)];
+
+    /// <summary>A recusa da regra cujo código não conta o prazo de recurso a partir de uma publicação; nulo quando a regra serve.</summary>
+    public static DomainError? RecusaDaRegra(ReferenciaRegra regra)
     {
-        List<FieldError> erros = [];
-        AdicionarRecusa(erros, "ancora", ValidarAncora(ancora));
-        AdicionarRecusa(erros, null, ValidarRegra(regra));
-        erros.AddRange(recusas.Select(static recusa => new FieldError(recusa.Campo, ErroDosParametros(recusa))));
-        return erros;
+        ArgumentNullException.ThrowIfNull(regra);
+        return regra.Codigo == RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo() ? null : RegraInvalida();
     }
-
-    private static void AdicionarRecusa(List<FieldError> erros, string? campo, DomainError? recusa)
-    {
-        if (recusa is not null)
-        {
-            erros.Add(new(campo, recusa));
-        }
-    }
-
-    private static DomainError? ValidarAncora(EventoInicialDoPrazo? ancora) =>
-        ancora is { } eventoInicial && Enum.IsDefined(eventoInicial) ? null : new DomainError(
-            "RecursoDaEtapa.AncoraObrigatoria",
-            "Declare de que instante o prazo corre: da publicação do ato ou da ciência do candidato.");
-
-    private static DomainError? ValidarRegra(ReferenciaRegra regra) =>
-        regra.Codigo == RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo() ? null : RegraInvalida();
 
     /// <summary>A recusa da regra que não permite contar o prazo de recurso a partir de uma publicação, ou que o catálogo não tem.</summary>
     internal static DomainError RegraInvalida() => new(
@@ -116,19 +91,16 @@ public sealed class RecursoDaEtapa : EntityBase
         "A regra indicada não permite contar o prazo de recurso a partir de uma publicação.");
 
     /// <summary>
-    /// As recusas da âncora e dos parâmetros, que não dependem da regra: quem lê o documento as acumula com a recusa da regra que o
+    /// As recusas dos parâmetros, que não dependem da regra: quem lê o documento ou o pedido as acumula com a recusa da regra que o
     /// catálogo não tem, quando não há referência para criar o recurso.
     /// </summary>
-    internal static IReadOnlyList<FieldError> RecusasDaAncoraEDosParametros(EventoInicialDoPrazo? ancora, ParametrosDeclaradosDoRecurso declarados)
+    public static IReadOnlyList<FieldError> RecusasDosParametros(ParametrosDeclaradosDoRecurso declarados)
     {
         ArgumentNullException.ThrowIfNull(declarados);
-
-        List<FieldError> erros = [];
-        AdicionarRecusa(erros, "ancora", ValidarAncora(ancora));
-        erros.AddRange(declarados.Conferir().Recusas.Select(static recusa => new FieldError(recusa.Campo, ErroDosParametros(recusa))));
-
-        return erros;
+        return [.. declarados.Conferir().Recusas.Select(ComoErro)];
     }
+
+    private static FieldError ComoErro(RecusaDosParametrosDoRecurso recusa) => new(recusa.Campo, ErroDosParametros(recusa));
 
     // Os códigos são literais, e não montados a partir do motivo: é assim que o registro de erros enxerga cada um, porque um código
     // interpolado nunca apareceria na varredura, e um erro sem registro vira 500 em vez de 422.
@@ -171,7 +143,6 @@ public sealed class RecursoDaEtapa : EntityBase
     /// </remarks>
     public static Result<RecursoDaEtapa> Reidratar(
         Guid id,
-        EventoInicialDoPrazo ancora,
         ReferenciaRegra regra,
         ParametrosDeclaradosDoRecurso declarados,
         Guid produtoAncoraId,
@@ -181,7 +152,7 @@ public sealed class RecursoDaEtapa : EntityBase
         ArgumentNullException.ThrowIfNull(declarados);
         ArgumentNullException.ThrowIfNull(procedimentos);
         ExigirId(id);
-        Result<RecursoDaEtapa> validada = Criar(ancora, regra, declarados, produtoAncoraId, procedimentos);
+        Result<RecursoDaEtapa> validada = Criar(regra, declarados, produtoAncoraId, procedimentos);
         if (validada.IsFailure)
         {
             return validada;
@@ -201,7 +172,6 @@ public sealed class RecursoDaEtapa : EntityBase
     private static RecursoDaEtapa ComId(RecursoDaEtapa recurso, Guid id) => new()
     {
         Id = id,
-        Ancora = recurso.Ancora,
         Regra = recurso.Regra,
         Parametros = recurso.Parametros,
         ProdutoAncoraId = recurso.ProdutoAncoraId,

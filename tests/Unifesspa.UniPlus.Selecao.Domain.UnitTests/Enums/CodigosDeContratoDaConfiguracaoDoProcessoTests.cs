@@ -28,14 +28,6 @@ public sealed class CodigosDeContratoDaConfiguracaoDoProcessoTests
             [FormaDeAvaliacao.Humana] = "HUMANA",
         });
 
-    [Fact(DisplayName = "Cada evento que inicia o prazo tem o código que o contrato publica")]
-    public void EventoInicialDoPrazo_CodigoDeCadaValor() =>
-        CodigosDe<EventoInicialDoPrazo>().Should().Equal(new Dictionary<EventoInicialDoPrazo, string>
-        {
-            [EventoInicialDoPrazo.PublicacaoDoAto] = "PUBLICACAO_DO_ATO",
-            [EventoInicialDoPrazo.CienciaIndividual] = "CIENCIA_INDIVIDUAL",
-        });
-
     [Fact(DisplayName = "Cada papel da publicação prevista tem o código que o contrato publica")]
     public void PapelDaPublicacaoPrevista_CodigoDeCadaValor() =>
         CodigosDe<PapelDaPublicacaoPrevista>().Should().Equal(new Dictionary<PapelDaPublicacaoPrevista, string>

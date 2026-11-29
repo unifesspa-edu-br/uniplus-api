@@ -158,7 +158,7 @@ internal static class ProcessoComCorrecaoIndependente
             RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(),
             ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
             preliminar).Value!;
-        etapa.DefinirRecursos([RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros), preliminar).Value!])
+        etapa.DefinirRecursos([RecursoDaEtapa.Criar(prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros), preliminar).Value!])
             .IsSuccess.Should().BeTrue();
     }
 }

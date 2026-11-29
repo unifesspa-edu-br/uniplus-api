@@ -153,4 +153,22 @@ public sealed class DeclaracaoDosProcedimentosDeRecursoTests
             "recursos[0].procedimentos[2]");
         resultado.Errors[1].Error.Code.Should().Be(Codigos.Duplicado);
     }
+
+    [Fact(DisplayName = "Cada dado recusado na leitura só esconde a conferência que depende dele: primeiro as recusas da leitura, depois as do lugar")]
+    public async Task DadoRecusadoNaLeitura_NaoEscondeAsOutrasConferencias()
+    {
+        Result<ProcedimentosDeRecurso> resultado = await Declarar(Contexto(),
+            Entrada("ANALISE_DOCUMENTAL", new(Guid.CreateVersion7(), null), "PROCEDIMENTO-DIGITADO"),
+            Entrada(regra: "PROCEDIMENTO-DIGITADO"),
+            Entrada(),
+            Entrada("OUTRO_TIPO"));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("recursos[0].procedimentos[0].regra", "RecursoDaEtapa.ProcedimentoDeRecursoDesconhecido"),
+            ("recursos[0].procedimentos[1].regra", "RecursoDaEtapa.ProcedimentoDeRecursoDesconhecido"),
+            ("recursos[0].procedimentos[3].tipoDeDecisao", "MotivoDeDecisao.TipoInvalido"),
+            ("recursos[0].procedimentos[0].tipoDeDecisao", "RecursoDaEtapa.ProcedimentoParaDecisaoNaoDeclarada"),
+            ("recursos[0].procedimentos[0].alvo", "RecursoDaEtapa.AlvoDoProcedimentoDeRecursoInexistente"),
+            ("recursos[0].procedimentos[2]", "RecursoDaEtapa.ProcedimentoDeRecursoDuplicado"));
+    }
 }

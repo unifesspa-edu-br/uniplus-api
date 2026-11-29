@@ -29,9 +29,10 @@ public sealed class IdentificacaoDosItensDaCausaTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         EtapaProcesso etapa = processo.Etapas.Single();
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
-        etapa.DefinirProdutos([ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
-        etapa.DefinirRecursos([RecursoModelo.NaCiencia(), RecursoModelo.AoAto(etapa.Produtos.Single().Id)]).IsSuccess.Should().BeTrue();
+        ProdutoDaEtapa gabarito = ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar);
+        ProdutoDaEtapa resultado = ProdutoDaEtapa.Criar("RESULTADO_DA_PROVA", PapelDaPublicacaoPrevista.Preliminar);
+        etapa.DefinirProdutos([gabarito, resultado]).IsSuccess.Should().BeTrue();
+        etapa.DefinirRecursos([RecursoModelo.AoAto(resultado.Id), RecursoModelo.AoAto(gabarito.Id)]).IsSuccess.Should().BeTrue();
 
         return (processo.Declaracao(), etapa);
     }

@@ -60,6 +60,9 @@ internal sealed record ModeloDeEtapa(string Nome)
 
     internal IReadOnlyList<string?>? TiposDeDecisao { get; init; }
 
+    /// <summary>As listas da etapa que a leitura do documento recusou em parte.</summary>
+    internal IReadOnlySet<string>? PartesRecusadas { get; init; }
+
     internal ModeloDeEtapa Humana() => this with
     {
         Forma = FormaDeAvaliacao.Humana,
@@ -75,6 +78,17 @@ internal sealed record ModeloDeEtapa(string Nome)
         NotaMaxima = null,
         Forma = null,
     };
+
+    /// <summary>A etapa que publica o resultado preliminar e o definitivo e abre um recurso contra o preliminar.</summary>
+    internal ModeloDeEtapa ComRecurso()
+    {
+        ProdutoDaEtapa preliminar = Preliminar("RESULTADO_DA_ETAPA");
+        return this with
+        {
+            Produtos = [.. Produtos, preliminar, Definitivo("RESULTADO_DA_ETAPA")],
+            Recursos = [RecursoModelo.AoAto(preliminar.Id)],
+        };
+    }
 
     internal ModeloDeEtapa DoEnem() => this with { NotaDoEnem = true, NotaMaxima = null, Forma = null };
 
@@ -93,7 +107,8 @@ internal sealed record ModeloDeEtapa(string Nome)
         new AvaliacaoDeclaradaDaEtapa(Avaliacao(), Itens, Conceito),
         new JanelaDeTempo(Inicio, Fim),
         new PublicacoesDaEtapa(Produtos, EmiteParecerIndividual, Recursos, TiposDeDecisao),
-        Bancas);
+        Bancas,
+        PartesRecusadas);
 
     /// <summary>A etapa criada pela fábrica e preenchida pelos mesmos comandos da raiz; o conceito não faz parte da entidade.</summary>
     internal EtapaProcesso Criar()

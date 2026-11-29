@@ -267,7 +267,6 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
     {
         EtapaProcesso etapa = EtapaDaProva(id, peso: 1m);
         RecursoDaEtapa recurso = RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto,
             ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
             ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
             etapa.Produtos.Single(static p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id,

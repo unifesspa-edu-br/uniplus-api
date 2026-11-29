@@ -177,17 +177,18 @@ internal sealed class CenarioDoRecursoPorVersao
     private static JsonObject ParametrosDoRecursoDaEtapa(JsonObject envelope) =>
         envelope["etapas"]!.AsArray().Single()!["recursos"]!.AsArray().Single()!["parametros"]!.AsObject();
 
-    // A etapa da fase de resultado abre também um recurso por ciência individual do candidato, com os parâmetros da primeira versão;
-    // a ciência individual exige que a etapa prometa parecer individual e não tem produto em que ancorar.
+    // A etapa da fase de resultado abre também um recurso contra o resultado preliminar dela, com os parâmetros da primeira versão;
+    // a etapa publica também o definitivo do mesmo tipo de ato, que a publicação exige de quem publica o preliminar.
     private static void DeclararORecursoDaEtapa(ProcessoSeletivo processo)
     {
         EtapaProcesso etapa = processo.Etapas.Single();
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
+        ProdutoDaEtapa preliminar = ProdutoDaEtapa.Criar("RESULTADO_DA_PROVA", PapelDaPublicacaoPrevista.Preliminar);
+        ProdutoDaEtapa definitivo = ProdutoDaEtapa.Criar("RESULTADO_DA_PROVA", PapelDaPublicacaoPrevista.Definitivo);
+        etapa.DefinirProdutos([preliminar, definitivo]).IsSuccess.Should().BeTrue();
         Result<RecursoDaEtapa> criado = RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.CienciaIndividual,
             ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('d', 64)),
             ParametrosDoRecursoDeTeste.DeclaradosDe(CongeladosDaEtapaNaPrimeira),
-            Guid.Empty);
+            preliminar.Id);
         criado.IsSuccess.Should().BeTrue(string.Join("; ", criado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
 
         etapa.DefinirRecursos([criado.Value!]).IsSuccess.Should().BeTrue();

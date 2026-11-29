@@ -49,8 +49,7 @@ public sealed class SuspensaoDoMinimoDasBancasPorParteRecusadaTests
             RegraConsolidacao = AvaliacaoUnica,
             Passo = 0.5m,
             EmiteParecerIndividual = true,
-            Recursos = [RecursoModelo.NaCiencia()],
-        }).Adotada();
+        }).ComRecurso().Adotada();
 
     private static IReadOnlyList<FieldError> Minimo(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         ConferenciaDasBancas.ConferirMinimoDeIntegrantes(cronograma, etapas, TresCorretores);

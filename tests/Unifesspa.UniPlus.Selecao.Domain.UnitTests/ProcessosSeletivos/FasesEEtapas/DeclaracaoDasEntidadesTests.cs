@@ -130,15 +130,6 @@ public sealed class DeclaracaoDasEntidadesTests
         etapa.Declaracao().Recusas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A etapa cuja janela de recurso perdeu o parecer individual declara a recusa da âncora")]
-    public void Etapa_QueDesligouOParecerDepoisDeAncorarEmCiencia_DeclaraARecusaDaAncora()
-    {
-        EtapaProcesso etapa = new ModeloDeEtapa("Prova") { EmiteParecerIndividual = true, Recursos = [RecursoModelo.NaCiencia()] }.Criar();
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: false).IsSuccess.Should().BeTrue();
-
-        Causas(etapa.Declaracao().Recusas).Should().Equal(("recursos", "EtapaProcesso.CienciaSemParecerIndividual"));
-    }
-
     [Fact(DisplayName = "As etapas do processo têm um membro por etapa, na ordem em que as etapas chegam")]
     public void EtapasDoProcesso_Das_TemUmMembroPorEtapaNaOrdemDeChegada()
     {

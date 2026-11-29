@@ -33,7 +33,7 @@ public sealed class CodigosCitadosNaAvaliacaoTests
     private static EtapaNoDocumento ComRecurso(EtapaNoDocumento etapa, ReferenciaDeRegraNoDocumento regra, params ReferenciaDeRegraNoDocumento[] procedimentos) =>
         etapa with
         {
-            Recursos = [new(0, null, new(regra, "ATO_DE_REFERENCIA", Prazo,
+            Recursos = [new(0, new(regra, "ATO_DE_REFERENCIA", Prazo,
                 [.. procedimentos.Select(static (procedimento, posicao) => new ProcedimentoNoDocumento(posicao, TipoMotivoDeDecisao.NotaDaEtapa, null, procedimento))]))],
         };
 

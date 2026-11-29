@@ -3,91 +3,91 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
-/// As janelas recursais que a etapa abre: onde cada uma se ancora, quando duas disputam o mesmo fato
-/// recorrível e como a reidratação da versão congelada as reconcilia com as linhas vivas.
+/// As janelas recursais que a etapa abre: de qual resultado preliminar cada uma corre, quando duas disputam o mesmo
+/// resultado e como a reidratação da versão congelada as reconcilia com as linhas vivas.
 /// </summary>
 internal static class JanelasRecursaisDaEtapa
 {
     internal const string AncoraForaDosPreliminares = "EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa";
-    internal const string CienciaSemParecerIndividual = "EtapaProcesso.CienciaSemParecerIndividual";
 
-    /// <summary>Os códigos das recusas da âncora das janelas, para quem projeta a âncora num item só.</summary>
+    /// <summary>Os códigos das recusas da publicação de referência das janelas, para quem as projeta num item só.</summary>
     internal static readonly IReadOnlySet<string> CodigosDaAncora =
-        new HashSet<string>([AncoraForaDosPreliminares, CienciaSemParecerIndividual], StringComparer.Ordinal);
+        new HashSet<string>([AncoraForaDosPreliminares], StringComparer.Ordinal);
 
     /// <summary>
-    /// A recusa das janelas recursais declaradas: a primeira violação da âncora ou, não havendo, o fato
-    /// recorrível que duas janelas disputam. É o predicado que a gravação das janelas e a declaração da
-    /// etapa chamam.
+    /// As recusas das publicações de referência, dadas na posição de cada recurso (<see cref="Guid.Empty"/> quando não foi
+    /// encontrada): cada uma fora dos preliminares da etapa, no campo do próprio recurso, e depois o resultado preliminar que
+    /// dois recursos disputam, no campo do segundo. A disputa só olha as publicações aceitas: a recusada não tem resultado
+    /// preliminar a disputar.
     /// </summary>
-    internal static DomainError? Recusa(
+    internal static IReadOnlyList<FieldError> Recusas(
         IEnumerable<ProdutoDaEtapa> produtos,
         bool notaVemDoEnem,
-        bool emiteParecerIndividual,
-        IEnumerable<RecursoDaEtapa> recursos) =>
-        ViolacaoDaAncora(produtos, notaVemDoEnem, emiteParecerIndividual, recursos) ?? FatoRepetido(recursos);
-
-    /// <summary>
-    /// A primeira violação da âncora das janelas, ou <see langword="null"/> quando todas se ancoram onde
-    /// podem: a âncora em ato referencia um produto preliminar da etapa, e a âncora em ciência exige a
-    /// promessa de parecer individual, porque é dele que o prazo corre. É o predicado que a gravação das
-    /// janelas e o gate de publicação chamam: o estado carregado do banco não passa pela gravação, e só o
-    /// gate o alcança.
-    /// </summary>
-    internal static DomainError? ViolacaoDaAncora(EtapaProcesso etapa, IEnumerable<RecursoDaEtapa> recursos) =>
-        ViolacaoDaAncora(etapa.Produtos, etapa.DeclaraNotaDoEnem, etapa.EmiteParecerIndividual, recursos);
-
-    internal static DomainError? ViolacaoDaAncora(
-        IEnumerable<ProdutoDaEtapa> produtos,
-        bool notaVemDoEnem,
-        bool emiteParecerIndividual,
-        IEnumerable<RecursoDaEtapa> recursos)
+        IReadOnlyList<Guid> publicacoes)
     {
-        HashSet<Guid> preliminares =
-            [.. produtos.Where(static p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Select(static p => p.Id)];
-
-        return recursos
-            .Select(recurso => ViolacaoDaJanela(recurso, preliminares, notaVemDoEnem, emiteParecerIndividual))
-            .FirstOrDefault(static v => v is not null);
+        bool[] fora = Fora(produtos, notaVemDoEnem, publicacoes);
+        IEnumerable<FieldError> foraDosPreliminares = Enumerable.Range(0, publicacoes.Count)
+            .Where(posicao => fora[posicao])
+            .Select(static posicao => new FieldError(Campo(posicao), ViolacaoDaAncora()));
+        return [.. foraDosPreliminares, .. Repetidas(publicacoes, fora)];
     }
 
     /// <summary>
-    /// O erro de duas janelas para o mesmo fato, ou <see langword="null"/>: dois prazos para a mesma
-    /// publicação, ou dois para a ciência, seriam ambíguos.
+    /// Só a disputa pelo mesmo resultado preliminar, para quem não pode julgar se a publicação está fora dos preliminares
+    /// (a lista dos produtos teve parte recusada na leitura).
     /// </summary>
-    internal static DomainError? FatoRepetido(IEnumerable<RecursoDaEtapa> recursos)
-    {
-        List<string> fatos = [.. recursos.Select(FatoRecorrivel)];
+    internal static IReadOnlyList<FieldError> PublicacoesRepetidas(
+        IEnumerable<ProdutoDaEtapa> produtos,
+        bool notaVemDoEnem,
+        IReadOnlyList<Guid> publicacoes) =>
+        [.. Repetidas(publicacoes, Fora(produtos, notaVemDoEnem, publicacoes))];
 
-        return fatos.Distinct(StringComparer.Ordinal).Count() == fatos.Count
-            ? null
-            : new DomainError(
-                "EtapaProcesso.RecursoDuplicadoNaEtapa",
-                "Cada fato recorrível abre um prazo só: dois prazos para a mesma publicação, ou dois para a ciência, seriam ambíguos.");
+    /// <summary>
+    /// As recusas das publicações de referência para a lista dos recursos inteira, uma por código: com parte recusada na lista dos
+    /// produtos, só a disputa pelo mesmo resultado preliminar, porque a publicação fora dos preliminares pode ser o produto recusado.
+    /// </summary>
+    internal static IReadOnlyList<DomainError> NaListaDosRecursos(
+        IEnumerable<ProdutoDaEtapa> produtos, bool produtosComParteRecusada, bool notaVemDoEnem, IReadOnlyList<Guid> publicacoes)
+    {
+        IReadOnlyList<FieldError> recusas = produtosComParteRecusada
+            ? PublicacoesRepetidas(produtos, notaVemDoEnem, publicacoes)
+            : Recusas(produtos, notaVemDoEnem, publicacoes);
+        return [.. recusas.Select(static recusa => recusa.Error).DistinctBy(static erro => erro.Code)];
     }
 
-    // Na etapa de nota do ENEM o recurso em ato não cabe de modo algum, e a regra do processo diz isso
-    // nomeando o caminho certo (a regra de recurso da fase). Pedir aqui um preliminar que ela depois
-    // recusa mandaria o operador na direção errada.
-    private static DomainError? ViolacaoDaJanela(
-        RecursoDaEtapa recurso, HashSet<Guid> preliminares, bool notaVemDoEnem, bool emiteParecerIndividual)
+    // Na etapa de nota do ENEM o recurso não cabe de modo algum, e a regra do processo diz isso nomeando o caminho certo
+    // (a regra de recurso da fase). Pedir aqui um preliminar que ela depois recusa mandaria o operador na direção errada.
+    private static bool[] Fora(IEnumerable<ProdutoDaEtapa> produtos, bool notaVemDoEnem, IReadOnlyList<Guid> publicacoes)
     {
-        if (recurso.Ancora == EventoInicialDoPrazo.PublicacaoDoAto && !notaVemDoEnem && !preliminares.Contains(recurso.ProdutoAncoraId))
+        HashSet<Guid> preliminares = Preliminares(produtos);
+        return [.. publicacoes.Select(publicacao => !notaVemDoEnem && !preliminares.Contains(publicacao))];
+    }
+
+    // Dois prazos para a mesma publicação seriam ambíguos. A publicação vazia só chega na etapa de nota do ENEM, que não
+    // conta o prazo de resultado preliminar algum.
+    private static IEnumerable<FieldError> Repetidas(IReadOnlyList<Guid> publicacoes, bool[] fora)
+    {
+        HashSet<Guid> vistas = [];
+        for (int posicao = 0; posicao < publicacoes.Count; posicao++)
         {
-            return new DomainError(
-                AncoraForaDosPreliminares,
-                "O prazo do recurso contra ato publicado começa na publicação de um resultado preliminar desta etapa. Indique um resultado preliminar publicado por esta etapa.");
+            if (!fora[posicao] && publicacoes[posicao] != Guid.Empty && !vistas.Add(publicacoes[posicao]))
+            {
+                yield return new FieldError(Campo(posicao), new DomainError(
+                    EtapaProcessoErrorCodes.RecursoDuplicadoNaEtapa,
+                    "Cada resultado preliminar da etapa abre um prazo só: declare um único recurso para cada um."));
+            }
         }
-
-        return recurso.Ancora == EventoInicialDoPrazo.CienciaIndividual && !emiteParecerIndividual
-            ? new DomainError(
-                CienciaSemParecerIndividual,
-                "O prazo que corre da ciência do candidato exige que a etapa prometa parecer individual: é dele que o candidato toma ciência.")
-            : null;
     }
 
-    private static string FatoRecorrivel(RecursoDaEtapa recurso) =>
-        recurso.Ancora == EventoInicialDoPrazo.PublicacaoDoAto ? $"ato:{recurso.ProdutoAncoraId}" : "ciencia";
+    private static string Campo(int posicao) => $"{EtapaDeclarada.ListaDosRecursos}[{posicao}].atoAncoraCodigo";
+
+    private static HashSet<Guid> Preliminares(IEnumerable<ProdutoDaEtapa> produtos) =>
+        [.. produtos.Where(static p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Select(static p => p.Id)];
+
+    private static DomainError ViolacaoDaAncora() => new(
+        AncoraForaDosPreliminares,
+        "O prazo do recurso começa na publicação de um resultado preliminar desta etapa. Indique um resultado preliminar publicado por esta etapa.");
 }

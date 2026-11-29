@@ -14,15 +14,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// interposição, o efeito suspensivo, a guarda da vaga e o prazo da 2ª instância.
 /// </summary>
 /// <remarks>
-/// <para>
 /// O recurso da etapa carrega o MESMO <see cref="ParametrosRegraPrazoRecurso"/> que a regra da fase, conferido pela mesma
 /// declaração: a configuração que a fase recusa com 422 não pode ser gravada na etapa em silêncio.
-/// </para>
-/// <para>
-/// O que legitimamente difere entre as duas é a <b>âncora</b>: a fase conta sempre da
-/// publicação do ato, a etapa também admite a ciência individual. A âncora muda QUANDO o
-/// relógio começa, não COMO ele conta — por isso a recusa de dia corrido vale nas duas.
-/// </para>
 /// </remarks>
 public sealed class RecursoDaEtapaTests
 {
@@ -31,12 +24,10 @@ public sealed class RecursoDaEtapaTests
 
     private static readonly Guid Ancora = Guid.CreateVersion7();
 
-    private static Result<RecursoDaEtapa> Criar(
-        ParametrosDeclaradosDoRecurso parametros,
-        EventoInicialDoPrazo? ancora = EventoInicialDoPrazo.PublicacaoDoAto) =>
-        RecursoDaEtapa.Criar(ancora, Regra, parametros, Ancora);
+    private static Result<RecursoDaEtapa> Criar(ParametrosDeclaradosDoRecurso parametros) =>
+        RecursoDaEtapa.Criar(Regra, parametros, Ancora);
 
-    [Fact(DisplayName = "Recurso da etapa com prazo e evento que inicia o prazo válidos é criado")]
+    [Fact(DisplayName = "Recurso da etapa com prazo válido e resultado preliminar indicado é criado")]
     public void PrazoValido_Cria()
     {
         Criar(ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas)).IsSuccess.Should().BeTrue();
@@ -53,17 +44,11 @@ public sealed class RecursoDaEtapaTests
         resultado.Error!.Code.Should().Be("RecursoDaEtapa.PrazoNaoPositivo");
     }
 
-    /// <summary>
-    /// UNI-REQ-0113 fala do prazo em que o CANDIDATO tem de agir — feriado encolhe a janela
-    /// dele qualquer que seja o instante que iniciou a contagem. Por isso a recusa alcança
-    /// também a âncora de ciência individual.
-    /// </summary>
-    [Theory(DisplayName = "Prazo em dias corridos é recusado nas duas âncoras")]
-    [InlineData(EventoInicialDoPrazo.PublicacaoDoAto)]
-    [InlineData(EventoInicialDoPrazo.CienciaIndividual)]
-    public void PrazoEmDiasCorridos_Recusa(EventoInicialDoPrazo ancora)
+    /// <summary>UNI-REQ-0113 fala do prazo em que o CANDIDATO tem de agir: feriado encolhe o prazo dele.</summary>
+    [Fact(DisplayName = "Prazo em dias corridos é recusado")]
+    public void PrazoEmDiasCorridos_Recusa()
     {
-        Result<RecursoDaEtapa> resultado = Criar(ParametrosDoRecursoDeTeste.Declarados(3m, UnidadePrazo.Dias), ancora);
+        Result<RecursoDaEtapa> resultado = Criar(ParametrosDoRecursoDeTeste.Declarados(3m, UnidadePrazo.Dias));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("RecursoDaEtapa.PrazoEmDiasCorridos");
@@ -87,13 +72,6 @@ public sealed class RecursoDaEtapaTests
         resultado.Error!.Code.Should().Be("RecursoDaEtapa.PrazoEmFracaoDeDiaUtil");
     }
 
-    [Fact(DisplayName = "Âncora não declarada continua sendo recusada")]
-    public void AncoraNenhuma_Recusa()
-    {
-        Result<RecursoDaEtapa> resultado = Criar(ParametrosDoRecursoDeTeste.Declarados(), null);
-
-        resultado.IsFailure.Should().BeTrue();
-    }
     /// <summary>
     /// O decodificador do envelope exige este código exato ao reidratar a janela recursal da
     /// etapa. Aceitar outra entrada do catálogo — ainda que do tipo certo — produziria um
@@ -107,17 +85,18 @@ public sealed class RecursoDaEtapaTests
             "RECURSO-PRAZO-OUTRA-CONTAGEM", "v1", new string('b', 64));
 
         Result<RecursoDaEtapa> resultado = RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto, outra, ParametrosDoRecursoDeTeste.Declarados(), Ancora);
+            outra, ParametrosDoRecursoDeTeste.Declarados(), Ancora);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("RecursoDaEtapa.RegraCatalogoInvalida");
+        resultado.Errors.Single().Field.Should().Be("regraCodigo");
     }
 
     [Fact(DisplayName = "Aceita a regra de prazo ancorado em ato")]
     public void Aceita_RegraAncoradaEmAto()
     {
         Result<RecursoDaEtapa> resultado = RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto, Regra, ParametrosDoRecursoDeTeste.Declarados(), Ancora);
+            Regra, ParametrosDoRecursoDeTeste.Declarados(), Ancora);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }

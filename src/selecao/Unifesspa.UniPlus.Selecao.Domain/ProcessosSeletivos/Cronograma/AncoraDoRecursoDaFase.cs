@@ -27,20 +27,22 @@ public static class AncoraDoRecursoDaFase
 
     /// <summary>
     /// A violação da âncora do prazo de recurso, ou <see langword="null"/> quando a fase não admite
-    /// recurso ou o ancora corretamente.
+    /// recurso (<paramref name="produtoAncoraId"/> nulo) ou o ancora corretamente. Recebe só a âncora, e não a regra, para que
+    /// quem monta a regra confira a âncora mesmo quando a regra é recusada.
     /// </summary>
     /// <remarks>
-    /// <b>Predicado único, quatro chamadores.</b> <see cref="FaseCronograma.Criar"/> o acumula como
-    /// recusa, <see cref="FaseCronograma.Reidratar"/> o lança como erro de programação, o decodificador
+    /// <b>Predicado único.</b> A montagem da regra e <see cref="FaseCronograma.Criar"/> o acumulam como recusa (a fase só
+    /// recebe a regra que a montagem aceitou, então a recusa não sai duas vezes), <see cref="FaseCronograma.Reidratar"/> o lança como erro de programação, o decodificador
     /// do envelope o propaga como recusa nomeada e <c>ProcessoSeletivo</c> o projeta no gate de
     /// publicação e no item de conformidade. Escrito uma vez, nenhum deles pode divergir dos outros: foi
     /// exatamente assim que a conferência da reidratação passou a valer meia invariante.
     /// </remarks>
     public static FieldError? Violacao(
         IReadOnlyList<ProdutoDaFase> produtos,
-        RegraRecursoFase? regraRecurso)
+        Guid? produtoAncoraId)
     {
-        if (regraRecurso is null)
+        ArgumentNullException.ThrowIfNull(produtos);
+        if (produtoAncoraId is not { } ancora)
         {
             return null;
         }
@@ -50,7 +52,7 @@ public static class AncoraDoRecursoDaFase
 
         return preliminares.Count == 0
             ? FaseSemProdutoPreliminar()
-            : AncoraForaDosPreliminares(preliminares, regraRecurso);
+            : AncoraForaDosPreliminares(preliminares, ancora);
     }
 
     /// <summary>
@@ -95,9 +97,9 @@ public static class AncoraDoRecursoDaFase
 
     private static FieldError? AncoraForaDosPreliminares(
         List<ProdutoDaFase> preliminares,
-        RegraRecursoFase regraRecurso)
+        Guid produtoAncoraId)
     {
-        if (preliminares.Exists(p => p.Id == regraRecurso.ProdutoAncoraId))
+        if (preliminares.Exists(p => p.Id == produtoAncoraId))
         {
             return null;
         }

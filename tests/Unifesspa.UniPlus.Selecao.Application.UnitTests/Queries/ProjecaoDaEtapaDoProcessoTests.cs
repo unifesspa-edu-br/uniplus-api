@@ -53,7 +53,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
         etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.Classificacao.Codigo()]).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos([ProdutoDaEtapa.Reidratar(ProdutoDoResultadoId, "RESULTADO_PRELIMINAR", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.Nomeada(TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, TipoBancaId), "Banca geral"))]);
-        etapa.DefinirRecursos([RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, RegraDoPrazo(), ParametrosDoPrazo(), ProdutoDoResultadoId).Value!])
+        etapa.DefinirRecursos([RecursoDaEtapa.Criar(RegraDoPrazo(), ParametrosDoPrazo(), ProdutoDoResultadoId).Value!])
             .IsSuccess.Should().BeTrue();
         return etapa;
     }
@@ -187,7 +187,6 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
         [
             new RecursoDaEtapaDto(
                 recurso.Id,
-                CodigoComRotulo<EventoInicialDoPrazo>.De(EventoInicialDoPrazo.PublicacaoDoAto),
                 new ReferenciaRegraDto(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "1", HashDaRegra),
                 ParametrosEsperados(),
                 ProdutoDoResultadoId,

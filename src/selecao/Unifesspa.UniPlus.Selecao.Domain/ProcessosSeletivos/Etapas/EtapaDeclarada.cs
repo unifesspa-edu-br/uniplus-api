@@ -43,6 +43,9 @@ public sealed record EtapaDeclarada
     /// <summary>A lista das janelas recursais da etapa, pelo nome que <see cref="ParteRecusadaEm"/> reconhece.</summary>
     public const string ListaDosRecursos = "recursos";
 
+    /// <summary>A lista dos procedimentos de cada recurso da etapa, pelo nome que a leitura do documento e as conferências usam.</summary>
+    public const string ListaDosProcedimentosDoRecurso = "procedimentos";
+
     private readonly IdentificacaoDaEtapa _identificacao;
     private readonly AvaliacaoDeclaradaDaEtapa _avaliacao;
     private readonly IReadOnlySet<string> _caminhosComParteRecusada;
@@ -197,15 +200,21 @@ public sealed record EtapaDeclarada
         .. RecusaDosRecursos(identificacao, publicacoes, suspensas),
     ];
 
-    // A âncora de um recurso num produto preliminar lê a lista dos produtos e a dos recursos inteiras.
+    // A publicação de referência de um recurso num produto preliminar lê a lista dos produtos e a dos recursos inteiras, e cada
+    // recusa sai uma vez só, na lista dos recursos inteira, como o ato repetido nos produtos: a ordem lida desempata pelo
+    // identificador, que não é determinístico. Com parte recusada na lista dos recursos, a leitura do documento já conferiu a lista
+    // como o autor a escreveu, com os recursos que retirou, e a recusa não sai de novo aqui.
     private static IEnumerable<FieldError> RecusaDosRecursos(
         IdentificacaoDaEtapa identificacao, PublicacoesDaEtapa publicacoes, IReadOnlySet<string> suspensas) =>
-        suspensas.Contains(ListaDosProdutos) || suspensas.Contains(ListaDosRecursos)
+        suspensas.Contains(ListaDosRecursos)
             ? []
-            : Recusa(
-                ListaDosRecursos,
-                JanelasRecursaisDaEtapa.Recusa(
-                    publicacoes.Produtos, identificacao.TipoEtapa.NotaDeOrigemNoEnem, publicacoes.EmiteParecerIndividual, publicacoes.Recursos));
+            : JanelasRecursaisDaEtapa
+                .NaListaDosRecursos(
+                    publicacoes.Produtos,
+                    suspensas.Contains(ListaDosProdutos),
+                    identificacao.TipoEtapa.NotaDeOrigemNoEnem,
+                    [.. publicacoes.Recursos.Select(static r => r.ProdutoAncoraId)])
+                .Select(static erro => new FieldError(ListaDosRecursos, erro));
 
     private static IEnumerable<FieldError> Recusa(string campo, DomainError? erro) =>
         erro is null ? [] : [new FieldError(campo, erro)];

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O valor que a leitura de um campo montou e as recusas que ela encontrou ao montá-lo.</summary>
@@ -11,9 +12,10 @@ internal sealed record ValorLido<T>(T Valor, IReadOnlyList<RecusaDaParte> Recusa
 /// <summary>
 /// A recusa de uma parte da fase antes de a fase ter posição canônica: a parte pelo caminho relativo à fase (<c>produtos</c>,
 /// <c>unidadeResponsavel</c>), o campo que a causa aponta, relativo à fase, a posição da parte no documento, a chave dela quando tem
-/// e o erro. A parte do nível da lista (<see langword="null"/>) é a fase que a leitura não adotou.
+/// e o erro. A parte do nível da lista (<see langword="null"/>) é a fase que a leitura não adotou. A posição nula quer dizer a recusa
+/// da lista inteira, e não de um item dela.
 /// </summary>
-internal sealed record RecusaDaParte(string? Parte, string Campo, int PosicaoNoDocumento, string? Chave, DomainError Erro);
+internal sealed record RecusaDaParte(string? Parte, string Campo, int? PosicaoNoDocumento, string? Chave, DomainError Erro);
 
 /// <summary>
 /// A fase que a leitura adotou, ou <see langword="null"/> quando a recusou, com a posição dela no documento, as recusas das partes e
@@ -33,21 +35,30 @@ internal sealed record DeclaracaoDaFaseLida(
     ItensAdotadosDaFase Itens,
     IReadOnlyList<RecusaDaParte> Recusas);
 
-/// <summary>Os produtos, as bancas e os procedimentos de recurso que a leitura manteve na fase, cada um com a posição em que veio no documento.</summary>
+/// <summary>
+/// Os produtos, as bancas e os procedimentos de recurso que a leitura manteve na fase, cada um com a posição em que veio no documento,
+/// e os procedimentos escritos na regra de recurso, com os dados aceitos; nulos quando a fase não escreve regra de recurso.
+/// </summary>
 internal sealed record ItensAdotadosDaFase(
     IReadOnlyList<(ProdutoDaFase Item, int PosicaoNoDocumento)> Produtos,
     IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)> Bancas,
-    IReadOnlyList<(ProcedimentoDeRecursoDeclarado Item, int PosicaoNoDocumento)> Procedimentos)
+    IReadOnlyList<(ProcedimentoDeRecursoDeclarado Item, int PosicaoNoDocumento)> Procedimentos,
+    IReadOnlyList<ProcedimentoDeRecursoInformado>? ProcedimentosInformados)
 {
-    internal static ItensAdotadosDaFase Nenhum { get; } = new([], [], []);
+    internal static ItensAdotadosDaFase Nenhum { get; } = new([], [], [], null);
 }
 
-/// <summary>A regra de recurso que a leitura adotou, ou <see langword="null"/> quando recusou a regra inteira, e os procedimentos que ficaram nela.</summary>
+/// <summary>
+/// A regra de recurso que a leitura adotou, ou <see langword="null"/> quando recusou a regra inteira, os procedimentos que ficaram
+/// nela e todos os procedimentos da regra escrita, com os dados aceitos, mesmo quando a regra foi recusada; nulos quando a fase não
+/// escreve regra de recurso.
+/// </summary>
 internal sealed record RegraDeRecursoLida(
     RegraRecursoFase? Regra,
-    IReadOnlyList<(ProcedimentoDeRecursoDeclarado Item, int PosicaoNoDocumento)> Procedimentos)
+    IReadOnlyList<(ProcedimentoDeRecursoDeclarado Item, int PosicaoNoDocumento)> Procedimentos,
+    IReadOnlyList<ProcedimentoDeRecursoInformado>? Informados)
 {
-    internal static RegraDeRecursoLida Nenhuma { get; } = new(null, []);
+    internal static RegraDeRecursoLida Nenhuma { get; } = new(null, [], null);
 }
 
 /// <summary>

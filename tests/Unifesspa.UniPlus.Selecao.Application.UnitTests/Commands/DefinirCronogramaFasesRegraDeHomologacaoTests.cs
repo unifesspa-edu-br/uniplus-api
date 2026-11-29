@@ -60,7 +60,11 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { RegraDeHomologacao = regra };
 
     private static FaseCronogramaInput FaseComRecursoRecusado(CenarioDoCronogramaDeFases cenario, RegraDeHomologacaoInput regra) =>
-        Fase(cenario, regra) with { RegraRecurso = RecursoAncoradoNaClassificacao() with { RegraCodigo = RegraDoFadaDeTeste().Codigo } };
+        Fase(cenario, regra) with
+        {
+            Produtos = [ProdutoDaClassificacao("PRELIMINAR")],
+            RegraRecurso = RecursoAncoradoNaClassificacao() with { RegraCodigo = RegraDoFadaDeTeste().Codigo },
+        };
 
     private static (string? Campo, string Codigo)[] Recusas(Result resultado) =>
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];
@@ -325,7 +329,8 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
             PrazoValor = 0m,
             EfeitoSuspensivo = null,
         };
-        Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, Regra(resultado: null)) with { RegraRecurso = recurso });
+        Result resultado = await cenario.DefinirFasesAsync(
+            Fase(cenario, Regra(resultado: null)) with { Produtos = [ProdutoDaClassificacao("PRELIMINAR")], RegraRecurso = recurso });
 
         Recusas(resultado).Should().Equal(
             ("fases[0].regraRecurso.prazoValor", "RegraRecursoFase.PrazoNaoPositivo"),

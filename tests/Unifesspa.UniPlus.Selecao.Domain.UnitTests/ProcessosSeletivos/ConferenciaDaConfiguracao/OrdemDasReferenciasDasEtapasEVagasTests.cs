@@ -164,7 +164,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
             Origem = new OrigemNoDocumento(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal)
             {
                 ["etapas"] = [1, 0],
-                ["etapas[1].recursos[0].procedimentosDeRecurso"] = [1, 0],
+                ["etapas[1].recursos[0].procedimentos"] = [1, 0],
                 ["classificacao.regrasEliminacao"] = [1, 0],
             }, []),
         };
@@ -196,9 +196,9 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
         "ordemDeRemanejamento.regra", "fases[0].regraRecurso.regraCodigo",
         "fases[0].regraRecurso.procedimentos[0].regra", "fases[0].regraRecurso.procedimentos[1].regra",
         "etapas[1].regraConsolidacao", "etapas[1].recursos[0].regraCodigo",
-        "etapas[1].recursos[0].procedimentosDeRecurso[1].regra", "etapas[1].recursos[0].procedimentosDeRecurso[0].regra",
+        "etapas[1].recursos[0].procedimentos[1].regra", "etapas[1].recursos[0].procedimentos[0].regra",
         "etapas[0].regraConsolidacao", "etapas[0].recursos[0].regraCodigo",
-        "etapas[0].recursos[0].procedimentosDeRecurso[0].regra", "etapas[0].recursos[0].procedimentosDeRecurso[1].regra",
+        "etapas[0].recursos[0].procedimentos[0].regra", "etapas[0].recursos[0].procedimentos[1].regra",
         "classificacao.regraCalculo", "classificacao.regraArredondamento", "classificacao.regraOrdemAlocacao",
         "classificacao.regrasEliminacao[1].regra", "classificacao.regrasEliminacao[0].regra",
         "classificacao.criteriosDeDesempate[0].regra", "fada.regra",
@@ -225,9 +225,9 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
             "distribuicaoVagas[0].regraAjuste", "ordemDeRemanejamento.regra", "fases[0].regraRecurso.regraCodigo",
             "fases[0].regraRecurso.procedimentos[0].regra", "fases[0].regraRecurso.procedimentos[1].regra",
             "etapas[0].regraConsolidacao", "etapas[0].recursos[0].regraCodigo",
-            "etapas[0].recursos[0].procedimentosDeRecurso[0].regra", "etapas[0].recursos[0].procedimentosDeRecurso[1].regra",
+            "etapas[0].recursos[0].procedimentos[0].regra", "etapas[0].recursos[0].procedimentos[1].regra",
             "etapas[1].regraConsolidacao", "etapas[1].recursos[0].regraCodigo",
-            "etapas[1].recursos[0].procedimentosDeRecurso[0].regra", "etapas[1].recursos[0].procedimentosDeRecurso[1].regra",
+            "etapas[1].recursos[0].procedimentos[0].regra", "etapas[1].recursos[0].procedimentos[1].regra",
             "classificacao.regraCalculo", "classificacao.regraArredondamento", "classificacao.regraOrdemAlocacao",
             "classificacao.regrasEliminacao[0].regra", "classificacao.regrasEliminacao[1].regra",
             "classificacao.criteriosDeDesempate[0].regra", "fada.regra");
@@ -264,9 +264,9 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     {
         referencias.Select(static item => item.Campo).Should().Equal(
             "etapas[1].regraConsolidacao", "etapas[1].recursos[0].regraCodigo",
-            "etapas[1].recursos[0].procedimentosDeRecurso[1].regra", "etapas[1].recursos[0].procedimentosDeRecurso[0].regra",
+            "etapas[1].recursos[0].procedimentos[1].regra", "etapas[1].recursos[0].procedimentos[0].regra",
             "etapas[0].regraConsolidacao", "etapas[0].recursos[0].regraCodigo",
-            "etapas[0].recursos[0].procedimentosDeRecurso[0].regra", "etapas[0].recursos[0].procedimentosDeRecurso[1].regra");
+            "etapas[0].recursos[0].procedimentos[0].regra", "etapas[0].recursos[0].procedimentos[1].regra");
     }
 
     private static void ConferirPonteirosDasEtapas(ConfiguracaoDeclarada configuracao, (string Campo, ReferenciaRegra Regra)[] referencias)
@@ -288,7 +288,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
             Origem = new OrigemNoDocumento(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal)
             {
                 ["etapas"] = [1, 0],
-                ["etapas[1].recursos[0].procedimentosDeRecurso"] = [1, 0],
+                ["etapas[1].recursos[0].procedimentos"] = [1, 0],
             }, []),
         };
     }
@@ -312,6 +312,6 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
             ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.Classificacao, null, ProcessoConformeFactory.Regra("PRIMEIRA", "a")),
             ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.IsencaoDaTaxa, null, ProcessoConformeFactory.Regra("SEGUNDA", "b")),
         ]);
-        return RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros), produtoId, procedimentos).Value!;
+        return RecursoDaEtapa.Criar(prazo.Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(prazo.Parametros), produtoId, procedimentos).Value!;
     }
 }

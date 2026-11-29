@@ -156,12 +156,10 @@ internal static class ErrosDoCronograma
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> AncoraDoRecursoDaEtapa() =>
     [
         new("EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.ancora_nao_eh_produto_preliminar_da_etapa", "O prazo do recurso contra ato publicado começa na publicação de um resultado preliminar da própria etapa; indique um resultado preliminar publicado pela etapa")),
-        new("EtapaProcesso.CienciaSemParecerIndividual", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.ciencia_sem_parecer_individual", "O prazo contado da ciência exige que a etapa prometa parecer individual")),
-        new("EtapaProcesso.RecursoDuplicadoNaEtapa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.recurso_duplicado_na_etapa", "Cada fato recorrível abre um único prazo de interposição; declare um só recurso para cada fato")),
+        new("EtapaProcesso.RecursoDuplicadoNaEtapa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.recurso_duplicado_na_etapa", "Cada resultado preliminar da etapa abre um único prazo de recurso")),
         new("RecursoDaEtapa.RegraCatalogoInvalida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.regra_catalogo_invalida", "A regra declarada não é uma regra de prazo de recurso do catálogo")),
         new("RecursoDaEtapa.AncoraEmAtoCongelante", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.ancora_em_ato_congelante", "O evento que inicia o prazo do recurso da etapa não pode ser o ato que congela a configuração; escolha outro ato")),
         new("RecursoDaEtapa.AncoraEmAtoIrreversivel", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.ancora_em_ato_irreversivel", "O evento que inicia o prazo do recurso da etapa não pode ser ato de efeito irreversível; escolha outro ato")),
-        new("RecursoDaEtapa.AncoraObrigatoria", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.recurso_da_etapa.ancora_obrigatoria", "Declare de que instante o prazo corre: da publicação do ato ou da ciência do candidato")),
     ];
 
     /// <summary>

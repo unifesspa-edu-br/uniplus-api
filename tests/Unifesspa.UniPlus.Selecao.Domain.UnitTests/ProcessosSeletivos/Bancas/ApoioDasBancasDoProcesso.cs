@@ -54,7 +54,7 @@ internal static class ApoioDasBancasDoProcesso
         ]).IsSuccess.Should().BeTrue();
         Guid preliminar = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         etapa.DefinirRecursos([RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto, RegraDeRecurso().Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(RegraDeRecurso().Parametros), preliminar).Value!]).IsSuccess.Should().BeTrue();
+            RegraDeRecurso().Regra, ParametrosDoRecursoDeTeste.DeclaradosDe(RegraDeRecurso().Parametros), preliminar).Value!]).IsSuccess.Should().BeTrue();
         return etapa;
     }
 

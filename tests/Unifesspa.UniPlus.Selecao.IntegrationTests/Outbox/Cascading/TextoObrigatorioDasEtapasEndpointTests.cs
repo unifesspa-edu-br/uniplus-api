@@ -87,6 +87,7 @@ public sealed class TextoObrigatorioDasEtapasEndpointTests(CascadingFixture fixt
         JsonObject etapa = EtapaValida();
         JsonObject recurso = RecursoValido();
         Declarar(recurso, campo, situacao);
+        etapa["produtos"] = new JsonArray(new JsonObject { ["atoCodigo"] = CheckpointsDoEnvelopeFechado.CodigoAtoResultado, ["papel"] = "PRELIMINAR" });
         etapa["recursos"] = new JsonArray(recurso);
 
         using HttpResponseMessage resposta = await PutEtapasAsync(etapa);
@@ -112,13 +113,13 @@ public sealed class TextoObrigatorioDasEtapasEndpointTests(CascadingFixture fixt
 
     private static JsonObject RecursoValido() => new()
     {
-        ["ancora"] = EventoInicialDoPrazo.CienciaIndividual.Codigo(),
         ["regraCodigo"] = "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO",
         ["regraVersao"] = "v1",
         ["prazoValor"] = 48,
         ["prazoUnidade"] = "HORAS",
         ["admiteInstanciaSuperior"] = false,
         ["efeitoSuspensivo"] = "SEM_EFEITO_SUSPENSIVO",
+        ["atoAncoraCodigo"] = CheckpointsDoEnvelopeFechado.CodigoAtoResultado,
     };
 
     private static JsonObject EtapaValida() => new()

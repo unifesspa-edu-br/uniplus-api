@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfi
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -61,7 +62,7 @@ public static class ReferenciasDeRegraDaConfiguracao
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> DoRecurso(RecursoDaEtapa recurso, string campo, OrigemNoDocumento origem) =>
     [
         ($"{campo}.regraCodigo", recurso.Regra),
-        .. Procedimentos(recurso.Procedimentos, $"{campo}.procedimentosDeRecurso", origem),
+        .. Procedimentos(recurso.Procedimentos, $"{campo}.{EtapaDeclarada.ListaDosProcedimentosDoRecurso}", origem),
     ];
 
     private static IEnumerable<(string Campo, ReferenciaRegra Regra)> Classificacao(ConfiguracaoDeclarada configuracao) =>

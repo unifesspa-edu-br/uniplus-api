@@ -156,7 +156,7 @@ internal static class LeituraDoCronograma
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancas)
     {
-        if (AncoraDoRecursoDaFase.Violacao(publicacoes.Produtos, publicacoes.RegraRecurso) is { } violacaoDaAncora)
+        if (AncoraDoRecursoDaFase.Violacao(publicacoes.Produtos, publicacoes.RegraRecurso?.ProdutoAncoraId) is { } violacaoDaAncora)
         {
             return Result<FaseCronograma>.Failure(violacaoDaAncora.Error);
         }

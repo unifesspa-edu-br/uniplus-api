@@ -45,7 +45,7 @@ public sealed class PendenciasDosProcedimentosDeRecursoTests
         etapa.DefinirTiposDeDecisao(tiposDeDecisao).IsSuccess.Should().BeTrue();
         Guid preliminar = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         etapa.DefinirRecursos([RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto, RegraDoPrazo, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
+            RegraDoPrazo, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
             preliminar, procedimentos).Value!]).IsSuccess.Should().BeTrue();
         return etapa;
     }
@@ -114,5 +114,33 @@ public sealed class PendenciasDosProcedimentosDeRecursoTests
         itens.Single(i => i.Codigo == "cronograma_procedimento_de_recurso").Ok.Should().Be(esperadoOk);
         ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors
             .Any(static causa => causa.Error.Code == CodigosDoProcedimentoDeRecurso.DaEtapa.Ausente).Should().Be(!esperadoOk);
+    }
+
+    [Fact(DisplayName = "Na configuração da raiz, o procedimento da etapa é conferido como na gravação, antes da cobertura dos tipos")]
+    public void ConfiguracaoDaRaiz_ProcedimentoDaEtapa_ConferidoAntesDaCobertura()
+    {
+        EtapaProcesso etapa = EtapaComJanela(
+            ProcedimentosDeRecurso.De([Procedimento(TipoMotivoDeDecisao.AnaliseDocumental)]), TipoMotivoDeDecisao.Classificacao.Codigo());
+
+        Causas(etapa).Where(static causa => causa.Field!.StartsWith("etapas", StringComparison.Ordinal))
+            .Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
+                ("etapas[0].recursos[0].procedimentos[0].tipoDeDecisao", CodigosDoProcedimentoDeRecurso.DaEtapa.ParaDecisaoNaoDeclarada),
+                ("etapas[0].recursos", CodigosDoProcedimentoDeRecurso.DaEtapa.Ausente));
+    }
+
+    [Fact(DisplayName = "Na configuração da raiz, a etapa sem tipo de decisão e sem nota do ENEM recusa o tipo e a área do procedimento, como na gravação")]
+    public void ConfiguracaoDaRaiz_EtapaSemTipoESemEnem_RecusaTipoEArea()
+    {
+        EtapaProcesso etapa = EtapaComJanela(ProcedimentosDeRecurso.De(
+        [
+            Procedimento(TipoMotivoDeDecisao.Classificacao),
+            Procedimento(TipoMotivoDeDecisao.AnaliseDocumental, AlvoArea()),
+        ]));
+
+        // A coleção ordena os procedimentos pelo tipo: a análise documental, com a área, vem primeiro.
+        Causas(etapa).Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            ("etapas[0].recursos[0].procedimentos[0].tipoDeDecisao", CodigosDoProcedimentoDeRecurso.DaEtapa.ParaDecisaoNaoDeclarada),
+            ("etapas[0].recursos[0].procedimentos[0].alvo", CodigosDoProcedimentoDeRecurso.DaEtapa.AlvoInexistente),
+            ("etapas[0].recursos[0].procedimentos[1].tipoDeDecisao", CodigosDoProcedimentoDeRecurso.DaEtapa.ParaDecisaoNaoDeclarada));
     }
 }

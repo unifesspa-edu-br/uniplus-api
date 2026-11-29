@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -9,26 +10,25 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// A declaração de procedimentos de recurso conferida contra o lugar da janela: regra do rol, tipo de decisão que o
 /// lugar declara, alvo que existe, e a coerência entre as declarações. As recusas se acumulam por posição de entrada
-/// (<c>{campo}[i]</c>) e a conferência não altera nada. Quando só parte das entradas virou declaração, as posições de
-/// entrada dizem a que posição cada declaração corresponde.
+/// (<c>{campo}[i]</c>) e a conferência não altera nada. O dado que a leitura recusou não é conferido aqui: a recusa dele é
+/// a da leitura.
 /// </summary>
 public static class ConferenciaDosProcedimentosDeRecurso
 {
     public const string Campo = "procedimentosDeRecurso";
 
     public static IReadOnlyList<FieldError> Faltas(
-        IReadOnlyList<ProcedimentoDeRecursoDeclarado> declarados,
+        IReadOnlyList<ProcedimentoDeRecursoInformado> informados,
         ContextoDosProcedimentosDeRecurso contexto,
         CodigosDoProcedimentoDeRecurso codigos,
-        string campo = Campo,
-        IReadOnlyList<int>? posicoesDeEntrada = null)
+        string campo = Campo)
     {
-        ArgumentNullException.ThrowIfNull(declarados);
+        ArgumentNullException.ThrowIfNull(informados);
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(codigos);
 
-        return [.. Enumerable.Range(0, declarados.Count).SelectMany(posicao =>
-            FaltasDaPosicao(declarados, posicao, contexto, codigos, $"{campo}[{posicoesDeEntrada?[posicao] ?? posicao}]"))];
+        return [.. Enumerable.Range(0, informados.Count).SelectMany(posicao =>
+            FaltasDaPosicao(informados, posicao, contexto, codigos, $"{campo}[{posicao}]"))];
     }
 
     /// <summary>
@@ -42,32 +42,33 @@ public static class ConferenciaDosProcedimentosDeRecurso
         ArgumentNullException.ThrowIfNull(declarados);
         ArgumentNullException.ThrowIfNull(codigos);
 
-        return [.. Enumerable.Range(0, declarados.Count)
-            .Select(posicao => FaltaDeCoerencia(declarados, posicao, codigos, $"{campo}[{posicao}]"))
+        ProcedimentoDeRecursoInformado[] informados = [.. declarados.Select(ProcedimentoDeRecursoInformado.Aceito)];
+        return [.. Enumerable.Range(0, informados.Length)
+            .Select(posicao => FaltaDeCoerencia(informados, posicao, codigos, $"{campo}[{posicao}]"))
             .OfType<FieldError>()];
     }
 
     private static IEnumerable<FieldError> FaltasDaPosicao(
-        IReadOnlyList<ProcedimentoDeRecursoDeclarado> declarados,
+        IReadOnlyList<ProcedimentoDeRecursoInformado> informados,
         int posicao,
         ContextoDosProcedimentosDeRecurso contexto,
         CodigosDoProcedimentoDeRecurso codigos,
         string campo)
     {
-        ProcedimentoDeRecursoDeclarado atual = declarados[posicao];
+        ProcedimentoDeRecursoInformado atual = informados[posicao];
         FieldError?[] faltas =
         [
             FaltaDoTipo(atual, contexto, codigos, campo),
             FaltaDoAlvo(atual, contexto, codigos, campo),
             FaltaDaRegra(atual, codigos, campo),
-            FaltaDeCoerencia(declarados, posicao, codigos, campo),
+            FaltaDeCoerencia(informados, posicao, codigos, campo),
         ];
 
         return faltas.OfType<FieldError>();
     }
 
-    private static FieldError? FaltaDaRegra(ProcedimentoDeRecursoDeclarado procedimento, CodigosDoProcedimentoDeRecurso codigos, string campo) =>
-        CatalogoDe<RegraDeProcedimentoDoRecurso>.TentarObter(procedimento.Regra.Codigo, out _)
+    private static FieldError? FaltaDaRegra(ProcedimentoDeRecursoInformado procedimento, CodigosDoProcedimentoDeRecurso codigos, string campo) =>
+        procedimento.Regra is not { } regra || CatalogoDe<RegraDeProcedimentoDoRecurso>.TentarObter(regra.Codigo, out _)
             ? null
             : new FieldError($"{campo}.regra", ProcedimentoForaDoCatalogo(codigos));
 
@@ -85,15 +86,15 @@ public static class ConferenciaDosProcedimentosDeRecurso
     }
 
     private static FieldError? FaltaDoTipo(
-        ProcedimentoDeRecursoDeclarado procedimento, ContextoDosProcedimentosDeRecurso contexto, CodigosDoProcedimentoDeRecurso codigos, string campo) =>
-        contexto.TiposDeDecisaoDoLugar is not { } tipos || tipos.Contains(procedimento.TipoDeDecisao)
+        ProcedimentoDeRecursoInformado procedimento, ContextoDosProcedimentosDeRecurso contexto, CodigosDoProcedimentoDeRecurso codigos, string campo) =>
+        procedimento.TipoDeDecisao is not { } tipo || contexto.TiposDeDecisaoDoLugar is not { } tipos || tipos.Contains(tipo)
             ? null
             : new FieldError($"{campo}.tipoDeDecisao", new DomainError(
                 codigos.ParaDecisaoNaoDeclarada,
                 "O tipo de decisão não é declarado por quem produz a decisão recorrida; declare o tipo na fase ou na etapa antes do procedimento."));
 
     private static FieldError? FaltaDoAlvo(
-        ProcedimentoDeRecursoDeclarado procedimento, ContextoDosProcedimentosDeRecurso contexto, CodigosDoProcedimentoDeRecurso codigos, string campo) =>
+        ProcedimentoDeRecursoInformado procedimento, ContextoDosProcedimentosDeRecurso contexto, CodigosDoProcedimentoDeRecurso codigos, string campo) =>
         procedimento.Alvo is not { } alvo || AlvoExiste(alvo, contexto)
             ? null
             : new FieldError($"{campo}.alvo", AlvoInexistente(codigos));
@@ -119,24 +120,30 @@ public static class ConferenciaDosProcedimentosDeRecurso
 
     /// <summary>
     /// A coerência da declaração na posição com as anteriores: a mesma matéria repetida é duplicada; o tipo coberto
-    /// por declaração sem alvo e por declaração com alvo é conflitante. Só a posição que fecha o par é recusada.
+    /// por declaração sem alvo e por declaração com alvo é conflitante. Só a posição que fecha o par é recusada. Só entram
+    /// as declarações de matéria conhecida: com o tipo ou o alvo recusado, não se sabe o que cobrem.
     /// </summary>
     private static FieldError? FaltaDeCoerencia(
-        IReadOnlyList<ProcedimentoDeRecursoDeclarado> declarados, int posicao, CodigosDoProcedimentoDeRecurso codigos, string campo)
+        IReadOnlyList<ProcedimentoDeRecursoInformado> informados, int posicao, CodigosDoProcedimentoDeRecurso codigos, string campo)
     {
-        ProcedimentoDeRecursoDeclarado atual = declarados[posicao];
-        List<ProcedimentoDeRecursoDeclarado> anteriores = [.. declarados.Take(posicao).Where(p => p.TipoDeDecisao == atual.TipoDeDecisao)];
-        string tipo = atual.TipoDeDecisao.Codigo();
-
-        if (anteriores.Exists(atual.CobreAMesmaMateria))
+        ProcedimentoDeRecursoInformado atual = informados[posicao];
+        if (!atual.MateriaConhecida)
         {
-            return new FieldError(campo, new DomainError(
-                codigos.Duplicado, $"A matéria do tipo '{tipo}' já tem procedimento declarado; cada matéria tem um único procedimento."));
+            return null;
         }
 
-        return anteriores.Exists(p => (p.Alvo is null) != (atual.Alvo is null))
-            ? new FieldError(campo, new DomainError(
-                codigos.Conflitante, $"O tipo '{tipo}' tem procedimento sem alvo e com alvo ao mesmo tempo; declare um para o tipo inteiro ou um por alvo."))
-            : null;
+        List<ProcedimentoDeRecursoInformado> anteriores =
+            [.. informados.Take(posicao).Where(p => p.MateriaConhecida && p.TipoDeDecisao == atual.TipoDeDecisao)];
+        return anteriores.Exists(atual.CobreAMesmaMateria)
+            ? new FieldError(campo, Duplicado(codigos, atual.TipoDeDecisao!.Value))
+            : anteriores.Exists(p => (p.Alvo is null) != (atual.Alvo is null))
+                ? new FieldError(campo, Conflitante(codigos, atual.TipoDeDecisao!.Value))
+                : null;
     }
+
+    private static DomainError Duplicado(CodigosDoProcedimentoDeRecurso codigos, TipoMotivoDeDecisao tipo) => new(
+        codigos.Duplicado, $"A matéria do tipo '{tipo.Codigo()}' já tem procedimento declarado; cada matéria tem um único procedimento.");
+
+    private static DomainError Conflitante(CodigosDoProcedimentoDeRecurso codigos, TipoMotivoDeDecisao tipo) => new(
+        codigos.Conflitante, $"O tipo '{tipo.Codigo()}' tem procedimento sem alvo e com alvo ao mesmo tempo; declare um para o tipo inteiro ou um por alvo.");
 }

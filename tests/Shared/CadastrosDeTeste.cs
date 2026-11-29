@@ -51,6 +51,24 @@ internal static class CadastrosDeTeste
         { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosFatos = cadastros.CatalogoDosFatos };
     }
 
+    /// <summary>Os mesmos cadastros, com as regras citadas acrescidas às que já tinham; a regra citada nas duas listas fica com a que chega.</summary>
+    public static CadastrosDaConfiguracao ComRegras(
+        this CadastrosDaConfiguracao cadastros, IReadOnlyDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> regras)
+    {
+        ArgumentNullException.ThrowIfNull(cadastros);
+        ArgumentNullException.ThrowIfNull(regras);
+
+        Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> todas = new(cadastros.Regras);
+        foreach (KeyValuePair<(string Codigo, string Versao), RegraDoCatalogoCitada> regra in regras)
+        {
+            todas[regra.Key] = regra.Value;
+        }
+
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+            cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
+        { Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
+    }
+
     /// <summary>Os mesmos cadastros, com a precedência entre fases que o cenário declara.</summary>
     public static CadastrosDaConfiguracao ComPrecedencias(this CadastrosDaConfiguracao cadastros, PrecedenciasDosCadastros precedencias)
     {

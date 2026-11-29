@@ -120,13 +120,56 @@ public sealed class EtapaDeclaradaTests
         Recusas(modelo.Declarar()).Should().Equal(("produtos", "EtapaProcesso.AtoDuplicadoNaEtapa"));
     }
 
-    [Fact(DisplayName = "A recusa da âncora das janelas recursais acompanha o campo dos recursos")]
+    [Fact(DisplayName = "A recusa da publicação de referência das janelas recursais acompanha o campo dos recursos")]
     public void Declarar_AncoraForaDosPreliminares_RecusaNosRecursos()
     {
         ProdutoDaEtapa definitivo = Definitivo("GABARITO");
         ModeloDeEtapa modelo = new ModeloDeEtapa("Prova") { Produtos = [definitivo], Recursos = [RecursoModelo.AoAto(definitivo.Id)] };
 
         Recusas(modelo.Declarar()).Should().Equal(("recursos", "EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa"));
+    }
+
+    [Fact(DisplayName = "Com recurso recusado na leitura, a declaração não recusa a disputa pelo resultado preliminar: a leitura do documento já conferiu a lista inteira")]
+    public void Declarar_RecursoRecusadoNaLeitura_NaoRecusaADisputa()
+    {
+        ProdutoDaEtapa preliminar = Preliminar("RESULTADO");
+        ModeloDeEtapa modelo = new ModeloDeEtapa("Prova")
+        {
+            Produtos = [preliminar],
+            Recursos = [RecursoModelo.AoAto(preliminar.Id), RecursoModelo.AoAto(preliminar.Id)],
+            PartesRecusadas = new HashSet<string>(["recursos"], StringComparer.Ordinal),
+        };
+
+        Recusas(modelo.Declarar()).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Com produto recusado na leitura, só a disputa pelo mesmo resultado preliminar é recusada")]
+    public void Declarar_ProdutoRecusadoNaLeitura_RecusaSoADisputa()
+    {
+        ModeloDeEtapa modelo = ModeloComAncoraForaEDisputa() with
+        {
+            PartesRecusadas = new HashSet<string>(["produtos"], StringComparer.Ordinal),
+        };
+
+        Recusas(modelo.Declarar()).Should().Equal(("recursos", "EtapaProcesso.RecursoDuplicadoNaEtapa"));
+    }
+
+    [Fact(DisplayName = "Sem parte recusada, a publicação fora dos preliminares e a disputa são recusadas, nessa ordem")]
+    public void Declarar_SemParteRecusada_RecusaForaDosPreliminaresEDisputa()
+    {
+        Recusas(ModeloComAncoraForaEDisputa().Declarar()).Should().Equal(
+            ("recursos", "EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa"),
+            ("recursos", "EtapaProcesso.RecursoDuplicadoNaEtapa"));
+    }
+
+    private static ModeloDeEtapa ModeloComAncoraForaEDisputa()
+    {
+        ProdutoDaEtapa preliminar = Preliminar("RESULTADO");
+        return new ModeloDeEtapa("Prova")
+        {
+            Produtos = [preliminar],
+            Recursos = [RecursoModelo.AoAto(Guid.Empty), RecursoModelo.AoAto(preliminar.Id), RecursoModelo.AoAto(preliminar.Id)],
+        };
     }
 
     [Fact(DisplayName = "Cada dado de avaliação recusado é reconhecido pelo campo raiz da recusa")]
@@ -177,7 +220,7 @@ public sealed class EtapaDeclaradaTests
         "escalaDeAtendimento", "formaDeAvaliacao", "regraConsolidacao", "conceito",
     ];
 
-    [Fact(DisplayName = "Os atos da etapa dizem o que ela publica, se promete parecer e se há recurso contra ato")]
+    [Fact(DisplayName = "Os atos da etapa dizem o que ela publica, se promete parecer e se há recurso")]
     public void Atos_DizemOQueAEtapaPublica()
     {
         EtapaDeclarada etapa = EtapaQueEmiteParecerEPublicaPreliminares();
@@ -185,7 +228,6 @@ public sealed class EtapaDeclaradaTests
         etapa.Atos.EmiteParecerIndividual.Should().BeTrue();
         etapa.Atos.TemProdutos.Should().BeTrue();
         etapa.Atos.TemRecursos.Should().BeTrue();
-        etapa.Atos.TemRecursoEmAto.Should().BeTrue();
         etapa.Atos.TiposComCicloAberto().Should().Equal("GABARITO");
         etapa.Atos.Produtos.Select(static p => p.Posicao).Should().Equal(0, 1, 2);
     }

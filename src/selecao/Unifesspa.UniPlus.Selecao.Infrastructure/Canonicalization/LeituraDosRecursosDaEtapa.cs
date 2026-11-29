@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Leitura das janelas de recurso de uma etapa do envelope: a âncora, a regra de prazo e os parâmetros dela.
+/// Leitura das janelas de recurso de uma etapa do envelope: a publicação de referência, a regra de prazo e os parâmetros dela.
 /// </summary>
 internal static class LeituraDosRecursosDaEtapa
 {
@@ -40,25 +40,23 @@ internal static class LeituraDosRecursosDaEtapa
 
     private static RecursoDaEtapa? LerRecurso(LeitorEnvelope leitor, JsonObject itemRecurso, string pathRecurso)
     {
-        leitor.ExigirChaves(itemRecurso, pathRecurso, "eventoInicialDoPrazo", "regra", "parametros", "publicacaoDeReferenciaId", "procedimentos");
-        EventoInicialDoPrazo ancora = leitor.CodigoDeContrato<EventoInicialDoPrazo>(itemRecurso, "eventoInicialDoPrazo", pathRecurso);
+        leitor.ExigirChaves(itemRecurso, pathRecurso, "regra", "parametros", "publicacaoDeReferenciaId", "procedimentos");
 
         // A referência vem inteira e conferida contra o código de regra esperado.
         ReferenciaRegra regra = leitor.Regra<RegraDePrazoDoRecurso>(itemRecurso, "regra", pathRecurso);
 
-        // A âncora por ciência não tem produto: o campo vem nulo.
         Guid? ancoraId = leitor.IdentificadorOpcional(itemRecurso, "publicacaoDeReferenciaId", pathRecurso);
         JsonObject parametrosObjeto = leitor.Objeto(itemRecurso, "parametros", pathRecurso);
         ProcedimentosDeRecurso? procedimentos = LerProcedimentos(leitor, itemRecurso, pathRecurso);
         return leitor.Falhou || procedimentos is null
             ? null
-            : Reidratar(leitor, new(ancora, regra, ancoraId, procedimentos), parametrosObjeto, pathRecurso);
+            : Reidratar(leitor, new(regra, ancoraId, procedimentos), parametrosObjeto, pathRecurso);
     }
 
     private static ProcedimentosDeRecurso? LerProcedimentos(LeitorEnvelope leitor, JsonObject item, string path) =>
         leitor.Falhou ? null : LeituraDosProcedimentosDeRecurso.Ler(leitor, item, path, CodigosDoProcedimentoDeRecurso.DaEtapa);
 
-    private sealed record RecursoLido(EventoInicialDoPrazo Ancora, ReferenciaRegra Regra, Guid? AncoraId, ProcedimentosDeRecurso Procedimentos);
+    private sealed record RecursoLido(ReferenciaRegra Regra, Guid? AncoraId, ProcedimentosDeRecurso Procedimentos);
 
     private static RecursoDaEtapa? Reidratar(LeitorEnvelope leitor, RecursoLido lido, JsonObject parametrosObjeto, string pathRecurso)
     {
@@ -74,7 +72,7 @@ internal static class LeituraDosRecursosDaEtapa
     private static RecursoDaEtapa? Montar(LeitorEnvelope leitor, RecursoLido lido, ParametrosDeclaradosDoRecurso parametros, string pathRecurso)
     {
         Result<RecursoDaEtapa> recurso = RecursoDaEtapa.Reidratar(
-            Guid.CreateVersion7(), lido.Ancora, lido.Regra, parametros, lido.AncoraId ?? Guid.Empty, lido.Procedimentos);
+            Guid.CreateVersion7(), lido.Regra, parametros, lido.AncoraId ?? Guid.Empty, lido.Procedimentos);
         return recurso.IsFailure
             ? leitor.Propagar<RecursoDaEtapa?>(recurso.Errors, pathRecurso)
             : recurso.Value;

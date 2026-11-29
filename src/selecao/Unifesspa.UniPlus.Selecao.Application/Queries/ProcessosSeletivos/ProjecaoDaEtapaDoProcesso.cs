@@ -79,11 +79,10 @@ internal static class ProjecaoDaEtapaDoProcesso
             ? [.. escala.Select(n => new NivelDeAtendimentoDto(n.Rotulo, n.Fracao, n.Ordem, n.Chave.Valor))]
             : null;
 
-    // O código do ato âncora acompanha a leitura: sem ele, o cliente teria de cruzar o id do produto à
+    // O código do ato de referência acompanha a leitura: sem ele, o cliente teria de cruzar o id do produto à
     // mão para reexibir contra o que o recurso corre.
     private static RecursoDaEtapaDto ProjetarRecursoDaEtapa(EtapaProcesso etapa, RecursoDaEtapa recurso) => new(
         recurso.Id,
-        CodigoComRotulo<EventoInicialDoPrazo>.De(recurso.Ancora),
         ProjecaoDoProcessoSeletivo.Referencia(recurso.Regra),
         ProjecaoDoProcessoSeletivo.ProjetarParametrosDoPrazo(recurso.Parametros),
         recurso.ProdutoAncoraId,

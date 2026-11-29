@@ -51,7 +51,6 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
             .Where(static i => !i.Ok).Select(static i => i.Codigo);
 
     private static RecursoDaEtapa Janela(Guid produtoAncoraId) => RecursoDaEtapa.Criar(
-        EventoInicialDoPrazo.PublicacaoDoAto,
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
         ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
         produtoAncoraId).Value!;

@@ -242,7 +242,6 @@ public sealed class EntradaDoPreliminarDaEtapaTests
     {
         List<ProdutoDaEtapa> produtos = [.. atos.Select(static ato => ProdutoDaEtapa.Criar(ato, PapelDaPublicacaoPrevista.Preliminar))];
         RecursoDaEtapa recurso = RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto,
             ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
             parametros,
             produtos[ancora].Id,

@@ -3903,7 +3903,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro."),
                     etapa_processo_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro ao qual esta configuração pertence."),
-                    evento_inicial_do_prazo = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false, comment: "Evento que inicia o prazo. Códigos: PUBLICACAO_DO_ATO, CIENCIA_INDIVIDUAL."),
                     regra_codigo = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false, comment: "Código da regra aplicada ao prazo de recurso."),
                     regra_versao = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false, comment: "Versão da regra aplicada ao prazo de recurso."),
                     regra_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false, comment: "Resumo do conteúdo da regra aplicada ao prazo de recurso."),
@@ -3923,7 +3922,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 {
                     table.PrimaryKey("pk_recursos_configurados_da_etapa", x => x.id);
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
-                    table.CheckConstraint("ck_recursos_configurados_da_etapa_evento_inicial_do_prazo", "evento_inicial_do_prazo IN ('PUBLICACAO_DO_ATO', 'CIENCIA_INDIVIDUAL')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
                     table.CheckConstraint("ck_recursos_configurados_da_etapa_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");

@@ -60,11 +60,11 @@ internal static class EntradaDoPreliminarDaEtapa
         ];
     }
 
-    // A configuração do recurso se distingue pelo evento que inicia o prazo e pela publicação de referência.
+    // A configuração do recurso se distingue pela publicação de referência.
     private static IEnumerable<string> DoRecurso(EtapaProcesso etapa, RecursoDaEtapa recurso)
     {
         IProdutoPublicado? publicacaoDeReferencia = PublicacaoDeReferencia(etapa.Produtos, recurso.ProdutoAncoraId);
-        string campo = $"recursos[{Valor(recurso.Ancora)}|{Valor(publicacaoDeReferencia?.AtoCodigo)}|{Valor(publicacaoDeReferencia?.Papel)}]";
+        string campo = $"recursos[{Valor(publicacaoDeReferencia?.AtoCodigo)}|{Valor(publicacaoDeReferencia?.Papel)}]";
 
         return
         [

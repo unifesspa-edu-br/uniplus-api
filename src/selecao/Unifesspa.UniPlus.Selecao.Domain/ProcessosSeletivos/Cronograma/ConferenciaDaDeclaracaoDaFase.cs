@@ -62,7 +62,7 @@ internal static class ConferenciaDaDeclaracaoDaFase
     internal static void ExigirAncoraCoerente(
         IReadOnlyList<ProdutoDaFase> produtos, RegraRecursoFase? regraRecurso)
     {
-        if (AncoraDoRecursoDaFase.Violacao(produtos, regraRecurso) is { } violacaoDaAncora)
+        if (AncoraDoRecursoDaFase.Violacao(produtos, regraRecurso?.ProdutoAncoraId) is { } violacaoDaAncora)
         {
             throw new ArgumentException(violacaoDaAncora.Error.Message, nameof(regraRecurso));
         }
@@ -134,7 +134,7 @@ internal static class ConferenciaDaDeclaracaoDaFase
         FieldError?[] daLista =
         [
             produtosComParteRecusada ? null : ParecerIndividualSemResultado(publicacoes),
-            produtosComParteRecusada ? null : AncoraDoRecursoDaFase.Violacao(publicacoes.Produtos, publicacoes.RegraRecurso),
+            produtosComParteRecusada ? null : AncoraDoRecursoDaFase.Violacao(publicacoes.Produtos, publicacoes.RegraRecurso?.ProdutoAncoraId),
         ];
 
         return [.. AtosDuplicados(publicacoes.Produtos), .. daLista.OfType<FieldError>()];

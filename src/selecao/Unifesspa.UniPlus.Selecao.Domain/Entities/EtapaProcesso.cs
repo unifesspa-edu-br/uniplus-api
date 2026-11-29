@@ -365,18 +365,26 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         CicloRecursal.TiposComCicloAberto(_produtos.Select(static p => (p.AtoCodigo, p.Papel)));
 
     /// <summary>
-    /// Substitui os prazos de recurso por inteiro. Prova o que só a etapa enxerga: a âncora em ato
-    /// referencia um produto preliminar desta etapa, a âncora em ciência exige a promessa de parecer
-    /// individual, e não há dois prazos para o mesmo fato.
+    /// As recusas das publicações de referência dos recursos, dadas na posição de cada um (<see cref="Guid.Empty"/> quando
+    /// não foi encontrada): o que só a etapa enxerga, que cada recurso aponta um resultado preliminar desta etapa e que não
+    /// há dois prazos para o mesmo resultado preliminar. Quem declara os recursos as pede antes de criá-los, para que a
+    /// recusa de um recurso não esconda a de outro.
     /// </summary>
+    public IReadOnlyList<FieldError> RecusasDasPublicacoesDeReferencia(IReadOnlyList<Guid> publicacoes)
+    {
+        ArgumentNullException.ThrowIfNull(publicacoes);
+        return JanelasRecursaisDaEtapa.Recusas(_produtos, DeclaraNotaDoEnem, publicacoes);
+    }
+
+    /// <summary>Substitui os prazos de recurso por inteiro, conferindo as publicações de referência.</summary>
     public Result DefinirRecursos(IReadOnlyList<RecursoDaEtapa> recursos)
     {
         ArgumentNullException.ThrowIfNull(recursos);
 
-        DomainError? recusa = JanelasRecursaisDaEtapa.Recusa(_produtos, DeclaraNotaDoEnem, EmiteParecerIndividual, recursos);
-        if (recusa is not null)
+        IReadOnlyList<FieldError> recusas = RecusasDasPublicacoesDeReferencia([.. recursos.Select(static recurso => recurso.ProdutoAncoraId)]);
+        if (recusas.Count > 0)
         {
-            return Result.Failure(recusa);
+            return Result.ValidationFailure(recusas);
         }
 
         SubstituirRecursos(recursos);

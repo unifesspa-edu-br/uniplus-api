@@ -45,7 +45,7 @@ internal static class ConjuntoDasEtapas
 
     internal static DomainError NotaDoEnemComProdutoOuRecursoEmAto(int posicao) => new(
         "ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto",
-        $"A etapa na posição {posicao + 1} tem a nota vinda do ENEM e não declara produto nem recurso contra ato publicado: o resultado é publicado pela fase, e o recurso coletivo sobre a lista geral é o da regra de recurso da fase. Na etapa cabe só o recurso individual, com o prazo contado a partir da ciência do candidato.");
+        $"A etapa na posição {posicao + 1} tem a nota vinda do ENEM e não declara produto nem recurso: o resultado é publicado pela fase, e o recurso contra ele é o da regra de recurso da fase.");
 
     private static IEnumerable<FieldError> OrdensRepetidas(IReadOnlyList<EtapaDeclarada> etapas)
     {
@@ -83,7 +83,7 @@ internal static class ConjuntoDasEtapas
 
     private static IEnumerable<FieldError> EtapasDoEnemComProdutoOuRecursoEmAto(IReadOnlyList<EtapaDeclarada> etapas) =>
         DoEnem(etapas)
-            .Where(static par => par.Etapa.Atos.TemProdutos || par.Etapa.Atos.TemRecursoEmAto)
+            .Where(static par => par.Etapa.Atos.TemProdutos || par.Etapa.Atos.TemRecursos)
             .Select(static par => EtapasDoProcesso.NaEtapa(par.Posicao, "produtos", NotaDoEnemComProdutoOuRecursoEmAto(par.Posicao)));
 
     // Sem etapa que componha a nota o divisor da média é zero. A regra lê o caráter e o peso de todas as etapas, então se

@@ -54,16 +54,15 @@ public sealed class ConferenciaDasBancasTests
         BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()), []);
 
     private static ModeloDeEtapa ComRecurso(string codigoDaFase, params BancaDaEtapa[] bancas) =>
-        new ModeloDeEtapa("Redação") with
+        (new ModeloDeEtapa("Redação") with
         {
             FaseCodigo = codigoDaFase,
             Forma = FormaDeAvaliacao.Humana,
             RegraConsolidacao = AvaliacaoUnica,
             Passo = 0.5m,
             EmiteParecerIndividual = true,
-            Recursos = [RecursoModelo.NaCiencia()],
             Bancas = bancas,
-        };
+        }).ComRecurso();
 
     private static BancaDaEtapa DeRecursosDaEtapa(int integrantes, int quorum) =>
         BancasDeTeste.DeRecursosDaEtapa(BancasDeTeste.Regra(integrantes, quorum));

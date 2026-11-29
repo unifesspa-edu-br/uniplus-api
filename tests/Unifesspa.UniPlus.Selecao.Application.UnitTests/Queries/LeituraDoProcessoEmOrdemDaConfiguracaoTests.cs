@@ -36,7 +36,6 @@ public sealed class LeituraDoProcessoEmOrdemDaConfiguracaoTests
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
     private static RecursoDaEtapa AoAto(Guid produtoId) => RecursoDaEtapa.Criar(
-        EventoInicialDoPrazo.PublicacaoDoAto,
         RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(),
         ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
         produtoId).Value!;

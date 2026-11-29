@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -48,15 +49,27 @@ public sealed class ExcessoDeBancasDaSegundaInstanciaTests
         cenario.ItemEstaVerde(Item).Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Lugar_SemRecursoESobras_CortaExcesso(bool fase)
+    [Fact(DisplayName = "Na fase sem recurso, cada banca da 2ª instância sobra, e a segunda também é recusada pelo excesso")]
+    public void Fase_SemRecurso_RecusaSobrasEExcesso() =>
+        DeveRecusarSobrasEExcesso(
+            Montar([FaseSemRecurso(DaSegundaInstanciaNaFase(), DaSegundaInstanciaNaFase())], []),
+            ("fases[0].bancasRequeridas[0]", BancaErrorCodes.FaseComBancaDaSegundaInstanciaSemRecursoParaJulgar),
+            ("fases[0].bancasRequeridas[1]", BancaErrorCodes.FaseComBancaDaSegundaInstanciaSemRecursoParaJulgar),
+            ("fases[0].bancasRequeridas[1]", BancaErrorCodes.FaseComMaisDeUmaBancaDaSegundaInstancia));
+
+    [Fact(DisplayName = "Na etapa sem recurso, cada banca da 2ª instância sobra, e a segunda também é recusada pelo excesso")]
+    public void Etapa_SemRecurso_RecusaSobrasEExcesso() =>
+        DeveRecusarSobrasEExcesso(
+            Montar([FaseSemRecurso()], [EtapaSemRecurso(DaSegundaInstanciaNaEtapa(), DaSegundaInstanciaNaEtapa())]),
+            ("etapas[0].bancas[0]", BancaErrorCodes.EtapaComBancaDaSegundaInstanciaSemRecursoParaJulgar),
+            ("etapas[0].bancas[1]", BancaErrorCodes.EtapaComBancaDaSegundaInstanciaSemRecursoParaJulgar),
+            ("etapas[0].bancas[1]", BancaErrorCodes.EtapaComMaisDeUmaBancaDaSegundaInstancia));
+
+    // A sobra e o excesso saem juntos, e nem o item da sobra nem o do excesso ficam aprovados.
+    private static void DeveRecusarSobrasEExcesso(Cenario cenario, params (string? Campo, string Codigo)[] esperadas)
     {
-        Cenario cenario = fase
-            ? Montar([FaseSemRecurso(DaSegundaInstanciaNaFase(), DaSegundaInstanciaNaFase())], [])
-            : Montar([FaseSemRecurso()], [EtapaSemRecurso(DaSegundaInstanciaNaEtapa(), DaSegundaInstanciaNaEtapa())]);
-        cenario.Causas.Should().HaveCount(2).And.OnlyContain(erro => erro.Error.Code.Contains("SemRecursoParaJulgar", StringComparison.Ordinal));
+        cenario.Causas.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(esperadas);
+        cenario.ItemEstaVerde(ItemDaSobra).Should().BeFalse();
         cenario.ItemEstaVerde(Item).Should().BeFalse();
     }
 

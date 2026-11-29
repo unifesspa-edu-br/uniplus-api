@@ -56,7 +56,6 @@ public sealed class EnumeracoesDoEsquemaDaConfiguracaoTests
         ("motivo.schema.json", "/properties/sentido", () => CatalogoDe<SentidoDoMotivo>.Todos().Select(static item => item.Codigo).ToArray()),
         ("etapas.schema.json", "/properties/carater", () => Codigos<CaraterEtapa>(static v => v.Codigo())),
         ("etapas.schema.json", "/properties/formaDeAvaliacao", () => Codigos<FormaDeAvaliacao>(static v => v.Codigo())),
-        ("etapas.schema.json", "/$defs/recursoDaEtapa/properties/eventoInicialDoPrazo", () => Codigos<EventoInicialDoPrazo>(static v => v.Codigo())),
         (Exigencias, $"{Exigencia}/classificacaoProtecao", () => ClassificacoesDeProtecao.TokensCanonicos),
         (Exigencias, $"{Exigencia}/aplicabilidade", () => Codigos<Aplicabilidade>(static v => v.Codigo())),
         (Exigencias, $"{Exigencia}/consequenciaDoDescumprimento", () => CatalogoDe<ConsequenciaDoDescumprimento>.Valores().Select(static valor => valor.Codigo()).ToArray()),

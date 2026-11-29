@@ -4,10 +4,8 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 
 using Xunit;
@@ -160,18 +158,15 @@ public sealed class EnvelopeCodecRecusaRegraDeRecursoTests
     }
 
     /// <summary>
-    /// Adultera o prazo que corre da CIÊNCIA, e não o que corre do ato, porque é ele que escapa por inteiro:
-    /// a guarda de ciência — "exige que a etapa prometa parecer individual" — só olha o evento de ciência
-    /// individual, e nenhuma outra checagem sobra quando o código deixa de ser conhecido.
+    /// O recurso da etapa não guarda o evento que inicia o prazo: a chave num documento congelado é intrusa, e a leitura a
+    /// recusa em vez de ignorá-la.
     /// </summary>
-    [Fact(DisplayName = "etapas[].recursos[].ancora com um código que o vocabulário não conhece é recusada")]
-    public void Etapa_RecursoComEventoInicialDesconhecido_Recusa()
+    [Fact(DisplayName = "etapas[].recursos[] com a chave do evento que inicia o prazo é recusado")]
+    public void Etapa_RecursoComEventoQueIniciaOPrazo_Recusa()
     {
-        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(TrocarAAncoraDeCienciaPorUmCodigoDesconhecido);
+        Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(AcrescentarOEventoQueIniciaOPrazo);
 
-        resultado.IsFailure.Should().BeTrue(
-            "sem a guarda do decodificador o código desconhecido atravessaria a reidratação, e o certame voltaria com um " +
-            "recurso cujo prazo não corre de evento nenhum");
+        resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
         resultado.Error.Message.Should().Contain("eventoInicialDoPrazo");
     }
@@ -275,7 +270,7 @@ public sealed class EnvelopeCodecRecusaRegraDeRecursoTests
         envelope["etapas"]!.AsArray()
             .Select(e => e!.AsObject())
             .SelectMany(e => e["recursos"]!.AsArray().Select(r => r!.AsObject()))
-            .First(r => r["eventoInicialDoPrazo"]!.GetValue<string>() == EventoInicialDoPrazo.PublicacaoDoAto.Codigo())["parametros"]!
+            .First()["parametros"]!
             .AsObject();
 
     /// <summary>
@@ -303,9 +298,8 @@ public sealed class EnvelopeCodecRecusaRegraDeRecursoTests
             outra["publicacoesPrevistas"]!.AsArray()[0]!["id"]!.GetValue<string>();
     }
 
-    private static void TrocarAAncoraDeCienciaPorUmCodigoDesconhecido(JsonObject envelope) =>
+    private static void AcrescentarOEventoQueIniciaOPrazo(JsonObject envelope) =>
         envelope["etapas"]!.AsArray()
             .SelectMany(etapa => etapa!["recursos"]!.AsArray())
-            .First(recurso => recurso!["eventoInicialDoPrazo"]!.GetValue<string>() == EventoInicialDoPrazo.CienciaIndividual.Codigo())!
-            ["eventoInicialDoPrazo"] = "eventoQueNaoExiste";
+            .First()!["eventoInicialDoPrazo"] = "PUBLICACAO_DO_ATO";
 }

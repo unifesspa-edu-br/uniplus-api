@@ -32,10 +32,9 @@ public sealed class EtapasDoDocumentoLidasTests
             { "chave": "banca_b", "tipoBancaCodigo": "BANCA_DOCUMENTAL" }
           ],
           "recursos": [
-            { "eventoInicialDoPrazo": "PUBLICACAO_DO_ATO", "regraCodigo": "PRAZO-ANCORADO", "regraVersao": "v1", "prazoValor": 2, "prazoUnidade": "DIAS_UTEIS",
+            { "regraCodigo": "PRAZO-ANCORADO", "regraVersao": "v1", "prazoValor": 2, "prazoUnidade": "DIAS_UTEIS",
               "publicacaoDeReferenciaAtoCodigo": "RESULTADO_PRELIMINAR", "efeitoSuspensivo": "SEM_EFEITO_SUSPENSIVO",
               "procedimentosDeRecurso": [ { "tipoDeDecisao": "NOTA_DA_ETAPA", "alvo": { "itemDeAvaliacaoChave": "coesao" }, "regra": { "codigo": "PROCEDIMENTO-RECALCULO", "versao": "v1" } } ] },
-            { "eventoInicialDoPrazo": "CIENCIA_INDIVIDUAL" },
             { }
           ]
         } ]
@@ -123,12 +122,12 @@ public sealed class EtapasDoDocumentoLidasTests
         bancas[1].RegraDeDeliberacao.Should().BeNull();
     }
 
-    [Fact(DisplayName = "O recurso da etapa copia a posição, o evento que inicia o prazo, a regra, o ato de referência, os parâmetros e os procedimentos")]
-    public void Recurso_CopiaEventoRegraAtoEProcedimentos()
+    [Fact(DisplayName = "O recurso da etapa copia a posição, a regra, o ato de referência, os parâmetros e os procedimentos")]
+    public void Recurso_CopiaRegraAtoEProcedimentos()
     {
         RecursoDaEtapaNoDocumento recurso = Completa().Recursos[0];
 
-        (recurso.PosicaoNoDocumento, recurso.EventoInicialDoPrazo).Should().Be((0, EventoInicialDoPrazo.PublicacaoDoAto));
+        recurso.PosicaoNoDocumento.Should().Be(0);
         recurso.Regra.Regra.Should().Be(new ReferenciaDeRegraNoDocumento("PRAZO-ANCORADO", "v1"));
         recurso.Regra.AtoAncoraCodigo.Should().Be("RESULTADO_PRELIMINAR");
         recurso.Regra.Parametros.PrazoDeInterposicao.Should().Be(new PrazoDeclarado(2m, "DIAS_UTEIS"));
@@ -137,15 +136,15 @@ public sealed class EtapasDoDocumentoLidasTests
             new ProcedimentoNoDocumento(0, TipoMotivoDeDecisao.NotaDaEtapa, new("coesao", null), new("PROCEDIMENTO-RECALCULO", "v1")));
     }
 
-    [Fact(DisplayName = "O recurso só com o evento, ou sem nenhum campo, fica com o evento ou a regra ausentes, para o domínio recusar")]
+    [Fact(DisplayName = "O recurso sem nenhum campo fica com a regra, o ato de referência e os parâmetros ausentes, para o domínio recusar")]
     public void Recurso_Incompleto_FicaComOQueFalta()
     {
         IReadOnlyList<RecursoDaEtapaNoDocumento> recursos = Completa().Recursos;
 
-        recursos.Select(static recurso => (recurso.PosicaoNoDocumento, recurso.EventoInicialDoPrazo)).Should().Equal(
-            (0, EventoInicialDoPrazo.PublicacaoDoAto), (1, EventoInicialDoPrazo.CienciaIndividual), (2, null));
-        recursos[2].Regra.Regra.Should().Be(new ReferenciaDeRegraNoDocumento(null, null));
-        recursos[2].Regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null));
+        recursos.Select(static recurso => recurso.PosicaoNoDocumento).Should().Equal(0, 1);
+        recursos[1].Regra.Regra.Should().Be(new ReferenciaDeRegraNoDocumento(null, null));
+        recursos[1].Regra.AtoAncoraCodigo.Should().BeNull();
+        recursos[1].Regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null));
     }
 
     [Fact(DisplayName = "A etapa só com a chave fica com tudo ausente: nulos, listas vazias e sem marca de parecer individual")]
@@ -161,14 +160,14 @@ public sealed class EtapasDoDocumentoLidasTests
         etapa.TiposDeDecisao.Should().BeNull();
     }
 
-    [Fact(DisplayName = "O código de caráter, de forma ou de evento que o domínio não conhece fica ausente, sem exceção")]
+    [Fact(DisplayName = "O código de caráter ou de forma que o domínio não conhece fica ausente, sem exceção")]
     public void CodigoDesconhecido_FicaAusente()
     {
         EtapaNoDocumento etapa = Lidas("""
-            [ { "chave": "x", "carater": "OUTRO", "formaDeAvaliacao": "OUTRA", "recursos": [ { "eventoInicialDoPrazo": "OUTRO_EVENTO" } ] } ]
+            [ { "chave": "x", "carater": "OUTRO", "formaDeAvaliacao": "OUTRA" } ]
             """).Single();
 
-        (etapa.Identificacao.Carater, etapa.Avaliacao.Forma, etapa.Recursos[0].EventoInicialDoPrazo).Should().Be((null, null, null));
+        (etapa.Identificacao.Carater, etapa.Avaliacao.Forma).Should().Be((null, null));
     }
 
     [Fact(DisplayName = "As declarações do documento trazem as etapas na posição enviada, e o documento sem etapas as traz vazias")]

@@ -87,7 +87,7 @@ public sealed class DefinirEtapasRegraDoRecursoAusenteTests
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];
 
     private static RecursoDaEtapaInput Recurso(string? regraCodigo, string? regraVersao) => new(
-        EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), regraCodigo, regraVersao,
+        regraCodigo, regraVersao,
         48m, "HORAS", false, "SEM_EFEITO_SUSPENSIVO", "RESULTADO_CLASSIFICACAO", null, null, null);
 
     private static Task<Result> DefinirAsync(

@@ -66,7 +66,7 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
             Recursos =
             [
                 new RecursoDaEtapaInput(
-                    EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", 2m, "DIAS_UTEIS",
+                    RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", 2m, "DIAS_UTEIS",
                     false, "SEM_EFEITO_SUSPENSIVO", AtoDaClassificacao, null, null, null, procedimentos),
             ],
         };

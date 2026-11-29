@@ -28,6 +28,9 @@ public static class EtapaProcessoErrorCodes
     public const string TipoBancaNaoEncontradoOuInativo = "EtapaProcesso.TipoBancaNaoEncontradoOuInativo";
     public const string PassoComEscalaDeAtendimento = "EtapaProcesso.PassoComEscalaDeAtendimento";
 
+    /// <summary>Dois recursos da etapa correm da divulgação do mesmo resultado preliminar.</summary>
+    public const string RecursoDuplicadoNaEtapa = "EtapaProcesso.RecursoDuplicadoNaEtapa";
+
     /// <summary>O tipo de ato que a etapa publica não tem versão vigente no catálogo de Publicações.</summary>
     public const string AtoDoProdutoNaoEncontrado = "ProdutoDaEtapa.AtoNaoEncontradoNoCatalogo";
 }

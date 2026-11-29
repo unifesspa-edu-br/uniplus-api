@@ -29,7 +29,6 @@ public sealed class PonteiroNoDocumentoTests
     [InlineData("etapas[7].id", "/etapas/7/chave")]
     [InlineData("etapas[1].tipoEtapaOrigemId", "/etapas/1/tipoEtapaCodigo")]
     [InlineData("etapas[0].bancas[1].tipoBancaId", "/etapas/0/bancas/1/tipoBancaCodigo")]
-    [InlineData("etapas[0].recursos[2].ancora", "/etapas/0/recursos/2/eventoInicialDoPrazo")]
     [InlineData("etapas[0].recursos[2].atoAncoraCodigo", "/etapas/0/recursos/2/publicacaoDeReferenciaAtoCodigo")]
     [InlineData("etapas[0].recursos[0].procedimentos[1].alvo", "/etapas/0/recursos/0/procedimentosDeRecurso/1/alvo")]
     [InlineData("etapas[3].itensDeAvaliacao[1].rotulo", "/etapas/3/itensDeAvaliacao/1/rotulo")]

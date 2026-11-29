@@ -43,11 +43,8 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
 
     private static ParametrosDeclaradosDoRecurso PrazoDoRecurso => ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas);
 
-    private static RecursoDaEtapa RecursoPorCiencia() =>
-        RecursoDaEtapa.Criar(EventoInicialDoPrazo.CienciaIndividual, RegraDoRecurso, PrazoDoRecurso, Guid.Empty).Value!;
-
     private static RecursoDaEtapa RecursoEmAto() =>
-        RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, RegraDoRecurso, PrazoDoRecurso, Guid.CreateVersion7()).Value!;
+        RecursoDaEtapa.Criar(RegraDoRecurso, PrazoDoRecurso, Guid.CreateVersion7()).Value!;
 
     private static ReferenciaRegra Regra(string codigo, char semente) =>
         ReferenciaRegra.De(codigo, "v1", new string(semente, 64));
@@ -164,19 +161,6 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComBanca");
     }
 
-    [Fact(DisplayName = "Etapa de nota do ENEM com parecer individual e recurso ancorado na ciência é aceita")]
-    public void DefinirEtapas_NotaEnemComParecerERecursoPorCiencia_Aceita()
-    {
-        ProcessoSeletivo processo = NovoProcesso();
-        EtapaProcesso etapa = EtapaNotaEnem();
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
-        etapa.DefinirRecursos([RecursoPorCiencia()]).IsSuccess.Should().BeTrue();
-
-        Result result = processo.DefinirEtapas([etapa]);
-
-        result.IsSuccess.Should().BeTrue(result.Error?.Message);
-    }
-
     [Fact(DisplayName = "Etapa de nota do ENEM sem parecer e sem recurso continua válida — os dois são admitidos, não exigidos")]
     public void DefinirEtapas_NotaEnemSemParecerNemRecurso_Aceita()
     {
@@ -203,7 +187,7 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
         result.Error.Message.Should().Contain("regra de recurso da fase");
     }
 
-    [Fact(DisplayName = "Etapa de nota do ENEM com recurso ancorado em ato é recusada pela regra do ENEM, não pela âncora")]
+    [Fact(DisplayName = "Etapa de nota do ENEM com recurso é recusada pela regra do ENEM, não pela conferência do resultado preliminar")]
     public void DefinirEtapas_NotaEnemComRecursoEmAto_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();

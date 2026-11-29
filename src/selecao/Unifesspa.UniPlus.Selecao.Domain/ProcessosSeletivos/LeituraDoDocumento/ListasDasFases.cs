@@ -19,8 +19,16 @@ internal static class ListasDasFases
 
         return lidas
             .Where(static lida => lida.Fase is not null)
-            .SelectMany(lida => Listas($"fases[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida.Itens));
+            .SelectMany(lida => Listas($"fases[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida.Itens)
+                .Concat(ProcedimentosInformados($"fases[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida)));
     }
+
+    // Os procedimentos da regra de recurso escrita, com os dados aceitos, para a conferência dos procedimentos de recurso.
+    private static IEnumerable<OrigemNoDocumento> ProcedimentosInformados(string fase, FaseLida lida) =>
+        lida.Itens.ProcedimentosInformados is not { } informados
+            ? []
+            : [OrigemNoDocumento.DosProcedimentosInformados([new(
+                fase, $"fases[{lida.PosicaoNoDocumento}].{FaseDeclarada.ListaDosProcedimentosDeRecurso}", informados)])];
 
     private static IEnumerable<OrigemNoDocumento> Listas(string fase, ItensAdotadosDaFase itens) =>
         new[]

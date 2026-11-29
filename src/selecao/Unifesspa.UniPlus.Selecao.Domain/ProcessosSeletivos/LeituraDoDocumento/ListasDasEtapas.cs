@@ -23,8 +23,18 @@ internal static class ListasDasEtapas
 
         return lidas
             .Where(static lida => lida.Etapa is not null)
-            .SelectMany(lida => Listas($"{ListaDasEtapas}[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida.Etapa!, lida.Itens));
+            .SelectMany(lida => Listas($"{ListaDasEtapas}[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida.Etapa!, lida.Itens)
+                .Append(ProcedimentosInformados($"{ListaDasEtapas}[{canonicaPorOrigem[lida.PosicaoNoDocumento]}]", lida)));
     }
+
+    // Os procedimentos de cada recurso escrito, inclusive do que a leitura retirou, com os dados aceitos, para a conferência dos
+    // procedimentos de recurso.
+    private static OrigemNoDocumento ProcedimentosInformados(string etapa, EtapaLida lida) =>
+        OrigemNoDocumento.DosProcedimentosInformados([.. lida.Itens.ProcedimentosInformados
+            .Select(recurso => new ProcedimentosInformadosNoLugar(
+                etapa,
+                $"{ListaDasEtapas}[{lida.PosicaoNoDocumento}].{EtapaDeclarada.ListaDosRecursos}[{recurso.PosicaoNoDocumento}].{EtapaDeclarada.ListaDosProcedimentosDoRecurso}",
+                recurso.Informados))]);
 
     private static IEnumerable<OrigemNoDocumento> Listas(string etapa, EtapaProcesso adotada, ItensAdotadosDaEtapa itens) =>
         new[]
@@ -40,7 +50,7 @@ internal static class ListasDasEtapas
 
         return recursos.Select(recurso => Lista(
             $"{etapa}.{EtapaDeclarada.ListaDosRecursos}[{canonicos.FindIndex(canonico => ReferenceEquals(canonico, recurso.Recurso))}]",
-            "procedimentos",
+            EtapaDeclarada.ListaDosProcedimentosDoRecurso,
             recurso.Procedimentos,
             ProcedimentosDeRecurso.NaOrdemDaConfiguracao));
     }
