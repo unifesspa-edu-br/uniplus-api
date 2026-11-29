@@ -112,6 +112,7 @@ public sealed class RecursoDaEtapa : EntityBase
             [MotivoDaRecusaDosParametros.PrazoSemUnidadeDeclaravel] = "RecursoDaEtapa.PrazoSemUnidadeDeclaravel",
             [MotivoDaRecusaDosParametros.PrazoEmFracaoDeDiaUtil] = "RecursoDaEtapa.PrazoEmFracaoDeDiaUtil",
             [MotivoDaRecusaDosParametros.EfeitoSuspensivoNaoDeclarado] = "RecursoDaEtapa.EfeitoSuspensivoNaoDeclarado",
+            [MotivoDaRecusaDosParametros.QuemPodeRecorrerNaoDeclarado] = "RecursoDaEtapa.QuemPodeRecorrerNaoDeclarado",
             [MotivoDaRecusaDosParametros.GuardaDaVagaNaoDeclaravel] = "RecursoDaEtapa.GuardaDaVagaNaoDeclaravel",
             [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaNaoDeclarado] = "RecursoDaEtapa.PrazoSegundaInstanciaNaoDeclarado",
             [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaSemInstanciaSuperior] = "RecursoDaEtapa.PrazoSegundaInstanciaSemInstanciaSuperior",

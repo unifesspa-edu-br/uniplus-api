@@ -77,14 +77,19 @@ public sealed class DeclaracaoDosRecursosDaEtapaTests
             CatalogoQueCongela(true),
             CatalogoDeRegrasSemARegra(RegraForaDoCatalogo));
 
-        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("recursos[0].atoAncoraCodigo", "RecursoDaEtapa.AncoraEmAtoCongelante"),
-            ("recursos[1].regraCodigo", "RecursoDaEtapa.RegraCatalogoInvalida"),
-            ("recursos[1].prazoValor", "RecursoDaEtapa.PrazoNaoPositivo"),
-            ("recursos[1].efeitoSuspensivo", "RecursoDaEtapa.EfeitoSuspensivoNaoDeclarado"),
-            ("recursos[2].atoAncoraCodigo", "EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa"),
-            ("recursos[3].atoAncoraCodigo", "EtapaProcesso.RecursoDuplicadoNaEtapa"));
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(RecusasDosQuatroRecursos);
     }
+
+    private static readonly (string? Campo, string Codigo)[] RecusasDosQuatroRecursos =
+    [
+        ("recursos[0].atoAncoraCodigo", "RecursoDaEtapa.AncoraEmAtoCongelante"),
+        ("recursos[1].regraCodigo", "RecursoDaEtapa.RegraCatalogoInvalida"),
+        ("recursos[1].prazoValor", "RecursoDaEtapa.PrazoNaoPositivo"),
+        ("recursos[1].efeitoSuspensivo", "RecursoDaEtapa.EfeitoSuspensivoNaoDeclarado"),
+        ("recursos[1].quemPodeRecorrer", "RecursoDaEtapa.QuemPodeRecorrerNaoDeclarado"),
+        ("recursos[2].atoAncoraCodigo", "EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa"),
+        ("recursos[3].atoAncoraCodigo", "EtapaProcesso.RecursoDuplicadoNaEtapa"),
+    ];
 
     // A regra consta do catálogo como regra de prazo de recurso, mas não conta o prazo a partir de uma publicação: a recusa sai no
     // campo da regra e não esconde a do procedimento declarado no mesmo recurso.
@@ -138,6 +143,7 @@ public sealed class DeclaracaoDosRecursosDaEtapaTests
         RegraCodigo = RegraForaDoCatalogo,
         PrazoValor = 0m,
         EfeitoSuspensivo = null,
+        QuemPodeRecorrer = null,
     };
 
     private static ITipoAtoPublicadoReader CatalogoQueCongela(bool congela)

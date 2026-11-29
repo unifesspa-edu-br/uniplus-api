@@ -100,12 +100,13 @@ public sealed class EntradaDoPreliminarDaEtapaTests
         Etapa(completar: e => AbrirRecurso(e, prazo: 3m, ancora: 0, Materia)).EntradaDoPreliminar()
             .Should().NotBe(Etapa(completar: e => AbrirRecurso(e, prazo: 2m, ancora: 0, Materia)).EntradaDoPreliminar());
 
-    [Fact(DisplayName = "Mudar só a guarda da vaga, a unidade do prazo ou a instância superior do recurso muda a entrada")]
+    [Fact(DisplayName = "Mudar só quem pode recorrer, a guarda da vaga, a unidade do prazo ou a instância superior do recurso muda a entrada")]
     public void ParametrosDoRecurso_MudamAEntrada()
     {
         EntradaDoPreliminar baseDaEntrada = ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados()).EntradaDoPreliminar();
 
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(guardaDaVaga: "NAO_GUARDA")).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
+        ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL")).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.Horas)).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.ComInstanciaSuperior()).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
     }

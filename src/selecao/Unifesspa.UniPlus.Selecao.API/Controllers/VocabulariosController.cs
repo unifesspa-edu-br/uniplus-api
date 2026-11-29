@@ -128,6 +128,25 @@ public sealed class VocabulariosController : ControllerBase
     }
 
     /// <summary>
+    /// Lista as opções de quem pode recorrer, cada uma com a explicação de quem fica
+    /// autorizado a apresentar o recurso.
+    /// </summary>
+    [HttpGet("quem-pode-recorrer")]
+    [EndpointName("ListarQuemPodeRecorrer")]
+    [AllowAnonymous]
+    [VendorMediaType(Resource = "quem-pode-recorrer", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<CodigoComDescricao<QuemPodeRecorrer>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> ListarQuemPodeRecorrer(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<CodigoComDescricao<QuemPodeRecorrer>> opcoes = await _queryBus
+            .Send(new ListarQuemPodeRecorrerQuery(), cancellationToken)
+            .ConfigureAwait(false);
+
+        return Ok(opcoes);
+    }
+
+    /// <summary>
     /// Lista as opções de guarda da vaga enquanto o recurso corre, cada uma com a explicação
     /// do que ela significa para quem recorre.
     /// </summary>

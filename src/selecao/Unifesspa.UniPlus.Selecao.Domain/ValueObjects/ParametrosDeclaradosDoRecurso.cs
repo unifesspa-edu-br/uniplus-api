@@ -12,12 +12,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="AdmiteInstanciaSuperior">Se o recurso admite instância superior. Obrigatória: ausente é recusada, e as regras que dependem dela ficam de fora.</param>
 /// <param name="PrazoDaSegundaInstancia">Prazo para apresentar o recurso na 2ª instância: obrigatório com instância superior, recusado sem ela.</param>
 /// <param name="EfeitoSuspensivo">Código do efeito suspensivo da 1ª instância; obrigatório.</param>
+/// <param name="QuemPodeRecorrer">Código de quem pode recorrer; obrigatório.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 public sealed record ParametrosDeclaradosDoRecurso(
     PrazoDeclarado PrazoDeInterposicao,
     bool? AdmiteInstanciaSuperior,
     PrazoDeclarado PrazoDaSegundaInstancia,
     string? EfeitoSuspensivo,
+    string? QuemPodeRecorrer,
     string? GuardaDaVaga)
 {
     private const string PrazoValor = "prazoValor";
@@ -26,12 +28,15 @@ public sealed record ParametrosDeclaradosDoRecurso(
     private const string SegundaInstanciaUnidade = "prazoSegundaInstanciaUnidade";
     private const string CampoAdmiteInstanciaSuperior = "admiteInstanciaSuperior";
 
+    private const string OpcoesDeQuemPodeRecorrerAceitas =
+        "todos os que participaram do ato, cada candidato contra o próprio resultado ou só quem teve resultado desfavorável.";
+
     private const string OpcoesDeEfeitoAceitas =
         "efeito suspensivo para todos os recursos, sem efeito suspensivo ou a unidade responsável pela fase de origem "
         + "do ato recorrido decide em cada recurso.";
 
     /// <summary>
-    /// As recusas, acumuladas na ordem: prazo de interposição, instância superior ausente, efeito suspensivo, guarda não declarável, prazo da 2ª instância
+    /// As recusas, acumuladas na ordem: prazo de interposição, instância superior ausente, efeito suspensivo, quem pode recorrer, guarda não declarável, prazo da 2ª instância
     /// e "não guarda" com instância superior. Sem recusa, os parâmetros conferidos; com recusa, nenhum.
     /// </summary>
     public (ParametrosRegraPrazoRecurso? Conferidos, IReadOnlyList<RecusaDosParametrosDoRecurso> Recusas) Conferir()
@@ -46,6 +51,7 @@ public sealed record ParametrosDeclaradosDoRecurso(
         yield return PrazoDeInterposicao.Recusa(PrazoValor, PrazoUnidade, "prazo de interposição");
         yield return RecusaDaInstanciaSuperiorAusente();
         yield return RecusaDoEfeito();
+        yield return RecusaDeQuemPodeRecorrer();
         yield return RecusaDaGuardaNaoDeclaravel();
         yield return RecusaDoPrazoDaSegundaInstancia();
         yield return RecusaDeNaoGuardarComInstanciaSuperior();
@@ -63,6 +69,13 @@ public sealed record ParametrosDeclaradosDoRecurso(
             : new(MotivoDaRecusaDosParametros.EfeitoSuspensivoNaoDeclarado, "efeitoSuspensivo", EfeitoSuspensivo is null
                 ? "Declare o efeito suspensivo do recurso na 1ª instância. Opções aceitas: " + OpcoesDeEfeitoAceitas
                 : "O efeito suspensivo declarado não é uma das opções aceitas: " + OpcoesDeEfeitoAceitas);
+
+    private RecusaDosParametrosDoRecurso? RecusaDeQuemPodeRecorrer() =>
+        CatalogoDe<QuemPodeRecorrer>.TentarObter(QuemPodeRecorrer, out _)
+            ? null
+            : new(MotivoDaRecusaDosParametros.QuemPodeRecorrerNaoDeclarado, "quemPodeRecorrer", QuemPodeRecorrer is null
+                ? "Declare quem pode recorrer: " + OpcoesDeQuemPodeRecorrerAceitas
+                : "A opção de quem pode recorrer não é uma das aceitas: " + OpcoesDeQuemPodeRecorrerAceitas);
 
     private RecusaDosParametrosDoRecurso? RecusaDaGuardaNaoDeclaravel() =>
         GuardaConferida() is null
@@ -114,8 +127,9 @@ public sealed record ParametrosDeclaradosDoRecurso(
         PrazoDeInterposicao.ComoPrazo() is { } interposicao
             && AdmiteInstanciaSuperior is { } admiteInstanciaSuperior
             && CatalogoDe<EfeitoSuspensivo>.TentarObter(EfeitoSuspensivo, out EfeitoSuspensivo efeito)
+            && CatalogoDe<QuemPodeRecorrer>.TentarObter(QuemPodeRecorrer, out QuemPodeRecorrer quemPodeRecorrer)
             && GuardaConferida() is { } guarda
             ? new ParametrosRegraPrazoRecurso(
-                interposicao, admiteInstanciaSuperior, admiteInstanciaSuperior ? PrazoDaSegundaInstancia.ComoPrazo() : null, efeito, guarda)
+                interposicao, admiteInstanciaSuperior, admiteInstanciaSuperior ? PrazoDaSegundaInstancia.ComoPrazo() : null, efeito, quemPodeRecorrer, guarda)
             : null;
 }

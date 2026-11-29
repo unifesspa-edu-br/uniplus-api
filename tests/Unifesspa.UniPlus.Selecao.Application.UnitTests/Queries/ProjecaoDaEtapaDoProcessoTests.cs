@@ -202,5 +202,6 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
         3m,
         CodigoComRotulo<UnidadePrazo>.De(UnidadePrazo.DiasUteis),
         CodigoComRotulo<EfeitoSuspensivo>.De(EfeitoSuspensivo.SemEfeitoSuspensivo),
+        CodigoComRotulo<QuemPodeRecorrer>.De(QuemPodeRecorrer.TodosOsParticipantesDoAto),
         CodigoComRotulo<GuardaDaVaga>.De(GuardaDaVaga.AteOResultadoDefinitivo));
 }

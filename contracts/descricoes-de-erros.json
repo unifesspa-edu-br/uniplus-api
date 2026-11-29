@@ -17343,6 +17343,26 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.configuracao_do_recurso_da_etapa.quem_pode_recorrer_nao_declarado",
+      "requisitos": [
+        "UNI-REQ-0270"
+      ],
+      "oQueAconteceu": [
+        "A configuração do recurso de uma etapa não declara **quem pode recorrer**, ou declara uma opção que não é uma das aceitas. A declaração é obrigatória e não tem valor padrão (UNI-REQ-0270). A recusa sai com **422**, nada é gravado, e o campo recusado é `etapas[i].recursos[j].quemPodeRecorrer`, em que `i` é a posição da etapa e `j`, a do recurso na etapa.",
+        "A mensagem da resposta tem duas formas, e nenhuma repete o valor enviado:",
+        "- campo ausente: \"Declare quem pode recorrer: todos os que participaram do ato, cada candidato contra o próprio resultado ou só quem teve resultado desfavorável.\";\n- valor recusado: \"A opção de quem pode recorrer não é uma das aceitas: todos os que participaram do ato, cada candidato contra o próprio resultado ou só quem teve resultado desfavorável.\""
+      ],
+      "comoResolver": [
+        "Informe, em `quemPodeRecorrer`, um destes três códigos:",
+        "- `TODOS_OS_PARTICIPANTES_DO_ATO`: qualquer pessoa que participou do ato recorrido pode recorrer, como no gabarito preliminar;\n- `CADA_UM_CONTRA_O_PROPRIO_RESULTADO`: cada candidato só pode recorrer do resultado que lhe diz respeito, como nas notas e na classificação;\n- `SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL`: só pode recorrer quem teve resultado desfavorável no ato, como na análise de banca e na homologação das inscrições.",
+        "A lista das opções, com rótulo e descrição, está em `GET /api/selecao/quem-pode-recorrer`."
+      ],
+      "ondeAparece": [
+        "Definição de etapas do processo seletivo",
+        "Leitura do documento de configuração do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.configuracao_do_recurso_da_fase.efeito_suspensivo_nao_declarado",
       "requisitos": [
         "UNI-REQ-0440"
@@ -17496,6 +17516,26 @@
       ],
       "comoResolver": [
         "Informe a unidade do prazo: `DIAS_UTEIS` ou `HORAS`. Dias corridos não são aceitos, e têm [causa própria](/erros/uniplus.selecao.configuracao_do_recurso_da_fase.prazo_em_dias_corridos)."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Leitura do documento de configuração do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.configuracao_do_recurso_da_fase.quem_pode_recorrer_nao_declarado",
+      "requisitos": [
+        "UNI-REQ-0270"
+      ],
+      "oQueAconteceu": [
+        "A configuração do recurso de uma fase não declara **quem pode recorrer**, ou declara uma opção que não é uma das aceitas. A declaração é obrigatória e não tem valor padrão (UNI-REQ-0270). A recusa sai com **422**, nada é gravado, e o campo recusado é `fases[i].regraRecurso.quemPodeRecorrer`, em que `i` é a posição da fase.",
+        "A mensagem da resposta tem duas formas, e nenhuma repete o valor enviado:",
+        "- campo ausente: \"Declare quem pode recorrer: todos os que participaram do ato, cada candidato contra o próprio resultado ou só quem teve resultado desfavorável.\";\n- valor recusado: \"A opção de quem pode recorrer não é uma das aceitas: todos os que participaram do ato, cada candidato contra o próprio resultado ou só quem teve resultado desfavorável.\""
+      ],
+      "comoResolver": [
+        "Informe, em `quemPodeRecorrer`, um destes três códigos:",
+        "- `TODOS_OS_PARTICIPANTES_DO_ATO`: qualquer pessoa que participou do ato recorrido pode recorrer, como no gabarito preliminar;\n- `CADA_UM_CONTRA_O_PROPRIO_RESULTADO`: cada candidato só pode recorrer do resultado que lhe diz respeito, como nas notas e na classificação;\n- `SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL`: só pode recorrer quem teve resultado desfavorável no ato, como na análise de banca e na homologação das inscrições.",
+        "A lista das opções, com rótulo e descrição, está em `GET /api/selecao/quem-pode-recorrer`."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",

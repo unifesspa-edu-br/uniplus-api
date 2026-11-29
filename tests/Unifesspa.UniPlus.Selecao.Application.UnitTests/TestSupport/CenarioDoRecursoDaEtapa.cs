@@ -86,7 +86,7 @@ internal sealed class CenarioDoRecursoDaEtapa
 
     /// <summary>O recurso válido cujo prazo corre da divulgação do resultado preliminar do tipo de ato dado.</summary>
     internal static RecursoDaEtapaInput RecursoContra(string? atoDeReferencia) => new(
-        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", atoDeReferencia);
+        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", atoDeReferencia, "TODOS_OS_PARTICIPANTES_DO_ATO");
 
     /// <summary>
     /// Declara só os recursos da única etapa do processo, já criada com os produtos, consultando o catálogo de atos e o de
@@ -141,7 +141,7 @@ internal sealed class CenarioDoRecursoDaEtapa
 
     private static RecursoDaEtapaInput Recurso(bool admiteInstanciaSuperior) => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", admiteInstanciaSuperior,
-        "SEM_EFEITO_SUSPENSIVO", TipoDoAto, admiteInstanciaSuperior ? 3m : null, admiteInstanciaSuperior ? "DIAS_UTEIS" : null, null);
+        "SEM_EFEITO_SUSPENSIVO", TipoDoAto, "TODOS_OS_PARTICIPANTES_DO_ATO", admiteInstanciaSuperior ? 3m : null, admiteInstanciaSuperior ? "DIAS_UTEIS" : null, null);
 
     private static RegraCatalogo RegraDePrazoDoRecurso() => RegraCatalogo.Criar(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", TipoRegra.RegraPrazoRecurso,

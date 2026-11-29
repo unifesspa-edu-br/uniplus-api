@@ -38,11 +38,24 @@ public sealed class VocabulariosDoRecursoTests
         guardas.Should().OnlyContain(static g => !string.IsNullOrWhiteSpace(g.Rotulo) && !string.IsNullOrWhiteSpace(g.Descricao));
     }
 
+    [Fact(DisplayName = "As opções de quem pode recorrer oferecidas são todas as do enum, na ordem declarada, cada uma com o rótulo e a descrição")]
+    public void QuemPodeRecorrer_OferecemTodasComDescricao()
+    {
+        IReadOnlyList<CodigoComDescricao<QuemPodeRecorrer>> opcoes = ListarQuemPodeRecorrerQueryHandler.Handle(new ListarQuemPodeRecorrerQuery());
+
+        opcoes.Select(static o => (o.Codigo, o.Rotulo)).Should().Equal(
+            ("TODOS_OS_PARTICIPANTES_DO_ATO", "Todos os que participaram do ato"),
+            ("CADA_UM_CONTRA_O_PROPRIO_RESULTADO", "Cada candidato, contra o próprio resultado"),
+            ("SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", "Só quem teve resultado desfavorável"));
+        opcoes.Should().OnlyContain(static o => !string.IsNullOrWhiteSpace(o.Descricao));
+    }
+
     [Fact(DisplayName = "As leituras exigem a pergunta")]
     public void Leituras_SemPergunta_Lancam()
     {
         FluentActions.Invoking(() => ListarUnidadesDoPrazoDeRecursoQueryHandler.Handle(null!)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => ListarEfeitosSuspensivosQueryHandler.Handle(null!)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => ListarGuardasDaVagaQueryHandler.Handle(null!)).Should().Throw<ArgumentNullException>();
+        FluentActions.Invoking(() => ListarQuemPodeRecorrerQueryHandler.Handle(null!)).Should().Throw<ArgumentNullException>();
     }
 }

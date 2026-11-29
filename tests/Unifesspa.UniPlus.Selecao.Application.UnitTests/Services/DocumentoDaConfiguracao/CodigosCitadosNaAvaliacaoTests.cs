@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Os códigos que as etapas e a classificação citam saem sem repetição e na ordem em que aparecem; a regra citada sem código ou sem versão não consulta o catálogo.</summary>
 public sealed class CodigosCitadosNaAvaliacaoTests
 {
-    private static readonly ParametrosDeclaradosDoRecurso Prazo = new(new PrazoDeclarado(1m, "HORAS"), false, PrazoDeclarado.Ausente, "SEM_EFEITO_SUSPENSIVO", null);
+    private static readonly ParametrosDeclaradosDoRecurso Prazo = new(new PrazoDeclarado(1m, "HORAS"), false, PrazoDeclarado.Ausente, "SEM_EFEITO_SUSPENSIVO", "TODOS_OS_PARTICIPANTES_DO_ATO", null);
 
     private static readonly IdentificacaoNoDocumento Identificacao = new(null, null, null, null, null, null, null);
 

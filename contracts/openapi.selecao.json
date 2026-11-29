@@ -13079,6 +13079,39 @@
         }
       }
     },
+    "/api/selecao/quem-pode-recorrer": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarQuemPodeRecorrer",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.quem-pode-recorrer.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuemPodeRecorrerComDescricao"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/selecao/guardas-da-vaga": {
       "get": {
         "tags": [
@@ -18675,6 +18708,21 @@
           "efeitoSuspensivoRotulo": {
             "title": "R\u00F3tulo do efeito suspensivo",
             "description": "R\u00F3tulo do efeito suspensivo do recurso na 1\u00AA inst\u00E2ncia. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
+            "type": "string",
+            "readOnly": true
+          },
+          "quemPodeRecorrer": {
+            "title": "Quem pode recorrer",
+            "description": "Quem pode apresentar o recurso, escolhido pelo edital entre tr\u00EAs op\u00E7\u00F5es: todos os que participaram do ato (TODOS_OS_PARTICIPANTES_DO_ATO), cada candidato contra o pr\u00F3prio resultado (CADA_UM_CONTRA_O_PROPRIO_RESULTADO) ou s\u00F3 quem teve resultado desfavor\u00E1vel (SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL). A declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria para o cadastro e n\u00E3o tem valor padr\u00E3o.",
+            "enum": [
+              "TODOS_OS_PARTICIPANTES_DO_ATO",
+              "CADA_UM_CONTRA_O_PROPRIO_RESULTADO",
+              "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL"
+            ]
+          },
+          "quemPodeRecorrerRotulo": {
+            "title": "R\u00F3tulo de quem pode recorrer",
+            "description": "R\u00F3tulo da op\u00E7\u00E3o de quem pode recorrer. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
             "type": "string",
             "readOnly": true
           },
@@ -27792,6 +27840,7 @@
           "prazoSegundaInstanciaValor",
           "prazoSegundaInstanciaUnidade",
           "efeitoSuspensivo",
+          "quemPodeRecorrer",
           "guardaDaVaga"
         ],
         "type": "object",
@@ -27825,6 +27874,9 @@
           },
           "efeitoSuspensivo": {
             "$ref": "#/components/schemas/EfeitoSuspensivo"
+          },
+          "quemPodeRecorrer": {
+            "$ref": "#/components/schemas/QuemPodeRecorrer"
           },
           "guardaDaVaga": {
             "$ref": "#/components/schemas/GuardaDaVaga"
@@ -29441,6 +29493,49 @@
           }
         }
       },
+      "QuemPodeRecorrer": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/QuemPodeRecorrerCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "QuemPodeRecorrerCodigo": {
+        "enum": [
+          "TODOS_OS_PARTICIPANTES_DO_ATO",
+          "CADA_UM_CONTRA_O_PROPRIO_RESULTADO",
+          "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL"
+        ],
+        "type": "string",
+        "description": "- \u0060TODOS_OS_PARTICIPANTES_DO_ATO\u0060: Todos os que participaram do ato \u2014 Qualquer pessoa que participou do ato recorrido pode recorrer, como no gabarito preliminar.\n- \u0060CADA_UM_CONTRA_O_PROPRIO_RESULTADO\u0060: Cada candidato, contra o pr\u00F3prio resultado \u2014 Cada candidato s\u00F3 pode recorrer do resultado que lhe diz respeito, como nas notas e na classifica\u00E7\u00E3o.\n- \u0060SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL\u0060: S\u00F3 quem teve resultado desfavor\u00E1vel \u2014 S\u00F3 pode recorrer quem teve resultado desfavor\u00E1vel no ato, como na an\u00E1lise de banca e na homologa\u00E7\u00E3o das inscri\u00E7\u00F5es."
+      },
+      "QuemPodeRecorrerComDescricao": {
+        "required": [
+          "codigo",
+          "rotulo",
+          "descricao"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/QuemPodeRecorrerCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        }
+      },
       "RascunhoCriadoResponse": {
         "required": [
           "id",
@@ -29569,7 +29664,8 @@
           "prazoUnidade",
           "admiteInstanciaSuperior",
           "efeitoSuspensivo",
-          "atoAncoraCodigo"
+          "atoAncoraCodigo",
+          "quemPodeRecorrer"
         ],
         "type": "object",
         "properties": {
@@ -29601,6 +29697,10 @@
           "atoAncoraCodigo": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          },
+          "quemPodeRecorrer": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/QuemPodeRecorrerCodigo"
           },
           "prazoSegundaInstanciaValor": {
             "type": [
@@ -30470,7 +30570,8 @@
           "prazoUnidade",
           "atoAncoraCodigo",
           "admiteInstanciaSuperior",
-          "efeitoSuspensivo"
+          "efeitoSuspensivo",
+          "quemPodeRecorrer"
         ],
         "type": "object",
         "properties": {
@@ -30502,6 +30603,10 @@
           "efeitoSuspensivo": {
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "$ref": "#/components/schemas/EfeitoSuspensivoCodigo"
+          },
+          "quemPodeRecorrer": {
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "$ref": "#/components/schemas/QuemPodeRecorrerCodigo"
           },
           "prazoSegundaInstanciaValor": {
             "type": [

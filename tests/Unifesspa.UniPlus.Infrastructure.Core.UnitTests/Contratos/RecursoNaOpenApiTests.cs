@@ -18,6 +18,7 @@ public sealed class RecursoNaOpenApiTests
     [InlineData("/api/selecao/unidades-do-prazo-de-recurso", "UnidadePrazo", false)]
     [InlineData("/api/selecao/efeitos-suspensivos", "EfeitoSuspensivoComDescricao", true)]
     [InlineData("/api/selecao/guardas-da-vaga", "GuardaDaVagaComDescricao", true)]
+    [InlineData("/api/selecao/quem-pode-recorrer", "QuemPodeRecorrerComDescricao", true)]
     public void Vocabulario_EstaNosCaminhosEDevolveALista(string caminho, string componente, bool comDescricao)
     {
         JsonObject operacoes = Baseline["paths"]![caminho]?.AsObject()
@@ -28,13 +29,14 @@ public sealed class RecursoNaOpenApiTests
         Componentes[componente]!["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Equal(comDescricao ? ["codigo", "rotulo", "descricao"] : ["codigo", "rotulo"]);
     }
 
-    [Fact(DisplayName = "Na leitura dos parâmetros do recurso, o efeito suspensivo e a guarda da vaga são obrigatórios e sem valor nulo")]
+    [Fact(DisplayName = "Na leitura dos parâmetros do recurso, o efeito suspensivo, quem pode recorrer e a guarda da vaga são obrigatórios e sem valor nulo")]
     public void EfeitoEGuarda_NaLeitura_SaoObrigatoriosESemNulo()
     {
         JsonNode esquema = Componentes["ParametrosRegraPrazoRecursoDto"]!;
 
-        esquema["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Contain(["efeitoSuspensivo", "guardaDaVaga"]);
+        esquema["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Contain(["efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga"]);
         esquema["properties"]!["efeitoSuspensivo"]!.ToJsonString().Should().NotContain("\"null\"");
+        esquema["properties"]!["quemPodeRecorrer"]!.ToJsonString().Should().NotContain("\"null\"");
         esquema["properties"]!["guardaDaVaga"]!.ToJsonString().Should().NotContain("\"null\"");
     }
 

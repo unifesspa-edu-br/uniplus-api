@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
-/// <summary>A largura da coluna que guarda o código de contrato de um enum, a mesma para todos os enums do módulo.</summary>
+/// <summary>A largura das colunas de código de contrato que a usam: cabe o maior código de enum gravado por essas colunas.</summary>
 internal static class TamanhoDoCodigoDeContrato
 {
-    internal const int Maximo = 30;
+    internal const int Maximo = 40;
 }

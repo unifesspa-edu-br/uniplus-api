@@ -138,7 +138,7 @@ internal static class LeituraDosPrazosDeRecurso
 
     private static void ExigirChavesDosParametros(LeitorEnvelope leitor, JsonObject objeto, string path) =>
         leitor.ExigirChaves(objeto, path, "prazoValor", "prazoUnidade", "admiteInstanciaSuperior",
-            "prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade", "efeitoSuspensivo", "guardaDaVaga");
+            "prazoSegundaInstanciaValor", "prazoSegundaInstanciaUnidade", "efeitoSuspensivo", "quemPodeRecorrer", "guardaDaVaga");
 
     private static ParametrosDeclaradosDoRecurso? LerParametros(LeitorEnvelope leitor, JsonObject objeto, string path)
     {
@@ -146,11 +146,12 @@ internal static class LeituraDosPrazosDeRecurso
         bool admiteInstanciaSuperior = leitor.Booleano(objeto, "admiteInstanciaSuperior", path);
         PrazoDeclarado segundaInstancia = LerPrazo(leitor, objeto, path, "prazoSegundaInstancia", obrigatorio: false);
         string efeito = leitor.Texto(objeto, "efeitoSuspensivo", path);
+        string quemPodeRecorrer = leitor.Texto(objeto, "quemPodeRecorrer", path);
         string guarda = leitor.Texto(objeto, "guardaDaVaga", path);
 
         return leitor.Falhou
             ? null
-            : new ParametrosDeclaradosDoRecurso(interposicao, admiteInstanciaSuperior, segundaInstancia, efeito, guarda);
+            : new ParametrosDeclaradosDoRecurso(interposicao, admiteInstanciaSuperior, segundaInstancia, efeito, quemPodeRecorrer, guarda);
     }
 
     private static PrazoDeclarado LerPrazo(LeitorEnvelope leitor, JsonObject objeto, string path, string prefixo, bool obrigatorio)

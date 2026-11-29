@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using Xunit;
 
 /// <summary>
-/// A conferência dos parâmetros do recurso declarados por quem configura: as nove causas de recusa, o campo de cada uma, a ordem
+/// A conferência dos parâmetros do recurso declarados por quem configura: as dez causas de recusa, o campo de cada uma, a ordem
 /// em que se acumulam e o que vale quando o edital não declara a guarda da vaga.
 /// </summary>
 public sealed class ParametrosDeclaradosDoRecursoTests
@@ -30,6 +30,7 @@ public sealed class ParametrosDeclaradosDoRecursoTests
         Valido with { PrazoDeInterposicao = new PrazoDeclarado(1m, null) },
         Valido with { PrazoDeInterposicao = new PrazoDeclarado(1.5m, "DIAS_UTEIS") },
         Valido with { EfeitoSuspensivo = null },
+        Valido with { QuemPodeRecorrer = null },
         Valido with { GuardaDaVaga = "talvez" },
         ComInstanciaSuperior with { PrazoDaSegundaInstancia = PrazoDeclarado.Ausente },
         Valido with { PrazoDaSegundaInstancia = new PrazoDeclarado(1m, "HORAS") },
@@ -47,7 +48,8 @@ public sealed class ParametrosDeclaradosDoRecursoTests
 
         recusas.Should().BeEmpty();
         conferidos.Should().Be(new ParametrosRegraPrazoRecurso(
-            new PrazoDoRecurso(48m, UnidadePrazo.Horas), false, null, EfeitoSuspensivo.SemEfeitoSuspensivo, GuardaDaVaga.AteOResultadoDefinitivo));
+            new PrazoDoRecurso(48m, UnidadePrazo.Horas), false, null, EfeitoSuspensivo.SemEfeitoSuspensivo,
+            QuemPodeRecorrer.TodosOsParticipantesDoAto, GuardaDaVaga.AteOResultadoDefinitivo));
     }
 
     [Fact(DisplayName = "Com instância superior, o prazo da 2ª instância é conferido junto do de interposição")]
@@ -234,15 +236,17 @@ public sealed class ParametrosDeclaradosDoRecursoTests
         Recusas(ComInstanciaSuperior with { GuardaDaVaga = "talvez" })
             .Should().Equal((MotivoDaRecusaDosParametros.GuardaDaVagaNaoDeclaravel, "guardaDaVaga"));
 
-    [Fact(DisplayName = "Causas independentes são acumuladas na ordem: interposição, efeito, guarda, 2ª instância, não guardar")]
+    [Fact(DisplayName = "Causas independentes sem instância superior declarada são acumuladas na ordem: interposição, efeito, quem pode recorrer, guarda, 2ª instância")]
     public void CausasIndependentes_AcumuladasEmOrdem()
     {
         ParametrosDeclaradosDoRecurso declarados = new(
-            new PrazoDeclarado(0m, "DIAS"), AdmiteInstanciaSuperior: false, new PrazoDeclarado(1m, "DIAS_UTEIS"), EfeitoSuspensivo: null, GuardaDaVaga: "talvez");
+            new PrazoDeclarado(0m, "DIAS"), AdmiteInstanciaSuperior: false, new PrazoDeclarado(1m, "DIAS_UTEIS"),
+            EfeitoSuspensivo: null, QuemPodeRecorrer: null, GuardaDaVaga: "talvez");
 
         Recusas(declarados).Should().Equal(
             (MotivoDaRecusaDosParametros.PrazoNaoPositivo, "prazoValor"),
             (MotivoDaRecusaDosParametros.EfeitoSuspensivoNaoDeclarado, "efeitoSuspensivo"),
+            (MotivoDaRecusaDosParametros.QuemPodeRecorrerNaoDeclarado, "quemPodeRecorrer"),
             (MotivoDaRecusaDosParametros.GuardaDaVagaNaoDeclaravel, "guardaDaVaga"),
             (MotivoDaRecusaDosParametros.PrazoSegundaInstanciaSemInstanciaSuperior, "prazoSegundaInstanciaValor"));
     }

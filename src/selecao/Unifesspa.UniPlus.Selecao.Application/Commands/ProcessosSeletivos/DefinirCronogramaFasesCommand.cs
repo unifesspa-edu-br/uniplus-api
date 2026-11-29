@@ -32,6 +32,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="PrazoSegundaInstanciaValor">Valor do prazo da 2ª instância; obrigatório com instância superior e recusado sem ela.</param>
 /// <param name="PrazoSegundaInstanciaUnidade">Código da unidade do prazo da 2ª instância.</param>
 /// <param name="EfeitoSuspensivo">Código do efeito suspensivo da 1ª instância; obrigatório.</param>
+/// <param name="QuemPodeRecorrer">Código de quem pode recorrer; obrigatório e sem valor padrão.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 /// <param name="Procedimentos">Como o recurso de cada matéria que a fase produz é revisado.</param>
 public sealed record RegraRecursoFaseInput(
@@ -56,6 +57,9 @@ public sealed record RegraRecursoFaseInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     [property: AceitaCodigosDe<EfeitoSuspensivo>] string? EfeitoSuspensivo,
+    [property: ObrigatorioNoContrato]
+    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
+    [property: AceitaCodigosDe<QuemPodeRecorrer>] string? QuemPodeRecorrer,
     decimal? PrazoSegundaInstanciaValor = null,
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade = null,
     [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,

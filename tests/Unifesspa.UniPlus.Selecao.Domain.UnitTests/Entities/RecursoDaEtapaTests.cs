@@ -155,4 +155,24 @@ public sealed class RecursoDaEtapaTests
 
         resultado.Error!.Code.Should().Be("RecursoDaEtapa.EfeitoSuspensivoNaoDeclarado");
     }
+
+    [Theory(DisplayName = "Recurso da etapa aceita cada uma das três opções de quem pode recorrer")]
+    [InlineData("TODOS_OS_PARTICIPANTES_DO_ATO", QuemPodeRecorrer.TodosOsParticipantesDoAto)]
+    [InlineData("CADA_UM_CONTRA_O_PROPRIO_RESULTADO", QuemPodeRecorrer.CadaUmContraOProprioResultado)]
+    [InlineData("SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL", QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel)]
+    public void QuemPodeRecorrerDeclarado_Cria(string codigo, QuemPodeRecorrer esperado)
+    {
+        Result<RecursoDaEtapa> resultado = Criar(ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: codigo));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Parametros.QuemPodeRecorrer.Should().Be(esperado);
+    }
+
+    [Fact(DisplayName = "Recurso da etapa sem quem pode recorrer declarado é recusada com o código do dono")]
+    public void QuemPodeRecorrerNaoDeclarado_Recusa()
+    {
+        Result<RecursoDaEtapa> resultado = Criar(ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: null));
+
+        resultado.Error!.Code.Should().Be("RecursoDaEtapa.QuemPodeRecorrerNaoDeclarado");
+    }
 }

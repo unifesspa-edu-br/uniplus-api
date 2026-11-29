@@ -203,6 +203,7 @@ internal sealed class DeclaracaoDosRecursosDaEtapa(
             declarado.AdmiteInstanciaSuperior,
             new PrazoDeclarado(declarado.PrazoSegundaInstanciaValor, declarado.PrazoSegundaInstanciaUnidade),
             declarado.EfeitoSuspensivo,
+            declarado.QuemPodeRecorrer,
             declarado.GuardaDaVaga);
 
     /// <summary>

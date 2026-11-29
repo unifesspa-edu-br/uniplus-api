@@ -27,6 +27,7 @@ public sealed class ErrosDaConfiguracaoDoRecursoTests
         [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaNaoDeclarado] = "prazo_segunda_instancia_nao_declarado",
         [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaSemInstanciaSuperior] = "prazo_segunda_instancia_sem_instancia_superior",
         [MotivoDaRecusaDosParametros.NaoGuardaComInstanciaSuperior] = "nao_guarda_com_instancia_superior",
+        [MotivoDaRecusaDosParametros.QuemPodeRecorrerNaoDeclarado] = "quem_pode_recorrer_nao_declarado",
         [MotivoDaRecusaDosParametros.GuardaDaVagaNaoDeclaravel] = "guarda_da_vaga_nao_declaravel",
     };
 

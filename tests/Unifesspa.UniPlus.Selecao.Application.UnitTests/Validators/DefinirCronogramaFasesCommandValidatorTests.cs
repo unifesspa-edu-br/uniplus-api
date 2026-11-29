@@ -27,6 +27,7 @@ public sealed class DefinirCronogramaFasesCommandValidatorTests
             PrazoSegundaInstanciaValor: prazoSegundaInstanciaValor,
             PrazoSegundaInstanciaUnidade: prazoSegundaInstanciaValor is null ? null : "HORAS",
             EfeitoSuspensivo: "SEM_EFEITO_SUSPENSIVO",
+            QuemPodeRecorrer: "TODOS_OS_PARTICIPANTES_DO_ATO",
             GuardaDaVaga: null);
 
     private static FaseCronogramaInput FaseValida(RegraRecursoFaseInput? regraRecurso = null) => new(

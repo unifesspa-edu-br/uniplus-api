@@ -66,12 +66,13 @@ public sealed class EntradaDoPreliminarDaFaseTests
             .Should().Be(ComParametrosDoRecurso(comInstanciaSuperior).EntradaDoPreliminar());
     }
 
-    [Fact(DisplayName = "Mudar a guarda da vaga, a interposição ou a instância superior muda a entrada")]
+    [Fact(DisplayName = "Mudar quem pode recorrer, a guarda da vaga, a interposição ou a instância superior muda a entrada")]
     public void ParametrosDoRecurso_MudamAEntrada()
     {
         EntradaDoPreliminar baseDaEntrada = ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados()).EntradaDoPreliminar();
 
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(guardaDaVaga: "NAO_GUARDA")).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
+        ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL")).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(3m)).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.Horas)).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);
         ComParametrosDoRecurso(ParametrosDoRecursoDeTeste.ComInstanciaSuperior()).EntradaDoPreliminar().Should().NotBe(baseDaEntrada);

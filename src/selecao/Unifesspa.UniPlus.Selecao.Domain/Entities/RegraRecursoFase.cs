@@ -129,6 +129,7 @@ public sealed class RegraRecursoFase : EntityBase
             [MotivoDaRecusaDosParametros.PrazoSemUnidadeDeclaravel] = "RegraRecursoFase.PrazoSemUnidadeDeclaravel",
             [MotivoDaRecusaDosParametros.PrazoEmFracaoDeDiaUtil] = "RegraRecursoFase.PrazoEmFracaoDeDiaUtil",
             [MotivoDaRecusaDosParametros.EfeitoSuspensivoNaoDeclarado] = "RegraRecursoFase.EfeitoSuspensivoNaoDeclarado",
+            [MotivoDaRecusaDosParametros.QuemPodeRecorrerNaoDeclarado] = "RegraRecursoFase.QuemPodeRecorrerNaoDeclarado",
             [MotivoDaRecusaDosParametros.GuardaDaVagaNaoDeclaravel] = "RegraRecursoFase.GuardaDaVagaNaoDeclaravel",
             [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaNaoDeclarado] = "RegraRecursoFase.PrazoSegundaInstanciaNaoDeclarado",
             [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaSemInstanciaSuperior] = "RegraRecursoFase.PrazoSegundaInstanciaSemInstanciaSuperior",

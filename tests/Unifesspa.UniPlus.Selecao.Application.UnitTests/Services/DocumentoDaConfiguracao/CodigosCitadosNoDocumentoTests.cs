@@ -15,7 +15,7 @@ public sealed class CodigosCitadosNoDocumentoTests
     private static readonly IdentificacaoNoDocumento Identificacao =
         new("Processo de Teste", "SISU", "CEPS", OrigemCandidatos.ImportacaoExterna, "1504208", null, new("CONTAGEM", "v1"));
 
-    private static readonly ParametrosDeclaradosDoRecurso Prazo = new(new PrazoDeclarado(1m, "HORAS"), false, PrazoDeclarado.Ausente, "SEM_EFEITO_SUSPENSIVO", null);
+    private static readonly ParametrosDeclaradosDoRecurso Prazo = new(new PrazoDeclarado(1m, "HORAS"), false, PrazoDeclarado.Ausente, "SEM_EFEITO_SUSPENSIVO", "TODOS_OS_PARTICIPANTES_DO_ATO", null);
 
     private static FaseNoDocumento Fase(int posicao, string faseCanonica, string? unidade = null) =>
         new(posicao, $"fase_{posicao}", new(faseCanonica, unidade), new(null, null), new([], false, null, null), [], null);

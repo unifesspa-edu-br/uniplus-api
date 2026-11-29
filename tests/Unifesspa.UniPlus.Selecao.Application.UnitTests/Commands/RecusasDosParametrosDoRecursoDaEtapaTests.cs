@@ -96,7 +96,7 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
     private static RecursoDaEtapaInput Recurso(ParametrosDoPedidoDoRecurso pedido) => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
         pedido.PrazoValor, pedido.PrazoUnidade, pedido.AdmiteInstanciaSuperior, pedido.EfeitoSuspensivo,
-        "RESULTADO_CLASSIFICACAO", pedido.PrazoSegundaInstanciaValor, pedido.PrazoSegundaInstanciaUnidade, pedido.GuardaDaVaga);
+        "RESULTADO_CLASSIFICACAO", pedido.QuemPodeRecorrer, pedido.PrazoSegundaInstanciaValor, pedido.PrazoSegundaInstanciaUnidade, pedido.GuardaDaVaga);
 
     private static Task<Result> DefinirAsync(params RecursoDaEtapaInput[] recursos) => DefinirAsync(ProcessoSemEtapas(), recursos);
 

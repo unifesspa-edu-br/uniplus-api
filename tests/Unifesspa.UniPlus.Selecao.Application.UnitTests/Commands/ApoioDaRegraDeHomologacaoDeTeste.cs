@@ -1,0 +1,59 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Leituras;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCronogramaDeTeste;
+
+/// <summary>Montagem comum dos testes da regra de homologação da fase: condição, alternativa, regra, cenário e leitura das recusas.</summary>
+internal static class ApoioDaRegraDeHomologacaoDeTeste
+{
+    internal const string CampoDaRegra = "fases[0].regraDeHomologacao";
+    internal const string TipoDoRetornoDoInep = "RESULTADO_NO_RETORNO_DO_INEP";
+    internal const string FatoDoVocabulario = "MAIOR_IDADE";
+
+    internal static CondicaoDeHomologacaoInput Condicao(
+        string? tipo = TipoDoRetornoDoInep, int? edicao = 2026, string? motivo = "SEM_RESULTADO_INEP",
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? enquadramento = null) => new(tipo, edicao, motivo, enquadramento);
+
+    internal static AlternativaDeCondicoesInput Alternativa(params CondicaoDeHomologacaoInput[] condicoes) => new(condicoes);
+
+    internal static RegraDeHomologacaoInput Regra(string? resultado = AtoDaClassificacao, params AlternativaDeCondicoesInput[] alternativas) =>
+        new(resultado, alternativas);
+
+    internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Enquadramento(string fato, bool valor = true) =>
+        [[new CondicaoPrecondicaoInput(fato, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
+
+    internal static FatoCandidatoView Fato(string codigo) => new(
+        Guid.CreateVersion7(), codigo, "Maior de idade", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
+        $"CAMPO_FORMULARIO:{codigo}", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)),
+        FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+
+    internal static CenarioDoCronogramaDeFases Cenario() =>
+        CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao()).ComFatosNoCatalogo(Fato(FatoDoVocabulario));
+    internal static FaseCronogramaInput Fase(CenarioDoCronogramaDeFases cenario, RegraDeHomologacaoInput? regra) =>
+        cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { RegraDeHomologacao = regra };
+
+    internal static (string? Campo, string Codigo)[] Recusas(Result resultado) =>
+        [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];
+}

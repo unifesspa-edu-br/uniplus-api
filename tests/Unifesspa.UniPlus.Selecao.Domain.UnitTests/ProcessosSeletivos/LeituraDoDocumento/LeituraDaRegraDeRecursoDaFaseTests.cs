@@ -48,6 +48,7 @@ public sealed class LeituraDaRegraDeRecursoDaFaseTests
     [
         ("/cronograma/fases/0/regraRecurso/prazoValor", "RegraRecursoFase.PrazoNaoPositivo"),
         ("/cronograma/fases/0/regraRecurso/efeitoSuspensivo", "RegraRecursoFase.EfeitoSuspensivoNaoDeclarado"),
+        ("/cronograma/fases/0/regraRecurso/quemPodeRecorrer", "RegraRecursoFase.QuemPodeRecorrerNaoDeclarado"),
         ("/cronograma/fases/0/regraRecurso/guardaDaVaga", "RegraRecursoFase.GuardaDaVagaNaoDeclaravel"),
         ("/cronograma/fases/0/regraRecurso/prazoSegundaInstanciaValor", "RegraRecursoFase.PrazoSegundaInstanciaSemInstanciaSuperior"),
     ];
@@ -189,6 +190,15 @@ public sealed class LeituraDaRegraDeRecursoDaFaseTests
         Mensagens(lidos).Should().NotContain(mensagem => mensagem.Contains("digitado", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "O documento sem quem pode recorrer deixa a fase sem regra de recurso e aponta o campo da regra de recurso")]
+    public void QuemPodeRecorrerAusente_ApontaOCampoDaRegraDeRecurso()
+    {
+        IdentificacaoECronogramaLidos lidos = Ler(Documento(ComRegra(Ancorada, PrazoEmDiasUteis with { QuemPodeRecorrer = null })));
+
+        lidos.Cronograma.CronogramaFases.Single().RegraRecurso.Should().BeNull();
+        PartesRecusadas(lidos).Should().Equal(("/cronograma/fases/0/regraRecurso/quemPodeRecorrer", "RegraRecursoFase.QuemPodeRecorrerNaoDeclarado"));
+    }
+
     [Fact(DisplayName = "O prazo que o domínio recusa deixa a fase sem regra de recurso e aponta o campo da regra de recurso")]
     public void Prazo_Recusado_ApontaARegraDeRecurso()
     {
@@ -207,6 +217,7 @@ public sealed class LeituraDaRegraDeRecursoDaFaseTests
         {
             PrazoDeInterposicao = new PrazoDeclarado(0m, "HORAS"),
             EfeitoSuspensivo = null,
+            QuemPodeRecorrer = null,
             GuardaDaVaga = "talvez",
             PrazoDaSegundaInstancia = new PrazoDeclarado(1m, "HORAS"),
         };

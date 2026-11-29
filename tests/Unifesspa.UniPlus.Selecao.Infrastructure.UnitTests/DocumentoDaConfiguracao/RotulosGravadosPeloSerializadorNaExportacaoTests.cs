@@ -22,6 +22,8 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
 
     public static TheoryData<EfeitoSuspensivo> OpcoesDeEfeitoSuspensivo => [.. Enum.GetValues<EfeitoSuspensivo>()];
 
+    public static TheoryData<QuemPodeRecorrer> OpcoesDeQuemPodeRecorrer => [.. Enum.GetValues<QuemPodeRecorrer>()];
+
     [Fact]
     public void Exportar_ExigenciaGeral_LevaORotuloDaAplicabilidadeEOsDosObjetosAninhados()
     {
@@ -94,6 +96,19 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
         EstaValidoNoEsquema(documento);
     }
 
+    [Theory]
+    [MemberData(nameof(OpcoesDeQuemPodeRecorrer))]
+    public void Exportar_RecursoDaEtapa_LevaOCodigoEORotuloDeQuemPodeRecorrer(QuemPodeRecorrer opcao)
+    {
+        ParametrosRegraPrazoRecurso parametros = ParametrosDoRecursoDeTeste.Declarados(quemPodeRecorrer: opcao.Codigo()).Conferir().Conferidos!;
+        JsonObject etapa = new() { ["chave"] = "etapa", ["recursos"] = new JsonArray(new JsonObject { ["parametros"] = SerializacaoDoCronograma.SerializarParametrosRegraPrazoRecurso(parametros) }) };
+
+        JsonObject exportado = Exportar(new() { ["etapas"] = new JsonArray(etapa) })["etapas"]![0]!["recursos"]![0]!.AsObject();
+
+        exportado["quemPodeRecorrer"]!.GetValue<string>().Should().Be(opcao.Codigo());
+        exportado["quemPodeRecorrerRotulo"]!.GetValue<string>().Should().Be(opcao.Rotulo());
+    }
+
     [Fact]
     public void Exportar_RecursoSemInstanciaSuperior_NaoTrazAUnidadeDaSegundaInstancia()
     {
@@ -112,6 +127,7 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
         recurso["prazoUnidadeRotulo"]!.GetValue<string>().Should().Be(UnidadePrazo.DiasUteis.Rotulo());
         recurso["prazoSegundaInstanciaUnidadeRotulo"]!.GetValue<string>().Should().Be(UnidadePrazo.Horas.Rotulo());
         recurso["efeitoSuspensivoRotulo"]!.GetValue<string>().Should().Be(efeito.Rotulo());
+        recurso["quemPodeRecorrerRotulo"]!.GetValue<string>().Should().Be(QuemPodeRecorrer.TodosOsParticipantesDoAto.Rotulo());
         recurso["guardaDaVagaRotulo"]!.GetValue<string>().Should().Be(GuardaDaVaga.AteOResultadoDefinitivo.Rotulo());
     }
 

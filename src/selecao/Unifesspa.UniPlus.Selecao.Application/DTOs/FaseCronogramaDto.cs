@@ -48,6 +48,7 @@ public sealed record BancaRequeridaDto(
 /// <param name="PrazoSegundaInstanciaValor">Valor do prazo na 2ª instância; nulo quando o recurso não admite instância superior.</param>
 /// <param name="PrazoSegundaInstanciaUnidade">Unidade do prazo na 2ª instância; nula quando o recurso não admite instância superior.</param>
 /// <param name="EfeitoSuspensivo">Efeito suspensivo do recurso na 1ª instância.</param>
+/// <param name="QuemPodeRecorrer">Quem pode recorrer, entre as três opções do edital.</param>
 /// <param name="GuardaDaVaga">Se a vaga em disputa fica guardada enquanto o recurso corre.</param>
 public sealed record ParametrosRegraPrazoRecursoDto(
     decimal PrazoValor,
@@ -56,6 +57,7 @@ public sealed record ParametrosRegraPrazoRecursoDto(
     decimal? PrazoSegundaInstanciaValor,
     CodigoComRotulo<UnidadePrazo>? PrazoSegundaInstanciaUnidade,
     CodigoComRotulo<EfeitoSuspensivo> EfeitoSuspensivo,
+    CodigoComRotulo<QuemPodeRecorrer> QuemPodeRecorrer,
     CodigoComRotulo<GuardaDaVaga> GuardaDaVaga);
 
 /// <summary>Projeção de leitura de <c>RegraRecursoFase</c> (0..1) — presença = a fase admite recurso.</summary>
