@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261128213822_Inicial")]
+    [Migration("20261129014943_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -12816,11 +12816,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identificador da exigência de documento.");
 
-                    b.Property<bool>("AbrePrazoParaReenvio")
-                        .HasColumnType("boolean")
-                        .HasColumnName("abre_prazo_para_reenvio")
-                        .HasComment("Indica se a exigência abre prazo para reenvio do documento.");
-
                     b.Property<string>("Aplicabilidade")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -15820,11 +15815,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<bool>("AbrePrazoParaReenvio")
-                        .HasColumnType("boolean")
-                        .HasColumnName("abre_prazo_para_reenvio")
-                        .HasComment("Indica se o grupo abre prazo para reenvio dos documentos.");
 
                     b.Property<string>("ConsequenciaDoDescumprimento")
                         .HasMaxLength(30)

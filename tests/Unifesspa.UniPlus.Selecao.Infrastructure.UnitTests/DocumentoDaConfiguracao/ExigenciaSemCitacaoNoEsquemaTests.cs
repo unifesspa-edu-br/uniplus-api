@@ -11,8 +11,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 public sealed class ExigenciaSemCitacaoNoEsquemaTests
 {
     private const string Completa = """
-        "chave": "identidade", "obrigatorio": true, "abrePrazoParaReenvio": false,
-        "tipoDocumentoCodigo": "RG", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO"
+        "chave": "identidade", "obrigatorio": true, "tipoDocumentoCodigo": "RG", "faseChave": "inscricao", "formularioCodigo": "INSCRICAO"
         """;
 
     private static readonly LeituraDoDocumentoDaConfiguracao Leitura = new(new EsquemaDoDocumentoDaConfiguracao());

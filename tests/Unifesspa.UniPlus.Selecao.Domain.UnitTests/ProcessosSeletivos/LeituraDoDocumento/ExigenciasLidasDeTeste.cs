@@ -66,7 +66,6 @@ internal static class ExigenciasLidasDeTeste
         {
             Aplicabilidade = Aplicabilidade.Geral,
             Obrigatorio = true,
-            AbrePrazoParaReenvio = false,
             FormatosPermitidos = new(true, []),
         };
 
@@ -87,7 +86,7 @@ internal static class ExigenciasLidasDeTeste
     internal static RegraDeComprovacaoNoDocumento Folha(int posicao, string? exigenciaChave) => new(posicao, FormaDeComprovacao.Documento, exigenciaChave);
 
     internal static RegraDeComprovacaoNoDocumento Grupo(int posicao, FormaDeComprovacao? forma, params RegraDeComprovacaoNoDocumento[] itens) =>
-        new(posicao, forma, null) { Itens = itens, AbrePrazoParaReenvio = false };
+        new(posicao, forma, null) { Itens = itens };
 
     internal static RegraDeComprovacaoNoDocumento ComQuantidade(this RegraDeComprovacaoNoDocumento regra, int? quantidade) => regra with { QuantidadeMinima = quantidade };
 

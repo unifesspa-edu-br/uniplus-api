@@ -63,7 +63,7 @@ internal static class RegrasDoCronograma
         Dictionary<Guid, FaseCronograma> novasPorOrigem = PorOrigem(fases);
         List<DocumentoExigido> documentosQueFicam = DocumentosQueFicam(configuracao, antigasPorOrigem, novasPorOrigem);
 
-        return RecusaDasFasesQueSaemOuMudam(configuracao, antigasPorOrigem, novasPorOrigem, documentosQueFicam)
+        return RecusaDaFaseQueSai(configuracao, antigasPorOrigem, novasPorOrigem, documentosQueFicam)
             ?? PermutacaoCiclicaDeOrdem.Recusa(antigasPorOrigem, novasPorOrigem);
     }
 
@@ -106,25 +106,15 @@ internal static class RegrasDoCronograma
         return new PlanoDoCronograma(retidas, poda with { CronogramaFases = Troca.Substituindo(configuracao.Cronograma.CronogramaFases, resultantes) });
     }
 
-    private static DomainError? RecusaDasFasesQueSaemOuMudam(
+    private static DomainError? RecusaDaFaseQueSai(
         ConfiguracaoDeclarada configuracao,
         Dictionary<Guid, FaseCronograma> antigasPorOrigem,
         Dictionary<Guid, FaseCronograma> novasPorOrigem,
-        List<DocumentoExigido> documentosQueFicam)
-    {
-        foreach (FaseCronograma antiga in antigasPorOrigem.Values)
-        {
-            DomainError? recusa = novasPorOrigem.TryGetValue(antiga.FaseCanonicaOrigemId, out FaseCronograma? nova)
-                ? ComplementacaoQueAPendenciaDeReenvioExige(configuracao, antiga, nova)
-                : RecusaDaFaseRemovida(configuracao, antiga, documentosQueFicam);
-            if (recusa is not null)
-            {
-                return recusa;
-            }
-        }
-
-        return null;
-    }
+        List<DocumentoExigido> documentosQueFicam) =>
+        antigasPorOrigem.Values
+            .Where(antiga => !novasPorOrigem.ContainsKey(antiga.FaseCanonicaOrigemId))
+            .Select(antiga => RecusaDaFaseRemovida(configuracao, antiga, documentosQueFicam))
+            .FirstOrDefault(static recusa => recusa is not null);
 
     // A exigência declarada na fase removida sai junto, na poda. A referência do prazo de emissão ou da
     // validade é outra coisa: quem a declara é uma exigência de outra fase, que só usa esta como marco
@@ -158,13 +148,5 @@ internal static class RegrasDoCronograma
             ? new DomainError(
                 FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario,
                 $"A fase {antiga.Citacao} (ordem {antiga.Ordem}) está sendo removida, mas o formulário de {formularioDaFase.Codigo.Valor} é respondido nela — troque a fase do formulário antes.")
-            : null;
-
-    private static DomainError? ComplementacaoQueAPendenciaDeReenvioExige(ConfiguracaoDeclarada configuracao, FaseCronograma antiga, FaseCronograma nova) =>
-        antiga.PermiteComplementacao && !nova.PermiteComplementacao
-        && RegrasDasExigencias.ExisteConsequenciaPendenciaReenvioNaFase(configuracao, antiga.Id)
-            ? new DomainError(
-                "FaseCronograma.PendenciaReenvioExigeComplementacao",
-                $"A fase {antiga.Citacao} (ordem {antiga.Ordem}) precisa permitir complementação, pois uma regra de comprovação dessa fase prevê reenvio.")
             : null;
 }

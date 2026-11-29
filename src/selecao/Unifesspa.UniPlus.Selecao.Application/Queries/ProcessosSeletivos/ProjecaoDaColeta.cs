@@ -165,7 +165,7 @@ internal static class ProjecaoDaColeta
             CodigoComRotulo<Aplicabilidade>.De(documento.Aplicabilidade),
             [.. documento.Condicoes.Select(c => ProjetarCondicaoDoGatilho(c, quantidades))]),
         new IndeferimentoDoDocumentoDto(
-            documento.Obrigatorio, ProjetarConsequencia(documento.ConsequenciaDoDescumprimento), [.. documento.BasesLegais.OrderBy(b => b.Id).Select(ProjetarBaseLegal)], documento.AbrePrazoParaReenvio),
+            documento.Obrigatorio, ProjetarConsequencia(documento.ConsequenciaDoDescumprimento), [.. documento.BasesLegais.OrderBy(b => b.Id).Select(ProjetarBaseLegal)]),
         ProjetarRequisitos(documento),
         [.. documento.FatosComprovados])
     { Chave = documento.Chave.Valor };
@@ -190,7 +190,7 @@ internal static class ProjecaoDaColeta
         CodigoComRotulo<FormaDeComprovacao>.De(regra.Forma),
         regra.Forma == FormaDeComprovacao.Documento ? ProjetarDocumento(regra.DocumentoExigido!, quantidades) : null,
         new CardinalidadeQualificadaDto(regra.QuantidadeMinima, ProjetarDistincao(regra.Distincao)),
-        new IndeferimentoDoGrupoDto(ProjetarConsequencia(regra.ConsequenciaDoDescumprimento), [.. regra.BasesLegais.OrderBy(static b => b.Id).Select(ProjetarBaseLegalDaRegra)], regra.AbrePrazoParaReenvio),
+        new IndeferimentoDoGrupoDto(ProjetarConsequencia(regra.ConsequenciaDoDescumprimento), [.. regra.BasesLegais.OrderBy(static b => b.Id).Select(ProjetarBaseLegalDaRegra)]),
         [.. regra.Itens.Select(i => ProjetarRegra(i, quantidades))],
         regra.GrupoDoFormularioParaRepeticao);
 

@@ -181,15 +181,15 @@ public sealed class LeituraDosDocumentosExigidosTests
     [Fact(DisplayName = "As recusas independentes da mesma exigência se acumulam na ordem citações, formulário, forma e tamanho")]
     public void Recusas_Independentes_SeAcumulam()
     {
-        ExigenciaNoDocumento exigencia = new(0, "a", "TIPO-DIGITADO", FaseDeInscricao, null, null) { Obrigatorio = true, AbrePrazoParaReenvio = false, TamanhoMaximoBytes = 0, FormatosPermitidos = new(true, []) };
+        ExigenciaNoDocumento exigencia = new(0, "a", "TIPO-DIGITADO", FaseDeInscricao, null, null) { Obrigatorio = true, TamanhoMaximoBytes = 0, FormatosPermitidos = new(true, []) };
 
         ExigenciasLidas lidas = Ler(exigencia);
 
-        Causas(lidas).Select(static causa => causa.Ponteiro).Should().Equal(
-            "/documentosExigidos/exigencias/0/tipoDocumentoCodigo",
-            "/documentosExigidos/exigencias/0/formularioCodigo",
-            "/documentosExigidos/exigencias/0/aplicabilidade",
-            "/documentosExigidos/exigencias/0/tamanhoMaximoBytes");
+        Causas(lidas).Should().Equal(
+            ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", "DocumentoExigido.TipoDocumentoNaoEncontrado"),
+            ("/documentosExigidos/exigencias/0/formularioCodigo", "FormularioProcesso.CodigoObrigatorio"),
+            ("/documentosExigidos/exigencias/0/aplicabilidade", "DocumentoExigido.AplicabilidadeObrigatoria"),
+            ("/documentosExigidos/exigencias/0/tamanhoMaximoBytes", "DocumentoExigido.TamanhoMaximoBytesInvalido"));
     }
 
     [Fact(DisplayName = "A exigência com todos os campos ausentes é recusada sem exceção, com a causa de cada campo")]
@@ -198,15 +198,13 @@ public sealed class LeituraDosDocumentosExigidosTests
         ExigenciasLidas lidas = Ler(new ExigenciaNoDocumento(0, "a", null, null, null, null));
 
         lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
-        Causas(lidas).Take(2).Select(static causa => causa.Codigo).Should().Equal(CodigosDeValidacao.Obrigatorio, CodigosDeValidacao.Obrigatorio);
-        Causas(lidas).Select(static causa => causa.Ponteiro).Should().Equal(
-            "/documentosExigidos/exigencias/0/faseChave",
-            "/documentosExigidos/exigencias/0/tipoDocumentoCodigo",
-            "/documentosExigidos/exigencias/0/formularioCodigo",
-            "/documentosExigidos/exigencias/0/aplicabilidade",
-            "/documentosExigidos/exigencias/0/obrigatorio",
-            "/documentosExigidos/exigencias/0/abrePrazoParaReenvio",
-            "/documentosExigidos/exigencias/0/formatosPermitidos");
+        Causas(lidas).Should().Equal(
+            ("/documentosExigidos/exigencias/0/faseChave", CodigosDeValidacao.Obrigatorio),
+            ("/documentosExigidos/exigencias/0/tipoDocumentoCodigo", CodigosDeValidacao.Obrigatorio),
+            ("/documentosExigidos/exigencias/0/formularioCodigo", "FormularioProcesso.CodigoObrigatorio"),
+            ("/documentosExigidos/exigencias/0/aplicabilidade", "DocumentoExigido.AplicabilidadeObrigatoria"),
+            ("/documentosExigidos/exigencias/0/obrigatorio", CodigosDeValidacao.Obrigatorio),
+            ("/documentosExigidos/exigencias/0/formatosPermitidos", "FormatosPermitidos.Obrigatorio"));
     }
 
     [Fact(DisplayName = "A exigência sem a obrigatoriedade é recusada como informação obrigatória, e não vale falso")]
@@ -218,23 +216,14 @@ public sealed class LeituraDosDocumentosExigidosTests
         Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/obrigatorio", CodigosDeValidacao.Obrigatorio));
     }
 
-    [Fact(DisplayName = "A exigência sem a escolha de prazo para reenvio é recusada como informação obrigatória, e não vale falso")]
-    public void ExigenciaSemPrazoParaReenvio_RecusaOCampo()
+    [Theory(DisplayName = "A exigência com a obrigatoriedade informada é lida e grava o que foi informado")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExigenciaComObrigatoriedadeInformada_GravaOQueFoiInformado(bool obrigatorio)
     {
-        ExigenciasLidas lidas = Ler(Exigencia(0, "a") with { AbrePrazoParaReenvio = null });
-
-        lidas.Exigencias.DocumentosExigidos.Should().BeEmpty();
-        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/abrePrazoParaReenvio", CodigosDeValidacao.Obrigatorio));
-    }
-
-    [Theory(DisplayName = "A exigência com falso informado nas duas escolhas é lida e grava falso")]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void ExigenciaComEscolhasInformadas_GravaOQueFoiInformado(bool obrigatorio, bool abrePrazo)
-    {
-        ExigenciasLidas lidas = Ler(Exigencia(0, "a") with { Obrigatorio = obrigatorio, AbrePrazoParaReenvio = abrePrazo });
+        ExigenciasLidas lidas = Ler(Exigencia(0, "a") with { Obrigatorio = obrigatorio });
 
         DocumentoExigido documento = lidas.Exigencias.DocumentosExigidos.Should().ContainSingle().Subject;
-        (documento.Obrigatorio, documento.AbrePrazoParaReenvio).Should().Be((obrigatorio, abrePrazo));
+        documento.Obrigatorio.Should().Be(obrigatorio);
     }
 }

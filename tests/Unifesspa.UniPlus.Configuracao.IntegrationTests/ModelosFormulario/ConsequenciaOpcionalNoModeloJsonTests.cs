@@ -7,19 +7,15 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
 
 public sealed class ConsequenciaOpcionalNoModeloJsonTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Serializar_SemConsequencia_PreservaReenvioNoDocumentoENoGrupo(bool abrePrazo)
+    [Fact(DisplayName = "O documento e o grupo sem consequência voltam sem consequência, e o grupo sem nada declarado volta sem indeferimento")]
+    public void Serializar_SemConsequencia_VoltaSemConsequencia()
     {
         DocumentoExigidoDoModelo documento = new("INSCRICAO", "RG", null,
-            new IndeferimentoDoDocumentoDoModelo(true, null, [], abrePrazo), RequisitosDoDocumentoDoModelo.AindaNaoEscolhidos);
-        GrupoDeDocumentosDoModelo grupo = new(1, new IndeferimentoDoGrupoDeDocumentosDoModelo(null, [], abrePrazo), [documento]);
+            new IndeferimentoDoDocumentoDoModelo(true, null, []), RequisitosDoDocumentoDoModelo.AindaNaoEscolhidos);
+        GrupoDeDocumentosDoModelo grupo = new(1, new IndeferimentoDoGrupoDeDocumentosDoModelo(null, []), [documento]);
         ConteudoDoModelo original = new(null, [], [], [], [], [], new([documento], [grupo]));
         ConteudoDoModelo lido = ConteudoDoModeloJson.Desserializar(ConteudoDoModeloJson.Serializar(original));
         lido.Documentos.DocumentosExigidos.Single().Indeferimento.ConsequenciaDoDescumprimento.Should().BeNull();
-        lido.Documentos.DocumentosExigidos.Single().Indeferimento.AbrePrazoParaReenvio.Should().Be(abrePrazo);
-        lido.Documentos.GruposDeDocumentos.Single().Indeferimento?.ConsequenciaDoDescumprimento.Should().BeNull();
-        (lido.Documentos.GruposDeDocumentos.Single().Indeferimento?.AbrePrazoParaReenvio ?? false).Should().Be(abrePrazo);
+        lido.Documentos.GruposDeDocumentos.Single().Indeferimento.Should().BeNull();
     }
 }

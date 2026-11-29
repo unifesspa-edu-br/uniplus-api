@@ -24,7 +24,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
     [Fact(DisplayName = "O documento sem a obrigatoriedade informada e com o código de fase fora do formato recusa os dois")]
     public async Task Criar_DocumentoNaoLidoComFaseForaDoFormato_RecusaAsDuas()
     {
-        DocumentoExigidoDoModeloInput documento = Documentos("inscricao-ficticia", "LAUDO_MEDICO") with { Indeferimento = new(null, false, null, []) };
+        DocumentoExigidoDoModeloInput documento = Documentos("inscricao-ficticia", "LAUDO_MEDICO") with { Indeferimento = new(null, null, []) };
 
         Result<Guid> resultado = await _cenario.CriarAsync(ComDocumentos([documento], []));
 
@@ -67,7 +67,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
     [Fact(DisplayName = "O documento lido de um grupo de documentos recusado tem o tipo fora do formato recusado junto com o grupo")]
     public void Ler_DocumentoLidoDeGrupoRecusado_RecusaOFormatoDoTipo()
     {
-        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", [], false), [Documentos("INSCRICAO", "tipo-ficticio")]);
+        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", []), [Documentos("INSCRICAO", "tipo-ficticio")]);
 
         DaLeitura(ComDocumentos([], [grupo])).Should().Equal(
             ($"{Grupo}.indeferimento.consequenciaDoDescumprimento", ModeloFormularioErrorCodes.ConsequenciaDoDescumprimentoDesconhecida),
@@ -140,7 +140,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
         DocumentoExigidoDoModeloInput documento = Documentos("INSCRICAO", "LAUDO_MEDICO") with
         {
             Quando = [[]],
-            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", [null, baseLegal]),
+            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [null, baseLegal]),
         };
 
         DaLeitura(ComDocumentos([documento], [])).Should().Contain(
@@ -151,7 +151,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
     public void Ler_BaseLegalDoGrupoComNuloAntes_RecusaTextoNaPosicaoDoPedido()
     {
         BaseLegalDoModeloInput baseLegal = new("Lei\u0000", "FEDERAL", "RESOLVIDO", null);
-        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", [null, baseLegal], false), []);
+        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", [null, baseLegal]), []);
 
         DaLeitura(ComDocumentos([], [grupo])).Should().Contain(
             ($"{Grupo}.indeferimento.basesLegais[1].referencia", ModeloFormularioErrorCodes.TextoNaoGravavel));
@@ -193,5 +193,5 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
         Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput(documentos, grupos) };
 
     private static DocumentoExigidoDoModeloInput Documentos(string fase, string tipo) =>
-        new(fase, tipo, new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), null);
+        new(fase, tipo, new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), null);
 }

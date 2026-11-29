@@ -100,7 +100,6 @@ internal static class ConteudoDoModeloJson
     {
         ["quantidadeMinima"] = grupo.QuantidadeMinima,
         ["consequenciaDoDescumprimento"] = grupo.Indeferimento?.ConsequenciaDoDescumprimento,
-        ["abrePrazoParaReenvio"] = grupo.Indeferimento?.AbrePrazoParaReenvio ?? false,
         ["basesLegais"] = new JsonArray([.. (grupo.Indeferimento?.BasesLegais ?? []).Select(BaseLegalParaJson)]),
         ["documentos"] = new JsonArray([.. grupo.Documentos.Select(DocumentoParaJson)]),
     };
@@ -112,7 +111,6 @@ internal static class ConteudoDoModeloJson
         ["obrigatorio"] = documento.Indeferimento.Obrigatorio,
         ["quando"] = PredicadoOpcionalParaJson(documento.Quando),
         ["consequenciaDoDescumprimento"] = documento.Indeferimento.ConsequenciaDoDescumprimento,
-        ["abrePrazoParaReenvio"] = documento.Indeferimento.AbrePrazoParaReenvio,
         ["basesLegais"] = new JsonArray([.. documento.Indeferimento.BasesLegais.Select(BaseLegalParaJson)]),
         ["prazoDeEmissao"] = PrazoParaJson(documento.Requisitos.PrazoDeEmissao),
         ["validade"] = ValidadeParaJson(documento.Requisitos.Validade),
@@ -251,10 +249,9 @@ internal static class ConteudoDoModeloJson
     private static IndeferimentoDoGrupoDeDocumentosDoModelo? IndeferimentoDoGrupoDeJson(JsonElement grupo)
     {
         string? consequenciaDoDescumprimento = Texto(grupo, "consequenciaDoDescumprimento");
-        bool abrePrazo = grupo.GetProperty("abrePrazoParaReenvio").GetBoolean();
         IReadOnlyList<BaseLegalDoModelo> basesLegais = [.. grupo.GetProperty("basesLegais").EnumerateArray().Select(BaseLegalDeJson)];
-        return consequenciaDoDescumprimento is null && !abrePrazo && basesLegais.Count == 0
-            ? null : new IndeferimentoDoGrupoDeDocumentosDoModelo(consequenciaDoDescumprimento, basesLegais, abrePrazo);
+        return consequenciaDoDescumprimento is null && basesLegais.Count == 0
+            ? null : new IndeferimentoDoGrupoDeDocumentosDoModelo(consequenciaDoDescumprimento, basesLegais);
     }
 
     private static DocumentoExigidoDoModelo DocumentoDeJson(JsonElement documento) => new(
@@ -264,7 +261,7 @@ internal static class ConteudoDoModeloJson
         new IndeferimentoDoDocumentoDoModelo(
             documento.GetProperty("obrigatorio").GetBoolean(),
             Texto(documento, "consequenciaDoDescumprimento"),
-            [.. documento.GetProperty("basesLegais").EnumerateArray().Select(BaseLegalDeJson)], documento.GetProperty("abrePrazoParaReenvio").GetBoolean()),
+            [.. documento.GetProperty("basesLegais").EnumerateArray().Select(BaseLegalDeJson)]),
         new RequisitosDoDocumentoDoModelo(PrazoDeJson(documento), ValidadeDeJson(documento)),
         PorOpcaoDeJson(documento));
 

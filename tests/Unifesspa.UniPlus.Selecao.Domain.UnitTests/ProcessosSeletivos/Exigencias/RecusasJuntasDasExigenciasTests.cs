@@ -13,14 +13,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumentosExigidosDoProcessoSeletivo;
 
 /// <summary>
-/// Na gravação das exigências, o vínculo com a fase e a etapa, o formulário, a repetição, as datas de referência e o reenvio
+/// Na gravação das exigências, o vínculo com a fase e a etapa, o formulário, a repetição e as datas de referência
 /// saem na mesma resposta, sem que uma recusa esconda as dos outros assuntos (ADR-0125, ADR-0173): a exigência de fase fora
 /// do cronograma recebe a recusa da fase e as que independem dela.
 /// </summary>
 public sealed class RecusasJuntasDasExigenciasTests
 {
     private const string FaseFora = "DocumentoExigido.FaseNaoPertenceAoProcesso";
-    private const string ReenvioSemComplementacao = "DocumentoExigido.PendenciaReenvioExigeComplementacao";
+    private const string GrupoInexistente = "RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado";
     private const string FormularioInexistente = FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente;
     private const string FormularioDeOutraFase = FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioDeOutraFase;
 
@@ -37,8 +37,11 @@ public sealed class RecusasJuntasDasExigenciasTests
         return (processo, inscricao.Id, habilitacao.Id);
     }
 
-    private static RegraDeComprovacao Regra(Guid fase, int ordem, PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao, bool abrePrazoParaReenvio = false) =>
-        RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(fase, papel: papel, abrePrazoParaReenvio: abrePrazoParaReenvio), ordem).Value!;
+    private static RegraDeComprovacao Regra(Guid fase, int ordem, PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao) =>
+        RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(fase, papel: papel), ordem).Value!;
+
+    private static RegraDeComprovacao RegraRepetidaPorGrupoQueOProcessoNaoTem(Guid fase, int ordem) =>
+        RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(fase), ordem, grupoDoFormularioParaRepeticao: "PESSOAS_JURIDICAS").Value!;
 
     private static RegraDeComprovacao RegraComPrazoReferenciadoEmFaseFora(Guid fase, int ordem)
     {
@@ -116,18 +119,21 @@ public sealed class RecusasJuntasDasExigenciasTests
             ("regrasDeComprovacao[0].documento.momento.faseId", FaseFora));
     }
 
-    [Fact(DisplayName = "O assunto vem antes da posição: a fase fora do cronograma da segunda exigência sai antes do reenvio sem complementação da primeira")]
-    public void AssuntoAntesDaPosicao_FaseForaDaSegundaAntesDoReenvioDaPrimeira()
+    [Fact(DisplayName = "Os quatro assuntos saem juntos, na ordem vínculo, formulário, repetição e datas de referência, e o assunto vem antes da posição")]
+    public void QuatroAssuntos_SaemJuntosNaOrdemDoAssunto()
     {
-        FaseCronograma inscricao = FaseQueResponde(1, "INSCRICAO", inscricao: true, isencao: false);
-        ProcessoSeletivo processo = ProcessoComFases(inscricao);
-        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
+        (ProcessoSeletivo processo, Guid inscricao, _) = ProcessoComOsDoisFormularios();
 
-        Result resultado = processo.DefinirDocumentosExigidos([Regra(inscricao.Id, 0, abrePrazoParaReenvio: true), Regra(Guid.CreateVersion7(), 1)]);
+        Result resultado = processo.DefinirDocumentosExigidos([
+            RegraComPrazoReferenciadoEmFaseFora(Guid.CreateVersion7(), 0), Regra(inscricao, 1, PapelDoFormularioDeTeste.Habilitacao), RegraRepetidaPorGrupoQueOProcessoNaoTem(inscricao, 2)]);
 
+        Recusas(resultado).Should().HaveCount(4);
         Recusas(resultado).Should().Equal(
-            ("regrasDeComprovacao[1].documento.momento.faseId", FaseFora),
-            ("regrasDeComprovacao[0].documento.indeferimento.abrePrazoParaReenvio", ReenvioSemComplementacao));
+            ("regrasDeComprovacao[0].documento.momento.faseId", FaseFora),
+            ("regrasDeComprovacao[1].documento.momento.formularioCodigo", FormularioDeOutraFase),
+            ("regrasDeComprovacao[2].grupoDoFormularioParaRepeticao", GrupoInexistente),
+            ("regrasDeComprovacao[0].documento.requisitos.prazoDeEmissao.referencia", DataDeReferenciaDoDocumentoErrorCodes.FaseNaoPertenceAoProcesso));
+        processo.DocumentosExigidos.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A fase de referência fora do cronograma sai junto da fase fora do cronograma da mesma exigência")]

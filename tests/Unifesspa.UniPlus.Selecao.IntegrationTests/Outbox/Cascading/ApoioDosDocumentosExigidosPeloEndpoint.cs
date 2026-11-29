@@ -69,8 +69,6 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
 
     internal static string CampoDoIndeferimento(string campo) => $"{Caminho}.indeferimento.{campo}";
 
-    internal const string CampoDoReenvioDoGrupo = "regrasDeComprovacao[0].indeferimento.abrePrazoParaReenvio";
-
     internal static string CampoDaCondicao(string campo) => $"{Caminho}.aplicabilidade.condicoes[0].{campo}";
 
     /// <summary>A regra de documento completa: sem bloco de grupo, indeferimento com as duas escolhas e uma condição sobre o dado do cenário.</summary>
@@ -86,7 +84,7 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
                 ["tipo"] = "CONDICIONAL",
                 ["condicoes"] = new JsonArray(new JsonObject { ["clausula"] = 0, ["fato"] = Dado, ["operador"] = "IGUAL", ["valor"] = "true" }),
             },
-            ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["abrePrazoParaReenvio"] = false, ["basesLegais"] = new JsonArray() },
+            ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["basesLegais"] = new JsonArray() },
             ["requisitos"] = new JsonObject { ["formatosPermitidos"] = "QUALQUER" },
         },
     };

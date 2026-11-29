@@ -22123,25 +22123,16 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalDoModeloDto"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": "boolean",
-            "default": false
           }
         }
       },
       "IndeferimentoDoDocumentoDoModeloInput": {
         "required": [
-          "obrigatorio",
-          "abrePrazoParaReenvio"
+          "obrigatorio"
         ],
         "type": "object",
         "properties": {
           "obrigatorio": {
-            "type": "boolean",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "abrePrazoParaReenvio": {
             "type": "boolean",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -22184,10 +22175,6 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalDoModeloDto"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": "boolean",
-            "default": false
           }
         }
       },
@@ -22212,12 +22199,6 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalDoModeloInput"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": [
-              "null",
-              "boolean"
-            ]
           }
         }
       },

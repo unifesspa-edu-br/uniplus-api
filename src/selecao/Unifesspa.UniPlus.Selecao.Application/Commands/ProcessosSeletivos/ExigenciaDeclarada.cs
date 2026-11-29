@@ -23,8 +23,6 @@ internal static class ExigenciaDeclarada
 
     public static bool? Obrigatorio(this ItemDocumentoExigidoInput item) => item.Indeferimento?.Obrigatorio;
 
-    public static bool? AbrePrazoParaReenvio(this ItemDocumentoExigidoInput item) => item.Indeferimento?.AbrePrazoParaReenvio;
-
     public static string? ConsequenciaDoDescumprimento(this ItemDocumentoExigidoInput item) => item.Indeferimento?.ConsequenciaDoDescumprimento;
 
     public static IReadOnlyList<BaseLegalInput> BasesLegais(this ItemDocumentoExigidoInput item) =>

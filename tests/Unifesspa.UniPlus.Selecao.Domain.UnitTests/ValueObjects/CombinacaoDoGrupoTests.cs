@@ -60,26 +60,14 @@ public sealed class CombinacaoDoGrupoTests
         resultado.Error.Message.Should().NotContain(consequencia);
     }
 
-
-    [Theory(DisplayName = "A regra de documento aceita o reenvio ausente e falso e recusa o verdadeiro")]
-    [InlineData(null, false)]
-    [InlineData(false, false)]
-    [InlineData(true, true)]
-    public void RecusaDoReenvio_RegraDeDocumento(bool? abrePrazoParaReenvio, bool recusada)
+    [Theory(DisplayName = "O grupo é declarado sem nenhuma escolha de reenvio, só com a forma, a quantidade e a consequência")]
+    [InlineData(FormaDeComprovacao.TodosOsItens, null, null)]
+    [InlineData(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, "ELIMINA_DO_PROCESSO")]
+    public void Declarar_GrupoSemEscolhaDeReenvio_Aceita(FormaDeComprovacao forma, int? quantidadeMinima, string? consequencia)
     {
-        DomainError? recusa = CombinacaoDoGrupo.RecusaDoReenvio(FormaDeComprovacao.Documento, abrePrazoParaReenvio);
+        Result<CombinacaoDoGrupo> declarada = CombinacaoDoGrupo.Declarar(forma, quantidadeMinima, consequencia, quantidadeDeItens: 2, temBaseLegal: false);
 
-        (recusa is not null).Should().Be(recusada);
-        recusa?.Code.Should().Be("RegraDeComprovacao.ReenvioProibidoEmRegraDeDocumento");
-    }
-
-    [Theory(DisplayName = "O grupo recusa o reenvio ausente com o código de campo obrigatório e aceita verdadeiro e falso")]
-    [InlineData(FormaDeComprovacao.TodosOsItens)]
-    [InlineData(FormaDeComprovacao.QuantidadeMinimaDeItens)]
-    public void RecusaDoReenvio_Grupo(FormaDeComprovacao forma)
-    {
-        CombinacaoDoGrupo.RecusaDoReenvio(forma, null)!.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
-        CombinacaoDoGrupo.RecusaDoReenvio(forma, false).Should().BeNull();
-        CombinacaoDoGrupo.RecusaDoReenvio(forma, true).Should().BeNull();
+        declarada.IsSuccess.Should().BeTrue();
+        declarada.Value!.Should().Be(new CombinacaoDoGrupo(forma, quantidadeMinima, consequencia));
     }
 }

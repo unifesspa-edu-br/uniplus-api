@@ -46,7 +46,7 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     /// quando o documento é da fase inteira, que é o caso de toda fase sem etapa.
     ///
     /// A âncora da exigência continua sendo a fase: é dela que a remoção de fase se
-    /// defende e é por ela que o gate de reenvio agrupa. A etapa refina a resposta a "o
+    /// defende. A etapa refina a resposta a "o
     /// que se coleta aqui" — a habilitação do certame regional tem oito etapas, e cada
     /// uma pede o seu comprovante, não os oito.
     /// </summary>
@@ -94,8 +94,6 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 
     public bool Obrigatorio { get; private set; }
 
-    public bool AbrePrazoParaReenvio { get; private set; }
-
     /// <summary>
     /// Consequência do descumprimento, quando declarada
     /// (ADR-0074). Campo de transporte — a coerência com <c>ModalidadeSelecionada.AcaoQuandoIndeferido</c>
@@ -127,32 +125,26 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 
     /// <summary>
     /// Acumula as recusas de forma da exigência (ADR-0125): aplicabilidade, consequência, fatos comprovados e
-    /// as duas escolhas do indeferimento, que não têm valor padrão. O formulário é conferido contra os
+    /// a obrigatoriedade, que não tem valor padrão. O formulário é conferido contra os
     /// formulários do processo, e não aqui.
     /// </summary>
     public static List<FieldError> ValidarFormaBasica(
         Aplicabilidade? aplicabilidade, string? consequenciaDoDescumprimento, int quantidadeCondicoes, IReadOnlyList<string>? fatosComprovados,
-        bool? obrigatorio, bool? abrePrazoParaReenvio)
+        bool? obrigatorio)
     {
         List<FieldError> erros = [];
         ValidarAplicabilidade(aplicabilidade, quantidadeCondicoes, erros);
         ValidarConsequencia(consequenciaDoDescumprimento, erros);
         ValidarFatos(fatosComprovados, erros);
-        ValidarEscolhasDoIndeferimento(obrigatorio, abrePrazoParaReenvio, erros);
+        ValidarObrigatoriedade(obrigatorio, erros);
         return erros;
     }
 
-    private static void ValidarEscolhasDoIndeferimento(bool? obrigatorio, bool? abrePrazoParaReenvio, List<FieldError> erros)
+    private static void ValidarObrigatoriedade(bool? obrigatorio, List<FieldError> erros)
     {
         if (obrigatorio is null)
         {
             erros.Add(new("obrigatorio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe se o documento é obrigatório.")));
-        }
-
-        if (abrePrazoParaReenvio is null)
-        {
-            erros.Add(new("abrePrazoParaReenvio", new DomainError(CodigosDeValidacao.Obrigatorio,
-                "Informe se o indeferimento abre prazo para reenvio do documento.")));
         }
     }
 
@@ -208,7 +200,7 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         ExigirPartes(declarado);
         ExigirIdentificadores(declarado.Tipo, declarado.Momento);
         List<FieldError> erros = ValidarFormaBasica(declarado.Aplicabilidade.Tipo, declarado.Indeferimento.ConsequenciaDoDescumprimento,
-            declarado.Aplicabilidade.Condicoes.Count, declarado.FatosComprovados, declarado.Indeferimento.Obrigatorio, declarado.Indeferimento.AbrePrazoParaReenvio);
+            declarado.Aplicabilidade.Condicoes.Count, declarado.FatosComprovados, declarado.Indeferimento.Obrigatorio);
         erros.AddRange(RequisitosDoDocumento.ValidarTamanho(declarado.Requisitos.TamanhoMaximoBytes));
         if (erros.Count > 0)
         {
@@ -246,8 +238,6 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
             ?? throw new ArgumentException("A exigência deve declarar a aplicabilidade.", nameof(declarado));
         Obrigatorio = declarado.Indeferimento.Obrigatorio
             ?? throw new ArgumentException("A exigência deve declarar se o documento é obrigatório.", nameof(declarado));
-        AbrePrazoParaReenvio = declarado.Indeferimento.AbrePrazoParaReenvio
-            ?? throw new ArgumentException("A exigência deve declarar se o indeferimento abre prazo para reenvio.", nameof(declarado));
         ConsequenciaDoDescumprimento = ObterConsequencia(declarado.Indeferimento.ConsequenciaDoDescumprimento);
         Requisitos = declarado.Requisitos;
     }

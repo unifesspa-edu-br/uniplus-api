@@ -29,14 +29,14 @@ internal static class DocumentosDoModeloMapping
     private static GrupoDeDocumentosDoModeloDto GrupoParaLeitura(GrupoDeDocumentosDoModelo grupo, QuantidadesDosDadosCitados quantidades) => new(
         grupo.QuantidadeMinima,
         grupo.Indeferimento is { } indeferimento
-            ? new IndeferimentoDoGrupoDeDocumentosDoModeloDto(indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaLeitura)], indeferimento.AbrePrazoParaReenvio)
+            ? new IndeferimentoDoGrupoDeDocumentosDoModeloDto(indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaLeitura)])
             : null,
         [.. grupo.Documentos.Select(d => DocumentoParaLeitura(d, quantidades))]);
 
     private static GrupoDeDocumentosDoModeloInput GrupoParaEntrada(GrupoDeDocumentosDoModelo grupo) => new(
         grupo.QuantidadeMinima,
         grupo.Indeferimento is { } indeferimento
-            ? new IndeferimentoDoGrupoDeDocumentosDoModeloInput(indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaEntrada)], indeferimento.AbrePrazoParaReenvio)
+            ? new IndeferimentoDoGrupoDeDocumentosDoModeloInput(indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaEntrada)])
             : null,
         [.. grupo.Documentos.Select(DocumentoParaEntrada)]);
 
@@ -45,7 +45,7 @@ internal static class DocumentosDoModeloMapping
         IndeferimentoParaLeitura(documento.Indeferimento), RequisitosParaLeitura(documento.Requisitos), PorOpcaoParaLeitura(documento.PorOpcao));
 
     private static IndeferimentoDoDocumentoDoModeloDto IndeferimentoParaLeitura(IndeferimentoDoDocumentoDoModelo indeferimento) =>
-        new(indeferimento.Obrigatorio, indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaLeitura)], indeferimento.AbrePrazoParaReenvio);
+        new(indeferimento.Obrigatorio, indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaLeitura)]);
 
     private static BaseLegalDoModeloDto BaseLegalParaLeitura(BaseLegalDoModelo baseLegal) =>
         new(baseLegal.Referencia, baseLegal.Abrangencia, baseLegal.Situacao, baseLegal.Observacao);
@@ -79,7 +79,7 @@ internal static class DocumentosDoModeloMapping
         EntradaDeRegras.ParaEntrada(documento.Quando), RequisitosParaEntrada(documento.Requisitos), PorOpcaoParaEntrada(documento.PorOpcao));
 
     private static IndeferimentoDoDocumentoDoModeloInput IndeferimentoParaEntrada(IndeferimentoDoDocumentoDoModelo indeferimento) =>
-        new(indeferimento.Obrigatorio, indeferimento.AbrePrazoParaReenvio, indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaEntrada)]);
+        new(indeferimento.Obrigatorio, indeferimento.ConsequenciaDoDescumprimento, [.. indeferimento.BasesLegais.Select(BaseLegalParaEntrada)]);
 
     private static BaseLegalDoModeloInput BaseLegalParaEntrada(BaseLegalDoModelo baseLegal) =>
         new(baseLegal.Referencia, baseLegal.Abrangencia, baseLegal.Situacao, baseLegal.Observacao);

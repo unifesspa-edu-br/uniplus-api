@@ -133,7 +133,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
             documentos: conjunto);
 
     public static DocumentoExigidoDoModeloInput DocumentoDoModelo(string tipo, string condicao) =>
-        new("INSCRICAO", tipo, new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", []), [[
+        new("INSCRICAO", tipo, new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", []), [[
                 new CondicaoPrecondicaoInput("SOLICITA_ATENDIMENTO_ESPECIALIZADO", "IGUAL", JsonSerializer.SerializeToElement(true)),
                 new CondicaoPrecondicaoInput("CONDICAO_ATENDIMENTO", "IGUAL", JsonSerializer.SerializeToElement(condicao)),
             ]]);

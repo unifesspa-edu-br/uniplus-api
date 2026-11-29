@@ -109,7 +109,7 @@ public sealed class ModeloCitadoNaExigenciaEndpointTests(CascadingFixture ambien
         ["tipoDocumento"] = new JsonObject { ["id"] = tipo.ToString() },
         ["momento"] = new JsonObject { ["faseId"] = fase.ToString(), ["formularioCodigo"] = "INSCRICAO" },
         ["aplicabilidade"] = new JsonObject { ["tipo"] = "GERAL" },
-        ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["abrePrazoParaReenvio"] = false },
+        ["indeferimento"] = new JsonObject { ["obrigatorio"] = true },
         ["requisitos"] = requisitos,
     };
 

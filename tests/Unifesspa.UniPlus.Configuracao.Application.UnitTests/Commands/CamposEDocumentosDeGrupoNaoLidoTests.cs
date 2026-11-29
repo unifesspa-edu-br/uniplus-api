@@ -59,8 +59,8 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     public async Task Criar_DocumentoLidoDeGrupoRecusado_ConfereNoCatalogo()
     {
         DocumentoExigidoDoModeloInput documento = new(
-            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), Quando("FATO_FORA_DO_CATALOGO", true));
-        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", [], false), [documento]);
+            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando("FATO_FORA_DO_CATALOGO", true));
+        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", []), [documento]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(
             Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([], [grupo]) });
@@ -84,7 +84,7 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     [Fact(DisplayName = "O catálogo recusa na ordem do pedido: o fato desconhecido do documento do grupo zero, recusado, sai antes do grupo um, lido")]
     public async Task Criar_GrupoDeDocumentosZeroRecusadoEUmLido_CatalogoNaOrdemDoPedido()
     {
-        GrupoDeDocumentosDoModeloInput recusado = new(1, new("DESCONHECIDA", [], false), [DocumentoComFatoForaDoCatalogo("FATO_FORA_DO_CATALOGO")]);
+        GrupoDeDocumentosDoModeloInput recusado = new(1, new("DESCONHECIDA", []), [DocumentoComFatoForaDoCatalogo("FATO_FORA_DO_CATALOGO")]);
         GrupoDeDocumentosDoModeloInput lido = new(1, null, [DocumentoComFatoForaDoCatalogo("OUTRO_FATO_FORA_DO_CATALOGO")]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(
@@ -96,7 +96,7 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     }
 
     private static DocumentoExigidoDoModeloInput DocumentoComFatoForaDoCatalogo(string fato) =>
-        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), Quando(fato, true));
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando(fato, true));
 
     private static GrupoColetadoInput GrupoNomeado(string codigo, int ordem, string obrigatoriedade, FatoColetadoInput campo) =>
         EntradaDoGrupoColetadoDeTeste.Compondo(codigo, ordem).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10)

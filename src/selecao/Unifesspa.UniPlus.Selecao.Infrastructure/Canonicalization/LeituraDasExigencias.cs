@@ -25,7 +25,7 @@ internal static class LeituraDasExigencias
     [
         "exigenciaId", "chave", "tipoDocumentoOrigemId", "tipoDocumentoCodigo", "tipoDocumentoNome", "tipoDocumentoCategoria",
         "classificacaoProtecao", "finalidadeTratamento", "hipoteseLegal", "dadosComprovados", "exigidoNaFaseId",
-        "exigidoNaEtapaId", "formularioCodigo", "aplicabilidade", "obrigatorio", "consequenciaDoDescumprimento", "abrePrazoParaReenvio",
+        "exigidoNaEtapaId", "formularioCodigo", "aplicabilidade", "obrigatorio", "consequenciaDoDescumprimento",
         "condicoes", "basesLegais", "prazoDeEmissao", "validade", "formatosPermitidos", "tamanhoMaximoBytes", "modelo",
     ];
 
@@ -122,7 +122,7 @@ internal static class LeituraDasExigencias
             new CopiaDoTipoDeDocumento(d.TipoDocumentoOrigemId, d.TipoDocumentoCodigo, d.TipoDocumentoNome, d.TipoDocumentoCategoria, new ProtecaoDoDocumento(classificacaoProtecao, d.FinalidadeTratamento, d.HipoteseLegal)),
             new MomentoDaExigencia(d.ExigidoNaFaseId, d.ExigidoNaEtapaId, formulario),
             new AplicabilidadeDaExigencia(d.Aplicabilidade, c.Condicoes),
-            new IndeferimentoDoDocumento(d.Obrigatorio, d.ConsequenciaDoDescumprimento, c.BasesLegais, d.AbrePrazoParaReenvio),
+            new IndeferimentoDoDocumento(d.Obrigatorio, d.ConsequenciaDoDescumprimento, c.BasesLegais),
             new RequisitosDoDocumento(c.FormatosPermitidos, d.TamanhoMaximoBytes, c.Modelo, c.PrazoDeEmissao, c.Validade),
             c.FatosComprovados));
 
@@ -146,7 +146,6 @@ internal static class LeituraDasExigencias
             FormularioCodigo = leitor.TextoNaoVazio(item, "formularioCodigo", path, CodigoDoFormulario.TamanhoMaximo),
             Aplicabilidade = leitor.CodigoDeContrato<Aplicabilidade>(item, "aplicabilidade", path),
             Obrigatorio = leitor.Booleano(item, "obrigatorio", path),
-            AbrePrazoParaReenvio = leitor.Booleano(item, "abrePrazoParaReenvio", path),
             ConsequenciaDoDescumprimento = leitor.TextoOpcional(item, "consequenciaDoDescumprimento", path, LimitesDoEnvelope.Token),
             TamanhoMaximoBytes = leitor.InteiroOpcional(item, "tamanhoMaximoBytes", path),
         };
@@ -195,8 +194,6 @@ internal static class LeituraDasExigencias
         public bool Obrigatorio { get; init; }
 
         public string? ConsequenciaDoDescumprimento { get; init; }
-        public bool AbrePrazoParaReenvio { get; init; }
-
         public int? TamanhoMaximoBytes { get; init; }
     }
 

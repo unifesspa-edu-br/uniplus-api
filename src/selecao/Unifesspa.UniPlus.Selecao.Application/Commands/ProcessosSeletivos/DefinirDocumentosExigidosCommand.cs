@@ -100,17 +100,13 @@ public sealed record AplicabilidadeDaExigenciaInput([property: ObrigatorioNoCont
 /// <param name="Obrigatorio">Se a falta do documento impede a inscrição de seguir; ausente é recusado pelo domínio.</param>
 /// <param name="ConsequenciaDoDescumprimento">Código da consequência do descumprimento, lido no GET; ausente, a exigência não determina resultado.</param>
 /// <param name="BasesLegais">As bases legais da exigência; ausentes valem lista vazia, válida na escrita e pendente na publicação quando exigida.</param>
-/// <param name="AbrePrazoParaReenvio">Se o indeferimento abre prazo para o candidato reenviar o documento; ausente é recusado pelo domínio.</param>
-public sealed record IndeferimentoDoDocumentoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? Obrigatorio, [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? AbrePrazoParaReenvio, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalInput>? BasesLegais = null)
+public sealed record IndeferimentoDoDocumentoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? Obrigatorio, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalInput>? BasesLegais = null)
 {
     /// <summary>O caminho da consequência no pedido.</summary>
     public const string CaminhoDaConsequencia = "indeferimento.consequenciaDoDescumprimento";
 
     /// <summary>O caminho da obrigatoriedade no pedido.</summary>
     public const string CaminhoDoObrigatorio = "indeferimento.obrigatorio";
-
-    /// <summary>O caminho da escolha de abrir prazo para reenvio no pedido.</summary>
-    public const string CaminhoDoPrazoParaReenvio = "indeferimento.abrePrazoParaReenvio";
 }
 
 /// <summary>O modelo de documento que a exigência oferece ao candidato; o handler lê dele só a identidade.</summary>
@@ -203,7 +199,7 @@ public sealed record CardinalidadeQualificadaInput(int? QuantidadeMinima = null,
 /// <summary>A consequência do indeferimento de um grupo com quantidade mínima de itens e as bases legais dela.</summary>
 /// <param name="ConsequenciaDoDescumprimento">Código da consequência lido no GET; só o grupo com quantidade mínima de itens a declara.</param>
 /// <param name="BasesLegais">As bases legais, só quando a consequência está declarada.</param>
-public sealed record IndeferimentoDoGrupoInput([property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalInput>? BasesLegais = null, bool? AbrePrazoParaReenvio = null);
+public sealed record IndeferimentoDoGrupoInput([property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalInput>? BasesLegais = null);
 
 /// <summary>Regra informada para comprovar uma exigência documental.</summary>
 public sealed record RegraDeComprovacaoInformada(

@@ -29,7 +29,7 @@ public sealed class CondicoesDoGatilhoNaOrdemTests
                 new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO", "Laudo médico", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao),
                 new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, condicoes),
-                new IndeferimentoDoDocumento(true, null, [], false),
+                new IndeferimentoDoDocumento(true, null, []),
                 new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null),
                 null));
 

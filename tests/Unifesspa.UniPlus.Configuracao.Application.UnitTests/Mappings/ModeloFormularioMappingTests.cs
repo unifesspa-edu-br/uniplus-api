@@ -278,7 +278,7 @@ public sealed class ModeloFormularioMappingTests
         [EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA").ComRotulo("Família").ComOcorrencias(1)
             .ComCampos(ItemMinimoNaEntrada("PARENTESCO", 0)).Construir()],
         ConjuntoDeDocumentos: ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
-            new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", new IndeferimentoDoDocumentoDoModeloInput(true, false, "ELIMINA_DO_PROCESSO", []), null, NenhumaEscolha)));
+            new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", new IndeferimentoDoDocumentoDoModeloInput(true, "ELIMINA_DO_PROCESSO", []), null, NenhumaEscolha)));
 
     private static PaginaDoFormularioInput PaginaCompletaNaEntrada() =>
         EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ComDescricao("Dados do candidato").ComAviso("Confira os dados")
@@ -307,7 +307,6 @@ public sealed class ModeloFormularioMappingTests
         "CERTIDAO",
         new IndeferimentoDoDocumentoDoModeloInput(
             false,
-            false,
             "RETIRA_A_MODALIDADE",
             [new BaseLegalDoModeloInput("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3"), new BaseLegalDoModeloInput("Portaria 18/2012", "NACIONAL", "VIGENTE", null)]),
         QuandoNaEntrada("QUILOMBOLA", true),
@@ -316,7 +315,7 @@ public sealed class ModeloFormularioMappingTests
 
     private static GrupoDeDocumentosDoModeloInput GrupoDeDocumentosCompletoNaEntrada() => new(
         2,
-        new IndeferimentoDoGrupoDeDocumentosDoModeloInput("RETIRA_A_MODALIDADE", [new BaseLegalDoModeloInput("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3")], false),
+        new IndeferimentoDoGrupoDeDocumentosDoModeloInput("RETIRA_A_MODALIDADE", [new BaseLegalDoModeloInput("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3")]),
         [DocumentoCompletoNaEntrada(), DocumentoCompletoNaEntrada() with { TipoDocumentoCodigo = "RG" }]);
 
     private static PredicadoDnf Quando(string fato, bool valor) =>

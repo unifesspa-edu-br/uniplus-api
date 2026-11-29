@@ -31,7 +31,7 @@ public sealed class ConteudoLidoDosDocumentosTests
     [Fact(DisplayName = "O documento sem bases legais e com a exigência por opção sem exceções é lido sem recusa, com as duas listas vazias")]
     public void Ler_DocumentoSemBasesLegaisNemExcecoes_LeSemRecusa()
     {
-        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", null), PorOpcao = new ExigenciaPorOpcaoInput("CONDICAO", null) };
+        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", null), PorOpcao = new ExigenciaPorOpcaoInput("CONDICAO", null) };
 
         LeituraDoConteudo leitura = new(Formatos);
         ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
@@ -41,16 +41,16 @@ public sealed class ConteudoLidoDosDocumentosTests
         lido.Documentos.DocumentosExigidos.Single().Documento.PorOpcao!.Exceto.Should().BeEmpty();
     }
 
-    [Fact]
-    public void Ler_DocumentoEGrupoSemConsequencia_PreservaReenvio()
+    [Fact(DisplayName = "O documento e o grupo sem consequência são lidos sem recusa, e o grupo fica sem indeferimento próprio")]
+    public void Ler_DocumentoEGrupoSemConsequencia_LeSemRecusa()
     {
-        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new(true, true, null, null) };
-        GrupoDeDocumentosDoModeloInput grupo = new(1, new(null, null, true), [documento]);
+        DocumentoExigidoDoModeloInput documento = DocumentoValido() with { Indeferimento = new(true, null, null) };
+        GrupoDeDocumentosDoModeloInput grupo = new(1, new(null, null), [documento]);
         LeituraDoConteudo leitura = new(Formatos);
         ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, new([documento], [grupo])));
         leitura.Recusas.Should().BeEmpty();
         lido.Documentos.DocumentosExigidos.Single().Documento.Indeferimento.ConsequenciaDoDescumprimento.Should().BeNull();
-        lido.Documentos.GruposDeDocumentos.Single().Grupo.Grupo.Indeferimento!.AbrePrazoParaReenvio.Should().BeTrue();
+        lido.Documentos.GruposDeDocumentos.Single().Grupo.Grupo.Indeferimento!.ConsequenciaDoDescumprimento.Should().BeNull();
     }
 
     [Fact(DisplayName = "Os requisitos do documento são lidos com a fase de cada referência pelo código")]
@@ -73,7 +73,7 @@ public sealed class ConteudoLidoDosDocumentosTests
     {
         DocumentoExigidoDoModeloInput documento = DocumentoValido() with
         {
-            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, false, string.Empty, []),
+            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(true, string.Empty, []),
             Requisitos = RequisitosDoDocumentoDoModeloBuilder.AindaNaoEscolhidos().ComEscolhaDePrazo("naoExiste").Construir(),
             PorOpcao = new ExigenciaPorOpcaoInput(string.Empty, []),
         };

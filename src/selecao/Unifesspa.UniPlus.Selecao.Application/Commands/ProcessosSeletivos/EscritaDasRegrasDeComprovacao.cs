@@ -23,7 +23,6 @@ internal static class EscritaDasRegrasDeComprovacao
             regra.QuantidadeMinima(), regra.ConsequenciaDoDescumprimentoDoGrupo(), regra.BasesLegaisDoGrupo().Count > 0, DistincaoDe(regra));
         List<FieldError> recusas = [.. declaracao.Recusas.Select(erro => Contextualizar(erro, caminho, indice))];
         recusas.AddRange(FormaDaRegra(regra, declaracao.Forma).Select(erro => erro.NoCaminhoDe(caminho)));
-        recusas.AddRange(ReenvioDaRegra(regra, declaracao.Forma).Select(erro => erro.NoCaminhoDe(caminho)));
         DomainError? repeticao = ValidadorRepeticaoPorGrupo.RecusarGrupoInexistente(regra.GrupoDoFormularioParaRepeticao, grupos);
         if (repeticao is not null)
         {
@@ -70,10 +69,6 @@ internal static class EscritaDasRegrasDeComprovacao
         _ => campo,
     };
 
-    private static IEnumerable<FieldError> ReenvioDaRegra(RegraDeComprovacaoInformada regra, FormaDeComprovacao? forma) =>
-        forma is { } reconhecida && CombinacaoDoGrupo.RecusaDoReenvio(reconhecida, regra.Indeferimento?.AbrePrazoParaReenvio) is { } recusa
-            ? [new("indeferimento.abrePrazoParaReenvio", recusa)] : [];
-
     private static List<FieldError> FormaDaRegra(RegraDeComprovacaoInformada regra, FormaDeComprovacao? forma)
     {
         bool ehRegraDeDocumento = forma == FormaDeComprovacao.Documento;
@@ -98,8 +93,7 @@ internal static class EscritaDasRegrasDeComprovacao
                 documento.ConsequenciaDoDescumprimento(),
                 documento.Condicoes().Count,
                 documento.FatosComprovados,
-                documento.Obrigatorio(),
-                documento.AbrePrazoParaReenvio()))
+                documento.Obrigatorio()))
             .Concat(RequisitosDoDocumento.ValidarTamanho(documento.TamanhoMaximoBytes()))
             .Select(EscritaDaExigencia.NoCaminhoDoPedido),
     ];

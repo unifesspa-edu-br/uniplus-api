@@ -22,7 +22,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
           "exigencias": [
             { "chave": "identidade", "tipoDocumentoCodigo": "RG", "tipoDocumentoNome": "só leitura", "classificacaoProtecao": "PESSOAL",
               "dadosComprovados": [ "NOME", "DATA_DE_NASCIMENTO" ], "faseChave": "inscricao", "etapaChave": "prova", "formularioCodigo": "FORM_A",
-              "aplicabilidade": "CONDICIONAL", "obrigatorio": true, "abrePrazoParaReenvio": true, "consequenciaDoDescumprimento": "RETIRA_A_MODALIDADE",
+              "aplicabilidade": "CONDICIONAL", "obrigatorio": true, "consequenciaDoDescumprimento": "RETIRA_A_MODALIDADE",
               "condicoes": [ [ { "codigoDoDado": "SEXO", "operador": "IGUAL", "valor": "F" } ], [ { "codigoDoDado": "UF", "operador": "ALGUM_DE", "valor": [ "PA", "AP" ] } ] ],
               "basesLegais": [ { "referencia": "Lei 1", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO", "observacao": "nota" }, { "referencia": "Edital", "abrangencia": "INTERNA_EDITAL" } ],
               "formatosPermitidos": { "qualquer": false, "lista": [ { "formato": "PDF", "tamanhoMaximoBytesMax": 2048 }, { "formato": "PNG" } ] },
@@ -34,7 +34,7 @@ public sealed class ExigenciasDoDocumentoLidasTests
             { "chave": "renda" }
           ],
           "regrasDeComprovacao": [
-            { "forma": "TODOS_OS_ITENS", "abrePrazoParaReenvio": true, "consequenciaDoDescumprimento": "ELIMINA_DO_PROCESSO",
+            { "forma": "TODOS_OS_ITENS", "consequenciaDoDescumprimento": "ELIMINA_DO_PROCESSO",
               "basesLegais": [ { "referencia": "Portaria" } ],
               "itens": [
                 { "forma": "DOCUMENTO", "exigenciaChave": "renda", "quantidadeMinima": 3, "criterioDeDistincao": "COMPETENCIA_MENSAL",
@@ -69,7 +69,6 @@ public sealed class ExigenciasDoDocumentoLidasTests
         identidade.FormularioCodigo.Should().Be("FORM_A");
         identidade.Aplicabilidade.Should().Be(Aplicabilidade.Condicional);
         identidade.Obrigatorio.Should().BeTrue();
-        identidade.AbrePrazoParaReenvio.Should().BeTrue();
         identidade.ConsequenciaDoDescumprimento.Should().Be(ConsequenciaDoDescumprimento.RetiraAModalidade);
         identidade.DadosComprovados.Should().Equal("NOME", "DATA_DE_NASCIMENTO");
     }
@@ -100,8 +99,8 @@ public sealed class ExigenciasDoDocumentoLidasTests
         condicoes[1].Valor.Should().BeNull();
     }
 
-    [Fact(DisplayName = "As bases legais, os formatos, o prazo e a validade guardam a posição e o que foi escrito")]
-    public void Requisitos_SaoCopiadosComoEscritos()
+    [Fact(DisplayName = "As bases legais, os formatos, o tamanho e o modelo guardam a posição e o que foi escrito")]
+    public void BasesEFormatos_SaoCopiadosComoEscritos()
     {
         ExigenciaNoDocumento identidade = Lidas(BlocoCompleto).Exigencias[0];
 
@@ -113,6 +112,13 @@ public sealed class ExigenciasDoDocumentoLidasTests
             new FormatoPermitidoNoDocumento(0, FormatoPermitido.Pdf, 2048), new FormatoPermitidoNoDocumento(1, FormatoPermitido.Png, null));
         identidade.TamanhoMaximoBytes.Should().Be(4096);
         identidade.ModeloId.Should().Be(Guid.Parse("0197a6c0-0000-7000-8000-000000000001"));
+    }
+
+    [Fact(DisplayName = "O prazo de emissão e a validade guardam o que foi escrito")]
+    public void PrazoEValidade_SaoCopiadosComoEscritos()
+    {
+        ExigenciaNoDocumento identidade = Lidas(BlocoCompleto).Exigencias[0];
+
         identidade.PrazoDeEmissao.Should().Be(new PrazoDeEmissaoNoDocumento(
             EscolhaDoPrazoDeEmissao.ComPrazo, 90, UnidadeDoPrazoDeEmissao.Dias,
             new(TipoDaDataDeReferencia.InicioDaFase, null, "inscricao"), EfeitoNaAnaliseDoDocumento.RecusarDocumento));
@@ -128,7 +134,6 @@ public sealed class ExigenciasDoDocumentoLidasTests
         renda.TipoDocumentoCodigo.Should().BeNull();
         renda.Aplicabilidade.Should().BeNull();
         renda.Obrigatorio.Should().BeNull();
-        renda.AbrePrazoParaReenvio.Should().BeNull();
         renda.Condicoes.Should().BeEmpty();
         renda.BasesLegais.Should().BeEmpty();
         renda.FormatosPermitidos.Should().BeNull();
@@ -156,7 +161,6 @@ public sealed class ExigenciasDoDocumentoLidasTests
         RegraDeComprovacaoNoDocumento grupo = Lidas(BlocoCompleto).RegrasDeComprovacao[0];
         RegraDeComprovacaoNoDocumento renda = grupo.Itens[0];
 
-        grupo.AbrePrazoParaReenvio.Should().BeTrue();
         grupo.ConsequenciaDoDescumprimento.Should().Be(ConsequenciaDoDescumprimento.EliminaDoProcesso);
         grupo.BasesLegais.Should().ContainSingle().Which.Referencia.Should().Be("Portaria");
         renda.QuantidadeMinima.Should().Be(3);
@@ -166,20 +170,20 @@ public sealed class ExigenciasDoDocumentoLidasTests
         renda.GrupoDoFormularioParaRepeticao.Should().Be("RENDAS");
     }
 
-    [Fact(DisplayName = "O valor de tipo errado fica ausente, sem exceção")]
-    public void TipoErrado_FicaAusente()
-    {
-        ExigenciasNoDocumento bloco = Lidas("""
-            { "exigencias": [ { "chave": "x", "tipoDocumentoCodigo": 5, "obrigatorio": "sim", "abrePrazoParaReenvio": "talvez", "tamanhoMaximoBytes": "grande", "modeloId": "não é identificador",
+    private const string BlocoComTiposErrados = """
+            { "exigencias": [ { "chave": "x", "tipoDocumentoCodigo": 5, "obrigatorio": "sim", "tamanhoMaximoBytes": "grande", "modeloId": "não é identificador",
                                 "aplicabilidade": "DESCONHECIDA", "condicoes": [ "texto", [ 3, { "codigoDoDado": 1 } ] ], "dadosComprovados": [ 1, "NOME" ],
                                 "validade": { "escolha": 2, "referencia": { "tipo": "DATA_ESPECIFICA", "data": "ontem" } } } ],
               "regrasDeComprovacao": [ { "forma": 1, "quantidadeMinima": "duas", "dataReferencia": "31/01/2027", "itens": "nenhum" } ] }
-            """);
+            """;
 
-        ExigenciaNoDocumento exigencia = bloco.Exigencias.Should().ContainSingle().Subject;
+    [Fact(DisplayName = "O valor de tipo errado na exigência fica ausente, sem exceção")]
+    public void TipoErradoNaExigencia_FicaAusente()
+    {
+        ExigenciaNoDocumento exigencia = Lidas(BlocoComTiposErrados).Exigencias.Should().ContainSingle().Subject;
+
         exigencia.TipoDocumentoCodigo.Should().BeNull();
         exigencia.Obrigatorio.Should().BeNull();
-        exigencia.AbrePrazoParaReenvio.Should().BeNull();
         exigencia.TamanhoMaximoBytes.Should().BeNull();
         exigencia.ModeloId.Should().BeNull();
         exigencia.Aplicabilidade.Should().BeNull();
@@ -188,7 +192,13 @@ public sealed class ExigenciasDoDocumentoLidasTests
         exigencia.DadosComprovados.Should().Equal(string.Empty, "NOME");
         exigencia.Validade!.Escolha.Should().BeNull();
         exigencia.Validade.Referencia!.Data.Should().BeNull();
-        RegraDeComprovacaoNoDocumento regra = bloco.RegrasDeComprovacao.Should().ContainSingle().Subject;
+    }
+
+    [Fact(DisplayName = "O valor de tipo errado na regra de comprovação fica ausente, sem exceção")]
+    public void TipoErradoNaRegra_FicaAusente()
+    {
+        RegraDeComprovacaoNoDocumento regra = Lidas(BlocoComTiposErrados).RegrasDeComprovacao.Should().ContainSingle().Subject;
+
         regra.Forma.Should().BeNull();
         regra.QuantidadeMinima.Should().BeNull();
         regra.DataReferencia.Should().BeNull();

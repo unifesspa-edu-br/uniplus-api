@@ -160,8 +160,8 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
     {
         _cenario.DataNascimento.Desativar().IsSuccess.Should().BeTrue();
         DocumentoExigidoDoModeloInput documento = new(
-            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), Quando("DATA_NASCIMENTO", true));
-        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", [], false), [documento]);
+            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando("DATA_NASCIMENTO", true));
+        GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", []), [documento]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(
             Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([], [grupo]) });

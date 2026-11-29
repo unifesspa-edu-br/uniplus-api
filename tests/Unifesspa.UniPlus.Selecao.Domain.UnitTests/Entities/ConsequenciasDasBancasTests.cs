@@ -196,7 +196,7 @@ public sealed class ConsequenciasDasBancasTests
             .ComMomento(new MomentoDaExigencia(processo.CronogramaFases.Single().Id, processo.Etapas.Single().Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,
                 [CondicaoGatilho.Criar(0, "MODALIDADE", Operador.Igual, JsonSerializer.SerializeToElement(codigo)).Value!]))
-            .ComIndeferimento(new IndeferimentoDoDocumento(false, null, [], false))
+            .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .Construir();
 
     private static ProcessoSeletivo ProcessoComBanca(ConsequenciaDoDescumprimento consequencia)

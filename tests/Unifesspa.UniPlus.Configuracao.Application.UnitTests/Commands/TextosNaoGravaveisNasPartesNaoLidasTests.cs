@@ -45,7 +45,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     public void Ler_CodigoComNuloEmDocumentoNaoLido_RecusaOTextoEOFormato()
     {
         DocumentoExigidoDoModeloInput documento = new(
-            $"FASE{Nulo}", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), [[]]);
+            $"FASE{Nulo}", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), [[]]);
 
         DaLeitura(Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([documento], []) }).Select(static r => r.Codigo)
             .Should().Equal("ClausulaDnf.ClausulaVazia", ModeloFormularioErrorCodes.TextoNaoGravavel, ModeloFormularioErrorCodes.CodigoDoConteudoFormatoInvalido);

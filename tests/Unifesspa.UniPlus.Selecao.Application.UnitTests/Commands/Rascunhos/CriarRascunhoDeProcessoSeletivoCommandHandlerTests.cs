@@ -60,7 +60,7 @@ public sealed class CriarRascunhoDeProcessoSeletivoCommandHandlerTests
         await _cenario.Rascunhos.AdicionarAsync(Arg.Do<RascunhoDeProcessoSeletivo>(r => criado = r), Arg.Any<CancellationToken>());
         string documento = CenarioDoRascunho.DocumentoValido().Replace(
             "\"versaoFormato\": 1,",
-            "\"versaoFormato\": 1, \"documentosExigidos\": { \"exigencias\": [ { \"chave\": \"exigencia_comprovante\", \"obrigatorio\": true, \"abrePrazoParaReenvio\": false, \"formularioCodigo\": \"FORMULARIO_QUE_AINDA_NAO_EXISTE\" } ] },",
+            "\"versaoFormato\": 1, \"documentosExigidos\": { \"exigencias\": [ { \"chave\": \"exigencia_comprovante\", \"obrigatorio\": true, \"formularioCodigo\": \"FORMULARIO_QUE_AINDA_NAO_EXISTE\" } ] },",
             StringComparison.Ordinal);
 
         Result<RascunhoSalvoDto> resultado = await Criar(documento);

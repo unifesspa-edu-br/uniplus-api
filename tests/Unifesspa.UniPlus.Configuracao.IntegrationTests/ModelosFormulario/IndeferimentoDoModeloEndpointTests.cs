@@ -13,8 +13,8 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosFormulario.M
 using static Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosFormulario.ModelosParaTeste;
 
 /// <summary>
-/// O indeferimento do documento e do grupo do modelo de formulário: dizer se é obrigatório e se abre prazo
-/// para reenvio é exigido, e falso dito é aceito, gravado e devolvido.
+/// O indeferimento do documento e do grupo do modelo de formulário: dizer se o documento é obrigatório é exigido, e
+/// falso dito é aceito, gravado e devolvido; o grupo não declara nada sobre reenvio.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class IndeferimentoDoModeloEndpointTests
@@ -41,27 +41,16 @@ public sealed class IndeferimentoDoModeloEndpointTests
         await ConferirRecusaDoCadastroAsync(ModeloComDocumento(documento), $"{Documentos}.obrigatorio");
     }
 
-    [Theory(DisplayName = "O documento sem dizer se abre prazo para reenvio é recusado no campo dele e o modelo não é gravado")]
-    [InlineData("omitido")]
-    [InlineData("nulo")]
-    public async Task Criar_DocumentoSemReenvio_RecusaENaoGrava(string modo)
-    {
-        JsonObject documento = Documento();
-        Informar(documento["indeferimento"]!.AsObject(), "abrePrazoParaReenvio", modo);
-
-        await ConferirRecusaDoCadastroAsync(ModeloComDocumento(documento), $"{Documentos}.abrePrazoParaReenvio");
-    }
-
-    [Fact(DisplayName = "O documento sem o bloco de indeferimento é recusado nos dois campos")]
-    public async Task Criar_DocumentoSemIndeferimento_RecusaOsDoisCampos()
+    [Fact(DisplayName = "O documento sem o bloco de indeferimento é recusado só no campo obrigatorio")]
+    public async Task Criar_DocumentoSemIndeferimento_RecusaAObrigatoriedade()
     {
         JsonObject documento = Documento();
         documento["indeferimento"] = null;
 
-        await ConferirRecusaDoCadastroAsync(ModeloComDocumento(documento), $"{Documentos}.obrigatorio", $"{Documentos}.abrePrazoParaReenvio");
+        await ConferirRecusaDoCadastroAsync(ModeloComDocumento(documento), $"{Documentos}.obrigatorio");
     }
 
-    [Fact(DisplayName = "O documento com falso dito nos dois campos é gravado e devolvido com falso")]
+    [Fact(DisplayName = "O documento com falso dito na obrigatoriedade é gravado e devolvido com falso")]
     public async Task Criar_DocumentoComFalsoDito_GravaEDevolveFalso()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -71,22 +60,12 @@ public sealed class IndeferimentoDoModeloEndpointTests
         Guid id = await CriarAsync(client, ModeloComDocumento(documento));
 
         JsonNode lido = (await ObterAsync(client, id))["conteudo"]!["conjuntoDeDocumentos"]!["documentosExigidos"]![0]!["indeferimento"]!;
-        (lido["obrigatorio"]!.GetValue<bool>(), lido["abrePrazoParaReenvio"]!.GetValue<bool>()).Should().Be((false, false));
+        lido["obrigatorio"]!.GetValue<bool>().Should().BeFalse();
+        lido.AsObject().ContainsKey("abrePrazoParaReenvio").Should().BeFalse();
     }
 
-    [Theory(DisplayName = "O grupo com documentos sem dizer se abre prazo para reenvio é recusado no campo dele e o modelo não é gravado")]
-    [InlineData("omitido")]
-    [InlineData("nulo")]
-    public async Task Criar_GrupoSemReenvio_RecusaENaoGrava(string modo)
-    {
-        JsonObject grupo = GrupoDeDocumentos();
-        Informar(grupo["indeferimento"]!.AsObject(), "abrePrazoParaReenvio", modo);
-
-        await ConferirRecusaDoCadastroAsync(ModeloComGrupo(grupo), $"{Grupos}.abrePrazoParaReenvio");
-    }
-
-    [Fact(DisplayName = "O grupo com falso dito é gravado e devolvido com falso, e o grupo sem indeferimento continua aceito")]
-    public async Task Criar_GrupoComFalsoDitoESemIndeferimento_Grava()
+    [Fact(DisplayName = "O grupo com indeferimento é gravado e devolvido com a consequência, e o grupo sem indeferimento continua aceito")]
+    public async Task Criar_GrupoComESemIndeferimento_Grava()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         JsonObject semIndeferimento = GrupoDeDocumentos();
@@ -95,7 +74,7 @@ public sealed class IndeferimentoDoModeloEndpointTests
         Guid id = await CriarAsync(client, ModeloComGrupo(GrupoDeDocumentos(), semIndeferimento));
 
         JsonNode grupos = (await ObterAsync(client, id))["conteudo"]!["conjuntoDeDocumentos"]!["gruposDeDocumentos"]!;
-        grupos[0]!["indeferimento"]!["abrePrazoParaReenvio"]!.GetValue<bool>().Should().BeFalse();
+        grupos[0]!["indeferimento"]!["consequenciaDoDescumprimento"]!.GetValue<string>().Should().Be("ELIMINA_DO_PROCESSO");
         grupos[1]!["indeferimento"].Should().BeNull();
     }
 
