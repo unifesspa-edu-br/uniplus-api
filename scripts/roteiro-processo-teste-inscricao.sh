@@ -1146,7 +1146,7 @@ definir_documentos_exigidos() {
             momento: (.momento | {faseId, etapaId, formularioCodigo}),
             aplicabilidade: (.aplicabilidade | {
                 tipo: (.tipo | codigo),
-                condicoes: [.condicoes[] | {clausula, fato, operador, valor}]
+                condicoes: [.condicoes[] | {clausula, fato, operador: (.operador | codigo), valor}]
             }),
             indeferimento: (.indeferimento | {obrigatorio, consequenciaDoDescumprimento: (.consequenciaDoDescumprimento | codigo), basesLegais: $bases}),
             requisitos: (.requisitos | {
