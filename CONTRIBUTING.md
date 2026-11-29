@@ -373,6 +373,10 @@ Todos os comandos acima devem passar antes de abrir o PR. O de formatação é o
 > entre eles `xUnit1000: Test classes must be public`. Detalhes em
 > [§ Formatação e o filtro CA1515](#formatação-e-o-filtro-ca1515).
 
+### Código dos handlers do Wolverine
+
+Fora de Development, o host carrega o código de cada handler gerado na montagem da imagem (`docker/Dockerfile.host` e `Dockerfile.portal`, [ADR-0180](docs/adrs/0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md)); não há o que gerar nem commitar. A pasta `Internal/Generated/` está no `.gitignore`: se você rodou `codegen write` na sua máquina, apague a pasta, porque um arquivo velho deixa de compilar quando o handler muda. Uma falha de geração aparece na montagem da imagem, no job do Trivy do PR.
+
 ### 4. Commit
 
 As regras de formato, tipos permitidos e convenções gerais de mensagem estão definidas no **[Guia de Commits e Integração § 1–4](docs/guia-commits-e-integracao.md)**. Siga-o na íntegra.

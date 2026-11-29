@@ -48,3 +48,7 @@ coverage/
 
 # Relatórios SARIF dos analisadores
 artifacts/
+
+# Código dos handlers do Wolverine: gerado na montagem da imagem (ADR-0180), nunca commitado.
+src/host/Unifesspa.UniPlus.Host/Internal/Generated/
+src/portal/Unifesspa.UniPlus.Portal.API/Internal/Generated/

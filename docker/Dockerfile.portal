@@ -7,18 +7,25 @@ WORKDIR /src
 # vivem nele — sem ele o build dentro do container reverte às severidades default.
 COPY Directory.Build.props Directory.Packages.props SonarLint.xml .globalconfig global.json UniPlus.slnx .editorconfig ./
 
-# Copiar csproj para restore otimizado (cache de camadas)
+# Configuração fictícia que a geração do Wolverine lê; fica só neste estágio (ADR-0180).
+COPY .config/codegen.env .config/codegen.env
+
+# Copiar código-fonte
 COPY src/shared/ src/shared/
 COPY src/portal/ src/portal/
 
 # Restaurar dependências
 RUN dotnet restore src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj
 
-# Copiar código-fonte e compilar
-COPY src/shared/ src/shared/
-COPY src/portal/ src/portal/
+# O código dos handlers é gerado e compilado no assembly publicado (ADR-0180). Fora de Development,
+# ele é carregado sem compilar handlers durante a execução. A configuração fictícia vale só neste RUN.
+RUN dotnet build src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj -c Release --no-restore
+RUN set -eu; \
+    set -a; . ./.config/codegen.env; set +a; \
+    dotnet run --project src/portal/Unifesspa.UniPlus.Portal.API -c Release --no-build --no-launch-profile -- codegen write
+
 RUN dotnet publish src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj \
-    -c Release \
+    -c Release --no-restore \
     -o /app/publish
 
 # ---- Runtime ----

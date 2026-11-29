@@ -27,3 +27,6 @@
 
 # Documentação (não usada no build da imagem; reduz o contexto)
 docs/
+
+# Código dos handlers do Wolverine gerado na máquina de quem desenvolve: a imagem gera o seu (ADR-0180).
+**/Internal/Generated/

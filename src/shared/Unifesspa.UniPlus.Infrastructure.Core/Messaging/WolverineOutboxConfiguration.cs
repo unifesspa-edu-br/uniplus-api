@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Messaging;
 
+using JasperFx.CodeGeneration;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -91,7 +93,14 @@ public static class WolverineOutboxConfiguration
         ArgumentException.ThrowIfNullOrWhiteSpace(kafkaConfigSection);
         RecusarFormaLegadaDaSecaoDoKafka(kafkaConfigSection);
 
-        host.ConfigureServices(services => RegistrarOpcoesDoKafka(services, configuration, kafkaConfigSection));
+        host.ConfigureServices((contexto, services) =>
+        {
+            RegistrarOpcoesDoKafka(services, configuration, kafkaConfigSection);
+            if (!contexto.HostingEnvironment.IsDevelopment())
+            {
+                services.ConfigureWolverine(static opts => opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Static);
+            }
+        });
 
         return host.UseWolverine(
             opts => ConfigurarWolverine(opts, configuration, connectionStringName, kafkaConfigSection, configureRouting));

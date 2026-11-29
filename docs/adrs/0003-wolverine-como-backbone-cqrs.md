@@ -76,6 +76,8 @@ Capacidades avançadas (sagas, process managers, scheduled messages, event sourc
 > **Emenda (2026-10-06):** o gatilho diário da sincronização de discentes usa mensagem agendada durável, que se reagenda a cada ciclo. A exceção e as condições de durabilidade estão na [ADR-0140](0140-gatilho-diario-duravel-de-sincronizacao.md).
 >
 > **Emenda (2026-11-22):** o teste de arquitetura que procurava referências a `MediatR.*` em todos os assemblies do produto foi retirado. O pacote não existe no repositório e a proibição está registrada nesta ADR; o teste carregava a solução inteira em cada execução do CI sem proteger regra de arquitetura que outra conferência não cubra.
+>
+> **Emenda (2026-11-29):** fora de Development, o código que o Wolverine gera para cada handler deixa de ser compilado no primeiro uso: é gerado na montagem da imagem e carregado em modo `Static`, conforme a [ADR-0180](0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md).
 
 ## Consequências
 
