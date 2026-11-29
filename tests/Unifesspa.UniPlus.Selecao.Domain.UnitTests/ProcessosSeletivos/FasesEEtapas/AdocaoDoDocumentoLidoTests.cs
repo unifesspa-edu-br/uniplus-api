@@ -42,7 +42,7 @@ public sealed class AdocaoDoDocumentoLidoTests
         fase.Declaracao().Recusas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A fase adotada nasce com identidade nova, distinta da origem canônica e de outra fase adotada")]
+    [Fact(DisplayName = "A fase adotada nasce com identidade nova, distinta da origem do tipo de fase e de outra fase adotada")]
     public void Fase_Adotada_TemIdentidadeNova()
     {
         ModeloDeFase modelo = new ModeloDeFase("INSCRICAO", 1).Janela(1, 5);

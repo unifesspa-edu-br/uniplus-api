@@ -86,7 +86,7 @@ public sealed class PrecedenciaPorArestaTests
 
         Precedencia(cronograma, arestas).Should().Equal(("fases[3].ordem", "ProcessoSeletivo.PrecedenciaFaseViolada"));
         cronograma.ConferirEstrutura().Should().ContainSingle()
-            .Which.Field.Should().Be("fases[1].faseCanonicaId");
+            .Which.Field.Should().Be("fases[1].tipoFaseId");
     }
 
     [Fact(DisplayName = "Código repetido pela mesma origem também suspende a aresta e tem uma causa de estrutura só")]
@@ -112,7 +112,7 @@ public sealed class PrecedenciaPorArestaTests
         string[] codigosAcusados =
         [
             .. cronograma.ConferirEstrutura()
-                .Where(static r => r.Error.Code == "ProcessoSeletivo.FaseCanonicaDuplicada")
+                .Where(static r => r.Error.Code == "ProcessoSeletivo.TipoFaseDuplicado")
                 .Select(r => cronograma.Fases[int.Parse(r.Field!.Split('[', ']')[1], System.Globalization.CultureInfo.InvariantCulture)].Codigo),
         ];
 

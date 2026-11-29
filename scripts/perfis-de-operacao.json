@@ -10,7 +10,7 @@
       "configuracao:categorias-documento:manter",
       "configuracao:condicoes-atendimento:manter",
       "configuracao:cursos:manter",
-      "configuracao:fases-canonicas:manter",
+      "configuracao:tipos-de-fase:manter",
       "configuracao:fatos-candidato:consultar",
       "configuracao:fatos-candidato:manter",
       "configuracao:locais-oferta:manter",

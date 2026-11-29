@@ -6,14 +6,14 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 
 public sealed class LugarDaDecisaoTests
 {
-    [Fact(DisplayName = "O lugar da fase guarda só a fase canônica de origem")]
+    [Fact(DisplayName = "O lugar da fase guarda só o tipo de fase de origem")]
     public void DaFase_GuardaSoAFase()
     {
         Guid origem = Guid.CreateVersion7();
 
         LugarDaDecisao lugar = LugarDaDecisao.DaFase(origem);
 
-        lugar.FaseCanonicaOrigemId.Should().Be(origem);
+        lugar.TipoFaseOrigemId.Should().Be(origem);
         lugar.EtapaProcessoId.Should().BeNull();
     }
 
@@ -25,7 +25,7 @@ public sealed class LugarDaDecisaoTests
         LugarDaDecisao lugar = LugarDaDecisao.DaEtapa(etapa);
 
         lugar.EtapaProcessoId.Should().Be(etapa);
-        lugar.FaseCanonicaOrigemId.Should().BeNull();
+        lugar.TipoFaseOrigemId.Should().BeNull();
     }
 
     [Fact(DisplayName = "Dois lugares com a mesma identidade do mesmo tipo são iguais")]
@@ -53,7 +53,7 @@ public sealed class LugarDaDecisaoTests
         Action daFase = () => LugarDaDecisao.DaFase(Guid.Empty);
         Action daEtapa = () => LugarDaDecisao.DaEtapa(Guid.Empty);
 
-        daFase.Should().Throw<ArgumentException>().WithParameterName("faseCanonicaOrigemId");
+        daFase.Should().Throw<ArgumentException>().WithParameterName("tipoFaseOrigemId");
         daEtapa.Should().Throw<ArgumentException>().WithParameterName("etapaProcessoId");
     }
 }

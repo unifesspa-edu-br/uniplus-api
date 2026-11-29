@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Código de uma <see cref="Entities.FaseCanonica"/> (UNI-REQ-0064, módulo
+/// Código de uma <see cref="Entities.TipoFase"/> (UNI-REQ-0064, módulo
 /// Configuração) — chave natural do vocabulário de cronograma (por exemplo: <c>INSCRICAO</c>,
 /// <c>AVALIACAO</c>, <c>CLASSIFICACAO</c>). Código no formato de:
 /// <see cref="FormatoDoCodigo"/> — letra maiúscula inicial, seguida de letras
@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <remarks>
 /// O código valida apenas o <b>formato</b>. A pertença ao conjunto canônico
 /// fechado de fases é guarda de domínio da entidade (fábrica
-/// <c>FaseCanonica.Criar</c>), não do código — o mesmo código bem-formado
+/// <c>TipoFase.Criar</c>), não do código — o mesmo código bem-formado
 /// pode ou não ser canônico. O código é <b>imutável</b>: o comando de atualização
 /// não o aceita como campo editável (vocabulário canônico fixo).
 /// </remarks>
@@ -41,11 +41,11 @@ public sealed record CodigoFase
     {
         if (string.IsNullOrWhiteSpace(valor))
         {
-            return Recusa(FaseCanonicaErrorCodes.CodigoObrigatorio, "Código da fase canônica é obrigatório.");
+            return Recusa(TipoFaseErrorCodes.CodigoObrigatorio, "Código do tipo de fase é obrigatório.");
         }
 
         return !EhValido(valor)
-            ? Recusa(FaseCanonicaErrorCodes.CodigoFormatoInvalido, MensagemDoFormatoInvalido)
+            ? Recusa(TipoFaseErrorCodes.CodigoFormatoInvalido, MensagemDoFormatoInvalido)
             : Result<CodigoFase>.Success(new CodigoFase(valor!));
     }
 

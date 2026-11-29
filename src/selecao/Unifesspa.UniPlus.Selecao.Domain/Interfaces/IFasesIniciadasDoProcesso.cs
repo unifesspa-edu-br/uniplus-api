@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public interface IFasesIniciadasDoProcesso
 {
-    /// <summary>As fases iniciadas, identificadas pela fase canônica de origem; vazio quando o processo não tem versão publicada.</summary>
+    /// <summary>As fases iniciadas, identificadas pelo tipo de fase de origem; vazio quando o processo não tem versão publicada.</summary>
     Task<FasesIniciadas> ObterAsync(Guid processoId, DateTimeOffset agora, CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -71,7 +71,7 @@ public sealed class RecusasDoPrazoDaFaseTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComTipoDeAto(TipoAtoDaClassificacao()).ComRegraNoCatalogo(RegraDePrazoDeRecurso());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseRecorrivel()) with
         {
             Produtos = [ProdutoDaClassificacao("PRELIMINAR")],
             RegraRecurso = RecursoAncoradoNaClassificacao() with { FormularioCodigo = codigo },
@@ -85,7 +85,7 @@ public sealed class RecusasDoPrazoDaFaseTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComTipoDeAto(TipoAtoDaClassificacao()).ComRegraNoCatalogo(RegraDePrazoDeRecurso());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseRecorrivel()) with
         {
             Produtos = [ProdutoDaClassificacao("PRELIMINAR")],
             RegraRecurso = RecursoDoPedido(pedido),

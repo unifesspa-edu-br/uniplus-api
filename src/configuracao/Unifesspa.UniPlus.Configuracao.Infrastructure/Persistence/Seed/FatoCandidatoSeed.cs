@@ -257,7 +257,7 @@ public static class FatoCandidatoSeed
         new(SeedId(48), IsencaoPorCarenciaSocioeconomica.FatoRenda, "Renda familiar per capita de até um salário mínimo e meio",
             "Se a renda familiar per capita do candidato é igual ou inferior a um salário mínimo e meio, como ele declara no pedido de isenção da taxa.",
             TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, null,
-            FaseCanonicaCatalogo.CodigoSolicitacaoIsencao, $"CAMPO_FORMULARIO:{IsencaoPorCarenciaSocioeconomica.FatoRenda}",
+            TipoFaseCatalogo.CodigoSolicitacaoIsencao, $"CAMPO_FORMULARIO:{IsencaoPorCarenciaSocioeconomica.FatoRenda}",
             ClassificacaoDeProtecao.Pessoal, FinalidadeIsencaoDaTaxa),
 
         // A edição do ENEM cujas notas serão importadas — as opções são as

@@ -27,7 +27,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 /// antes de qualquer tipo ser conferido.
 /// </summary>
 /// <remarks>
-/// A fase e a etapa são julgadas contra o cadastro, por isso os corpos usam a fase canônica e o tipo de etapa
+/// A fase e a etapa são julgadas contra o cadastro, por isso os corpos usam o tipo de fase e o tipo de etapa
 /// semeados.
 /// </remarks>
 [Collection(CascadingCollection.Name)]
@@ -60,8 +60,8 @@ public sealed class TiposDeDecisaoDaFaseEEtapaEndpointTests
     {
         object[] fases =
         [
-            Fase(ordem: 1, await FaseCanonicaAsync(FasePreliminar), Inicio, FimDepoisDoInicio, [Classificacao, Isencao, Classificacao]),
-            Fase(ordem: 2, await FaseCanonicaAsync(FaseDefinitiva), Inicio, FimDepoisDoInicio, [TipoForaDoVocabulario]),
+            Fase(ordem: 1, await TipoFaseAsync(FasePreliminar), Inicio, FimDepoisDoInicio, [Classificacao, Isencao, Classificacao]),
+            Fase(ordem: 2, await TipoFaseAsync(FaseDefinitiva), Inicio, FimDepoisDoInicio, [TipoForaDoVocabulario]),
         ];
 
         Recusa recusa = await EnviarAsync("cronograma-fases", fases);
@@ -96,7 +96,7 @@ public sealed class TiposDeDecisaoDaFaseEEtapaEndpointTests
     [Fact(DisplayName = "Fase com tipo inválido e janela invertida devolve a janela e o tipo em errors[], nessa ordem, e a raiz traz a janela")]
     public async Task Fase_TipoInvalidoEJanelaInvertida_422NaOrdemDaDeclaracao()
     {
-        object[] fases = [Fase(ordem: 1, await FaseCanonicaAsync(FasePreliminar), Inicio, FimAntesDoInicio, [TipoForaDoVocabulario])];
+        object[] fases = [Fase(ordem: 1, await TipoFaseAsync(FasePreliminar), Inicio, FimAntesDoInicio, [TipoForaDoVocabulario])];
 
         Recusa recusa = await EnviarAsync("cronograma-fases", fases);
 
@@ -156,10 +156,10 @@ public sealed class TiposDeDecisaoDaFaseEEtapaEndpointTests
     }
 
     private static object Fase(
-        int ordem, Guid faseCanonicaId, DateTimeOffset? inicio, DateTimeOffset? fim, string[] tiposDeDecisao) => new
+        int ordem, Guid tipoFaseId, DateTimeOffset? inicio, DateTimeOffset? fim, string[] tiposDeDecisao) => new
         {
             ordem,
-            faseCanonicaId,
+            tipoFaseId,
             inicio,
             fim,
             produtos = Array.Empty<object>(),
@@ -210,11 +210,11 @@ public sealed class TiposDeDecisaoDaFaseEEtapaEndpointTests
         return await Recusa.LerAsync(resposta);
     }
 
-    private async Task<Guid> FaseCanonicaAsync(string codigo)
+    private async Task<Guid> TipoFaseAsync(string codigo)
     {
         await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        List<FaseCanonica> vivas = await db.FasesCanonicas.AsNoTracking().ToListAsync();
+        List<TipoFase> vivas = await db.TiposFase.AsNoTracking().ToListAsync();
         return vivas.Single(fase => string.Equals(fase.Codigo.Valor, codigo, StringComparison.Ordinal)).Id;
     }
 

@@ -22,7 +22,7 @@ public sealed class FaseCronogramaTiposDeDecisaoTests
     private const string Isencao = "ISENCAO_DA_TAXA";
     private const string Heteroidentificacao = "HETEROIDENTIFICACAO";
 
-    private static OrigemCanonicaDaFase Origem(OrigemDataFase origemData = OrigemDataFase.NaExecucao) => OrigensDoTipoDeFaseDeTeste.Da(
+    private static OrigemDoTipoDeFase Origem(OrigemDataFase origemData = OrigemDataFase.NaExecucao) => OrigensDoTipoDeFaseDeTeste.Da(
         Guid.CreateVersion7(), "RESULTADO_PRELIMINAR", origemData,
         agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
 

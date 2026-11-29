@@ -22,7 +22,7 @@ public sealed class EnquadramentoComDuasCondicoesInvalidasNaGravacaoTests
             item.GetProperty("codigoDoDado").GetString()!, item.GetProperty("operador").GetString(), item.GetProperty("valor")))];
         CondicaoDeHomologacaoInput condicao = new("RESULTADO_NO_RETORNO_DO_INEP", 2025, null, [defeitos]);
         RegraDeHomologacaoInput regra = new(AtoDaClassificacao, [new([condicao])]);
-        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { RegraDeHomologacao = regra });
+        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { RegraDeHomologacao = regra });
         const string campo = "fases[0].regraDeHomologacao.alternativas[0].condicoes[0].";
         resultado.Errors.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(
             CondicaoDeHomologacaoComDefeitoDeTeste.CausasDoEnquadramento.Select(causa => (causa.Codigo, (string?)(campo + causa.Campo))));

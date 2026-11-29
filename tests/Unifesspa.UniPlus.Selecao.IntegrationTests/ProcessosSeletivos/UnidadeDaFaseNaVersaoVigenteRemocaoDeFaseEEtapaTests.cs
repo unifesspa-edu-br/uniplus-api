@@ -35,7 +35,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteRemocaoDeFaseEEtapaTests : IClas
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
         iniciadas.CitacoesDasFasesRemovidas([]).Should().ContainSingle().Which.Should().Be(fase.Citacao);
     }
 
@@ -83,7 +83,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteRemocaoDeFaseEEtapaTests : IClas
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
         iniciadas.CitacoesDasFasesRemovidas([]).Should().BeEmpty();
     }
 
@@ -96,7 +96,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteRemocaoDeFaseEEtapaTests : IClas
 
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
     }
 
     [Fact(DisplayName = "A geração do envio ao INEP numa etapa inicia a fase que a contém")]
@@ -109,8 +109,8 @@ public sealed class UnidadeDaFaseNaVersaoVigenteRemocaoDeFaseEEtapaTests : IClas
         FasesIniciadas iniciadas = await _cenario.IniciadasAsync(processoId, DateTimeOffset.UtcNow);
         FasesIniciadas deOutroProcesso = await _cenario.IniciadasAsync(outroProcessoId, DateTimeOffset.UtcNow);
 
-        iniciadas.Contem(fase.FaseCanonicaOrigemId).Should().BeTrue();
-        deOutroProcesso.Contem(outraFase.FaseCanonicaOrigemId).Should().BeFalse();
+        iniciadas.Contem(fase.TipoFaseOrigemId).Should().BeTrue();
+        deOutroProcesso.Contem(outraFase.TipoFaseOrigemId).Should().BeFalse();
     }
 
     [Fact(DisplayName = "A etapa com a janela aberta está iniciada e não sai do cronograma; a irmã sem janela nem registro sai")]

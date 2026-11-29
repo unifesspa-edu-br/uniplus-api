@@ -36,7 +36,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
     private static readonly LeituraDoDocumentoDaConfiguracao LeituraDoTexto = new(new EsquemaDoDocumentoDaConfiguracao());
 
     private readonly IUnidadeReader _unidades = Substitute.For<IUnidadeReader>();
-    private readonly IFaseCanonicaReader _fasesCanonicas = Substitute.For<IFaseCanonicaReader>();
+    private readonly ITipoFaseReader _tiposDeFase = Substitute.For<ITipoFaseReader>();
     private readonly LeituraDaConfiguracaoDoDocumento _leitura;
 
     public LeituraDaConfiguracaoDoDocumentoRealTests()
@@ -58,7 +58,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
     }
 
     private LeituraDosCadastrosDaConfiguracaoCitados CadastrosDaConfiguracao() =>
-        new(Substitute.For<ITipoProcessoReader>(), _fasesCanonicas, Substitute.For<ITipoBancaReader>(), Substitute.For<ICategoriaDocumentoReader>(), Substitute.For<ITipoEtapaReader>(), Substitute.For<IPesoAreaEnemReader>(), Substitute.For<ITipoDocumentoReader>());
+        new(Substitute.For<ITipoProcessoReader>(), _tiposDeFase, Substitute.For<ITipoBancaReader>(), Substitute.For<ICategoriaDocumentoReader>(), Substitute.For<ITipoEtapaReader>(), Substitute.For<IPesoAreaEnemReader>(), Substitute.For<ITipoDocumentoReader>());
 
     private static LeituraDosCadastrosDasVagasCitados CadastrosDasVagas() =>
         new(
@@ -74,10 +74,10 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
     {
         _unidades.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs(
             [new UnidadeView(Guid.CreateVersion7(), "CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", null, "ADMINISTRATIVA", false, null)]);
-        _fasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+        _tiposDeFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
         [
-            new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL"),
-            new FaseCanonicaView(Guid.CreateVersion7(), "RESULTADO", "Resultado", null, false, false, null, false, false, false, "NO_EDITAL"),
+            new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL"),
+            new TipoFaseView(Guid.CreateVersion7(), "RESULTADO", "Resultado", null, false, false, null, false, false, false, "NO_EDITAL"),
         ]);
     }
 
@@ -134,8 +134,8 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
             ("/cronograma/fases/1/unidadeResponsavelCodigo", FaseCronogramaErrorCodes.UnidadeResponsavelNaoEncontrada));
     }
 
-    [Fact(DisplayName = "A fase canônica que o cadastro não tem recusa a fase inteira no ponteiro do código, e a posição das demais não muda")]
-    public async Task FaseCanonicaInexistente_RecusaAFaseNoPonteiroDoCodigo()
+    [Fact(DisplayName = "O tipo de fase que o cadastro não tem recusa a fase inteira no ponteiro do código, e a posição das demais não muda")]
+    public async Task TipoFaseInexistente_RecusaAFaseNoPonteiroDoCodigo()
     {
         Result<ConfiguracaoLida> lidos = await LerODocumentoAsync("""
             "cronograma": { "fases": [
@@ -147,6 +147,6 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
 
         lidos.Value!.Configuracao.Cronograma.CronogramaFases.Select(static fase => fase.Ordem).Should().Equal(1, 3);
         lidos.Value.Configuracao.Origem.PartesRecusadas.Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code)).Should().Equal(
-            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada));
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
     }
 }

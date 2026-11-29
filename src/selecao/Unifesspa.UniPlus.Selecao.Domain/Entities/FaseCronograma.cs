@@ -22,7 +22,7 @@ using ValueObjects;
 /// <summary>
 /// Uma fase do cronograma de um <see cref="ProcessoSeletivo"/>: o eixo <b>temporal</b> do certame
 /// (período, ordem, unidade responsável, o que a fase publica), distinto do eixo de <b>pontuação</b>
-/// (<see cref="EtapaProcesso"/>). Snapshot-copy (ADR-0061) de uma <c>FaseCanonica</c> de Configuração,
+/// (<see cref="EtapaProcesso"/>). Snapshot-copy (ADR-0061) de uma <c>TipoFase</c> de Configuração,
 /// sem FK para o cadastro vivo.
 /// </summary>
 /// <remarks>
@@ -49,8 +49,8 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>Referência temporal própria da fase, quando declarada.</summary>
     public ReferenciaTemporalFatos? ReferenciaTemporalDosDados { get; private set; }
 
-    /// <summary>Id (Guid v7) da <c>FaseCanonica</c> viva de origem, no momento do congelamento.</summary>
-    public Guid FaseCanonicaOrigemId { get; private set; }
+    /// <summary>Id (Guid v7) da <c>TipoFase</c> viva de origem, no momento do congelamento.</summary>
+    public Guid TipoFaseOrigemId { get; private set; }
 
     /// <summary>Código canônico congelado (ex.: <c>"HOMOLOGACAO_INSCRICOES"</c>).</summary>
     public string Codigo { get; private set; } = string.Empty;
@@ -134,7 +134,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// </remarks>
     public static Result<FaseCronograma> Criar(
         ChaveLocal chave,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancasRequeridas)
@@ -157,7 +157,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// </summary>
     internal static FaseCronograma Adotar(
         ChaveLocal chave,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancasRequeridas)
@@ -182,7 +182,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     public static FaseCronograma Reidratar(
         ChaveLocal chave,
         Guid id,
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancasRequeridas)
@@ -199,12 +199,12 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     }
 
     private void AdotarDeclaracao(
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancasRequeridas)
     {
-        DefinirOrigemCanonica(origem);
+        DefinirOrigemDoTipoDeFase(origem);
         DefinirCronograma(cronograma);
         FilhasDoAgregado.Substituir(_tiposDeDecisao, TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao));
         RegraDeHomologacao = publicacoes.RegraDeHomologacao;
@@ -218,7 +218,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// </summary>
     public FaseDeclarada Declaracao(IReadOnlySet<string>? colecoesComParteRecusada = null) => FaseDeclarada.Declarar(
         Id,
-        OrigemCanonica(),
+        OrigemDoTipoDeFase(),
         DecisoesDeCronograma(),
         new PublicacoesDaFase([.. OrdemDaConfiguracao.ProdutosDaFase(_produtos)], RegraRecurso, [.. _tiposDeDecisao.Select(static tipo => tipo.Codigo())], RegraDeHomologacao),
         [.. BancasRequeridas],
@@ -247,7 +247,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>
     /// Atualiza os dados da MESMA fase (mesmo <see cref="EntityBase.Id"/>) em vez de recriá-la, copiando-os
     /// de <paramref name="origem"/>. Serve à redefinição do cronograma, que reconcilia por
-    /// <see cref="FaseCanonicaOrigemId"/> e na qual <see cref="Ordem"/> pode mudar.
+    /// <see cref="TipoFaseOrigemId"/> e na qual <see cref="Ordem"/> pode mudar.
     /// </summary>
     /// <remarks>
     /// Recriar a fase trocaria o <c>Id</c> e o <c>CreatedAt</c> de uma fase que nunca deixou de existir, e
@@ -260,7 +260,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         ArgumentNullException.ThrowIfNull(origem);
         ArgumentNullException.ThrowIfNull(produtos);
 
-        DefinirOrigemCanonica(origem.OrigemCanonica());
+        DefinirOrigemDoTipoDeFase(origem.OrigemDoTipoDeFase());
         DefinirCronograma(origem.DecisoesDeCronograma());
         FilhasDoAgregado.Substituir(_tiposDeDecisao, origem._tiposDeDecisao);
         RegraDeHomologacao = origem.RegraDeHomologacao;
@@ -276,16 +276,16 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     internal void RetificarPeriodo(DateTimeOffset? inicio, DateTimeOffset? fim) =>
         DefinirCronograma(DecisoesDeCronograma() with { Inicio = inicio, Fim = fim });
 
-    private OrigemCanonicaDaFase OrigemCanonica() => new(
-        FaseCanonicaOrigemId, Codigo, OrigemData, AgrupaEtapas, PermitePedidoDeReenvio, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas)
+    private OrigemDoTipoDeFase OrigemDoTipoDeFase() => new(
+        TipoFaseOrigemId, Codigo, OrigemData, AgrupaEtapas, PermitePedidoDeReenvio, ColetaInscricao, ColetaSolicitacaoIsencao, OrganizadaEmChamadas)
     { Nome = TipoFaseNome };
 
     private DecisoesDeCronogramaDaFase DecisoesDeCronograma() =>
         new(Ordem, Inicio, Fim, UnidadeResponsavel) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior, ReferenciaTemporalDosDados = ReferenciaTemporalDosDados };
 
-    private void DefinirOrigemCanonica(OrigemCanonicaDaFase origem)
+    private void DefinirOrigemDoTipoDeFase(OrigemDoTipoDeFase origem)
     {
-        FaseCanonicaOrigemId = origem.OrigemId;
+        TipoFaseOrigemId = origem.OrigemId;
         Codigo = origem.Codigo;
         TipoFaseNome = origem.Nome.Trim();
         OrigemData = origem.OrigemData;

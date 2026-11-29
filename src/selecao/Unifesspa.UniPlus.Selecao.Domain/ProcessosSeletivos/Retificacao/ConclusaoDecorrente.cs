@@ -6,4 +6,4 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// A fase cujo conjunto de formulários obrigatórios diminuiu na retificação, com os que restam na versão nova: quem
 /// passa a cumpri-la tem a conclusão registrada, com a versão nova, na mesma operação (UNI-REQ-0211).
 /// </summary>
-public sealed record ConclusaoDecorrente(Guid FaseCanonicaOrigemId, IReadOnlyList<CodigoDoFormulario> ObrigatoriosNaVersaoNova);
+public sealed record ConclusaoDecorrente(Guid TipoFaseOrigemId, IReadOnlyList<CodigoDoFormulario> ObrigatoriosNaVersaoNova);

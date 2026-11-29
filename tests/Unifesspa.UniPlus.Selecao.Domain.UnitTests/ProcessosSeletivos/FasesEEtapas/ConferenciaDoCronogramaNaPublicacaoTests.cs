@@ -119,13 +119,13 @@ public sealed class ConferenciaDoCronogramaNaPublicacaoTests
     }
 
     [Fact(DisplayName = "Duas fases com o mesmo código e origens diferentes são recusadas na gravação do cronograma")]
-    public void Gravacao_MesmoCodigoComOrigensDiferentes_RecusaFaseCanonicaDuplicada()
+    public void Gravacao_MesmoCodigoComOrigensDiferentes_RecusaTipoFaseDuplicado()
     {
         ProcessoSeletivo processo = ProcessoComCronograma(FaseConforme());
         FaseCronograma[] fases = [new ModeloDeFase("INSCRICAO", 1).Criar(), new ModeloDeFase("INSCRICAO", 2).Criar()];
 
         Result resultado = processo.DefinirCronogramaFases(fases, []);
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.FaseCanonicaDuplicada");
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.TipoFaseDuplicado");
     }
 }

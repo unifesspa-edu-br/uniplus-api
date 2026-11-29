@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.API.Errors;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 
 /// <summary>
@@ -13,10 +11,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 /// registry agrega todo <c>IDomainErrorRegistration</c> num dicionário por código, e repeti-los
 /// aqui sobrescreveria em silêncio o mapeamento de outro módulo, conforme a ordem de DI.
 /// </summary>
-[SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Instanciada via IServiceProvider.AddSingleton<IDomainErrorRegistration, ConfiguracaoDomainErrorRegistration>().")]
 internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistration
 {
     // A ordem vale: o registro global guarda o último mapeamento de um código repetido.
@@ -41,7 +35,7 @@ internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistra
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoProcessoSeletivo() =>
     [
         .. ModalidadeErrorMappings.Todos,
-        .. FaseCanonicaErrorMappings.Todos,
+        .. TipoFaseErrorMappings.Todos,
         .. PrecedenciaFaseErrorMappings.Todos,
         .. TipoBancaErrorMappings.Todos,
         .. TipoProcessoErrorMappings.Todos,

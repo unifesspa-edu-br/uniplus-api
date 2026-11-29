@@ -41,7 +41,7 @@ public sealed class CamposDoPedidoNoContratoTests : IClassFixture<ConfiguracaoAp
         ["CriarCategoriaDocumentoCommand"] = ["codigo", "nome"],
         ["CriarCondicaoAtendimentoCommand"] = ["codigo", "nome"],
         ["CriarCursoCommand"] = ["codigo", "grau", "nivelEnsino", "nome"],
-        ["CriarFaseCanonicaCommand"] = ["codigo", "nome", "origemData"],
+        ["CriarTipoFaseCommand"] = ["codigo", "nome", "origemData"],
         ["CriarFatoAgregadoCommand"] = ["descricao"],
         ["CriarFatoCandidatoCommand"] = ["descricao"],
         ["CriarFatoDerivadoCommand"] = ["descricao"],

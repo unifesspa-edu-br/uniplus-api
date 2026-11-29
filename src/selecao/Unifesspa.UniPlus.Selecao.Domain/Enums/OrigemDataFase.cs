@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Quando a data de uma <see cref="Entities.FaseCronograma"/> é fixada — cópia (ADR-0061) do
-/// <c>OrigemData</c> vigente na fase canônica de origem (módulo Configuração) no momento em que a
+/// <c>OrigemData</c> vigente no tipo de fase de origem (módulo Configuração) no momento em que a
 /// fase entrou no cronograma.
 /// </summary>
 /// <remarks>

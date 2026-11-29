@@ -25,8 +25,8 @@ internal static class VersoesPublicadasDeTeste
 
     internal static InicioDasFases Inicio(FasesDaVersaoPublicada[] versoes, FatosDoInicioDasFases fatos) => new(versoes, fatos);
 
-    internal static AtoPublicadoNoLugar AtoDaFase(Guid faseCanonicaOrigemId, DateTimeOffset instante) =>
-        new(faseCanonicaOrigemId, null, instante);
+    internal static AtoPublicadoNoLugar AtoDaFase(Guid tipoFaseOrigemId, DateTimeOffset instante) =>
+        new(tipoFaseOrigemId, null, instante);
 
     internal static AtoPublicadoNoLugar AtoDaEtapa(Guid etapaId, DateTimeOffset instante) =>
         new(null, etapaId, instante);

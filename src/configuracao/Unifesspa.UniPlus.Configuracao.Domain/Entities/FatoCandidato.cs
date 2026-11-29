@@ -67,7 +67,7 @@ public sealed class FatoCandidato : EntityBase, IAuditableEntity
     public FonteValoresFato? FonteValores { get; private set; }
 
     /// <summary>
-    /// Código canônico da fase (<see cref="FaseCanonicaCatalogo"/>) em que o valor
+    /// Código canônico da fase (<see cref="TipoFaseCatalogo"/>) em que o valor
     /// deste fato fica conhecido (ADR-0116). Não é FK — é referência por valor,
     /// como <see cref="Codigo"/> de <c>Modalidade</c>.
     /// </summary>

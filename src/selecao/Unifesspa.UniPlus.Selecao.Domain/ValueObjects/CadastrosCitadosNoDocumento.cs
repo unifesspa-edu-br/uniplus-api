@@ -17,7 +17,7 @@ public sealed class CadastrosCitadosNoDocumento
 {
     private readonly FrozenDictionary<string, UnidadeCitada> _unidades = FrozenDictionary<string, UnidadeCitada>.Empty;
     private readonly FrozenDictionary<string, TipoProcessoSnapshot> _tiposDeProcesso = FrozenDictionary<string, TipoProcessoSnapshot>.Empty;
-    private readonly FrozenDictionary<string, OrigemCanonicaDaFase> _fasesCanonicas = FrozenDictionary<string, OrigemCanonicaDaFase>.Empty;
+    private readonly FrozenDictionary<string, OrigemDoTipoDeFase> _tiposDeFase = FrozenDictionary<string, OrigemDoTipoDeFase>.Empty;
     private readonly FrozenDictionary<string, TipoDeBancaCopiado> _tiposDeBanca = FrozenDictionary<string, TipoDeBancaCopiado>.Empty;
     private readonly FrozenDictionary<string, TipoEtapaSnapshot> _tiposDeEtapa = FrozenDictionary<string, TipoEtapaSnapshot>.Empty;
     private readonly FrozenDictionary<string, QuadroDePesosCitado> _quadrosDePesos = FrozenDictionary<string, QuadroDePesosCitado>.Empty;
@@ -52,11 +52,11 @@ public sealed class CadastrosCitadosNoDocumento
         init => _tiposDeProcesso = Congelado(value);
     }
 
-    /// <summary>As fases canônicas vivas, pelo código, com o que a fase herda do cadastro.</summary>
-    public IReadOnlyDictionary<string, OrigemCanonicaDaFase> FasesCanonicas
+    /// <summary>Os tipos de fase vivos, pelo código, com o que a fase herda do cadastro.</summary>
+    public IReadOnlyDictionary<string, OrigemDoTipoDeFase> TiposFase
     {
-        get => _fasesCanonicas;
-        init => _fasesCanonicas = Congelado(value);
+        get => _tiposDeFase;
+        init => _tiposDeFase = Congelado(value);
     }
 
     /// <summary>Os tipos de banca vivos, pelo código, já como a cópia que a banca guarda.</summary>
@@ -121,7 +121,7 @@ public sealed class CadastrosCitadosNoDocumento
 
     internal TipoProcessoSnapshot? TipoDeProcesso(string? codigo) => Achado(_tiposDeProcesso, codigo);
 
-    internal OrigemCanonicaDaFase? FaseCanonica(string? codigo) => Achado(_fasesCanonicas, codigo);
+    internal OrigemDoTipoDeFase? TipoFase(string? codigo) => Achado(_tiposDeFase, codigo);
 
     internal TipoDeBancaCopiado? TipoDeBanca(string? codigo) => Achado(_tiposDeBanca, codigo);
 

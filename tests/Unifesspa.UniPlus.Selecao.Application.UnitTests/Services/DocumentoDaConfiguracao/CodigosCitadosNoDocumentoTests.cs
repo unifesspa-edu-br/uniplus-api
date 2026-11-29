@@ -17,8 +17,8 @@ public sealed class CodigosCitadosNoDocumentoTests
 
     private static readonly ParametrosDeclaradosDoRecurso Prazo = new(new PrazoDeclarado(1m, "HORAS"), false, PrazoDeclarado.Ausente, "SEM_EFEITO_SUSPENSIVO", "TODOS_OS_PARTICIPANTES_DO_ATO", null);
 
-    private static FaseNoDocumento Fase(int posicao, string faseCanonica, string? unidade = null) =>
-        new(posicao, $"fase_{posicao}", new(faseCanonica, unidade), new(null, null), new([], null, null), [], null);
+    private static FaseNoDocumento Fase(int posicao, string tipoFase, string? unidade = null) =>
+        new(posicao, $"fase_{posicao}", new(tipoFase, unidade), new(null, null), new([], null, null), [], null);
 
     private static FaseNoDocumento ComProdutos(FaseNoDocumento fase, params string[] atos) =>
         fase with { Publicacoes = fase.Publicacoes with { Produtos = [.. atos.Select(static (ato, posicao) => new ProdutoNoDocumento(posicao, ato, null))] } };
@@ -36,7 +36,7 @@ public sealed class CodigosCitadosNoDocumentoTests
     private static CodigosCitadosPorCadastro Codigos(IdentificacaoNoDocumento identificacao, params FaseNoDocumento[] fases) =>
         CodigosCitadosNoDocumento.Em(new DeclaracoesDoDocumento(identificacao, fases));
 
-    [Fact(DisplayName = "A identificação cita um código em cada cadastro de que depende, e a fase só o da fase canônica")]
+    [Fact(DisplayName = "A identificação cita um código em cada cadastro de que depende, e a fase só o do tipo de fase")]
     public void Identificacao_CitaUmCodigoPorCadastro()
     {
         CodigosCitadosPorCadastro codigos = Codigos(Identificacao, Fase(0, "INSCRICAO"));
@@ -44,7 +44,7 @@ public sealed class CodigosCitadosNoDocumentoTests
         codigos.Unidades.Should().Equal("CEPS");
         codigos.TipoDeProcesso.Should().Be("SISU");
         codigos.Localidade.Should().Be("1504208");
-        codigos.FasesCanonicas.Should().Equal("INSCRICAO");
+        codigos.TiposFase.Should().Equal("INSCRICAO");
         codigos.Regras.Should().Equal(("CONTAGEM", "v1"));
         codigos.TiposDeBanca.Should().BeEmpty();
         codigos.CategoriasDeDocumento.Should().BeEmpty();
@@ -56,7 +56,7 @@ public sealed class CodigosCitadosNoDocumentoTests
     {
         CodigosCitadosPorCadastro codigos = Codigos(new(null, null, null, null, null, null, null));
 
-        new[] { codigos.Unidades, codigos.FasesCanonicas, codigos.TiposDeBanca, codigos.CategoriasDeDocumento, codigos.TiposDeAto }
+        new[] { codigos.Unidades, codigos.TiposFase, codigos.TiposDeBanca, codigos.CategoriasDeDocumento, codigos.TiposDeAto }
             .Should().AllSatisfy(static lista => lista.Should().BeEmpty());
         (codigos.TipoDeProcesso, codigos.Localidade).Should().Be((null, null));
         codigos.Regras.Should().BeEmpty();
@@ -71,12 +71,12 @@ public sealed class CodigosCitadosNoDocumentoTests
         codigos.Unidades.Should().Equal("CEPS", "CGA");
     }
 
-    [Fact(DisplayName = "A fase canônica citada em várias fases do documento vale uma vez, na ordem em que aparece")]
-    public void FaseCanonicaRepetida_ValeUmaVez()
+    [Fact(DisplayName = "O tipo de fase citado em várias fases do documento vale uma vez, na ordem em que aparece")]
+    public void TipoFaseRepetida_ValeUmaVez()
     {
         CodigosCitadosPorCadastro codigos = Codigos(Identificacao, Fase(0, "RECURSO"), Fase(1, "INSCRICAO"), Fase(2, "RECURSO"));
 
-        codigos.FasesCanonicas.Should().Equal("RECURSO", "INSCRICAO");
+        codigos.TiposFase.Should().Equal("RECURSO", "INSCRICAO");
     }
 
     [Fact(DisplayName = "O tipo e as categorias das bancas valem uma vez cada, mesmo citados em fases diferentes")]

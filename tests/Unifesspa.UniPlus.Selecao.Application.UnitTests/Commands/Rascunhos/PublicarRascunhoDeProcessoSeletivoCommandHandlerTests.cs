@@ -194,7 +194,7 @@ public sealed class PublicarRascunhoDeProcessoSeletivoCommandHandlerTests
     private static (string?, string)[] CausasDasReferencias() =>
     [
             ("/identificacao/tipoProcessoCodigo", ProcessoSeletivoErrorCodes.TipoProcessoNaoEncontradoOuInativo),
-            ("/cronograma/fases/0/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada),
+            ("/cronograma/fases/0/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado),
             ("/identificacao/unidadeAdministradoraCodigo", ProcessoSeletivoErrorCodes.UnidadeAdministradoraNaoEncontrada),
             ("/provaPresencial", ProvaPresencialErrorCodes.PorDeclarar),
             ("/importacao", ImportacaoDoResultadoErrorCodes.PorDeclarar),

@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.PrecedenciasFase;
 
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -16,13 +15,9 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 /// Smoke + caminho de escrita dos endpoints de <c>PrecedenciaFase</c>
 /// (UNI-REQ-0064, story #851): routing, vendor media type, HATEOAS,
 /// autenticação/autorização, idempotência e guardas de domínio (422) — com
-/// Wolverine contra Postgres efêmero. Espelha <c>FaseCanonicaEndpointTests</c>.
+/// Wolverine contra Postgres efêmero. Espelha <c>TipoFaseEndpointTests</c>.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit collection fixture exige tipo de teste público.")]
 public sealed class PrecedenciaFaseEndpointTests
 {
     private readonly ConfiguracaoEndpointFixture _fixture;

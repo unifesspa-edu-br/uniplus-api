@@ -25,7 +25,7 @@ public static class RestricoesDoBanco
 
     public const string OfertaDeCursoCodigoAtivos = "ux_ofertas_de_curso_codigo_ativos";
 
-    public const string FaseCanonicaCodigoAtivos = "ux_tipos_de_fase_codigo_ativos";
+    public const string TipoFaseCodigoAtivos = "ux_tipos_de_fase_codigo_ativos";
 
     public const string FatoDoCandidatoCodigoUnico = "ux_dados_do_candidato_codigo";
 

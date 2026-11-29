@@ -248,7 +248,7 @@ internal static class ConferenciaDaDefinicaoDoFato
     }
 
     private static DomainError? RecusaDaFaseDoPonto(string normalizado) =>
-        FaseCanonicaCatalogo.EhCanonico(normalizado)
+        TipoFaseCatalogo.EhCanonico(normalizado)
             ? null
             : new DomainError(FatoCandidatoErrorCodes.PontoResolucaoInvalido, "Ponto de resolução do fato fora do conjunto canônico de fases.");
 

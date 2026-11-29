@@ -27,7 +27,7 @@ public sealed record FatosDoInicioDasFases(
 /// A publicação do ato de um item do edital, no lugar que o item declara: a fase de origem ou a etapa. Exatamente uma das
 /// duas identidades está preenchida; a identidade vazia é a de uma fase ou etapa cujo envelope veio sem identificador.
 /// </summary>
-public sealed record AtoPublicadoNoLugar(Guid? FaseCanonicaOrigemId, Guid? EtapaProcessoId, DateTimeOffset Instante);
+public sealed record AtoPublicadoNoLugar(Guid? TipoFaseOrigemId, Guid? EtapaProcessoId, DateTimeOffset Instante);
 
 /// <summary>A importação de notas numa etapa: a importação guarda a versão divulgada contra a qual executou.</summary>
 public sealed record ImportacaoDeNotasNaEtapa(Guid EtapaId, Guid VersaoId, DateTimeOffset Instante);

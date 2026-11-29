@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// corrida via índice).</para>
 /// <para>A <c>Categoria</c> é o <b>código</b> de uma categoria do cadastro, guardado
 /// como texto sem chave estrangeira — referência classificatória, no molde de
-/// <c>PrecedenciaFase</c> → <c>FaseCanonica</c>. A existência é conferida pelo
+/// <c>PrecedenciaFase</c> → <c>TipoFase</c>. A existência é conferida pelo
 /// handler no momento da escrita; depois disso o rótulo é autônomo: renomear ou
 /// remover a categoria não altera nem invalida os tipos que a referenciavam, e um
 /// tipo pode acabar apontando para código sem alvo vivo. É a mesma natureza do

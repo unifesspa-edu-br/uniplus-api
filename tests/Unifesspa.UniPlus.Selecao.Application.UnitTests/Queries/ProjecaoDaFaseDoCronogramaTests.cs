@@ -28,7 +28,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
     private static readonly DateTimeOffset Inicio = new(2027, 2, 1, 3, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset Fim = new(2027, 2, 11, 2, 59, 59, TimeSpan.Zero);
 
-    private static OrigemCanonicaDaFase Origem(bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao, bool coletaIsencao) => OrigensDoTipoDeFaseDeTeste.Da(
+    private static OrigemDoTipoDeFase Origem(bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao, bool coletaIsencao) => OrigensDoTipoDeFaseDeTeste.Da(
         origemId: OrigemId,
         codigo: "RESULTADO_PRELIMINAR",
         origemData: OrigemDataFase.NoEdital,
@@ -106,18 +106,18 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
         banca.TiposDeDecisaoJulgados.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Cada traço herdado da fase canônica cai no seu campo, nos dois sentidos")]
+    [Theory(DisplayName = "Cada traço herdado do tipo de fase cai no seu campo, nos dois sentidos")]
     [InlineData(true, true, false, false)]
     [InlineData(false, false, true, true)]
     [InlineData(true, false, true, false)]
     [InlineData(false, true, false, true)]
-    public void ProjetarFase_TracosDaFaseCanonica_CaemNoCampoCerto(bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao, bool coletaIsencao)
+    public void ProjetarFase_TracosDoTipoDeFase_CaemNoCampoCerto(bool agrupaEtapas, bool permitePedidoDeReenvio, bool coletaInscricao, bool coletaIsencao)
     {
         FaseCronograma fase = FaseCompleta(agrupaEtapas, permitePedidoDeReenvio, coletaInscricao, coletaIsencao);
 
-        FaseCanonicaCongeladaDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).FaseCanonica;
+        TipoFaseCongeladaDto grupo = ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).TipoFase;
 
-        grupo.Should().BeEquivalentTo(new FaseCanonicaCongeladaDto(
+        grupo.Should().BeEquivalentTo(new TipoFaseCongeladaDto(
             OrigemId: OrigemId,
             OrigemData: CodigoComRotulo<OrigemDataFase>.De(OrigemDataFase.NoEdital),
             AgrupaEtapas: agrupaEtapas,

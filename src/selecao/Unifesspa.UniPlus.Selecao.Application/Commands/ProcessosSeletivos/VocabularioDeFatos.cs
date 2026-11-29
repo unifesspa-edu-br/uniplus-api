@@ -190,7 +190,7 @@ internal static class VocabularioDeFatos
             fatos.DistinctBy(static f => f.Codigo, StringComparer.Ordinal).ToDictionary(static f => f.Codigo, static f => f.Nome, StringComparer.Ordinal));
     }
 
-    /// <summary>A fase canônica em que o catálogo situa cada fato, base da fase efetiva do fato no processo.</summary>
+    /// <summary>O tipo de fase em que o catálogo situa cada fato, base da fase efetiva do fato no processo.</summary>
     public static Dictionary<string, string> PontoResolucaoPorFato(IEnumerable<FatoCandidatoView> catalogo)
     {
         ArgumentNullException.ThrowIfNull(catalogo);

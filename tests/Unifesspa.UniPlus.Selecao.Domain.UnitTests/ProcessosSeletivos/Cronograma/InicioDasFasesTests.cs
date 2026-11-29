@@ -30,8 +30,8 @@ public sealed class InicioDasFasesTests
         FaseDaVersaoPublicada fase = UmaFase(inicio: Abertura);
         InicioDasFases inicio = Inicio([Versao(fase)], SemFatos);
 
-        inicio.FasesProdutoras(Abertura).Should().Contain(fase.FaseCanonicaOrigemId);
-        inicio.FasesIniciadas(Abertura).Should().Contain(fase.FaseCanonicaOrigemId);
+        inicio.FasesProdutoras(Abertura).Should().Contain(fase.TipoFaseOrigemId);
+        inicio.FasesIniciadas(Abertura).Should().Contain(fase.TipoFaseOrigemId);
     }
 
     [Fact(DisplayName = "Um tick antes de o período abrir a fase ainda não começou")]
@@ -83,7 +83,7 @@ public sealed class InicioDasFasesTests
         InicioDasFases inicio = Inicio([Versao(fase)], SemFatos);
 
         inicio.FasesProdutoras(Abertura).Should().BeEmpty();
-        inicio.FasesIniciadas(Abertura).Should().Contain(fase.FaseCanonicaOrigemId);
+        inicio.FasesIniciadas(Abertura).Should().Contain(fase.TipoFaseOrigemId);
         inicio.EtapasIniciadas(Abertura).Should().Contain(etapa.Id);
     }
 
@@ -94,17 +94,17 @@ public sealed class InicioDasFasesTests
         InicioDasFases inicio = Inicio([Versao(fase)], SemFatos with { InscricoesRecebidas = [Abertura] });
 
         inicio.FasesProdutoras(Abertura.AddDays(1)).Should().BeEmpty();
-        inicio.FasesIniciadas(Abertura.AddDays(1)).Should().Contain(fase.FaseCanonicaOrigemId);
+        inicio.FasesIniciadas(Abertura.AddDays(1)).Should().Contain(fase.TipoFaseOrigemId);
     }
 
     [Fact(DisplayName = "O ato do item da fase inicia a fase produtora, no instante fixo da divulgação do ato")]
     public void AtoDaFase_IniciaAFaseProdutora()
     {
         FaseDaVersaoPublicada fase = UmaFase(inicio: Abertura.AddYears(5));
-        InicioDasFases inicio = Inicio([Versao(fase)], SemFatos with { Atos = [AtoDaFase(fase.FaseCanonicaOrigemId, Abertura)] });
+        InicioDasFases inicio = Inicio([Versao(fase)], SemFatos with { Atos = [AtoDaFase(fase.TipoFaseOrigemId, Abertura)] });
 
-        inicio.FasesProdutoras(Abertura.AddDays(30)).Should().Contain(fase.FaseCanonicaOrigemId);
-        inicio.FasesProdutoras(Abertura.AddDays(90)).Should().Contain(fase.FaseCanonicaOrigemId);
+        inicio.FasesProdutoras(Abertura.AddDays(30)).Should().Contain(fase.TipoFaseOrigemId);
+        inicio.FasesProdutoras(Abertura.AddDays(90)).Should().Contain(fase.TipoFaseOrigemId);
     }
 
     [Fact(DisplayName = "O ato do item da etapa inicia a etapa e a fase de então, e não a fase produtora")]
@@ -122,11 +122,11 @@ public sealed class InicioDasFasesTests
     public void AvaliacaoNaFase_IniciaAFaseProdutora()
     {
         FaseDaVersaoPublicada fase = UmaFase(inicio: Abertura.AddYears(5));
-        FatosDoInicioDasFases fatos = SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId), Abertura)] };
+        FatosDoInicioDasFases fatos = SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), Abertura)] };
         InicioDasFases inicio = Inicio([Versao(fase)], fatos);
 
-        inicio.FasesProdutoras(Abertura.AddDays(1)).Should().Contain(fase.FaseCanonicaOrigemId);
-        inicio.FasesIniciadas(Abertura.AddDays(1)).Should().Contain(fase.FaseCanonicaOrigemId);
+        inicio.FasesProdutoras(Abertura.AddDays(1)).Should().Contain(fase.TipoFaseOrigemId);
+        inicio.FasesIniciadas(Abertura.AddDays(1)).Should().Contain(fase.TipoFaseOrigemId);
     }
 
     [Fact(DisplayName = "A etapa sem período só começa pela avaliação iniciada nela")]
@@ -163,8 +163,8 @@ public sealed class InicioDasFasesTests
     {
         ProcessoComUmaEtapa processo = UmProcessoComUmaEtapa();
 
-        Inicio(processo.Versoes, FatoDoTipo(tipo, processo, Abertura)).FasesIniciadas(Abertura).Should().Contain(processo.Fase.FaseCanonicaOrigemId);
-        Inicio(processo.Versoes, FatoDoTipo(tipo, processo, Abertura.AddTicks(-1))).FasesIniciadas(Abertura).Should().Contain(processo.Fase.FaseCanonicaOrigemId);
+        Inicio(processo.Versoes, FatoDoTipo(tipo, processo, Abertura)).FasesIniciadas(Abertura).Should().Contain(processo.Fase.TipoFaseOrigemId);
+        Inicio(processo.Versoes, FatoDoTipo(tipo, processo, Abertura.AddTicks(-1))).FasesIniciadas(Abertura).Should().Contain(processo.Fase.TipoFaseOrigemId);
     }
 
     [Theory(DisplayName = "O fato que aconteceu um tick depois do instante consultado não inicia fase nem etapa")]
@@ -212,12 +212,12 @@ public sealed class InicioDasFasesTests
 
     private static FatosDoInicioDasFases FatoDoTipo(TipoDeFato tipo, ProcessoComUmaEtapa processo, DateTimeOffset instante) => tipo switch
     {
-        TipoDeFato.AtoDaFase => SemFatos with { Atos = [AtoDaFase(processo.Fase.FaseCanonicaOrigemId, instante)] },
+        TipoDeFato.AtoDaFase => SemFatos with { Atos = [AtoDaFase(processo.Fase.TipoFaseOrigemId, instante)] },
         TipoDeFato.AtoDaEtapa => SemFatos with { Atos = [AtoDaEtapa(processo.Etapa.Id, instante)] },
         TipoDeFato.ImportacaoDeNotas => SemFatos with { Importacoes = [new ImportacaoDeNotasNaEtapa(processo.Etapa.Id, processo.Versoes[0].VersaoId, instante)] },
         TipoDeFato.EnvioAoInep => SemFatos with { EnviosAoInep = [new EnvioAoInepDaEtapa(processo.Etapa.Id, instante)] },
         TipoDeFato.InscricaoRecebida => SemFatos with { InscricoesRecebidas = [instante] },
-        TipoDeFato.AvaliacaoNaFase => SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(processo.Fase.FaseCanonicaOrigemId), instante)] },
+        TipoDeFato.AvaliacaoNaFase => SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(processo.Fase.TipoFaseOrigemId), instante)] },
         _ => SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaEtapa(processo.Etapa.Id), instante)] },
     };
 
@@ -230,6 +230,6 @@ public sealed class InicioDasFasesTests
         FasesDaVersaoPublicada anterior = Versao(primeira, vigenteAPartirDe: Vigencia, substituidaEm: Abertura.AddDays(1));
         FasesDaVersaoPublicada posterior = Versao(segunda, vigenteAPartirDe: Abertura.AddDays(1));
 
-        return ([posterior, anterior], primeira.FaseCanonicaOrigemId, segunda.FaseCanonicaOrigemId, etapa.Id);
+        return ([posterior, anterior], primeira.TipoFaseOrigemId, segunda.TipoFaseOrigemId, etapa.Id);
     }
 }

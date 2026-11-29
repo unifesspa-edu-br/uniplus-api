@@ -43,7 +43,7 @@ internal sealed record RecusasDoCicloNovo(
 
     private string LugarDe(IdentidadeDoItemDoEdital item) => IdentidadeDoItemDoEdital.LugarGravadoNaChave(item.Chave) switch
     {
-        ({ } faseId, _) when fasesDaBase.FirstOrDefault(fase => fase.FaseCanonicaOrigemId == faseId) is { } fase => LugarDaDeclaracao.DaFase(fase.Citacao),
+        ({ } faseId, _) when fasesDaBase.FirstOrDefault(fase => fase.TipoFaseOrigemId == faseId) is { } fase => LugarDaDeclaracao.DaFase(fase.Citacao),
         (_, { } etapaId) when etapasDaBase.FirstOrDefault(etapa => etapa.Id == etapaId) is { } etapa => LugarDaDeclaracao.DaEtapa(etapa.Nome, etapa.Ordem),
         _ => "na versão publicada",
     };

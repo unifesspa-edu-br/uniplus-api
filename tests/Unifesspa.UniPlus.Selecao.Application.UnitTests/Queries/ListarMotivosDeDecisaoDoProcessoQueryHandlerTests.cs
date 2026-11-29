@@ -37,7 +37,7 @@ public sealed class ListarMotivosDeDecisaoDoProcessoQueryHandlerTests
             CodigoComRotulo<TipoMotivoDeDecisao>.De(TipoMotivoDeDecisao.IsencaoDaTaxa),
             CodigoComRotulo<TipoMotivoDeDecisao>.De(TipoMotivoDeDecisao.IsencaoDaTaxa),
             CodigoComRotulo<TipoMotivoDeDecisao>.De(TipoMotivoDeDecisao.Classificacao));
-        lidos.Value![0].Lugar.FaseCanonicaOrigemId.Should().Be(lugar.FaseCanonicaOrigemId);
+        lidos.Value![0].Lugar.TipoFaseOrigemId.Should().Be(lugar.TipoFaseOrigemId);
         lidos.Value![0].Vigencia.Should().Be(new VigenciaDoMotivoDto(1, null));
     }
 

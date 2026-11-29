@@ -46,8 +46,8 @@ public sealed class DiagnosticoDaExigenciaDoRascunhoTests
 
     private async Task<Result<RascunhoSalvoDto>> SalvarAsync(string documento)
     {
-        _cenario.FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
-            [new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+        _cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
 
         return await CriarRascunhoDeProcessoSeletivoCommandHandler.Handle(
             new CriarRascunhoDeProcessoSeletivoCommand(documento),

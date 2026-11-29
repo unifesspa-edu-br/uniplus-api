@@ -18,7 +18,7 @@ internal static class MotivoDeTeste
 
     /// <summary>O lugar da primeira fase do cronograma do processo.</summary>
     internal static LugarDaDecisao LugarDaPrimeiraFase(ProcessoSeletivo processo) =>
-        LugarDaDecisao.DaFase(processo.CronogramaFases[0].FaseCanonicaOrigemId);
+        LugarDaDecisao.DaFase(processo.CronogramaFases[0].TipoFaseOrigemId);
 
     /// <summary>A escolha do motivo no lugar, incluída pelo domínio no processo em rascunho.</summary>
     internal static MotivoDeDecisaoDoProcesso Escolhido(ProcessoSeletivo processo, LugarDaDecisao lugar, MotivoDeDecisao origem) =>

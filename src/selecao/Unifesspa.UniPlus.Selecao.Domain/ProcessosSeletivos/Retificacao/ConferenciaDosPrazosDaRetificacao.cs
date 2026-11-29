@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// nunca começou se prorrogam sempre. O período de isenção não se reduz e, iniciada e encerrada, não reabre. Na fase que
 /// ainda não começou, o início e o término mudam livremente, e o que o período de isenção precisa cumprir é conferido pelas
 /// regras de publicação sobre o cronograma novo. A fase retirada é recusa da conferência da configuração.
-/// A fase se identifica pela fase canônica de origem e a etapa pelo <c>Id</c>. As recusas se acumulam, cada uma no
+/// A fase se identifica pelo tipo de fase de origem e a etapa pelo <c>Id</c>. As recusas se acumulam, cada uma no
 /// campo do prazo (ADR-0125), e o campo aponta a fase ou a etapa pela posição dela na ordem canônica do documento novo, e não
 /// na lista como veio; no término vale a primeira, do mais específico ao mais geral.
 /// </summary>
@@ -32,8 +32,8 @@ public static class ConferenciaDosPrazosDaRetificacao
         return
         [
             .. andamento.FasesDaBase
-                .Where(basePublicada => novasPorOrigem.ContainsKey(basePublicada.FaseCanonicaOrigemId))
-                .SelectMany(basePublicada => RecusasDaFase(basePublicada, novasPorOrigem[basePublicada.FaseCanonicaOrigemId], andamento)),
+                .Where(basePublicada => novasPorOrigem.ContainsKey(basePublicada.TipoFaseOrigemId))
+                .SelectMany(basePublicada => RecusasDaFase(basePublicada, novasPorOrigem[basePublicada.TipoFaseOrigemId], andamento)),
             .. RecusasDasEtapasIniciadas(etapasNovas, andamento),
         ];
     }
@@ -41,7 +41,7 @@ public static class ConferenciaDosPrazosDaRetificacao
     private static Dictionary<Guid, (FaseCronograma Fase, int Posicao)> FasesNoDocumentoPorOrigem(IEnumerable<FaseCronograma> fasesNovas) =>
         OrdemDaConfiguracao.Fases(fasesNovas)
             .Select(static (fase, posicao) => (Fase: fase, Posicao: posicao))
-            .ToDictionary(static par => par.Fase.FaseCanonicaOrigemId);
+            .ToDictionary(static par => par.Fase.TipoFaseOrigemId);
 
     private static IEnumerable<FieldError> RecusasDaFase(FaseCronograma basePublicada, (FaseCronograma Fase, int Posicao) noDocumento, AndamentoDasFases andamento)
     {
@@ -133,7 +133,7 @@ public static class ConferenciaDosPrazosDaRetificacao
         OrdemDoCronograma ordem = OrdemDoCronograma.Do(andamento.FasesDaBase);
 
         return andamento.FasesDaBase
-            .Where(outra => ordem.Posterior(outra, fase) && andamento.Fatos.FasesIniciadas.Contem(outra.FaseCanonicaOrigemId))
+            .Where(outra => ordem.Posterior(outra, fase) && andamento.Fatos.FasesIniciadas.Contem(outra.TipoFaseOrigemId))
             .OrderBy(static outra => outra.Ordem)
             .ThenBy(static outra => outra.Codigo, StringComparer.Ordinal)
             .FirstOrDefault();

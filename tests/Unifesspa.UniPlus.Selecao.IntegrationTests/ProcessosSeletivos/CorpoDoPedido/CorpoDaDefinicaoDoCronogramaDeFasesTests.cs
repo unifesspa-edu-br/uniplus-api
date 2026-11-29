@@ -17,7 +17,7 @@ public sealed class CorpoDaDefinicaoDoCronogramaDeFasesTests(ITestOutputHelper s
     public void DefinicaoDoCronograma_ComTodasAsFasesBancasCategoriasEAtos_CabeNoLimiteDoCorpoComFolgaDeQuatroVezes()
     {
         DefinirCronogramaFasesCommand piorCaso = PiorCasoDoCronogramaDeFases.Definicao(
-            FaseCanonicaSeed.Itens.Count, TiposDeBancaSemeados, CategoriaDocumentoSeed.Itens.Count, CodigosDosTiposDeAtoSemeados.Todos);
+            TipoFaseSeed.Itens.Count, TiposDeBancaSemeados, CategoriaDocumentoSeed.Itens.Count, CodigosDosTiposDeAtoSemeados.Todos);
 
         int bytes = MedidorDoCorpoDoPedido.Bytes(piorCaso.Fases);
         saida.WriteLine($"Cronograma de fases, em bytes: pior caso válido {bytes}, com {piorCaso.Fases.Count} fases.");
@@ -26,12 +26,12 @@ public sealed class CorpoDaDefinicaoDoCronogramaDeFasesTests(ITestOutputHelper s
     }
 
     [Fact]
-    public void DefinicaoDoCronograma_NoPiorCaso_NaoRepeteFaseCanonicaNemOrdem()
+    public void DefinicaoDoCronograma_NoPiorCaso_NaoRepeteTipoFaseNemOrdem()
     {
         DefinirCronogramaFasesCommand piorCaso = PiorCasoDoCronogramaDeFases.Definicao(
-            FaseCanonicaSeed.Itens.Count, TiposDeBancaSemeados, CategoriaDocumentoSeed.Itens.Count, CodigosDosTiposDeAtoSemeados.Todos);
+            TipoFaseSeed.Itens.Count, TiposDeBancaSemeados, CategoriaDocumentoSeed.Itens.Count, CodigosDosTiposDeAtoSemeados.Todos);
 
-        piorCaso.Fases.Select(static f => f.FaseCanonicaId).Distinct().Should().HaveCount(piorCaso.Fases.Count);
+        piorCaso.Fases.Select(static f => f.TipoFaseId).Distinct().Should().HaveCount(piorCaso.Fases.Count);
         piorCaso.Fases.Select(static f => f.Ordem).Distinct().Should().HaveCount(piorCaso.Fases.Count);
     }
 }

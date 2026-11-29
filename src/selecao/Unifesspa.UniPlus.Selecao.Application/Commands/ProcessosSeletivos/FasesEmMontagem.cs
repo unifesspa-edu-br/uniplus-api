@@ -15,13 +15,13 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
 /// <summary>
 /// As fases de uma edição do cronograma enquanto são montadas a partir do payload, resolvendo no cadastro atual a
-/// fase canônica, a unidade responsável, as bancas, os produtos, a regra de recurso e o vocabulário de fatos do enquadramento
+/// tipo de fase, a unidade responsável, as bancas, os produtos, a regra de recurso e o vocabulário de fatos do enquadramento
 /// da regra de homologação (ADR-0125). Guarda o que a
 /// edição acumula, as fases montadas e as recusas, e por isso vive só pela duração dela.
 /// </summary>
 /// <remarks>
 /// Nenhuma passada pura antecede os cadastros: os tipos de decisão são conferidos pelo domínio, na fábrica da fase,
-/// junto das demais violações dela. A data de origem é cópia da fase canônica, o papel de cada produto depende do
+/// junto das demais violações dela. A data de origem é cópia do tipo de fase, o papel de cada produto depende do
 /// catálogo de tipos de ato e os candidatos atendidos pela banca dependem do cadastro de categorias, e por isso as
 /// recusas de produto e as da fábrica da fase acumulam por fase, e a recusa do domínio sai como lote, com o campo de
 /// cada violação. A regra de recurso e a regra de homologação recusadas também acumulam, sem impedir as demais partes
@@ -87,21 +87,21 @@ internal sealed class FasesEmMontagem
     private void ResolverReferencia(FaseCronogramaInput input, IReadOnlyList<FaseCronogramaInput> fases, int indice)
     {
         if (input.ReferenciaTemporalDosDados is not { } referencia) return;
-        bool fora = referencia.FaseCanonicaId is { } id && !fases.Any(f => f.FaseCanonicaId == id);
-        Guid? faseId = IdDaFaseCitada(referencia.FaseCanonicaId);
+        bool fora = referencia.TipoFaseId is { } id && !fases.Any(f => f.TipoFaseId == id);
+        Guid? faseId = IdDaFaseCitada(referencia.TipoFaseId);
         Result<ReferenciaTemporalFatos> criada = ReferenciaTemporalFatos.Criar(referencia.Tipo, referencia.Data, faseId);
         _recusas.AddRange(criada.Errors.Select(e => ComIndice(NoCampoDaReferencia(e), indice)));
-        if (fora) _recusas.Add(new($"fases[{indice}].referenciaTemporalDosDados.faseCanonicaId", new DomainError(
+        if (fora) _recusas.Add(new($"fases[{indice}].referenciaTemporalDosDados.tipoFaseId", new DomainError(
             "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso", "A fase de referência da data deve ser uma das fases do cronograma do processo.")));
-        if (criada.IsSuccess && !fora) _fases.FirstOrDefault(f => f.FaseCanonicaOrigemId == input.FaseCanonicaId)?.DefinirReferenciaTemporalDosDados(criada.Value);
+        if (criada.IsSuccess && !fora) _fases.FirstOrDefault(f => f.TipoFaseOrigemId == input.TipoFaseId)?.DefinirReferenciaTemporalDosDados(criada.Value);
     }
 
-    private Guid? IdDaFaseCitada(Guid? canonicaId) => canonicaId is null ? null
-        : _fases.FirstOrDefault(f => f.FaseCanonicaOrigemId == canonicaId)?.Id ?? Guid.NewGuid();
+    private Guid? IdDaFaseCitada(Guid? tipoDeFaseId) => tipoDeFaseId is null ? null
+        : _fases.FirstOrDefault(f => f.TipoFaseOrigemId == tipoDeFaseId)?.Id ?? Guid.NewGuid();
 
     private static FieldError NoCampoDaReferencia(FieldError erro) => erro with
     {
-        Field = $"referenciaTemporalDosDados.{(erro.Field == "faseId" ? "faseCanonicaId" : erro.Field)}",
+        Field = $"referenciaTemporalDosDados.{(erro.Field == "faseId" ? "tipoFaseId" : erro.Field)}",
     };
 
     private Result<List<FaseCronograma>> FalhaInterrompida(Result interrupcao, IReadOnlyList<FaseCronogramaInput> fases, int indice) =>
@@ -114,7 +114,7 @@ internal sealed class FasesEmMontagem
 
     private void ReservarChaves(IReadOnlyList<FaseCronogramaInput> fases)
     {
-        foreach (FaseCronograma fase in _fasesGravadas.Where(fase => fases.Any(declarada => declarada.FaseCanonicaId == fase.FaseCanonicaOrigemId)))
+        foreach (FaseCronograma fase in _fasesGravadas.Where(fase => fases.Any(declarada => declarada.TipoFaseId == fase.TipoFaseOrigemId)))
         {
             _chaves.Adicionar(fase.Chave);
         }
@@ -157,7 +157,7 @@ internal sealed class FasesEmMontagem
         FaseCronogramaInput input, int indice, InsumosDaFase insumos, ProdutosConferidos<ProdutoDaFase> produtos, CancellationToken cancellationToken)
     {
         _recusas.AddRange(produtos.Recusas);
-        Result<RegraRecursoFase?> regraDeRecurso = await RegraDeRecursoAsync(input, indice, insumos.Canonica.Codigo, produtos, cancellationToken)
+        Result<RegraRecursoFase?> regraDeRecurso = await RegraDeRecursoAsync(input, indice, insumos.TipoDeFase.Codigo, produtos, cancellationToken)
             .ConfigureAwait(false);
         _recusas.AddRange(regraDeRecurso.Errors);
         await MontarRegraDeHomologacaoECriarFaseAsync(input, indice, insumos, produtos, regraDeRecurso.Value, cancellationToken).ConfigureAwait(false);
@@ -205,38 +205,38 @@ internal sealed class FasesEmMontagem
     private async Task<Result<InsumosDaFase>> ResolverInsumosAsync(
         FaseCronogramaInput input, int indice, CancellationToken cancellationToken)
     {
-        FaseCanonicaView? canonica = await _cadastros.FasesCanonicas
-            .ObterPorIdAsync(input.FaseCanonicaId, cancellationToken).ConfigureAwait(false);
-        return canonica is null
-            ? InterrupcaoDaEdicao.Com<InsumosDaFase>($"fases[{indice}].faseCanonicaId", new DomainError(
-                FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada,
+        TipoFaseView? tipoDeFase = await _cadastros.TiposFase
+            .ObterPorIdAsync(input.TipoFaseId, cancellationToken).ConfigureAwait(false);
+        return tipoDeFase is null
+            ? InterrupcaoDaEdicao.Com<InsumosDaFase>($"fases[{indice}].tipoFaseId", new DomainError(
+                FaseCronogramaErrorCodes.TipoFaseNaoEncontrado,
                 "O tipo de fase escolhido não existe no catálogo ou foi removido."))
-            : await ResolverInsumosDaFaseAsync(input, indice, canonica, cancellationToken).ConfigureAwait(false);
+            : await ResolverInsumosDaFaseAsync(input, indice, tipoDeFase, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<InsumosDaFase>> ResolverInsumosDaFaseAsync(
-        FaseCronogramaInput input, int indice, FaseCanonicaView canonica, CancellationToken cancellationToken)
+        FaseCronogramaInput input, int indice, TipoFaseView tipoDeFase, CancellationToken cancellationToken)
     {
-        Result<UnidadeResponsavelSnapshot?> unidade = await UnidadeAsync(input.UnidadeResponsavelId, indice, canonica, cancellationToken).ConfigureAwait(false);
+        Result<UnidadeResponsavelSnapshot?> unidade = await UnidadeAsync(input.UnidadeResponsavelId, indice, tipoDeFase, cancellationToken).ConfigureAwait(false);
         if (unidade.IsFailure)
         {
             return Result<InsumosDaFase>.ValidationFailure(unidade.Errors);
         }
 
         Result<List<BancaRequerida>> bancas = await _bancas
-            .MontarAsync(input, indice, BancasGravadasDaFase(input.FaseCanonicaId), cancellationToken).ConfigureAwait(false);
+            .MontarAsync(input, indice, BancasGravadasDaFase(input.TipoFaseId), cancellationToken).ConfigureAwait(false);
         return bancas.IsFailure
             ? Result<InsumosDaFase>.ValidationFailure(bancas.Errors)
-            : Result<InsumosDaFase>.Success(new InsumosDaFase(canonica, unidade.Value, bancas.Value!));
+            : Result<InsumosDaFase>.Success(new InsumosDaFase(tipoDeFase, unidade.Value, bancas.Value!));
     }
 
-    // As bancas da fase que a redefinição substitui, achada pela fase canônica: a banca que continua com o mesmo tipo mantém a cópia.
-    private IReadOnlyCollection<BancaRequerida> BancasGravadasDaFase(Guid faseCanonicaId) =>
-        _fasesGravadas.FirstOrDefault(fase => fase.FaseCanonicaOrigemId == faseCanonicaId)?.BancasRequeridas ?? [];
+    // As bancas da fase que a redefinição substitui, achada pelo tipo de fase: a banca que continua com o mesmo tipo mantém a cópia.
+    private IReadOnlyCollection<BancaRequerida> BancasGravadasDaFase(Guid tipoFaseId) =>
+        _fasesGravadas.FirstOrDefault(fase => fase.TipoFaseOrigemId == tipoFaseId)?.BancasRequeridas ?? [];
 
     // A unidade é resolvida no cadastro atual a cada definição; a fase sem unidade declarada não consulta o cadastro.
     private async Task<Result<UnidadeResponsavelSnapshot?>> UnidadeAsync(
-        Guid? unidadeId, int indice, FaseCanonicaView canonica, CancellationToken cancellationToken)
+        Guid? unidadeId, int indice, TipoFaseView tipoDeFase, CancellationToken cancellationToken)
     {
         if (unidadeId is not { } id)
         {
@@ -247,7 +247,7 @@ internal sealed class FasesEmMontagem
         return unidade is null
             ? InterrupcaoDaEdicao.Com<UnidadeResponsavelSnapshot?>($"fases[{indice}].unidadeResponsavelId", new DomainError(
                 FaseCronogramaErrorCodes.UnidadeResponsavelNaoEncontrada,
-                $"A unidade responsável escolhida para a fase {new CitacaoDaFase(canonica.Nome)} não existe no cadastro de unidades ou foi removida. Escolha outra unidade."))
+                $"A unidade responsável escolhida para a fase {new CitacaoDaFase(tipoDeFase.Nome)} não existe no cadastro de unidades ou foi removida. Escolha outra unidade."))
             : Result<UnidadeResponsavelSnapshot?>.Success(unidade);
     }
 
@@ -259,18 +259,18 @@ internal sealed class FasesEmMontagem
         RegraRecursoFase? regraRecurso,
         RegraDeHomologacaoDasInscricoes? regraDeHomologacao)
     {
-        ChaveLocal chave = ChaveDaFase(insumos.Canonica);
+        ChaveLocal chave = ChaveDaFase(insumos.TipoDeFase);
         Result<FaseCronograma> fase = FaseCronograma.Criar(
-            chave, OrigemCanonicaDaFaseDoCadastro.De(insumos.Canonica),
+            chave, OrigemDoTipoDeFaseDoCadastro.De(insumos.TipoDeFase),
             new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault() },
             new(produtos, regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
             insumos.Bancas);
         Acumular(fase, indice, RecusasDosCamposAusentes(input).Any());
     }
 
-    private ChaveLocal ChaveDaFase(FaseCanonicaView tipo)
+    private ChaveLocal ChaveDaFase(TipoFaseView tipo)
     {
-        FaseCronograma? existente = _fasesGravadas.FirstOrDefault(fase => fase.FaseCanonicaOrigemId == tipo.Id);
+        FaseCronograma? existente = _fasesGravadas.FirstOrDefault(fase => fase.TipoFaseOrigemId == tipo.Id);
         if (existente is not null)
         {
             return existente.Chave;
@@ -304,5 +304,5 @@ internal sealed class FasesEmMontagem
     private static FieldError ComIndice(FieldError erro, int indice) => erro.NoCaminhoDoItem($"fases[{indice}]");
 }
 
-/// <summary>O que a fase precisa do cadastro antes de seus produtos: a fase canônica, a unidade e as bancas.</summary>
-internal sealed record InsumosDaFase(FaseCanonicaView Canonica, UnidadeResponsavelSnapshot? Unidade, List<BancaRequerida> Bancas);
+/// <summary>O que a fase precisa do cadastro antes de seus produtos: o tipo de fase, a unidade e as bancas.</summary>
+internal sealed record InsumosDaFase(TipoFaseView TipoDeFase, UnidadeResponsavelSnapshot? Unidade, List<BancaRequerida> Bancas);

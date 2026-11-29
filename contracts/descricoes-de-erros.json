@@ -3526,7 +3526,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "A operação tentou alterar o código de uma condição cujo código atual é\n`PCD` — o único código reservado deste cadastro (ADR-0067) — para um código\ndiferente.",
-        "Diferente de modalidade e fase canônica, este cadastro não tem um conjunto\nfixo de códigos protegidos semeados: `PCD` só se torna protegida depois de\nexistir uma condição viva com esse código, criada normalmente pelo\ncadastro. A partir daí, renomear essa condição para outro código é\nrecusado — editar nome e descrição mantendo o código `PCD` continua\npermitido."
+        "Diferente de modalidade e tipo de fase, este cadastro não tem um conjunto\nfixo de códigos protegidos semeados: `PCD` só se torna protegida depois de\nexistir uma condição viva com esse código, criada normalmente pelo\ncadastro. A partir daí, renomear essa condição para outro código é\nrecusado — editar nome e descrição mantendo o código `PCD` continua\npermitido."
       ],
       "comoResolver": [
         "Não é possível trocar o código de uma condição `PCD` por outro. Envie a\natualização mantendo o código `PCD`, ou crie uma condição nova com o código\ndesejado."
@@ -3770,237 +3770,6 @@
       ],
       "ondeAparece": [
         "Remoção de um curso"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.agrupa_etapas_apenas_avaliacao",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O sinalizador **agrupa etapas** (campo `agrupaEtapas`) foi enviado como\nverdadeiro numa fase cujo código não é `AVALIACAO`.",
-        "Fase canônica não é Etapa — a Etapa pontuada pertence a outro cadastro; este\nsinalizador só marca qual fase as agrupa, e no vocabulário de catorze fases\nsó a de avaliação cumpre esse papel."
-      ],
-      "comoResolver": [
-        "Envie `agrupaEtapas: false`, ou — se a intenção é mesmo agrupar etapas\npontuadas — isso só é válido na fase de código `AVALIACAO`."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica, quando o código não é AVALIACAO",
-        "Atualização de uma fase canônica, quando o código não é AVALIACAO"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.base_legal_tamanho",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A **base legal** da fase canônica excede o tamanho máximo aceito: 500\ncaracteres."
-      ],
-      "comoResolver": [
-        "Reduza a base legal para até 500 caracteres."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica",
-        "Atualização de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_fora_do_conjunto_canonico",
-      "requisitos": [
-        "UNI-REQ-0139"
-      ],
-      "oQueAconteceu": [
-        "O código informado respeita o formato (`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`), mas não é um dos\ncatorze códigos do conjunto canônico:",
-        "`INSCRICAO`, `SOLICITACAO_ISENCAO`, `HOMOLOGACAO_INSCRICOES`, `ENSALAMENTO`,\n`AVALIACAO`, `CLASSIFICACAO`, `RESULTADO_FINAL`, `HETEROIDENTIFICACAO`,\n`AVALIACAO_BIOPSICOSSOCIAL`, `HABILITACAO`, `MATRICULA`,\n`HOMOLOGACAO_RESULTADO_FINAL`, `LISTA_ESPERA`, `CHAMADA`.",
-        "Não há código para o resultado preliminar nem para o recurso: toda fase que publica um\nresultado preliminar publica nela mesma o definitivo do mesmo tipo de ato, e o\nrecurso é configuração da fase ou da etapa.",
-        "Os catorze tipos de fase já vêm cadastrados. Os atributos de cada tipo que\npodem ser alterados estão no `UNI-REQ-0139`. O próprio conjunto de códigos aceitos é fixo em código, não\nconfigurável."
-      ],
-      "comoResolver": [
-        "Use um dos catorze códigos do conjunto canônico listados acima."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_formato_invalido",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O **código** informado não respeita o formato `^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$` ou excede 60 caracteres. Começa com letra maiúscula e contém letras maiúsculas ou dígitos, separados por sublinhados isolados.",
-        "Esta validação é só de formato. Um código bem formado ainda pode não\npertencer ao conjunto canônico das catorze fases — ver\n[código fora do conjunto canônico](/erros/uniplus.configuracao.fase_canonica.codigo_fora_do_conjunto_canonico)."
-      ],
-      "comoResolver": [
-        "Use letra maiúscula inicial, letras maiúsculas ou dígitos e sublinhados isolados, com até 60 caracteres."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_ja_existe",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Já existe uma fase canônica **viva** com o código informado.",
-        "A unicidade é sobre fases vivas — um código de uma fase removida (soft\ndelete) pode ser reutilizado. A conferência cobre tanto o caminho comum\n(consulta prévia) quanto a corrida entre duas criações concorrentes com o\nmesmo código: o índice único parcial do banco garante a exclusividade, e uma\nviolação nele é traduzida para este mesmo erro."
-      ],
-      "comoResolver": [
-        "Use um código diferente, ou — se a intenção é a fase que já existe —\natualize a fase viva existente em vez de criar uma nova."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_obrigatorio",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A operação foi recusada porque o **código** da fase canônica não foi\npreenchido.",
-        "O código (ex.: `INSCRICAO`, `AVALIACAO`, `CLASSIFICACAO`) é a chave natural da\nfase — único entre fases vivas e imutável após a criação: o vocabulário\ncanônico de fases do cronograma é fixo."
-      ],
-      "comoResolver": [
-        "Informe um código para a fase canônica."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.coleta_inscricao_e_isencao_mutuamente_exclusivas",
-      "requisitos": [
-        "UNI-REQ-0106"
-      ],
-      "oQueAconteceu": [
-        "A fase canônica veio com `coletaInscricao` e `coletaSolicitacaoIsencao` verdadeiros ao mesmo tempo. O pedido de isenção da taxa e a inscrição têm períodos distintos, cada um na sua fase, e por isso uma fase não pode ser as duas coisas. Nada foi gravado.",
-        "Na atualização, a fase é procurada antes desta conferência: só o nome, a descrição, a base legal e a origem da data são conferidos antes da busca. Com um identificador inexistente a resposta é [fase canônica não encontrada](/erros/uniplus.configuracao.fase_canonica.nao_encontrada), mesmo que o conteúdo enviado também tivesse este problema."
-      ],
-      "comoResolver": [
-        "Deixe verdadeira só uma das marcas. A solicitação de isenção pertence à fase `SOLICITACAO_ISENCAO`; a coleta da inscrição pertence à fase em que a inscrição é recebida. Consulte também [apenas a fase de isenção abre o pedido](/erros/uniplus.configuracao.fase_canonica.solicitacao_isencao_apenas_na_fase_de_isencao)."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica (POST /api/configuracao/admin/fases-canonicas)",
-        "Atualização de uma fase canônica (PUT /api/configuracao/admin/fases-canonicas/`{id}`), depois de a fase ser encontrada"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.descricao_tamanho",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A **descrição** da fase canônica excede o tamanho máximo aceito: 300\ncaracteres."
-      ],
-      "comoResolver": [
-        "Reduza a descrição para até 300 caracteres."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica",
-        "Atualização de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.nao_encontrada",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O identificador informado não corresponde a nenhuma fase canônica existente\n— ou porque nunca existiu, ou porque já foi removida (soft delete).",
-        "A remoção de uma fase canônica não é bloqueada pelo uso da cópia guardada na configuração do módulo Seleção (ADR-0061)."
-      ],
-      "comoResolver": [
-        "Confira o identificador da fase. Se ela foi removida, cadastre uma nova ou\nuse outra já existente."
-      ],
-      "ondeAparece": [
-        "Atualização de uma fase canônica, com identificador que não resolve",
-        "Remoção de uma fase canônica, com identificador que não resolve"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.nome_obrigatorio",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A operação foi recusada porque o **nome** da fase canônica não foi\npreenchido — diferente do código (fixo, do conjunto canônico), o nome é o\nrótulo de exibição da fase."
-      ],
-      "comoResolver": [
-        "Informe um nome para a fase canônica."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica",
-        "Atualização de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.nome_tamanho",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O **nome** da fase canônica excede o tamanho máximo aceito: 200 caracteres."
-      ],
-      "comoResolver": [
-        "Reduza o nome para até 200 caracteres."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica",
-        "Atualização de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.origem_data_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A **origem da data** (campo `origemData`) informada não é um dos dois códigos aceitos: `NO_EDITAL` ou `NA_EXECUCAO`.",
-        "A comparação é exata: espaços nas pontas e diferença entre maiúsculas e minúsculas\nnão são aceitos, e qualquer outro valor é recusado. A lista, com o rótulo de cada\ncódigo, está em `GET /api/configuracao/vocabularios/origens-data-fase`."
-      ],
-      "comoResolver": [
-        "Informe um dos dois códigos válidos: `NO_EDITAL` (a data é fixada no edital e o\nperíodo da fase é obrigatório) ou `NA_EXECUCAO` (a unidade responsável pela\nfase define a data na execução e o período é opcional)."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica",
-        "Atualização de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.origem_data_obrigatoria",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A operação foi recusada porque a **origem da data** (campo `origemData`) da fase\ncanônica não foi preenchida.",
-        "Este campo decide quando a data da fase é definida e, com isso, se o período\nda fase é obrigatório:",
-        "- `NO_EDITAL` — a data é fixada no edital, e o período da fase é obrigatório;\n- `NA_EXECUCAO` — a unidade responsável pela fase define a data na execução,\n  e o período é opcional.",
-        "Não tem valor padrão — omiti-lo é recusado."
-      ],
-      "comoResolver": [
-        "Informe a origem da data da fase: `NO_EDITAL` ou `NA_EXECUCAO`."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica",
-        "Atualização de uma fase canônica"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.solicitacao_isencao_apenas_na_fase_de_isencao",
-      "requisitos": [
-        "UNI-REQ-0106"
-      ],
-      "oQueAconteceu": [
-        "A fase canônica trouxe `coletaSolicitacaoIsencao` incoerente com o seu código. A regra vale nos dois sentidos:",
-        "- `coletaSolicitacaoIsencao` verdadeiro só é aceito na fase com código `SOLICITACAO_ISENCAO`;\n- na fase `SOLICITACAO_ISENCAO`, o campo precisa ser verdadeiro.",
-        "Quando o campo é omitido, vale falso. Por isso, ao cadastrar a fase `SOLICITACAO_ISENCAO`, é preciso informar `coletaSolicitacaoIsencao: true` de forma explícita. Nada foi gravado.",
-        "Na atualização, a fase é procurada antes desta conferência: só o nome, a descrição, a base legal e a origem da data são conferidos antes da busca. Com um identificador inexistente a resposta é [fase canônica não encontrada](/erros/uniplus.configuracao.fase_canonica.nao_encontrada), mesmo que o conteúdo enviado também tivesse este problema."
-      ],
-      "comoResolver": [
-        "Ajuste `coletaSolicitacaoIsencao` ao código da fase: verdadeiro apenas na fase `SOLICITACAO_ISENCAO` e falso em todas as outras. Se a intenção era abrir um período de pedido de isenção em outra fase, cadastre o período na fase `SOLICITACAO_ISENCAO`."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica (POST /api/configuracao/admin/fases-canonicas)",
-        "Atualização de uma fase canônica (PUT /api/configuracao/admin/fases-canonicas/`{id}`), depois de a fase ser encontrada"
-      ]
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.unidade_sugerida_nao_encontrada",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O campo `unidadeSugeridaId` não corresponde a nenhuma unidade da Unifesspa **viva**: o identificador não existe, ou a unidade foi removida. A unidade sugerida é opcional e orientativa: indica qual unidade costuma responder pela fase, mas o processo seletivo define a unidade responsável na sua própria configuração. A resposta aponta o campo `unidadeSugeridaId` em `errors[]`. Nada foi gravado.",
-        "**Na criação**, o campo é conferido depois das demais conferências da fase (a fase só chega a esta etapa com os outros campos válidos), e omiti-lo cria a fase sem unidade sugerida.",
-        "**Na atualização**, a fase é procurada antes (com identificador inexistente a resposta é [fase canônica não encontrada](/erros/uniplus.configuracao.fase_canonica.nao_encontrada)) e as coerências dos campos são conferidas antes da unidade. A atualização substitui a sugestão por inteiro: o valor enviado é comparado com o já gravado, e só uma troca é conferida. Reenviar o identificador que já está gravado preserva a sugestão, mesmo que a unidade tenha sido removida depois. **Omitir o campo, ou enviá-lo nulo, remove a sugestão existente.**"
-      ],
-      "comoResolver": [
-        "Informe em `unidadeSugeridaId` o identificador de uma unidade da Unifesspa existente na listagem de unidades.",
-        "- **Criação:** omita o campo se a fase não tem unidade sugerida.\n- **Atualização:** para manter a sugestão atual, reenvie o identificador já gravado; para trocá-la, envie o de uma unidade viva; para retirá-la, omita o campo ou envie nulo. Omitir o campo sem querer remove a sugestão."
-      ],
-      "ondeAparece": [
-        "Criação de uma fase canônica (POST /api/configuracao/admin/fases-canonicas), depois de as demais conferências da fase",
-        "Atualização de uma fase canônica (PUT /api/configuracao/admin/fases-canonicas/`{id}`), depois de a fase ser encontrada e quando a unidade sugerida enviada é diferente da gravada"
       ]
     },
     {
@@ -4962,11 +4731,11 @@
         "UNI-REQ-0143"
       ],
       "oQueAconteceu": [
-        "O ponto de resolução é a fase do processo em que o valor do fato fica conhecido (UNI-REQ-0143), e só pode ser uma das fases canônicas. O `pontoResolucao` do cadastro (`POST /api/configuracao/admin/fatos-candidato`, `POST /api/configuracao/admin/fatos-candidato/derivados` ou `POST /api/configuracao/admin/fatos-candidato/agregados`) ou da alteração da definição (`PUT /api/configuracao/admin/fatos-candidato/{id}/definicao`) de um fato do administrador não é o código de nenhuma delas. A comparação diferencia maiúsculas de minúsculas, e os espaços nas pontas são desconsiderados.",
+        "O ponto de resolução é a fase do processo em que o valor do fato fica conhecido (UNI-REQ-0143), e só pode ser um dos tipos de fase. O `pontoResolucao` do cadastro (`POST /api/configuracao/admin/fatos-candidato`, `POST /api/configuracao/admin/fatos-candidato/derivados` ou `POST /api/configuracao/admin/fatos-candidato/agregados`) ou da alteração da definição (`PUT /api/configuracao/admin/fatos-candidato/{id}/definicao`) de um fato do administrador não é o código de nenhum deles. A comparação diferencia maiúsculas de minúsculas, e os espaços nas pontas são desconsiderados.",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `pontoResolucao`. Nada é gravado. Um ponto vazio recebe [a recusa de ponto de resolução obrigatório](/erros/uniplus.configuracao.fato_candidato.ponto_resolucao_obrigatorio), exceto na alteração da definição de um fato de sistema, em que é ignorado. No fato de sistema, que só aceita mudar o nome, a descrição, a forma de exibição e a proteção de dados, um ponto de resolução diferente do atual recebe a recusa de [definição do fato de sistema travada](/erros/uniplus.configuracao.fato_candidato.definicao_do_fato_de_sistema_travada)."
       ],
       "comoResolver": [
-        "Use o código de uma fase canônica, escrito como na lista do vocabulário (`GET /api/configuracao/vocabularios/fases-canonicas`), em maiúsculas e com sublinhado."
+        "Use o código de um tipo de fase, escrito como na lista do vocabulário (`GET /api/configuracao/vocabularios/tipos-de-fase`), em maiúsculas e com sublinhado."
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
@@ -4983,7 +4752,7 @@
         "A recusa vem na lista `errors` da resposta, com `field` igual a `pontoResolucao`. Nada é gravado."
       ],
       "comoResolver": [
-        "Informe o código de uma fase canônica, como na lista do vocabulário (`GET /api/configuracao/vocabularios/fases-canonicas`). Um código que não é de nenhuma fase recebe [a recusa de ponto de resolução fora do conjunto canônico](/erros/uniplus.configuracao.fato_candidato.ponto_resolucao_invalido)."
+        "Informe o código de um tipo de fase, como na lista do vocabulário (`GET /api/configuracao/vocabularios/tipos-de-fase`). Um código que não é de nenhuma fase recebe [a recusa de ponto de resolução fora do conjunto canônico](/erros/uniplus.configuracao.fato_candidato.ponto_resolucao_invalido)."
       ],
       "ondeAparece": [
         "Cadastro de um fato do catálogo (declarado, derivado ou resumo de grupo)",
@@ -7210,7 +6979,7 @@
         "A recusa vem na lista `errors` da resposta, com `field` igual a `antecessoraCodigo`. Se o outro código também tiver problema, a recusa dele vem na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
-        "Use o código no formato do vocabulário, por exemplo `INSCRICAO` ou `RESULTADO_FINAL`. Os códigos válidos vêm de `GET /api/configuracao/vocabularios/fases-canonicas`."
+        "Use o código no formato do vocabulário, por exemplo `INSCRICAO` ou `RESULTADO_FINAL`. Os códigos válidos vêm de `GET /api/configuracao/vocabularios/tipos-de-fase`."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -7224,7 +6993,7 @@
         "A recusa vem na lista `errors` da resposta, com `field` igual a `antecessoraCodigo`. Se o outro código também tiver problema, a recusa dele vem na mesma resposta, e nada é gravado. As conferências que dependem dos dois códigos, como a de uma fase precedendo a si mesma, só rodam quando ambos são válidos."
       ],
       "comoResolver": [
-        "Informe o código da fase antecessora, uma das catorze do vocabulário de fases (`GET /api/configuracao/vocabularios/fases-canonicas`), e envie de novo."
+        "Informe o código da fase antecessora, uma das catorze do vocabulário de fases (`GET /api/configuracao/vocabularios/tipos-de-fase`), e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -7236,11 +7005,11 @@
         "UNI-REQ-0139"
       ],
       "oQueAconteceu": [
-        "O campo `antecessoraCodigo` do cadastro de uma precedência (`POST /api/configuracao/admin/precedencias-fase`) respeita o formato do código de fase, mas não é um dos catorze códigos do vocabulário fechado de fases do processo seletivo (UNI-REQ-0139). A precedência só liga fases desse vocabulário. A lista completa está em [código fora do conjunto canônico das catorze fases](/erros/uniplus.configuracao.fase_canonica.codigo_fora_do_conjunto_canonico).",
+        "O campo `antecessoraCodigo` do cadastro de uma precedência (`POST /api/configuracao/admin/precedencias-fase`) respeita o formato do código de fase, mas não é um dos catorze códigos do vocabulário fechado de fases do processo seletivo (UNI-REQ-0139). A precedência só liga fases desse vocabulário. A lista completa está em [código fora do conjunto canônico das catorze fases](/erros/uniplus.configuracao.tipo_fase.codigo_fora_do_conjunto_canonico).",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `antecessoraCodigo`; a mensagem não repete o código recusado. Se o outro código também tiver problema, a recusa dele vem na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
-        "Use um dos catorze códigos, que vêm de `GET /api/configuracao/vocabularios/fases-canonicas`, e envie de novo."
+        "Use um dos catorze códigos, que vêm de `GET /api/configuracao/vocabularios/tipos-de-fase`, e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -7297,7 +7066,7 @@
         "Esta conferência só roda quando os dois códigos são válidos, isto é, bem formados e do vocabulário de fases; com problema em um deles, a resposta é a recusa do código (por exemplo, `uniplus.configuracao.precedencia_fase.antecessora_fora_do_conjunto_canonico`). A resposta traz o código de erro e a mensagem, sem a lista `errors`. Nada é gravado."
       ],
       "comoResolver": [
-        "Informe duas fases diferentes: a que vem antes e a que vem depois. Os códigos válidos vêm de `GET /api/configuracao/vocabularios/fases-canonicas`."
+        "Informe duas fases diferentes: a que vem antes e a que vem depois. Os códigos válidos vêm de `GET /api/configuracao/vocabularios/tipos-de-fase`."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -7311,7 +7080,7 @@
         "A recusa vem na lista `errors` da resposta, com `field` igual a `sucessoraCodigo`. Se o outro código também tiver problema, a recusa dele vem na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
-        "Use o código no formato do vocabulário, por exemplo `INSCRICAO` ou `RESULTADO_FINAL`. Os códigos válidos vêm de `GET /api/configuracao/vocabularios/fases-canonicas`."
+        "Use o código no formato do vocabulário, por exemplo `INSCRICAO` ou `RESULTADO_FINAL`. Os códigos válidos vêm de `GET /api/configuracao/vocabularios/tipos-de-fase`."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -7325,7 +7094,7 @@
         "A recusa vem na lista `errors` da resposta, com `field` igual a `sucessoraCodigo`. Se o outro código também tiver problema, a recusa dele vem na mesma resposta, e nada é gravado. As conferências que dependem dos dois códigos, como a de uma fase precedendo a si mesma, só rodam quando ambos são válidos."
       ],
       "comoResolver": [
-        "Informe o código da fase sucessora, uma das catorze do vocabulário de fases (`GET /api/configuracao/vocabularios/fases-canonicas`), e envie de novo."
+        "Informe o código da fase sucessora, uma das catorze do vocabulário de fases (`GET /api/configuracao/vocabularios/tipos-de-fase`), e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -7337,11 +7106,11 @@
         "UNI-REQ-0139"
       ],
       "oQueAconteceu": [
-        "O campo `sucessoraCodigo` do cadastro de uma precedência (`POST /api/configuracao/admin/precedencias-fase`) respeita o formato do código de fase, mas não é um dos catorze códigos do vocabulário fechado de fases do processo seletivo (UNI-REQ-0139). A precedência só liga fases desse vocabulário. A lista completa está em [código fora do conjunto canônico das catorze fases](/erros/uniplus.configuracao.fase_canonica.codigo_fora_do_conjunto_canonico).",
+        "O campo `sucessoraCodigo` do cadastro de uma precedência (`POST /api/configuracao/admin/precedencias-fase`) respeita o formato do código de fase, mas não é um dos catorze códigos do vocabulário fechado de fases do processo seletivo (UNI-REQ-0139). A precedência só liga fases desse vocabulário. A lista completa está em [código fora do conjunto canônico das catorze fases](/erros/uniplus.configuracao.tipo_fase.codigo_fora_do_conjunto_canonico).",
         "A recusa vem na lista `errors` da resposta, com `field` igual a `sucessoraCodigo`; a mensagem não repete o código recusado. Se o outro código também tiver problema, a recusa dele vem na mesma resposta, e nada é gravado."
       ],
       "comoResolver": [
-        "Use um dos catorze códigos, que vêm de `GET /api/configuracao/vocabularios/fases-canonicas`, e envie de novo."
+        "Use um dos catorze códigos, que vêm de `GET /api/configuracao/vocabularios/tipos-de-fase`, e envie de novo."
       ],
       "ondeAparece": [
         "Cadastro de uma precedência entre fases"
@@ -8353,7 +8122,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O texto de **fase típica** excede o tamanho máximo aceito: 60 caracteres.",
-        "Este campo é um rótulo orientativo — a fase em que a banca usualmente atua\n—, **não** uma referência para o cadastro de fase canônica: pode ficar\nnulo e pode conter um valor que não corresponda a nenhuma fase cadastrada,\nsem que isso seja conferido."
+        "Este campo é um rótulo orientativo — a fase em que a banca usualmente atua\n—, **não** uma referência para o cadastro de tipo de fase: pode ficar\nnulo e pode conter um valor que não corresponda a nenhuma fase cadastrada,\nsem que isso seja conferido."
       ],
       "comoResolver": [
         "Reduza o texto de fase típica para até 60 caracteres."
@@ -9606,6 +9375,237 @@
       ]
     },
     {
+      "codigo": "uniplus.configuracao.tipo_fase.agrupa_etapas_apenas_avaliacao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O sinalizador **agrupa etapas** (campo `agrupaEtapas`) foi enviado como\nverdadeiro numa fase cujo código não é `AVALIACAO`.",
+        "Tipo de fase não é Etapa — a Etapa pontuada pertence a outro cadastro; este\nsinalizador só marca qual fase as agrupa, e no vocabulário de catorze fases\nsó a de avaliação cumpre esse papel."
+      ],
+      "comoResolver": [
+        "Envie `agrupaEtapas: false`, ou — se a intenção é mesmo agrupar etapas\npontuadas — isso só é válido na fase de código `AVALIACAO`."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase, quando o código não é AVALIACAO",
+        "Atualização de um tipo de fase, quando o código não é AVALIACAO"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.base_legal_tamanho",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A **base legal** do tipo de fase excede o tamanho máximo aceito: 500\ncaracteres."
+      ],
+      "comoResolver": [
+        "Reduza a base legal para até 500 caracteres."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase",
+        "Atualização de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_fora_do_conjunto_canonico",
+      "requisitos": [
+        "UNI-REQ-0139"
+      ],
+      "oQueAconteceu": [
+        "O código informado respeita o formato (`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`), mas não é um dos\ncatorze códigos do conjunto canônico:",
+        "`INSCRICAO`, `SOLICITACAO_ISENCAO`, `HOMOLOGACAO_INSCRICOES`, `ENSALAMENTO`,\n`AVALIACAO`, `CLASSIFICACAO`, `RESULTADO_FINAL`, `HETEROIDENTIFICACAO`,\n`AVALIACAO_BIOPSICOSSOCIAL`, `HABILITACAO`, `MATRICULA`,\n`HOMOLOGACAO_RESULTADO_FINAL`, `LISTA_ESPERA`, `CHAMADA`.",
+        "Não há código para o resultado preliminar nem para o recurso: toda fase que publica um\nresultado preliminar publica nela mesma o definitivo do mesmo tipo de ato, e o\nrecurso é configuração da fase ou da etapa.",
+        "Os catorze tipos de fase já vêm cadastrados. Os atributos de cada tipo que\npodem ser alterados estão no `UNI-REQ-0139`. O próprio conjunto de códigos aceitos é fixo em código, não\nconfigurável."
+      ],
+      "comoResolver": [
+        "Use um dos catorze códigos do conjunto canônico listados acima."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_formato_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O **código** informado não respeita o formato `^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$` ou excede 60 caracteres. Começa com letra maiúscula e contém letras maiúsculas ou dígitos, separados por sublinhados isolados.",
+        "Esta validação é só de formato. Um código bem formado ainda pode não\npertencer ao conjunto canônico das catorze fases — ver\n[código fora do conjunto canônico](/erros/uniplus.configuracao.tipo_fase.codigo_fora_do_conjunto_canonico)."
+      ],
+      "comoResolver": [
+        "Use letra maiúscula inicial, letras maiúsculas ou dígitos e sublinhados isolados, com até 60 caracteres."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_ja_existe",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Já existe um tipo de fase **vivo** com o código informado.",
+        "A unicidade é sobre fases vivas — um código de uma fase removida (soft\ndelete) pode ser reutilizado. A conferência cobre tanto o caminho comum\n(consulta prévia) quanto a corrida entre duas criações concorrentes com o\nmesmo código: o índice único parcial do banco garante a exclusividade, e uma\nviolação nele é traduzida para este mesmo erro."
+      ],
+      "comoResolver": [
+        "Use um código diferente, ou — se a intenção é a fase que já existe —\natualize a fase viva existente em vez de criar uma nova."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_obrigatorio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A operação foi recusada porque o **código** do tipo de fase não foi\npreenchido.",
+        "O código (ex.: `INSCRICAO`, `AVALIACAO`, `CLASSIFICACAO`) é a chave natural do\ntipo de fase — único entre tipos de fase vivos e imutável após a criação: o vocabulário\nde tipos de fase do cronograma é fixo."
+      ],
+      "comoResolver": [
+        "Informe um código para o tipo de fase."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.coleta_inscricao_e_isencao_mutuamente_exclusivas",
+      "requisitos": [
+        "UNI-REQ-0106"
+      ],
+      "oQueAconteceu": [
+        "O tipo de fase veio com `coletaInscricao` e `coletaSolicitacaoIsencao` verdadeiros ao mesmo tempo. O pedido de isenção da taxa e a inscrição têm períodos distintos, cada um na sua fase, e por isso uma fase não pode ser as duas coisas. Nada foi gravado.",
+        "Na atualização, o tipo de fase é procurado antes desta conferência: só o nome, a descrição, a base legal e a origem da data são conferidos antes da busca. Com um identificador inexistente a resposta é [tipo de fase não encontrado](/erros/uniplus.configuracao.tipo_fase.nao_encontrado), mesmo que o conteúdo enviado também tivesse este problema."
+      ],
+      "comoResolver": [
+        "Deixe verdadeira só uma das marcas. A solicitação de isenção pertence à fase `SOLICITACAO_ISENCAO`; a coleta da inscrição pertence à fase em que a inscrição é recebida. Consulte também [apenas a fase de isenção abre o pedido](/erros/uniplus.configuracao.tipo_fase.solicitacao_isencao_apenas_na_fase_de_isencao)."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase (POST /api/configuracao/admin/tipos-de-fase)",
+        "Atualização de um tipo de fase (PUT /api/configuracao/admin/tipos-de-fase/`{id}`), depois de o tipo ser encontrado"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.descricao_tamanho",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A **descrição** do tipo de fase excede o tamanho máximo aceito: 300\ncaracteres."
+      ],
+      "comoResolver": [
+        "Reduza a descrição para até 300 caracteres."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase",
+        "Atualização de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.nao_encontrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O identificador informado não corresponde a nenhum tipo de fase existente\n— ou porque nunca existiu, ou porque já foi removida (soft delete).",
+        "A remoção de um tipo de fase não é bloqueada pelo uso da cópia guardada na configuração do módulo Seleção (ADR-0061)."
+      ],
+      "comoResolver": [
+        "Confira o identificador da fase. Se ela foi removida, cadastre uma nova ou\nuse outra já existente."
+      ],
+      "ondeAparece": [
+        "Atualização de um tipo de fase, com identificador que não resolve",
+        "Remoção de um tipo de fase, com identificador que não resolve"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.nome_obrigatorio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A operação foi recusada porque o **nome** do tipo de fase não foi\npreenchido — diferente do código (fixo, do conjunto canônico), o nome é o\nrótulo de exibição da fase."
+      ],
+      "comoResolver": [
+        "Informe um nome para o tipo de fase."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase",
+        "Atualização de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.nome_tamanho",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O **nome** do tipo de fase excede o tamanho máximo aceito: 200 caracteres."
+      ],
+      "comoResolver": [
+        "Reduza o nome para até 200 caracteres."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase",
+        "Atualização de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.origem_data_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A **origem da data** (campo `origemData`) informada não é um dos dois códigos aceitos: `NO_EDITAL` ou `NA_EXECUCAO`.",
+        "A comparação é exata: espaços nas pontas e diferença entre maiúsculas e minúsculas\nnão são aceitos, e qualquer outro valor é recusado. A lista, com o rótulo de cada\ncódigo, está em `GET /api/configuracao/vocabularios/origens-data-fase`."
+      ],
+      "comoResolver": [
+        "Informe um dos dois códigos válidos: `NO_EDITAL` (a data é fixada no edital e o\nperíodo da fase é obrigatório) ou `NA_EXECUCAO` (a unidade responsável pela\nfase define a data na execução e o período é opcional)."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase",
+        "Atualização de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.origem_data_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A operação foi recusada porque a **origem da data** (campo `origemData`) do tipo de fase\nnão foi preenchida.",
+        "Este campo decide quando a data da fase é definida e, com isso, se o período\nda fase é obrigatório:",
+        "- `NO_EDITAL` — a data é fixada no edital, e o período da fase é obrigatório;\n- `NA_EXECUCAO` — a unidade responsável pela fase define a data na execução,\n  e o período é opcional.",
+        "Não tem valor padrão — omiti-lo é recusado."
+      ],
+      "comoResolver": [
+        "Informe a origem da data da fase: `NO_EDITAL` ou `NA_EXECUCAO`."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase",
+        "Atualização de um tipo de fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.solicitacao_isencao_apenas_na_fase_de_isencao",
+      "requisitos": [
+        "UNI-REQ-0106"
+      ],
+      "oQueAconteceu": [
+        "O tipo de fase trouxe `coletaSolicitacaoIsencao` incoerente com o seu código. A regra vale nos dois sentidos:",
+        "- `coletaSolicitacaoIsencao` verdadeiro só é aceito na fase com código `SOLICITACAO_ISENCAO`;\n- na fase `SOLICITACAO_ISENCAO`, o campo precisa ser verdadeiro.",
+        "Quando o campo é omitido, vale falso. Por isso, ao cadastrar a fase `SOLICITACAO_ISENCAO`, é preciso informar `coletaSolicitacaoIsencao: true` de forma explícita. Nada foi gravado.",
+        "Na atualização, o tipo de fase é procurado antes desta conferência: só o nome, a descrição, a base legal e a origem da data são conferidos antes da busca. Com um identificador inexistente a resposta é [tipo de fase não encontrado](/erros/uniplus.configuracao.tipo_fase.nao_encontrado), mesmo que o conteúdo enviado também tivesse este problema."
+      ],
+      "comoResolver": [
+        "Ajuste `coletaSolicitacaoIsencao` ao código da fase: verdadeiro apenas na fase `SOLICITACAO_ISENCAO` e falso em todas as outras. Se a intenção era abrir um período de pedido de isenção em outra fase, cadastre o período na fase `SOLICITACAO_ISENCAO`."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase (POST /api/configuracao/admin/tipos-de-fase)",
+        "Atualização de um tipo de fase (PUT /api/configuracao/admin/tipos-de-fase/`{id}`), depois de o tipo ser encontrado"
+      ]
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.unidade_sugerida_nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O campo `unidadeSugeridaId` não corresponde a nenhuma unidade da Unifesspa **viva**: o identificador não existe, ou a unidade foi removida. A unidade sugerida é opcional e orientativa: indica qual unidade costuma responder pela fase, mas o processo seletivo define a unidade responsável na sua própria configuração. A resposta aponta o campo `unidadeSugeridaId` em `errors[]`. Nada foi gravado.",
+        "**Na criação**, o campo é conferido depois das demais conferências da fase (a fase só chega a esta etapa com os outros campos válidos), e omiti-lo cria a fase sem unidade sugerida.",
+        "**Na atualização**, o tipo de fase é procurado antes (com identificador inexistente a resposta é [tipo de fase não encontrado](/erros/uniplus.configuracao.tipo_fase.nao_encontrado)) e as coerências dos campos são conferidas antes da unidade. A atualização substitui a sugestão por inteiro: o valor enviado é comparado com o já gravado, e só uma troca é conferida. Reenviar o identificador que já está gravado preserva a sugestão, mesmo que a unidade tenha sido removida depois. **Omitir o campo, ou enviá-lo nulo, remove a sugestão existente.**"
+      ],
+      "comoResolver": [
+        "Informe em `unidadeSugeridaId` o identificador de uma unidade da Unifesspa existente na listagem de unidades.",
+        "- **Criação:** omita o campo se a fase não tem unidade sugerida.\n- **Atualização:** para manter a sugestão atual, reenvie o identificador já gravado; para trocá-la, envie o de uma unidade viva; para retirá-la, omita o campo ou envie nulo. Omitir o campo sem querer remove a sugestão."
+      ],
+      "ondeAparece": [
+        "Criação de um tipo de fase (POST /api/configuracao/admin/tipos-de-fase), depois de as demais conferências da fase",
+        "Atualização de um tipo de fase (PUT /api/configuracao/admin/tipos-de-fase/`{id}`), depois de o tipo ser encontrado e quando a unidade sugerida enviada é diferente da gravada"
+      ]
+    },
+    {
       "codigo": "uniplus.configuracao.tipo_processo.codigo_formato_invalido",
       "requisitos": [
         "UNI-REQ-0098"
@@ -9627,7 +9627,7 @@
       ],
       "oQueAconteceu": [
         "O código informado já foi reservado por outro tipo de processo seletivo.",
-        "Diferente de cadastros com soft-delete (modalidade, fase canônica), o tipo\nde processo seletivo nunca é removido, só desativado — e a conferência de\nunicidade considera **todos** os registros, ativos ou não. Um código já\nusado por um tipo desativado continua indisponível para reuso."
+        "Diferente de cadastros com soft-delete (modalidade, tipo de fase), o tipo\nde processo seletivo nunca é removido, só desativado — e a conferência de\nunicidade considera **todos** os registros, ativos ou não. Um código já\nusado por um tipo desativado continua indisponível para reuso."
       ],
       "comoResolver": [
         "Use um código diferente. Um tipo de processo desativado não libera o código\npara uma nova criação."
@@ -19873,20 +19873,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.fase_cronograma.fase_canonica_nao_encontrada",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Cada fase do cronograma do processo é uma cópia de um tipo de fase do catálogo do módulo Configuração: dele vêm o código da fase, a origem da data, se a fase coleta inscrição ou o pedido de isenção, se agrupa etapas e se permite pedir o reenvio de documento. O pedido de definição do cronograma (`PUT .../cronograma-fases`) indicou, em `fases[n].faseCanonicaId`, um tipo de fase que não existe no catálogo ou que foi removido. A mensagem não repete o identificador; o campo `fases[n].faseCanonicaId` indica a fase recusada.",
-        "A recusa **interrompe a montagem do cronograma** na fase citada: sem o tipo de fase, não há de onde copiar nem como conferir o resto dessa fase. As fases\nanteriores da lista são montadas normalmente, e as violações que elas já tiveram\n(período, atos, bancas, por exemplo) saem na mesma resposta, no array `errors[]`; as\nfases seguintes não chegam a ser conferidas. Nada é gravado."
-      ],
-      "comoResolver": [
-        "Confira, no catálogo de tipos de fase do módulo Configuração, o tipo pretendido e use-o em `faseCanonicaId`. Se o tipo certo foi removido do catálogo, peça a quem o gere que o restabeleça antes de repetir a definição do cronograma. Corrija também as demais recusas que a resposta trouxer."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.fase_cronograma.fase_iniciada_nao_sai_do_cronograma",
       "requisitos": [
         "UNI-REQ-0364",
@@ -19920,11 +19906,11 @@
       "codigo": "uniplus.selecao.fase_cronograma.janela_obrigatoria_em_data_no_edital",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada fase canônica do cadastro diz quando a data da fase é fixada: no edital ou\nna execução. A fase cuja data é fixada no edital precisa trazer, no cronograma, o\n`inicio` e o `fim` do período; a fase cuja data é definida na execução pode ficar\nsem data, e a unidade responsável a define depois. O pedido de definição do\ncronograma (`PUT .../cronograma-fases`) declarou uma fase de data no edital sem\n`inicio`, sem `fim` ou sem os dois. A mensagem diz que a fase com data fixada no edital exige início e término do\nperíodo, sem citar a fase, e a recusa vem em `fases[n]`.",
-        "A origem da data não é escolhida no pedido: vem da fase canônica citada em\n`faseCanonicaId`. A conferência é feita ao montar cada fase, junto com as outras\nviolações da mesma fase, e só para a fase cujos atos foram montados sem recusa;\numa violação nos atos da fase pode esconder, até ser corrigida, o período\nincompleto."
+        "Cada tipo de fase do cadastro diz quando a data da fase é fixada: no edital ou\nna execução. A fase cuja data é fixada no edital precisa trazer, no cronograma, o\n`inicio` e o `fim` do período; a fase cuja data é definida na execução pode ficar\nsem data, e a unidade responsável a define depois. O pedido de definição do\ncronograma (`PUT .../cronograma-fases`) declarou uma fase de data no edital sem\n`inicio`, sem `fim` ou sem os dois. A mensagem diz que a fase com data fixada no edital exige início e término do\nperíodo, sem citar a fase, e a recusa vem em `fases[n]`.",
+        "A origem da data não é escolhida no pedido: vem do tipo de fase citado em\n`tipoFaseId`. A conferência é feita ao montar cada fase, junto com as outras\nviolações da mesma fase, e só para a fase cujos atos foram montados sem recusa;\numa violação nos atos da fase pode esconder, até ser corrigida, o período\nincompleto."
       ],
       "comoResolver": [
-        "Informe `inicio` e `fim` da fase e repita a definição do cronograma. Se a data da\nfase não deveria ser fixada no edital, a origem da data é uma propriedade da fase\ncanônica no cadastro do módulo Configuração, e a mudança é de quem o gere; não se\ncorrige no cronograma do processo."
+        "Informe `inicio` e `fim` da fase e repita a definição do cronograma. Se a data da\nfase não deveria ser fixada no edital, a origem da data é uma propriedade do tipo de fase\nno cadastro do módulo Configuração, e a mudança é de quem o gere; não se\ncorrige no cronograma do processo."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo"
@@ -19934,7 +19920,7 @@
       "codigo": "uniplus.selecao.fase_cronograma.permutacao_de_ordem_nao_suportada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Na redefinição do cronograma, as fases que já existiam continuam sendo as mesmas\nfases (são reconhecidas pela fase canônica de origem), e só mudam de posição pela\n`ordem`. O pedido faz um ciclo fechado de trocas: a fase A assume a ordem da fase\nB, que assume a da fase C, e assim até uma fase assumir a ordem de A, de modo que\nnenhuma ordem fica livre no caminho. A mensagem pede que uma das fases seja\nmovida antes para uma ordem livre, em um pedido separado.",
+        "Na redefinição do cronograma, as fases que já existiam continuam sendo as mesmas\nfases (são reconhecidas pelo tipo de fase de origem), e só mudam de posição pela\n`ordem`. O pedido faz um ciclo fechado de trocas: a fase A assume a ordem da fase\nB, que assume a da fase C, e assim até uma fase assumir a ordem de A, de modo que\nnenhuma ordem fica livre no caminho. A mensagem pede que uma das fases seja\nmovida antes para uma ordem livre, em um pedido separado.",
         "A cadeia aberta de trocas (a que termina numa ordem que ninguém ocupa, ou na de\numa fase removida) é aceita; só o ciclo fechado é recusado. A conferência vem\ndepois das recusas das fases que saem ou mudam e da referência ao fim da inscrição, e\nantes da conferência das precedências entre fases. Nada é gravado."
       ],
       "comoResolver": [
@@ -19969,6 +19955,20 @@
       ],
       "ondeAparece": [
         "- Definição do cronograma de fases do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.fase_cronograma.tipo_fase_nao_encontrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Cada fase do cronograma do processo é uma cópia de um tipo de fase do catálogo do módulo Configuração: dele vêm o código da fase, a origem da data, se a fase coleta inscrição ou o pedido de isenção, se agrupa etapas e se permite pedir o reenvio de documento. O pedido de definição do cronograma (`PUT .../cronograma-fases`) indicou, em `fases[n].tipoFaseId`, um tipo de fase que não existe no catálogo ou que foi removido. A mensagem não repete o identificador; o campo `fases[n].tipoFaseId` indica a fase recusada.",
+        "A recusa **interrompe a montagem do cronograma** na fase citada: sem o tipo de fase, não há de onde copiar nem como conferir o resto dessa fase. As fases\nanteriores da lista são montadas normalmente, e as violações que elas já tiveram\n(período, atos, bancas, por exemplo) saem na mesma resposta, no array `errors[]`; as\nfases seguintes não chegam a ser conferidas. Nada é gravado."
+      ],
+      "comoResolver": [
+        "Confira, no catálogo de tipos de fase do módulo Configuração, o tipo pretendido e use-o em `tipoFaseId`. Se o tipo certo foi removido do catálogo, peça a quem o gere que o restabeleça antes de repetir a definição do cronograma. Corrija também as demais recusas que a resposta trouxer."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo"
       ]
     },
     {
@@ -22688,7 +22688,7 @@
         "Esta verificação é a última antes do congelamento: as demais pendências da configuração aparecem antes dela. Hoje ela cobre a isenção da taxa; as outras decisões passam a ser exigidas quando o edital puder declará-las."
       ],
       "comoResolver": [
-        "Para cada entrada, escolha no rascunho, com `PUT /api/selecao/processos-seletivos/{id}/fases/{faseCanonicaOrigemId}/motivos-de-decisao/{motivoId}` (ou, na etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`), um motivo do tipo `ISENCAO_DA_TAXA` com o fundamento e o sentido indicados. Se o cadastro não tem esse motivo, peça a quem o mantém que o crie. Depois, publique de novo."
+        "Para cada entrada, escolha no rascunho, com `PUT /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` (ou, na etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`), um motivo do tipo `ISENCAO_DA_TAXA` com o fundamento e o sentido indicados. Se o cadastro não tem esse motivo, peça a quem o mantém que o crie. Depois, publique de novo."
       ],
       "ondeAparece": [
         "Publicação do edital",
@@ -22936,7 +22936,7 @@
         "Os motivos já publicados não passam por esta verificação: eles continuam valendo mesmo desativados."
       ],
       "comoResolver": [
-        "Na publicação, troque o motivo desativado por um motivo ativo do mesmo tipo e sentido: retire o desativado com `DELETE /api/selecao/processos-seletivos/{id}/fases/{faseCanonicaOrigemId}/motivos-de-decisao/{motivoId}` (ou `/etapas/{etapaId}/motivos-de-decisao/{motivoId}`, para o motivo de uma etapa), escolha o novo e repita a publicação.",
+        "Na publicação, troque o motivo desativado por um motivo ativo do mesmo tipo e sentido: retire o desativado com `DELETE /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` (ou `/etapas/{etapaId}/motivos-de-decisao/{motivoId}`, para o motivo de uma etapa), escolha o novo e repita a publicação.",
         "Na retificação em ato único, o pedido não traz motivos de decisão, e os motivos já publicados não passam por esta verificação. Se a recusa aparecer ali, a causa não está no pedido enviado, e a equipe técnica do Uni+ deve investigar."
       ],
       "ondeAparece": [
@@ -24992,19 +24992,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.fase_canonica_duplicada",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O cronograma enviado cita a mesma fase do cadastro de fases mais de uma vez, mesmo com\nordens diferentes. Cada fase tem um lugar só no cronograma do processo. A recusa sai com\n**422** e o cronograma anterior permanece."
-      ],
-      "comoResolver": [
-        "Deixe cada fase uma única vez e reenvie o cronograma completo\n(`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`). Se a ideia era ter dois\nperíodos para a mesma fase, o cronograma não os comporta: o período da fase é um só."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.fase_com_preliminar_sem_definitivo",
       "requisitos": [
         "UNI-REQ-0157",
@@ -25543,10 +25530,10 @@
       "oQueAconteceu": [
         "A origem dos candidatos do processo é a inscrição própria — os candidatos se\ninscrevem pelo sistema —, mas o cronograma não tem nenhuma fase que colete\ninscrição. Sem essa fase não há período de inscrição, e é dele que o Edital tira\no período de inscrição.",
         "O cronograma pode ficar assim enquanto o processo é montado em rascunho. A\nrecusa acontece quando se tenta congelar uma versão (publicação ou retificação em ato único) e também na consulta de\nconformidade legal, que precisa do dia em que a inscrição começa para avaliar as\nregras legais e responde com esta mesma causa quando não tem de onde tirá-lo.",
-        "Quem coleta inscrição é uma característica da fase canônica escolhida para o\ncronograma, e não uma escolha feita no processo."
+        "Quem coleta inscrição é uma característica do tipo de fase escolhido para o\ncronograma, e não uma escolha feita no processo."
       ],
       "comoResolver": [
-        "Inclua no cronograma uma fase canônica que colete inscrição, com início e fim\ndefinidos (fase de inscrição sem período é recusada à parte, em\n[fase que coleta inscrição sem período](/erros/uniplus.selecao.processo_seletivo.fase_que_coleta_inscricao_sem_janela)),\ne repita a operação.",
+        "Inclua no cronograma um tipo de fase que colete inscrição, com início e fim\ndefinidos (fase de inscrição sem período é recusada à parte, em\n[fase que coleta inscrição sem período](/erros/uniplus.selecao.processo_seletivo.fase_que_coleta_inscricao_sem_janela)),\ne repita a operação.",
         "Em processo já publicado, a inclusão da fase é uma alteração do cronograma e\nprecisa de uma retificação."
       ],
       "ondeAparece": [
@@ -25803,10 +25790,10 @@
         "PUT /api/selecao/admin/processos-seletivos/`{id}`/formularios/`{codigo}`/itens",
         "PUT /api/selecao/admin/processos-seletivos/`{id}`/formularios/`{codigo}`/termos",
         "POST /api/selecao/admin/processos-seletivos/`{id}`/formularios/aplicacoes-de-modelo",
-        "PUT /api/selecao/processos-seletivos/`{id}`/fases/`{faseCanonicaOrigemId}`/motivos-de-decisao/`{motivoDeDecisaoId}`",
+        "PUT /api/selecao/processos-seletivos/`{id}`/fases/`{tipoFaseOrigemId}`/motivos-de-decisao/`{motivoDeDecisaoId}`",
         "PUT /api/selecao/processos-seletivos/`{id}`/etapas/`{etapaId}`/motivos-de-decisao/`{motivoDeDecisaoId}`",
         "DELETE /api/selecao/admin/processos-seletivos/`{id}`/formularios/`{codigo}`",
-        "DELETE /api/selecao/processos-seletivos/`{id}`/fases/`{faseCanonicaOrigemId}`/motivos-de-decisao/`{motivoDeDecisaoId}`",
+        "DELETE /api/selecao/processos-seletivos/`{id}`/fases/`{tipoFaseOrigemId}`/motivos-de-decisao/`{motivoDeDecisaoId}`",
         "DELETE /api/selecao/processos-seletivos/`{id}`/etapas/`{etapaId}`/motivos-de-decisao/`{motivoDeDecisaoId}`"
       ]
     },
@@ -25995,7 +25982,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O cronograma enviado tem duas ou mais fases com o mesmo número de ordem. A ordem\ndefine a sequência em que as fases acontecem, e cada fase precisa de uma posição\nsó sua.",
-        "Nada é gravado e o cronograma anterior continua como\nestava. A conferência vem depois da de cronograma vazio e antes da de fase\ncanônica repetida."
+        "Nada é gravado e o cronograma anterior continua como\nestava. A conferência vem depois da de cronograma vazio e antes da de tipo de fase\nrepetido."
       ],
       "comoResolver": [
         "Numere as fases com ordens diferentes entre si,\nconforme a sequência desejada, e envie de novo."
@@ -26468,6 +26455,19 @@
       ],
       "ondeAparece": [
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.tipo_fase_duplicado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cronograma enviado repete o mesmo tipo de fase, mesmo em fases com ordens diferentes.\nCada tipo de fase pode aparecer uma única vez no cronograma do processo. A recusa sai com\n**422** e o cronograma anterior permanece."
+      ],
+      "comoResolver": [
+        "Deixe apenas uma fase para cada tipo de fase e reenvie o cronograma completo\n(`PUT /api/selecao/processos-seletivos/{id}/cronograma-fases`). Se a ideia era ter dois\nperíodos para o mesmo tipo de fase, o cronograma não os comporta: o período da fase é um só."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo"
       ]
     },
     {
@@ -28860,8 +28860,8 @@
       ],
       "ondeAparece": [
         "POST /api/selecao/processos-seletivos",
-        "POST /api/configuracao/admin/fases-canonicas",
-        "PUT /api/configuracao/admin/fases-canonicas/`{id}`",
+        "POST /api/configuracao/admin/tipos-de-fase",
+        "PUT /api/configuracao/admin/tipos-de-fase/`{id}`",
         "Criação de um tipo de fase",
         "Alteração de um tipo de fase",
         "POST /api/publicacoes/admin/tipos-ato",

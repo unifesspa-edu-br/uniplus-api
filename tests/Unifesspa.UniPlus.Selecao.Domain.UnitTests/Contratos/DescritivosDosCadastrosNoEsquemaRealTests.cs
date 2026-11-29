@@ -103,9 +103,9 @@ public sealed class DescritivosDosCadastrosNoEsquemaRealTests
 
     private static IDescricaoDeCadastro[] DescricoesDoCronograma()
     {
-        IFaseCanonicaReader fases = Substitute.For<IFaseCanonicaReader>();
+        ITipoFaseReader fases = Substitute.For<ITipoFaseReader>();
         fases.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+            .Returns([new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
         ITipoAtoPublicadoReader atos = Substitute.For<ITipoAtoPublicadoReader>();
         atos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns([new TipoAtoPublicadoView("EDITAL_ABERTURA", "Edital de abertura", false, false, false, false)]);

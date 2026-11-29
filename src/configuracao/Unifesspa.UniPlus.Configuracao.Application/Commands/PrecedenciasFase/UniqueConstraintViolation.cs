@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Persistence;
 /// Mesmo padrão do <c>UniqueConstraintViolation</c> dos demais cadastros de
 /// Configuração. Protege a corrida check-then-act entre o carregamento do grafo
 /// vigente (<c>ListarVivasAsync</c>) e o INSERT — a mesma classe de corrida do
-/// código de <c>FaseCanonica</c>.
+/// código de <c>TipoFase</c>.
 /// </remarks>
 internal static class UniqueConstraintViolation
 {
@@ -40,20 +40,16 @@ internal static class UniqueConstraintViolation
             return null;
         }
 
-        Exception? inner = ex.InnerException;
-        if (inner is null)
-        {
-            return null;
-        }
+        return ex.InnerException is { } inner ? ConstraintDaViolacaoUnica(inner) : null;
+    }
 
+    private static string? ConstraintDaViolacaoUnica(Exception inner)
+    {
         Type innerType = inner.GetType();
         string? sqlState = innerType.GetProperty("SqlState")?.GetValue(inner) as string;
-        if (sqlState != UniqueViolationSqlState)
-        {
-            return null;
-        }
-
-        return innerType.GetProperty("ConstraintName")?.GetValue(inner) as string;
+        return sqlState == UniqueViolationSqlState
+            ? innerType.GetProperty("ConstraintName")?.GetValue(inner) as string
+            : null;
     }
 
     /// <summary>

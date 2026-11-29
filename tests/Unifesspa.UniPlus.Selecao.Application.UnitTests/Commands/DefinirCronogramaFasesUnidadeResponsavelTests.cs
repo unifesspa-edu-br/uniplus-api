@@ -25,7 +25,7 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComTipoDeAto(TipoAtoDaClassificacao())
             .ComUnidadeNoCadastro(UnidadesDeTeste.Cga);
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(
             fase with { UnidadeResponsavelId = UnidadesDeTeste.Cga.OrigemId });
@@ -38,7 +38,7 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
     public async Task Handle_SemUnidadeResponsavel_NaoConsultaOCadastroEAceita()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -63,8 +63,8 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
     public async Task Handle_MesmaUnidadeEmDuasFases_ResolveUmaVez()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComUnidadeNoCadastro(UnidadesDeTeste.Cga);
-        FaseCronogramaInput primeira = FaseSemProdutosSobACga(cenario, FaseCanonicaDoResultadoFinal(), ordem: 1);
-        FaseCronogramaInput segunda = FaseSemProdutosSobACga(cenario, FaseCanonicaRecorrivel(), ordem: 2);
+        FaseCronogramaInput primeira = FaseSemProdutosSobACga(cenario, TipoFaseDoResultadoFinal(), ordem: 1);
+        FaseCronogramaInput segunda = FaseSemProdutosSobACga(cenario, TipoFaseRecorrivel(), ordem: 2);
 
         await cenario.DefinirFasesAsync(primeira, segunda);
 
@@ -76,7 +76,7 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
     {
         Guid unidadeExcluida = Guid.Parse("a1d0ec10-0000-7000-8000-00000000ffff");
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().SemAUnidadeNoCadastro(unidadeExcluida);
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase with { UnidadeResponsavelId = unidadeExcluida });
 
@@ -88,8 +88,8 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
         cenario.Processo.CronogramaFases.Should().BeEmpty("a recusa não grava o cronograma");
     }
 
-    private static FaseCronogramaInput FaseSemProdutosSobACga(CenarioDoCronogramaDeFases cenario, FaseCanonicaView faseCanonica, int ordem) =>
-        cenario.CadastrarFase(faseCanonica) with
+    private static FaseCronogramaInput FaseSemProdutosSobACga(CenarioDoCronogramaDeFases cenario, TipoFaseView tipoFase, int ordem) =>
+        cenario.CadastrarFase(tipoFase) with
         {
             Ordem = ordem,
             Produtos = [],
@@ -102,7 +102,7 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
         FaseCronograma conforme = processo.CronogramaFases.Single();
         FaseCronograma comCga = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                conforme.FaseCanonicaOrigemId, conforme.Codigo, conforme.OrigemData, conforme.AgrupaEtapas, conforme.PermitePedidoDeReenvio, conforme.ColetaInscricao,
+                conforme.TipoFaseOrigemId, conforme.Codigo, conforme.OrigemData, conforme.AgrupaEtapas, conforme.PermitePedidoDeReenvio, conforme.ColetaInscricao,
                 conforme.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(conforme.Ordem, conforme.Inicio, conforme.Fim, UnidadesDeTeste.Cga),
             new PublicacoesDaFase([.. conforme.Produtos], conforme.RegraRecurso),
@@ -118,7 +118,7 @@ public sealed class DefinirCronogramaFasesUnidadeResponsavelTests
             .ComTipoDeAto(TipoAtoDaClassificacao())
             .SemAUnidadeNoCadastro(UnidadesDeTeste.Cga.OrigemId);
         FaseCronogramaInput cadastrada = cenario.CadastrarFase(
-            FaseCanonicaDoResultadoFinal() with { Id = processo.CronogramaFases.Single().FaseCanonicaOrigemId });
+            TipoFaseDoResultadoFinal() with { Id = processo.CronogramaFases.Single().TipoFaseOrigemId });
         FaseCronogramaInput gravada = cadastrada with { UnidadeResponsavelId = UnidadesDeTeste.Cga.OrigemId };
 
         return (cenario, new DefinirCronogramaFasesCommand(processo.Id, [gravada]));

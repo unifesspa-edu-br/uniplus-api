@@ -21,7 +21,7 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     public async Task Handle_ProdutoSemVersaoVigenteNoCatalogo_Recusa()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().SemVersaoVigenteDoTipoDeAto(AtoDaClassificacao);
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -36,7 +36,7 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     public async Task Handle_ResultadoSemPapel_Recusa()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao(null)] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao(null)] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -53,8 +53,8 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComTipoDeAto(TipoAtoDaClassificacao()).ComTipoDeAto(TipoAtoDoComunicado());
-        FaseCronogramaInput primeira = cenario.CadastrarFase(FaseCanonicaRecorrivel());
-        FaseCronogramaInput cadastrada = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput primeira = cenario.CadastrarFase(TipoFaseRecorrivel());
+        FaseCronogramaInput cadastrada = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
         FaseCronogramaInput segunda = cadastrada with { Ordem = 2, Produtos = [ProdutoDoComunicado("DEFINITIVO")] };
 
         Result resultado = await cenario.DefinirFasesAsync(primeira, segunda);
@@ -71,7 +71,7 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     public async Task Handle_ErroSemCampoProprio_PrefixaComIndiceDaFaseSemDeixarCampoNulo()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
-        FaseCronogramaInput cadastrada = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput cadastrada = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
         FaseCronogramaInput fase = cadastrada with { Inicio = null, Fim = null, Produtos = [] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
@@ -86,7 +86,7 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     public async Task Handle_ProdutoSemPapelEmAtoQueNaoEhResultado_Aceita()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDoComunicado());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Produtos = [ProdutoDoComunicado(null)] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Produtos = [ProdutoDoComunicado(null)] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -99,7 +99,7 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     public async Task Handle_PapelForaDoVocabulario_Recusa()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao("PRELIMINARY")] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao("PRELIMINARY")] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -116,7 +116,7 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComTipoDeAto(TipoAtoDoComunicado()).SemVersaoVigenteDoTipoDeAto("ATO_INEXISTENTE");
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with
         {
             Produtos = [ProdutoDoComunicado("PRELIMINAR"), new ProdutoDaFaseInput("ATO_INEXISTENTE", null)],
         };
@@ -133,8 +133,8 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
     public async Task Handle_MesmoAtoEmDuasFases_ResolveOCatalogoUmaVez()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput primeira = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
-        FaseCronogramaInput segunda = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with { Ordem = 2 };
+        FaseCronogramaInput primeira = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
+        FaseCronogramaInput segunda = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Ordem = 2 };
 
         Result resultado = await cenario.DefinirFasesAsync(primeira, segunda);
 

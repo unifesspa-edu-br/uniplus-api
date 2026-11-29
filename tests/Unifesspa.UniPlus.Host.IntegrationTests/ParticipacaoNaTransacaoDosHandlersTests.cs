@@ -4,8 +4,8 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Configuracao.Application.Commands.FasesCanonicas;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.OfertasCurso;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposFase;
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
@@ -36,8 +36,8 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
     private static readonly Type[] MensagensNaTransacao =
     [
         typeof(CriarOfertaCursoCommand),
-        typeof(CriarFaseCanonicaCommand),
-        typeof(AtualizarFaseCanonicaCommand),
+        typeof(CriarTipoFaseCommand),
+        typeof(AtualizarTipoFaseCommand),
         typeof(CriarObrigatoriedadeLegalCommand),
         typeof(AtualizarObrigatoriedadeLegalCommand),
         typeof(CriarProcessoSeletivoCommand),

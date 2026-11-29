@@ -42,7 +42,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
     private readonly IUnidadeReader _unidades = Substitute.For<IUnidadeReader>();
     private readonly IConferenciaEnderecoGeo _geo = Substitute.For<IConferenciaEnderecoGeo>();
     private readonly ITipoProcessoReader _tiposDeProcesso = Substitute.For<ITipoProcessoReader>();
-    private readonly IFaseCanonicaReader _fasesCanonicas = Substitute.For<IFaseCanonicaReader>();
+    private readonly ITipoFaseReader _tiposDeFase = Substitute.For<ITipoFaseReader>();
     private readonly ITipoBancaReader _tiposDeBanca = Substitute.For<ITipoBancaReader>();
     private readonly ICategoriaDocumentoReader _categorias = Substitute.For<ICategoriaDocumentoReader>();
     private readonly ITipoEtapaReader _tiposDeEtapa = Substitute.For<ITipoEtapaReader>();
@@ -58,7 +58,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
         tiposDeAto.ListarVigentesAsync(default!, default, default).ReturnsForAnyArgs([]);
         _unidades.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs([Unidade("CEPS")]);
         _tiposDeProcesso.ObterAtivoPorCodigoAsync("SISU", Arg.Any<CancellationToken>()).Returns(new TipoProcessoView(Guid.CreateVersion7(), "SISU", "Sistema de Seleção", null));
-        _fasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
+        _tiposDeFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
         _geo.ConferirMunicipioAsync("1504208", "PA", Arg.Any<CancellationToken>()).Returns(Result<string>.Success("Marabá"));
         SemOutrosItensNosCadastros();
         _leitura = NovaLeitura(tiposDeAto);
@@ -78,7 +78,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
             _unidades,
             _geo,
             new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
-            new(_tiposDeProcesso, _fasesCanonicas, _tiposDeBanca, _categorias, _tiposDeEtapa, Substitute.For<IPesoAreaEnemReader>(), _tiposDeDocumento),
+            new(_tiposDeProcesso, _tiposDeFase, _tiposDeBanca, _categorias, _tiposDeEtapa, Substitute.For<IPesoAreaEnemReader>(), _tiposDeDocumento),
             CadastrosDasVagasSemDados(),
             new(Substitute.For<IMotivoDeDecisaoRepository>()),
             new(_relogio, new ResolvedorFusoDeTeste())),
@@ -97,7 +97,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
     private static UnidadeView Unidade(string codigo) =>
         new(Guid.CreateVersion7(), codigo, codigo, codigo.ToLowerInvariant(), $"Unidade {codigo}", null, "ADMINISTRATIVA", false, null);
 
-    private static FaseCanonicaView Fase(string codigo) => new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");
+    private static TipoFaseView Fase(string codigo) => new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");
 
     private Task<Result<ConfiguracaoLida>> Ler(string documento = Documento) =>
         _leitura.LerAsync(JsonNode.Parse(documento)!.AsObject(), _dono, VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
@@ -127,13 +127,13 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
         _relogio.DidNotReceive().GetUtcNow();
     }
 
-    [Fact(DisplayName = "A unidade que é administradora e responsável de fases, e a fase canônica citada por duas fases, são lidas uma vez")]
+    [Fact(DisplayName = "A unidade que é administradora e responsável de fases, e o tipo de fase citado por duas fases, são lidas uma vez")]
     public async Task CodigoCitadoEmVariasPartes_ELidoUmaVez()
     {
         await Ler();
 
         await _unidades.Received(1).ListarPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "CEPS", "CGA" })), Arg.Any<CancellationToken>());
-        await _fasesCanonicas.Received(1).ListarVivasPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "INSCRICAO", "RECURSO" })), Arg.Any<CancellationToken>());
+        await _tiposDeFase.Received(1).ListarVivasPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(new[] { "INSCRICAO", "RECURSO" })), Arg.Any<CancellationToken>());
         await _tiposDeProcesso.Received(1).ObterAtivoPorCodigoAsync("SISU", Arg.Any<CancellationToken>());
         await _geo.Received(1).ConferirMunicipioAsync("1504208", "PA", Arg.Any<CancellationToken>());
     }
@@ -234,7 +234,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
         await _tiposDeBanca.Received(1).ListarVivosPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => SoOsCodigos(c, "ANALISE_RECURSOS")), Arg.Any<CancellationToken>());
         await _tiposDeEtapa.Received(1).ListarAtivosPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => SoOsCodigos(c, "PROVA_OBJETIVA")), Arg.Any<CancellationToken>());
         await _tiposDeDocumento.Received(1).ListarVivosPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(c => SoOsCodigos(c, "DOCUMENTO_DE_IDENTIDADE")), Arg.Any<CancellationToken>());
-        await _fasesCanonicas.Received(1).ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
+        await _tiposDeFase.Received(1).ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
         await _unidades.Received(1).ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 

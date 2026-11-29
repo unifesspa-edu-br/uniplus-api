@@ -72,7 +72,7 @@ public sealed class DiaCivilDaVigenciaDosTiposDeAtoNaEdicaoTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioNoFimDoDiaEmBelem(hora, minuto, diaDaVersao: new DateOnly(2026, 6, 16));
 
-        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()));
+        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(TipoFaseDoResultadoFinal()));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProdutoDaFase.AtoNaoEncontradoNoCatalogo");
         await cenario.TipoAtoPublicadoReader.Received(1).ObterVigenteAsync(AtoDaClassificacao, DiaEmBelem, Arg.Any<CancellationToken>());
@@ -85,7 +85,7 @@ public sealed class DiaCivilDaVigenciaDosTiposDeAtoNaEdicaoTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioNoFimDoDiaEmBelem(hora, minuto, diaDaVersao: DiaEmBelem);
 
-        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()));
+        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(TipoFaseDoResultadoFinal()));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
@@ -96,7 +96,7 @@ public sealed class DiaCivilDaVigenciaDosTiposDeAtoNaEdicaoTests
         CenarioDoCronogramaDeFases cenario = CenarioNoFimDoDiaEmBelem(21, 0, diaDaVersao: DiaEmBelem);
         cenario.Fuso = new ResolvedorFusoIndisponivelDeTeste();
 
-        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()));
+        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(TipoFaseDoResultadoFinal()));
 
         resultado.Error!.Code.Should().Be(FusoNaoReconhecido);
         cenario.TipoAtoPublicadoReader.ReceivedCalls().Should().BeEmpty();

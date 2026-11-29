@@ -34,12 +34,12 @@ public static class ConferenciaDaObrigatoriedadeDosFormularios
     private static FormularioNoDocumento[] DeixaramDeSerObrigatorios(
         IReadOnlyCollection<FormularioNoDocumento> formulariosDaBase, IReadOnlyCollection<FormularioNoDocumento> formulariosNovos)
     {
-        HashSet<(CodigoDoFormulario, Guid)> aindaObrigatorios = [.. formulariosNovos.Where(static f => f.Obrigatorio).Select(static f => (f.Codigo, f.FaseCanonicaOrigemId))];
+        HashSet<(CodigoDoFormulario, Guid)> aindaObrigatorios = [.. formulariosNovos.Where(static f => f.Obrigatorio).Select(static f => (f.Codigo, f.TipoFaseOrigemId))];
 
         return
         [
             .. formulariosDaBase
-                .Where(f => f.Obrigatorio && !aindaObrigatorios.Contains((f.Codigo, f.FaseCanonicaOrigemId)))
+                .Where(f => f.Obrigatorio && !aindaObrigatorios.Contains((f.Codigo, f.TipoFaseOrigemId)))
                 .OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal),
         ];
     }
@@ -48,12 +48,12 @@ public static class ConferenciaDaObrigatoriedadeDosFormularios
         IEnumerable<FormularioNoDocumento> semEnvio, IReadOnlyCollection<FormularioNoDocumento> formulariosNovos) =>
         [
             .. semEnvio
-                .Select(static f => f.FaseCanonicaOrigemId)
+                .Select(static f => f.TipoFaseOrigemId)
                 .Distinct()
                 .Order()
                 .Select(fase => new ConclusaoDecorrente(
                     fase,
-                    [.. formulariosNovos.Where(f => f.Obrigatorio && f.FaseCanonicaOrigemId == fase).Select(static f => f.Codigo).Order(CodigoDoFormulario.OrdemOrdinal)])),
+                    [.. formulariosNovos.Where(f => f.Obrigatorio && f.TipoFaseOrigemId == fase).Select(static f => f.Codigo).Order(CodigoDoFormulario.OrdemOrdinal)])),
         ];
 
     private static FieldError Recusa(FormularioNoDocumento formulario, IReadOnlyList<FormularioNoDocumento> formulariosNovos) => new(

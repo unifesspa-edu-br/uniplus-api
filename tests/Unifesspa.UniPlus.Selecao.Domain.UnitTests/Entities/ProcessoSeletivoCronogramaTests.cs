@@ -52,8 +52,8 @@ public sealed class ProcessoSeletivoCronogramaTests
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.OrdemFaseDuplicada");
     }
 
-    [Fact(DisplayName = "CA-06: a mesma fase canônica duas vezes é recusada")]
-    public void DefinirCronograma_FaseCanonicaDuplicada_Recusa()
+    [Fact(DisplayName = "CA-06: o mesmo tipo de fase duas vezes é recusado")]
+    public void DefinirCronograma_TipoFaseDuplicado_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
         Guid origemComum = Guid.CreateVersion7();
@@ -63,7 +63,7 @@ public sealed class ProcessoSeletivoCronogramaTests
         Result resultado = processo.DefinirCronogramaFases([fase1, fase2], []);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.FaseCanonicaDuplicada");
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.TipoFaseDuplicado");
     }
 
     // ── CA-14 — bicondicional fase×etapa (direção eager) ──

@@ -20,7 +20,7 @@ internal static class ConferenciaDaDeclaracaoDaFase
     private const string CodigoDoAtoDuplicado = "FaseCronograma.AtoDuplicadoNaFase";
 
     internal static void ExigirDeclaracaoPresente(
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancasRequeridas)
@@ -31,16 +31,16 @@ internal static class ConferenciaDaDeclaracaoDaFase
         ExigirCodigoEFilhas(origem.Codigo, publicacoes.Produtos, bancasRequeridas);
     }
 
-    internal static void ExigirValoresDeCriacao(int ordem, Guid faseCanonicaOrigemId, OrigemDataFase origemData)
+    internal static void ExigirValoresDeCriacao(int ordem, Guid tipoFaseOrigemId, OrigemDataFase origemData)
     {
         if (ordem <= 0)
         {
             throw new ArgumentException("A ordem da fase deve ser maior que zero.", nameof(ordem));
         }
 
-        if (faseCanonicaOrigemId == Guid.Empty)
+        if (tipoFaseOrigemId == Guid.Empty)
         {
-            throw new ArgumentException("O id de origem da fase canônica é obrigatório.", nameof(faseCanonicaOrigemId));
+            throw new ArgumentException("O id de origem do tipo de fase é obrigatório.", nameof(tipoFaseOrigemId));
         }
 
         if (!Enum.IsDefined(origemData))
@@ -81,7 +81,7 @@ internal static class ConferenciaDaDeclaracaoDaFase
     // O período invertido acumula aqui, e não no validador, para a resposta trazê-lo junto das outras
     // violações da mesma fase. A lista com parte recusada na leitura do documento deixa sem julgar a regra que a quantifica.
     internal static List<FieldError> Violacoes(
-        OrigemCanonicaDaFase origem,
+        OrigemDoTipoDeFase origem,
         DecisoesDeCronogramaDaFase cronograma,
         PublicacoesDaFase publicacoes,
         IReadOnlyList<BancaRequerida> bancasRequeridas,

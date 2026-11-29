@@ -32,7 +32,7 @@ public sealed class DefinirCronogramaFasesCommandValidatorTests
 
     private static FaseCronogramaInput FaseValida(RegraRecursoFaseInput? regraRecurso = null) => new(
         Ordem: 1,
-        FaseCanonicaId: Guid.CreateVersion7(),
+        TipoFaseId: Guid.CreateVersion7(),
         Inicio: null,
         Fim: null,
         Produtos: [new ProdutoDaFaseInput("RESULTADO_CLASSIFICACAO", "PRELIMINAR")],

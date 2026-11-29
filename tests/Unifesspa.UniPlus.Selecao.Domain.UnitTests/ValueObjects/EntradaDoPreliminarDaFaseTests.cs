@@ -182,7 +182,7 @@ public sealed class EntradaDoPreliminarDaFaseTests
         Fase(decisoes: d => d with { Inicio = Inicio.ToOffset(TimeSpan.FromHours(-3)) }).EntradaDoPreliminar().Should().Be(Fase().EntradaDoPreliminar());
 
     private static FaseCronograma Fase(
-        Func<OrigemCanonicaDaFase, OrigemCanonicaDaFase>? origem = null,
+        Func<OrigemDoTipoDeFase, OrigemDoTipoDeFase>? origem = null,
         Func<DecisoesDeCronogramaDaFase, DecisoesDeCronogramaDaFase>? decisoes = null,
         Func<PublicacoesDaFase, PublicacoesDaFase>? publicacoes = null,
         IReadOnlyList<BancaRequerida>? bancas = null) =>

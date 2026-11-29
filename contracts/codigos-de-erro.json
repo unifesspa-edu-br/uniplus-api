@@ -1182,81 +1182,6 @@
       "titulo": "Não é possível remover um curso referenciado por uma oferta de curso ativa"
     },
     {
-      "codigo": "uniplus.configuracao.fase_canonica.agrupa_etapas_apenas_avaliacao",
-      "status": 422,
-      "titulo": "Apenas a fase de avaliação agrupa etapas pontuadas"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.base_legal_tamanho",
-      "status": 422,
-      "titulo": "Tamanho da base legal da fase canônica inválido"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_fora_do_conjunto_canonico",
-      "status": 422,
-      "titulo": "Código da fase fora do conjunto canônico"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_formato_invalido",
-      "status": 422,
-      "titulo": "Código da fase canônica em formato inválido"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_ja_existe",
-      "status": 409,
-      "titulo": "Já existe uma fase canônica ativa com este código"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.codigo_obrigatorio",
-      "status": 422,
-      "titulo": "Código da fase canônica é obrigatório"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.coleta_inscricao_e_isencao_mutuamente_exclusivas",
-      "status": 422,
-      "titulo": "Uma fase não coleta inscrição e solicitação de isenção ao mesmo tempo"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.descricao_tamanho",
-      "status": 422,
-      "titulo": "Tamanho da descrição da fase canônica inválido"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.nao_encontrada",
-      "status": 404,
-      "titulo": "Fase canônica não encontrada"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.nome_obrigatorio",
-      "status": 422,
-      "titulo": "Nome da fase canônica é obrigatório"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.nome_tamanho",
-      "status": 422,
-      "titulo": "Tamanho do nome da fase canônica inválido"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.origem_data_invalida",
-      "status": 422,
-      "titulo": "Origem da data da fase canônica não é um dos códigos aceitos"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.origem_data_obrigatoria",
-      "status": 422,
-      "titulo": "Origem da data da fase canônica é obrigatória"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.solicitacao_isencao_apenas_na_fase_de_isencao",
-      "status": 422,
-      "titulo": "Apenas a fase de solicitação de isenção abre a janela de pedido de isenção"
-    },
-    {
-      "codigo": "uniplus.configuracao.fase_canonica.unidade_sugerida_nao_encontrada",
-      "status": 422,
-      "titulo": "Unidade sugerida da fase canônica não encontrada ou não está mais viva"
-    },
-    {
       "codigo": "uniplus.configuracao.fato_candidato.agregado_nao_tem_valores_proprios",
       "status": 422,
       "titulo": "Os valores do agregado são os do fato de membro"
@@ -3015,6 +2940,81 @@
       "codigo": "uniplus.configuracao.tipo_etapa.sem_carater_admitido",
       "status": 422,
       "titulo": "Tipo de etapa não admite nenhum caráter de etapa"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.agrupa_etapas_apenas_avaliacao",
+      "status": 422,
+      "titulo": "Apenas a fase de avaliação agrupa etapas pontuadas"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.base_legal_tamanho",
+      "status": 422,
+      "titulo": "Tamanho da base legal do tipo de fase inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_fora_do_conjunto_canonico",
+      "status": 422,
+      "titulo": "Código da fase fora do conjunto canônico"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_formato_invalido",
+      "status": 422,
+      "titulo": "Código do tipo de fase em formato inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_ja_existe",
+      "status": 409,
+      "titulo": "Já existe um tipo de fase ativo com este código"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.codigo_obrigatorio",
+      "status": 422,
+      "titulo": "Código do tipo de fase é obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.coleta_inscricao_e_isencao_mutuamente_exclusivas",
+      "status": 422,
+      "titulo": "Uma fase não coleta inscrição e solicitação de isenção ao mesmo tempo"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.descricao_tamanho",
+      "status": 422,
+      "titulo": "Tamanho da descrição do tipo de fase inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.nao_encontrado",
+      "status": 404,
+      "titulo": "Tipo de fase não encontrado"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.nome_obrigatorio",
+      "status": 422,
+      "titulo": "Nome do tipo de fase é obrigatório"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.nome_tamanho",
+      "status": 422,
+      "titulo": "Tamanho do nome do tipo de fase inválido"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.origem_data_invalida",
+      "status": 422,
+      "titulo": "Origem da data do tipo de fase não é um dos códigos aceitos"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.origem_data_obrigatoria",
+      "status": 422,
+      "titulo": "Origem da data do tipo de fase é obrigatória"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.solicitacao_isencao_apenas_na_fase_de_isencao",
+      "status": 422,
+      "titulo": "Apenas a fase de solicitação de isenção abre a janela de pedido de isenção"
+    },
+    {
+      "codigo": "uniplus.configuracao.tipo_fase.unidade_sugerida_nao_encontrada",
+      "status": 422,
+      "titulo": "Unidade sugerida do tipo de fase não encontrada ou não está mais viva"
     },
     {
       "codigo": "uniplus.configuracao.tipo_processo.codigo_formato_invalido",
@@ -5897,11 +5897,6 @@
       "titulo": "Uma etapa iniciada não sai do cronograma"
     },
     {
-      "codigo": "uniplus.selecao.fase_cronograma.fase_canonica_nao_encontrada",
-      "status": 422,
-      "titulo": "Tipo de fase não encontrado no catálogo ou removido"
-    },
-    {
       "codigo": "uniplus.selecao.fase_cronograma.fase_iniciada_nao_sai_do_cronograma",
       "status": 422,
       "titulo": "Uma fase iniciada não sai do cronograma"
@@ -5930,6 +5925,11 @@
       "codigo": "uniplus.selecao.fase_cronograma.tipo_banca_nao_encontrado",
       "status": 422,
       "titulo": "O tipo de banca não existe ou está desativado"
+    },
+    {
+      "codigo": "uniplus.selecao.fase_cronograma.tipo_fase_nao_encontrado",
+      "status": 422,
+      "titulo": "Tipo de fase não encontrado no catálogo ou removido"
     },
     {
       "codigo": "uniplus.selecao.fase_cronograma.unidade_de_fase_iniciada_nao_muda",
@@ -7407,11 +7407,6 @@
       "titulo": "O processo que não aplica o Fator de Atenuação das Desigualdades de Acesso (FADA) não pode ter a configuração do FADA"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.fase_canonica_duplicada",
-      "status": 422,
-      "titulo": "A mesma fase canônica não pode aparecer duas vezes no cronograma"
-    },
-    {
       "codigo": "uniplus.selecao.processo_seletivo.fase_com_preliminar_sem_definitivo",
       "status": 422,
       "titulo": "A fase publica resultado preliminar sem o definitivo do mesmo tipo de ato"
@@ -7830,6 +7825,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.tipo_etapa_nao_encontrado_ou_inativo",
       "status": 422,
       "titulo": "Tipo de etapa não encontrado ou não está ativo"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.tipo_fase_duplicado",
+      "status": 422,
+      "titulo": "O mesmo tipo de fase não pode aparecer duas vezes no cronograma"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.tipo_processo_ausente",

@@ -144,7 +144,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
     private static async Task<(ProcessoSeletivo Processo, ConfiguracaoLida Lida)> ProcessoDoDocumentoAsync()
     {
         CenarioDoRascunho cenario = new();
-        cenario.FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
+        cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
 
         Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(
             JsonNode.Parse(DocumentoComAPrimeiraFaseRecusada)!.AsObject(), Guid.CreateVersion7(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
@@ -164,6 +164,6 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         return await servicos.Conferencia().ConferirAsync(processo, edital, ato.Value!, origem, CancellationToken.None);
     }
 
-    private static FaseCanonicaView Fase(string codigo) =>
+    private static TipoFaseView Fase(string codigo) =>
         new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");
 }

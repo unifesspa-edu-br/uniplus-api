@@ -24,10 +24,10 @@ public sealed class ProcessoSeletivoReconciliacaoDeFasesPorOrdemTests
         DocumentoExigido exigencia = Exigencia(fase.Id);
         ExigirDocumentos(processo, exigencia);
 
-        // Mesma Ordem E mesma FaseCanonicaOrigemId: é a edição da mesma fase (uma edição que
+        // Mesma Ordem E mesma TipoFaseOrigemId: é a edição da mesma fase (uma edição que
         // só ajusta datas), não a troca de qual fase ocupa o slot. A reconciliação reusa a instância viva.
         Result resultado = processo.DefinirCronogramaFases(
-            [Fase(1, "INSCRICAO_REVISADA", fase.FaseCanonicaOrigemId)], []);
+            [Fase(1, "INSCRICAO_REVISADA", fase.TipoFaseOrigemId)], []);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.CronogramaFases.Should().ContainSingle(f => f.Id == fase.Id, "a reconciliação por Ordem reusa a MESMA instância, preservando o Id");
@@ -40,14 +40,14 @@ public sealed class ProcessoSeletivoReconciliacaoDeFasesPorOrdemTests
     /// está num formulário respondido na fase antiga, a troca é recusada; o que este teste protege é o
     /// silêncio: a exigência não pode sobreviver retargetada para a fase nova, que não a declarou.
     /// </summary>
-    [Fact(DisplayName = "Trocar a fase canônica na MESMA Ordem com exigência viva é recusado — a exigência não é retargetada")]
-    public void DefinirCronogramaFases_TrocaFaseCanonicaNaMesmaOrdemComExigenciaViva_Recusa()
+    [Fact(DisplayName = "Trocar o tipo de fase na MESMA Ordem com exigência viva é recusado — a exigência não é retargetada")]
+    public void DefinirCronogramaFases_TrocaTipoFaseNaMesmaOrdemComExigenciaViva_Recusa()
     {
         FaseCronograma fase = Fase(1, "INSCRICAO");
         ProcessoSeletivo processo = ProcessoComFases(fase);
         ExigirDocumentos(processo, Exigencia(fase.Id));
 
-        // Mesma Ordem, mas FaseCanonicaOrigemId DIFERENTE (não informado — gera um novo): é uma
+        // Mesma Ordem, mas TipoFaseOrigemId DIFERENTE (não informado — gera um novo): é uma
         // fase DIFERENTE ocupando o slot, não uma edição da mesma fase.
         Result resultado = processo.DefinirCronogramaFases([Fase(1, "ANALISE")], []);
 
@@ -56,19 +56,19 @@ public sealed class ProcessoSeletivoReconciliacaoDeFasesPorOrdemTests
         processo.DocumentosExigidos.Should().ContainSingle().Which.ExigidoNaFaseId.Should().Be(fase.Id);
     }
 
-    [Fact(DisplayName = "Trocar a fase canônica na MESMA Ordem, SEM exigência viva referenciando-a, é aceito como remoção+inserção — NÃO reusa a linha (o Id muda)")]
-    public void DefinirCronogramaFases_TrocaFaseCanonicaNaMesmaOrdemSemExigenciaViva_AceitaComoRemocaoMaisInsercao()
+    [Fact(DisplayName = "Trocar o tipo de fase na MESMA Ordem, SEM exigência viva referenciando-a, é aceito como remoção+inserção — NÃO reusa a linha (o Id muda)")]
+    public void DefinirCronogramaFases_TrocaTipoFaseNaMesmaOrdemSemExigenciaViva_AceitaComoRemocaoMaisInsercao()
     {
         FaseCronograma fase = Fase(1, "INSCRICAO");
         ProcessoSeletivo processo = ProcessoComFases(fase);
 
-        // Mesma Ordem, FaseCanonicaOrigemId DIFERENTE e nenhuma exigência na fase antiga: a reconciliação
-        // casa por FaseCanonicaOrigemId, não por Ordem, então a linha antiga sai e uma nova entra
+        // Mesma Ordem, TipoFaseOrigemId DIFERENTE e nenhuma exigência na fase antiga: a reconciliação
+        // casa por TipoFaseOrigemId, não por Ordem, então a linha antiga sai e uma nova entra
         // (nunca retargeta a origem de uma linha rastreada, o que criaria dependência circular).
         Result resultado = processo.DefinirCronogramaFases([Fase(1, "ANALISE")], []);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.CronogramaFases.Should().ContainSingle(f => f.Id != fase.Id, "é uma fase canônica diferente — remoção+inserção, não reconciliação");
+        processo.CronogramaFases.Should().ContainSingle(f => f.Id != fase.Id, "é um tipo de fase diferente — remoção+inserção, não reconciliação");
         processo.CronogramaFases.Single().Codigo.Should().Be("ANALISE");
     }
 
@@ -110,7 +110,7 @@ public sealed class ProcessoSeletivoReconciliacaoDeFasesPorOrdemTests
         ProcessoSeletivo processo = ProcessoComFases(fase);
 
         Result resultado = processo.DefinirCronogramaFases(
-            [Fase(5, "INSCRICAO", fase.FaseCanonicaOrigemId)], []);
+            [Fase(5, "INSCRICAO", fase.TipoFaseOrigemId)], []);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.CronogramaFases.Should().ContainSingle(f => f.Id == fase.Id, "a Ordem 5 nunca foi usada — não há ciclo, e a reconciliação por identidade preserva o Id");

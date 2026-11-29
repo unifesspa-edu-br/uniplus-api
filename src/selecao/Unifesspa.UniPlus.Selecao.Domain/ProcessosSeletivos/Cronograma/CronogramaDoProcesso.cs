@@ -110,13 +110,13 @@ public sealed record CronogramaDoProcesso
     public IReadOnlyList<FieldError> ConferirEstrutura() => EstruturaDoCronograma.Recusas(this);
 
     /// <summary>
-    /// O item de que as fases, em conjunto, não repetem ordem nem fase canônica: a mesma recusa da estrutura que a conferência
+    /// O item de que as fases, em conjunto, não repetem ordem nem tipo de fase: a mesma recusa da estrutura que a conferência
     /// da configuração chama, fora a ausência de fases, que já tem item próprio.
     /// </summary>
     public ItemConformidade ItemDasFasesEmConjunto() => new(
         "cronograma_fases_em_conjunto",
         DimensaoConformidade.Cronograma,
-        "Cronograma: as fases não repetem ordem nem fase canônica, e a primeira não está marcada para acontecer no mesmo momento da anterior",
+        "Cronograma: as fases não repetem ordem nem tipo de fase, e a primeira não está marcada para acontecer no mesmo momento da anterior",
         ConferirEstrutura().All(static recusa => recusa.Error.Code == EstruturaDoCronograma.CronogramaVazio));
 
     /// <summary>

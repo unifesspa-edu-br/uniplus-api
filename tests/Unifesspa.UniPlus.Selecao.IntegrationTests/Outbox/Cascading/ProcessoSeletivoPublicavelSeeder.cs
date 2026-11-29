@@ -303,7 +303,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     /// <summary>A posição da fase de resultado no cronograma; a das fases adicionais é a que elas mesmas declaram.</summary>
     public int OrdemDaFaseDeResultado { get; init; } = 1;
 
-    /// <summary>A origem canônica da fase de resultado; ausente, uma nova, como na primeira semeadura do processo.</summary>
+    /// <summary>A origem do tipo de fase de resultado; ausente, uma nova, como na primeira semeadura do processo.</summary>
     public Guid? OrigemDaFaseDeResultado { get; init; }
 
     /// <summary>Fases que acompanham a de resultado no cronograma.</summary>

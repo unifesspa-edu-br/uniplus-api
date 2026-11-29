@@ -48,14 +48,14 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     private static IEnumerable<KeyValuePair<Guid, Guid?>> UnidadesPublicadas(IReadOnlyList<FasesDaVersaoPublicada> versoes, HashSet<Guid> iniciadas) =>
         versoes
             .SelectMany(static v => v.Fases)
-            .GroupBy(static f => f.FaseCanonicaOrigemId)
+            .GroupBy(static f => f.TipoFaseOrigemId)
             .Where(g => iniciadas.Contains(g.Key))
             .Select(static g => KeyValuePair.Create(g.Key, g.First().UnidadeResponsavelOrigemId));
 
     private static IEnumerable<KeyValuePair<Guid, CitacaoDaFase>> CitacoesNaVersaoVigente(IReadOnlyList<FasesDaVersaoPublicada> versoes, HashSet<Guid> iniciadas) =>
         (versoes.Count > 0 ? versoes[0].Fases : [])
-            .Where(f => iniciadas.Contains(f.FaseCanonicaOrigemId))
-            .Select(static f => KeyValuePair.Create(f.FaseCanonicaOrigemId, f.Citacao));
+            .Where(f => iniciadas.Contains(f.TipoFaseOrigemId))
+            .Select(static f => KeyValuePair.Create(f.TipoFaseOrigemId, f.Citacao));
 
     // A etapa se identifica pelo id, estável entre as versões; o nome é o da versão mais vigente em que ela aparece.
     private static IEnumerable<EtapaIniciada> EtapasIniciadas(IReadOnlyList<FasesDaVersaoPublicada> versoes, HashSet<Guid> iniciadas) =>
@@ -150,6 +150,6 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
 
     private static AtoPublicadoNoLugar? AtoNoLugarDaChave(string chave, DateTimeOffset publicadoEm) =>
         IdentidadeDoItemDoEdital.LugarGravadoNaChave(chave) is { } lugar
-            ? new AtoPublicadoNoLugar(lugar.FaseCanonicaOrigemId, lugar.EtapaProcessoId, publicadoEm)
+            ? new AtoPublicadoNoLugar(lugar.TipoFaseOrigemId, lugar.EtapaProcessoId, publicadoEm)
             : null;
 }

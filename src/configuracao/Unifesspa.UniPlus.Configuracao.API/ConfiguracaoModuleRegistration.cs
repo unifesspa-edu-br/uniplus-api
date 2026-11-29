@@ -26,10 +26,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Hateoas;
 /// instância) também é responsabilidade do host. Mantém o módulo extraível:
 /// um serviço próprio chamaria este mesmo método.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Design",
-    "CA1515:Consider making public types internal",
-    Justification = "Referenciado pelo composition root (host do monólito modular) fora deste assembly.")]
 public static class ConfiguracaoModuleRegistration
 {
     public static IServiceCollection AddConfiguracaoModule(
@@ -57,7 +53,7 @@ public static class ConfiguracaoModuleRegistration
     {
         services.AddUniPlusOpenApi(ConfiguracaoApiAssemblyMarker.ModuleName, configuration);
 
-        services.AddSingleton<IDomainErrorRegistration, ConfiguracaoDomainErrorRegistration>();
+        services.AddSingleton<IDomainErrorRegistration>(new ConfiguracaoDomainErrorRegistration());
 
         AddLinksDaOferta(services);
         AddLinksDosDocumentosEDoAtendimento(services);
@@ -86,7 +82,8 @@ public static class ConfiguracaoModuleRegistration
 
     private static void AddLinksDoProcessoSeletivo(IServiceCollection services)
     {
-        services.AddSingleton<IResourceLinksBuilder<FaseCanonicaDto>, FaseCanonicaLinksBuilder>();
+        services.AddSingleton<IResourceLinksBuilder<TipoFaseDto>>(provider => new TipoFaseLinksBuilder(
+            provider.GetRequiredService<LinkGenerator>(), provider.GetRequiredService<IHttpContextAccessor>()));
         services.AddSingleton<IResourceLinksBuilder<PrecedenciaFaseDto>, PrecedenciaFaseLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<TipoBancaDto>, TipoBancaLinksBuilder>();
         services.AddSingleton<IResourceLinksBuilder<TipoProcessoDto>, TipoProcessoLinksBuilder>();

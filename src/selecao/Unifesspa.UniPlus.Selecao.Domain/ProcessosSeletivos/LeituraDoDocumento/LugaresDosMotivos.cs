@@ -26,7 +26,7 @@ internal sealed record LugaresDosMotivos(
     internal LugarLido Resolver(MotivoNoDocumento motivo) => (motivo.FaseChave, motivo.EtapaChave) switch
     {
         ({ } chave, _) => FasesPelaChave.TryGetValue(chave, out FaseCronograma? fase)
-            ? new(LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId), null)
+            ? new(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), null)
             : NaoAchado(motivo, "faseChave", chave, FasesRecusadas),
         (null, { } chave) => EtapasPelaChave.TryGetValue(chave, out EtapaProcesso? etapa)
             ? new(LugarDaDecisao.DaEtapa(etapa.Id), null)

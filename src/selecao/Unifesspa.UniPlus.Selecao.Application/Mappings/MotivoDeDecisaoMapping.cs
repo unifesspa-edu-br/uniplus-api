@@ -30,7 +30,7 @@ public static class MotivoDeDecisaoMapping
 
         return new MotivoDeDecisaoDoProcessoDto(
             motivo.MotivoDeDecisaoOrigemId,
-            new LugarDoMotivoDto(motivo.Lugar.FaseCanonicaOrigemId, motivo.Lugar.EtapaProcessoId),
+            new LugarDoMotivoDto(motivo.Lugar.TipoFaseOrigemId, motivo.Lugar.EtapaProcessoId),
             CodigoComRotulo<TipoMotivoDeDecisao>.De(motivo.Tipo),
             motivo.Codigo.Valor,
             motivo.Descricao,

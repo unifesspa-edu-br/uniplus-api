@@ -32,7 +32,7 @@ internal static class CadastrosCitadosDoProcessoDeTeste
         {
             Unidades = Unidades(processo, declarada),
             TiposDeProcesso = new Dictionary<string, TipoProcessoSnapshot> { [processo.Identidade.TipoProcesso!.Codigo] = processo.Identidade.TipoProcesso },
-            FasesCanonicas = declarada.Cronograma.CronogramaFases.DistinctBy(static fase => fase.Codigo).ToDictionary(static fase => fase.Codigo, FaseCanonica),
+            TiposFase = declarada.Cronograma.CronogramaFases.DistinctBy(static fase => fase.Codigo).ToDictionary(static fase => fase.Codigo, TipoFase),
             TiposDeBanca = TiposDeBanca(declarada),
             TiposDeEtapa = declarada.Avaliacao.Etapas.DistinctBy(static etapa => etapa.TipoEtapa.Codigo).ToDictionary(static etapa => etapa.TipoEtapa.Codigo, static etapa => etapa.TipoEtapa),
             Localidades = new Dictionary<string, LocalidadeRegente> { [processo.Localidade!.CodigoIbge] = processo.Localidade },
@@ -75,8 +75,8 @@ internal static class CadastrosCitadosDoProcessoDeTeste
         return unidades;
     }
 
-    private static OrigemCanonicaDaFase FaseCanonica(FaseCronograma fase) => new(
-        fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
+    private static OrigemDoTipoDeFase TipoFase(FaseCronograma fase) => new(
+        fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
     {
         Nome = fase.TipoFaseNome,
     };

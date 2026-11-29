@@ -37,7 +37,7 @@ public sealed class ConferenciaDaObrigatoriedadeDosFormulariosTests
 
         resultado.Recusas.Should().BeEmpty();
         ConclusaoDecorrente conclusao = resultado.ConclusoesDecorrentes.Should().ContainSingle().Subject;
-        conclusao.FaseCanonicaOrigemId.Should().Be(FaseA);
+        conclusao.TipoFaseOrigemId.Should().Be(FaseA);
         conclusao.ObrigatoriosNaVersaoNova.Should().Equal(Codigo("INSCRICAO"));
     }
 
@@ -85,7 +85,7 @@ public sealed class ConferenciaDaObrigatoriedadeDosFormulariosTests
             [Formulario("A4", FaseB, true)],
             ComEnvio());
 
-        resultado.ConclusoesDecorrentes.Select(static c => c.FaseCanonicaOrigemId).Should().Equal(FaseA, FaseB);
+        resultado.ConclusoesDecorrentes.Select(static c => c.TipoFaseOrigemId).Should().Equal(FaseA, FaseB);
         resultado.ConclusoesDecorrentes[0].ObrigatoriosNaVersaoNova.Should().BeEmpty();
         resultado.ConclusoesDecorrentes[1].ObrigatoriosNaVersaoNova.Should().Equal(Codigo("A4"));
     }
@@ -100,7 +100,7 @@ public sealed class ConferenciaDaObrigatoriedadeDosFormulariosTests
 
         resultado.Recusas.Should().BeEmpty();
         ConclusaoDecorrente conclusao = resultado.ConclusoesDecorrentes.Should().ContainSingle().Subject;
-        conclusao.FaseCanonicaOrigemId.Should().Be(FaseA);
+        conclusao.TipoFaseOrigemId.Should().Be(FaseA);
         conclusao.ObrigatoriosNaVersaoNova.Should().Equal(Codigo("INSCRICAO"));
     }
 

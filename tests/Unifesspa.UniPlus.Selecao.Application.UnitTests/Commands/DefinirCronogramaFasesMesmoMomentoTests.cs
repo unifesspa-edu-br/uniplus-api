@@ -22,8 +22,8 @@ public sealed class DefinirCronogramaFasesMesmoMomentoTests
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao()).ComTipoDeAto(TipoAtoDoComunicado());
         cenario.Processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
-        FaseCronogramaInput preliminar = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Ordem = 1 };
-        FaseCronogramaInput final = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        FaseCronogramaInput preliminar = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Ordem = 1 };
+        FaseCronogramaInput final = cenario.CadastrarFase(TipoFaseRecorrivel()) with
         {
             Ordem = 2,
             Produtos = [ProdutoDoComunicado(null)],

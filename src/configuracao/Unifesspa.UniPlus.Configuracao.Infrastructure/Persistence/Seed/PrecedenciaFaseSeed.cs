@@ -2,13 +2,13 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 
 /// <summary>
 /// Fonte única do seed das quatro arestas estruturais do grafo de precedências
-/// entre fases canônicas (story #851, §3.3). Consumida tanto pela configuração EF
+/// entre tipos de fase (story #851, §3.3). Consumida tanto pela configuração EF
 /// Core (que materializa as linhas via <c>HasData</c> na migration) quanto pelos
 /// testes (que conferem o seed do banco contra esta lista), garantindo uma única
 /// definição por aresta.
 /// </summary>
 /// <remarks>
-/// Ao contrário de <c>FaseCanonica</c> (cadastro 100% CRUD-administrado, sem
+/// Ao contrário de <c>TipoFase</c> (cadastro 100% CRUD-administrado, sem
 /// seed), <c>PrecedenciaFase</c> <b>é</b> seed-governada: as quatro arestas abaixo
 /// já têm valores concretos aprovados e não dependem de ato operacional pós-deploy
 /// para existir. O CRUD admin continua disponível para acrescentar novas arestas.

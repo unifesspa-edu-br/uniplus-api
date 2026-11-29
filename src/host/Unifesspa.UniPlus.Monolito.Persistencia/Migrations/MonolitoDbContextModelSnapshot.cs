@@ -3785,272 +3785,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FaseCanonica", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasComment("Identificador do tipo de fase.");
-
-                    b.Property<string>("BaseLegal")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("base_legal")
-                        .HasComment("Fundamento legal da fase, quando informado.");
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("codigo")
-                        .HasComment("Código único do tipo de fase.");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasComment("Data e hora de criação do registro.");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("created_by")
-                        .HasComment("Identificador do responsável pela criação, quando disponível.");
-
-                    b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at")
-                        .HasComment("Data e hora da exclusão lógica, quando houver.");
-
-                    b.Property<string>("DeletedBy")
-                        .HasColumnType("text")
-                        .HasColumnName("deleted_by")
-                        .HasComment("Identificador do responsável pela exclusão lógica, quando disponível.");
-
-                    b.Property<string>("Descricao")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("descricao")
-                        .HasComment("Descrição do propósito da fase, quando informada.");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_deleted")
-                        .HasComment("Indica se o registro foi excluído logicamente.");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("nome")
-                        .HasComment("Nome do tipo de fase.");
-
-                    b.Property<string>("OrigemData")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("origem_data")
-                        .HasComment("Origem das datas. Códigos: NO_EDITAL, NA_EXECUCAO.");
-
-                    b.Property<string>("UnidadeSugeridaNome")
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)")
-                        .HasColumnName("unidade_sugerida_nome")
-                        .HasComment("Nome da unidade sugerida, quando houver.");
-
-                    b.Property<Guid?>("UnidadeSugeridaOrigemId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("unidade_sugerida_origem_id")
-                        .HasComment("Identificador da unidade sugerida, quando houver.");
-
-                    b.Property<string>("UnidadeSugeridaSigla")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("unidade_sugerida_sigla")
-                        .HasComment("Sigla da unidade sugerida, quando houver.");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at")
-                        .HasComment("Data e hora da última alteração, quando houver.");
-
-                    b.Property<string>("UpdatedBy")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("updated_by")
-                        .HasComment("Identificador do responsável pela última alteração, quando disponível.");
-
-                    b.HasKey("Id")
-                        .HasName("pk_tipos_de_fase");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique()
-                        .HasDatabaseName("ux_tipos_de_fase_codigo_ativos")
-                        .HasFilter("is_deleted = false");
-
-                    b.ToTable("tipos_de_fase", "configuracao", t =>
-                        {
-                            t.HasComment("Tipos de fase disponíveis para organizar o cronograma de seleção.");
-
-                            t.HasCheckConstraint("ck_tipos_de_fase_agrupa_etapas", "agrupa_etapas = false OR codigo = 'AVALIACAO'");
-
-                            t.HasCheckConstraint("ck_tipos_de_fase_codigo_canonico", "codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'LISTA_ESPERA', 'CHAMADA')");
-
-                            t.HasCheckConstraint("ck_tipos_de_fase_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
-
-                            t.HasCheckConstraint("ck_tipos_de_fase_inscricao_e_isencao_exclusivas", "NOT (coleta_inscricao AND coleta_solicitacao_isencao)");
-
-                            t.HasCheckConstraint("ck_tipos_de_fase_origem_data", "origem_data IN ('NO_EDITAL', 'NA_EXECUCAO')");
-
-                            t.HasCheckConstraint("ck_tipos_de_fase_solicitacao_isencao", "coleta_solicitacao_isencao = (codigo = 'SOLICITACAO_ISENCAO')");
-                        });
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000001"),
-                            Codigo = "INSCRICAO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Período em que o candidato se inscreve no processo seletivo.",
-                            IsDeleted = false,
-                            Nome = "Inscrição",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000002"),
-                            BaseLegal = "Lei nº 12.799/2013",
-                            Codigo = "SOLICITACAO_ISENCAO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Janela em que o candidato pede isenção da taxa de inscrição. Abre junto com as inscrições e termina antes delas.",
-                            IsDeleted = false,
-                            Nome = "Solicitação de isenção",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000003"),
-                            Codigo = "HOMOLOGACAO_INSCRICOES",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Conferência das inscrições recebidas e publicação de quais foram homologadas.",
-                            IsDeleted = false,
-                            Nome = "Homologação das inscrições",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000004"),
-                            Codigo = "ENSALAMENTO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Distribuição dos candidatos pelos locais de prova.",
-                            IsDeleted = false,
-                            Nome = "Ensalamento",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000005"),
-                            Codigo = "AVALIACAO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Fase que agrupa as etapas pontuadas do certame.",
-                            IsDeleted = false,
-                            Nome = "Avaliação",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000006"),
-                            Codigo = "CLASSIFICACAO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Apuração das notas e ordenação dos candidatos por modalidade.",
-                            IsDeleted = false,
-                            Nome = "Classificação",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000009"),
-                            Codigo = "RESULTADO_FINAL",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Publicação do resultado do processo: o preliminar, o prazo de recurso e o definitivo, na mesma fase.",
-                            IsDeleted = false,
-                            Nome = "Resultado final",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000010"),
-                            BaseLegal = "Lei nº 12.711/2012; Portaria Normativa MEC nº 4/2018",
-                            Codigo = "HETEROIDENTIFICACAO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Procedimento de heteroidentificação étnico-racial dos candidatos que concorrem por cota.",
-                            IsDeleted = false,
-                            Nome = "Heteroidentificação",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000016"),
-                            BaseLegal = "Lei nº 13.146/2015, art. 2º §1º e art. 30; Lei nº 12.711/2012 c/c Lei nº 13.409/2016",
-                            Codigo = "AVALIACAO_BIOPSICOSSOCIAL",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Avaliação multiprofissional e interdisciplinar que verifica se o candidato com deficiência atende aos requisitos legais para concorrer às vagas reservadas às pessoas com deficiência.",
-                            IsDeleted = false,
-                            Nome = "Avaliação biopsicossocial",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000011"),
-                            Codigo = "HABILITACAO",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Comprovação documental dos requisitos declarados pelo candidato.",
-                            IsDeleted = false,
-                            Nome = "Habilitação",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000012"),
-                            Codigo = "HOMOLOGACAO_RESULTADO_FINAL",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Ato do conselho que homologa o resultado final do processo seletivo.",
-                            IsDeleted = false,
-                            Nome = "Homologação do resultado final",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000013"),
-                            Codigo = "MATRICULA",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Efetivação do vínculo do candidato aprovado com a instituição.",
-                            IsDeleted = false,
-                            Nome = "Matrícula",
-                            OrigemData = "NO_EDITAL"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000014"),
-                            Codigo = "LISTA_ESPERA",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Fila de candidatos classificados além das vagas, convocados conforme as vagas são liberadas.",
-                            IsDeleted = false,
-                            Nome = "Lista de espera",
-                            OrigemData = "NA_EXECUCAO"
-                        },
-                        new
-                        {
-                            Id = new Guid("f45e0000-0000-7000-8000-000000000015"),
-                            Codigo = "CHAMADA",
-                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Descricao = "Convocação dos candidatos da lista de espera para ocupar vagas remanescentes.",
-                            IsDeleted = false,
-                            Nome = "Chamada",
-                            OrigemData = "NA_EXECUCAO"
-                        });
-                });
-
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoCandidato", b =>
                 {
                     b.Property<Guid>("Id")
@@ -9848,6 +9582,272 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoFase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do tipo de fase.");
+
+                    b.Property<string>("BaseLegal")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("base_legal")
+                        .HasComment("Fundamento legal da fase, quando informado.");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("codigo")
+                        .HasComment("Código único do tipo de fase.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("created_by")
+                        .HasComment("Identificador do responsável pela criação, quando disponível.");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("Data e hora da exclusão lógica, quando houver.");
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("deleted_by")
+                        .HasComment("Identificador do responsável pela exclusão lógica, quando disponível.");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("descricao")
+                        .HasComment("Descrição do propósito da fase, quando informada.");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted")
+                        .HasComment("Indica se o registro foi excluído logicamente.");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome")
+                        .HasComment("Nome do tipo de fase.");
+
+                    b.Property<string>("OrigemData")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("origem_data")
+                        .HasComment("Origem das datas. Códigos: NO_EDITAL, NA_EXECUCAO.");
+
+                    b.Property<string>("UnidadeSugeridaNome")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("unidade_sugerida_nome")
+                        .HasComment("Nome da unidade sugerida, quando houver.");
+
+                    b.Property<Guid?>("UnidadeSugeridaOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unidade_sugerida_origem_id")
+                        .HasComment("Identificador da unidade sugerida, quando houver.");
+
+                    b.Property<string>("UnidadeSugeridaSigla")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unidade_sugerida_sigla")
+                        .HasComment("Sigla da unidade sugerida, quando houver.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("updated_by")
+                        .HasComment("Identificador do responsável pela última alteração, quando disponível.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tipos_de_fase");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tipos_de_fase_codigo_ativos")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("tipos_de_fase", "configuracao", t =>
+                        {
+                            t.HasComment("Tipos de fase disponíveis para organizar o cronograma de seleção.");
+
+                            t.HasCheckConstraint("ck_tipos_de_fase_agrupa_etapas", "agrupa_etapas = false OR codigo = 'AVALIACAO'");
+
+                            t.HasCheckConstraint("ck_tipos_de_fase_codigo_canonico", "codigo IN ('INSCRICAO', 'SOLICITACAO_ISENCAO', 'HOMOLOGACAO_INSCRICOES', 'ENSALAMENTO', 'AVALIACAO', 'CLASSIFICACAO', 'RESULTADO_FINAL', 'HABILITACAO', 'HETEROIDENTIFICACAO', 'AVALIACAO_BIOPSICOSSOCIAL', 'MATRICULA', 'HOMOLOGACAO_RESULTADO_FINAL', 'LISTA_ESPERA', 'CHAMADA')");
+
+                            t.HasCheckConstraint("ck_tipos_de_fase_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+
+                            t.HasCheckConstraint("ck_tipos_de_fase_inscricao_e_isencao_exclusivas", "NOT (coleta_inscricao AND coleta_solicitacao_isencao)");
+
+                            t.HasCheckConstraint("ck_tipos_de_fase_origem_data", "origem_data IN ('NO_EDITAL', 'NA_EXECUCAO')");
+
+                            t.HasCheckConstraint("ck_tipos_de_fase_solicitacao_isencao", "coleta_solicitacao_isencao = (codigo = 'SOLICITACAO_ISENCAO')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000001"),
+                            Codigo = "INSCRICAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Período em que o candidato se inscreve no processo seletivo.",
+                            IsDeleted = false,
+                            Nome = "Inscrição",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000002"),
+                            BaseLegal = "Lei nº 12.799/2013",
+                            Codigo = "SOLICITACAO_ISENCAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Janela em que o candidato pede isenção da taxa de inscrição. Abre junto com as inscrições e termina antes delas.",
+                            IsDeleted = false,
+                            Nome = "Solicitação de isenção",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000003"),
+                            Codigo = "HOMOLOGACAO_INSCRICOES",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Conferência das inscrições recebidas e publicação de quais foram homologadas.",
+                            IsDeleted = false,
+                            Nome = "Homologação das inscrições",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000004"),
+                            Codigo = "ENSALAMENTO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Distribuição dos candidatos pelos locais de prova.",
+                            IsDeleted = false,
+                            Nome = "Ensalamento",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000005"),
+                            Codigo = "AVALIACAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Fase que agrupa as etapas pontuadas do certame.",
+                            IsDeleted = false,
+                            Nome = "Avaliação",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000006"),
+                            Codigo = "CLASSIFICACAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Apuração das notas e ordenação dos candidatos por modalidade.",
+                            IsDeleted = false,
+                            Nome = "Classificação",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000009"),
+                            Codigo = "RESULTADO_FINAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Publicação do resultado do processo: o preliminar, o prazo de recurso e o definitivo, na mesma fase.",
+                            IsDeleted = false,
+                            Nome = "Resultado final",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000010"),
+                            BaseLegal = "Lei nº 12.711/2012; Portaria Normativa MEC nº 4/2018",
+                            Codigo = "HETEROIDENTIFICACAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Procedimento de heteroidentificação étnico-racial dos candidatos que concorrem por cota.",
+                            IsDeleted = false,
+                            Nome = "Heteroidentificação",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000016"),
+                            BaseLegal = "Lei nº 13.146/2015, art. 2º §1º e art. 30; Lei nº 12.711/2012 c/c Lei nº 13.409/2016",
+                            Codigo = "AVALIACAO_BIOPSICOSSOCIAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Avaliação multiprofissional e interdisciplinar que verifica se o candidato com deficiência atende aos requisitos legais para concorrer às vagas reservadas às pessoas com deficiência.",
+                            IsDeleted = false,
+                            Nome = "Avaliação biopsicossocial",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000011"),
+                            Codigo = "HABILITACAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Comprovação documental dos requisitos declarados pelo candidato.",
+                            IsDeleted = false,
+                            Nome = "Habilitação",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000012"),
+                            Codigo = "HOMOLOGACAO_RESULTADO_FINAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Ato do conselho que homologa o resultado final do processo seletivo.",
+                            IsDeleted = false,
+                            Nome = "Homologação do resultado final",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000013"),
+                            Codigo = "MATRICULA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Efetivação do vínculo do candidato aprovado com a instituição.",
+                            IsDeleted = false,
+                            Nome = "Matrícula",
+                            OrigemData = "NO_EDITAL"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000014"),
+                            Codigo = "LISTA_ESPERA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Fila de candidatos classificados além das vagas, convocados conforme as vagas são liberadas.",
+                            IsDeleted = false,
+                            Nome = "Lista de espera",
+                            OrigemData = "NA_EXECUCAO"
+                        },
+                        new
+                        {
+                            Id = new Guid("f45e0000-0000-7000-8000-000000000015"),
+                            Codigo = "CHAMADA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Convocação dos candidatos da lista de espera para ocupar vagas remanescentes.",
+                            IsDeleted = false,
+                            Nome = "Chamada",
+                            OrigemData = "NA_EXECUCAO"
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoProcesso", b =>
                 {
                     b.Property<Guid>("Id")
@@ -13680,11 +13680,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<Guid>("FaseCanonicaOrigemId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tipo_fase_origem_id")
-                        .HasComment("Identificador da fase de origem copiado ao definir o cronograma.");
-
                     b.Property<DateTimeOffset?>("Fim")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fim")
@@ -13741,6 +13736,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("tipo_fase_nome")
                         .HasComment("Nome do tipo de fase copiado do cadastro ao definir o cronograma.");
 
+                    b.Property<Guid>("TipoFaseOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_fase_origem_id")
+                        .HasComment("Identificador da fase de origem copiado ao definir o cronograma.");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
@@ -13764,13 +13764,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_fases_cronograma_processo_chave_local");
 
-                    b.HasIndex("ProcessoSeletivoId", "FaseCanonicaOrigemId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_fases_cronograma_processo_tipo_fase");
-
                     b.HasIndex("ProcessoSeletivoId", "Ordem")
                         .IsUnique()
                         .HasDatabaseName("ux_fases_cronograma_processo_ordem");
+
+                    b.HasIndex("ProcessoSeletivoId", "TipoFaseOrigemId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fases_cronograma_processo_tipo_fase");
 
                     b.ToTable("fases_cronograma", "selecao", t =>
                         {
@@ -18328,190 +18328,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_dias_nao_uteis_calendario_de_dias_uteis");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FaseCanonica", b =>
-                {
-                    b.OwnsOne("Unifesspa.UniPlus.Configuracao.Domain.ValueObjects.SinalizadoresDaFase", "Sinalizadores", b1 =>
-                        {
-                            b1.Property<Guid>("FaseCanonicaId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("id");
-
-                            b1.Property<bool>("AgrupaEtapas")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("boolean")
-                                .HasDefaultValue(false)
-                                .HasColumnName("agrupa_etapas")
-                                .HasComment("Indica se a fase agrupa etapas de avaliação.");
-
-                            b1.Property<bool>("ColetaInscricao")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("boolean")
-                                .HasDefaultValue(false)
-                                .HasColumnName("coleta_inscricao")
-                                .HasComment("Indica se a fase coleta inscrições.");
-
-                            b1.Property<bool>("ColetaSolicitacaoIsencao")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("boolean")
-                                .HasDefaultValue(false)
-                                .HasColumnName("coleta_solicitacao_isencao")
-                                .HasComment("Indica se a fase coleta solicitações de isenção.");
-
-                            b1.Property<bool>("OrganizadaEmChamadas")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("boolean")
-                                .HasDefaultValue(false)
-                                .HasColumnName("organizada_em_chamadas")
-                                .HasComment("Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.");
-
-                            b1.Property<bool>("PermitePedidoDeReenvio")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("boolean")
-                                .HasDefaultValue(false)
-                                .HasColumnName("permite_pedido_de_reenvio")
-                                .HasComment("Indica se, nas fases deste tipo, quem analisa um documento pode pedir o reenvio dele.");
-
-                            b1.HasKey("FaseCanonicaId");
-
-                            b1.ToTable("tipos_de_fase", "configuracao");
-
-                            b1.WithOwner()
-                                .HasForeignKey("FaseCanonicaId")
-                                .HasConstraintName("fk_tipos_de_fase_tipos_de_fase_id");
-
-                            b1.HasData(
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000001"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = true,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000002"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = true,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000003"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = true
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000004"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000005"),
-                                    AgrupaEtapas = true,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000006"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000009"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000010"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000016"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000011"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = true,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000012"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000013"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000014"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                },
-                                new
-                                {
-                                    FaseCanonicaId = new Guid("f45e0000-0000-7000-8000-000000000015"),
-                                    AgrupaEtapas = false,
-                                    ColetaInscricao = false,
-                                    ColetaSolicitacaoIsencao = false,
-                                    OrganizadaEmChamadas = false,
-                                    PermitePedidoDeReenvio = false
-                                });
-                        });
-
-                    b.Navigation("Sinalizadores")
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoCandidato", b =>
                 {
                     b.OwnsOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.AprovacaoDaProtecao", "Aprovacao", b1 =>
@@ -20470,6 +20286,190 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
 
                     b.Navigation("Aprovacao")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoFase", b =>
+                {
+                    b.OwnsOne("Unifesspa.UniPlus.Configuracao.Domain.ValueObjects.SinalizadoresDaFase", "Sinalizadores", b1 =>
+                        {
+                            b1.Property<Guid>("TipoFaseId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<bool>("AgrupaEtapas")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("agrupa_etapas")
+                                .HasComment("Indica se a fase agrupa etapas de avaliação.");
+
+                            b1.Property<bool>("ColetaInscricao")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("coleta_inscricao")
+                                .HasComment("Indica se a fase coleta inscrições.");
+
+                            b1.Property<bool>("ColetaSolicitacaoIsencao")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("coleta_solicitacao_isencao")
+                                .HasComment("Indica se a fase coleta solicitações de isenção.");
+
+                            b1.Property<bool>("OrganizadaEmChamadas")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("organizada_em_chamadas")
+                                .HasComment("Indica se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.");
+
+                            b1.Property<bool>("PermitePedidoDeReenvio")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("boolean")
+                                .HasDefaultValue(false)
+                                .HasColumnName("permite_pedido_de_reenvio")
+                                .HasComment("Indica se, nas fases deste tipo, quem analisa um documento pode pedir o reenvio dele.");
+
+                            b1.HasKey("TipoFaseId");
+
+                            b1.ToTable("tipos_de_fase", "configuracao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TipoFaseId")
+                                .HasConstraintName("fk_tipos_de_fase_tipos_de_fase_id");
+
+                            b1.HasData(
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000001"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = true,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000002"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = true,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000003"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = true
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000004"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000005"),
+                                    AgrupaEtapas = true,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000006"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000009"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000010"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000016"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000011"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = true,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000012"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000013"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000014"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                },
+                                new
+                                {
+                                    TipoFaseId = new Guid("f45e0000-0000-7000-8000-000000000015"),
+                                    AgrupaEtapas = false,
+                                    ColetaInscricao = false,
+                                    ColetaSolicitacaoIsencao = false,
+                                    OrganizadaEmChamadas = false,
+                                    PermitePedidoDeReenvio = false
+                                });
+                        });
+
+                    b.Navigation("Sinalizadores")
                         .IsRequired();
                 });
 
@@ -22563,7 +22563,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("etapa_processo_id")
                                 .HasComment("Identificador da etapa à qual a escolha se aplica, quando a decisão é de uma etapa.");
 
-                            b1.Property<Guid?>("FaseCanonicaOrigemId")
+                            b1.Property<Guid?>("TipoFaseOrigemId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("tipo_fase_origem_id")
                                 .HasComment("Identificador da fase à qual a escolha se aplica, quando a decisão é de uma fase.");

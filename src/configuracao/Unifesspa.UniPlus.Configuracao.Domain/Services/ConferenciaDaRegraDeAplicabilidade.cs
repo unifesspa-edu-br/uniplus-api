@@ -113,8 +113,8 @@ public static class ConferenciaDaRegraDeAplicabilidade
     }
 
     private static bool ConhecidoAteAInscricao(string ponto, IReadOnlyCollection<PrecedenciaFase> precedencias) =>
-        string.Equals(ponto, FaseCanonicaCatalogo.CodigoInscricao, StringComparison.Ordinal)
-        || ValidadorRegrasPadrao.Precede(ponto, FaseCanonicaCatalogo.CodigoInscricao, precedencias);
+        string.Equals(ponto, TipoFaseCatalogo.CodigoInscricao, StringComparison.Ordinal)
+        || ValidadorRegrasPadrao.Precede(ponto, TipoFaseCatalogo.CodigoInscricao, precedencias);
 
     /// <summary>
     /// A modalidade é a união das regras das modalidades ofertadas, então a regra que cita a modalidade,

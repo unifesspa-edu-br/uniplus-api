@@ -11,14 +11,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>A fase do cronograma guarda os traços que a fase do cadastro tinha ao ser copiada; o cadastro alterado depois não os muda.</summary>
 public sealed class OrigemDoTipoDeFaseDoCadastroTests
 {
-    private static FaseCanonicaView Cadastro(bool organizadaEmChamadas, bool permitePedidoDeReenvio = false) => new(
+    private static TipoFaseView Cadastro(bool organizadaEmChamadas, bool permitePedidoDeReenvio = false) => new(
         new Guid("4444dddd-0000-4000-8000-000000000005"), "HABILITACAO", "Habilitação", null,
         AgrupaEtapas: false, PermitePedidoDeReenvio: permitePedidoDeReenvio, BaseLegal: null, ColetaInscricao: false, ColetaSolicitacaoIsencao: false,
         OrganizadaEmChamadas: organizadaEmChamadas, OrigemData: "NO_EDITAL");
 
-    private static FaseCronograma FaseCopiadaDe(FaseCanonicaView cadastro) => FaseCronograma.Criar(
+    private static FaseCronograma FaseCopiadaDe(TipoFaseView cadastro) => FaseCronograma.Criar(
         ChaveLocal.Criar("fase").Value!,
-        OrigemCanonicaDaFaseDoCadastro.De(cadastro).ComNome(cadastro.Nome),
+        OrigemDoTipoDeFaseDoCadastro.De(cadastro).ComNome(cadastro.Nome),
         new DecisoesDeCronogramaDaFase(1, new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 5, 10, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
@@ -28,7 +28,7 @@ public sealed class OrigemDoTipoDeFaseDoCadastroTests
     [InlineData(false)]
     public void De_LevaAMarcaDoCadastro(bool organizada)
     {
-        OrigemCanonicaDaFaseDoCadastro.De(Cadastro(organizada)).OrganizadaEmChamadas.Should().Be(organizada);
+        OrigemDoTipoDeFaseDoCadastro.De(Cadastro(organizada)).OrganizadaEmChamadas.Should().Be(organizada);
         FaseCopiadaDe(Cadastro(organizada)).OrganizadaEmChamadas.Should().Be(organizada);
     }
 
@@ -48,7 +48,7 @@ public sealed class OrigemDoTipoDeFaseDoCadastroTests
     [InlineData(false)]
     public void De_LevaAPermissaoDePedidoDeReenvio(bool permite)
     {
-        OrigemCanonicaDaFaseDoCadastro.De(Cadastro(organizadaEmChamadas: false, permite)).PermitePedidoDeReenvio.Should().Be(permite);
+        OrigemDoTipoDeFaseDoCadastro.De(Cadastro(organizadaEmChamadas: false, permite)).PermitePedidoDeReenvio.Should().Be(permite);
         FaseCopiadaDe(Cadastro(organizadaEmChamadas: false, permite)).PermitePedidoDeReenvio.Should().Be(permite);
     }
 

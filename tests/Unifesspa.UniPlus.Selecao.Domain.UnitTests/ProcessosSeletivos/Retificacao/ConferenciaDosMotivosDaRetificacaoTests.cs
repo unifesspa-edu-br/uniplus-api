@@ -33,8 +33,8 @@ public sealed class ConferenciaDosMotivosDaRetificacaoTests
     private static AndamentoDasFases Andamento(FasesIniciadas? iniciadas = null) =>
         new([], [], new FatosDaExecucao { Instante = Instante, FasesIniciadas = iniciadas ?? FasesIniciadas.Nenhuma, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>() });
 
-    private static FasesIniciadas ComAAvaliacaoIniciadaNaFase(Guid faseCanonicaOrigemId) =>
-        new([KeyValuePair.Create(faseCanonicaOrigemId, (Guid?)null)], fasesProdutoras: [faseCanonicaOrigemId]);
+    private static FasesIniciadas ComAAvaliacaoIniciadaNaFase(Guid tipoFaseOrigemId) =>
+        new([KeyValuePair.Create(tipoFaseOrigemId, (Guid?)null)], fasesProdutoras: [tipoFaseOrigemId]);
 
     private static FasesIniciadas ComAEtapaIniciada(Guid etapaId) =>
         new([], etapas: [new EtapaIniciada(etapaId, "Análise", NaVersaoVigente: true)]);

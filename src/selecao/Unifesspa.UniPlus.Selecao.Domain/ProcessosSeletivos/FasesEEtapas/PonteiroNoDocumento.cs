@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
 /// <summary>
 /// O ponteiro JSON (RFC 6901) que a causa entrega ao cliente do documento da configuração. As regras falam o nome do corpo do
-/// pedido, em notação de pontos e colchetes (<c>fases[1].faseCanonicaId</c>), o mesmo da gravação por dimensão, que nunca passa
+/// pedido, em notação de pontos e colchetes (<c>fases[1].tipoFaseId</c>), o mesmo da gravação por dimensão, que nunca passa
 /// por aqui; o documento guarda as fases no bloco do cronograma e dá outro nome a alguns campos, e cada item de lista se aponta
 /// pela posição dele no documento recebido. A conversão acontece num lugar só, na saída de quem entrega as causas do documento ao
 /// cliente, e traduz o índice canônico que a regra emitiu para a posição de origem (<see cref="OrigemNoDocumento"/>); a tabela de
@@ -28,7 +28,7 @@ public static class PonteiroNoDocumento
     {
         // A ordem da fase, que o documento não tem: a posição da fase na lista é a ordem dela, e a causa fica no trecho da fase.
         ["fases[].ordem"] = "fases[]",
-        ["fases[].faseCanonicaId"] = "fases[].tipoFaseCodigo",
+        ["fases[].tipoFaseId"] = "fases[].tipoFaseCodigo",
         ["fases[].regraRecurso.atoAncoraCodigo"] = "fases[].regraRecurso.publicacaoDeReferenciaAtoCodigo",
         ["fases[].unidadeResponsavel"] = "fases[].unidadeResponsavelCodigo",
         ["fases[].bancasRequeridas[].tipoBancaId"] = "fases[].bancasRequeridas[].tipoBancaCodigo",

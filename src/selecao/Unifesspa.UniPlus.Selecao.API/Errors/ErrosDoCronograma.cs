@@ -29,14 +29,14 @@ internal static class ErrosDoCronograma
     ];
 
     /// <summary>
-    /// Estrutura do cronograma: ordem, fase canônica, marca de mesmo momento, precedência, janelas e o piso mínimo derivado da origem dos
+    /// Estrutura do cronograma: ordem, tipo de fase, marca de mesmo momento, precedência, janelas e o piso mínimo derivado da origem dos
     /// candidatos e das vagas ofertadas. Todos 422.
     /// </summary>
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> EstruturaDoCronograma() =>
     [
         new("ProcessoSeletivo.CronogramaFasesVazio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.cronograma_fases_vazio", "O processo deve ter ao menos uma fase no cronograma")),
         new("ProcessoSeletivo.OrdemFaseDuplicada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.ordem_fase_duplicada", "Cada fase deve ter uma ordem única dentro do cronograma")),
-        new("ProcessoSeletivo.FaseCanonicaDuplicada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.fase_canonica_duplicada", "A mesma fase canônica não pode aparecer duas vezes no cronograma")),
+        new("ProcessoSeletivo.TipoFaseDuplicado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.tipo_fase_duplicado", "O mesmo tipo de fase não pode aparecer duas vezes no cronograma")),
         new("ProcessoSeletivo.PrecedenciaFaseViolada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.precedencia_fase_violada", "A ordem declarada viola a precedência entre fases do cadastro")),
         new("ProcessoSeletivo.SobreposicaoDeJanelasNaoPermitida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.sobreposicao_de_janelas_nao_permitida", "Os períodos de duas fases coincidem em parte, e o cadastro não permite essa coincidência")),
         new(ProcessoSeletivoErrorCodes.PrimeiraFaseNoMesmoMomentoDaAnterior, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.primeira_fase_no_mesmo_momento_da_anterior", "A primeira fase do cronograma não pode estar no mesmo momento da anterior")),
@@ -84,7 +84,7 @@ internal static class ErrosDoCronograma
     ];
 
     /// <summary>
-    /// As recusas da declaração da fase. Os três "não encontrada" servem à resolução entre módulos do tipo de fase, do tipo de banca e da categoria de documento,
+    /// As recusas da declaração da fase. As recusas de não encontrado servem à resolução entre módulos do tipo de fase, do tipo de banca e da categoria de documento,
     /// para o handler recusar um id que não resolve, no mesmo molde da oferta de curso e da regra de distribuição de vagas.
     /// </summary>
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DeclaracaoDaFase() =>
@@ -92,7 +92,7 @@ internal static class ErrosDoCronograma
         new("FaseCronograma.JanelaObrigatoriaEmDataNoEdital", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.janela_obrigatoria_em_data_no_edital", "Fase com data fixada no edital exige início e término do período")),
         new("FaseCronograma.JanelaInvertida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.janela_invertida", "A data de término do período da fase é anterior à data de início")),
         new("FaseCronograma.AtoDuplicadoNaFase", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.ato_duplicado_na_fase", "A fase declara o mesmo tipo de ato com o mesmo papel mais de uma vez")),
-        new("FaseCronograma.FaseCanonicaNaoEncontrada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.fase_canonica_nao_encontrada", "Tipo de fase não encontrado no catálogo ou removido")),
+        new("FaseCronograma.TipoFaseNaoEncontrado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.tipo_fase_nao_encontrado", "Tipo de fase não encontrado no catálogo ou removido")),
         new("FaseCronograma.TipoBancaNaoEncontrado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.tipo_banca_nao_encontrado", "O tipo de banca não existe ou está desativado")),
         new("FaseCronograma.CategoriaDocumentoNaoEncontrada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.fase_cronograma.categoria_documento_nao_encontrada", "A categoria de documento dos candidatos atendidos não existe ou está desativada")),
     ];

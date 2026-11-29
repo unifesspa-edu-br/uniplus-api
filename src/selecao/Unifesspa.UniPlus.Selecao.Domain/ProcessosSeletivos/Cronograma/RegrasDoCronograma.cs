@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As recusas de trocar o cronograma, na ordem em que orientam, e o plano. As fases
-/// são casadas por <c>FaseCanonicaOrigemId</c>, a identidade estável de uma fase: <c>Ordem</c> é só
+/// são casadas por <c>TipoFaseOrigemId</c>, a identidade estável de uma fase: <c>Ordem</c> é só
 /// um atributo mutável dela, e casar por ela confundiria reordenar com trocar de fase.
 /// </summary>
 internal static class RegrasDoCronograma
@@ -54,7 +54,7 @@ internal static class RegrasDoCronograma
     }
 
     private static Dictionary<Guid, FaseCronograma> PorOrigem(IEnumerable<FaseCronograma> fases) =>
-        fases.ToDictionary(static f => f.FaseCanonicaOrigemId);
+        fases.ToDictionary(static f => f.TipoFaseOrigemId);
 
     // As recusas do que muda em relação ao cronograma que o processo já tem, na ordem em que orientam; a precedência do cadastro vem depois.
     private static DomainError? RecusaDaMudanca(ConfiguracaoDeclarada configuracao, IReadOnlyList<FaseCronograma> fases)
@@ -75,7 +75,7 @@ internal static class RegrasDoCronograma
         Dictionary<Guid, FaseCronograma> novasPorOrigem)
     {
         HashSet<Guid> fasesQueFicam = [.. antigasPorOrigem.Values
-            .Where(f => novasPorOrigem.ContainsKey(f.FaseCanonicaOrigemId))
+            .Where(f => novasPorOrigem.ContainsKey(f.TipoFaseOrigemId))
             .Select(f => f.Id)];
 
         return [.. configuracao.Exigencias.DocumentosExigidos.Where(d => fasesQueFicam.Contains(d.ExigidoNaFaseId))];
@@ -99,9 +99,9 @@ internal static class RegrasDoCronograma
         Dictionary<Guid, FaseCronograma> antigasPorOrigem = PorOrigem(configuracao.Cronograma.CronogramaFases);
         Dictionary<Guid, FaseCronograma> novasPorOrigem = PorOrigem(fases);
         List<(FaseCronograma Existente, FaseCronograma Nova)> retidas =
-            [.. fases.Where(f => antigasPorOrigem.ContainsKey(f.FaseCanonicaOrigemId)).Select(f => (antigasPorOrigem[f.FaseCanonicaOrigemId], f))];
-        List<FaseCronograma> resultantes = [.. fases.Select(f => antigasPorOrigem.GetValueOrDefault(f.FaseCanonicaOrigemId) ?? f)];
-        List<FaseCronograma> removidas = [.. antigasPorOrigem.Values.Where(f => !novasPorOrigem.ContainsKey(f.FaseCanonicaOrigemId))];
+            [.. fases.Where(f => antigasPorOrigem.ContainsKey(f.TipoFaseOrigemId)).Select(f => (antigasPorOrigem[f.TipoFaseOrigemId], f))];
+        List<FaseCronograma> resultantes = [.. fases.Select(f => antigasPorOrigem.GetValueOrDefault(f.TipoFaseOrigemId) ?? f)];
+        List<FaseCronograma> removidas = [.. antigasPorOrigem.Values.Where(f => !novasPorOrigem.ContainsKey(f.TipoFaseOrigemId))];
         AjustarReferencias(fases, antigasPorOrigem);
         MudancaDaConfiguracao poda = PodaDoCronograma.Planejar(configuracao, removidas);
         return new PlanoDoCronograma(retidas, poda with { CronogramaFases = Troca.Substituindo(configuracao.Cronograma.CronogramaFases, resultantes) });
@@ -109,7 +109,7 @@ internal static class RegrasDoCronograma
 
     private static void AjustarReferencias(IReadOnlyList<FaseCronograma> fases, Dictionary<Guid, FaseCronograma> antigas)
     {
-        Dictionary<Guid, Guid> ids = fases.ToDictionary(f => f.Id, f => antigas.GetValueOrDefault(f.FaseCanonicaOrigemId)?.Id ?? f.Id);
+        Dictionary<Guid, Guid> ids = fases.ToDictionary(f => f.Id, f => antigas.GetValueOrDefault(f.TipoFaseOrigemId)?.Id ?? f.Id);
         foreach (FaseCronograma fase in fases)
         {
             if (fase.ReferenciaTemporalDosDados is { FaseId: { } id } referencia && ids.TryGetValue(id, out Guid mantido))
@@ -125,7 +125,7 @@ internal static class RegrasDoCronograma
         Dictionary<Guid, FaseCronograma> novasPorOrigem,
         List<DocumentoExigido> documentosQueFicam) =>
         antigasPorOrigem.Values
-            .Where(antiga => !novasPorOrigem.ContainsKey(antiga.FaseCanonicaOrigemId))
+            .Where(antiga => !novasPorOrigem.ContainsKey(antiga.TipoFaseOrigemId))
             .Select(antiga => RecusaDaFaseRemovida(configuracao, antiga, documentosQueFicam))
             .FirstOrDefault(static recusa => recusa is not null);
 

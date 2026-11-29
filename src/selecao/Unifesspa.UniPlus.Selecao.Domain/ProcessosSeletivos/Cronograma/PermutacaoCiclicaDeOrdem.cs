@@ -19,26 +19,32 @@ internal static class PermutacaoCiclicaDeOrdem
         Dictionary<Guid, FaseCronograma> fasesAntigasPorOrigem,
         Dictionary<Guid, FaseCronograma> fasesNovasPorOrigem)
     {
-        Dictionary<int, Guid> origemAntigaPorOrdem = [];
-        foreach (FaseCronograma antiga in fasesAntigasPorOrigem.Values.Where(f => fasesNovasPorOrigem.ContainsKey(f.FaseCanonicaOrigemId)))
-        {
-            origemAntigaPorOrdem[antiga.Ordem] = antiga.FaseCanonicaOrigemId;
-        }
-
+        Dictionary<int, Guid> origemAntigaPorOrdem = OrdensDasFasesRetidas(fasesAntigasPorOrigem, fasesNovasPorOrigem);
         Dictionary<Guid, int> estadoDoNo = [];
         foreach (Guid origemInicial in fasesAntigasPorOrigem.Keys)
         {
             if (!estadoDoNo.ContainsKey(origemInicial)
                 && CaminhadaFechaCiclo(origemInicial, fasesAntigasPorOrigem, fasesNovasPorOrigem, origemAntigaPorOrdem, estadoDoNo))
             {
-                return new DomainError(
-                    "FaseCronograma.PermutacaoDeOrdemNaoSuportada",
-                    "A redefinição do cronograma troca a Ordem entre fases já existentes formando um ciclo fechado (ex.: uma fase assume a Ordem de outra, que assume a Ordem da primeira) — isso não pode ser persistido em uma única chamada. Mova uma das fases para uma Ordem livre numa chamada separada antes de fechar o ciclo.");
+                return RecusaDaTrocaCiclica();
             }
         }
 
         return null;
     }
+
+    private static Dictionary<int, Guid> OrdensDasFasesRetidas(
+        Dictionary<Guid, FaseCronograma> antigas, Dictionary<Guid, FaseCronograma> novas)
+    {
+        Dictionary<int, Guid> ordens = [];
+        foreach (FaseCronograma fase in antigas.Values.Where(f => novas.ContainsKey(f.TipoFaseOrigemId)))
+            ordens[fase.Ordem] = fase.TipoFaseOrigemId;
+        return ordens;
+    }
+
+    private static DomainError RecusaDaTrocaCiclica() => new(
+        "FaseCronograma.PermutacaoDeOrdemNaoSuportada",
+        "A redefinição do cronograma troca a Ordem entre fases já existentes formando um ciclo fechado (ex.: uma fase assume a Ordem de outra, que assume a Ordem da primeira) — isso não pode ser persistido em uma única chamada. Mova uma das fases para uma Ordem livre numa chamada separada antes de fechar o ciclo.");
 
     private static bool CaminhadaFechaCiclo(
         Guid origemInicial,
@@ -48,27 +54,7 @@ internal static class PermutacaoCiclicaDeOrdem
         Dictionary<Guid, int> estadoDoNo)
     {
         List<Guid> caminho = [];
-        Guid? noAtual = origemInicial;
-        bool cicloFechado = false;
-
-        while (noAtual is { } no)
-        {
-            if (estadoDoNo.TryGetValue(no, out int estado))
-            {
-                cicloFechado = estado == NaCaminhadaAtual;
-                break;
-            }
-
-            if (!fasesNovasPorOrigem.TryGetValue(no, out FaseCronograma? nova)
-                || nova.Ordem == fasesAntigasPorOrigem[no].Ordem)
-            {
-                break;
-            }
-
-            estadoDoNo[no] = NaCaminhadaAtual;
-            caminho.Add(no);
-            noAtual = origemAntigaPorOrdem.TryGetValue(nova.Ordem, out Guid proximo) ? proximo : null;
-        }
+        bool cicloFechado = PercorrerTrocasDeOrdem(origemInicial, fasesAntigasPorOrigem, fasesNovasPorOrigem, origemAntigaPorOrdem, estadoDoNo, caminho);
 
         foreach (Guid visitado in caminho)
         {
@@ -77,4 +63,20 @@ internal static class PermutacaoCiclicaDeOrdem
 
         return cicloFechado;
     }
+    private static bool PercorrerTrocasDeOrdem(
+        Guid origemInicial, Dictionary<Guid, FaseCronograma> antigas, Dictionary<Guid, FaseCronograma> novas,
+        Dictionary<int, Guid> origemPorOrdem, Dictionary<Guid, int> estados, List<Guid> caminho)
+    {
+        Guid? atual = origemInicial;
+        while (atual is { } no && !estados.ContainsKey(no))
+        {
+            if (!novas.TryGetValue(no, out FaseCronograma? nova) || nova.Ordem == antigas[no].Ordem)
+                return false;
+            estados[no] = NaCaminhadaAtual;
+            caminho.Add(no);
+            atual = origemPorOrdem.TryGetValue(nova.Ordem, out Guid proximo) ? proximo : null;
+        }
+        return atual is { } ultimo && estados[ultimo] == NaCaminhadaAtual;
+    }
+
 }

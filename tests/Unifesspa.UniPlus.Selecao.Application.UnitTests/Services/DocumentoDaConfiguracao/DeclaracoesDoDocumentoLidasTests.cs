@@ -112,7 +112,7 @@ public sealed class DeclaracoesDoDocumentoLidasTests
     {
         IReadOnlyList<FaseNoDocumento> fases = Lidas(FasesForaDeOrdem).Fases;
 
-        fases.Select(static fase => (fase.PosicaoNoDocumento, fase.Chave, fase.Referencias.FaseCanonicaCodigo))
+        fases.Select(static fase => (fase.PosicaoNoDocumento, fase.Chave, fase.Referencias.TipoFaseCodigo))
             .Should().Equal((0, "resultado", "RESULTADO"), (1, "inscricao", "INSCRICAO"), (2, "recurso", "RECURSO"));
         fases.Select(static fase => fase.Referencias.UnidadeResponsavelCodigo).Should().Equal(new string?[] { null, "CEPS", null });
     }

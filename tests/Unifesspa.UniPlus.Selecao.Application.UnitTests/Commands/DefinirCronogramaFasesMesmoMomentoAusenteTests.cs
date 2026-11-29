@@ -17,7 +17,7 @@ public sealed class DefinirCronogramaFasesMesmoMomentoAusenteTests
     private static (CenarioDoCronogramaDeFases Cenario, FaseCronogramaInput Fase) CenarioComUmaFase()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Ordem = 1 };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Ordem = 1 };
         return (cenario, fase);
     }
 
@@ -66,8 +66,8 @@ public sealed class DefinirCronogramaFasesMesmoMomentoAusenteTests
         cenario.Processo.CronogramaFases.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A fase canônica inexistente da primeira fase não oculta a marca ausente da fase seguinte")]
-    public async Task Handle_FaseCanonicaInexistenteEMarcaAusenteNaSeguinte_AcumulaAsDuas()
+    [Fact(DisplayName = "O tipo de fase inexistente da primeira fase não oculta a marca ausente da fase seguinte")]
+    public async Task Handle_TipoFaseInexistenteEMarcaAusenteNaSeguinte_AcumulaAsDuas()
     {
         (CenarioDoCronogramaDeFases cenario, FaseCronogramaInput fase) = CenarioComUmaFase();
         FaseCronogramaInput inexistente = EntradaDaFase(Guid.CreateVersion7()) with { Ordem = 1 };
@@ -75,6 +75,6 @@ public sealed class DefinirCronogramaFasesMesmoMomentoAusenteTests
         Result resultado = await cenario.DefinirFasesAsync(inexistente, fase with { Ordem = 2, NoMesmoMomentoDaAnterior = null });
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("fases[0].faseCanonicaId", "FaseCronograma.FaseCanonicaNaoEncontrada"), ("fases[1].noMesmoMomentoDaAnterior", CodigosDeValidacao.Obrigatorio));
+            ("fases[0].tipoFaseId", "FaseCronograma.TipoFaseNaoEncontrado"), ("fases[1].noMesmoMomentoDaAnterior", CodigosDeValidacao.Obrigatorio));
     }
 }

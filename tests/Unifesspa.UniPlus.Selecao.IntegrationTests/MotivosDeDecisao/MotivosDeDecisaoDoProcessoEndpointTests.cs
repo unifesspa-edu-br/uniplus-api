@@ -60,7 +60,7 @@ public sealed class MotivosDeDecisaoDoProcessoEndpointTests : IAsyncLifetime
         JsonElement escolhido = (await ListarOsEscolhidosPeloTesteAsync(client, processoId)).Should().ContainSingle().Subject;
         escolhido.GetProperty("codigo").GetString().Should().Be(motivo.Codigo.Valor);
         escolhido.GetProperty("tipo").GetProperty("codigo").GetString().Should().Be("HOMOLOGACAO_DAS_INSCRICOES");
-        escolhido.GetProperty("lugar").GetProperty("faseCanonicaOrigemId").GetGuid().Should().Be(await FaseAsync(processoId));
+        escolhido.GetProperty("lugar").GetProperty("tipoFaseOrigemId").GetGuid().Should().Be(await FaseAsync(processoId));
         escolhido.GetProperty("lugar").GetProperty("etapaId").ValueKind.Should().Be(JsonValueKind.Null);
         escolhido.GetProperty("vigencia").GetProperty("versaoDoEditalDeEntrada").GetInt32().Should().Be(1);
         escolhido.GetProperty("vigencia").GetProperty("versaoDoEditalDeSaida").ValueKind.Should().Be(JsonValueKind.Null);

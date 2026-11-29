@@ -44,9 +44,9 @@ public sealed class DefinirCronogramaFasesCommandValidator : AbstractValidator<D
             .GreaterThan(0)
             .WithMessage("A ordem da fase deve ser maior que zero.");
 
-        fase.RuleFor(f => f.FaseCanonicaId)
+        fase.RuleFor(f => f.TipoFaseId)
             .NotEmpty()
-            .WithMessage("O id da fase canônica é obrigatório.");
+            .WithMessage("O id do tipo de fase é obrigatório.");
 
         ColecoesNaoNulasDaFase(fase);
         ItensNaoNulosDaFase(fase);

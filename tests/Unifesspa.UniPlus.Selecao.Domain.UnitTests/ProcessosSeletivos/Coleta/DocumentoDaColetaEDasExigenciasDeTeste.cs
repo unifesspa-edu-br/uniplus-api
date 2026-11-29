@@ -37,7 +37,7 @@ internal static class DocumentoDaColetaEDasExigenciasDeTeste
         {
             Unidades = dasFases.Unidades,
             TiposDeProcesso = dasFases.TiposDeProcesso,
-            FasesCanonicas = FasesCanonicas(),
+            TiposFase = TiposFase(),
             CategoriasDeDocumento = dasFases.CategoriasDeDocumento,
             Localidades = dasFases.Localidades,
             TiposDeBanca = dasFases.TiposDeBanca,
@@ -53,14 +53,14 @@ internal static class DocumentoDaColetaEDasExigenciasDeTeste
         [ParticipouDeProgramaSocial] = ColetaLidaDeTeste.Dado(ParticipouDeProgramaSocial, TipoDoDado.SimOuNao),
     };
 
-    private static Dictionary<string, OrigemCanonicaDaFase> FasesCanonicas() => new()
+    private static Dictionary<string, OrigemDoTipoDeFase> TiposFase() => new()
     {
         ["INSCRICAO"] = Fase("INSCRICAO", coletaInscricao: true),
         ["RECURSO"] = Fase("RECURSO", coletaInscricao: false),
         ["RESULTADO"] = Fase("RESULTADO", coletaInscricao: false),
     };
 
-    private static OrigemCanonicaDaFase Fase(string codigo, bool coletaInscricao) =>
+    private static OrigemDoTipoDeFase Fase(string codigo, bool coletaInscricao) =>
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao, coletaSolicitacaoIsencao: false);
 }

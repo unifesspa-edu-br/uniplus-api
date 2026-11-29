@@ -34,7 +34,7 @@ internal static class OrigensDoTipoDeFaseDeTeste
     /// para INSCRICAO), sempre diferente do código; <see cref="ComNome"/> o troca. A fase não é organizada em chamadas,
     /// salvo a HABILITACAO, que já nasce marcada como no cadastro semeado; quem precisa dela sem a marca, ou de outra com a marca, usa <c>with</c>.
     /// </summary>
-    internal static OrigemCanonicaDaFase Da(
+    internal static OrigemDoTipoDeFase Da(
         Guid origemId,
         string codigo,
         OrigemDataFase origemData,
@@ -48,10 +48,10 @@ internal static class OrigensDoTipoDeFaseDeTeste
             Nome = NomeDoCodigo(codigo),
         };
 
-    internal static OrigemCanonicaDaFase ComChamadas(this OrigemCanonicaDaFase origem, bool? organizadaEmChamadas) =>
+    internal static OrigemDoTipoDeFase ComChamadas(this OrigemDoTipoDeFase origem, bool? organizadaEmChamadas) =>
         organizadaEmChamadas is { } organizada ? origem with { OrganizadaEmChamadas = organizada } : origem;
 
-    internal static OrigemCanonicaDaFase ComNome(this OrigemCanonicaDaFase origem, string nome) =>
+    internal static OrigemDoTipoDeFase ComNome(this OrigemDoTipoDeFase origem, string nome) =>
         origem with { Nome = nome };
 
     private static string NomeDoCodigo(string codigo) =>

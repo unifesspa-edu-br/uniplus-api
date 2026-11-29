@@ -53,7 +53,7 @@ public static class ConfiguracaoInfrastructureRegistration
     // O desenho do processo seletivo: fases, bancas, tipos de processo e de etapa, calendário, termos e formulários.
     private static void AdicionarRepositoriosDoProcesso(IServiceCollection services)
     {
-        services.AddScoped<IFaseCanonicaRepository, FaseCanonicaRepository>();
+        services.AddScoped<ITipoFaseRepository, TipoFaseRepository>();
         services.AddScoped<ITipoBancaRepository, TipoBancaRepository>();
         services.AddScoped<ITipoProcessoRepository, TipoProcessoRepository>();
         services.AddScoped<ITipoEtapaRepository, TipoEtapaRepository>();
@@ -91,7 +91,7 @@ public static class ConfiguracaoInfrastructureRegistration
     // Leitores cross-módulo (ADR-0056) do desenho do processo seletivo e do catálogo de fatos do candidato.
     private static void AdicionarLeitoresDoProcesso(IServiceCollection services)
     {
-        services.AddScoped<IFaseCanonicaReader>(sp => new FaseCanonicaReader(sp.GetRequiredService<UniPlusDbContext>()));
+        services.AddScoped<ITipoFaseReader>(sp => new TipoFaseReader(sp.GetRequiredService<UniPlusDbContext>()));
         services.AddScoped<ITipoBancaReader, TipoBancaReader>();
         services.AddScoped<ITipoProcessoReader, TipoProcessoReader>();
         services.AddScoped<ITipoEtapaReader, TipoEtapaReader>();

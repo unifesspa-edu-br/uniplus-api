@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Configuracao.API.Controllers;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
@@ -23,15 +21,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// Endpoints públicos de leitura (<c>GET /api/configuracao/precedencias-fase</c>,
 /// <c>GET /api/configuracao/precedencias-fase/{id}</c>) e endpoints admin
 /// (<c>POST/PUT/DELETE /api/configuracao/admin/precedencias-fase</c>) restritos à
-/// permissão de manutenção (UNI-REQ-0064) — espelha <see cref="FasesCanonicasController"/>
+/// permissão de manutenção (UNI-REQ-0064) — espelha <see cref="TiposDeFaseController"/>
 /// em rota, autenticação, HATEOAS, vendor media type e idempotência.
 /// </summary>
 [ApiController]
 [Authorize]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public.")]
 public sealed class PrecedenciasFaseController : ControllerBase
 {
     private const string ResourceTag = "precedencias-fase";

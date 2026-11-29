@@ -14,14 +14,14 @@ internal static class LugaresDoProcessoDeTeste
 {
     private const string Rota = "/api/selecao/processos-seletivos";
 
-    /// <summary>A fase canônica de origem da fase de código informado.</summary>
+    /// <summary>O tipo de fase de origem da fase de código informado.</summary>
     internal static async Task<Guid> FaseAsync(IServiceProvider services, Guid processoId, string codigo = "RESULTADO_FINAL")
     {
         await using AsyncServiceScope escopo = services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         FaseCronograma fase = await db.FasesCronograma.AsNoTracking().SingleAsync(f => f.ProcessoSeletivoId == processoId && f.Codigo == codigo);
 
-        return fase.FaseCanonicaOrigemId;
+        return fase.TipoFaseOrigemId;
     }
 
     /// <summary>A identidade, no catálogo canônico, da fase de código informado.</summary>
@@ -29,7 +29,7 @@ internal static class LugaresDoProcessoDeTeste
     {
         await using AsyncServiceScope escopo = services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        List<FaseCanonica> vivas = await db.FasesCanonicas.AsNoTracking().ToListAsync();
+        List<TipoFase> vivas = await db.TiposFase.AsNoTracking().ToListAsync();
 
         return vivas.Single(f => string.Equals(f.Codigo.Valor, codigo, StringComparison.Ordinal)).Id;
     }
@@ -43,8 +43,8 @@ internal static class LugaresDoProcessoDeTeste
         return await db.EtapasProcesso.AsNoTracking().Where(e => e.ProcessoSeletivoId == processoId && e.Nome == nome).Select(e => e.Id).SingleAsync();
     }
 
-    internal static string RotaDaFase(Guid processoId, Guid faseCanonicaOrigemId, Guid motivoId) =>
-        $"{Rota}/{processoId}/fases/{faseCanonicaOrigemId}/motivos-de-decisao/{motivoId}";
+    internal static string RotaDaFase(Guid processoId, Guid tipoFaseOrigemId, Guid motivoId) =>
+        $"{Rota}/{processoId}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}";
 
     internal static string RotaDaEtapa(Guid processoId, Guid etapaId, Guid motivoId) =>
         $"{Rota}/{processoId}/etapas/{etapaId}/motivos-de-decisao/{motivoId}";

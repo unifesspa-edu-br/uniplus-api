@@ -23,9 +23,9 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
     internal static ProcessoSeletivo NovoProcesso() =>
         ProcessoSeletivo.Criar("PS Documentos Exigidos", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    internal static FaseCronograma Fase(int ordem, string codigo, Guid? faseCanonicaOrigemId = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    internal static FaseCronograma Fase(int ordem, string codigo, Guid? tipoFaseOrigemId = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            faseCanonicaOrigemId ?? Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
+            tipoFaseOrigemId ?? Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
@@ -40,7 +40,7 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
         bancasRequeridas: []).Value!;
 
     internal static FaseCronograma FaseNaOrdem(FaseCronograma fase, int ordem) =>
-        Fase(ordem, fase.Codigo, fase.FaseCanonicaOrigemId);
+        Fase(ordem, fase.Codigo, fase.TipoFaseOrigemId);
 
     internal static DocumentoExigido Exigencia(
         Guid exigidoNaFaseId, Aplicabilidade aplicabilidade = Aplicabilidade.Geral, string? consequenciaDoDescumprimento = null,

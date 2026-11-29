@@ -76,7 +76,7 @@ public sealed class ConfiguracaoLidaTests
 
         ConfiguracaoLida lida = LerConfiguracao(declaracoes);
 
-        PartesRecusadas(lida).Should().Equal(("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada));
+        PartesRecusadas(lida).Should().Equal(("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
         lida.Configuracao.ImportacaoDoResultado!.PrimeiraFaseDepoisDaImportacaoId.Should().BeNull();
         lida.MotivosEscolhidos.Should().ContainSingle();
     }
@@ -88,7 +88,7 @@ public sealed class ConfiguracaoLidaTests
 
         ConfiguracaoLida lida = LerConfiguracao(declaracoes);
 
-        PartesRecusadas(lida).Should().Equal(("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada));
+        PartesRecusadas(lida).Should().Equal(("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
         ConferenciaDaImportacaoDoResultado.Conferir(lida.Configuracao).Should().BeEmpty();
     }
 

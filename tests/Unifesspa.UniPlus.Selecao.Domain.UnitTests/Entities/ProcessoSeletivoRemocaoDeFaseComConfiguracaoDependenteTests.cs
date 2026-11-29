@@ -47,7 +47,7 @@ public sealed class ProcessoSeletivoRemocaoDeFaseComConfiguracaoDependenteTests
         AdicionarEtapas(processo, Etapa("Análise documental", "HABILITACAO", 1), Etapa("Prova objetiva", "AVALIACAO", 2));
 
         Result resultado = processo.DefinirCronogramaFases(
-            [Fase(1, "AVALIACAO", avaliacao.FaseCanonicaOrigemId)], []);
+            [Fase(1, "AVALIACAO", avaliacao.TipoFaseOrigemId)], []);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.Should().ContainSingle()
@@ -70,7 +70,7 @@ public sealed class ProcessoSeletivoRemocaoDeFaseComConfiguracaoDependenteTests
             Etapa("Envio dos comprovantes de renda", "HABILITACAO", 3));
 
         Result resultado = processo.DefinirCronogramaFases(
-            [Fase(1, "HABILITACAO", habilitacao.FaseCanonicaOrigemId)], []);
+            [Fase(1, "HABILITACAO", habilitacao.TipoFaseOrigemId)], []);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.Etapas.Should().HaveCount(2);
@@ -90,7 +90,7 @@ public sealed class ProcessoSeletivoRemocaoDeFaseComConfiguracaoDependenteTests
         ExigirDocumentos(processo, Exigencia(isencao.Id), Exigencia(habilitacao.Id, papel: PapelDoFormularioDeTeste.Habilitacao));
 
         Result resultado = processo.DefinirCronogramaFases(
-            [Fase(1, "HABILITACAO", habilitacao.FaseCanonicaOrigemId)], []);
+            [Fase(1, "HABILITACAO", habilitacao.TipoFaseOrigemId)], []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario);
@@ -112,7 +112,7 @@ public sealed class ProcessoSeletivoRemocaoDeFaseComConfiguracaoDependenteTests
             [CriterioDesempateComEtapa(prova.Id)]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirCronogramaFases(
-            [Fase(1, "HABILITACAO", habilitacao.FaseCanonicaOrigemId)], []);
+            [Fase(1, "HABILITACAO", habilitacao.TipoFaseOrigemId)], []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("FaseCronograma.EtapaDaFaseReferenciada");
@@ -128,7 +128,7 @@ public sealed class ProcessoSeletivoRemocaoDeFaseComConfiguracaoDependenteTests
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([regraDeDocumentoQueFica, GrupoDaFaseComItens(faseQueSai)])
             .IsSuccess.Should().BeTrue();
 
-        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", faseQueFica.FaseCanonicaOrigemId)], []);
+        Result resultado = processo.DefinirCronogramaFases([Fase(1, "INSCRICAO", faseQueFica.TipoFaseOrigemId)], []);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.FaseReferenciadaPorFormulario);

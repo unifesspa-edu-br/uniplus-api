@@ -52,7 +52,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
     private static FaseCronograma ComUnidade(FaseCronograma atual, UnidadeResponsavelSnapshot unidade) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                atual.FaseCanonicaOrigemId, atual.Codigo, atual.OrigemData, atual.AgrupaEtapas,
+                atual.TipoFaseOrigemId, atual.Codigo, atual.OrigemData, atual.AgrupaEtapas,
                 atual.PermitePedidoDeReenvio, atual.ColetaInscricao, atual.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(atual.Ordem, atual.Inicio, atual.Fim, unidade),
             new PublicacoesDaFase([.. atual.Produtos], atual.RegraRecurso),

@@ -14,7 +14,7 @@ using Xunit;
 public sealed class PonteiroNoDocumentoTests
 {
     [Theory(DisplayName = "O campo do corpo do pedido que o documento nomeia diferente vira o ponteiro com o nome do documento e o índice de cada colchete")]
-    [InlineData("fases[3].faseCanonicaId", "/cronograma/fases/3/tipoFaseCodigo")]
+    [InlineData("fases[3].tipoFaseId", "/cronograma/fases/3/tipoFaseCodigo")]
     [InlineData("fases[12].unidadeResponsavel", "/cronograma/fases/12/unidadeResponsavelCodigo")]
     [InlineData("fases[1].bancasRequeridas[4].categoriasDocumentoIds", "/cronograma/fases/1/bancasRequeridas/4/categoriasDocumentoCodigos")]
     [InlineData("fases[0].regraRecurso.procedimentos", "/cronograma/fases/0/regraRecurso/procedimentosDeRecurso")]
@@ -149,7 +149,7 @@ public sealed class PonteiroNoDocumentoTests
     }
 
     // O documento recebido traz as fases e as etapas fora da ordem canônica: a canônica 0 está na posição 2 do documento, a 1 na
-    // 0 e a 2 na 1. A fase canônica 1 traz as bancas requeridas trocadas entre si.
+    // 0 e a 2 na 1. O tipo de fase 1 traz as bancas requeridas trocadas entre si.
     private static OrigemNoDocumento DocumentoForaDaOrdemCanonica() => new(
         new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal)
         {
@@ -162,7 +162,7 @@ public sealed class PonteiroNoDocumentoTests
 
     [Theory(DisplayName = "O índice canônico do campo vira a posição de origem da lista em que o item está no documento recebido")]
     [InlineData("fases[0].unidadeResponsavel", "/cronograma/fases/2/unidadeResponsavelCodigo")]
-    [InlineData("fases[1].faseCanonicaId", "/cronograma/fases/0/tipoFaseCodigo")]
+    [InlineData("fases[1].tipoFaseId", "/cronograma/fases/0/tipoFaseCodigo")]
     [InlineData("fases[2].ordem", "/cronograma/fases/1")]
     [InlineData("etapas[0].id", "/etapas/1/chave")]
     [InlineData("etapas[1].faseCodigo", "/etapas/0/faseChave")]

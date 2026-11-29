@@ -93,11 +93,11 @@ internal static class ProcessoParaMotivos
 
     /// <summary>O lugar da fase de código informado no processo.</summary>
     internal static LugarDaDecisao LugarDaFase(ProcessoSeletivo processo, string codigoDaFase) =>
-        LugarDaDecisao.DaFase(processo.CronogramaFases.Single(f => f.Codigo == codigoDaFase).FaseCanonicaOrigemId);
+        LugarDaDecisao.DaFase(processo.CronogramaFases.Single(f => f.Codigo == codigoDaFase).TipoFaseOrigemId);
 
     /// <summary>O lugar da fase do processo publicado, que só tem uma.</summary>
     internal static LugarDaDecisao LugarDaUnicaFase(ProcessoSeletivo processo) =>
-        LugarDaDecisao.DaFase(processo.CronogramaFases.Single().FaseCanonicaOrigemId);
+        LugarDaDecisao.DaFase(processo.CronogramaFases.Single().TipoFaseOrigemId);
 
     /// <summary>O lugar da etapa de nome informado no processo.</summary>
     internal static LugarDaDecisao LugarDaEtapa(ProcessoSeletivo processo, string nomeDaEtapa) =>

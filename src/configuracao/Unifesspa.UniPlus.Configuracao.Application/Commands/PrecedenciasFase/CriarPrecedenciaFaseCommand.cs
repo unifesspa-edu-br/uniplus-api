@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Cria uma aresta de precedência entre duas fases canônicas (UNI-REQ-0064):
+/// Cria uma aresta de precedência entre duos tipos de fase (UNI-REQ-0064):
 /// código da antecessora, código da sucessora e se as janelas podem se sobrepor
 /// (obrigatório: ausente ou nulo é recusado, e falso é um valor informado). O ator de auditoria
 /// (<c>created_by</c>) é carimbado server-side via <c>IUserContext</c>, não no payload.

@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
 /// <summary>
-/// As marcas que dizem o que uma <see cref="Entities.FaseCanonica"/> faz no certame: se agrupa as
+/// As marcas que dizem o que uma <see cref="Entities.TipoFase"/> faz no certame: se agrupa as
 /// etapas pontuadas, se quem analisa um documento pode pedir o reenvio dele, se coleta inscrição,
 /// se coleta a solicitação de isenção da taxa e se é organizada em chamadas.
 /// </summary>

@@ -135,8 +135,8 @@ public sealed class DiagnosticoDoRascunhoTests
     [InlineData("", "", """, "tipoDocumentoCodigo": "DOCUMENTO_QUE_NAO_EXISTE" """, "/documentosExigidos/exigencias/0/tipoDocumentoCodigo")]
     public async Task CodigoDeCadastroInexistente_SalvaEApontaOCampoDoCodigo(string fase, string etapa, string exigencia, string campo)
     {
-        _cenario.FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
-            [new FaseCanonicaView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
+        _cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs(
+            [new TipoFaseView(Guid.CreateVersion7(), "INSCRICAO", "Inscrição", null, false, false, null, true, false, false, "NO_EDITAL")]);
 
         Result<RascunhoSalvoDto> salvo = await SalvarAsync(DocumentoCom(fase, etapa, exigencia));
 

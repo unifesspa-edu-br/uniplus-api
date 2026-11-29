@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Lê as declarações de todas as fases, acumulando suas recusas, e adota as que têm fase canônica.
+/// Lê as declarações de todas as fases, acumulando suas recusas, e adota as que têm tipo de fase.
 /// A ordem é a posição no documento mais 1, preservando lacunas, e a origem liga as posições canônicas às posições de entrada.
 /// </summary>
 internal static class LeituraDasFases
@@ -36,12 +36,12 @@ internal static class LeituraDasFases
     private static FaseLida LerFase(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros)
     {
         DeclaracaoDaFaseLida declaracao = LerDeclaracao(fase, cadastros);
-        if (cadastros.FaseCanonica(fase.Referencias.FaseCanonicaCodigo) is not { } canonica)
+        if (cadastros.TipoFase(fase.Referencias.TipoFaseCodigo) is not { } tipoDeFase)
         {
-            return new(null, fase.PosicaoNoDocumento, fase.Chave, [FaseCanonicaNaoEncontrada(fase), .. declaracao.Recusas], ItensAdotadosDaFase.Nenhum);
+            return new(null, fase.PosicaoNoDocumento, fase.Chave, [TipoFaseNaoEncontrado(fase), .. declaracao.Recusas], ItensAdotadosDaFase.Nenhum);
         }
 
-        FaseCronograma adotada = FaseCronograma.Adotar(ChaveLocal.Criar(fase.Chave).Value, canonica, declaracao.Cronograma, declaracao.Publicacoes, declaracao.Bancas);
+        FaseCronograma adotada = FaseCronograma.Adotar(ChaveLocal.Criar(fase.Chave).Value, tipoDeFase, declaracao.Cronograma, declaracao.Publicacoes, declaracao.Bancas);
         return new(adotada, fase.PosicaoNoDocumento, fase.Chave, declaracao.Recusas, declaracao.Itens);
     }
 
@@ -61,13 +61,13 @@ internal static class LeituraDasFases
             [.. unidade.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. regra.Recusas, .. homologacao.Recusas]);
     }
 
-    private static RecusaDaParte FaseCanonicaNaoEncontrada(FaseNoDocumento fase) => new(
+    private static RecusaDaParte TipoFaseNaoEncontrado(FaseNoDocumento fase) => new(
         null,
-        "faseCanonicaId",
+        "tipoFaseId",
         fase.PosicaoNoDocumento,
         null,
         new DomainError(
-            FaseCronogramaErrorCodes.FaseCanonicaNaoEncontrada,
+            FaseCronogramaErrorCodes.TipoFaseNaoEncontrado,
             "O tipo de fase citado pela fase não existe no catálogo ou foi removido."));
 
     private static FasesLidas NaOrdemDaConfiguracao(IReadOnlyList<FaseLida> lidas)

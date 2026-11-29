@@ -94,20 +94,20 @@ internal static class ApoioDoCronogramaDeFasesPeloEndpoint
                 Codigo: e.GetProperty("code").GetString()))];
     }
 
-    internal static async Task<FaseCanonica?> ProcurarFaseCanonicaAsync(CascadingApiFactory api, string codigo)
+    internal static async Task<TipoFase?> ProcurarTipoFaseAsync(CascadingApiFactory api, string codigo)
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext config = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
 
         // O catálogo de fases vivas é pequeno — materializar é mais barato que traduzir a
         // comparação do value object Codigo para SQL.
-        List<FaseCanonica> vivas = await config.FasesCanonicas.AsNoTracking().ToListAsync().ConfigureAwait(false);
+        List<TipoFase> vivas = await config.TiposFase.AsNoTracking().ToListAsync().ConfigureAwait(false);
         return vivas.Find(f => string.Equals(f.Codigo.Valor, codigo, StringComparison.Ordinal));
     }
 
-    internal static async Task<Guid> ObterFaseCanonicaSemeadaAsync(CascadingApiFactory api, string codigo)
+    internal static async Task<Guid> ObterTipoFaseSemeadaAsync(CascadingApiFactory api, string codigo)
     {
-        FaseCanonica? fase = await ProcurarFaseCanonicaAsync(api, codigo).ConfigureAwait(false);
+        TipoFase? fase = await ProcurarTipoFaseAsync(api, codigo).ConfigureAwait(false);
 
         fase.Should().NotBeNull($"'{codigo}' faz parte do catálogo canônico semeado");
         return fase!.Id;

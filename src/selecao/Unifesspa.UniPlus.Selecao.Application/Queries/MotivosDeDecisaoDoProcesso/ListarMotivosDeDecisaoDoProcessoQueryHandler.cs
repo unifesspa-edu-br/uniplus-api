@@ -38,7 +38,7 @@ public static class ListarMotivosDeDecisaoDoProcessoQueryHandler
         escolhidos
             .OrderBy(static e => e.Tipo)
             .ThenBy(static e => e.Codigo.Valor, StringComparer.Ordinal)
-            .ThenBy(static e => e.Lugar.FaseCanonicaOrigemId ?? e.Lugar.EtapaProcessoId);
+            .ThenBy(static e => e.Lugar.TipoFaseOrigemId ?? e.Lugar.EtapaProcessoId);
 
     private static DomainError VersaoNaoPublicada(int numeroDaVersao) =>
         new(MotivoDeDecisaoErrorCodes.VersaoNaoPublicada, $"O processo não tem a versão {numeroDaVersao} do edital publicada.");

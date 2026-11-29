@@ -25,7 +25,7 @@ internal static class ChavesDasBancasNaEdicao
         chaves.Reservar(processo.Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.Chave));
         foreach (FaseCronograma fase in processo.CronogramaFases)
         {
-            FaseCronogramaInput? declarada = declaradas.FirstOrDefault(item => item.FaseCanonicaId == fase.FaseCanonicaOrigemId);
+            FaseCronogramaInput? declarada = declaradas.FirstOrDefault(item => item.TipoFaseId == fase.TipoFaseOrigemId);
             chaves.Reservar(fase.BancasRequeridas.Where(banca => declarada?.BancasRequeridas.Any(item => item.Id == banca.Id) == true).Select(static banca => banca.Chave));
         }
 

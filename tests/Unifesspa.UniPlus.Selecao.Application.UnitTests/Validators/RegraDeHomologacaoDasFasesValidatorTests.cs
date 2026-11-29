@@ -17,7 +17,7 @@ public sealed class RegraDeHomologacaoDasFasesValidatorTests
         new DefinirCronogramaFasesCommand(Guid.CreateVersion7(), [Fase(regra)]));
 
     private static FaseCronogramaInput Fase(RegraDeHomologacaoInput? regra) => new(
-        Ordem: 1, FaseCanonicaId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [], BancasRequeridas: [], RegraRecurso: null, RegraDeHomologacao: regra)
+        Ordem: 1, TipoFaseId: Guid.CreateVersion7(), Inicio: null, Fim: null, Produtos: [], BancasRequeridas: [], RegraRecurso: null, RegraDeHomologacao: regra)
     {
         NoMesmoMomentoDaAnterior = false,
     };

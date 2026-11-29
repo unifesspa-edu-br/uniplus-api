@@ -47,8 +47,8 @@ internal static class ConferenciaDasReferenciasDeRegra
 
     private static string LocalizacaoNaFase(string campo, string[] partes, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
     {
-        int canonica = int.Parse(campo.AsSpan(6, campo.IndexOf(']', StringComparison.Ordinal) - 6), System.Globalization.CultureInfo.InvariantCulture);
-        Guid id = configuracao.Cronograma.CronogramaFases[canonica].FaseCanonicaOrigemId;
+        int indiceDaFase = int.Parse(campo.AsSpan(6, campo.IndexOf(']', StringComparison.Ordinal) - 6), System.Globalization.CultureInfo.InvariantCulture);
+        Guid id = configuracao.Cronograma.CronogramaFases[indiceDaFase].TipoFaseOrigemId;
         string nome = cadastros.NomesDasFases.TryGetValue(id, out string? valor) ? $" ({valor})" : string.Empty;
         return $"na {int.Parse(partes[2], System.Globalization.CultureInfo.InvariantCulture) + 1}ª fase{nome}, {Recurso(partes, 3)}";
     }

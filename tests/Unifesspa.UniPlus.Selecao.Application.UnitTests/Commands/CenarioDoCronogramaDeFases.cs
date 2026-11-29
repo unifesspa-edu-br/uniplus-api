@@ -38,7 +38,7 @@ internal sealed class CenarioDoCronogramaDeFases
 
     public IProcessoSeletivoRepository Repository { get; }
 
-    public IFaseCanonicaReader FaseCanonicaReader { get; } = Substitute.For<IFaseCanonicaReader>();
+    public ITipoFaseReader TipoFaseReader { get; } = Substitute.For<ITipoFaseReader>();
 
     public IResolvedorDaUnidadeResponsavel UnidadeResponsavel { get; } = Substitute.For<IResolvedorDaUnidadeResponsavel>();
 
@@ -79,12 +79,12 @@ internal sealed class CenarioDoCronogramaDeFases
     }
 
     /// <summary>
-    /// Cadastra a fase canônica no cadastro de Configuração e devolve a entrada de fase do corpo da requisição que a
+    /// Cadastra o tipo de fase no cadastro de Configuração e devolve a entrada de fase do corpo da requisição que a
     /// referencia.
     /// </summary>
-    public FaseCronogramaInput CadastrarFase(FaseCanonicaView fase)
+    public FaseCronogramaInput CadastrarFase(TipoFaseView fase)
     {
-        FaseCanonicaReader.ObterPorIdAsync(fase.Id, Arg.Any<CancellationToken>()).Returns(fase);
+        TipoFaseReader.ObterPorIdAsync(fase.Id, Arg.Any<CancellationToken>()).Returns(fase);
         return EntradaDaFase(fase.Id);
     }
 
@@ -181,7 +181,7 @@ internal sealed class CenarioDoCronogramaDeFases
     }
 
     private DefinicaoDoCronogramaDeFases DefinicaoSobre(IProcessoSeletivoRepository repositorio) => new(
-        new MontagemDasFases(FaseCanonicaReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, FatoCandidatoReader),
+        new MontagemDasFases(TipoFaseReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, FatoCandidatoReader),
         new LeituraDasPrecedenciasDosCadastros(PrecedenciaFaseReader), TipoAtoPublicadoReader, repositorio, Codecs, new MotivosDosLugaresQueSaem(MotivosEscolhidos));
 
     private static IProcessoSeletivoRepository RepositorioQueDevolve(ProcessoSeletivo processo)

@@ -119,19 +119,19 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
 
     /// <summary>Fase mínima e coerente: não agrupa etapas (dispensável sem prova), produz resultado, não coleta inscrição.</summary>
     internal static FaseCronograma FaseBase(
-        bool coletaInscricao = false, bool coletaSolicitacaoIsencao = false, Guid? faseCanonicaOrigemId = null,
+        bool coletaInscricao = false, bool coletaSolicitacaoIsencao = false, Guid? tipoFaseOrigemId = null,
         bool semUnidadeResponsavel = false) => FaseQueHomologa(
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(), [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()], coletaInscricao, coletaSolicitacaoIsencao, faseCanonicaOrigemId, semUnidadeResponsavel);
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(), [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()], coletaInscricao, coletaSolicitacaoIsencao, tipoFaseOrigemId, semUnidadeResponsavel);
 
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos: com o resultado preliminar, a janela de recurso e o definitivo.</summary>
-    internal static FaseCronograma FaseBaseDaImportacao(Guid? faseCanonicaOrigemId = null, IReadOnlyList<BancaRequerida>? bancas = null) => FaseQueHomologa(
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso), bancas ?? HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso(), faseCanonicaOrigemId: faseCanonicaOrigemId);
+    internal static FaseCronograma FaseBaseDaImportacao(Guid? tipoFaseOrigemId = null, IReadOnlyList<BancaRequerida>? bancas = null) => FaseQueHomologa(
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso), bancas ?? HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso(), tipoFaseOrigemId: tipoFaseOrigemId);
 
     private static FaseCronograma FaseQueHomologa(
         PublicacoesDaFase publicacoes, IReadOnlyList<BancaRequerida> bancas, bool coletaInscricao = false, bool coletaSolicitacaoIsencao = false,
-        Guid? faseCanonicaOrigemId = null, bool semUnidadeResponsavel = false) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+        Guid? tipoFaseOrigemId = null, bool semUnidadeResponsavel = false) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
-            faseCanonicaOrigemId ?? Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao, coletaSolicitacaoIsencao),
+            tipoFaseOrigemId ?? Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao, coletaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: semUnidadeResponsavel ? null : UnidadesDeTeste.Ceps),
         publicacoes,
         bancas).Value!;

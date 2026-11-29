@@ -23,7 +23,7 @@ public sealed class DefinirCronogramaFasesAtosCongeladosTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComVersaoPublicadaQueCongelou(ClassificacaoCongeladaComoComum())
             .ComTipoDeAto(TipoAtoDaClassificacao() with { CongelaConfiguracao = true });
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -36,7 +36,7 @@ public sealed class DefinirCronogramaFasesAtosCongeladosTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComVersaoPublicadaQueCongelou(new TipoDeAtoCongelado("OUTRO_ATO", Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: false, CongelaConfiguracao: false))
             .ComTipoDeAto(TipoAtoDaClassificacao() with { CongelaConfiguracao = true });
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -49,7 +49,7 @@ public sealed class DefinirCronogramaFasesAtosCongeladosTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComVersaoPublicadaIlegivel(new DomainError("Envelope.CodecDesconhecido", "O codec não lê esta versão."))
             .ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -74,10 +74,10 @@ public sealed class DefinirCronogramaFasesAtosCongeladosTests
 
     private static FaseCronogramaInput[] TresFasesComPapelDesconhecidoEACatalogoIlegivelNaSegunda(CenarioDoCronogramaDeFases cenario) =>
     [
-        ComProdutos(cenario.CadastrarFase(FaseCanonicaRecorrivel()), 1, ProdutoDaClassificacao("PRELIMINARY")),
+        ComProdutos(cenario.CadastrarFase(TipoFaseRecorrivel()), 1, ProdutoDaClassificacao("PRELIMINARY")),
         ComProdutos(
-            cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()), 2, ProdutoDaClassificacao("PRELIMINARY"), ProdutoDaClassificacao("PRELIMINAR")),
-        ComProdutos(cenario.CadastrarFase(FaseCanonicaRecorrivel() with { Id = Guid.CreateVersion7() }), 3, ProdutoDaClassificacao("PRELIMINARY")),
+            cenario.CadastrarFase(TipoFaseDoResultadoFinal()), 2, ProdutoDaClassificacao("PRELIMINARY"), ProdutoDaClassificacao("PRELIMINAR")),
+        ComProdutos(cenario.CadastrarFase(TipoFaseRecorrivel() with { Id = Guid.CreateVersion7() }), 3, ProdutoDaClassificacao("PRELIMINARY")),
     ];
 
     private static FaseCronogramaInput ComProdutos(FaseCronogramaInput fase, int ordem, params ProdutoDaFaseInput[] produtos) =>
@@ -139,7 +139,7 @@ public sealed class DefinirCronogramaFasesAtosCongeladosTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComTipoDeAto(TipoAtoDaClassificacao())
             .ComRegraNoCatalogo(RegraDePrazoDeRecurso());
-        FaseCronogramaInput semAncora = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with { Produtos = ProdutosPreliminarEDefinitivo() };
+        FaseCronogramaInput semAncora = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Produtos = ProdutosPreliminarEDefinitivo() };
 
         return (cenario, semAncora, semAncora with { RegraRecurso = RecursoAncoradoNaClassificacao() });
     }

@@ -20,7 +20,7 @@ public sealed class NomeDoTipoDeAtoNasRecusasDaEdicaoTests
     public async Task Handle_ResultadoSemPapel_TipoNovo_CitaONomeDoCatalogo()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao(null)] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao(null)] };
 
         DomainError erro = (await cenario.DefinirFasesAsync(fase)).Errors.Single().Error;
 
@@ -35,7 +35,7 @@ public sealed class NomeDoTipoDeAtoNasRecusasDaEdicaoTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComVersaoPublicadaQueCongelou(copia)
             .ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         DomainError erro = (await cenario.DefinirFasesAsync(fase)).Errors.Single().Error;
 
@@ -50,7 +50,7 @@ public sealed class NomeDoTipoDeAtoNasRecusasDaEdicaoTests
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho()
             .ComVersaoPublicadaQueCongelou(copia)
             .ComTipoDeAto(TipoAtoDaClassificacao());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal());
 
         DomainError erro = (await cenario.DefinirFasesAsync(fase)).Errors.Single().Error;
 
@@ -80,7 +80,7 @@ public sealed class NomeDoTipoDeAtoNasRecusasDaEdicaoTests
     private static async Task<DomainError> RecusaDaAncoraIrreversivelAsync(TipoDeAtoCongelado? copia)
     {
         CenarioDoCronogramaDeFases cenario = CenarioDeTipoIrreversivel(copia);
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaRecorrivel()) with
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseRecorrivel()) with
         {
             Produtos = ProdutosPreliminarEDefinitivo(),
             RegraRecurso = RecursoAncoradoNaClassificacao(),

@@ -22,9 +22,9 @@ public sealed record FasesDaVersaoPublicada(
     public IEnumerable<FaseDaVersaoPublicada> FasesComAEtapa(Guid etapaId) =>
         Fases.Where(f => f.Etapas.Any(e => e.Id == etapaId));
 
-    /// <summary>Se alguma fase desta versão tem a fase canônica de origem informada.</summary>
-    public bool TemAFase(Guid faseCanonicaOrigemId) =>
-        Fases.Any(f => f.FaseCanonicaOrigemId == faseCanonicaOrigemId);
+    /// <summary>Se alguma fase desta versão tem o tipo de fase de origem informado.</summary>
+    public bool TemAFase(Guid tipoFaseOrigemId) =>
+        Fases.Any(f => f.TipoFaseOrigemId == tipoFaseOrigemId);
 
     /// <summary>Se alguma fase desta versão tem a etapa informada.</summary>
     public bool TemAEtapa(Guid etapaId) =>
@@ -52,7 +52,7 @@ public sealed record FasesDaVersaoPublicada(
 /// <summary>Uma fase da versão publicada, com o período e as etapas que a versão declara para ela.</summary>
 public sealed record FaseDaVersaoPublicada(
     Guid Id,
-    Guid FaseCanonicaOrigemId,
+    Guid TipoFaseOrigemId,
     string Codigo,
     string TipoFaseNome,
     Guid? UnidadeResponsavelOrigemId,

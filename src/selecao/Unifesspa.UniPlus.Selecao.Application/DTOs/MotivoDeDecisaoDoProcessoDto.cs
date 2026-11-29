@@ -24,8 +24,8 @@ public sealed record MotivoDeDecisaoDoProcessoDto(
     VigenciaDoMotivoDto Vigencia,
     string? JustificativaDaInclusao);
 
-/// <summary>O lugar da escolha: exatamente um dos dois é informado, a fase pela fase canônica de origem ou a etapa pela identidade.</summary>
-public sealed record LugarDoMotivoDto(Guid? FaseCanonicaOrigemId, Guid? EtapaId);
+/// <summary>O lugar da escolha: exatamente um dos dois é informado, a fase pelo tipo de fase de origem ou a etapa pela identidade.</summary>
+public sealed record LugarDoMotivoDto(Guid? TipoFaseOrigemId, Guid? EtapaId);
 
 /// <summary>As versões do edital em que a escolha vale; a saída é nula enquanto ela vale.</summary>
 public sealed record VigenciaDoMotivoDto(int VersaoDoEditalDeEntrada, int? VersaoDoEditalDeSaida);

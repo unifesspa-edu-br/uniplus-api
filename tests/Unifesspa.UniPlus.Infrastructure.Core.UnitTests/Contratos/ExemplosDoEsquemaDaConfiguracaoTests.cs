@@ -27,7 +27,7 @@ public sealed class ExemplosDoEsquemaDaConfiguracaoTests
         origens.Should().BeEquivalentTo(["INSCRICAO_PROPRIA", "IMPORTACAO_EXTERNA"]);
     }
 
-    [Fact(DisplayName = "O rascunho só com a identificação e uma fase com a chave e a fase canônica, sem datas, valida")]
+    [Fact(DisplayName = "O rascunho só com a identificação e uma fase com a chave e o tipo de fase, sem datas, valida")]
     public void RascunhoIncompleto_Valida()
     {
         JsonNode rascunho = Documento("""
@@ -39,8 +39,8 @@ public sealed class ExemplosDoEsquemaDaConfiguracaoTests
         CaminhosComErro(rascunho).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A fase sem a fase canônica é recusada no ponteiro da fase")]
-    public void Fase_SemFaseCanonica_Recusa()
+    [Fact(DisplayName = "A fase sem o tipo de fase é recusada no ponteiro da fase")]
+    public void Fase_SemTipoFase_Recusa()
     {
         JsonNode rascunho = Documento("""
             { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,

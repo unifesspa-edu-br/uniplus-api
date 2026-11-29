@@ -92,7 +92,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     public void Avaliar_NomeDaFaseAlteradoOuAusente_IdentificaSemAlterarARecusa()
     {
         ConfiguracaoDeclarada configuracao = ConfiguracaoComTodosOsBlocos();
-        Guid id = configuracao.Cronograma.CronogramaFases[0].FaseCanonicaOrigemId;
+        Guid id = configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId;
         CadastrosDaConfiguracao comNome = CadastrosComNome(id, "Classificação");
         CadastrosDaConfiguracao renomeada = CadastrosComNome(id, "Seleção");
         CadastrosDaConfiguracao ausente = Unifesspa.UniPlus.Testes.Compartilhado.CadastrosDeTeste.Padrao;
@@ -124,7 +124,7 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
             new CronogramaDeclarado(null, original.Cronograma.AlgoritmoContagemPrazo, [primeira, segunda]),
             original.Avaliacao, original.Vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa)
         { Origem = new OrigemNoDocumento(new Dictionary<string, IReadOnlyList<int>> { ["fases"] = [1, 0] }, []) };
-        CadastrosDaConfiguracao cadastros = CadastrosComNomes(primeira.FaseCanonicaOrigemId, segunda.FaseCanonicaOrigemId);
+        CadastrosDaConfiguracao cadastros = CadastrosComNomes(primeira.TipoFaseOrigemId, segunda.TipoFaseOrigemId);
         FieldError[] causas = ConferenciaDasReferenciasDeRegra.Conferir(configuracao, cadastros)
             .Where(e => e.Field!.EndsWith("regraRecurso.regraCodigo", StringComparison.Ordinal)).ToArray();
         ConferirMensagensDasFases(configuracao, cadastros, causas);

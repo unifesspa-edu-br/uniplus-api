@@ -87,8 +87,8 @@ public sealed class ChavesEIdentificadoresDoEsquemaTests
         JsonNode documento = Carregar(Path.Join("exemplos", "inscricao-pelo-sistema.json"));
         const string Identificador = "3f2a9c1e-5b7d-4e8a-9c3f-1a2b3c4d5e6f";
         documento["etapas"]![0]!["chave"] = Identificador;
-        documento["cronograma"]!["fases"]![0]!["faseCanonicaCodigo"] = Identificador;
-        CaminhosComErro(documento).Should().Contain(["/etapas/0/chave", "/cronograma/fases/0/faseCanonicaCodigo"]);
+        documento["cronograma"]!["fases"]![0]!["tipoFaseCodigo"] = Identificador;
+        CaminhosComErro(documento).Should().Contain(["/etapas/0/chave", "/cronograma/fases/0/tipoFaseCodigo"]);
     }
 
     [Fact]

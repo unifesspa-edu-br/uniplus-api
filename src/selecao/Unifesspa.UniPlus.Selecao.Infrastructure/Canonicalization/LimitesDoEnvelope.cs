@@ -93,7 +93,7 @@ public static class LimitesDoEnvelope
 
     // Cronograma de fases.
     /// <summary>
-    /// <c>FaseCronograma.Codigo</c> — cópia do código canônico de <c>FaseCanonica</c>.
+    /// <c>FaseCronograma.Codigo</c> — cópia do código canônico de <c>TipoFase</c>.
     /// Governa também <c>EtapaProcesso.FaseCodigo</c>, o vínculo que a etapa declara com a
     /// fase: é a mesma grandeza um nível abaixo, e a mesma coluna de 60.
     /// </summary>

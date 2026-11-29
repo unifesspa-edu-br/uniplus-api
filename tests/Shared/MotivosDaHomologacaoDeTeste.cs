@@ -48,7 +48,7 @@ internal static class MotivosDaHomologacaoDeTeste
 
     /// <summary>A cópia do motivo do cadastro que o processo escolhe na fase.</summary>
     public static MotivoDeDecisaoDoProcesso Escolher(ProcessoSeletivo processo, FaseCronograma fase, MotivoDeDecisao origem) =>
-        EscolhaDosMotivos.Incluir(new InclusaoDeMotivo(processo, LugarDaDecisao.DaFase(fase.FaseCanonicaOrigemId), [], origem)).Value!;
+        EscolhaDosMotivos.Incluir(new InclusaoDeMotivo(processo, LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), [], origem)).Value!;
 
     private static IEnumerable<string> CodigosDosMotivosDasCondicoes(FaseCronograma fase) =>
         fase.RegraDeHomologacao!.Alternativas

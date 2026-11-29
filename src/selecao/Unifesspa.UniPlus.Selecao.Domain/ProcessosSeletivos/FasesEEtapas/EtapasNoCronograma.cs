@@ -48,7 +48,7 @@ public static class EtapasNoCronograma
                 .. cronograma.Fases
                     .Select(static (fase, posicao) => (fase, posicao))
                     .Where(par => par.fase.AgrupaEtapas && !cronograma.CodigoAmbiguo(par.fase.Codigo) && !AlgumaEtapaAcontece(etapas, par.fase))
-                    .Select(static par => CronogramaDoProcesso.NaFase(par.posicao, "faseCanonicaId", AvaliacaoSemEtapa())),
+                    .Select(static par => CronogramaDoProcesso.NaFase(par.posicao, "tipoFaseId", AvaliacaoSemEtapa())),
             ];
     }
 

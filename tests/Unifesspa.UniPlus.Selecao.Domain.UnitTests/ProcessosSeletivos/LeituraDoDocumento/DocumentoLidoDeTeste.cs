@@ -27,7 +27,7 @@ internal static class DocumentoLidoDeTeste
     {
         Unidades = Unidades(),
         TiposDeProcesso = new Dictionary<string, TipoProcessoSnapshot> { ["SISU"] = TiposDeProcessoDeTeste.Sisu },
-        FasesCanonicas = FasesCanonicas(),
+        TiposFase = TiposFase(),
         TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado> { ["ANALISE_RECURSOS"] = TiposDeBancaCopiadosDeTeste.DeRecursos() },
         CategoriasDeDocumento = new Dictionary<string, CategoriaDeDocumentoCitada> { ["IDENTIDADE"] = new(Guid.CreateVersion7(), "IDENTIDADE", "Identidade") },
         Localidades = new Dictionary<string, LocalidadeRegente> { ["1504208"] = LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value! },
@@ -47,11 +47,11 @@ internal static class DocumentoLidoDeTeste
     private static UnidadeCitada Unidade(UnidadeResponsavelSnapshot modelo, string identificadorNoEnderecoWeb) =>
         new(modelo.OrigemId, UnidadeAdministradoraSnapshot.Criar(modelo.Sigla, modelo.Sigla, identificadorNoEnderecoWeb, modelo.Nome, "ADMINISTRATIVA").Value!);
 
-    private static Dictionary<string, OrigemCanonicaDaFase> FasesCanonicas() => new()
+    private static Dictionary<string, OrigemDoTipoDeFase> TiposFase() => new()
     {
-        ["INSCRICAO"] = FaseCanonica("INSCRICAO"),
-        ["RECURSO"] = FaseCanonica("RECURSO"),
-        ["RESULTADO"] = FaseCanonica("RESULTADO"),
+        ["INSCRICAO"] = TipoFase("INSCRICAO"),
+        ["RECURSO"] = TipoFase("RECURSO"),
+        ["RESULTADO"] = TipoFase("RESULTADO"),
     };
 
     private static Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> Regras() => new()
@@ -66,8 +66,8 @@ internal static class DocumentoLidoDeTeste
     internal static IdentificacaoNoDocumento Identificacao() =>
         new("Processo Seletivo de Exemplo 2027", "SISU", "CEPS", OrigemCandidatos.ImportacaoExterna, "1504208", IdentificadoresDeTeste.NovoValor(), new(CodigoDaConvencao, "v1"));
 
-    internal static FaseNoDocumento Fase(int posicao, string chave, string faseCanonica = "INSCRICAO", string? unidade = "CEPS") =>
-        new(posicao, chave, new(faseCanonica, unidade), new(null, null), new([], null, null), [], null);
+    internal static FaseNoDocumento Fase(int posicao, string chave, string tipoFase = "INSCRICAO", string? unidade = "CEPS") =>
+        new(posicao, chave, new(tipoFase, unidade), new(null, null), new([], null, null), [], null);
 
     internal static FaseNoDocumento Publicando(this FaseNoDocumento fase, params ProdutoNoDocumento[] produtos) =>
         fase with { Publicacoes = fase.Publicacoes with { Produtos = produtos } };
@@ -107,7 +107,7 @@ internal static class DocumentoLidoDeTeste
     internal static string[] Mensagens(IdentificacaoECronogramaLidos lidos) =>
         [.. lidos.Origem.PartesRecusadas.Select(static parte => parte.Causa.Error.Message)];
 
-    private static OrigemCanonicaDaFase FaseCanonica(string codigo) =>
+    private static OrigemDoTipoDeFase TipoFase(string codigo) =>
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false);
 
     private static RegraDoCatalogoCitada Regra(TipoRegra tipo, string codigo) => new(tipo, ReferenciaRegra.De(codigo, "v1", Hash), default);

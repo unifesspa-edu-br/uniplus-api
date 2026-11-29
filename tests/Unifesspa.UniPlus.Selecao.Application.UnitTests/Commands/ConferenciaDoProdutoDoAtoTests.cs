@@ -22,7 +22,7 @@ public sealed class ConferenciaDoProdutoDoAtoTests
     public async Task Handle_PapelDesconhecidoNaFase_ListaOsPapeisAceitosSemRepetirOValor()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao(PapelRecusado)] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Produtos = [ProdutoDaClassificacao(PapelRecusado)] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
@@ -48,7 +48,7 @@ public sealed class ConferenciaDoProdutoDoAtoTests
     public async Task Handle_PapelEmAtoQueNaoEhResultado_RecusaCitandoONomeDoTipo()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDoComunicado());
-        FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Produtos = [ProdutoDoComunicado("DEFINITIVO")] };
+        FaseCronogramaInput fase = cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Produtos = [ProdutoDoComunicado("DEFINITIVO")] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 

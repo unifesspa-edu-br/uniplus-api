@@ -70,7 +70,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo);
         MotivoDeDecisao origem = ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes, Codigo, SentidoDoMotivo.Desfavoravel);
-        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].FaseCanonicaOrigemId);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
         MotivoDeDecisaoDoProcesso escolhido = MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, origem, 1, null);
         MotivosEscolhidos motivos = new([new MotivoEscolhidoComOrigem(escolhido, origem)], 1);
         Faltas(configuracao, escolhido).Should().BeEmpty();
@@ -101,7 +101,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Codigo, declaraTipo: true, ComPartesRecusadas("fases[0].regraDeHomologacao"));
         MotivoDeDecisao origem = ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes, Codigo, SentidoDoMotivo.Desfavoravel);
-        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].FaseCanonicaOrigemId);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
         MotivosEscolhidos motivos = new([new MotivoEscolhidoComOrigem(MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, origem, 1, null), origem)], 1);
         ItensDosMotivosDeDecisao.Avaliar(configuracao, motivos)[2].Ok.Should().BeFalse();
     }
@@ -186,7 +186,7 @@ public sealed class ExigenciaDaHomologacaoDasInscricoesTests
 
     private static MotivoDeDecisaoDoProcesso Escolha(ConfiguracaoDeclarada configuracao, TipoMotivoDeDecisao tipo, SentidoDoMotivo sentido)
     {
-        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].FaseCanonicaOrigemId);
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
         MotivoDeDecisao motivo = ProcessoParaMotivos.Motivo(tipo, Codigo, sentido, tipo == TipoMotivoDeDecisao.IsencaoDaTaxa ? "CADASTRO_UNICO" : null);
         return MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, motivo, 1, null);
     }

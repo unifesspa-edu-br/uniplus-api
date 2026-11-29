@@ -11,8 +11,8 @@ internal static class FaseComTiposDeDecisaoBuilder
             new PublicacoesDaFase([.. fase.Produtos], fase.RegraRecurso, tipos, fase.RegraDeHomologacao),
             [.. fase.BancasRequeridas]);
 
-    private static OrigemCanonicaDaFase Origem(FaseCronograma fase) =>
-        OrigensDoTipoDeFaseDeTeste.Da(fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
+    private static OrigemDoTipoDeFase Origem(FaseCronograma fase) =>
+        OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas,
             fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao).ComNome(fase.TipoFaseNome);
 
     private static DecisoesDeCronogramaDaFase Cronograma(FaseCronograma fase) =>

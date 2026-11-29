@@ -158,7 +158,7 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
             "FormaAceiteCodigo", ["A_DEFINIR", "REGISTRO_SEM_ENDERECO_IP", "REGISTRO_COM_ENDERECO_IP"]);
 
     [Theory(DisplayName = "O código da resposta de fase e de termo referencia o componente do enum")]
-    [InlineData("OrigemDataFase", "origemData", "OrigemDataFaseCodigo", "FaseCanonicaDto")]
+    [InlineData("OrigemDataFase", "origemData", "OrigemDataFaseCodigo", "TipoFaseDto")]
     [InlineData("FormaAceite", "formaAceiteRascunho", "FormaAceiteCodigo", "TermoConsentimentoDto")]
     [InlineData("FormaAceite", "formaAceiteRascunho", "FormaAceiteCodigo", "TermoConsentimentoResumoDto")]
     [InlineData("FormaAceite", "formaAceite", "FormaAceiteCodigo", "TermoConsentimentoVersaoDto")]
@@ -166,8 +166,8 @@ public sealed class OpenApiEndpointTests : IClassFixture<ConfiguracaoApiFactory>
         ConferirReferenciaDaRespostaAsync(resposta, campo, componente, dto);
 
     [Theory(DisplayName = "Os pedidos de fase e de termo documentam o código com o componente dos códigos")]
-    [InlineData("CriarFaseCanonicaCommand", "origemData", "OrigemDataFaseCodigo")]
-    [InlineData("AtualizarFaseCanonicaCommand", "origemData", "OrigemDataFaseCodigo")]
+    [InlineData("CriarTipoFaseCommand", "origemData", "OrigemDataFaseCodigo")]
+    [InlineData("AtualizarTipoFaseCommand", "origemData", "OrigemDataFaseCodigo")]
     [InlineData("CriarTermoConsentimentoCommand", "formaAceiteRascunho", "FormaAceiteCodigo")]
     [InlineData("EditarRascunhoTermoConsentimentoCommand", "formaAceiteRascunho", "FormaAceiteCodigo")]
     public async Task PedidosDeFaseETermo_ReferenciamOComponenteDoCodigo(string pedido, string campo, string componente)

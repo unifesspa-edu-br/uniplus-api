@@ -71,7 +71,7 @@ internal sealed class CenarioDoRascunho
     {
         Unidades.ListarPorCodigosAsync(default!, default).ReturnsForAnyArgs(chamada =>
             Task.FromResult<IReadOnlyList<UnidadeView>>([.. new[] { Ceps, Cga }.Where(unidade => chamada.ArgAt<IReadOnlyCollection<string>>(0).Contains(unidade.Codigo))]));
-        FasesCanonicas.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
+        TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
         TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
         CategoriasDeDocumento.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
         TiposDeEtapa.ListarAtivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([]);
@@ -87,7 +87,7 @@ internal sealed class CenarioDoRascunho
 
     public ITipoProcessoReader Tipos { get; } = Substitute.For<ITipoProcessoReader>();
 
-    public IFaseCanonicaReader FasesCanonicas { get; } = Substitute.For<IFaseCanonicaReader>();
+    public ITipoFaseReader TiposFase { get; } = Substitute.For<ITipoFaseReader>();
 
     public ITipoBancaReader TiposDeBanca { get; } = Substitute.For<ITipoBancaReader>();
 
@@ -122,7 +122,7 @@ internal sealed class CenarioDoRascunho
             Unidades,
             Geo,
             CadastrosDoCatalogo,
-            new(Tipos, FasesCanonicas, TiposDeBanca, CategoriasDeDocumento, TiposDeEtapa, Pesos, TiposDeDocumento),
+            new(Tipos, TiposFase, TiposDeBanca, CategoriasDeDocumento, TiposDeEtapa, Pesos, TiposDeDocumento),
             CadastrosDasVagas,
             new(Motivos),
             new(Relogio, new ResolvedorFusoDeTeste())),

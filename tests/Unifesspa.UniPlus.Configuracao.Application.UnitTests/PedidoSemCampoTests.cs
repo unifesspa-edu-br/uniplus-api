@@ -12,7 +12,6 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.CategoriasDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.CondicoesAtendimento;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Cursos;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Enderecos;
-using Unifesspa.UniPlus.Configuracao.Application.Commands.FasesCanonicas;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.FatosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.LocaisOferta;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Modalidades;
@@ -29,6 +28,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposConceito;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposDeficiencia;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposEtapa;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposFase;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.TiposProcesso;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.ModelosFormulario;
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -76,7 +76,7 @@ public sealed class PedidoSemCampoTests
         ["CriarCategoriaDocumentoCommand"] = typeof(CriarCategoriaDocumentoCommand),
         ["CriarCondicaoAtendimentoCommand"] = typeof(CriarCondicaoAtendimentoCommand),
         ["CriarCursoCommand"] = typeof(CriarCursoCommand),
-        ["CriarFaseCanonicaCommand"] = typeof(CriarFaseCanonicaCommand),
+        ["CriarTipoFaseCommand"] = typeof(CriarTipoFaseCommand),
         ["CriarFatoAgregadoCommand"] = typeof(CriarFatoAgregadoCommand),
         ["CriarFatoCandidatoCommand"] = typeof(CriarFatoCandidatoCommand),
         ["CriarFatoDerivadoCommand"] = typeof(CriarFatoDerivadoCommand),
@@ -150,7 +150,7 @@ public sealed class PedidoSemCampoTests
         ["CriarCategoriaDocumentoCommand"] = ["codigo", "nome"],
         ["CriarCondicaoAtendimentoCommand"] = ["codigo", "nome"],
         ["CriarCursoCommand"] = ["codigo", "grau", "nivelEnsino", "nome"],
-        ["CriarFaseCanonicaCommand"] = ["codigo", "nome", "origemData"],
+        ["CriarTipoFaseCommand"] = ["codigo", "nome", "origemData"],
         ["CriarFatoAgregadoCommand"] = ["descricao"],
         ["CriarFatoCandidatoCommand"] = ["descricao"],
         ["CriarFatoDerivadoCommand"] = ["descricao"],

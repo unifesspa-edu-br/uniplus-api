@@ -25,8 +25,8 @@ public static class ResourceTiposConfiguracao
     /// <summary>Tipo <c>precedencia-fase</c>.</summary>
     public const string PrecedenciaFase = "precedencia-fase";
 
-    /// <summary>Tipo <c>fase-canonica</c>.</summary>
-    public const string FaseCanonica = "fase-canonica";
+    /// <summary>Tipo <c>tipo-fase</c>.</summary>
+    public const string TipoFase = "tipo-fase";
 
     /// <summary>Tipo <c>referencia-reserva-demografica</c>.</summary>
     public const string ReferenciaReservaDemografica = "referencia-reserva-demografica";

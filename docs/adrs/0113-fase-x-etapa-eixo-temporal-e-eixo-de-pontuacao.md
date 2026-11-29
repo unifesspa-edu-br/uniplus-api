@@ -19,8 +19,8 @@ O envelope canônico da publicação (ADR-0109) tem 17 blocos; o bloco
 (`SnapshotPublicacaoCanonicalizer.cs:88`). O certame publica sem calendário.
 
 O cadastro de referência já existe e está pronto, sem consumidor:
-`Unifesspa.UniPlus.Configuracao.Domain.Entities.FaseCanonica` nomeia, em domínio
-fechado (`FaseCanonicaCatalogo.Codigos`), as fases do ciclo de vida de um
+`Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoFase` nomeia, em domínio
+fechado (`TipoFaseCatalogo.Codigos`), as fases do ciclo de vida de um
 processo seletivo — inscrição, homologação, avaliação, recursos, resultado,
 matrícula… — com `DonoTipico` e `AgrupaEtapas`/`PermiteComplementacao`. Quantas
 e quais é o catálogo que diz; esta ADR decide que o vocabulário é fechado, não
@@ -33,7 +33,7 @@ declarada por escrito, porque o código já a insinuava sem nomeá-la:
 `EtapaProcesso` (peso, caráter, nota mínima — o que pontua a nota final) e a fase
 do cronograma (janela, ordem, dono institucional — o que organiza o tempo do
 certame) são eixos diferentes, mas nada impedia confundi-los em código futuro. A
-pergunta era: o cadastro de fases canônicas carrega os atributos certos para
+pergunta era: o cadastro de tipos de fase carrega os atributos certos para
 sustentar essa distinção, e o relacionamento entre fases (o que precede o quê) é
 regra de código ou dado de cadastro?
 
@@ -76,14 +76,14 @@ processo); Etapa é `0..*` (processo sem prova não tem etapa — o SiSU publica
 liso).
 <!-- Cláusula ampliada pela Emenda 4 (2026-10-18), no fim deste documento: a regra de recurso também pode ser da etapa. -->
 
-O cadastro `FaseCanonica` (Configuração, ADR-0056) ganha quatro atributos
+O cadastro `TipoFase` (Configuração, ADR-0056) ganha quatro atributos
 declarados, na mesma família de `AgrupaEtapas`/`PermiteComplementacao` que já
 existiam: `ProduzResultado` (bool — havendo vagas, o cronograma precisa de ao
 menos uma fase que produza resultado), `ResultadoDefinitivo` (bool, implica
 `ProduzResultado` — não cabe recurso contra resultado definitivo),
 `ColetaInscricao` (bool — decide o piso mínimo quando a origem dos candidatos é
 inscrição própria) e `OrigemData` (`NO_EDITAL` | `NA_EXECUCAO` — decide se a janela da
-fase é obrigatória ou opcional). Nenhum desses atributos é seed: `FaseCanonica`
+fase é obrigatória ou opcional). Nenhum desses atributos é seed: `TipoFase`
 permanece 100% CRUD-administrado, e os valores reais das quatorze fases são um
 ato operacional pós-deploy via endpoint admin — a mesma política já vigente para
 `DonoTipico`/`AgrupaEtapas`/`PermiteComplementacao`.
@@ -106,7 +106,7 @@ condicional: vale onde as duas fases coexistem no cronograma de um processo — 
 ausência de uma fase não é violação, o que preserva a publicação de um
 cronograma mínimo (ex.: importação → classificação → habilitação).
 
-**Revisão declarada do `FaseCanonicaSnapshot`.** O snapshot que o Módulo Seleção
+**Revisão declarada do `TipoFaseSnapshot`.** O snapshot que o Módulo Seleção
 congela por valor (ADR-0061) documentava, até esta ADR, que `AgrupaEtapas` "não
 é congelado — é atributo do cadastro vivo". Essa decisão é revista: como o gate
 de avaliação × etapa é bicondicional e o bloco `cronogramaFases` da versão
@@ -118,7 +118,7 @@ O **critério** que decide o que entra no snapshot é este, e é o que esta ADR
 fixa: congela-se todo atributo do cadastro que algum gate da publicação
 consulta, porque o bloco congelado tem de decidir sozinho. Atributo que nenhum
 gate consulta fica no cadastro vivo. **A lista concreta é do record**
-`FaseCanonicaSnapshot`, que é a fonte autoritativa e muda com o conjunto de
+`TipoFaseSnapshot`, que é a fonte autoritativa e muda com o conjunto de
 gates — enumerá-la aqui só criaria uma segunda versão para envelhecer.
 
 A substituição da regra `RECURSO-MULTI-INSTANCIA` por
@@ -133,7 +133,7 @@ nunca por literal solto.
 
 - O gate de publicação nunca precisa saber o nome de uma fase, de um dono
   institucional ou de um tipo de processo — toda decisão lê um atributo
-  declarado, seja do cadastro (`FaseCanonica`, `PrecedenciaFase`) seja do
+  declarado, seja do cadastro (`TipoFase`, `PrecedenciaFase`) seja do
   processo (`OrigemCandidatos`).
 - Um processo sem prova (SiSU) e um processo com prova (PS regular) publicam pela
   mesma máquina de regras, sem ramo especial — a prova de indistinguibilidade é
@@ -144,13 +144,13 @@ nunca por literal solto.
 ### Negativas
 
 - Dois cadastros novos em Configuração (`PrecedenciaFase`) e quatro colunas novas
-  em `fases_canonicas` aumentam a superfície de configuração que precisa ser
+  em `tipos_de_fase` aumentam a superfície de configuração que precisa ser
   populada corretamente antes de qualquer processo real publicar — erro de
   cadastro é possível (mitigado por CHECKs de banco e pela factory de domínio).
-- A revisão do `FaseCanonicaSnapshot` (passar a congelar `AgrupaEtapas`) é uma
+- A revisão do `TipoFaseSnapshot` (passar a congelar `AgrupaEtapas`) é uma
   mudança de contrato do snapshot antes de qualquer consumidor real existir —
   aceitável precisamente porque, confirmado nesta story, nenhum ambiente tem
-  `FaseCanonica` nem `VersaoConfiguracao` populadas com o formato antigo.
+  `TipoFase` nem `VersaoConfiguracao` populadas com o formato antigo.
 
 ### Neutras
 
@@ -161,14 +161,14 @@ nunca por literal solto.
 
 ## Confirmação
 
-- Testes de domínio: `FaseCanonicaTests.Criar_ResultadoDefinitivoSemProduzirResultado_Falha`
-  (CA-04) e a suíte `PrecedenciaFaseTests` (self-loop, aresta duplicada, ciclo
+- Testes de domínio: `TipoFaseTests.Criar_OrigemDataInvalida_Falha`
+  e a suíte `PrecedenciaFaseTests` (self-loop, aresta duplicada, ciclo
   direto e transitivo).
 - Teste de integração `PrecedenciaFasePersistenceTests.Seed_MaterializaArestasCanonicas`
   (CA-05): o seed materializa as seis arestas e o `IPrecedenciaFaseReader` as
   devolve.
 - CHECKs de banco espelhando as guardas de domínio (defesa em profundidade):
-  `ck_fases_canonicas_resultado_definitivo`, `ck_fases_canonicas_origem_data`,
+  `ck_tipos_de_fase_codigo_canonico`, `ck_tipos_de_fase_origem_data`,
   `ck_precedencias_entre_fases_sem_self_loop`, `ck_precedencias_entre_fases_antecessora_canonica`,
   `ck_precedencias_entre_fases_sucessora_canonica`.
 - O consumo do grafo pelo gate de `FaseCronograma` (bicondicional Fase × Etapa,
@@ -200,9 +200,9 @@ nunca por literal solto.
   projeto já mostrou (ADR-0056, ADR-0111) que vocabulário institucional pertence
   a cadastro, não a `switch`.
 
-## Emenda 1 (2026-09-01) — a fase canônica passa a nascer semeada
+## Emenda 1 (2026-09-01) — o tipo de fase passa a nascer semeado
 
-A decisão original determinou que `FaseCanonica` permanece 100% CRUD-administrado, e que os valores
+A decisão original determinou que `TipoFase` permanece 100% CRUD-administrado, e que os valores
 reais das fases são ato operacional pós-deploy via endpoint admin — a mesma política de
 `DonoTipico`/`AgrupaEtapas`/`PermiteComplementacao`. **Essa cláusula é revogada.**
 
@@ -212,7 +212,7 @@ A mesma decisão tornou `PrecedenciaFase` seed-governada, com as seis arestas es
 por `HasData`. O resultado é que **as arestas do grafo nasciam semeadas e os vértices não**: toda
 base migrada tinha seis precedências apontando para fases que só existiam se alguém rodasse a carga
 por API. Nenhuma constraint impede — os CHECK de `precedencias_entre_fases` conferem o código contra o
-vocabulário fechado, não contra a existência da linha em `fases_canonicas`.
+vocabulário fechado, não contra a existência da linha em `tipos_de_fase`.
 
 O custo apareceu ao promover a `v0.12.0`: o código da solicitação de isenção entrou no vocabulário
 e a fase não existia em homologação, porque aquela migration relaxa as CHECK constraints e nada
@@ -230,7 +230,7 @@ decisão original quis evitar.
 
 ### O que muda
 
-- `FaseCanonica` passa a nascer semeada com as quinze fases, por migration escrita à mão com
+- `TipoFase` passa a nascer semeada com as quinze fases, por migration escrita à mão com
   `INSERT … ON CONFLICT DO NOTHING` — o cadastro é administrável e um ambiente pode já ter a fase
   viva ocupando o código.
 - A migration **não emite `UPDATE` nem `DELETE`**: alterar ou remover linha existente continua sendo
@@ -248,7 +248,7 @@ vocabulário, não quatorze.
 
 ## Emenda 2 (2026-09-07) — o que a fase publica sai do cadastro, e o snapshot encolhe para oito campos
 
-A Emenda 1 e o corpo desta ADR descrevem o `FaseCanonicaSnapshot` como tendo **nove campos**, resultado da revisão que passou a congelar `AgrupaEtapas`. **São oito hoje**, e a lista enumerada naquela seção está defasada em dois pontos: dois campos saíram e um entrou.
+A Emenda 1 e o corpo desta ADR descrevem o `TipoFaseSnapshot` como tendo **nove campos**, resultado da revisão que passou a congelar `AgrupaEtapas`. **São oito hoje**, e a lista enumerada naquela seção está defasada em dois pontos: dois campos saíram e um entrou.
 
 A forma vigente é:
 
@@ -261,7 +261,7 @@ A forma vigente é:
 
 ### O que mudou
 
-`ProduzResultado` e `ResultadoDefinitivo` deixaram de ser atributos do cadastro de fases canônicas, e por consequência saíram do snapshot que o espelha. O par tinha virado **segunda fonte de verdade**: o cadastro afirmava que uma fase produz resultado não definitivo, enquanto o operador podia declarar, no edital dele, que aquela mesma fase publica preliminar **e** definitiva. Entre um cadastro genérico e a declaração de quem monta o certame, a segunda vence.
+`ProduzResultado` e `ResultadoDefinitivo` deixaram de ser atributos do cadastro de tipos de fase, e por consequência saíram do snapshot que o espelha. O par tinha virado **segunda fonte de verdade**: o cadastro afirmava que uma fase produz resultado não definitivo, enquanto o operador podia declarar, no edital dele, que aquela mesma fase publica preliminar **e** definitiva. Entre um cadastro genérico e a declaração de quem monta o certame, a segunda vence.
 
 ### Para onde a informação foi
 
@@ -277,22 +277,22 @@ Uma fase que publica gabarito definitivo ao lado de resultado preliminar era **i
 
 A decisão principal desta ADR — dois eixos distintos, fase no eixo temporal e etapa no eixo de pontuação — não muda. A revisão do `AgrupaEtapas` da Emenda 1 tampouco: ela segue congelado, pela mesma razão.
 
-**O `FaseCanonicaSnapshot` permanece**, e não é código morto a remover. Ele é o contrato tipado de um bloco que **já é congelado**: a fase do cronograma no envelope carrega exatamente os mesmos oito atributos. A ausência de consumidor no código é o estado esperado — esta ADR já registrava que a revisão do contrato foi feita "antes de qualquer consumidor real existir", e os consumidores chegam com as frentes de classificação e ingresso.
+**O `TipoFaseSnapshot` permanece**, e não é código morto a remover. Ele é o contrato tipado de um bloco que **já é congelado**: a fase do cronograma no envelope carrega exatamente os mesmos oito atributos. A ausência de consumidor no código é o estado esperado — esta ADR já registrava que a revisão do contrato foi feita "antes de qualquer consumidor real existir", e os consumidores chegam com as frentes de classificação e ingresso.
 
 ## Emenda 3 (2026-09-07) — a ADR para de enumerar o que o código já declara
 
-Esta ADR carregava duas listas concretas que envelheceram sem que ninguém percebesse: a contagem das fases canônicas, escrita como "quatorze" quando o catálogo tem outro número; e os campos do `FaseCanonicaSnapshot`, enumerados um a um e já defasados em dois pontos independentes — um campo entrou com a frente da janela de solicitação de isenção, e outros dois saíram quando produção e definitividade de resultado deixaram o cadastro de fases canônicas.
+Esta ADR carregava duas listas concretas que envelheceram sem que ninguém percebesse: a contagem dos tipos de fase, escrita como "quatorze" quando o catálogo tem outro número; e os campos do `TipoFaseSnapshot`, enumerados um a um e já defasados em dois pontos independentes — um campo entrou com a frente da janela de solicitação de isenção, e outros dois saíram quando produção e definitividade de resultado deixaram o cadastro de tipos de fase.
 
 **A correção não é atualizar os números.** Se fosse, eles voltariam a divergir na próxima mudança, e cada alteração de código passaria a exigir emenda de ADR — sinal de que o documento está registrando implementação, não decisão.
 
 O que esta emenda faz é retirar as duas enumerações e deixar no lugar o **critério**, que é o que não muda:
 
-- **Fases canônicas** — esta ADR decide que o vocabulário é **fechado**. Quantas fases existem e quais são é conteúdo do catálogo, e o catálogo é a fonte.
-- **Snapshot** — esta ADR decide **o que justifica congelar**: todo atributo do cadastro que algum gate da publicação consulta, porque o bloco congelado tem de decidir sozinho (RN08). A lista concreta é do record `FaseCanonicaSnapshot`, e muda junto com o conjunto de gates.
+- **Tipos de fase** — esta ADR decide que o vocabulário é **fechado**. Quantas fases existem e quais são é conteúdo do catálogo, e o catálogo é a fonte.
+- **Snapshot** — esta ADR decide **o que justifica congelar**: todo atributo do cadastro que algum gate da publicação consulta, porque o bloco congelado tem de decidir sozinho (RN08). A lista concreta é do record `TipoFaseSnapshot`, e muda junto com o conjunto de gates.
 
 ### O que motivou a revisão
 
-A remoção de `ProduzResultado` e `ResultadoDefinitivo` do cadastro de fases canônicas. O par tinha virado segunda fonte de verdade: o cadastro afirmava que uma fase produz resultado não definitivo, enquanto o operador podia declarar, no edital dele, que a mesma fase publica preliminar **e** definitiva. Entre um cadastro genérico e a declaração de quem monta o certame, a segunda vence.
+A remoção de `ProduzResultado` e `ResultadoDefinitivo` do cadastro de tipos de fase. O par tinha virado segunda fonte de verdade: o cadastro afirmava que uma fase produz resultado não definitivo, enquanto o operador podia declarar, no edital dele, que a mesma fase publica preliminar **e** definitiva. Entre um cadastro genérico e a declaração de quem monta o certame, a segunda vence.
 
 O que os dois booleanos diziam passou a ser declarado na **fase do cronograma do processo**, como a coleção de atos que ela publica, com um papel por ato — preliminar, definitivo, ou nenhum quando o ato não é resultado. A informação segue congelada, e o bloco `cronogramaFases` segue autossuficiente, que é o invariante protegido pela revisão do `AgrupaEtapas`.
 
@@ -302,7 +302,7 @@ O consumidor futuro enxerga **mais**, não menos: uma fase que publica gabarito 
 
 A decisão principal — dois eixos distintos, fase no eixo temporal e etapa no eixo de pontuação — e a revisão do `AgrupaEtapas` da Emenda 1.
 
-O `FaseCanonicaSnapshot` **permanece e não é código morto a remover**. Ele é o contrato tipado de um bloco que já é congelado, e a ausência de consumidor é o estado que esta ADR previa ao revisar o contrato "antes de qualquer consumidor real existir" — os consumidores chegam com as frentes de classificação e ingresso.
+O `TipoFaseSnapshot` **permanece e não é código morto a remover**. Ele é o contrato tipado de um bloco que já é congelado, e a ausência de consumidor é o estado que esta ADR previa ao revisar o contrato "antes de qualquer consumidor real existir" — os consumidores chegam com as frentes de classificação e ingresso.
 
 ## Emenda 4 (2026-10-18) — o recurso deixa de ser exclusivo da fase
 
@@ -314,7 +314,7 @@ A segunda seção "Emenda 2" foi renumerada para "Emenda 3" em 2026-10-18, para 
 
 ## Emenda 5 (2026-11-15) — a fase de homologação das inscrições passa a se chamar `HOMOLOGACAO_INSCRICOES`
 
-A fase canônica chamada `HOMOLOGACAO` homologa as inscrições, e o cadastro já tem outra fase de homologação, a do resultado final (`HOMOLOGACAO_RESULTADO_FINAL`). O nome sem qualificação não diz de qual das duas se trata e convida a regra a tratá-las como a mesma coisa. O código passa a ser `HOMOLOGACAO_INSCRICOES`, o mesmo que já nomeia o tipo de ato da homologação das inscrições.
+O tipo de fase chamado `HOMOLOGACAO` homologa as inscrições, e o cadastro já tem outra fase de homologação, a do resultado final (`HOMOLOGACAO_RESULTADO_FINAL`). O nome sem qualificação não diz de qual das duas se trata e convida a regra a tratá-las como a mesma coisa. O código passa a ser `HOMOLOGACAO_INSCRICOES`, o mesmo que já nomeia o tipo de ato da homologação das inscrições.
 
 A mudança é de nome, não de comportamento: a precedência `INSCRICAO` antes da homologação, o agrupamento de etapas e a complementação permitida continuam como estavam, com o código novo. Não há dado a migrar: a migration única é gerada de novo com o catálogo semeado já com o código novo, e o código antigo deixa de ser canônico, de modo que o cadastro de fases o recusa.
 
@@ -332,7 +332,7 @@ Há uma exceção à primeira condição: as **fases de períodos sobrepostos** 
 
 ## Emenda 7 (2026-11-21) — as fases de resultado preliminar e de recursos deixam de existir, e duas arestas saem
 
-Cada fase que publica resultado preliminar publica, nela mesma, o resultado definitivo do mesmo tipo de ato, e o recurso corre dentro da fase, como decide a [ADR-0177](0177-efeito-suspensivo-por-periodo-segunda-instancia-e-guarda-da-vaga.md). As fases canônicas `RESULTADO_PRELIMINAR` e `RECURSOS` perdem a razão de existir e saem do catálogo semeado.
+Cada fase que publica resultado preliminar publica, nela mesma, o resultado definitivo do mesmo tipo de ato, e o recurso corre dentro da fase, como decide a [ADR-0177](0177-efeito-suspensivo-por-periodo-segunda-instancia-e-guarda-da-vaga.md). Os tipos de fase `RESULTADO_PRELIMINAR` e `RECURSOS` perdem a razão de existir e saem do catálogo semeado.
 
 Com elas saem as duas arestas de precedência que as ligavam, `RESULTADO_PRELIMINAR→RECURSOS` e `RECURSOS→RESULTADO_FINAL`. O seed de precedência passa a ter quatro arestas: `INSCRICAO→HOMOLOGACAO_INSCRICOES`, `RESULTADO_FINAL→HABILITACAO`, `HABILITACAO→MATRICULA` e `HETEROIDENTIFICACAO→HOMOLOGACAO_RESULTADO_FINAL`. O resto desta ADR não muda: dois eixos distintos, a precedência como dado de cadastro e o agrupamento de etapas.
 
@@ -346,7 +346,7 @@ Não há dado a migrar: a migration única é gerada de novo com o catálogo e a
 - ADR-0100/ADR-0109 — Canonicalização e envelope do congelamento (RN08).
 - ADR-0111/ADR-0112 — Precedentes de catálogo seed-governado em Configuração.
 - RN08 — Congelamento de parâmetros por edital.
-- UNI-REQ-0064 — Fases canônicas e tipos de banca.
+- UNI-REQ-0064 — Tipos de fase e tipos de banca.
 - Issue #851 — Cronograma de Fases do Processo Seletivo.
 - Emendada pela [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md): a regra de recurso da fase também declara quem pode recorrer e exige banca de análise de recursos.
 - Emendada pela [ADR-0177](0177-efeito-suspensivo-por-periodo-segunda-instancia-e-guarda-da-vaga.md): a ordem entre fases vale no início da fase; fases de períodos sobrepostos são as que dispensam a espera, e cada fase publica o próprio definitivo.

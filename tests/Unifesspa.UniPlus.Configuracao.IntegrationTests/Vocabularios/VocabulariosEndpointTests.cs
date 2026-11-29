@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Contrato HTTP dos vocabulários fechados de Configuração — <c>TipoBanca</c>, o papel da banca, os tipos
-/// de decisão que a banca julga e <c>FaseCanonica</c> (UNI-REQ-0139), e <c>TipoInstrumentoNormativo</c>,
+/// de decisão que a banca julga e <c>TipoFase</c> (UNI-REQ-0139), e <c>TipoInstrumentoNormativo</c>,
 /// usado pela Base Legal do Fator de Atenuação das Desigualdades de Acesso (FADA). O que se prova aqui é o que o fitness test não alcança: que as rotas existem, respondem sem
 /// autenticação, negociam a vendor MIME e não têm par de escrita.
 /// </summary>
@@ -140,13 +140,13 @@ public sealed class VocabulariosEndpointTests
         naturezas.Select(static n => (n.Codigo, n.Rotulo)).Should().Equal(("NUMERICO", "Numérico"), ("POR_OPCOES", "Por opções"));
     }
 
-    [Fact(DisplayName = "GET /vocabularios/fases-canonicas devolve os quatorze códigos com nome, na ordem publicada, sem exigir autenticação")]
-    public async Task ListarCodigosFaseCanonica_DevolveVocabularioCompleto()
+    [Fact(DisplayName = "GET /vocabularios/tipos-de-fase devolve os quatorze códigos com nome, na ordem publicada, sem exigir autenticação")]
+    public async Task ListarCodigosTipoFase_DevolveVocabularioCompleto()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
 
-        FaseCanonicaVocabularioDto[] codigos = await ApoioDosVocabularios.LerAsync<FaseCanonicaVocabularioDto>(
-            client, "fases-canonicas", "codigo-fase-canonica");
+        TipoFaseVocabularioDto[] codigos = await ApoioDosVocabularios.LerAsync<TipoFaseVocabularioDto>(
+            client, "tipos-de-fase", "codigo-tipo-fase");
 
         codigos.Select(c => c.Codigo).Should().Equal(CodigosDeFaseNaOrdemPublicada);
         codigos.Should().AllSatisfy(c => c.Nome.Should().NotBeNullOrWhiteSpace());
@@ -183,7 +183,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/configuracao/vocabularios/papeis-de-banca")]
     [InlineData("/api/configuracao/vocabularios/tipos-de-decisao")]
     [InlineData("/api/configuracao/vocabularios/naturezas-conceito")]
-    [InlineData("/api/configuracao/vocabularios/fases-canonicas")]
+    [InlineData("/api/configuracao/vocabularios/tipos-de-fase")]
     [InlineData("/api/configuracao/vocabularios/tipos-instrumento-normativo")]
     [InlineData("/api/configuracao/vocabularios/grupos-area-enem")]
     public async Task Vocabularios_NaoTemRotaDeEscrita(string rota)
@@ -206,7 +206,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/configuracao/vocabularios/tipos-banca", "codigo-tipo-banca")]
     [InlineData("/api/configuracao/vocabularios/papeis-de-banca", "codigo-papel-de-banca")]
     [InlineData("/api/configuracao/vocabularios/tipos-de-decisao", "codigo-tipo-de-decisao")]
-    [InlineData("/api/configuracao/vocabularios/fases-canonicas", "codigo-fase-canonica")]
+    [InlineData("/api/configuracao/vocabularios/tipos-de-fase", "codigo-tipo-fase")]
     [InlineData("/api/configuracao/vocabularios/tipos-instrumento-normativo", "codigo-tipo-instrumento-normativo")]
     [InlineData("/api/configuracao/vocabularios/grupos-area-enem", "codigo-grupo-area-enem")]
     public async Task Vocabularios_VersaoDesconhecidaDaVendorMime_Recusa(string rota, string resource)

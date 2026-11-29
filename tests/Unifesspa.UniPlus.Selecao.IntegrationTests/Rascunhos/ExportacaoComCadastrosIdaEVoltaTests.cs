@@ -112,9 +112,9 @@ public sealed class ExportacaoComCadastrosIdaEVoltaTests(CascadingFixture fixtur
     private async Task ConferirNomesDosCadastrosAsync(JsonObject documento, CodigosSemeados codigos)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        IFaseCanonicaReader fases = escopo.ServiceProvider.GetRequiredService<IFaseCanonicaReader>();
+        ITipoFaseReader fases = escopo.ServiceProvider.GetRequiredService<ITipoFaseReader>();
         IBaseLegalDoFadaReader bases = escopo.ServiceProvider.GetRequiredService<IBaseLegalDoFadaReader>();
-        FaseCanonicaView inscricao = (await fases.ListarVivasPorCodigosAsync(["INSCRICAO"])).Single();
+        TipoFaseView inscricao = (await fases.ListarVivasPorCodigosAsync(["INSCRICAO"])).Single();
         documento["cronograma"]!["fases"]![0]!["tipoFaseNome"]!.GetValue<string>().Should().Be(inscricao.Nome);
         ConferirNomesDoAtendimento(documento["atendimento"]!, codigos);
         ConferirFada(documento["fada"]!, (await bases.ObterPorCodigoAsync(codigos.BaseLegal, CancellationToken.None))!);

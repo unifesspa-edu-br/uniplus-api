@@ -16,7 +16,7 @@ public sealed record BaseLegalDoModeloInput(string Referencia, [property: Aceita
 public sealed record ExigenciaPorOpcaoInput(string FatoCodigo, IReadOnlyList<string?>? Exceto = null);
 
 /// <summary>
-/// Um documento do conjunto padrão do modelo: tipo do catálogo e fase canônica pelo código,
+/// Um documento do conjunto padrão do modelo: tipo do catálogo e tipo de fase pelo código,
 /// condições sobre fatos no formato das exibições (ausentes, vale para todo candidato), indeferimento e requisitos.
 /// A aplicação do modelo copia o conjunto para os documentos exigidos do processo;
 /// com <paramref name="PorOpcao"/>, uma cópia por opção que o processo oferece para o fato.

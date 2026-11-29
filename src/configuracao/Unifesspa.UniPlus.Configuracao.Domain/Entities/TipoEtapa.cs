@@ -53,7 +53,7 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
     // O par restringe o que pode ser declarado; não declara o fato. Quem diz que UMA etapa é
     // classificatória continua sendo quem monta o certame, na própria etapa — é por isso que
     // isto não recria a segunda fonte de verdade que a ADR-0113 desfez ao tirar "produz
-    // resultado" e "é definitivo" do cadastro de fases canônicas: lá o cadastro afirmava sobre
+    // resultado" e "é definitivo" do cadastro de tipos de fase: lá o cadastro afirmava sobre
     // a fase de um certame que ele não conhece, aqui ele afirma sobre a natureza do próprio
     // tipo. O Seleção congela o par no snapshot da etapa (ADR-0061), como congela o resto do
     // que traz daqui: estreitar o tipo depois não alcança a etapa já gravada, só quem mudar o

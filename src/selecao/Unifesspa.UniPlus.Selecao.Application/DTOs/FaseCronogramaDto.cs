@@ -79,34 +79,33 @@ public sealed record UnidadeResponsavelDto(Guid OrigemId, string Sigla, string N
 
 /// <summary>Projeção de leitura de <c>FaseCronograma</c> — o eixo temporal do certame.</summary>
 /// <param name="Codigo">A identidade estável da fase no processo: a etapa aponta para a fase por este código, porque o id não sobrevive à reconciliação.</param>
-/// <param name="FaseCanonica">Os traços que a fase herda da fase canônica.</param>
+/// <param name="TipoFase">Os traços que a fase herda do tipo de fase.</param>
 /// <param name="Cronograma">A posição da fase, o período e a unidade que responde por ela.</param>
 /// <param name="Publicacoes">O que a fase publica e decide, e o recurso que admite.</param>
 public sealed record FaseCronogramaDto(
     Guid Id,
     string Chave,
     string Codigo,
-    FaseCanonicaCongeladaDto FaseCanonica,
+    TipoFaseCongeladaDto TipoFase,
     CronogramaDaFaseDto Cronograma,
     PublicacoesDaFaseDto Publicacoes,
     IReadOnlyList<BancaRequeridaDto> BancasRequeridas,
     ReferenciaTemporalDaFaseDto? ReferenciaTemporalDosDados = null);
 
-/// <summary>Referência temporal própria da fase, com a fase citada pela identidade canônica.</summary>
-public sealed record ReferenciaTemporalDaFaseDto(CodigoComRotulo<ReferenciaTipo> Tipo, DateOnly? Data, Guid? FaseCanonicaId);
+/// <summary>Referência temporal própria da fase, com a fase citada pela identidade do tipo de fase.</summary>
+public sealed record ReferenciaTemporalDaFaseDto(CodigoComRotulo<ReferenciaTipo> Tipo, DateOnly? Data, Guid? TipoFaseId);
 
-/// <summary>Os traços que a fase herda da fase canônica, congelados na definição do cronograma (ADR-0061).</summary>
-/// <param name="OrigemId">O id da fase canônica de que a fase foi copiada.</param>
+/// <summary>Os traços que a fase herda do tipo de fase, congelados na definição do cronograma (ADR-0061).</summary>
+/// <param name="OrigemId">O id do tipo de fase de que a fase foi copiada.</param>
 /// <param name="OrigemData">
-/// Código (<c>NO_EDITAL</c>/<c>NA_EXECUCAO</c>) e rótulo, o mesmo que o catálogo de fases
-/// canônicas publica — a origem deste campo é aquele cadastro, não a escrita daqui.
+/// Código (<c>NO_EDITAL</c>/<c>NA_EXECUCAO</c>) e rótulo, o mesmo que o catálogo de tipos de fase publica — a origem deste campo é aquele cadastro, não a escrita daqui.
 /// </param>
 /// <param name="AgrupaEtapas">Se a fase agrupa etapas de avaliação.</param>
 /// <param name="PermitePedidoDeReenvio">Se, nesta fase, quem analisa um documento pode pedir que a pessoa candidata o reenvie.</param>
 /// <param name="ColetaInscricao">Se a fase coleta a inscrição.</param>
 /// <param name="ColetaSolicitacaoIsencao">Se a fase coleta a solicitação de isenção da taxa.</param>
 /// <param name="OrganizadaEmChamadas">Se a fase se repete em chamadas; o edital exige nela ao menos um formulário obrigatório.</param>
-public sealed record FaseCanonicaCongeladaDto(
+public sealed record TipoFaseCongeladaDto(
     Guid OrigemId,
     CodigoComRotulo<OrigemDataFase> OrigemData,
     bool AgrupaEtapas,

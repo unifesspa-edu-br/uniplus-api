@@ -23,7 +23,7 @@ public sealed class MensagensDoEnquadramentoNaGravacaoTests
         CondicaoPrecondicaoInput defeito = new(dado, operador, JsonSerializer.SerializeToElement("opção fictícia"));
         CondicaoDeHomologacaoInput condicao = new("RESULTADO_NO_RETORNO_DO_INEP", 2025, null, [[defeito]]);
         RegraDeHomologacaoInput regra = new(AtoDaClassificacao, [new([condicao])]);
-        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { RegraDeHomologacao = regra });
+        Result resultado = await cenario.DefinirFasesAsync(cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { RegraDeHomologacao = regra });
         resultado.Errors.Should().ContainSingle().Which.Error.Should().Be(new DomainError(codigo, MensagensDoEnquadramento.DoDefeitoDeForma(codigo)!));
     }
 }

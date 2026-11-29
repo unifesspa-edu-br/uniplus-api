@@ -72,7 +72,7 @@ internal static class CatalogosDoEnvelopeFechado
     /// <see cref="CascadingFixture"/>), os catálogos que os handlers de Seleção resolvem e que não
     /// têm <c>HasData</c>: Unidade administradora (Organização Institucional), Curso + LocalOferta
     /// + OfertaCurso + ReferenciaReservaDemografica (Configuração), TipoBanca (Configuração).
-    /// As quatorze <see cref="FaseCanonica"/> passaram a vir semeadas por migration e são apenas
+    /// As quatorze <see cref="TipoFase"/> passaram a vir semeadas por migration e são apenas
     /// resolvidas aqui pelo código. As 10 <see cref="Modalidade"/> federais já vêm semeadas por migration
     /// (<see cref="ModalidadeSeed"/>) — só referenciadas aqui pelo código.
     /// </summary>
@@ -188,23 +188,23 @@ internal static class CatalogosDoEnvelopeFechado
     private sealed record VocabulariosFechados(Guid FaseInscricaoId, Guid FaseDeResultadoId, Guid FaseAvaliacaoId, Guid TipoBancaId, Guid TipoBancaDeHomologacaoId);
 
     /// <summary>
-    /// As fases canônicas nascem semeadas pela migration, e o vocabulário é fechado: criar aqui colidiria
+    /// Os tipos de fase nascem semeadas pela migration, e o vocabulário é fechado: criar aqui colidiria
     /// com o índice único do código vivo. Só a fase de avaliação agrupa etapas pontuadas
-    /// (<see cref="FaseCanonicaCatalogo.CodigoAvaliacao"/>), e quem publica o ato de resultado é a fase
+    /// (<see cref="TipoFaseCatalogo.CodigoAvaliacao"/>), e quem publica o ato de resultado é a fase
     /// de resultado — a conformidade recusa vagas ofertadas sem nenhuma fase que produza resultado.
     /// </summary>
     private static async Task<VocabulariosFechados> ObterVocabulariosFechadosAsync(UniPlusDbContext config)
     {
-        List<FaseCanonica> fasesVivas = await config.FasesCanonicas.ToListAsync().ConfigureAwait(false);
+        List<TipoFase> fasesVivas = await config.TiposFase.ToListAsync().ConfigureAwait(false);
         TipoBanca banca = await ObterOuCriarTipoBancaAsync(config, TipoDeBanca.AnaliseDocumental, "Banca de análise documental", "ANALISE_DOCUMENTAL");
         TipoBanca bancaDeHomologacao = await ObterOuCriarTipoBancaAsync(
             config, TipoDeBanca.HomologacaoDasInscricoes, "Banca de homologação das inscrições", TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo());
 
         return new VocabulariosFechados(
-            IdDaFase(fasesVivas, "INSCRICAO"), IdDaFase(fasesVivas, "RESULTADO_FINAL"), IdDaFase(fasesVivas, FaseCanonicaCatalogo.CodigoAvaliacao), banca.Id, bancaDeHomologacao.Id);
+            IdDaFase(fasesVivas, "INSCRICAO"), IdDaFase(fasesVivas, "RESULTADO_FINAL"), IdDaFase(fasesVivas, TipoFaseCatalogo.CodigoAvaliacao), banca.Id, bancaDeHomologacao.Id);
     }
 
-    private static Guid IdDaFase(List<FaseCanonica> fasesVivas, string codigo) =>
+    private static Guid IdDaFase(List<TipoFase> fasesVivas, string codigo) =>
         fasesVivas.Single(f => string.Equals(f.Codigo.Valor, codigo, StringComparison.Ordinal)).Id;
 
     /// <summary>

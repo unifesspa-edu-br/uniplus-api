@@ -36,7 +36,7 @@ public sealed class DeclaracaoDasEntidadesTests
         FaseDeclarada declarada = fase.Declaracao();
 
         declarada.Id.Should().Be(fase.Id);
-        declarada.OrigemId.Should().Be(fase.FaseCanonicaOrigemId);
+        declarada.OrigemId.Should().Be(fase.TipoFaseOrigemId);
         declarada.Codigo.Should().Be("INSCRICAO");
         declarada.Ordem.Should().Be(2);
         declarada.Janela.Inicio.Should().Be(fase.Inicio);

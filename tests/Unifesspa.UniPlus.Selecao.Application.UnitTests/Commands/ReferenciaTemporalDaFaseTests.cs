@@ -15,7 +15,7 @@ public sealed class ReferenciaTemporalDaFaseTests
     private static (CenarioDoCronogramaDeFases Cenario, FaseCronogramaInput Fase) Cenario()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao());
-        return (cenario, cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with { Ordem = 1 });
+        return (cenario, cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { Ordem = 1 });
     }
 
     [Theory]
@@ -29,7 +29,7 @@ public sealed class ReferenciaTemporalDaFaseTests
         (await cenario.DefinirFasesAsync(fase)).IsSuccess.Should().BeTrue();
         Guid id = cenario.Processo.CronogramaFases.Single().Id;
         DateOnly? data = tipo == ReferenciaTipo.DataEspecifica ? new DateOnly(2027, 3, 1) : null;
-        Guid? citada = tipo is ReferenciaTipo.InicioFase or ReferenciaTipo.FimFase ? fase.FaseCanonicaId : null;
+        Guid? citada = tipo is ReferenciaTipo.InicioFase or ReferenciaTipo.FimFase ? fase.TipoFaseId : null;
         Result resultado = await cenario.DefinirFasesAsync(fase with { ReferenciaTemporalDosDados = new(codigo, data, citada) });
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         FaseCronograma gravada = cenario.Processo.CronogramaFases.Single();
@@ -54,7 +54,7 @@ public sealed class ReferenciaTemporalDaFaseTests
         [
             ("fases[0].noMesmoMomentoDaAnterior", CodigosDeValidacao.Obrigatorio),
             ("fases[0].referenciaTemporalDosDados.data", "ReferenciaTemporalFatos.DataIncoerenteComTipo"),
-            ("fases[0].referenciaTemporalDosDados.faseCanonicaId", "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso"),
+            ("fases[0].referenciaTemporalDosDados.tipoFaseId", "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso"),
         ]);
     }
 }
