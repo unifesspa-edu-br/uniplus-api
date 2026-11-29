@@ -135,6 +135,7 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
 /// <param name="EfeitoSuspensivo">Código do efeito suspensivo da 1ª instância; obrigatório.</param>
 /// <param name="QuemPodeRecorrer">Código de quem pode recorrer; obrigatório e sem valor padrão.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
+/// <param name="FormularioCodigo">Código do formulário preenchido para recorrer.</param>
 public sealed record RecursoDaEtapaInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraCodigo,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraVersao,
@@ -147,6 +148,7 @@ public sealed record RecursoDaEtapaInput(
     decimal? PrazoSegundaInstanciaValor = null,
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade = null,
     [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,
+    [property: Description("Código do formulário do processo que o candidato preenche para recorrer. Na substituição integral, omitir apaga o formulário já indicado; a publicação recusa recurso sem formulário.")] string? FormularioCodigo = null,
     IReadOnlyList<ProcedimentoDeRecursoInput>? Procedimentos = null);
 
 /// <summary>O que uma etapa publica: o código do tipo de ato e o papel no ciclo recursal.</summary>

@@ -64,6 +64,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         DefinirCronogramaEEtapas(processo, variante, permutar, tiposDeDecisaoDaFaseFinal, regraDeHomologacao, comBancasExigidasNaPublicacao);
         DefinirOfertaEClassificacao(processo, variante, permutar, vagasOfertadasBaseDaLeiDeCotas);
         DefinirFormularioDeInscricao(processo, permutar);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_PRELIMINAR").Id);
         DefinirCascataEDocumentos(processo, variante, permutar, comRegrasDeComprovacao);
         DefinirTaxaEOpcoesDeCurso(processo, permutar);
         DefinirCadastroDeReservaDoExemplo(processo, permutar);

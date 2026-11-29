@@ -52,7 +52,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
 
     private static RecursoDaEtapa Janela(Guid produtoAncoraId) => RecursoDaEtapa.Criar(
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
-        ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
+        ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso },
         produtoAncoraId).Value!;
 
     /// <summary>
@@ -71,6 +71,7 @@ public sealed class ConferenciasDoCronogramaNasEtapasTests
         Guid preliminar = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
         etapa.DefinirRecursos([Janela(preliminar)]).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa()]);
+        ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single(f => f.Codigo == etapa.FaseCodigo));
         return etapa;
     }
 

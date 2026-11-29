@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
@@ -64,5 +65,5 @@ public sealed class EfeitoSuspensivoNoEnvelopeTests
 
     private static ParametrosRegraPrazoRecurso ParametrosCom(EfeitoSuspensivo efeito) => new(
         new PrazoDoRecurso(48m, UnidadePrazo.Horas), AdmiteInstanciaSuperior: false, PrazoDaSegundaInstancia: null, efeito, QuemPodeRecorrer.TodosOsParticipantesDoAto,
-        GuardaDaVaga.AteOResultadoDefinitivo);
+        GuardaDaVaga.AteOResultadoDefinitivo, CodigoDoFormulario.Criar("RECURSO_RESULTADO").Value!);
 }

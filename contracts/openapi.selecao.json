@@ -18711,6 +18711,11 @@
             "type": "string",
             "readOnly": true
           },
+          "formularioCodigo": {
+            "title": "Formul\u00E1rio do recurso",
+            "description": "C\u00F3digo do formul\u00E1rio do processo que o candidato preenche para recorrer. Na substitui\u00E7\u00E3o integral, omitir apaga o formul\u00E1rio j\u00E1 indicado; a publica\u00E7\u00E3o recusa recurso sem formul\u00E1rio.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioCodigoLocal"
+          },
           "quemPodeRecorrer": {
             "title": "Quem pode recorrer",
             "description": "Quem pode apresentar o recurso, escolhido pelo edital entre tr\u00EAs op\u00E7\u00F5es: todos os que participaram do ato (TODOS_OS_PARTICIPANTES_DO_ATO), cada candidato contra o pr\u00F3prio resultado (CADA_UM_CONTRA_O_PROPRIO_RESULTADO) ou s\u00F3 quem teve resultado desfavor\u00E1vel (SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL). A declara\u00E7\u00E3o \u00E9 obrigat\u00F3ria para o cadastro e n\u00E3o tem valor padr\u00E3o.",
@@ -27856,6 +27861,12 @@
           },
           "guardaDaVaga": {
             "$ref": "#/components/schemas/GuardaDaVaga"
+          },
+          "formularioCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29697,6 +29708,13 @@
               }
             ]
           },
+          "formularioCodigo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "C\u00F3digo do formul\u00E1rio do processo que o candidato preenche para recorrer. Na substitui\u00E7\u00E3o integral, omitir apaga o formul\u00E1rio j\u00E1 indicado; a publica\u00E7\u00E3o recusa recurso sem formul\u00E1rio."
+          },
           "procedimentos": {
             "type": [
               "null",
@@ -30602,6 +30620,13 @@
                 "$ref": "#/components/schemas/GuardaDaVagaCodigo"
               }
             ]
+          },
+          "formularioCodigo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "C\u00F3digo do formul\u00E1rio do processo que o candidato preenche para recorrer. Na substitui\u00E7\u00E3o integral, omitir apaga o formul\u00E1rio j\u00E1 indicado; a publica\u00E7\u00E3o recusa recurso sem formul\u00E1rio."
           },
           "procedimentos": {
             "type": [

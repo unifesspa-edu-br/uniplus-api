@@ -20,7 +20,7 @@ public sealed class ExemploDeReferenciaDaColetaLidoTests
     [Fact(DisplayName = "O formulário do exemplo mantém as páginas, os itens e o termo na posição escrita")]
     public void Formulario_DoExemplo_NaoPerdeParte()
     {
-        FormularioNoDocumento formulario = Lidas().Formularios.Single();
+        FormularioNoDocumento formulario = Lidas().Formularios.Single(static f => f.Codigo == "INSCRICAO");
 
         (formulario.Codigo, formulario.FaseChave).Should().Be(("INSCRICAO", "fase_inscricao"));
         formulario.Paginas.Select(static p => p.Codigo).Should().Equal("DADOS_PESSOAIS", "DADOS_SOCIOECONOMICOS", "REVISAO_E_ACEITE");
@@ -32,7 +32,7 @@ public sealed class ExemploDeReferenciaDaColetaLidoTests
 
     [Fact(DisplayName = "O grupo do exemplo mantém o subitem")]
     public void Grupo_DoExemplo_MantemOSubitem() =>
-        Lidas().Formularios.Single().Grupos.Single().Subitens.Single().CodigoDoDado.Should().Be("NOME_DO_MEMBRO_DA_FAMILIA");
+        Lidas().Formularios.Single(static f => f.Codigo == "INSCRICAO").Grupos.Single().Subitens.Single().CodigoDoDado.Should().Be("NOME_DO_MEMBRO_DA_FAMILIA");
 
     [Fact(DisplayName = "Os cálculos e a referência temporal do exemplo são lidos por inteiro")]
     public void Calculos_DoExemplo_NaoPerdemParte()

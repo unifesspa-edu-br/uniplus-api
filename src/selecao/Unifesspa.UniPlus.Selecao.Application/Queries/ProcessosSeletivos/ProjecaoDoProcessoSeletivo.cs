@@ -69,7 +69,8 @@ internal static class ProjecaoDoProcessoSeletivo
         parametros.PrazoDaSegundaInstancia is { } segunda ? CodigoComRotulo<UnidadePrazo>.De(segunda.Unidade) : null,
         CodigoComRotulo<EfeitoSuspensivo>.De(parametros.EfeitoSuspensivo),
         CodigoComRotulo<QuemPodeRecorrer>.De(parametros.QuemPodeRecorrer),
-        CodigoComRotulo<GuardaDaVaga>.De(parametros.GuardaDaVaga));
+        CodigoComRotulo<GuardaDaVaga>.De(parametros.GuardaDaVaga),
+        parametros.FormularioCodigo?.Valor);
 
     private static ProvaPresencialDto? ProjetarProvaPresencial(DeclaracaoDaProvaPresencial? declaracao) =>
         declaracao is null ? null : new ProvaPresencialDto(

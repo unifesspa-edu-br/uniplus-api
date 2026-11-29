@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Publicacao;
@@ -97,6 +98,7 @@ public sealed class CausasQueImpedemCongelarTests
     public void Paridade_CicloDaImportacaoExterna()
     {
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
+        processo.RemoverFormulario(CodigoDoFormulario.Criar(ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso).Value!).IsSuccess.Should().BeTrue();
         FormularioDeTeste.TrocarCronograma(processo, [ApoioConformidadePublicabilidadeEstrutural.FaseBase()]).IsSuccess.Should().BeTrue();
 
         VermelhosDaHomologacao(processo).Should().Equal(ItemDoCiclo);

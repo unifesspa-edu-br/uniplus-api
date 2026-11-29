@@ -1949,6 +1949,7 @@ selecao.recursos_configurados_da_etapa.admite_instancia_superior: Interno
 selecao.recursos_configurados_da_etapa.created_at: Interno
 selecao.recursos_configurados_da_etapa.efeito_suspensivo: Interno
 selecao.recursos_configurados_da_etapa.etapa_processo_id: Interno
+selecao.recursos_configurados_da_etapa.formulario_codigo: Interno
 selecao.recursos_configurados_da_etapa.guarda_da_vaga: Interno
 selecao.recursos_configurados_da_etapa.id: Interno
 selecao.recursos_configurados_da_etapa.prazo_segunda_instancia_unidade: Interno
@@ -1966,6 +1967,7 @@ selecao.recursos_configurados_da_fase.admite_instancia_superior: Interno
 selecao.recursos_configurados_da_fase.created_at: Interno
 selecao.recursos_configurados_da_fase.efeito_suspensivo: Interno
 selecao.recursos_configurados_da_fase.fase_cronograma_id: Interno
+selecao.recursos_configurados_da_fase.formulario_codigo: Interno
 selecao.recursos_configurados_da_fase.guarda_da_vaga: Interno
 selecao.recursos_configurados_da_fase.id: Interno
 selecao.recursos_configurados_da_fase.prazo_segunda_instancia_unidade: Interno

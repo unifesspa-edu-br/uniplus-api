@@ -69,9 +69,11 @@ public sealed class EdicaoDoExameDaHomologacaoNaConferenciaTests
     {
         ProcessoSeletivo processo = ProcessoComAsEdicoes("2024");
 
+        RemoverFormularioDoRecurso(processo);
         Result salvo = FormularioDeTeste.TrocarCronograma(processo, [FaseQueConfirmaOInepDe(2023)]);
 
         salvo.IsSuccess.Should().BeTrue(salvo.Error?.Message);
+        DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
         CausasDaEdicao(processo).Should().ContainSingle("a recusa fica para a publicação e a retificação");
     }
 
@@ -80,7 +82,7 @@ public sealed class EdicaoDoExameDaHomologacaoNaConferenciaTests
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso() with
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso) with
         {
             RegraDeHomologacao = RegraDeHomologacaoDasInscricoes.Declarar(
                 HomologacaoDasInscricoesDeTeste.ResultadoDaFase,

@@ -55,7 +55,7 @@ internal static class PiorCasoDoCronogramaDeFases
     private static RegraRecursoFaseInput RegraDeRecurso(IReadOnlyList<string> tiposDeAto) => new(
         new string('A', TamanhoDoCodigoDeRegra), new string('9', TamanhoDoCodigoDeRegra), 9999.99m, MaiorCodigo<UnidadePrazo>(),
         tiposDeAto.MaxBy(static ato => ato.Length)!, true, MaiorCodigo<EfeitoSuspensivo>(), MaiorCodigo<QuemPodeRecorrer>(), 9999.99m, MaiorCodigo<UnidadePrazo>(),
-        MaiorCodigo<GuardaDaVaga>(), Procedimentos());
+        MaiorCodigo<GuardaDaVaga>(), Procedimentos: Procedimentos());
 
     private static List<ProcedimentoDeRecursoInput> Procedimentos() =>
     [

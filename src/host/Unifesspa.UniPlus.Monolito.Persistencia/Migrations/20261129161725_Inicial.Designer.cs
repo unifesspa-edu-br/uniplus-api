@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261129142716_Inicial")]
+    [Migration("20261129161725_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -15214,6 +15214,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
 
+                            t.HasCheckConstraint("ck_recursos_configurados_da_etapa_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_etapa_prazo_unidade", "prazo_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
@@ -15999,6 +16001,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Configuração dos recursos de uma fase do cronograma.");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_efeito_suspensivo", "efeito_suspensivo IN ('PARA_TODOS_OS_RECURSOS', 'SEM_EFEITO_SUSPENSIVO', 'UNIDADE_DECIDE_EM_CADA_RECURSO')");
+
+                            t.HasCheckConstraint("ck_recursos_configurados_da_fase_formulario_codigo_formato", "formulario_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_guarda_da_vaga", "guarda_da_vaga IN ('ATE_O_RESULTADO_DEFINITIVO', 'NAO_GUARDA')");
 
@@ -22565,6 +22569,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("efeito_suspensivo")
                                 .HasComment("Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO.");
 
+                            b1.Property<string>("FormularioCodigo")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("formulario_codigo")
+                                .HasComment("Código do formulário do processo que o candidato preenche para recorrer; a existência é conferida na publicação e na retificação.");
+
                             b1.Property<string>("GuardaDaVaga")
                                 .IsRequired()
                                 .HasMaxLength(40)
@@ -22841,6 +22851,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(40)")
                                 .HasColumnName("efeito_suspensivo")
                                 .HasComment("Efeito suspensivo do recurso na 1ª instância. Códigos: PARA_TODOS_OS_RECURSOS, SEM_EFEITO_SUSPENSIVO, UNIDADE_DECIDE_EM_CADA_RECURSO.");
+
+                            b1.Property<string>("FormularioCodigo")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("formulario_codigo")
+                                .HasComment("Código do formulário do processo que o candidato preenche para recorrer; a existência é conferida na publicação e na retificação.");
 
                             b1.Property<string>("GuardaDaVaga")
                                 .IsRequired()

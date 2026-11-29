@@ -35,6 +35,7 @@ public sealed class ErrosDaConfiguracaoDoRecursoTests
     private static readonly MotivoDaRecusaDosParametros[] MotivosComCodigoGenerico =
     [
         MotivoDaRecusaDosParametros.PrazoPrecisaoInvalida,
+        MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido,
         MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada,
     ];
 

@@ -230,6 +230,7 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
 
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
     }
 
     private const string AtualizacaoDaAncoraPorProduto =
@@ -344,7 +345,7 @@ public sealed class AncoraDoRecursoPersistenciaTests : IClassFixture<ProcessoSel
     private static RegraRecursoFase RegraDeRecurso(Guid produtoPreliminarId, ProcedimentosDeRecurso procedimentos) =>
         RegraRecursoFase.Criar(
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'e'),
-            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
+            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = "RECURSO_RESULTADO" },
             produtoPreliminarId,
             procedimentos).Value!;
 }

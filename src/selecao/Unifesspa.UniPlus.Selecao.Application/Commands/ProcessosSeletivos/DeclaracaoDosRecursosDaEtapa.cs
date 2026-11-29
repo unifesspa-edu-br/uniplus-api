@@ -204,7 +204,8 @@ internal sealed class DeclaracaoDosRecursosDaEtapa(
             new PrazoDeclarado(declarado.PrazoSegundaInstanciaValor, declarado.PrazoSegundaInstanciaUnidade),
             declarado.EfeitoSuspensivo,
             declarado.QuemPodeRecorrer,
-            declarado.GuardaDaVaga);
+            declarado.GuardaDaVaga,
+            declarado.FormularioCodigo);
 
     /// <summary>
     /// O recurso conferido na posição dele: as recusas da regra, da publicação de referência e das demais partes (parâmetros e

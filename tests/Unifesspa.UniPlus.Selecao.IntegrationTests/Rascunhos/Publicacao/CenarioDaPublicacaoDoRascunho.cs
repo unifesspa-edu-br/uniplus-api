@@ -33,7 +33,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// cenário o descarta ao fim de cada teste, para que cada host feche as conexões com o banco. Com cliente informado, o host
 /// é de quem o criou.
 /// </remarks>
-internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, ClienteDoRascunhoDeTeste? cliente = null) : IAsyncDisposable
+internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, ClienteDoRascunhoDeTeste? cliente = null, bool comCicloDeRecurso = false) : IAsyncDisposable
 {
     private static readonly string HashDoDocumento = string.Concat(Enumerable.Repeat("cd01234567", 7))[..64];
 
@@ -142,7 +142,7 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            banco, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Origem do documento {Guid.CreateVersion7()}", UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId, ComDadosDaInscricao = true });
+            banco, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"Origem do documento {Guid.CreateVersion7()}", UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId, ComDadosDaInscricao = true, ComCicloDeRecurso = comCicloDeRecurso });
 
         return (processo.Id, documento.Id);
     }

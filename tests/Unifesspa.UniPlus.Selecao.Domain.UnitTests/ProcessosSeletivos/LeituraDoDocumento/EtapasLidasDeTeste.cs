@@ -18,6 +18,7 @@ internal static class EtapasLidasDeTeste
     internal const string TipoDeBancaAvaliadora = "BANCA_CORRECAO_REDACOES";
     internal const string RegraDeApuracao = "APURACAO-DE-TESTE";
     internal const string FaseDaAvaliacao = "avaliacao";
+    internal const string FormularioDoRecurso = "RECURSO_AVALIACAO";
 
     /// <summary>Uma regra de prazo de recurso do catálogo que não conta o prazo a partir de uma publicação.</summary>
     internal const string RegraDePrazoSemPublicacao = "PRAZO-SEM-PUBLICACAO";
@@ -91,7 +92,7 @@ internal static class EtapasLidasDeTeste
         int posicao,
         string? ato = AtoDoResultado,
         params ProcedimentoNoDocumento[] procedimentos) =>
-        new(posicao, new(PrazoDeRecurso, ato, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), procedimentos));
+        new(posicao, new(PrazoDeRecurso, ato, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = FormularioDoRecurso }, procedimentos));
 
     internal static RecursoDaEtapaNoDocumento ComRegraDoRecurso(this RecursoDaEtapaNoDocumento recurso, ReferenciaDeRegraNoDocumento regra) =>
         recurso with { Regra = recurso.Regra with { Regra = regra } };

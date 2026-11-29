@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
 /// <summary>
@@ -25,4 +27,18 @@ public sealed class ColunasDeUnidadeDoPrazoDoRecursoTests
     [InlineData("recursos_configurados_da_etapa")]
     public void Modelo_UnidadeDaSegundaInstancia_AceitaNulo(string tabela) =>
         ModeloDaSelecao.Colunas(tabela).Single(c => c.Nome == "prazo_segunda_instancia_unidade").Anulavel.Should().BeTrue();
+    [Theory]
+    [InlineData("recursos_configurados_da_fase")]
+    [InlineData("recursos_configurados_da_etapa")]
+    public void Modelo_FormularioCodigo_AceitaNuloEAteSessentaCaracteres(string tabela)
+    {
+        ColunaDoModelo coluna = ModeloDaSelecao.Colunas(tabela).Single(c => c.Nome == "formulario_codigo");
+        coluna.Anulavel.Should().BeTrue();
+        coluna.LarguraMaxima.Should().Be(60);
+    }
+    [Theory]
+    [InlineData(typeof(RegraRecursoFase), "ck_recursos_configurados_da_fase_formulario_codigo_formato")]
+    [InlineData(typeof(RecursoDaEtapa), "ck_recursos_configurados_da_etapa_formulario_codigo_formato")]
+    public void Modelo_FormularioCodigo_RestringeFormato(Type entidade, string restricao) =>
+        ModeloDaSelecao.SqlDaRestricao(entidade, restricao).Should().Be($"formulario_codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
 }

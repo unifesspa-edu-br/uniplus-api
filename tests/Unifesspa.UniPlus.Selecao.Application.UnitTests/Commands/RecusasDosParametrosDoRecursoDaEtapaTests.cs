@@ -93,6 +93,20 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
         processo.Etapas.Single().Recursos.Single().Parametros.GuardaDaVaga.Should().Be(GuardaDaVaga.AteOResultadoDefinitivo);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("FORMULARIO_AINDA_INEXISTENTE")]
+    public async Task Handle_FormularioOpcional_GravaNosParametros(string? codigo)
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+        RecursoDaEtapaInput recurso = Recurso(ParametrosDoPedidoDoRecurso.Valido) with { FormularioCodigo = codigo };
+
+        Result resultado = await DefinirAsync(processo, recurso);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        processo.Etapas.Single().Recursos.Single().Parametros.FormularioCodigo?.Valor.Should().Be(codigo);
+    }
+
     private static RecursoDaEtapaInput Recurso(ParametrosDoPedidoDoRecurso pedido) => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
         pedido.PrazoValor, pedido.PrazoUnidade, pedido.AdmiteInstanciaSuperior, pedido.EfeitoSuspensivo,

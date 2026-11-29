@@ -46,6 +46,7 @@ internal static class LinhasDaEntradaDoPreliminar
         Linha($"{campo}.efeitoSuspensivo", parametros.EfeitoSuspensivo.Codigo()),
         Linha($"{campo}.quemPodeRecorrer", parametros.QuemPodeRecorrer.Codigo()),
         Linha($"{campo}.guardaDaVaga", parametros.GuardaDaVaga.Codigo()),
+        Linha($"{campo}.formularioCodigo", parametros.FormularioCodigo?.Valor),
     ];
 
     /// <summary>Os procedimentos declarados do período: o tipo de decisão e o alvo identificam, e a regra congelada vale.</summary>

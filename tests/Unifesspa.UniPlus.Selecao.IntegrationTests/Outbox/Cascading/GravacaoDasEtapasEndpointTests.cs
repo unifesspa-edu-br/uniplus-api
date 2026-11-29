@@ -148,6 +148,22 @@ public sealed class GravacaoDasEtapasEndpointTests(CascadingFixture ambienteDeTe
         return (processoId, catalogos.TipoBancaId);
     }
 
+    [Fact]
+    public async Task Definir_FormularioAindaInexistenteEOmitido_GravaEApaga()
+    {
+        (Guid processoId, Guid tipoBancaId) = await PrepararAsync();
+        using HttpClient cliente = ambienteDeTeste.Factory.CreateClient();
+        JsonArray etapas = EtapasComRecurso(tipoBancaId);
+        JsonObject recurso = etapas[0]!["recursos"]![0]!.AsObject();
+        recurso["formularioCodigo"] = "AINDA_INEXISTENTE";
+        JsonNode gravado = await GravarELerEtapasAsync(cliente, processoId, etapas);
+        gravado[0]!["publicacoes"]!["recursos"]![0]!["parametros"]!["formularioCodigo"]!.GetValue<string>().Should().Be("AINDA_INEXISTENTE");
+        recurso.Remove("formularioCodigo");
+        JsonNode substituido = await GravarELerEtapasAsync(cliente, processoId, etapas);
+        substituido[0]!["publicacoes"]!["recursos"]![0]!["parametros"]!.AsObject().ContainsKey("formularioCodigo").Should().BeTrue();
+        substituido[0]!["publicacoes"]!["recursos"]![0]!["parametros"]!["formularioCodigo"].Should().BeNull();
+    }
+
     private static JsonArray EtapasComBanca(Guid tipoBancaId)
     {
         JsonArray etapas = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.EtapasIniciais(tipoBancaId))!.AsArray();

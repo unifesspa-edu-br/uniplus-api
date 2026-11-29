@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
 /// Os parâmetros do recurso como o edital os declara, de fase ou de etapa, com cada valor ausente ou não e cada código como
@@ -13,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="PrazoDaSegundaInstancia">Prazo para apresentar o recurso na 2ª instância: obrigatório com instância superior, recusado sem ela.</param>
 /// <param name="EfeitoSuspensivo">Código do efeito suspensivo da 1ª instância; obrigatório.</param>
 /// <param name="QuemPodeRecorrer">Código de quem pode recorrer; obrigatório.</param>
+/// <param name="FormularioCodigo">Código do formulário do recurso, quando informado.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 public sealed record ParametrosDeclaradosDoRecurso(
     PrazoDeclarado PrazoDeInterposicao,
@@ -20,7 +23,8 @@ public sealed record ParametrosDeclaradosDoRecurso(
     PrazoDeclarado PrazoDaSegundaInstancia,
     string? EfeitoSuspensivo,
     string? QuemPodeRecorrer,
-    string? GuardaDaVaga)
+    string? GuardaDaVaga,
+    string? FormularioCodigo = null)
 {
     private const string PrazoValor = "prazoValor";
     private const string PrazoUnidade = "prazoUnidade";
@@ -37,7 +41,7 @@ public sealed record ParametrosDeclaradosDoRecurso(
 
     /// <summary>
     /// As recusas, acumuladas na ordem: prazo de interposição, instância superior ausente, efeito suspensivo, quem pode recorrer, guarda não declarável, prazo da 2ª instância
-    /// e "não guarda" com instância superior. Sem recusa, os parâmetros conferidos; com recusa, nenhum.
+    /// "não guarda" com instância superior e formato do formulário. Sem recusa, os parâmetros conferidos; com recusa, nenhum.
     /// </summary>
     public (ParametrosRegraPrazoRecurso? Conferidos, IReadOnlyList<RecusaDosParametrosDoRecurso> Recusas) Conferir()
     {
@@ -55,6 +59,7 @@ public sealed record ParametrosDeclaradosDoRecurso(
         yield return RecusaDaGuardaNaoDeclaravel();
         yield return RecusaDoPrazoDaSegundaInstancia();
         yield return RecusaDeNaoGuardarComInstanciaSuperior();
+        yield return RecusaDoFormularioMalFormado();
     }
 
     private RecusaDosParametrosDoRecurso? RecusaDaInstanciaSuperiorAusente() =>
@@ -118,6 +123,22 @@ public sealed record ParametrosDeclaradosDoRecurso(
                 + "escolha guardar a vaga até o resultado definitivo ou retire a instância superior.")
             : null;
 
+    private RecusaDosParametrosDoRecurso? RecusaDoFormularioMalFormado()
+    {
+        if (string.IsNullOrWhiteSpace(FormularioCodigo))
+        {
+            return null;
+        }
+
+        Result<CodigoDoFormulario> resultado = CodigoDoFormulario.Criar(FormularioCodigo);
+        return resultado.IsFailure
+            ? new(MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido, "formularioCodigo", resultado.Error!.Message)
+            : null;
+    }
+
+    private CodigoDoFormulario? FormularioConferido() =>
+        string.IsNullOrWhiteSpace(FormularioCodigo) ? null : CodigoDoFormulario.Criar(FormularioCodigo).Value;
+
     private GuardaDaVaga? GuardaConferida() =>
         GuardaDaVaga is null
             ? Enums.GuardaDaVaga.AteOResultadoDefinitivo
@@ -130,6 +151,6 @@ public sealed record ParametrosDeclaradosDoRecurso(
             && CatalogoDe<QuemPodeRecorrer>.TentarObter(QuemPodeRecorrer, out QuemPodeRecorrer quemPodeRecorrer)
             && GuardaConferida() is { } guarda
             ? new ParametrosRegraPrazoRecurso(
-                interposicao, admiteInstanciaSuperior, admiteInstanciaSuperior ? PrazoDaSegundaInstancia.ComoPrazo() : null, efeito, quemPodeRecorrer, guarda)
+                interposicao, admiteInstanciaSuperior, admiteInstanciaSuperior ? PrazoDaSegundaInstancia.ComoPrazo() : null, efeito, quemPodeRecorrer, guarda, FormularioConferido())
             : null;
 }

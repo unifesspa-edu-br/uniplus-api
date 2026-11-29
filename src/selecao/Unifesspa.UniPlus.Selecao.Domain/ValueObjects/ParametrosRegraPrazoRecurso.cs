@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
 /// Os parâmetros já conferidos do recurso de uma fase (<see cref="Entities.RegraRecursoFase"/>) ou de uma etapa
@@ -25,17 +26,19 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="EfeitoSuspensivo">A escolha do efeito suspensivo, obrigatória, da 1ª instância.</param>
 /// <param name="QuemPodeRecorrer">Quem pode recorrer, obrigatório: quem configura decide, sem valor padrão.</param>
 /// <param name="GuardaDaVaga">Se a vaga em disputa fica guardada; guardar até o resultado definitivo é o que vale quando o edital não declara.</param>
+/// <param name="FormularioCodigo">Código do formulário do recurso, quando informado.</param>
 public sealed record ParametrosRegraPrazoRecurso(
     PrazoDoRecurso PrazoDeInterposicao,
     bool AdmiteInstanciaSuperior,
     PrazoDoRecurso? PrazoDaSegundaInstancia,
     EfeitoSuspensivo EfeitoSuspensivo,
     QuemPodeRecorrer QuemPodeRecorrer,
-    GuardaDaVaga GuardaDaVaga)
+    GuardaDaVaga GuardaDaVaga,
+    CodigoDoFormulario? FormularioCodigo = null)
 {
     // Para o EF: os dois prazos são entidades embutidas, e o EF não os liga a parâmetro de construtor.
     private ParametrosRegraPrazoRecurso()
-        : this(null!, false, null, default, default, default)
+        : this(null!, false, null, default, default, default, null)
     {
     }
 }

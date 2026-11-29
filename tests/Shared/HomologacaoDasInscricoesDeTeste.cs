@@ -41,7 +41,7 @@ internal static class HomologacaoDasInscricoesDeTeste
     /// janela de recurso ancorada no preliminar e o procedimento da decisão de homologação.
     /// </summary>
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologaComRecurso(
-        string resultado = ResultadoDaFase, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null)
+        string resultado = ResultadoDaFase, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null, string? formularioCodigo = null)
     {
         Guid preliminarId = Guid.CreateVersion7();
 
@@ -50,16 +50,16 @@ internal static class HomologacaoDasInscricoesDeTeste
                 ProdutoDaFase.Reidratar(preliminarId, resultado, PapelDaPublicacaoPrevista.Preliminar),
                 ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo),
             ],
-            RegraDeRecurso(preliminarId, prazoDoCatalogo, procedimentoDoCatalogo),
+            RegraDeRecurso(preliminarId, prazoDoCatalogo, procedimentoDoCatalogo, formularioCodigo),
             resultado);
     }
 
     /// <summary>A fase que homologa as inscrições de quem importa os candidatos, com o ciclo de recurso completo, na ordem dada.</summary>
-    internal static FaseCronograma FaseQueHomologaComRecurso(int ordem, string codigo = "HOMOLOGACAO_DAS_INSCRICOES", string resultado = "RESULTADO_DA_HOMOLOGACAO") => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    internal static FaseCronograma FaseQueHomologaComRecurso(int ordem, string codigo = "HOMOLOGACAO_DAS_INSCRICOES", string resultado = "RESULTADO_DA_HOMOLOGACAO", string? formularioCodigo = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        PublicacoesDaFaseQueHomologaComRecurso(resultado),
+        PublicacoesDaFaseQueHomologaComRecurso(resultado, formularioCodigo: formularioCodigo),
         bancasRequeridas: BancasDaFaseQueHomologaComRecurso()).Value!;
 
     /// <summary>
@@ -71,9 +71,9 @@ internal static class HomologacaoDasInscricoesDeTeste
 
     /// <summary>A janela de recurso ancorada no produto dado, com o procedimento da decisão de homologação.</summary>
     internal static RegraRecursoFase RegraDeRecurso(
-        Guid produtoAncoraId, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null) => RegraRecursoFase.Criar(
+        Guid produtoAncoraId, ReferenciaRegra? prazoDoCatalogo = null, ReferenciaRegra? procedimentoDoCatalogo = null, string? formularioCodigo = null) => RegraRecursoFase.Criar(
         prazoDoCatalogo ?? ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('d', 64)),
-        ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
+        ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = formularioCodigo },
         produtoAncoraId,
         ProcedimentosDaHomologacao(procedimentoDoCatalogo)).Value!;
 

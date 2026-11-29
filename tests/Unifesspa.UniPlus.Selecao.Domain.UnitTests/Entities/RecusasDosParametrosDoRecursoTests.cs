@@ -45,6 +45,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
         [MotivoDaRecusaDosParametros.PrazoSegundaInstanciaSemInstanciaSuperior] = Valido with { PrazoDaSegundaInstancia = new PrazoDeclarado(1m, "HORAS") },
         [MotivoDaRecusaDosParametros.NaoGuardaComInstanciaSuperior] = ComInstanciaSuperior with { GuardaDaVaga = "NAO_GUARDA" },
         [MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada] = Valido with { AdmiteInstanciaSuperior = null },
+        [MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido] = Valido with { FormularioCodigo = "invalido" },
     };
 
     [Fact(DisplayName = "Causas independentes são acumuladas na ordem nas duas entidades, cada uma com o código do dono")]
@@ -88,7 +89,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
 
     private static string CodigoEsperado(MotivoDaRecusaDosParametros motivo, string dono) => motivo switch
     {
-        MotivoDaRecusaDosParametros.PrazoPrecisaoInvalida => CodigosDeValidacao.Formato,
+        MotivoDaRecusaDosParametros.PrazoPrecisaoInvalida or MotivoDaRecusaDosParametros.FormularioDoRecursoComFormatoInvalido => CodigosDeValidacao.Formato,
         MotivoDaRecusaDosParametros.InstanciaSuperiorNaoDeclarada => CodigosDeValidacao.Obrigatorio,
         _ => $"{dono}.{motivo}",
     };

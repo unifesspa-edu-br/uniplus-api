@@ -22,7 +22,7 @@ public sealed class RecursoDaEtapaNoEnvelopeTests
 
     private static RecursoDaEtapa Recurso() => RecursoDaEtapa.Criar(
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
-        ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
+        ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = "RECURSO" },
         ResultadoPreliminar).Value!;
 
     // A leitura recebe o documento congelado já gravado em texto, onde o identificador é cadeia de caracteres;
@@ -44,7 +44,37 @@ public sealed class RecursoDaEtapaNoEnvelopeTests
 
         leitor.Falhou.Should().BeFalse();
         lidos!.Single().ProdutoAncoraId.Should().Be(ResultadoPreliminar);
+        lidos!.Single().Parametros.FormularioCodigo!.Valor.Should().Be("RECURSO");
     }
+
+    [Fact]
+    public void Ler_RecursoSemFormulario_RecusaDocumento()
+    {
+        JsonObject recurso = SerializacaoDasEtapas.SerializarRecurso(Recurso());
+        recurso["parametros"]!.AsObject().Remove("formularioCodigo");
+        LeitorEnvelope leitor = new();
+
+        LeituraDosRecursosDaEtapa.Ler(leitor, EtapaCom(recurso), "etapas[0]");
+
+        leitor.Falhou.Should().BeTrue();
+    }
+
+    [Fact]
+    public void EntradaDoPreliminar_FormularioAlterado_MudaResumo()
+    {
+        EtapaProcesso etapa = CronogramaComPreliminaresDeTeste.Etapa();
+        Guid id = etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
+        etapa.DefinirRecursos([RecursoComFormulario(id, "RECURSO_A")]).IsSuccess.Should().BeTrue();
+        EntradaDoPreliminar anterior = etapa.EntradaDoPreliminar();
+
+        etapa.DefinirRecursos([RecursoComFormulario(id, "RECURSO_B")]).IsSuccess.Should().BeTrue();
+
+        etapa.EntradaDoPreliminar().Should().NotBe(anterior);
+    }
+
+    private static RecursoDaEtapa RecursoComFormulario(Guid id, string codigo) => RecursoDaEtapa.Criar(
+        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
+        ParametrosDoRecursoDeTeste.Declarados() with { FormularioCodigo = codigo }, id).Value!;
 
     [Fact(DisplayName = "A leitura do documento congelado recusa o recurso com a chave do evento que inicia o prazo, que não existe mais")]
     public void Ler_RecursoComEventoQueIniciaOPrazo_RecusaAChaveDesconhecida()

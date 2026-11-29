@@ -2,10 +2,13 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEt
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
@@ -39,19 +42,36 @@ public sealed class ComposicaoDosItensTests
             Guid.CreateVersion7(),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, false, false, false, false),
             new DecisoesDeCronogramaDaFase(ordem, inicio, fim, UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([preliminar, Definitivo($"RESULTADO_{codigo}")], comRecurso ? RecursoAncoradoEm(preliminar.Id) : null),
+            new PublicacoesDaFase([preliminar, Definitivo($"RESULTADO_{codigo}")], comRecurso ? RecursoComFormulario(preliminar.Id) : null),
             []);
+    }
+
+    private static RegraRecursoFase RecursoComFormulario(Guid produtoId) => RegraRecursoFase.Criar(
+        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
+        ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = "RECURSO_TESTE" }, produtoId).Value!;
+
+    private static ConfiguracaoDeclarada ComFormulario(ConfiguracaoDeclarada lida, FaseCronograma fase)
+    {
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(lida.Cronograma.CronogramaFases);
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar("RECURSO_TESTE").Value!, fase.Id, false);
+        FormularioProcesso formulario = FormularioProcesso.Criar(declarado, cronograma, null, FormularioDeTeste.Paginas()).Value!;
+        ColetaDeclarada coleta = lida.Coleta;
+        ColetaDeclarada nova = new(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
+            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+        return new(lida.Identidade, lida.Cronograma, lida.Avaliacao, lida.Vagas, lida.Exigencias, nova, lida.DivulgacaoETaxa);
     }
 
     private static EtapaProcesso EtapaCarregada(string nome, int ordem, string faseCodigo, CaraterEtapa carater = CaraterEtapa.Classificatoria, decimal? peso = 1m) =>
         ApoioDeEtapaReidratada.DeProvaObjetiva(Guid.CreateVersion7(), nome, ordem, faseCodigo, peso ?? 0m, carater: carater);
 
-    [Fact(DisplayName = "O processo conforme tem os trinta e nove itens do cronograma, todos conformes")]
+    [Fact(DisplayName = "O processo conforme tem os quarenta itens do cronograma, todos conformes")]
     public void Itens_ProcessoConforme_TodosVerdes()
     {
         IReadOnlyList<ItemConformidade> itens = Itens(ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme());
 
-        itens.Should().HaveCount(39);
+        itens.Should().HaveCount(40);
+        itens[21].Codigo.Should().Be("cronograma_procedimento_de_recurso");
+        itens[22].Codigo.Should().Be("cronograma_formulario_do_recurso");
         Pendentes(itens).Should().BeEmpty();
     }
 
@@ -61,9 +81,9 @@ public sealed class ComposicaoDosItensTests
         ProcessoSeletivo processo = ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme();
         FaseCronograma fase = FaseReidratadaBuilder.De(FaseCarregada("RECURSO", 2, Inicio, Inicio.AddDays(9), comRecurso: true)).SemProdutos().Montar();
 
-        IReadOnlyList<ItemConformidade> itens = Itens(processo, ConfiguracaoLidaBuilder.Do(processo).ComFase(fase).Montar());
+        IReadOnlyList<ItemConformidade> itens = Itens(processo, ComFormulario(ConfiguracaoLidaBuilder.Do(processo).ComFase(fase).Montar(), fase));
 
-        itens.Should().HaveCount(39);
+        itens.Should().HaveCount(40);
         Pendentes(itens).Should().Equal("cronograma_ancora_do_recurso", "cronograma_recurso_com_banca_que_julga");
     }
 
@@ -78,7 +98,7 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
-        itens.Should().HaveCount(39);
+        itens.Should().HaveCount(40);
         Pendentes(itens).Should().Equal("cronograma_fases_declaradas", "cronograma_etapa_fora_da_janela_da_fase");
     }
 
@@ -91,7 +111,7 @@ public sealed class ComposicaoDosItensTests
 
         IReadOnlyList<ItemConformidade> itens = Itens(processo, lida);
 
-        itens.Should().HaveCount(39);
+        itens.Should().HaveCount(40);
         Pendentes(itens).Should().Equal("etapas_declaradas");
     }
 }

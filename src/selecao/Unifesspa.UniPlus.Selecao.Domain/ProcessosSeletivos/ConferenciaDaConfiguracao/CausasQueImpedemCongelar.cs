@@ -40,7 +40,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.ReferenciasDeRegra, static c => ConferenciaDasReferenciasDeRegra.Conferir(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.Conjunto, static c => Conjunto(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.Precedencias)),
         new(NomeDoAssunto.Completude, static c => Completude(c.Configuracao, c.Cronograma, c.Etapas, c.Cadastros.ContagemDePrazos, c.Cadastros.TiposDeAtoUnicos.Nomes)),
-        new(NomeDoAssunto.Recursos, static c => Recursos(c.Configuracao)),
+        new(NomeDoAssunto.Recursos, static c => Recursos(c.Configuracao, c.Cronograma)),
         new(NomeDoAssunto.Bancas, static c => Bancas(c.Configuracao.Identidade.OrigemCandidatos, c.Cronograma, c.Etapas, c.Cadastros.Corretores)),
         new(NomeDoAssunto.CorrecaoIndependente, static c => CorrecaoIndependente(c.Configuracao, c.Cadastros.Corretores)),
         new(NomeDoAssunto.TiposDeAto, static c => TiposDeAto(c.Cronograma, c.Etapas, c.Cadastros.TiposDeAtoUnicos)),
@@ -104,8 +104,11 @@ internal static class CausasQueImpedemCongelar
         .. CicloRecursalDoProcesso.Conferir(cronograma, etapas, nomes),
     ];
 
-    private static IEnumerable<FieldError> Recursos(ConfiguracaoDeclarada configuracao) =>
-        PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao);
+    private static IEnumerable<FieldError> Recursos(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
+    [
+        .. PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao),
+        .. FormulariosDosRecursos.Causas(configuracao, cronograma),
+    ];
 
     // Os candidatos atendidos são recusa da declaração da banca e já saem junto das declarações.
     private static IEnumerable<FieldError> Bancas(

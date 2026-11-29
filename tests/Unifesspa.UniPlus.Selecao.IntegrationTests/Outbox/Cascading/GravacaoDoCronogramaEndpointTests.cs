@@ -85,6 +85,22 @@ public sealed class GravacaoDoCronogramaEndpointTests(CascadingFixture ambienteD
         finally { await AlterarNomeDoTipoAsync(tipoId, anterior["nome"]!.GetValue<string>()); }
     }
 
+    [Fact]
+    public async Task Definir_FormularioAindaInexistenteEOmitido_GravaEApaga()
+    {
+        (Guid processoId, JsonArray fases, _) = await PrepararAsync();
+        using HttpClient cliente = ambienteDeTeste.Factory.CreateClient();
+        JsonObject recurso = PayloadsDoEnvelopeFechado.RegraDeRecursoAncoradaNoResultado();
+        recurso["formularioCodigo"] = "AINDA_INEXISTENTE";
+        fases[1]!["regraRecurso"] = recurso;
+        JsonNode gravado = await GravarELerCronogramaAsync(cliente, processoId, fases);
+        gravado[1]!["publicacoes"]!["regraRecurso"]!["parametros"]!["formularioCodigo"]!.GetValue<string>().Should().Be("AINDA_INEXISTENTE");
+        recurso.Remove("formularioCodigo");
+        JsonNode substituido = await GravarELerCronogramaAsync(cliente, processoId, fases);
+        substituido[1]!["publicacoes"]!["regraRecurso"]!["parametros"]!.AsObject().ContainsKey("formularioCodigo").Should().BeTrue();
+        substituido[1]!["publicacoes"]!["regraRecurso"]!["parametros"]!["formularioCodigo"].Should().BeNull();
+    }
+
     private static void ConferirBancas(JsonNode corpo, Guid tipoId)
     {
         JsonArray gravadas = corpo[1]!["bancasRequeridas"]!.AsArray();

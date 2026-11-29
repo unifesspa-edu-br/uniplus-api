@@ -190,6 +190,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
         DefinirAClassificacao(processo);
         DefinirAsDeclaracoesObrigatorias(processo);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
         await db.ProcessosSeletivos.AddAsync(processo);
         await db.SaveChangesAsync();
 
@@ -308,7 +309,7 @@ public sealed class CandidatosAtendidosConferenciaPersistenciaTests : IClassFixt
     private static RegraRecursoFase RegraDeRecurso(Guid produtoPreliminarId) =>
         RegraRecursoFase.Criar(
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'e'),
-            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
+            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormularioCodigo = "RECURSO_RESULTADO" },
             produtoPreliminarId,
             HomologacaoDasInscricoesDeTeste.ProcedimentosDaHomologacao()).Value!;
 }

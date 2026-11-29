@@ -76,7 +76,8 @@ internal static class ProcessoSeletivoPublicavelSeeder
         opcoes.ComCicloDeRecurso
             ? HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(
                 prazoDoCatalogo: regras?[RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo()],
-                procedimentoDoCatalogo: regras?[RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()])
+                procedimentoDoCatalogo: regras?[RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()],
+                formularioCodigo: "RECURSO_RESULTADO")
             : new PublicacoesDaFase(
             Produtos: opcoes.ProdutosDaFase ?? [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
             RegraRecurso: opcoes.RegraDeRecursoDaFase,
@@ -225,6 +226,10 @@ internal static class ProcessoSeletivoPublicavelSeeder
         DefinirEtapas(processo, opcoes);
         cronogramaResult.IsSuccess.Should().BeTrue(cronogramaResult.Error?.Message);
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo, !opcoes.SemDadosBasicosNoFormularioDeInscricao);
+        if (opcoes.ComCicloDeRecurso)
+        {
+            FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_FINAL").Id);
+        }
     }
 
     private static void DefinirEtapas(ProcessoSeletivo processo, OpcoesDoProcessoSeletivoPublicavel opcoes)

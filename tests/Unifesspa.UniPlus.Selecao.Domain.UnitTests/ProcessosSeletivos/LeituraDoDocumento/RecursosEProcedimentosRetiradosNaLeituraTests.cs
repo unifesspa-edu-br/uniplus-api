@@ -5,12 +5,15 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
@@ -129,7 +132,7 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
     {
         EtapaNoDocumento etapa = EtapaQueClassificaEAnalisa(
             Recurso(0, AtoDoResultado, Procedimento(0, TipoMotivoDeDecisao.Classificacao)),
-            Recurso(1).ComParametros(ParametrosDoRecursoDeTeste.Declarados(0m)));
+            Recurso(1).ComParametros(ParametrosDoRecursoDeTeste.Declarados(0m) with { FormularioCodigo = FormularioDoRecurso }));
 
         CausasNaEtapa(etapa).Should().Equal(
             ("/etapas/0/recursos/1/prazoValor", PrazoNaoPositivo),
@@ -195,7 +198,7 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
     [InlineData(2, false)]
     public void RegraDePrazoSemPublicacao_RecusadaEPrazoConferido(int prazo, bool prazoRecusado) =>
         CausasDosRecursos(Recurso(0).ComRegraDoRecurso(new(RegraDePrazoSemPublicacao, "v1"))
-                .ComParametros(ParametrosDoRecursoDeTeste.Declarados(prazo, UnidadePrazo.DiasUteis)))
+                .ComParametros(ParametrosDoRecursoDeTeste.Declarados(prazo, UnidadePrazo.DiasUteis) with { FormularioCodigo = FormularioDoRecurso }))
             .Should().Equal(prazoRecusado
                 ? [("/etapas/0/recursos/0/regraCodigo", "RecursoDaEtapa.RegraCatalogoInvalida"), ("/etapas/0/recursos/0/prazoValor", PrazoNaoPositivo)]
                 : [("/etapas/0/recursos/0/regraCodigo", "RecursoDaEtapa.RegraCatalogoInvalida")]);
@@ -216,7 +219,7 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
         procedimento with { Regra = new("PROCEDIMENTO-DIGITADO", "v1") };
 
     private static RecursoDaEtapaNoDocumento RecursoSemPrazo(string ato = AtoDoResultado, params ProcedimentoNoDocumento[] procedimentos) =>
-        Recurso(0, ato, procedimentos).ComParametros(ParametrosDoRecursoDeTeste.Declarados(0m));
+        Recurso(0, ato, procedimentos).ComParametros(ParametrosDoRecursoDeTeste.Declarados(0m) with { FormularioCodigo = FormularioDoRecurso });
 
     private static FaseNoDocumento FaseComRegra(ReferenciaDeRegraNoDocumento regra, params ProcedimentoNoDocumento[] procedimentos)
     {
@@ -224,12 +227,12 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
         return fase with
         {
             Publicacoes = fase.Publicacoes with { TiposDeDecisao = ["CLASSIFICACAO"] },
-            RegraDeRecurso = new(regra, AtoDoResultado, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), procedimentos),
+            RegraDeRecurso = new(regra, AtoDoResultado, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = FormularioDoRecurso }, procedimentos),
         };
     }
 
     private static EtapaNoDocumento EtapaComRecursos(params RecursoDaEtapaNoDocumento[] recursos) =>
-        Etapa(0, "prova").Publicando(Preliminar(0, AtoDoResultado)).ComRecursos(recursos);
+        Etapa(0, "prova", fase: FaseDaAvaliacao).Publicando(Preliminar(0, AtoDoResultado)).ComRecursos(recursos);
 
     // A etapa que decide a classificação e publica dois resultados preliminares, um para cada recurso.
     private static EtapaNoDocumento EtapaQueClassifica(params RecursoDaEtapaNoDocumento[] recursos) =>
@@ -252,7 +255,7 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
 
     // As causas que impedem o congelamento, apontadas no documento, só as da regra de recurso da fase.
     private static (string? Campo, string Codigo)[] CausasDaFase(FaseNoDocumento fase) =>
-        Causas(Configuracao(Ler(Documento(fase))), RegraDeRecursoDaFase);
+        Causas(ComFormulario(Configuracao(Ler(Documento(fase)))), RegraDeRecursoDaFase);
 
     // A base não é um processo completo e tem recusas fora do recurso; o que se prova é o lugar do recurso, por inteiro.
     private static (string? Campo, string Codigo)[] Causas(ConfiguracaoDeclarada configuracao, string lugar) =>
@@ -267,7 +270,21 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
             .Single(static item => item.Codigo == "cronograma_procedimento_de_recurso").Ok;
 
     private static ConfiguracaoDeclarada ConfiguracaoDasEtapas(EtapasLidas lidas) =>
-        DeclaracoesAdotadasDeTeste.Lida(ProcessoConformeFactory.Criar().Declaracao().Cronograma.CronogramaFases, lidas.Etapas, Origem(lidas));
+        ComFormulario(DeclaracoesAdotadasDeTeste.Lida(
+            Ler(Documento(Fase(0, FaseDaAvaliacao))).Cronograma.CronogramaFases, lidas.Etapas, Origem(lidas)));
+
+    private static ConfiguracaoDeclarada ComFormulario(ConfiguracaoDeclarada configuracao)
+    {
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
+        FormularioDeclarado declarado = new(CodigoDoFormulario.Criar(FormularioDoRecurso).Value!, cronograma.Fases[0].Id, false);
+        FormularioProcesso formulario = FormularioProcesso.Criar(declarado, cronograma, null, FormularioDeTeste.Paginas()).Value!;
+        ColetaDeclarada coleta = configuracao.Coleta;
+        ColetaDeclarada nova = new(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
+            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+        return new(configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
+            configuracao.Exigencias, nova, configuracao.DivulgacaoETaxa)
+        { Origem = configuracao.Origem };
+    }
 
     [Fact(DisplayName = "Controle: a mesma base com um recurso válido na etapa não tem causa no lugar do recurso")]
     public void Controle_EtapaComRecursoValido_SemCausaNoRecurso() => CausasDosRecursos(Recurso(0)).Should().BeEmpty();

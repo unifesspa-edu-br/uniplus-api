@@ -53,7 +53,7 @@ public sealed class ConferenciaDoCalendarioVigenteTests
 
     private static RegraRecursoFase Recurso(UnidadePrazo unidade) => RegraRecursoFase.Criar(
         Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'd'),
-        ParametrosDoRecursoDeTeste.Declarados(unidade == UnidadePrazo.Horas ? 48m : 2m, unidade),
+        ParametrosDoRecursoDeTeste.Declarados(unidade == UnidadePrazo.Horas ? 48m : 2m, unidade) with { FormularioCodigo = ApoioConformidadePublicabilidadeEstrutural.FormularioDoRecurso },
         ProdutoPreliminarId).Value!;
 
     /// <summary>
@@ -105,7 +105,9 @@ public sealed class ConferenciaDoCalendarioVigenteTests
     private static ProcessoSeletivo ProcessoSemConvencaoComRecurso(UnidadePrazo unidade)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        FormularioDeTeste.TrocarCronograma(processo, CronogramaComRecurso(unidade)).IsSuccess.Should().BeTrue();
+        IReadOnlyList<FaseCronograma> fases = CronogramaComRecurso(unidade);
+        FormularioDeTeste.TrocarCronograma(processo, fases).IsSuccess.Should().BeTrue();
+        ApoioConformidadePublicabilidadeEstrutural.DeclararFormularioDoRecurso(processo, fases.Single(f => f.RegraRecurso is not null));
 
         return processo;
     }

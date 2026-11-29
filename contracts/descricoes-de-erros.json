@@ -20222,6 +20222,66 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.formulario_do_recurso.de_outra_fase",
+      "requisitos": [
+        "UNI-REQ-0271"
+      ],
+      "oQueAconteceu": [
+        "O formulário indicado pertence a outra fase."
+      ],
+      "comoResolver": [
+        "Ligue o formulário à fase do recurso ou indique outro."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_do_recurso.inexistente",
+      "requisitos": [
+        "UNI-REQ-0271"
+      ],
+      "oQueAconteceu": [
+        "O processo não tem o formulário indicado no recurso."
+      ],
+      "comoResolver": [
+        "Crie o formulário ou indique outro."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_do_recurso.nao_declarado",
+      "requisitos": [
+        "UNI-REQ-0271"
+      ],
+      "oQueAconteceu": [
+        "O recurso não indica o formulário que o candidato preenche."
+      ],
+      "comoResolver": [
+        "Indique o formulário do processo que o candidato preenche para recorrer."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_do_recurso.obrigatorio",
+      "requisitos": [
+        "UNI-REQ-0271"
+      ],
+      "oQueAconteceu": [
+        "O formulário indicado é obrigatório para todos os candidatos."
+      ],
+      "comoResolver": [
+        "Marque o formulário como não obrigatório ou indique outro."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.formulario_processo.chamadas_sem_formulario_obrigatorio",
       "requisitos": [
         "UNI-REQ-0144",

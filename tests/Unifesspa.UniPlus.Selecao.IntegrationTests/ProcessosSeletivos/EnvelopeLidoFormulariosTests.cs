@@ -33,7 +33,7 @@ public sealed class EnvelopeLidoFormulariosTests
 
         FidelidadeDoEnvelopeDeTeste.Conferir(processo, ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, congelado.Bytes), congelado);
         Envelope(congelado)["formularios"]!.AsArray().Select(static f => f!["codigo"]!.GetValue<string>())
-            .Should().Equal("HABILITACAO", "INSCRICAO");
+            .Should().Equal("HABILITACAO", "INSCRICAO", "RECURSO_RESULTADO");
     }
 
     [Fact(DisplayName = "Item com obrigatoriedade QUANDO, ajuda e confirmação reproduz os bytes")]

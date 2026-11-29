@@ -213,11 +213,15 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
     [Fact(DisplayName = "Contraprova: sem fase que aceite recurso, a convenção de contagem não é exigida")]
     public void ContagemDePrazos_SemRecursoNaoExigeConvencao()
     {
-        ProcessoSeletivo processo = ProcessoConforme();
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        processo.CronogramaFases.Should().OnlyContain(static fase => fase.RegraRecurso == null);
+        processo.Etapas.Should().OnlyContain(static etapa => etapa.Recursos.Count == 0);
+        ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo).SemAlgoritmoDeContagem().Montar();
+        lida.Cronograma.AlgoritmoContagemPrazo.Should().BeNull();
+        CadastrosDaConfiguracao cadastros = CadastrosDoProcesso(processo);
 
-        SoEstesItensVermelhos(processo);
-
-        Result<VersaoConfiguracao> resultado = Publicar(processo);
+        ChecklistDeConformidade.AvaliarConformidade(lida, cadastros).Should().OnlyContain(static item => item.Ok);
+        Result<VersaoConfiguracao> resultado = PublicarConfiguracaoLida(processo, lida, cadastros);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 

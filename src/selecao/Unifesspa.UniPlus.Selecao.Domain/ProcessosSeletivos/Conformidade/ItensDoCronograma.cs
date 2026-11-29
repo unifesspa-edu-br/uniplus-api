@@ -52,6 +52,7 @@ internal static class ItensDoCronograma
         etapas.ItemDaAncoraDoRecurso(),
         cronograma.ItemDosCandidatosAtendidos(),
         Item("cronograma_procedimento_de_recurso", "Cronograma: cada recurso tem procedimento de revisão para as decisões da fase ou etapa", PendenciasDosProcedimentosDeRecurso.CausasDosProcedimentosDeRecurso(configuracao).Count == 0 && !PendenciasDosProcedimentosDeRecurso.RecusadosPelaLeitura(configuracao)),
+        Item("cronograma_formulario_do_recurso", "Cronograma: cada recurso indica formulário adequado", FormulariosDosRecursos.Causas(configuracao, cronograma).Count == 0 && !FormulariosDosRecursos.RecusadosPelaLeitura(configuracao)),
     ];
 
     private static ItemConformidade[] DasBancasEDaJanelaDasEtapas(
