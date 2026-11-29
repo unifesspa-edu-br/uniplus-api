@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Regras.ValueObjects;
 
+using System.Text;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Results;
@@ -210,7 +211,7 @@ public sealed record ClausulaDnf
 
     private static Ternario IgualdadeDoMesmoTipo(JsonElement candidato, JsonElement configurado) => candidato.ValueKind switch
     {
-        JsonValueKind.String => BoolParaTernario(string.Equals(candidato.GetString(), configurado.GetString(), StringComparison.Ordinal)),
+        JsonValueKind.String => BoolParaTernario(TextosIguais(candidato, configurado)),
         JsonValueKind.Number => BoolParaTernario(candidato.GetDecimal() == configurado.GetDecimal()),
         _ => Ternario.Indeterminado,
     };
@@ -224,12 +225,16 @@ public sealed record ClausulaDnf
 
         return candidato.ValueKind switch
         {
-            JsonValueKind.String => string.Equals(candidato.GetString(), configurado.GetString(), StringComparison.Ordinal),
+            JsonValueKind.String => TextosIguais(candidato, configurado),
             JsonValueKind.Number => candidato.GetDecimal() == configurado.GetDecimal(),
             JsonValueKind.True or JsonValueKind.False => candidato.GetBoolean() == configurado.GetBoolean(),
             _ => false,
         };
     }
+
+    private static bool TextosIguais(JsonElement candidato, JsonElement configurado) =>
+        string.Equals(candidato.GetString()!.Normalize(NormalizationForm.FormC),
+            configurado.GetString()!.Normalize(NormalizationForm.FormC), StringComparison.Ordinal);
 
     /// <summary>
     /// Comparação numérica ternária: <see cref="Ternario.Indeterminado"/> (nunca lança) quando
