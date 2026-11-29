@@ -196,8 +196,11 @@ docker compose -f docker/docker-compose.yml -f docker/docker-compose.override.ym
   up -d postgres redis kafka minio apicurio keycloak uniplus-api geo-api portal-api
 
 # Migration EF Core — ver CONTRIBUTING.md §Entity Framework, docs/guia-banco-de-dados.md e a ADR-0170.
-# Há UMA migration, `Inicial`, do `MonolitoDbContext` (projeto de composição Monolito.Persistencia, pasta Migrations).
-# Mudou o modelo: apague a migration e o snapshot e gere de novo (ao rebasear, descarte a própria e gere outra).
+# Até a implantação em produção de 02/12/2026, há apenas a migration `Inicial` do `MonolitoDbContext`.
+# Se o modelo mudar ou ao rebasear nesse período, apague a `Inicial` e o snapshot e gere de novo.
+# Depois da implantação, mantenha a `Inicial` e crie uma migration nova para cada mudança, preservando os dados.
+# Ao rebasear depois da implantação, gere de novo apenas a migration própria ainda não integrada à main.
+# O comando abaixo gera a `Inicial` antes da implantação; depois, use um nome para a migration nova.
 # --startup-project src/host/...Host é OBRIGATÓRIO: os .Infrastructure dos módulos internos são class libraries
 # puras, sem Program.cs/runtimeconfig; o Host é o único executável com o setup design-time do EF.
 # Sem ele: System.IO.FileNotFoundException (System.Runtime 10.0.0.0). Geo e Portal são exceção
@@ -215,7 +218,7 @@ dotnet ef migrations has-pending-model-changes \
 
 O que o EF não representa (extensões, funções, gatilhos, exclusion constraints, índices de expressão, sementes por SQL) vive em scripts `.sql` idempotentes dentro de cada módulo: `Persistence/Scripts/Pre/*.sql` rodam antes da migration e `Persistence/Scripts/*.sql` depois, embutidos no assembly. Os objetos compartilhados (`btree_gist`, `plataforma.normalizar_para_comparacao`) ficam uma vez só no `Infrastructure.Core`, e rodam primeiro. Script de um módulo não referencia o esquema de outro. Sementes por código ficam na etapa posterior do módulo (`ExecutarEtapaPosteriorDaMigrationAsync`).
 
-**Regerar a migration** (mudou o modelo): `dotnet ef migrations remove` **conecta ao banco** (a fábrica de design-time usa uma connection string sintética — falha offline). Faça manual: apague o `<ts>_Inicial.cs`, o `.Designer.cs` e o `MonolitoDbContextModelSnapshot.cs`, **recompile** (o `--no-build` lê o assembly antigo e ainda "vê" a migration apagada), e rode `migrations add Inicial` de novo. Depois de gerar, recompile antes do `has-pending-model-changes`: com `--no-build` ele compara contra o assembly sem a migration nova. SQL não-trivial (CHECK com jsonpath, expressão Postgres) vai num script do módulo e se **valida contra um Postgres real antes** (`docker run postgres:18-alpine` + `psql -c`) — ex.: o `like_regex` do jsonpath do Postgres não aceita `\p{Z}`.
+**Gerar novamente a `Inicial` até a implantação em produção de 02/12/2026** (mudou o modelo): `dotnet ef migrations remove` **conecta ao banco** (a fábrica de design-time usa uma connection string sintética — falha offline). Faça manual: apague o `<ts>_Inicial.cs`, o `.Designer.cs` e o `MonolitoDbContextModelSnapshot.cs`, **recompile** (o `--no-build` lê o assembly antigo e ainda "vê" a migration apagada), e rode `migrations add Inicial` de novo. Depois de gerar, recompile antes do `has-pending-model-changes`: com `--no-build` ele compara contra o assembly sem a migration nova. Depois da implantação, mantenha a `Inicial` e crie uma migration nova que preserve os dados existentes (ADR-0170, emendas 2 e 3). SQL não-trivial (CHECK com jsonpath, expressão Postgres) vai num script do módulo e se **valida contra um Postgres real antes** (`docker run postgres:18-alpine` + `psql -c`) — ex.: o `like_regex` do jsonpath do Postgres não aceita `\p{Z}`.
 
 ## Workflow obrigatório
 
