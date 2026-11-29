@@ -13,6 +13,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -30,9 +31,9 @@ public sealed class PermissaoDoModeloNoRascunhoTests
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
         ServiceCollection servicos = new();
-        servicos.AddSingleton(donos);
-        servicos.AddSingleton(verificador);
-        servicos.AddSingleton(MapperDoModuloDeTeste.Criar());
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(donos));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(verificador));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(MapperDoModuloDeTeste.Criar()));
         DefaultHttpContext http = new() { RequestServices = servicos.BuildServiceProvider() };
         RouteData rota = new() { Values = { ["processoSeletivoId"] = processoId } };
         _contexto = new(new ActionContext(http, rota, new ActionDescriptor()), []);

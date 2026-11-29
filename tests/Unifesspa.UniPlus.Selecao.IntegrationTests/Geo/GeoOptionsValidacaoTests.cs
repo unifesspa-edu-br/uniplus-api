@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Geo;
 
 /// <summary>
@@ -41,8 +42,8 @@ public sealed class GeoOptionsValidacaoTests
 
         ServiceCollection servicos = new();
         servicos.AddLogging();
-        servicos.AddSingleton(configuracao);
-        servicos.AddSingleton(TimeProvider.System);
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(configuracao));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         servicos.AddGeoClient();
 
         using ServiceProvider provedor = servicos.BuildServiceProvider();

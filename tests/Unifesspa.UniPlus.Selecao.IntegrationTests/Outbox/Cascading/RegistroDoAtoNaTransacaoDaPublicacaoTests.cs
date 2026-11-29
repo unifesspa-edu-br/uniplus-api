@@ -14,7 +14,10 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Publicacoes.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
+using Wolverine.Tracking;
+
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
+
 
 /// <summary>
 /// Contra o host real (Wolverine + Postgres via Testcontainers): publicar e retificar gravam a versão, o ato do processo,
@@ -65,13 +68,13 @@ public sealed class RegistroDoAtoNaTransacaoDaPublicacaoTests
     public async Task IdentidadeDoAto_AtravessaEventoVersaoERegistro()
     {
         (CascadingApiFactory api, HttpClient client) = await PrepararAsync();
-        DomainEventCollector collector = api.Services.GetRequiredService<DomainEventCollector>();
         (Guid processoId, Guid documentoId) = await SemearProcessoAsync(api, nameof(IdentidadeDoAto_AtravessaEventoVersaoERegistro));
-        (await PublicarAsync(client, processoId, documentoId)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        ITrackedSession sessao = await EsperaPeloProcessoPublicado.RastrearAsync(api, processoId, async () =>
+            (await PublicarAsync(client, processoId, documentoId)).StatusCode.Should().Be(HttpStatusCode.NoContent), TimeSpan.FromSeconds(20));
 
         VersaoConfiguracao versao = await VersaoDoProcessoAsync(api, processoId);
         AtoNormativo ato = await AtoNoRegistroCentral.LerAsync(api, versao.AtoCriadorId);
-        ProcessoPublicadoEvent? evento = await CascadingScenariosTests.EsperarEventoAsync(collector, processoId, TimeSpan.FromSeconds(20));
+        ProcessoPublicadoEvent? evento = EsperaPeloProcessoPublicado.Evento(sessao, processoId);
 
         ConferirAIdentidade(evento, versao, ato);
     }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// Provoca o conflito de concorrência otimista na gravação de uma linha: logo antes de a gravação do host sob teste
@@ -26,8 +27,7 @@ internal sealed class ConflitoNaGravacaoDoHost
         ArgumentNullException.ThrowIfNull(services);
 
         ServiceDescriptor original = services.Single(static d => d.ServiceType == typeof(IUnitOfWork));
-        services.Remove(original);
-        services.AddScoped<IUnitOfWork>(sp => new UnidadeComConflito((IUnitOfWork)original.ImplementationFactory!(sp), this, sp));
+        services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnitOfWork>(sp => new UnidadeComConflito((IUnitOfWork)original.ImplementationFactory!(sp), this, sp)));
     }
 
     private async Task ProvocarAsync(IServiceProvider servicos, CancellationToken cancellationToken)

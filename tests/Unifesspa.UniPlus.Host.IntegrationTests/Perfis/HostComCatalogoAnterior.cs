@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// Host da instância anterior à troca de catálogo, um por classe de teste: durante a implantação ela segue atendendo
@@ -31,8 +32,7 @@ public sealed class HostComCatalogoAnterior : IDisposable
         {
             return _host ??= fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
             {
-                servicos.RemoveAll<CatalogoDaAplicacao>();
-                servicos.AddSingleton(anterior);
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<CatalogoDaAplicacao>(anterior));
             }));
         }
     }

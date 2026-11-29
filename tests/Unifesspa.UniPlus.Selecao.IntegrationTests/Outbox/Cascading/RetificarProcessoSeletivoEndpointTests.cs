@@ -24,6 +24,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
+using Wolverine.Tracking;
+
 // Cenário fim-a-fim da retificação (ADR-0101/0103/0108): publica via HTTP, depois
 // retifica — nova versão da configuração, criada por um ato que emenda o ato criador da
 // anterior, mais o cascading do ProcessoPublicadoEvent (reusado; a retificação é, em
@@ -50,11 +52,14 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
 
-        DomainEventCollector collector = api.Services.GetRequiredService<DomainEventCollector>();
-
-        Guid processoId = await SemearEPublicarAsync(api, client, nameof(Retificar_FluxoCompleto_EmiteRetificacaoEDispatchaCascading));
-        Guid atoAberturaId = await RetificarAberturaAsync(api, client, processoId);
-        await ConferirRetificacaoAsync(api, collector, processoId, atoAberturaId);
+        (Guid processoId, Guid documento) = await SemearAsync(api, nameof(Retificar_FluxoCompleto_EmiteRetificacaoEDispatchaCascading));
+        await EsperaPeloProcessoPublicado.RastrearAsync(api, processoId,
+            () => PublicarAberturaAsync(client, processoId, documento), TimeSpan.FromSeconds(15));
+        Guid atoAberturaId = Guid.Empty;
+        ITrackedSession sessao = await EsperaPeloProcessoPublicado.RastrearAsync(api, processoId, async () =>
+            atoAberturaId = await RetificarAberturaAsync(api, client, processoId), TimeSpan.FromSeconds(15));
+        ProcessoPublicadoEvent? evento = EsperaPeloProcessoPublicado.Evento(sessao, processoId);
+        await ConferirRetificacaoAsync(api, evento, processoId, atoAberturaId);
     }
 
     [Fact(DisplayName =
@@ -105,7 +110,7 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         .AsObject()["retificacao"]!["motivo"]!.GetValue<string>();
 
     private static async Task ConferirRetificacaoAsync(
-        CascadingApiFactory api, DomainEventCollector collector, Guid processoId, Guid atoAberturaId)
+        CascadingApiFactory api, ProcessoPublicadoEvent? evento, Guid processoId, Guid atoAberturaId)
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -117,18 +122,15 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         versoes.Should().HaveCount(2);
         versoes[1].AtoCriadorRetificaId.Should().Be(atoAberturaId, "a retificação emenda o ato criador da versão corrente");
 
-        await ConferirEventoEAtoAsync(api, collector, processoId, atoAberturaId, versoes[1].AtoCriadorId);
+        await ConferirEventoEAtoAsync(api, evento, processoId, atoAberturaId, versoes[1].AtoCriadorId);
     }
 
     private static async Task ConferirEventoEAtoAsync(
-        CascadingApiFactory api, DomainEventCollector collector, Guid processoId, Guid atoAberturaId, Guid atoRetificacaoId)
+        CascadingApiFactory api, ProcessoPublicadoEvent? evento, Guid processoId, Guid atoAberturaId, Guid atoRetificacaoId)
     {
-        // O evento é filtrado pelo id do ato desta retificação: a entrega cascading é
-        // assíncrona e o coletor também guarda o evento da abertura (mesmo processoId).
-        ProcessoPublicadoEvent? evento = await EsperarEventoPorEditalAsync(
-            collector, atoRetificacaoId, TimeSpan.FromSeconds(15));
         evento.Should().NotBeNull("a retificação drena ProcessoPublicadoEvent pelo mesmo caminho cascading");
         evento!.ProcessoSeletivoId.Should().Be(processoId);
+        evento.EditalId.Should().Be(atoRetificacaoId);
 
         await ConferirAtoRetificadoAsync(api, atoAberturaId, atoRetificacaoId);
     }
@@ -169,25 +171,6 @@ public sealed class RetificarProcessoSeletivoEndpointTests
         ato.MotivoRetificacao.Should().Be(motivoNoSnapshot);
         ato.MotivoRetificacao.Should().Be(
             "correção do prazo de inscrição".Normalize(NormalizationForm.FormC));
-    }
-
-    private static async Task<ProcessoPublicadoEvent?> EsperarEventoPorEditalAsync(
-        DomainEventCollector collector, Guid editalIdEsperado, TimeSpan timeout)
-    {
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + timeout;
-        while (DateTimeOffset.UtcNow < deadline)
-        {
-            ProcessoPublicadoEvent? candidato = collector.Snapshot()
-                .FirstOrDefault(e => e.EditalId == editalIdEsperado);
-            if (candidato is not null)
-            {
-                return candidato;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(150));
-        }
-
-        return null;
     }
 
     // O rascunho não tem versão publicada para exportar: o documento bem formado vem de outro processo publicado, e a recusa de

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Geo;
@@ -42,8 +43,8 @@ public sealed class ConferenciaEnderecoGeoSemOAuthTests
 
         ServiceCollection servicos = new();
         servicos.AddLogging();
-        servicos.AddSingleton(configuracao);
-        servicos.AddSingleton(TimeProvider.System);
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(configuracao));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         servicos.AddGeoClient();
 
         return servicos.BuildServiceProvider();

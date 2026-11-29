@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Host.IntegrationTests.Perfis;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// O vencimento da concessão durante a tramitação deixa a providência prejudicada sem nada gravado (UNI-REQ-0376). O host
@@ -31,8 +32,7 @@ public sealed class VencimentoDaProvidenciaNoHostTests : ProvidenciasNoHostTestB
     {
         _host = Fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<TimeProvider>();
-            servicos.AddSingleton<TimeProvider>(_relogio);
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(_relogio));
         }));
     }
 

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Caching;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// <see cref="Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory{TEntryPoint}"/>
@@ -104,8 +105,7 @@ public class MonolitoApiFactory : ApiFactoryBase<HostAssemblyMarker>
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<ICacheService>();
-            services.AddScoped<ICacheService, FakeInMemoryCacheService>();
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ICacheService, FakeInMemoryCacheService>());
             services.AddCatalogoDePermissoes<PermissaoDeTeste>();
 
             // O registro de acesso real publica no Kafka, que as suítes não sobem; elas conferem o que a trilha recebeu.

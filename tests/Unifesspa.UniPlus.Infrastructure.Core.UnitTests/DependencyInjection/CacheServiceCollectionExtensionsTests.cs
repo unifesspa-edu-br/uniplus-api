@@ -119,7 +119,7 @@ public sealed class CacheServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddUniPlusCache_RegistraConexaoComoSingletonECacheComoScoped()
+    public void AddUniPlusCache_RegistraConexaoECacheComoSingleton()
     {
         ServiceCollection services = new();
         services.AddUniPlusCache(CriarConfiguracao(ConfiguracaoCompleta()), CriarAmbiente(Environments.Production));
@@ -127,7 +127,7 @@ public sealed class CacheServiceCollectionExtensionsTests
         services.Single(descritor => descritor.ServiceType == typeof(IConnectionMultiplexer))
             .Lifetime.Should().Be(ServiceLifetime.Singleton);
         ServiceDescriptor cache = services.Single(descritor => descritor.ServiceType == typeof(ICacheService));
-        cache.Lifetime.Should().Be(ServiceLifetime.Scoped);
+        cache.Lifetime.Should().Be(ServiceLifetime.Singleton);
         cache.ImplementationType.Should().Be<RedisCacheService>();
     }
 }

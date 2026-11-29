@@ -43,8 +43,8 @@ public sealed class ServiceLocationCodegenGuardTests
     private static IHost CriarHost(bool permitirServiceLocation) => Host.CreateDefaultBuilder()
         .ConfigureServices(services =>
         {
-            services.AddSingleton<EstadoDoHandler>();
-            services.AddScoped<IDependenciaDeTeste>(sp => sp.GetRequiredService<EstadoDoHandler>());
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<EstadoDoHandler, EstadoDoHandler>());
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Scoped<IDependenciaDeTeste>(sp => sp.GetRequiredService<EstadoDoHandler>()));
         })
         .UseWolverine(opcoes => ConfigurarWolverine(opcoes, permitirServiceLocation))
         .Build();

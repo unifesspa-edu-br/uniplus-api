@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -39,8 +40,7 @@ public sealed class ImportacaoDeNotasNoFimDasInscricoesTests : IDisposable
         _fixture = fixture;
         _host = fixture.Factory.WithWebHostBuilder(b => b.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<TimeProvider>();
-            servicos.AddSingleton<TimeProvider>(new RelogioEmMicrossegundos(_fonte));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioEmMicrossegundos(_fonte)));
         }));
     }
 

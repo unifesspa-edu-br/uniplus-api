@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// As requisições ao host de teste: da persona que o token identifica pelo <c>contaId</c>, do administrador anônimo que
@@ -45,8 +46,7 @@ internal sealed class RequisicoesAutenticadas(CascadingFixture fixture)
         await using WebApplicationFactory<HostAssemblyMarker> comFalha = fixture.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
-                services.RemoveAll<IRegistroOperacionalRestrito>();
-                services.AddSingleton<IRegistroOperacionalRestrito, RegistroQueFalha>();
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>());
             }));
         using HttpClient client = comFalha.CreateClient();
 

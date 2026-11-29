@@ -32,6 +32,8 @@ public sealed class PortalComOrigensSimuladasApiFactory : ApiFactoryBase<PortalA
 
     public RegistroDeAtosSimulado Registro { get; } = new();
 
+    internal ServiceDescriptor? RegistroOriginal { get; private set; }
+
     protected override IEnumerable<KeyValuePair<string, string?>> GetConfigurationOverrides() =>
     [
         new("ConnectionStrings:PortalDb", FakeConnectionString),
@@ -53,10 +55,9 @@ public sealed class PortalComOrigensSimuladasApiFactory : ApiFactoryBase<PortalA
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IContratoPublicoDoCertame>();
-            services.RemoveAll<IRegistroDeAtosDoCertame>();
-            services.AddSingleton<IContratoPublicoDoCertame>(Contrato);
-            services.AddSingleton<IRegistroDeAtosDoCertame>(Registro);
+            RegistroOriginal = services.Single(d => d.ServiceType == typeof(IRegistroDeAtosDoCertame));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IContratoPublicoDoCertame>(Contrato));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroDeAtosDoCertame>(Registro));
         });
     }
 }

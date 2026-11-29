@@ -177,7 +177,7 @@ public sealed class CopiaComoObjetoPublicoIntegrationTests(MinioContainerFixture
     private ServiceProvider Provider()
     {
         ServiceCollection services = new();
-        services.AddSingleton(TimeProvider.System);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         services.AddUniPlusStorage(
             new ConfigurationBuilder().AddInMemoryCollection(ConfiguracaoDoMinio()).Build(),
             new HostingEnvironment { EnvironmentName = Environments.Production });

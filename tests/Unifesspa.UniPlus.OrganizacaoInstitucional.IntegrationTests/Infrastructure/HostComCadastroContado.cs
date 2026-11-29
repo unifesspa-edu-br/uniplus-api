@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Interfaces;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Infrastructure.Persistence.Repositories;
 
@@ -31,12 +32,10 @@ internal static class HostComCadastroContado
         OrganizacaoEndpointFixture fixture, ConsultasAoCadastroContadas contagem) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IUnidadeRepository>();
-            services.RemoveAll<IInstituicaoRepository>();
-            services.AddScoped<UnidadeRepository>();
-            services.AddScoped<InstituicaoRepository>();
-            services.AddSingleton(contagem);
-            services.AddScoped<IUnidadeRepository, UnidadeRepositorioContado>();
-            services.AddScoped<IInstituicaoRepository, InstituicaoRepositorioContado>();
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Scoped<UnidadeRepository, UnidadeRepository>());
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Scoped<InstituicaoRepository, InstituicaoRepository>());
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(contagem));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeRepository, UnidadeRepositorioContado>());
+            services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IInstituicaoRepository, InstituicaoRepositorioContado>());
         }));
 }

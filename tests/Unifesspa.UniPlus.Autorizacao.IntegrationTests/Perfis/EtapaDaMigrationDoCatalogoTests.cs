@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
@@ -109,8 +110,8 @@ public sealed class EtapaDaMigrationDoCatalogoTests : PerfilEndpointTestBase, ID
             .ConfigureServices(services =>
             {
                 services.AddLogging();
-                services.AddSingleton(opcoes);
-                services.AddScoped<MonolitoDbContext>();
+                services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(opcoes));
+                services.AdicionarServicoDeTeste(ServiceDescriptor.Scoped<MonolitoDbContext, MonolitoDbContext>());
                 services.AddDbContextMigrationsOnStartup<MonolitoDbContext>(etapa);
             })
             .Build();

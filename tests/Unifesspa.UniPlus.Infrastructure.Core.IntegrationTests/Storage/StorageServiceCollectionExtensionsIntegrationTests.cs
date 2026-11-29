@@ -21,7 +21,7 @@ public sealed class StorageServiceCollectionExtensionsIntegrationTests(MinioCont
     private ServiceProvider BuildProvider(string? publicEndpoint = null, bool? publicUseSsl = null)
     {
         ServiceCollection services = new();
-        services.AddSingleton(TimeProvider.System);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         services.AddUniPlusStorage(
             new ConfigurationBuilder().AddInMemoryCollection(Configuracao(publicEndpoint, publicUseSsl)).Build(),
             new HostingEnvironment { EnvironmentName = Environments.Production });

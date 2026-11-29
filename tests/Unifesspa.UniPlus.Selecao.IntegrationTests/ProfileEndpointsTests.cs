@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.ValueObjects;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 public sealed class ProfileEndpointsTests : IClassFixture<SelecaoApiFactory>
 {
@@ -158,10 +159,8 @@ public sealed class ProfileEndpointsTests : IClassFixture<SelecaoApiFactory>
         _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
-                services.RemoveAll<IConcessoesAtivasDoSujeito>();
-                services.AddScoped<IConcessoesAtivasDoSujeito>(_ => new ConcessoesFixas(concessoes ?? []));
-                services.RemoveAll<IUnidadeReader>();
-                services.AddScoped<IUnidadeReader>(_ => new UnidadesFixas(unidades));
+                services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IConcessoesAtivasDoSujeito>(_ => new ConcessoesFixas(concessoes ?? [])));
+                services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeReader>(_ => new UnidadesFixas(unidades)));
             }));
 
     private sealed class ConcessoesFixas(params ConcessaoAtiva[] concessoes) : IConcessoesAtivasDoSujeito

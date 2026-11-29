@@ -30,7 +30,7 @@ public static class AdministradorInstitucionalDeTeste
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddSingleton<IStartupFilter, ConcessaoInstitucional<TPermissao>>();
+        services.AcrescentarAoConjuntoDeRegistros(ServiceDescriptor.Singleton<IStartupFilter, ConcessaoInstitucional<TPermissao>>());
         return services;
     }
 

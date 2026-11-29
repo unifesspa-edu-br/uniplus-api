@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.API.Errors;
 
 /// <summary>
@@ -26,7 +27,7 @@ internal static class MapperDoModuloDeTeste
 
         ServiceCollection services = new();
         services.AddDomainErrorMapper(configuracao);
-        services.AddSingleton<IDomainErrorRegistration, SelecaoDomainErrorRegistration>();
+        services.AcrescentarAoConjuntoDeRegistros(ServiceDescriptor.Singleton<IDomainErrorRegistration, SelecaoDomainErrorRegistration>());
 
         using ServiceProvider provider = services.BuildServiceProvider();
         return provider.GetRequiredService<IDomainErrorMapper>();

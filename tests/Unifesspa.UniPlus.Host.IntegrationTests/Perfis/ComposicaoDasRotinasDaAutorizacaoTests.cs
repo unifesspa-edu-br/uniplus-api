@@ -11,6 +11,7 @@ using OpenTelemetry.Metrics;
 
 using Unifesspa.UniPlus.Autorizacao.API;
 using Unifesspa.UniPlus.Host.IntegrationTests.Email;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>A ordem de registro é a ordem em que o host inicia as rotinas; não garante que elas não rodem ao mesmo tempo.</summary>
 public sealed class ComposicaoDasRotinasDaAutorizacaoTests
@@ -35,7 +36,7 @@ public sealed class ComposicaoDasRotinasDaAutorizacaoTests
     {
         using ExportadorDeMetricasEmMemoria exportador = new();
         ServiceCollection servicos = Modulo();
-        servicos.AddSingleton(TimeProvider.System);
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         servicos.AddOpenTelemetry().WithMetrics(metricas => metricas.AddReader(new BaseExportingMetricReader(exportador)));
         using ServiceProvider provedor = servicos.BuildServiceProvider();
 

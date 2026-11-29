@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="TngTech.ArchUnitNET" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Unifesspa.UniPlus.Autorizacao.IntegrationTests/Unifesspa.UniPlus.Autorizacao.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Configuracao.IntegrationTests/Unifesspa.UniPlus.Configuracao.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Discentes.IntegrationTests/Unifesspa.UniPlus.Discentes.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Host.IntegrationTests/Unifesspa.UniPlus.Host.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Infrastructure.Core.IntegrationTests/Unifesspa.UniPlus.Infrastructure.Core.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Ingresso.IntegrationTests/Unifesspa.UniPlus.Ingresso.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.OrganizacaoInstitucional.IntegrationTests/Unifesspa.UniPlus.OrganizacaoInstitucional.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Portal.IntegrationTests/Unifesspa.UniPlus.Portal.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Publicacoes.IntegrationTests/Unifesspa.UniPlus.Publicacoes.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Selecao.IntegrationTests/Unifesspa.UniPlus.Selecao.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Verificador.IntegrationTests/Unifesspa.UniPlus.Verificador.IntegrationTests.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.IntegrationTests.Fixtures/Unifesspa.UniPlus.IntegrationTests.Fixtures.csproj" />
+    <ProjectReference Include="../Unifesspa.UniPlus.Monolito.TestSupport/Unifesspa.UniPlus.Monolito.TestSupport.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

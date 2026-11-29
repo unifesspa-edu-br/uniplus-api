@@ -190,15 +190,19 @@ public sealed class AcessoEIsolamentoDaInstalacaoTests : InstalacaoTestBase
 
     private static void RegistrarServicosDoVerificador(IServiceCollection services, VerificadorOptions opcoes)
     {
-        services.AddSingleton(Options.Create(opcoes));
-        services.AddSingleton<IMinioClient>(_ => new MinioClient()
-            .WithEndpoint(opcoes.Armazenamento.Endpoint)
-            .WithCredentials(opcoes.Armazenamento.AccessKey, opcoes.Armazenamento.SecretKey)
-            .Build());
-        services.AddSingleton<IArmazenamentoDeArquivos, ArmazenamentoMinio>();
-        services.AddSingleton<IClamd, ClamdQueNadaAcusa>();
-        services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<MetricasDoVerificador>();
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Options.Create(opcoes)));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IMinioClient>(_ =>
+        {
+            var client = new MinioClient();
+            return client
+                .WithEndpoint(opcoes.Armazenamento.Endpoint)
+                .WithCredentials(opcoes.Armazenamento.AccessKey, opcoes.Armazenamento.SecretKey)
+                .Build();
+        }));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IArmazenamentoDeArquivos, ArmazenamentoMinio>());
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IClamd, ClamdQueNadaAcusa>());
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<MetricasDoVerificador, MetricasDoVerificador>());
     }
 
     private sealed class ClamdQueNadaAcusa : IClamd

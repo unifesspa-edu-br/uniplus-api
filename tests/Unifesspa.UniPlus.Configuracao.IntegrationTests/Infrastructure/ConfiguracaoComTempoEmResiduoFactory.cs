@@ -41,8 +41,8 @@ public sealed class ConfiguracaoComTempoEmResiduoFactory : MonolitoApiFactory
         {
             services.AdicionarAdministradorInstitucionalDeTeste<PermissaoConfiguracao>();
             services.AdicionarRegistroDeDecisoesDeTeste();
-            services.AddSingleton(Relogio);
-            services.AddSingleton<TimeProvider>(Relogio);
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Relogio));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(Relogio));
         });
     }
 }

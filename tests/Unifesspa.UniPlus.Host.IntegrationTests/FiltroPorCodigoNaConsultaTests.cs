@@ -26,7 +26,7 @@ public sealed class FiltroPorCodigoNaConsultaTests : IAsyncLifetime
     {
         ArgumentNullException.ThrowIfNull(fixture);
         _host = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
-            servicos.Replace(ServiceDescriptor.Singleton<TimeProvider>(new RelogioFixo()))));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioFixo()))));
     }
 
     public Task InitializeAsync() => ConcessoesDeTeste.RemoverDaPessoaAsync(_host.Services, CenarioDeFiltroPorCodigo.Pessoa);

@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Wolverine;
 using Wolverine.Runtime;
 using Wolverine.Runtime.Serialization;
+using Wolverine.Tracking;
 using Wolverine.Transports;
 
 /// <summary>
@@ -39,9 +40,8 @@ public sealed class ContratoDeInstantesNaFilaDuravelTests
     {
         Guid processoId = Guid.CreateVersion7();
 
-        await EnviarCorpoAsync(Guid.CreateVersion7(), CorpoDoEvento(processoId, "2026-11-12T10:00:00.1234567+00:00"));
-
-        ProcessoPublicadoEvent? recebido = await EsperarEventoAsync(processoId);
+        ProcessoPublicadoEvent? recebido = await EsperaPeloProcessoPublicado.EsperarAsync(_fixture.Factory, processoId,
+            () => EnviarCorpoAsync(Guid.CreateVersion7(), CorpoDoEvento(processoId, "2026-11-12T10:00:00.1234567+00:00")), Espera);
 
         recebido.Should().NotBeNull("a mensagem válida é entregue ao consumidor da fila");
         recebido!.OccurredOn.Should().Be(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero).AddTicks(1_234_560));
@@ -54,21 +54,22 @@ public sealed class ContratoDeInstantesNaFilaDuravelTests
         Guid processoSemInstante = Guid.CreateVersion7();
         Guid processoSeguinte = Guid.CreateVersion7();
 
-        await EnviarCorpoAsync(idSemInstante, CorpoDoEvento(processoSemInstante, occurredOn: null));
-        await EnviarCorpoAsync(Guid.CreateVersion7(), CorpoDoEvento(processoSeguinte, "2026-11-12T10:00:00+00:00"));
-
-        (await EsperarEventoAsync(processoSeguinte)).Should().NotBeNull("a mensagem válida seguinte é processada");
-        await ConferirRecusaAsync(idSemInstante, processoSemInstante);
+        ITrackedSession sessao = await EsperaPeloProcessoPublicado.RastrearAsync(_fixture.Factory, processoSeguinte, async () =>
+        {
+            await EnviarCorpoAsync(idSemInstante, CorpoDoEvento(processoSemInstante, occurredOn: null));
+            await EnviarCorpoAsync(Guid.CreateVersion7(), CorpoDoEvento(processoSeguinte, "2026-11-12T10:00:00+00:00"));
+        }, Espera);
+        EsperaPeloProcessoPublicado.Evento(sessao, processoSeguinte).Should().NotBeNull();
+        EsperaPeloProcessoPublicado.Evento(sessao, processoSemInstante).Should().BeNull();
+        await ConferirRecusaAsync(idSemInstante);
     }
 
-    private async Task ConferirRecusaAsync(Guid idDoEnvelope, Guid processoId)
+    private async Task ConferirRecusaAsync(Guid idDoEnvelope)
     {
         CartaMorta? morta = await EsperarCartaMortaAsync(idDoEnvelope);
         morta.Should().NotBeNull("a mensagem sem o instante obrigatório é registrada na carta morta");
         morta!.Causa.Should().Contain("occurredOn");
         morta.TipoDaExcecao.Should().Be("System.Text.Json.JsonException");
-        _fixture.Factory.Services.GetRequiredService<DomainEventCollector>().Snapshot()
-            .Should().NotContain(e => e.ProcessoSeletivoId == processoId, "a mensagem recusada não chega ao consumidor");
         ListenerDaFila().Status.Should().Be(ListeningStatus.Accepting);
     }
 
@@ -107,10 +108,6 @@ public sealed class ContratoDeInstantesNaFilaDuravelTests
         insercao.Parameters.AddWithValue("tipo", envelope.MessageType!);
         await insercao.ExecuteNonQueryAsync();
     }
-
-    private async Task<ProcessoPublicadoEvent?> EsperarEventoAsync(Guid processoId) =>
-        await CascadingScenariosTests.EsperarEventoAsync(
-            _fixture.Factory.Services.GetRequiredService<DomainEventCollector>(), processoId, Espera);
 
     private async Task<CartaMorta?> EsperarCartaMortaAsync(Guid idDoEnvelope)
     {

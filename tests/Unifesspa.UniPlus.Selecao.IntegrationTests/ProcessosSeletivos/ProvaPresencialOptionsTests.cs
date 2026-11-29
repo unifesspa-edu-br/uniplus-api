@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.API;
 
 public sealed class ProvaPresencialOptionsTests
@@ -21,8 +22,8 @@ public sealed class ProvaPresencialOptionsTests
         }).Build();
         ServiceCollection services = new();
         services.AddLogging();
-        services.AddSingleton(config);
-        services.AddSingleton(TimeProvider.System);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(config));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         services.AddSelecaoModule(config);
         using ServiceProvider provider = services.BuildServiceProvider();
         Action iniciar = () => provider.GetRequiredService<IStartupValidator>().Validate();

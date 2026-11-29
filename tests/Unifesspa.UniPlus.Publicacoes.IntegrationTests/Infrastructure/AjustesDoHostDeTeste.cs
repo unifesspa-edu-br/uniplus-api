@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -27,16 +28,14 @@ internal static class AjustesDoHostDeTeste
         this WebApplicationFactory<HostAssemblyMarker> host, DateTimeOffset instante) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<TimeProvider>();
-            servicos.AddSingleton<TimeProvider>(new RelogioFixo(instante));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioFixo(instante)));
         }));
 
     internal static WebApplicationFactory<HostAssemblyMarker> ComFusoNaoReconhecido(
         this WebApplicationFactory<HostAssemblyMarker> host) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<IResolvedorFusoInstitucional>();
-            servicos.AddSingleton<IResolvedorFusoInstitucional>(new ResolvedorFusoIndisponivelDeTeste());
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IResolvedorFusoInstitucional>(new ResolvedorFusoIndisponivelDeTeste()));
         }));
 
     /// <summary>A conferência do catálogo é opt-in por ambiente: este host a liga, apontando para o mesmo banco.</summary>
@@ -49,8 +48,7 @@ internal static class AjustesDoHostDeTeste
         this WebApplicationFactory<HostAssemblyMarker> host) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<UniPlusDbContext>();
-            servicos.AddScoped<UniPlusDbContext>(_ => ContextoSemBanco());
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<UniPlusDbContext>(_ => ContextoSemBanco()));
         }));
 
     /// <summary>Um contexto cujo banco não existe: serve a quem só precisa do modelo e do tradutor de consultas.</summary>

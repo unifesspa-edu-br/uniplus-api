@@ -12,14 +12,12 @@ using Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http;
 
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Portal.Application.Certames;
 using Unifesspa.UniPlus.Portal.Application.Certames.Origens;
-using Unifesspa.UniPlus.Portal.Infrastructure.Origens;
 
 /// <summary>
 /// A resposta que o endpoint entrega, conferida a partir do que Publicações devolve: o leitor real da origem
@@ -108,20 +106,10 @@ public sealed class IdentidadeDoAssinanteNaRespostaTests : IClassFixture<PortalC
     private void UsarOLeitorRealDePublicacoes(IWebHostBuilder builder) =>
         builder.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<IRegistroDeAtosDoCertame>();
-            servicos.AddPortalOrigens(EnderecosDasOrigens());
-            servicos.RemoveAll<IContratoPublicoDoCertame>();
-            servicos.AddSingleton<IContratoPublicoDoCertame>(_factory.Contrato);
+            servicos.TrocarServicoDeTeste(_factory.RegistroOriginal ?? throw new InvalidOperationException("Registro original não encontrado."));
             servicos.ConfigureAll<HttpClientFactoryOptions>(opcoes =>
                 opcoes.HttpMessageHandlerBuilderActions.Add(construtor => construtor.PrimaryHandler = new PublicacoesComAssinante()));
         });
-
-    private static IConfiguration EnderecosDasOrigens() =>
-        new ConfigurationBuilder().AddInMemoryCollection(
-        [
-            new($"{OrigensOptions.SectionName}:{nameof(OrigensOptions.SelecaoBaseUrl)}", "http://uniplus-api.integration-not-real:8080"),
-            new($"{OrigensOptions.SectionName}:{nameof(OrigensOptions.PublicacoesBaseUrl)}", "http://uniplus-api.integration-not-real:8080"),
-        ]).Build();
 
     private static string AtoComAssinanteNaOrigem() => $$"""
         [{

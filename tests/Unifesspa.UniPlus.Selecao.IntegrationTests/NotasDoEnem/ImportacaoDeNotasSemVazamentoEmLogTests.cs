@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
@@ -49,7 +50,7 @@ public sealed class ImportacaoDeNotasSemVazamentoEmLogTests
     }
 
     private WebApplicationFactory<HostAssemblyMarker> ComCapturaDeLogs(LogsCapturados logs) =>
-        _fixture.Factory.WithWebHostBuilder(b => b.ConfigureTestServices(servicos => servicos.AddSingleton<ILoggerFactory>(new FabricaCapturadora(logs))));
+        _fixture.Factory.WithWebHostBuilder(b => b.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ILoggerFactory>(new FabricaCapturadora(logs)))));
 
     private static byte[] ArquivoValido() => Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[1], 2), Linha(Pessoas[5], 3)]);
 

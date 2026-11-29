@@ -109,8 +109,7 @@ public sealed class FalhaAoRegistrarItensDaListagemTests
         _fixture.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
-                services.RemoveAll<IRegistroOperacionalRestrito>();
-                services.AddSingleton<IRegistroOperacionalRestrito, RegistroQueFalhaNosItens>();
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalhaNosItens>());
             }));
 
     private static HttpClient Cliente(WebApplicationFactory<HostAssemblyMarker> fabrica)

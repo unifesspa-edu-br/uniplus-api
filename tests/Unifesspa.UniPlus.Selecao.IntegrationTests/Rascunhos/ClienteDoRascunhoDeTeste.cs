@@ -39,8 +39,7 @@ internal sealed class ClienteDoRascunhoDeTeste(CascadingFixture fixture)
     public static WebApplicationFactory<HostAssemblyMarker> HostComGeo(CascadingFixture ambiente, IConferenciaEnderecoGeo geo) =>
         ambiente.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IConferenciaEnderecoGeo>();
-            services.AddSingleton(geo);
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(geo));
         }));
 
     public static string Documento(string unidade, string nome = "Processo Seletivo de Exemplo") =>

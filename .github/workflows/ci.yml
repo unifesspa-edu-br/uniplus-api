@@ -219,8 +219,12 @@ jobs:
       - name: Registrar checkout da compilação
         run: python3 tools/coverage-sources.py record build-coverage-source.json
 
-      - name: Build
+      # Os builds Release do Host e do Portal geram e compilam os handlers antes de empacotar os artefatos.
+      - name: Build e geração dos handlers
         run: dotnet build ${{ env.SOLUTION_PATH }} --configuration ${{ env.BUILD_CONFIG }} --no-restore
+
+      - name: Build e geração dos handlers do Portal
+        run: dotnet build src/portal/Unifesspa.UniPlus.Portal.API --configuration ${{ env.BUILD_CONFIG }} --no-restore
 
       # A migration inicial do contexto único é gerada de novo a cada mudança de modelo. Este passo falha
       # quando o modelo mudou e a migration não foi regenerada (ADR-0170). Não conecta ao banco.

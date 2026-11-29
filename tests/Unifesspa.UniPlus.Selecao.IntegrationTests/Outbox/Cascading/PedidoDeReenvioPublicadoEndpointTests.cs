@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -52,7 +53,7 @@ public sealed class PedidoDeReenvioPublicadoEndpointTests(CascadingFixture fixtu
         fase.Sinalizadores.PermitePedidoDeReenvio.Should().BeTrue();
         (Guid processoId, Guid documentoId) = await SemearAsync(fase);
         await using WebApplicationFactory<HostAssemblyMarker> host = fixture.Factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(servicos => servicos.Replace(ServiceDescriptor.Singleton<TimeProvider>(Relogio))));
+            builder.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(Relogio))));
         using HttpClient cliente = host.CreateClient();
         using HttpResponseMessage resposta = await PublicarAsync(cliente, processoId, documentoId);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
