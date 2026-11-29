@@ -24,7 +24,7 @@ public sealed class EtapasDoDocumentoLidasTests
           "itensDeAvaliacao": [ { "chave": "coesao", "rotulo": "Coesão", "pontuacaoMaxima": 5 }, { "chave": "argumentacao" } ],
           "escalaDeAtendimento": [ { "chave": "parcial", "rotulo": "Parcial", "fracao": 0.5 }, { "chave": "pleno", "rotulo": "Pleno", "fracao": 1 } ],
           "faseChave": "prova", "inicio": "2027-02-01T12:00:00Z", "fim": "2027-02-02T12:00:00.5Z",
-          "emiteParecerIndividual": true, "tiposDeDecisao": [ "NOTA_DA_ETAPA" ],
+          "tiposDeDecisao": [ "NOTA_DA_ETAPA" ],
           "publicacoesPrevistas": [ { "atoCodigo": "AVISO" }, { "atoCodigo": "RESULTADO_PRELIMINAR", "papel": "PRELIMINAR" } ],
           "bancas": [
             { "chave": "banca_a", "tipoBancaCodigo": "BANCA_COLEGIADA", "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
@@ -98,15 +98,14 @@ public sealed class EtapasDoDocumentoLidasTests
         Lidas("""[ { "chave": "sem_datas" } ]""").Single().Janela.Should().Be(new JanelaDeTempo(null, null));
     }
 
-    [Fact(DisplayName = "As publicações previstas copiam o ato com a posição e o papel, o parecer individual e os tipos de decisão")]
-    public void Publicacoes_CopiamAtosParecerEDecisoes()
+    [Fact(DisplayName = "As publicações previstas copiam o ato com a posição e o papel e os tipos de decisão")]
+    public void Publicacoes_CopiamAtosEDecisoes()
     {
         EtapaNoDocumento etapa = Completa();
 
         etapa.PublicacoesPrevistas.Should().Equal(
             new ProdutoNoDocumento(0, "AVISO", null),
             new ProdutoNoDocumento(1, "RESULTADO_PRELIMINAR", PapelDaPublicacaoPrevista.Preliminar));
-        etapa.EmiteParecerIndividual.Should().BeTrue();
         etapa.TiposDeDecisao.Should().Equal("NOTA_DA_ETAPA");
     }
 
@@ -148,7 +147,7 @@ public sealed class EtapasDoDocumentoLidasTests
         recursos[1].Regra.Parametros.Should().Be(new ParametrosDeclaradosDoRecurso(PrazoDeclarado.Ausente, false, PrazoDeclarado.Ausente, null, null, null));
     }
 
-    [Fact(DisplayName = "A etapa só com a chave fica com tudo ausente: nulos, listas vazias e sem marca de parecer individual")]
+    [Fact(DisplayName = "A etapa só com a chave fica com tudo ausente: nulos, e listas vazias")]
     public void EtapaSoComAChave_FicaComTudoAusente()
     {
         EtapaNoDocumento etapa = Lidas("""[ { "chave": "so_a_chave" } ]""").Single();
@@ -157,7 +156,6 @@ public sealed class EtapasDoDocumentoLidasTests
         (etapa.Avaliacao.RegraDeApuracao, etapa.Avaliacao.Forma, etapa.Avaliacao.NotaMaxima, etapa.Avaliacao.PassoDoLancamento).Should().Be((null, null, null, null));
         new[] { etapa.Avaliacao.Itens.Count, etapa.Avaliacao.Niveis.Count, etapa.Bancas.Count, etapa.PublicacoesPrevistas.Count, etapa.Recursos.Count }
             .Should().AllBeEquivalentTo(0);
-        etapa.EmiteParecerIndividual.Should().BeFalse();
         etapa.TiposDeDecisao.Should().BeNull();
     }
 

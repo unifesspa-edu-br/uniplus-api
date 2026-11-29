@@ -52,7 +52,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
             coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 3, 2, 0, 0, 0, TimeSpan.Zero), Fim: FimDasInscricoes, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [ProdutoDaFase.Reidratar(ProdutoId(1, 1, variante), "COMUNICADO_INSCRICOES", null)], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [ProdutoDaFase.Reidratar(ProdutoId(1, 1, variante), "COMUNICADO_INSCRICOES", null)], RegraRecurso: null),
         bancasRequeridas: []);
 
     /// <summary>
@@ -76,7 +76,7 @@ internal static class ExemploDeProcessoSeletivoCronograma
             Ordem: 2, Inicio: new DateTimeOffset(2026, 3, 25, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, 25, 18, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps)
         { NoMesmoMomentoDaAnterior = true },
         new PublicacoesDaFase(
-                Produtos: ProdutosDaFaseDeRecurso(variante, permutar), EmiteParecerIndividual: true, RegraRecurso: RegraDeRecursoDaFase(variante),
+                Produtos: ProdutosDaFaseDeRecurso(variante, permutar), RegraRecurso: RegraDeRecursoDaFase(variante),
                 TiposDeDecisao: [TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()],
                 RegraDeHomologacao: regraDeHomologacao ?? RegraDeHomologacaoDoExemplo()),
         bancasRequeridas: BancasRequeridasDaFaseDeRecurso(permutar, comBancasExigidasNaPublicacao, variante));
@@ -198,7 +198,6 @@ internal static class ExemploDeProcessoSeletivoCronograma
             Ordem: 3, Inicio: new DateTimeOffset(2026, 4, 10, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 4, 10, 18, 0, 0, TimeSpan.Zero).AddTicks(1_234_560), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
             Produtos: [],
-            EmiteParecerIndividual: false,
             RegraRecurso: null,
             TiposDeDecisao: tiposDeDecisao ?? TiposDaFaseFinalDoExemplo),
         bancasRequeridas: []);

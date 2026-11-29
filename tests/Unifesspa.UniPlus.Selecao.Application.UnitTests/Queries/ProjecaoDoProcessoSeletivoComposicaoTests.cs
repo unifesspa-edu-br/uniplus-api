@@ -73,7 +73,7 @@ public sealed class ProjecaoDoProcessoSeletivoComposicaoTests
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static EtapaProcesso Etapa(string nome, int ordem)

@@ -45,7 +45,7 @@ public sealed class JanelaDaInscricaoTests
             permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: Abertura, Fim: Encerramento, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static DadosEdital Dados(DateTimeOffset de, DateTimeOffset ate) =>

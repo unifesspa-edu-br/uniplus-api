@@ -16,7 +16,7 @@ public sealed class DefinirEtapasCommandValidatorTests
 
     private static EtapaProcessoInput EtapaValida() =>
         new("Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoEtapaOrigemIdValido, 1, 3m, null,
-            Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+            Produtos: [], Bancas: [], Recursos: []);
 
     [Fact(DisplayName = "Validator passa com ao menos uma etapa válida")]
     public void Aceita_ComandoValido()

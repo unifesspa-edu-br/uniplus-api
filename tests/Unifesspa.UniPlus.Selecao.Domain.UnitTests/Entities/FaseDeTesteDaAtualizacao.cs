@@ -26,7 +26,6 @@ internal static class FaseDeTesteDaAtualizacao
         public DateTimeOffset? Inicio { get; init; }
         public DateTimeOffset? Fim { get; init; }
         public IReadOnlyList<ProdutoDaFase> Produtos { get; init; } = [];
-        public bool EmiteParecerIndividual { get; init; }
         public IReadOnlyList<BancaRequerida> Bancas { get; init; } = [];
         public RegraRecursoFase? RegraRecurso { get; init; }
         public UnidadeResponsavelSnapshot? Unidade { get; init; } = UnidadesDeTeste.Ceps;
@@ -35,7 +34,7 @@ internal static class FaseDeTesteDaAtualizacao
     internal static Result<FaseCronograma> Criar(DadosDaFase dados) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), dados.Codigo, dados.OrigemData, agrupaEtapas: false, permitePedidoDeReenvio: false, dados.ColetaInscricao, dados.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(dados.Ordem, dados.Inicio, dados.Fim, dados.Unidade),
-        new PublicacoesDaFase(dados.Produtos, dados.EmiteParecerIndividual, dados.RegraRecurso),
+        new PublicacoesDaFase(dados.Produtos, dados.RegraRecurso),
         dados.Bancas);
 
     internal static FaseCronograma Fase(DadosDaFase dados) => Criar(dados).Value!;
@@ -44,7 +43,7 @@ internal static class FaseDeTesteDaAtualizacao
         id,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), dados.Codigo, dados.OrigemData, agrupaEtapas: false, permitePedidoDeReenvio: false, dados.ColetaInscricao, dados.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(dados.Ordem, dados.Inicio, dados.Fim, dados.Unidade),
-        new PublicacoesDaFase(dados.Produtos, dados.EmiteParecerIndividual, dados.RegraRecurso),
+        new PublicacoesDaFase(dados.Produtos, dados.RegraRecurso),
         dados.Bancas);
 
     internal static void Atualizar(FaseCronograma viva, FaseCronograma nova) =>

@@ -42,7 +42,7 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
 
     private static EtapaProcessoInput Etapa(int ordem, string nome = "Prova Objetiva", Guid? id = null, params string?[] tipos) => new(
         nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null, id,
-        Produtos: [], Bancas: [], Recursos: [], TiposDeDecisao: tipos, EmiteParecerIndividual: false);
+        Produtos: [], Bancas: [], Recursos: [], TiposDeDecisao: tipos);
 
     private static DefinirEtapasCommand Comando(ProcessoSeletivo processo, params EtapaProcessoInput[] etapas) =>
         new(processo.Id, etapas);

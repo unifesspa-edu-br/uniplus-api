@@ -40,7 +40,7 @@ internal static class LeituraDasFases
 
         return new(
             new(fase.PosicaoNoDocumento + 1, fase.Janela.Inicio, fase.Janela.Fim, unidade.Valor) { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
-            new([.. produtos.Valor.Select(static par => par.Item)], fase.Publicacoes.EmiteParecerIndividual, regra.Valor.Regra, fase.Publicacoes.TiposDeDecisao, homologacao.Valor),
+            new([.. produtos.Valor.Select(static par => par.Item)], regra.Valor.Regra, fase.Publicacoes.TiposDeDecisao, homologacao.Valor),
             [.. bancas.Valor.Select(static par => par.Item)],
             new(produtos.Valor, bancas.Valor, regra.Valor.Procedimentos, regra.Valor.Informados),
             [.. unidade.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. regra.Recusas, .. homologacao.Recusas]);

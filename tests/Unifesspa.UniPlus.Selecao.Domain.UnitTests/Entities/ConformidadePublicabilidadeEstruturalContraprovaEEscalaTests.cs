@@ -112,7 +112,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
-            Produtos: [ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false,
+            Produtos: [ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)],
             RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
@@ -162,7 +162,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
         new DecisoesDeCronogramaDaFase(
             2, Inicio: null, Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
-            Produtos: [ProdutoDaFase.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar)], EmiteParecerIndividual: false, RegraRecurso: null),
+            Produtos: [ProdutoDaFase.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar)], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     [Fact(DisplayName = "Fase que publica o preliminar de um tipo de ato sem o definitivo do mesmo tipo — item vermelho e Publicar recusa")]

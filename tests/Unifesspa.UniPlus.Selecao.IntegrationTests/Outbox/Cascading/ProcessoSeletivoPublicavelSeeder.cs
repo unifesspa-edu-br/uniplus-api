@@ -79,7 +79,6 @@ internal static class ProcessoSeletivoPublicavelSeeder
                 procedimentoDoCatalogo: regras?[RegraDeProcedimentoDoRecurso.Recorrecao.Codigo()])
             : new PublicacoesDaFase(
             Produtos: opcoes.ProdutosDaFase ?? [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
-            EmiteParecerIndividual: false,
             RegraRecurso: opcoes.RegraDeRecursoDaFase,
             TiposDeDecisao: TiposDeDecisaoDaFaseUnica,
             RegraDeHomologacao: HomologacaoDasInscricoesDeTeste.Regra(opcoes.ProdutosDaFase is { Count: > 0 } ? opcoes.ProdutosDaFase[0].AtoCodigo : HomologacaoDasInscricoesDeTeste.ResultadoDaFase));

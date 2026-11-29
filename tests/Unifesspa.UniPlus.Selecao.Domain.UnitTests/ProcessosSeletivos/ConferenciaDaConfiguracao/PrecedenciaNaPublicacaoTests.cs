@@ -29,7 +29,7 @@ public sealed class PrecedenciaNaPublicacaoTests
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HABILITACAO", OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false) with { OrganizadaEmChamadas = false },
             new DecisoesDeCronogramaDaFase(2, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(diaDeInicio), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(diaDeInicio + 10), UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = marcada },
-            new PublicacoesDaFase([], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase([], RegraRecurso: null),
             []).Value!;
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
 

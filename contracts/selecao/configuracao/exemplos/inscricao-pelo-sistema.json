@@ -358,7 +358,6 @@
         }
       ],
       "faseChave": "fase_avaliacao",
-      "emiteParecerIndividual": false,
       "publicacoesPrevistas": [
         {
           "atoCodigo": "RESULTADO_PRELIMINAR",

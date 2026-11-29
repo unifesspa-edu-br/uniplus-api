@@ -23,32 +23,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fases
 /// </summary>
 public sealed class SuspensaoPorParteRecusadaDaFaseTests
 {
-    private const string ParecerSemResultado = "FaseCronograma.ParecerIndividualSemResultado";
-
-    private static ModeloDeFase ComParecerSemResultado(string codigo, int ordem) =>
-        new ModeloDeFase(codigo, ordem) { EmiteParecerIndividual = true }.Janela(ordem, ordem + 1);
-
     private static string?[] CamposDasRecusas(CronogramaDoProcesso cronograma) =>
         [.. cronograma.RecusasDasDeclaracoes().Select(static recusa => recusa.Field)];
-
-    [Fact(DisplayName = "O parecer individual sem resultado é recusado quando a lista dos produtos foi lida inteira")]
-    public void ParecerSemResultado_SemParteRecusada_Recusa()
-    {
-        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do([ComParecerSemResultado("RESULTADO", 1).Adotada()]);
-
-        cronograma.RecusasDasDeclaracoes().Select(static recusa => recusa.Error.Code).Should().Equal(ParecerSemResultado);
-    }
-
-    [Fact(DisplayName = "O parecer individual sem resultado não é julgado na fase cuja lista dos produtos tem parte recusada, e a outra fase segue julgada")]
-    public void ParecerSemResultado_ComParteRecusadaNosProdutos_SuspendeSoNaFaseDaLista()
-    {
-        FaseCronograma[] fases = [ComParecerSemResultado("RESULTADO", 1).Adotada(), ComParecerSemResultado("RECURSO", 2).Adotada()];
-
-        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(fases, ComPartesRecusadas("fases[1].produtos"));
-
-        CamposDasRecusas(cronograma).Should().Equal("fases[0].emiteParecerIndividual");
-        cronograma.RecusasDasDeclaracoes()[0].Error.Message.Should().NotContain("RESULTADO").And.Contain("parecer individual");
-    }
 
     [Fact(DisplayName = "A âncora do recurso num produto que não é preliminar não é julgada quando a lista dos produtos tem parte recusada")]
     public void AncoraDoRecurso_ComParteRecusadaNosProdutos_NaoEJulgada()

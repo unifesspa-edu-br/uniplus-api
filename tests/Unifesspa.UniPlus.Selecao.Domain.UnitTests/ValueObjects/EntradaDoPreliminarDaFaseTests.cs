@@ -28,7 +28,6 @@ public sealed class EntradaDoPreliminarDaFaseTests
         [nameof(FaseCronograma.Inicio)] = () => Fase(decisoes: d => d with { Inicio = Inicio.AddHours(1) }),
         [nameof(FaseCronograma.Fim)] = () => Fase(decisoes: d => d with { Fim = Inicio.AddDays(6) }),
         [nameof(FaseCronograma.UnidadeResponsavel)] = () => Fase(decisoes: d => d with { UnidadeResponsavel = UnidadesDeTeste.Cga }),
-        [nameof(FaseCronograma.EmiteParecerIndividual)] = () => Fase(publicacoes: p => p with { EmiteParecerIndividual = true }),
         [nameof(FaseCronograma.OrigemData)] = () => Fase(origem: o => o with { OrigemData = OrigemDataFase.NaExecucao }),
         [nameof(FaseCronograma.AgrupaEtapas)] = () => Fase(origem: o => o with { AgrupaEtapas = true }),
         [nameof(FaseCronograma.PermitePedidoDeReenvio)] = () => Fase(origem: o => o with { PermitePedidoDeReenvio = true }),
@@ -190,7 +189,7 @@ public sealed class EntradaDoPreliminarDaFaseTests
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             Alterar(origem, OrigensDoTipoDeFaseDeTeste.Da(OrigemDaFase, "PROVA", OrigemDataFase.NoEdital, false, false, false, false)),
             Alterar(decisoes, new DecisoesDeCronogramaDaFase(1, Inicio, Inicio.AddDays(5), UnidadesDeTeste.Ceps)),
-            Alterar(publicacoes, new PublicacoesDaFase([ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar)], false, null)),
+            Alterar(publicacoes, new PublicacoesDaFase([ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar)], null)),
             bancas ?? []).Value!;
 
     private static FaseCronograma ComBanca(
@@ -218,7 +217,7 @@ public sealed class EntradaDoPreliminarDaFaseTests
         RegraRecursoFase regra = RegraRecursoFase.Criar(
             ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)), parametros, preliminar.Id).Value!;
 
-        return Fase(publicacoes: _ => new PublicacoesDaFase([preliminar], false, regra));
+        return Fase(publicacoes: _ => new PublicacoesDaFase([preliminar], regra));
     }
 
     private static FaseCronograma ComRecursoEProcedimentos(decimal prazo, int ancora, ProcedimentosDeRecurso procedimentos, params string[] atos)
@@ -230,7 +229,7 @@ public sealed class EntradaDoPreliminarDaFaseTests
             produtos[ancora].Id,
             procedimentos).Value!;
 
-        return Fase(publicacoes: _ => new PublicacoesDaFase(produtos, false, regra));
+        return Fase(publicacoes: _ => new PublicacoesDaFase(produtos, regra));
     }
 
     private static ProcedimentosDeRecurso Procedimentos(string regra) => ProcedimentosDeRecurso.De(

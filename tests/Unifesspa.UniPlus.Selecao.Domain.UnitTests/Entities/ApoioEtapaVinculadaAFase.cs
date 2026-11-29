@@ -35,7 +35,7 @@ internal static class ApoioEtapaVinculadaAFase
                 Guid.CreateVersion7(), codigo, inicio is not null && fim is not null ? OrigemDataFase.NoEdital : OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
                 coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: inicio, Fim: fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
     internal static EtapaProcesso Etapa(string nome, string? faseCodigo, int ordem = 1) => EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
@@ -66,7 +66,7 @@ internal static class ApoioEtapaVinculadaAFase
         string nome, string? faseCodigo, DateTimeOffset? inicio, DateTimeOffset? fim, int ordem = 1)
     {
         EtapaProcesso etapa = Etapa(nome, faseCodigo, ordem);
-        etapa.DefinirJanelaEParecer(inicio, fim, emiteParecerIndividual: false).IsSuccess.Should().BeTrue();
+        etapa.DefinirPeriodo(inicio, fim).IsSuccess.Should().BeTrue();
         return etapa;
     }
 
@@ -74,6 +74,6 @@ internal static class ApoioEtapaVinculadaAFase
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "AVALIACAO", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 }

@@ -21,7 +21,7 @@ public sealed class MensagensDoEnquadramentoNoDocumentoTests
     {
         var item = new { codigoDoDado = dado, operador, valor = "opção fictícia" };
         CondicaoNoDocumento condicao = Condicao(TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep, 2025, "MOTIVO_FICTICIO") with { Enquadramento = JsonSerializer.SerializeToElement(new[] { new[] { item } }) };
-        FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with { Publicacoes = new([], false, null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, [new([condicao])])) };
+        FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with { Publicacoes = new([], null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, [new([condicao])])) };
         IdentificacaoECronogramaLidos lidos = Ler(Documento(fase));
         PartesRecusadas(lidos).Select(parte => parte.Codigo).Should().Equal(codigo);
         Mensagens(lidos).Should().Equal(MensagensDoEnquadramento.DoDefeitoDeForma(codigo));

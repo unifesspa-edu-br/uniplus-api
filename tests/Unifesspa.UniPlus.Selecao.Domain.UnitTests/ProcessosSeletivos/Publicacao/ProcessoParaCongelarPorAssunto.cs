@@ -96,7 +96,7 @@ internal static class ProcessoParaCongelarPorAssunto
             Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)), Fim: new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static FaseCronograma FasePreliminarComRecurso() => FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
@@ -109,7 +109,6 @@ internal static class ProcessoParaCongelarPorAssunto
                 ProdutoDaFase.Reidratar(ProdutoPreliminar, ResultadoClassificacao, PapelDaPublicacaoPrevista.Preliminar),
                 ProdutoDaFase.Criar(ResultadoClassificacao, PapelDaPublicacaoPrevista.Definitivo),
             ],
-            EmiteParecerIndividual: false,
             RegraRecurso: RegraRecursoFase.Criar(
                 Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), 'd'),
                 ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis),
@@ -125,7 +124,6 @@ internal static class ProcessoParaCongelarPorAssunto
                 ProdutoDaFase.Criar(ResultadoClassificacao, PapelDaPublicacaoPrevista.Definitivo),
                 ProdutoDaFase.Criar(AtoSemPapel, null),
             ],
-            EmiteParecerIndividual: false,
             RegraRecurso: null,
             HomologacaoDasInscricoesDeTeste.TiposDeDecisao,
             HomologacaoDasInscricoesDeTeste.Regra(ResultadoClassificacao)),

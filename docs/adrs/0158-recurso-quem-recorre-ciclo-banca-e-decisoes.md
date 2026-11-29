@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: "2026-11-10"
 decision-makers:
   - "Tech Lead"
@@ -184,3 +184,13 @@ As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anteri
 - **Recurso e apuração leem o número do ato.** O recurso e a apuração da homologação leem do ato o número do ciclo e não o recalculam.
 
 **Consequências.** O registro do ato ganha dois campos novos, o número do ciclo e a publicação substituída. A consulta dos itens previstos e o envio do ato leem as versões do processo e decidem pelo mesmo critério. Nenhum código de erro novo.
+
+## Emenda 6 (2026-11-29) — a fase e a etapa não declaram a promessa de parecer individual
+
+As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anterior** onde divergir. Requisito afetado: UNI-REQ-0115.
+
+- **A promessa sai da configuração.** A fase e a etapa deixam de declarar se emitem parecer individual por candidato. A declaração só existia para sustentar a ciência individual como início do prazo do recurso, que esta ADR já retirou. A declaração deixa de ser obrigatória, guardada, mostrada e incluída no resumo de integridade da versão publicada.
+- **A regra que dependia dela sai junto.** A fase que prometia parecer individual era obrigada a publicar ao menos um resultado. Sem a promessa, a regra deixa de existir, e com ela o código `uniplus.selecao.fase_cronograma.parecer_individual_sem_resultado`.
+- **O parecer individual em si não muda.** Sai só a promessa na configuração.
+
+**Confirmação:** a gravação da fase e da etapa sem a declaração não é recusada. O documento de configuração que ainda a traz é recusado como campo desconhecido, com o caminho do campo (ver a emenda de 2026-11-29 da [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)).

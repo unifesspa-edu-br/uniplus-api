@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A etapa como está agora, lida como se acabasse de ser declarada: a âncora de uma janela recursal pode ter ficado sem o que a
+/// A etapa como está agora, lida como se acabasse de ser declarada: o evento que inicia o prazo de um recurso pode ter ficado sem o que o
 /// sustentava, e a hidratação do EF materializa estado violado. O conceito não é parte da entidade e fica ausente.
 /// </summary>
 internal static class EtapaComoDeclarada
@@ -28,7 +28,6 @@ internal static class EtapaComoDeclarada
 
     private static PublicacoesDaEtapa Publicacoes(EtapaProcesso etapa) => new(
         [.. OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos)],
-        etapa.EmiteParecerIndividual,
         [.. etapa.Recursos],
         [.. etapa.TiposDeDecisao.Select(static tipo => tipo.Codigo())]);
 }

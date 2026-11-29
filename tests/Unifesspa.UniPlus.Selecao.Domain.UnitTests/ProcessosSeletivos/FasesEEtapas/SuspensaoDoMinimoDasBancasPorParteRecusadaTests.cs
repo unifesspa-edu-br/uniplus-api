@@ -48,7 +48,6 @@ public sealed class SuspensaoDoMinimoDasBancasPorParteRecusadaTests
             Forma = FormaDeAvaliacao.Humana,
             RegraConsolidacao = AvaliacaoUnica,
             Passo = 0.5m,
-            EmiteParecerIndividual = true,
         }).ComRecurso().Adotada();
 
     private static IReadOnlyList<FieldError> Minimo(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>

@@ -24,7 +24,6 @@ public sealed class DefinirCronogramaFasesMesmoMomentoAusenteTests
     private static FaseCronogramaInput ComMarcasEProdutoRecusados(FaseCronogramaInput fase) =>
         fase with
         {
-            EmiteParecerIndividual = null,
             NoMesmoMomentoDaAnterior = null,
             Inicio = new DateTimeOffset(2026, 2, 10, 0, 0, 0, TimeSpan.Zero),
             Fim = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero),
@@ -53,18 +52,17 @@ public sealed class DefinirCronogramaFasesMesmoMomentoAusenteTests
         cenario.Processo.CronogramaFases.Single().NoMesmoMomentoDaAnterior.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "A marca e a promessa de parecer ausentes saem juntas, junto do produto recusado, na ordem dos campos; o período invertido não entra porque a fase com produto recusado não é criada")]
-    public async Task Handle_VariasRecusasNaMesmaFase_AcumulaAsTresNaOrdem()
+    [Fact(DisplayName = "A marca ausente sai junto do produto recusado, na ordem dos campos; o período invertido não entra porque a fase com produto recusado não é criada")]
+    public async Task Handle_VariasRecusasNaMesmaFase_AcumulaAsDuasNaOrdem()
     {
         (CenarioDoCronogramaDeFases cenario, FaseCronogramaInput fase) = CenarioComUmaFase();
         FaseCronogramaInput recusada = ComMarcasEProdutoRecusados(fase);
 
         Result resultado = await cenario.DefinirFasesAsync(recusada);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("fases[0].emiteParecerIndividual", CodigosDeValidacao.Obrigatorio),
-            ("fases[0].noMesmoMomentoDaAnterior", CodigosDeValidacao.Obrigatorio),
-            ("fases[0].produtos[0].papel", "ProdutoDaFase.PapelDesconhecido"));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Equal(
+            ("fases[0].noMesmoMomentoDaAnterior", CodigosDeValidacao.Obrigatorio, "Informe se a fase acontece no mesmo momento da fase anterior."),
+            ("fases[0].produtos[0].papel", "ProdutoDaFase.PapelDesconhecido", "O papel declarado não é um dos aceitos — use 'PRELIMINAR', 'DEFINITIVO' ou nenhum."));
         cenario.Processo.CronogramaFases.Should().BeEmpty();
     }
 

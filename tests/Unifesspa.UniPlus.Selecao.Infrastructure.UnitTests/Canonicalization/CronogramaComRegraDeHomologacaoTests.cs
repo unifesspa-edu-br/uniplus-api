@@ -154,7 +154,6 @@ public sealed class CronogramaComRegraDeHomologacaoTests
             Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000001"), "CEPS", "CEPS", "Centro de Processos Seletivos")),
         new PublicacoesDaFase(
             Produtos: [ProdutoDaFase.Reidratar(new Guid("7777bbbb-0000-4000-8000-000000000001"), "RESULTADO_PRELIMINAR_HOMOLOGACAO", PapelDaPublicacaoPrevista.Preliminar)],
-            EmiteParecerIndividual: false,
             RegraRecurso: null,
             RegraDeHomologacao: regra),
         bancasRequeridas: []);

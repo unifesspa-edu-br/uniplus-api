@@ -56,7 +56,6 @@ internal static class ProjecaoDaEtapaDoProcesso
 
     private static PublicacoesDaEtapaDto ProjetarPublicacoes(EtapaProcesso etapa) => new(
         [.. OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos).Select(pr => new ProdutoDaEtapaDto(pr.Id, pr.AtoCodigo, ProjecaoDoPapelDaPublicacao.De(pr.Papel)))],
-        etapa.EmiteParecerIndividual,
         [.. etapa.Recursos.Select(r => ProjetarRecursoDaEtapa(etapa, r))],
         [.. etapa.TiposDeDecisao.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)]);
 

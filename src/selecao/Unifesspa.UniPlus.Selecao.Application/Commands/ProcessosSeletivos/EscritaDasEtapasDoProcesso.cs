@@ -33,15 +33,6 @@ internal static class EscritaDasEtapasDoProcesso
     public static IReadOnlyList<FieldError> ComIndice(IEnumerable<FieldError> erros, int indice) =>
         [.. erros.Select(erro => erro.NoCaminhoDe($"etapas[{indice}]"))];
 
-    /// <summary>
-    /// A promessa de parecer individual ausente de cada etapa, no campo da etapa. Não depende de nenhuma outra conferência, e a
-    /// definição das etapas a soma às recusas de qualquer passada em que o pedido pare, para que nenhuma a esconda.
-    /// </summary>
-    public static IReadOnlyList<FieldError> ParecerIndividualAusente(IReadOnlyList<EtapaProcessoInput> etapas) =>
-        [.. etapas.SelectMany((etapa, indice) => ComIndice(
-            new[] { RecusaDoBooleanoAusente.De(etapa.EmiteParecerIndividual, "emiteParecerIndividual", "Informe se a etapa promete parecer individual.") }.OfType<FieldError>(),
-            indice))];
-
     public static List<ItemDeAvaliacaoDeclarado> ItensDeclarados(EtapaProcessoInput input) =>
         [.. (input.ItensDeAvaliacao ?? []).Select(static i => new ItemDeAvaliacaoDeclarado(i.Id, i.Rotulo ?? string.Empty, i.PontuacaoMaxima))];
 

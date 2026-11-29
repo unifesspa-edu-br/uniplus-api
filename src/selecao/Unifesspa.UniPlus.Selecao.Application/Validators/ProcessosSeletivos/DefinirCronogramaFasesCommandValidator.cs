@@ -16,7 +16,7 @@ using FluentValidation;
 /// cliente HTTP.
 /// <para>A checagem de janela (Fim ≥ Início) NÃO está aqui, de propósito — desde a ADR-0125,
 /// <c>FaseCronograma.JanelaInvertida</c> acumula no domínio junto das demais violações da
-/// mesma fase (ex.: parecer individual prometido sem publicação de resultado). Mantê-la
+/// mesma fase (ex.: ato repetido na mesma fase). Mantê-la
 /// também aqui faria o FluentValidation
 /// (middleware, sempre roda primeiro) bloquear sozinho um payload com janela invertida +
 /// outra violação, entregando ao cliente só o erro de janela — a acumulação do domínio

@@ -20,7 +20,7 @@ public sealed class CondicaoDeHomologacaoComDefeitoNoDocumentoTests
     {
         var item = new { codigoDoDado = CondicaoDeHomologacaoComDefeitoDeTeste.Dado, operador = "ALGUM_DE", valor = CondicaoDeHomologacaoComDefeitoDeTeste.Valor };
         CondicaoNoDocumento condicao = Condicao(TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep, CondicaoDeHomologacaoComDefeitoDeTeste.Edicao, CondicaoDeHomologacaoComDefeitoDeTeste.Motivo) with { Enquadramento = JsonSerializer.SerializeToElement(new[] { new[] { item } }) };
-        FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with { Publicacoes = new([], false, null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, [new([condicao])])) };
+        FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with { Publicacoes = new([], null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, [new([condicao])])) };
         IdentificacaoECronogramaLidos lidos = Ler(Documento(fase));
         const string caminho = "fases[0].regraDeHomologacao.alternativas[0].condicoes[0].";
         PartesRecusadas(lidos).Select(parte => (parte.Codigo, parte.Ponteiro)).Should().Equal(
@@ -30,7 +30,7 @@ public sealed class CondicaoDeHomologacaoComDefeitoNoDocumentoTests
     public void Ler_DuasCondicoesInvalidasNoEnquadramento_AcumulaCausasNaOrdem()
     {
         CondicaoNoDocumento condicao = Condicao(TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep, 2025, "MOTIVO_FICTICIO") with { Enquadramento = CondicaoDeHomologacaoComDefeitoDeTeste.Enquadramento };
-        FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with { Publicacoes = new([], false, null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, [new([condicao])])) };
+        FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with { Publicacoes = new([], null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, [new([condicao])])) };
         IdentificacaoECronogramaLidos lidos = Ler(Documento(fase));
         const string caminho = "fases[0].regraDeHomologacao.alternativas[0].condicoes[0].";
         PartesRecusadas(lidos).Select(parte => (parte.Codigo, parte.Ponteiro)).Should().Equal(

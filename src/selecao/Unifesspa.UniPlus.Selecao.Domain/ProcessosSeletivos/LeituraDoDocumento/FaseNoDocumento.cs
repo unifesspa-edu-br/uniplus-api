@@ -23,10 +23,9 @@ public sealed record FaseNoDocumento(
 /// <summary>O que a fase cita por código: a fase canônica e a unidade que responde por ela.</summary>
 public sealed record ReferenciasDaFaseNoDocumento(string FaseCanonicaCodigo, string? UnidadeResponsavelCodigo);
 
-/// <summary>O que a fase publica e decide: os atos, o parecer individual, os tipos de decisão e a regra de homologação das inscrições.</summary>
+/// <summary>O que a fase publica e decide: os atos, os tipos de decisão e a regra de homologação das inscrições.</summary>
 public sealed record PublicacoesNoDocumento(
     IReadOnlyList<ProdutoNoDocumento> Produtos,
-    bool EmiteParecerIndividual,
     IReadOnlyList<string?>? TiposDeDecisao,
     RegraDeHomologacaoNoDocumento? RegraDeHomologacao);
 

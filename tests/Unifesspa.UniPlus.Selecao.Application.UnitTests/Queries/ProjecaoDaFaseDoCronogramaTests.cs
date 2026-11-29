@@ -68,7 +68,6 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             Cronograma(new UnidadeResponsavelSnapshot(UnidadeId, "CEPS", "CEPS", "Centro de Processos Seletivos"), noMesmoMomentoDaAnterior),
             new PublicacoesDaFase(
                 Produtos: Produtos(),
-                EmiteParecerIndividual: true,
                 RegraRecurso: RegraDeRecurso(),
                 TiposDeDecisao: [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.Classificacao.Codigo()],
                 RegraDeHomologacao: regraDeHomologacao),
@@ -79,7 +78,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             FaseId,
             Origem(agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaIsencao: false),
             Cronograma(unidade: null),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             []);
 
     [Fact(DisplayName = "A fase projeta a identidade e as bancas requeridas no topo")]
@@ -151,7 +150,7 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             UnidadeResponsavel: new UnidadeResponsavelDto(UnidadeId, "CEPS", "Centro de Processos Seletivos")));
     }
 
-    [Fact(DisplayName = "As publicações projetam os produtos em ordem de ato, o resultado, o parecer, a regra de recurso e os tipos de decisão")]
+    [Fact(DisplayName = "As publicações projetam os produtos em ordem de ato, o resultado, a regra de recurso e os tipos de decisão")]
     public void ProjetarFase_Publicacoes_ProjetaCadaCampo()
     {
         FaseCronograma fase = FaseCompleta();
@@ -183,7 +182,6 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
         dto.Publicacoes.RegraRecurso.Should().BeNull();
         dto.Publicacoes.Produtos.Should().BeEmpty();
         dto.Publicacoes.ProduzResultado.Should().BeFalse();
-        dto.Publicacoes.EmiteParecerIndividual.Should().BeFalse();
         dto.Publicacoes.TiposDeDecisao.Should().BeEmpty();
         dto.Publicacoes.RegraDeHomologacao.Should().BeNull();
     }
@@ -212,7 +210,6 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             new ProdutoDaFaseDto(ProdutoDoResultadoId, "RESULTADO_CLASSIFICACAO", CodigoComRotulo<PapelDaPublicacaoPrevista>.De(PapelDaPublicacaoPrevista.Preliminar)),
         ],
         ProduzResultado: true,
-        EmiteParecerIndividual: true,
         RegraRecurso: new RegraRecursoFaseDto(
             regra.Id,
             ProdutoDoResultadoId,

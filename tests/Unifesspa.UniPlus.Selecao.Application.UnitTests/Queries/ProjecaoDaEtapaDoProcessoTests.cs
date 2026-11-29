@@ -49,7 +49,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
     private static EtapaProcesso EtapaCompleta()
     {
         EtapaProcesso etapa = EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, EtapaId, Identificacao("AVALIACAO"), AvaliacaoHumana(), Itens());
-        etapa.DefinirJanelaEParecer(Inicio, Fim, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
+        etapa.DefinirPeriodo(Inicio, Fim).IsSuccess.Should().BeTrue();
         etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo(), TipoMotivoDeDecisao.Classificacao.Codigo()]).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos([ProdutoDaEtapa.Reidratar(ProdutoDoResultadoId, "RESULTADO_PRELIMINAR", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.Nomeada(TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, TipoBancaId), "Banca geral"))]);
@@ -145,7 +145,7 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
         grupo.Should().BeEquivalentTo(new JanelaDaEtapaDto(Inicio: Inicio, Fim: Fim));
     }
 
-    [Fact(DisplayName = "As publicações projetam os produtos, o parecer, os recursos e os tipos de decisão")]
+    [Fact(DisplayName = "As publicações projetam os produtos, os recursos e os tipos de decisão")]
     public void ProjetarEtapa_Publicacoes_ProjetaCadaCampo()
     {
         EtapaProcesso etapa = EtapaCompleta();
@@ -182,7 +182,6 @@ public sealed class ProjecaoDaEtapaDoProcessoTests
 
     private static PublicacoesDaEtapaDto PublicacoesEsperadas(RecursoDaEtapa recurso) => new(
         Produtos: [new ProdutoDaEtapaDto(ProdutoDoResultadoId, "RESULTADO_PRELIMINAR", CodigoComRotulo<PapelDaPublicacaoPrevista>.De(PapelDaPublicacaoPrevista.Preliminar))],
-        EmiteParecerIndividual: true,
         Recursos:
         [
             new RecursoDaEtapaDto(

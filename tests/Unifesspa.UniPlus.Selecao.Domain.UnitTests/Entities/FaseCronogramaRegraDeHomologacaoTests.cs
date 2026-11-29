@@ -25,7 +25,7 @@ public sealed class FaseCronogramaRegraDeHomologacaoTests
             Guid.CreateVersion7(), "HOMOLOGACAO_INSCRICOES", OrigemDataFase.NaExecucao,
             agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)], false, null, tipos, regra),
+        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)], null, tipos, regra),
         []).Value!;
 
     [Fact(DisplayName = "A fase guarda a regra declarada nas publicações e, sem declarar, fica sem regra")]

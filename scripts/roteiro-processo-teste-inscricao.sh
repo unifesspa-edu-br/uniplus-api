@@ -934,13 +934,12 @@ definir_cronograma_fases() {
             \"ordem\": 1, \"faseCanonicaId\": \"$FASE_INSCRICAO_ID\",
             \"inicio\": \"$inicio_inscricao\", \"fim\": \"$fim_inscricao\",
             \"produtos\": [],
-            \"emiteParecerIndividual\": false, \"bancasRequeridas\": [], \"regraRecurso\": null
+            \"bancasRequeridas\": [], \"regraRecurso\": null
         },
         {
             \"ordem\": 2, \"faseCanonicaId\": \"$FASE_RESULTADO_ID\",
             \"inicio\": \"$inicio_resultado\", \"fim\": \"$fim_resultado\",
             \"produtos\": [{\"atoCodigo\": \"RESULTADO_CLASSIFICACAO\", \"papel\": \"DEFINITIVO\"}],
-            \"emiteParecerIndividual\": false,
             \"bancasRequeridas\": [$banca_homologacao], \"regraRecurso\": null, \"tiposDeDecisao\": [\"HOMOLOGACAO_DAS_INSCRICOES\"],
             \"regraDeHomologacao\": {
                 \"resultadoAtoCodigo\": \"RESULTADO_CLASSIFICACAO\",
@@ -955,17 +954,17 @@ definir_cronograma_fases() {
             \"ordem\": 3, \"faseCanonicaId\": \"$FASE_HABILITACAO_ID\",
             \"inicio\": \"$inicio_habilitacao\", \"fim\": \"$fim_habilitacao\",
             \"produtos\": [],
-            \"emiteParecerIndividual\": false, \"bancasRequeridas\": [], \"regraRecurso\": null
+            \"bancasRequeridas\": [], \"regraRecurso\": null
         },
         {
             \"ordem\": 4, \"faseCanonicaId\": \"$FASE_CHAMADA_ID\",
             \"inicio\": \"$(na_data 2027-02-18 00:00:00)\", \"fim\": \"$(na_data 2027-03-05 23:59:59)\",
-            \"produtos\": [], \"emiteParecerIndividual\": false, \"bancasRequeridas\": [], \"regraRecurso\": null
+            \"produtos\": [], \"bancasRequeridas\": [], \"regraRecurso\": null
         },
         {
             \"ordem\": 5, \"faseCanonicaId\": \"$FASE_MATRICULA_ID\",
             \"inicio\": \"$(na_data 2027-02-19 00:00:00)\", \"fim\": \"$(na_data 2027-03-11 23:59:59)\",
-            \"produtos\": [], \"emiteParecerIndividual\": false, \"bancasRequeridas\": [], \"regraRecurso\": null
+            \"produtos\": [], \"bancasRequeridas\": [], \"regraRecurso\": null
         }
     ]"
     # A fase de classificação, quando o roteiro declara uma etapa nela, ocupa o
@@ -974,7 +973,7 @@ definir_cronograma_fases() {
         fases=$(jq -c --arg fase "$FASE_CLASSIFICACAO_ID" --arg inicio "$(na_data 2027-01-17 00:00:00)" --arg fim "$(na_data 2027-01-25 23:59:59)" \
             --argjson banca_notas "$(banca_requerida BANCA_IMPORTACAO_NOTAS_INEP)" '
             [.[0], {ordem: 2, faseCanonicaId: $fase, inicio: $inicio, fim: $fim, produtos: [],
-                emiteParecerIndividual: false, bancasRequeridas: [$banca_notas], regraRecurso: null}]
+                bancasRequeridas: [$banca_notas], regraRecurso: null}]
             + (.[1:] | map(.ordem += 1))' <<< "$fases")
     fi
     # Toda fase precisa de unidade responsável para o processo publicar; no roteiro, é a

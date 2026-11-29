@@ -112,11 +112,11 @@ public sealed class DefinirEtapasProdutosDaEtapaTests
 
     private static EtapaProcessoInput EtapaDeProvaObjetiva(params ProdutoDaEtapaInput[] produtos) => new(
         "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
-        Produtos: produtos, Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+        Produtos: produtos, Bancas: [], Recursos: []);
 
     private static EtapaProcessoInput EtapaDeRedacao(params ProdutoDaEtapaInput[] produtos) => new(
         "Redação", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 2, 1m, null,
-        Produtos: produtos, Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+        Produtos: produtos, Bancas: [], Recursos: []);
 
     private static ITipoAtoPublicadoReader CatalogoSemAto()
     {

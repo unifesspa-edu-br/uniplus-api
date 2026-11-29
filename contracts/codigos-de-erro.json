@@ -5917,11 +5917,6 @@
       "titulo": "Fase com data fixada no edital exige início e término do período"
     },
     {
-      "codigo": "uniplus.selecao.fase_cronograma.parecer_individual_sem_resultado",
-      "status": 422,
-      "titulo": "A fase promete parecer individual e não publica nenhum resultado"
-    },
-    {
       "codigo": "uniplus.selecao.fase_cronograma.permutacao_de_ordem_nao_suportada",
       "status": 422,
       "titulo": "A redefinição do cronograma troca a Ordem entre fases já existentes formando um ciclo fechado, que não pode ser persistido em uma única chamada"

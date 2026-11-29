@@ -25,7 +25,6 @@ internal static class PiorCasoDoCronogramaDeFases
     private static FaseCronogramaInput Fase(int ordem, int tiposDeBanca, int categorias, IReadOnlyList<string> tiposDeAto) => new(
         ordem, Guid.NewGuid(),
         [.. tiposDeAto.Select(static ato => new ProdutoDaFaseInput(ato, PapelDaPublicacaoPrevista.Preliminar.Codigo()))],
-        true,
         [.. Enumerable.Range(0, tiposDeBanca).Select(_ => Banca(categorias))],
         InicioDasFases, InicioDasFases.AddDays(30),
         RegraDeRecurso(tiposDeAto),

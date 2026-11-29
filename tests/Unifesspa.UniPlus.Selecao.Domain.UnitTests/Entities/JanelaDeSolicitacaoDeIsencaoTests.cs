@@ -191,7 +191,7 @@ public sealed class JanelaDeSolicitacaoDeIsencaoTests
                 origemId: Guid.CreateVersion7(), codigo: "INSCRICAO", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true,
                 coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: inicio, Fim: fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
     private static FaseCronograma FaseDeIsencao(
@@ -206,7 +206,6 @@ public sealed class JanelaDeSolicitacaoDeIsencaoTests
                     ProdutoDaFase.Reidratar(ProdutoPreliminarId, "RESULTADO_ISENCAO", PapelDaPublicacaoPrevista.Preliminar),
                     ProdutoDaFase.Criar("RESULTADO_ISENCAO", PapelDaPublicacaoPrevista.Definitivo),
                 ],
-                EmiteParecerIndividual: false,
                 RegraRecurso: recurso ?? RecursoEmDiasUteis(2m)),
             bancasRequeridas: []).Value!;
 

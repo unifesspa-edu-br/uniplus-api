@@ -31,7 +31,7 @@ public sealed class CampoOmitidoDeItemDeListaEndpointTests
 
         using HttpResponseMessage resposta = await PutEtapasAsync(api, processoId, new object[]
         {
-            new { nome = "Prova Objetiva", tipoEtapaOrigemId = PayloadsDoEnvelopeFechado.TipoEtapaProvaObjetivaOrigemId, faseCodigo = "PROVA", emiteParecerIndividual = false },
+            new { nome = "Prova Objetiva", tipoEtapaOrigemId = PayloadsDoEnvelopeFechado.TipoEtapaProvaObjetivaOrigemId, faseCodigo = "PROVA" },
         });
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirCamposAsync(resposta, "etapas[0].produtos", "etapas[0].bancas", "etapas[0].recursos");

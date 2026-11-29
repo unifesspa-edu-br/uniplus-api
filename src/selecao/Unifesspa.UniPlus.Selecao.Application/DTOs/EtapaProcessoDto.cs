@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// <param name="Identificacao">Quem a etapa é no processo: o nome, o caráter, o tipo, a ordem e a fase onde acontece.</param>
 /// <param name="Nota">O peso da etapa na nota final e a escala em que a nota é lançada.</param>
 /// <param name="Avaliacao">Como a banca chega à nota: a forma de avaliação, a consolidação, os itens e a escala de atendimento.</param>
-/// <param name="Janela">A janela própria da etapa.</param>
-/// <param name="Publicacoes">O que a etapa publica e decide: os produtos, o parecer, os recursos e os tipos de decisão.</param>
+/// <param name="Janela">O período próprio da etapa.</param>
+/// <param name="Publicacoes">O que a etapa publica e decide: os produtos, os recursos e os tipos de decisão.</param>
 public sealed record EtapaProcessoDto(
     Guid Id,
     IdentificacaoDaEtapaDto Identificacao,
@@ -78,19 +78,17 @@ public sealed record AvaliacaoDaEtapaDto(
     IReadOnlyList<ItemDeAvaliacaoDto> ItensDeAvaliacao,
     IReadOnlyList<NivelDeAtendimentoDto>? EscalaDeAtendimento);
 
-/// <summary>A janela própria da etapa, em UTC.</summary>
-/// <param name="Inicio">O início da janela própria; nulo quando a etapa herda a da fase.</param>
-/// <param name="Fim">O fim da janela própria; nulo quando a etapa herda a da fase.</param>
+/// <summary>O período próprio da etapa, em UTC.</summary>
+/// <param name="Inicio">O início do período próprio; nulo quando a etapa herda o da fase.</param>
+/// <param name="Fim">O fim do período próprio; nulo quando a etapa herda o da fase.</param>
 public sealed record JanelaDaEtapaDto(DateTimeOffset? Inicio, DateTimeOffset? Fim);
 
-/// <summary>O que a etapa publica e decide: os produtos, o parecer, os recursos e os tipos de decisão.</summary>
+/// <summary>O que a etapa publica e decide: os produtos, os recursos e os tipos de decisão.</summary>
 /// <param name="Produtos">Os atos que a etapa publica, com o papel de cada publicação.</param>
-/// <param name="EmiteParecerIndividual">Se a etapa promete parecer individual por candidato.</param>
 /// <param name="Recursos">Os recursos que a etapa admite, cada um ancorado num produto dela.</param>
 /// <param name="TiposDeDecisao">Os tipos de decisão que a etapa declara produzir, cada um com código e rótulo, em ordem alfabética ordinal do código e sem repetição.</param>
 public sealed record PublicacoesDaEtapaDto(
     IReadOnlyList<ProdutoDaEtapaDto> Produtos,
-    bool EmiteParecerIndividual,
     IReadOnlyList<RecursoDaEtapaDto> Recursos,
     IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> TiposDeDecisao);
 

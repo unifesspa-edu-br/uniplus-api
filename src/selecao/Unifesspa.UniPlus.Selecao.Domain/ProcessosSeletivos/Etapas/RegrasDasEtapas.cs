@@ -166,8 +166,7 @@ internal static class RegrasDasEtapas
     /// avalia o mérito, porque ninguém atribui a nota. Também não declara produto nem recurso ancorado em ato, porque o
     /// resultado é publicado pela fase. Que seja no máximo uma por processo, porque a nota do ENEM é uma só por candidato, e
     /// essas duas últimas regras são da declaração das etapas (<see cref="ConjuntoDasEtapas"/>), que numera as etapas como o
-    /// cliente as enviou, e aqui não se repetem. O parecer individual é admitido, não exigido: nesta etapa ele é o espelho do cálculo gerado pelo sistema, e
-    /// é dele que corre o recurso individual ancorado na ciência.
+    /// cliente as enviou, e aqui não se repetem.
     /// </summary>
     /// <param name="classificacao">
     /// <see langword="null"/> enquanto a classificação não foi gravada — aí a coerência

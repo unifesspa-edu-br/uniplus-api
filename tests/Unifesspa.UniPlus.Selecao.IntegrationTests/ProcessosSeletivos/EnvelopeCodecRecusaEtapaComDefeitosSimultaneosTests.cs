@@ -14,34 +14,34 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Adult
 
 /// <summary>
 /// Uma etapa do envelope com dois defeitos ao mesmo tempo é recusada pelo primeiro na ordem em que a leitura
-/// confere a etapa: forma da etapa, forma dos produtos, forma e regra da janela, tipos de decisão, forma das
+/// confere a etapa: forma da etapa, forma dos produtos, forma e regra do período, tipos de decisão, forma das
 /// bancas, id de banca repetido, produto duplicado e, por fim, os recursos. A ordem decide qual recusa o cadastro devolve, e a
 /// leitura dividida em passos não pode trocá-la.
 /// </summary>
 public sealed class EnvelopeCodecRecusaEtapaComDefeitosSimultaneosTests
 {
-    [Fact(DisplayName = "Produto sem chave e janela invertida: recusa o produto")]
-    public void ProdutoSemChave_JanelaInvertida_RecusaOProduto()
+    [Fact(DisplayName = "Produto sem chave e período invertido: recusa o produto")]
+    public void ProdutoSemChave_PeriodoInvertido_RecusaOProduto()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
         {
-            InverterAJanela(PrimeiraEtapa(envelope));
+            InverterOPeriodo(PrimeiraEtapa(envelope));
             PrimeiraEtapa(envelope)["publicacoesPrevistas"]![0]!.AsObject().Remove("atoCodigo");
         });
 
         ConferirRecusaEm(resultado, "etapas[0].publicacoesPrevistas[0]");
     }
 
-    [Fact(DisplayName = "Janela invertida e tipos de decisão fora de ordem: recusa a janela")]
-    public void JanelaInvertida_TiposForaDeOrdem_RecusaAJanela()
+    [Fact(DisplayName = "Período invertido e tipos de decisão fora de ordem: recusa o período")]
+    public void PeriodoInvertido_TiposForaDeOrdem_RecusaOPeriodo()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
         {
-            InverterAJanela(PrimeiraEtapa(envelope));
+            InverterOPeriodo(PrimeiraEtapa(envelope));
             DesordenarOsTiposDeDecisao(PrimeiraEtapa(envelope));
         });
 
-        ConferirRecusaEm(resultado, "etapas[0]", "a janela da etapa está invertida");
+        ConferirRecusaEm(resultado, "etapas[0]", "o período da etapa está invertido");
     }
 
     [Fact(DisplayName = "Banca com o id repetido e produto repetido: recusa as bancas")]
@@ -81,7 +81,7 @@ public sealed class EnvelopeCodecRecusaEtapaComDefeitosSimultaneosTests
 
     private static JsonObject PrimeiraEtapa(JsonObject envelope) => envelope["etapas"]!.AsArray()[0]!.AsObject();
 
-    private static void InverterAJanela(JsonObject etapa)
+    private static void InverterOPeriodo(JsonObject etapa)
     {
         DateTimeOffset inicio = new(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
         etapa["inicio"] = HashCanonicalComputer.SerializeInstantCanonical(inicio);

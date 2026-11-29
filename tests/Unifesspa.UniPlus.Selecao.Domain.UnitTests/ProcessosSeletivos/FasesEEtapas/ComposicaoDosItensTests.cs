@@ -39,7 +39,7 @@ public sealed class ComposicaoDosItensTests
             Guid.CreateVersion7(),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, false, false, false, false),
             new DecisoesDeCronogramaDaFase(ordem, inicio, fim, UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([preliminar, Definitivo($"RESULTADO_{codigo}")], false, comRecurso ? RecursoAncoradoEm(preliminar.Id) : null),
+            new PublicacoesDaFase([preliminar, Definitivo($"RESULTADO_{codigo}")], comRecurso ? RecursoAncoradoEm(preliminar.Id) : null),
             []);
     }
 
@@ -72,7 +72,7 @@ public sealed class ComposicaoDosItensTests
     {
         ProcessoSeletivo processo = ApoioDaPublicacaoDoProcessoSeletivo.NovoProcessoConforme();
         EtapaProcesso etapa = EtapaCarregada("Redação", 2, "PROVA");
-        etapa.DefinirJanelaEParecer(Inicio.AddDays(2), Inicio.AddDays(3), emiteParecerIndividual: false).IsSuccess.Should().BeTrue();
+        etapa.DefinirPeriodo(Inicio.AddDays(2), Inicio.AddDays(3)).IsSuccess.Should().BeTrue();
         ConfiguracaoDeclarada lida = ConfiguracaoLidaBuilder.Do(processo)
             .ComFase(FaseCarregada("PROVA", 2, Inicio.AddDays(9), Inicio)).ComEtapa(etapa).Montar();
 

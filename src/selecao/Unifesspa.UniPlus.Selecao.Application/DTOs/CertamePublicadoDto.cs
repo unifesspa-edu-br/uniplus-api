@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 public sealed record TipoCatalogadoCertameDto(string Codigo, string Nome);
 
 /// <summary>
-/// Janela de inscrição e o identificador legível do edital. O número é opcional: nem toda
+/// Período de inscrição e o identificador legível do edital. O número é opcional: nem toda
 /// publicação o declara.
 /// </summary>
 public sealed record PeriodoInscricaoCertameDto(string? Numero, DateTimeOffset Inicio, DateTimeOffset Fim);
@@ -116,8 +116,7 @@ public sealed record EtapaCertameDto(
     int? Ordem,
     string? FaseCodigo,
     DateTimeOffset? Inicio,
-    DateTimeOffset? Fim,
-    bool EmiteParecerIndividual);
+    DateTimeOffset? Fim);
 
 /// <summary>Quantas vagas cada modalidade recebe numa oferta de curso.</summary>
 public sealed record VagaPorModalidadeCertameDto(string ModalidadeCodigo, int Quantidade);
@@ -152,7 +151,7 @@ public sealed record QuadroDeVagasCertameDto(
     IReadOnlyList<VagaPorModalidadeCertameDto> Quadro,
     int TotalDeVagasDoEdital);
 
-/// <summary>Uma fase do cronograma, com a janela que o candidato precisa observar.</summary>
+/// <summary>Uma fase do cronograma, com o período que o candidato precisa observar.</summary>
 public sealed record FaseCronogramaCertameDto(
     int Ordem,
     string Codigo,
@@ -288,7 +287,7 @@ public sealed record CertamePublicadoDto(
     public ProvaPresencialCertameDto ProvaPresencial { get; init; } = new(false, []);
 
     /// <summary>
-    /// Situação da janela de inscrição no instante da leitura, pela mesma regra da vitrine.
+    /// Situação do período de inscrição no instante da leitura, pela mesma regra da vitrine.
     /// </summary>
     /// <remarks>
     /// Fica fora do construtor e é omitida quando nula: o documento divulgado é gravado sem ela, e a

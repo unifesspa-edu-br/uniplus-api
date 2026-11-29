@@ -16,7 +16,7 @@ public sealed class EscritaDasEtapasDoProcessoRotulosTests
     private static EtapaProcessoInput Etapa(
         IReadOnlyList<ItemDeAvaliacaoInput>? itens = null, IReadOnlyList<NivelDeAtendimentoInput>? niveis = null) => new(
         "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), 1, 1m, null,
-        Produtos: [], Bancas: [], Recursos: [], ItensDeAvaliacao: itens, EscalaDeAtendimento: niveis, EmiteParecerIndividual: false);
+        Produtos: [], Bancas: [], Recursos: [], ItensDeAvaliacao: itens, EscalaDeAtendimento: niveis);
 
     private static (string?, string)[] Recusas(Result resultado) =>
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];

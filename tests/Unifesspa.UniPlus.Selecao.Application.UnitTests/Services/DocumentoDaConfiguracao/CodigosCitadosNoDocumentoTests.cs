@@ -18,7 +18,7 @@ public sealed class CodigosCitadosNoDocumentoTests
     private static readonly ParametrosDeclaradosDoRecurso Prazo = new(new PrazoDeclarado(1m, "HORAS"), false, PrazoDeclarado.Ausente, "SEM_EFEITO_SUSPENSIVO", "TODOS_OS_PARTICIPANTES_DO_ATO", null);
 
     private static FaseNoDocumento Fase(int posicao, string faseCanonica, string? unidade = null) =>
-        new(posicao, $"fase_{posicao}", new(faseCanonica, unidade), new(null, null), new([], false, null, null), [], null);
+        new(posicao, $"fase_{posicao}", new(faseCanonica, unidade), new(null, null), new([], null, null), [], null);
 
     private static FaseNoDocumento ComProdutos(FaseNoDocumento fase, params string[] atos) =>
         fase with { Publicacoes = fase.Publicacoes with { Produtos = [.. atos.Select(static (ato, posicao) => new ProdutoNoDocumento(posicao, ato, null))] } };

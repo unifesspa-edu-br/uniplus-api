@@ -114,7 +114,7 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
             new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "DEFINITIVO"),
         ],
         Bancas: [],
-        Recursos: recursos, EmiteParecerIndividual: false);
+        Recursos: recursos);
 
     private static IRegraCatalogoReader CatalogoComARegraDeRecurso()
     {

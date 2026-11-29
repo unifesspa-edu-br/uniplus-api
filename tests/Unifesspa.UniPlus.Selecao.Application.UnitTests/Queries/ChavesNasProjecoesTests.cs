@@ -18,7 +18,7 @@ public sealed class ChavesNasProjecoesTests
             ChaveLocal.Criar("fase_avaliacao_2").Value!, Guid.NewGuid(),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "AVALIACAO", OrigemDataFase.NoEdital, true, false, false, false),
             new DecisoesDeCronogramaDaFase(1, null, null, null),
-            new PublicacoesDaFase([], false, null), []);
+            new PublicacoesDaFase([], null), []);
 
         ProjecaoDaFaseDoCronograma.ProjetarFase(fase, QuantidadesDeTeste.Nenhuma).Chave.Should().Be("fase_avaliacao_2");
     }

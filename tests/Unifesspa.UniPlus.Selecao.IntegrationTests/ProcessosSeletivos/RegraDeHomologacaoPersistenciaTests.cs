@@ -139,7 +139,7 @@ public sealed class RegraDeHomologacaoPersistenciaTests(ProcessoSeletivoDbFixtur
     private static FaseCronograma NovaFase(Guid origemId, RegraDeHomologacaoDasInscricoes? regra) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(origemId, "HOMOLOGACAO_INSCRICOES", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: ProdutosDoResultado(regra), EmiteParecerIndividual: false, RegraRecurso: null, TiposDeDecisao: [], RegraDeHomologacao: regra),
+        new PublicacoesDaFase(Produtos: ProdutosDoResultado(regra), RegraRecurso: null, TiposDeDecisao: [], RegraDeHomologacao: regra),
         bancasRequeridas: []).Value!;
 
     private static ProdutoDaFase[] ProdutosDoResultado(RegraDeHomologacaoDasInscricoes? regra) =>

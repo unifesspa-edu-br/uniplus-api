@@ -230,13 +230,12 @@ public sealed class ProcessoSeletivoEtapaNotaEnemTests
             .Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemDuplicada");
     }
 
-    [Fact(DisplayName = "Banca e parecer continuam valendo para as demais etapas")]
-    public void DefinirEtapas_OutraEtapaComBancaEParecer_Aceita()
+    [Fact(DisplayName = "A banca continua valendo para as demais etapas")]
+    public void DefinirEtapas_OutraEtapaComBanca_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
         EtapaProcesso redacao = EtapaRedacao();
         redacao.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.CorrecaoDeRedacoes, Guid.CreateVersion7()))]);
-        redacao.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
 
         Result result = processo.DefinirEtapas([EtapaNotaEnem(), redacao]);
 

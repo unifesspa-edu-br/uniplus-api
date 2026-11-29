@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Uma etapa de avaliação como o documento a traz. A posição é a da etapa na lista enviada, e a ordem dela é essa posição mais 1: o
-/// documento não tem <c>ordem</c>. A chave é a que o autor escolheu e as outras partes citam. A janela própria ausente quer dizer
-/// que a etapa segue a da fase.
+/// documento não tem <c>ordem</c>. A chave é a que o autor escolheu e as outras partes citam. O período próprio ausente quer dizer
+/// que a etapa segue o da fase.
 /// </summary>
 public sealed record EtapaNoDocumento(
     int PosicaoNoDocumento,
@@ -18,9 +18,6 @@ public sealed record EtapaNoDocumento(
 {
     /// <summary>Os atos que a etapa publica, cada um com o papel; o campo ausente é a lista vazia.</summary>
     public IReadOnlyList<ProdutoNoDocumento> PublicacoesPrevistas { get; init; } = [];
-
-    /// <summary>Se a etapa promete parecer individual a cada candidato; o campo ausente vale sem a promessa.</summary>
-    public bool EmiteParecerIndividual { get; init; }
 
     /// <summary>Os tipos de decisão que a etapa declara produzir, como foram escritos; ausente é nulo.</summary>
     public IReadOnlyList<string?>? TiposDeDecisao { get; init; }

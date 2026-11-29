@@ -15,7 +15,7 @@ internal static class FaseCronogramaBuilder
         Result<FaseCronograma> fase = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "AVALIACAO", OrigemDataFase.NaExecucao, false, false, false, false),
             new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], false, null), bancasRequeridas: []);
+            new PublicacoesDaFase([], null), bancasRequeridas: []);
         fase.IsSuccess.Should().BeTrue();
         return fase.Value!;
     }

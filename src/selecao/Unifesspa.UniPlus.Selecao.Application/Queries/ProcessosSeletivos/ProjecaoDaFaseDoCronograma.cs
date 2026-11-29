@@ -56,7 +56,6 @@ internal static class ProjecaoDaFaseDoCronograma
     private static PublicacoesDaFaseDto ProjetarPublicacoes(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
         Produtos: ProjetarProdutosDaFase(fase),
         ProduzResultado: fase.ProduzResultado,
-        EmiteParecerIndividual: fase.EmiteParecerIndividual,
         RegraRecurso: fase.RegraRecurso is { } regraRecurso ? ProjetarRegraDeRecurso(regraRecurso) : null,
         TiposDeDecisao: [.. fase.TiposDeDecisao.Select(CodigoComRotulo<TipoMotivoDeDecisao>.De)],
         RegraDeHomologacao: fase.RegraDeHomologacao is { } regraDeHomologacao ? ProjetarRegraDeHomologacao(regraDeHomologacao, quantidades) : null);

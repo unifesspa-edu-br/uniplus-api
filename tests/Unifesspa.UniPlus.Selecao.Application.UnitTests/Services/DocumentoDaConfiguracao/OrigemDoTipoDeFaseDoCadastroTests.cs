@@ -20,7 +20,7 @@ public sealed class OrigemDoTipoDeFaseDoCadastroTests
         ChaveLocal.Criar("fase").Value!,
         OrigemCanonicaDaFaseDoCadastro.De(cadastro).ComNome(cadastro.Nome),
         new DecisoesDeCronogramaDaFase(1, new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 5, 10, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     [Theory(DisplayName = "A origem copiada do cadastro leva a marca de organizada em chamadas à fase do cronograma")]

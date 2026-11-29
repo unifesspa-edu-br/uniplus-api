@@ -147,7 +147,7 @@ definir_etapa_nota_do_enem() {
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/etapas" "$(jq -nc --arg t "$tipo_id" '[{
         nome: "Nota do ENEM", carater: "AMBAS", tipoEtapaOrigemId: $t, peso: 1, notaMinima: null,
         ordem: 1, faseCodigo: "CLASSIFICACAO", produtos: [], inicio: null, fim: null,
-        emiteParecerIndividual: false, bancas: [], recursos: []
+        bancas: [], recursos: []
     }]')" >/dev/null
     ETAPA_ID=$(api_get "/api/selecao/processos-seletivos/$PROCESSO_ID" | jq -r '.etapas[0].id')
     exigir_id "ETAPA_ID" "$ETAPA_ID"

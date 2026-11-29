@@ -232,7 +232,7 @@ internal sealed class FasesEmMontagem
         Result<FaseCronograma> fase = FaseCronograma.Criar(
             chave, OrigemCanonicaDaFaseDoCadastro.De(insumos.Canonica),
             new(input.Ordem, input.Inicio, input.Fim, insumos.Unidade) { NoMesmoMomentoDaAnterior = input.NoMesmoMomentoDaAnterior.GetValueOrDefault() },
-            new(produtos, input.EmiteParecerIndividual.GetValueOrDefault(), regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
+            new(produtos, regraRecurso, input.TiposDeDecisao, regraDeHomologacao),
             insumos.Bancas);
         Acumular(fase, indice, RecusasDosCamposAusentes(input).Any());
     }
@@ -250,17 +250,13 @@ internal sealed class FasesEmMontagem
         return chave;
     }
 
-    // A ausência de um campo obrigatório é recusada ao começar a fase, antes de qualquer outra verificação, pois não depende delas.
+    // A ausência do campo obrigatório é recusada ao começar a fase, antes de qualquer outra verificação, pois não depende delas.
     // Quando a fase chega a ser criada, a ausência vale "não" só para conferir as demais regras, e a fase não é adotada.
-    private static IEnumerable<FieldError> RecusasDosCamposAusentes(FaseCronogramaInput input)
-    {
-        FieldError?[] recusas =
-        [
-            RecusaDoBooleanoAusente.De(input.EmiteParecerIndividual, "emiteParecerIndividual", "Informe se a fase promete parecer individual."),
-            RecusaDoBooleanoAusente.De(input.NoMesmoMomentoDaAnterior, "noMesmoMomentoDaAnterior", "Informe se a fase acontece no mesmo momento da fase anterior."),
-        ];
-        return recusas.OfType<FieldError>();
-    }
+    private static IEnumerable<FieldError> RecusasDosCamposAusentes(FaseCronogramaInput input) =>
+        RecusaDoBooleanoAusente.De(input.NoMesmoMomentoDaAnterior, "noMesmoMomentoDaAnterior", "Informe se a fase acontece no mesmo momento da fase anterior.")
+            is { } recusa
+            ? [recusa]
+            : [];
 
     private void Acumular(Result<FaseCronograma> fase, int indice, bool campoAusente)
     {

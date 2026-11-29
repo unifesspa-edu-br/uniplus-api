@@ -49,7 +49,7 @@ internal static class ProcessoComIsencaoDeTeste
             new DecisoesDeCronogramaDaFase(
                 Ordem: 2, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 15, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(
-                Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null, TiposDeDecisao: tiposDeDecisao),
+                Produtos: [], RegraRecurso: null, TiposDeDecisao: tiposDeDecisao),
             bancasRequeridas: []).Value!;
         processo.DefinirCronogramaFases([processo.CronogramaFases.Single(), isencao], [])
             .IsSuccess.Should().BeTrue();

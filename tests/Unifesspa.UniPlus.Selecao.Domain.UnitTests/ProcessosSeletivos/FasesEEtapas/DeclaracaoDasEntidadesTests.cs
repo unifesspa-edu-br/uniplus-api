@@ -74,7 +74,7 @@ public sealed class DeclaracaoDasEntidadesTests
             Guid.CreateVersion7(),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, true, false, true, false),
             new DecisoesDeCronogramaDaFase(1, Abertura, Abertura.AddDays(9), UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], false, null),
+            new PublicacoesDaFase([], null),
             [comCandidatosAtendidos]);
     }
 

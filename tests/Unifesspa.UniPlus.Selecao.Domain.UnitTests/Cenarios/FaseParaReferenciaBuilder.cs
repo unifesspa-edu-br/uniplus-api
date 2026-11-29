@@ -13,5 +13,5 @@ internal static class FaseParaReferenciaBuilder
             Guid.CreateVersion7(),
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NoEdital, false, false, coleta, false),
             new DecisoesDeCronogramaDaFase(1, inicio, fim, null),
-            new PublicacoesDaFase([], false, null), []);
+            new PublicacoesDaFase([], null), []);
 }

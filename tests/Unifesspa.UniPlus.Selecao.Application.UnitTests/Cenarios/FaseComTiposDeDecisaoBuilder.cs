@@ -8,7 +8,7 @@ internal static class FaseComTiposDeDecisaoBuilder
 {
     internal static FaseCronograma Reconstituir(FaseCronograma fase, IReadOnlyList<string?> tipos) =>
         FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, fase.Id, Origem(fase), Cronograma(fase),
-            new PublicacoesDaFase([.. fase.Produtos], fase.EmiteParecerIndividual, fase.RegraRecurso, tipos, fase.RegraDeHomologacao),
+            new PublicacoesDaFase([.. fase.Produtos], fase.RegraRecurso, tipos, fase.RegraDeHomologacao),
             [.. fase.BancasRequeridas]);
 
     private static OrigemCanonicaDaFase Origem(FaseCronograma fase) =>

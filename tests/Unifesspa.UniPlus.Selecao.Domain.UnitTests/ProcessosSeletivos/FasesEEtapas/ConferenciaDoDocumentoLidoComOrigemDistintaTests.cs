@@ -24,27 +24,43 @@ public sealed class ConferenciaDoDocumentoLidoComOrigemDistintaTests
     private const int PosicaoDaFaseDeProdutosRepetidosNoDocumento = 1;
     private const int PosicaoDaEtapaSemDefinitivoNoDocumento = 4;
 
+    private static readonly (string? Campo, string Codigo, string Mensagem)[] RecusasNasPosicoesDeOrigem =
+    [
+        (
+            "/cronograma/fases/1/publicacoesPrevistas",
+            "FaseCronograma.AtoDuplicadoNaFase",
+            "Na fase, há ato declarado mais de uma vez no mesmo papel — o par ato e papel é declarado uma única vez por fase."),
+        (
+            "/cronograma/fases/0/publicacoesPrevistas",
+            "RegraRecursoFase.FaseSemProdutoPreliminar",
+            "A fase admite recurso e não publica nenhum produto com papel preliminar — declare o resultado preliminar em que o prazo do recurso começa."),
+        (
+            "/etapas/4/publicacoesPrevistas",
+            "ProcessoSeletivo.EtapaComPreliminarSemDefinitivo",
+            "A etapa 'Prova' publica um resultado preliminar e não publica o definitivo do mesmo tipo de ato. Publique o resultado definitivo na própria etapa."),
+    ];
+
     private static ConfiguracaoDeclarada DocumentoComAsPartesForaDeOrdem()
     {
         FaseCronograma comAtoRepetido = new ModeloDeFase("INSCRICAO", 1).Janela(1, 5)
             .Publicando(ModeloDeFase.Preliminar("RESULTADO_PROVA"), ModeloDeFase.Preliminar("RESULTADO_PROVA")).Adotada();
-        FaseCronograma comParecerSemResultado = (new ModeloDeFase("RESULTADO", 2) { EmiteParecerIndividual = true }).Janela(6, 9).Adotada();
+        FaseCronograma comRecursoSemPreliminar = (new ModeloDeFase("RESULTADO", 2) { RegraRecurso = ModeloDeFase.RecursoAncoradoEm(Guid.CreateVersion7()) }).Janela(6, 9).Adotada();
         EtapaProcesso semDefinitivo = new ModeloDeEtapa("Prova") { Ordem = 1, Produtos = [ModeloDeEtapa.Preliminar("RESULTADO_PROVA")] }.Adotada();
         EtapaProcesso conforme = new ModeloDeEtapa("Redação") { Ordem = 2 }.Adotada();
-        OrigemNoDocumento origem = OrigemForaDeOrdem(comAtoRepetido, comParecerSemResultado, semDefinitivo, conforme);
+        OrigemNoDocumento origem = OrigemForaDeOrdem(comAtoRepetido, comRecursoSemPreliminar, semDefinitivo, conforme);
 
-        return Lida([comAtoRepetido, comParecerSemResultado], [semDefinitivo, conforme], origem);
+        return Lida([comAtoRepetido, comRecursoSemPreliminar], [semDefinitivo, conforme], origem);
     }
 
     private static OrigemNoDocumento OrigemForaDeOrdem(
-        FaseCronograma comAtoRepetido, FaseCronograma comParecerSemResultado, EtapaProcesso semDefinitivo, EtapaProcesso conforme)
+        FaseCronograma comAtoRepetido, FaseCronograma comRecursoSemPreliminar, EtapaProcesso semDefinitivo, EtapaProcesso conforme)
     {
         ParteRecusada daLeitura = new("fases[0].bancasRequeridas", "banca-a", 5, Causa("/cronograma/fases/1/bancasRequeridas/5"));
 
         return OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.DaLista(
-                "fases", [(comParecerSemResultado, 0), (comAtoRepetido, PosicaoDaFaseDeProdutosRepetidosNoDocumento)], OrdemDaConfiguracao.Fases, [daLeitura]),
+                "fases", [(comRecursoSemPreliminar, 0), (comAtoRepetido, PosicaoDaFaseDeProdutosRepetidosNoDocumento)], OrdemDaConfiguracao.Fases, [daLeitura]),
             OrigemNoDocumento.DaLista(
                 "etapas", [(conforme, 0), (semDefinitivo, PosicaoDaEtapaSemDefinitivoNoDocumento)], OrdemDaConfiguracao.Etapas, []),
         ]);
@@ -59,12 +75,7 @@ public sealed class ConferenciaDoDocumentoLidoComOrigemDistintaTests
     {
         IReadOnlyList<FieldError> causas = CausasConvertidas(DocumentoComAsPartesForaDeOrdem());
 
-        causas.Select(static causa => causa.Field).Should().Contain(
-        [
-            "/cronograma/fases/1/publicacoesPrevistas",
-            "/cronograma/fases/0/emiteParecerIndividual",
-            "/etapas/4/publicacoesPrevistas",
-        ]);
+        causas.Select(static causa => (causa.Field, causa.Error.Code, causa.Error.Message)).Should().Contain(RecusasNasPosicoesDeOrigem);
         causas.Count(static causa => causa.Field == "/cronograma/fases/1/bancasRequeridas/5").Should().Be(1);
     }
 
@@ -98,7 +109,7 @@ public sealed class ConferenciaDoDocumentoLidoComOrigemDistintaTests
 
         string?[] campos = [.. CausasConvertidas(comProdutosRecusados).Select(static causa => causa.Field)];
 
-        campos.Should().NotContain("/cronograma/fases/0/emiteParecerIndividual");
+        campos.Should().NotContain("/cronograma/fases/0/publicacoesPrevistas");
         campos.Should().Contain("/cronograma/fases/1/publicacoesPrevistas");
     }
 }

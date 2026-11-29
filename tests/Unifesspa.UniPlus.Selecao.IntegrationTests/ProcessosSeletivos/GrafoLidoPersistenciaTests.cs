@@ -83,7 +83,7 @@ public sealed class GrafoLidoPersistenciaTests(ProcessoSeletivoDbFixture fixture
     private static void ConferirEtapa(EtapaProcesso relida, EtapaProcesso origem)
     {
         ConferirFilhasPresentes(relida);
-        (relida.Inicio, relida.Fim, relida.EmiteParecerIndividual).Should().Be((origem.Inicio, origem.Fim, origem.EmiteParecerIndividual));
+        (relida.Inicio, relida.Fim).Should().Be((origem.Inicio, origem.Fim));
         relida.ItensDeAvaliacao.Select(i => (i.Id, i.Rotulo, i.PontuacaoMaxima))
             .Should().BeEquivalentTo(origem.ItensDeAvaliacao.Select(i => (i.Id, HashCanonicalComputer.NormalizeNfc(i.Rotulo), i.PontuacaoMaxima)));
         relida.Produtos.Select(p => (p.Id, p.AtoCodigo, p.Papel)).Should().BeEquivalentTo(

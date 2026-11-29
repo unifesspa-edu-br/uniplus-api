@@ -50,26 +50,6 @@ public sealed class DefinirEtapasContratoEndpointTests(CascadingFixture ambiente
         await RecusaDeCampoObrigatorioNoDominio.ConferirCamposAsync(resposta, "etapas[0].produtos", "etapas[0].bancas", "etapas[0].recursos");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Definir_PromessaDeParecerOmitidaOuNula_422ComCampoObrigatorio(bool comNulo)
-    {
-        (HttpClient client, Guid processoId) = await PrepararAsync();
-        JsonObject etapa = Etapa();
-        if (comNulo)
-        {
-            etapa["emiteParecerIndividual"] = null;
-        }
-        else
-        {
-            etapa.Remove("emiteParecerIndividual").Should().BeTrue();
-        }
-
-        using HttpResponseMessage resposta = await EnviarAsync(client, processoId, JsonContent.Create(new JsonArray(etapa)));
-        await RecusaDeCampoObrigatorioNoDominio.ConferirCamposAsync(resposta, "etapas[0].emiteParecerIndividual");
-    }
-
     [Fact]
     public async Task Definir_SemCorpo_400ComCodigoProprio()
     {
@@ -150,7 +130,6 @@ public sealed class DefinirEtapasContratoEndpointTests(CascadingFixture ambiente
         ["peso"] = 1,
         ["notaMinima"] = 10,
         ["ordem"] = 1,
-        ["emiteParecerIndividual"] = false,
         ["produtos"] = new JsonArray(),
         ["bancas"] = new JsonArray(),
         ["recursos"] = new JsonArray(),

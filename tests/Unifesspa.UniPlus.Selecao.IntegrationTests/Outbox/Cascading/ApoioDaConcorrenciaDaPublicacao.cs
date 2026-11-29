@@ -45,7 +45,7 @@ internal static class ApoioDaConcorrenciaDaPublicacao
             "Prova Discursiva (revisada)", CaraterEtapa.Classificatoria.Codigo(),
             TipoEtapaOrigemId: new Guid("019fee1e-7000-7000-8000-000000000001"),
             Peso: 1m, NotaMinima: null, Ordem: 1, Produtos: [], Bancas: [], Recursos: [],
-            NotaMaxima: 10m, FormaDeAvaliacao: "OBJETIVA", FaseCodigo: "RESULTADO_FINAL", EmiteParecerIndividual: false)]);
+            NotaMaxima: 10m, FormaDeAvaliacao: "OBJETIVA", FaseCodigo: "RESULTADO_FINAL")]);
 
     internal static DefinirCascataRemanejamentoCommand ComandoCascata(Guid processoId) => new(
         processoId, RegraCodigo: "REMANEJAMENTO_ORDEM_LEI_12711", RegraVersao: "v1",

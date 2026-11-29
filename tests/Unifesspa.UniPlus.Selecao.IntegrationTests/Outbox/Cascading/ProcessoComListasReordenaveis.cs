@@ -136,7 +136,7 @@ internal sealed class ProcessoComListasReordenaveis
         return FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase_classificacao").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(_origemDaFaseComRecurso, CodigoDaFaseComRecurso, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 2, 10, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([preliminar, definitivo], EmiteParecerIndividual: false, recurso),
+            new PublicacoesDaFase([preliminar, definitivo], recurso),
             bancasRequeridas: []).Value!;
     }
 

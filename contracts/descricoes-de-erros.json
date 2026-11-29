@@ -19907,7 +19907,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Uma fase do cronograma foi declarada com `inicio` e `fim` e o `fim` é anterior ao\n`inicio`. O período com fim igual ao início é aceito; só o fim anterior ao início é\nrecusado. A recusa vem em `fases[n].fim`, e a mensagem diz que a data de término é anterior\nà data de início, sem citar a fase.",
-        "A conferência vale seja qual for a origem da data da fase: mesmo a fase cuja data\né definida na execução, e não no edital, não pode ser declarada com período\ninvertido. Ela é feita ao montar cada fase, junto com as outras violações da\nmesma fase (atos repetidos, parecer individual sem resultado, por exemplo), e\nsó para a fase cujos atos foram montados sem recusa; por isso uma violação nos\natos de uma fase pode esconder, até ser corrigida, o período invertido dela."
+        "A conferência vale seja qual for a origem da data da fase: mesmo a fase cuja data\né definida na execução, e não no edital, não pode ser declarada com período\ninvertido. Ela é feita ao montar cada fase, junto com as outras violações da\nmesma fase (atos repetidos, por exemplo), e\nsó para a fase cujos atos foram montados sem recusa; por isso uma violação nos\natos de uma fase pode esconder, até ser corrigida, o período invertido dela."
       ],
       "comoResolver": [
         "Corrija `inicio` e `fim` da fase para que o fim seja igual ou posterior ao início\n(confira o fuso e o dia, que costumam estar trocados) e repita a definição do\ncronograma. O período da fase também é conferido, depois, contra os das precedências\ne os das etapas da fase, que têm recusas próprias."
@@ -19925,22 +19925,6 @@
       ],
       "comoResolver": [
         "Informe `inicio` e `fim` da fase e repita a definição do cronograma. Se a data da\nfase não deveria ser fixada no edital, a origem da data é uma propriedade da fase\ncanônica no cadastro do módulo Configuração, e a mudança é de quem o gere; não se\ncorrige no cronograma do processo."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.fase_cronograma.parecer_individual_sem_resultado",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "A fase do cronograma está marcada para emitir parecer individual, e nenhum dos\nprodutos que ela declara publicar tem papel de resultado — nem preliminar, nem\ndefinitivo.",
-        "O parecer individual é o que entrega ao candidato a fundamentação da decisão que o\nalcança, e é dele que sai a base para recorrer. Sem resultado publicado não existe\ndecisão a fundamentar nem prazo a correr: a promessa do edital ficaria sem objeto."
-      ],
-      "comoResolver": [
-        "Dois caminhos, conforme o que a fase de fato faz:",
-        "- **A fase decide sobre candidatos.** Declare, entre os produtos dela, o resultado\n  que ela publica, com o papel correspondente (preliminar ou definitivo). É esse\n  resultado que o parecer individual fundamenta.\n- **A fase não decide** — é de preparação, de divulgação ou de recebimento de\n  documentos. Desmarque o parecer individual: ele pertence à fase que publica o\n  resultado.",
-        "Declarar um resultado **preliminar** abre um ciclo de recurso, e a fase passa a\nexigir que ela mesma publique o definitivo do mesmo tipo de ato. A falta do\ndefinitivo é\n[recusa própria](/erros/uniplus.selecao.processo_seletivo.fase_com_preliminar_sem_definitivo),\ne vale antecipá-la ao acrescentar o produto."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo"

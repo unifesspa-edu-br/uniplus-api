@@ -149,7 +149,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HABILITACAO", OrigemDataFase.NoEdital,
             agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(2, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1), UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([ProdutoDaFase.Criar("HABILITACAO", PapelDaPublicacaoPrevista.Definitivo)], false, null),
+        new PublicacoesDaFase([ProdutoDaFase.Criar("HABILITACAO", PapelDaPublicacaoPrevista.Definitivo)], null),
         bancasRequeridas: []).Value!;
 
     private static FatoColetado Item(string codigo, int ordem) => FatoColetadoDeTeste.Coletando(codigo, ordem)

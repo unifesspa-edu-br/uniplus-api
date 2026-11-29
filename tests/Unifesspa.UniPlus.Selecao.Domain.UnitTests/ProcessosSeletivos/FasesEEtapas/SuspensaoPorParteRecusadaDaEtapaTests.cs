@@ -80,7 +80,7 @@ public sealed class SuspensaoPorParteRecusadaDaEtapaTests
     [Fact(DisplayName = "O recurso sem banca de análise não é julgado na etapa cuja lista das bancas ou dos recursos tem parte recusada, nem na que a fase com lista recusada julgaria")]
     public void RecursoSemBanca_ComParteRecusadaNaEtapaOuNaFase_NaoEJulgado()
     {
-        EtapaProcesso[] etapas = [new ModeloDeEtapa("Prova") { Ordem = 1, FaseCodigo = "RESULTADO", EmiteParecerIndividual = true }.ComRecurso().Adotada()];
+        EtapaProcesso[] etapas = [new ModeloDeEtapa("Prova") { Ordem = 1, FaseCodigo = "RESULTADO" }.ComRecurso().Adotada()];
         CronogramaDoProcesso fase = CronogramaDoProcesso.Do([new ModeloDeFase("RESULTADO", 1).Janela(1, 5).Adotada()]);
         CronogramaDoProcesso faseComListaRecusada = CronogramaDoProcesso.Do([new ModeloDeFase("RESULTADO", 1).Janela(1, 5).Adotada()], ComPartesRecusadas("fases[0].bancasRequeridas"));
 

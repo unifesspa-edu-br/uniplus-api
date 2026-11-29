@@ -113,10 +113,6 @@ public sealed record BancaRequeridaInput(
 /// ADR-0061) — o cliente não os declara diretamente.
 /// </summary>
 /// <param name="Produtos">Tudo o que a fase publica, com o papel de cada publicação.</param>
-/// <param name="EmiteParecerIndividual">
-/// Se a fase promete parecer individual por candidato — a promessa de que existirá; o
-/// parecer é produzido na execução.
-/// </param>
 /// <param name="UnidadeResponsavelId">
 /// Id da unidade da Unifesspa que responde pela fase. Opcional no rascunho; a publicação e
 /// a retificação a exigem. O handler a resolve pela porta <c>IResolvedorDaUnidadeResponsavel</c> e congela id, sigla
@@ -137,9 +133,6 @@ public sealed record FaseCronogramaInput(
     Guid FaseCanonicaId,
     [property: Description("Tudo o que a fase publica, com o papel de cada publicação.")]
     IReadOnlyList<ProdutoDaFaseInput> Produtos,
-    [property: ObrigatorioNoContrato]
-    [property: Description("Se a fase promete parecer individual por candidato. É só a promessa: o parecer é produzido na execução da fase. Obrigatório; ausente ou nulo é recusado (422).")]
-    bool? EmiteParecerIndividual,
     [property: Description("As bancas que a fase exige.")]
     IReadOnlyList<BancaRequeridaInput> BancasRequeridas,
     [property: Description("Início do período da fase.")]

@@ -24,7 +24,7 @@ internal static class DeclaracoesAdotadasDeTeste
         modelo.Avaliacao(),
         modelo.ItensComChave(),
         new JanelaDeTempo(modelo.Inicio, modelo.Fim),
-        new PublicacoesDaEtapa(modelo.Produtos, modelo.EmiteParecerIndividual, modelo.Recursos, modelo.TiposDeDecisao),
+        new PublicacoesDaEtapa(modelo.Produtos, modelo.Recursos, modelo.TiposDeDecisao),
         modelo.Bancas);
 
     /// <summary>Os itens do modelo como a leitura do documento os entrega: cada um com a chave que o documento declarou.</summary>

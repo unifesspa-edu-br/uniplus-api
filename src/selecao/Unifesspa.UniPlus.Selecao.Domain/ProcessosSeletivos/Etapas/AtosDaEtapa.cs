@@ -11,14 +11,11 @@ public sealed record AtosDaEtapa
 {
     internal AtosDaEtapa(PublicacoesDaEtapa publicacoes)
     {
-        EmiteParecerIndividual = publicacoes.EmiteParecerIndividual;
         TiposDeDecisao = TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao);
         TemRecursos = publicacoes.Recursos.Count > 0;
         Recursos = [.. publicacoes.Recursos.Select(RecursoDeclarado.Da)];
         Produtos = [.. publicacoes.Produtos.Select(static (produto, posicao) => (posicao, produto.AtoCodigo, produto.Papel))];
     }
-
-    public bool EmiteParecerIndividual { get; }
 
     public IReadOnlyList<TipoMotivoDeDecisao> TiposDeDecisao { get; }
 

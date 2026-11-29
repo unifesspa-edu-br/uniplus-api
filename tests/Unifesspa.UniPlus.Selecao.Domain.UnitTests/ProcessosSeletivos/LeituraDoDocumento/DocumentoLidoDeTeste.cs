@@ -67,7 +67,7 @@ internal static class DocumentoLidoDeTeste
         new("Processo Seletivo de Exemplo 2027", "SISU", "CEPS", OrigemCandidatos.ImportacaoExterna, "1504208", IdentificadoresDeTeste.NovoValor(), new(CodigoDaConvencao, "v1"));
 
     internal static FaseNoDocumento Fase(int posicao, string chave, string faseCanonica = "INSCRICAO", string? unidade = "CEPS") =>
-        new(posicao, chave, new(faseCanonica, unidade), new(null, null), new([], false, null, null), [], null);
+        new(posicao, chave, new(faseCanonica, unidade), new(null, null), new([], null, null), [], null);
 
     internal static FaseNoDocumento Publicando(this FaseNoDocumento fase, params ProdutoNoDocumento[] produtos) =>
         fase with { Publicacoes = fase.Publicacoes with { Produtos = produtos } };

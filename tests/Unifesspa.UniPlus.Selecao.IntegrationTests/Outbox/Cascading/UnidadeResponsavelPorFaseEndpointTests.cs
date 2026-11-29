@@ -266,7 +266,6 @@ public sealed class UnidadeResponsavelPorFaseEndpointTests
             inicio = (DateTimeOffset?)null,
             fim = (DateTimeOffset?)null,
             produtos = Array.Empty<object>(),
-            emiteParecerIndividual = false,
             noMesmoMomentoDaAnterior = false,
             bancasRequeridas = Array.Empty<object>(),
             regraRecurso = (object?)null,

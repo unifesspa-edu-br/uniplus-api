@@ -47,7 +47,7 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
             new DecisoesDeCronogramaDaFase(
                 ordem, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
                 UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], EmiteParecerIndividual: false, RegraRecurso: null), []).Value!;
+            new PublicacoesDaFase([], RegraRecurso: null), []).Value!;
 
     private static FaseCronograma ComUnidade(FaseCronograma atual, UnidadeResponsavelSnapshot unidade) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
@@ -55,6 +55,6 @@ public sealed class AlteracaoDoCronogramaEmRascunhoTests
                 atual.FaseCanonicaOrigemId, atual.Codigo, atual.OrigemData, atual.AgrupaEtapas,
                 atual.PermitePedidoDeReenvio, atual.ColetaInscricao, atual.ColetaSolicitacaoIsencao),
             new DecisoesDeCronogramaDaFase(atual.Ordem, atual.Inicio, atual.Fim, unidade),
-            new PublicacoesDaFase([.. atual.Produtos], atual.EmiteParecerIndividual, atual.RegraRecurso),
+            new PublicacoesDaFase([.. atual.Produtos], atual.RegraRecurso),
             [.. atual.BancasRequeridas]).Value!;
 }

@@ -66,7 +66,6 @@ public sealed class DefinirEtapasRecusasDosProdutosEndpointTests(CascadingFixtur
         formaDeAvaliacao = "OBJETIVA",
         ordem = 1,
         faseCodigo = "RESULTADO_FINAL",
-        emiteParecerIndividual = false,
         produtos = ProdutosComPapelDesconhecidoEAtoForaDoCatalogo(),
         bancas = Array.Empty<object>(),
         recursos = Array.Empty<object>(),

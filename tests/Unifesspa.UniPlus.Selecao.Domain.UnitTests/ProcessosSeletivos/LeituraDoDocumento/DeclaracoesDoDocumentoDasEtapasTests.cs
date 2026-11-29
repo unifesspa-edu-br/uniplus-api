@@ -28,7 +28,7 @@ public sealed class DeclaracoesDoDocumentoDasEtapasTests
         classificacao.CriteriosDeDesempate.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A etapa sem publicações, recursos nem tipos de decisão tem listas vazias, sem promessa de parecer e com os tipos de decisão ausentes")]
+    [Fact(DisplayName = "A etapa sem publicações, recursos nem tipos de decisão tem listas vazias e com os tipos de decisão ausentes")]
     public void Etapa_SemPublicacoesNemRecursos_TemListasVazias()
     {
         EtapaNoDocumento etapa = new(
@@ -36,7 +36,6 @@ public sealed class DeclaracoesDoDocumentoDasEtapasTests
 
         etapa.PublicacoesPrevistas.Should().BeEmpty();
         etapa.Recursos.Should().BeEmpty();
-        etapa.EmiteParecerIndividual.Should().BeFalse();
         etapa.TiposDeDecisao.Should().BeNull();
     }
 }

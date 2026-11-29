@@ -14,6 +14,11 @@ public sealed class CronogramaDoProcessoTests
     private static (string? Campo, string Codigo)[] Pares(IEnumerable<FieldError> recusas) =>
         [.. recusas.Select(static r => (r.Field, r.Error.Code))];
 
+    private const string MensagemDoPeriodoInvertido = "A data de término do período é anterior à data de início.";
+
+    private static (string? Campo, string Codigo, string Mensagem)[] Recusas(IEnumerable<FieldError> recusas) =>
+        [.. recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message))];
+
     [Fact(DisplayName = "Código que aparece em duas fases é ambíguo e não localiza fase alguma")]
     public void CodigoAmbiguo_DuasFasesComOMesmoCodigo_NaoLocalizaFase()
     {
@@ -45,12 +50,11 @@ public sealed class CronogramaDoProcessoTests
         CronogramaDoProcesso cronograma = Cronograma(
             new ModeloDeFase("PRIMEIRA", 1).Declarar(),
             new ModeloDeFase("SEGUNDA", 2).Janela(5, 1).Declarar(),
-            new ModeloDeFase("TERCEIRA", 3) { EmiteParecerIndividual = true }.Janela(5, 1).Declarar());
+            new ModeloDeFase("TERCEIRA", 3).Janela(5, 1).Declarar());
 
-        Pares(cronograma.RecusasDasDeclaracoes()).Should().Equal(
-            ("fases[1].fim", "FaseCronograma.JanelaInvertida"),
-            ("fases[2].fim", "FaseCronograma.JanelaInvertida"),
-            ("fases[2].emiteParecerIndividual", "FaseCronograma.ParecerIndividualSemResultado"));
+        Recusas(cronograma.RecusasDasDeclaracoes()).Should().Equal(
+            ("fases[1].fim", "FaseCronograma.JanelaInvertida", MensagemDoPeriodoInvertido),
+            ("fases[2].fim", "FaseCronograma.JanelaInvertida", MensagemDoPeriodoInvertido));
     }
 
     [Fact(DisplayName = "Recusa sem campo vira o lugar da fase, sem ponto sobrando")]
@@ -66,10 +70,10 @@ public sealed class CronogramaDoProcessoTests
     public void RecusasDasDeclaracoes_FiltradasPorCodigo()
     {
         CronogramaDoProcesso cronograma = Cronograma(
-            new ModeloDeFase("PRIMEIRA", 1) { EmiteParecerIndividual = true }.Janela(5, 1).Declarar());
+            FaseNoEditalSemJanela("PRIMEIRA", 1), new ModeloDeFase("SEGUNDA", 2).Janela(5, 1).Declarar());
 
-        Pares(cronograma.RecusasDasDeclaracoes(new HashSet<string> { "FaseCronograma.ParecerIndividualSemResultado" }))
-            .Should().Equal(("fases[0].emiteParecerIndividual", "FaseCronograma.ParecerIndividualSemResultado"));
+        Recusas(cronograma.RecusasDasDeclaracoes(new HashSet<string> { "FaseCronograma.JanelaInvertida" }))
+            .Should().Equal(("fases[1].fim", "FaseCronograma.JanelaInvertida", MensagemDoPeriodoInvertido));
     }
 
     private static FaseDeclarada FaseNoEditalSemJanela(string codigo, int ordem)

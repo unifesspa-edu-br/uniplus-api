@@ -32,9 +32,8 @@ public sealed class EntradaDoPreliminarDaEtapaTests
         [nameof(EtapaProcesso.FormaDeAvaliacao)] = () => Etapa(avaliacao: a => a with { FormaDeAvaliacao = FormaDeAvaliacao.Objetiva }),
         [nameof(EtapaProcesso.RegraConsolidacao)] = () => Etapa(avaliacao: a => a with { RegraConsolidacao = ReferenciaRegra.De(RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), "v1", new string('a', 64)) }),
         [nameof(EtapaProcesso.EscalaDeAtendimento)] = () => Etapa(avaliacao: a => a with { EscalaDeAtendimento = [new("Atende", 1m, null), new("Atende em parte", 0.5m, null)] }),
-        [nameof(EtapaProcesso.Inicio)] = () => Etapa(janela: (Inicio, null, false)),
-        [nameof(EtapaProcesso.Fim)] = () => Etapa(janela: (null, Inicio.AddDays(3), false)),
-        [nameof(EtapaProcesso.EmiteParecerIndividual)] = () => Etapa(janela: (null, null, true)),
+        [nameof(EtapaProcesso.Inicio)] = () => Etapa(janela: (Inicio, null)),
+        [nameof(EtapaProcesso.Fim)] = () => Etapa(janela: (null, Inicio.AddDays(3))),
         [nameof(EtapaProcesso.ItensDeAvaliacao)] = () => Etapa(itens: [new(null, "Clareza", 6m)]),
         [nameof(EtapaProcesso.Bancas)] = () => Etapa(completar: e => e.DefinirBancas([BancasDeTeste.DeRecursosDaEtapa()])),
         [nameof(EtapaProcesso.Recursos)] = () => Etapa(completar: e => AbrirRecurso(e, prazo: 2m, ancora: 0, Materia)),
@@ -210,14 +209,14 @@ public sealed class EntradaDoPreliminarDaEtapaTests
         Func<IdentificacaoDaEtapa, IdentificacaoDaEtapa>? identificacao = null,
         Func<DeclaracaoDaAvaliacaoDaEtapa, DeclaracaoDaAvaliacaoDaEtapa>? avaliacao = null,
         IReadOnlyList<ItemDeAvaliacaoDeclarado>? itens = null,
-        (DateTimeOffset? Inicio, DateTimeOffset? Fim, bool EmiteParecer)? janela = null,
+        (DateTimeOffset? Inicio, DateTimeOffset? Fim)? janela = null,
         Action<EtapaProcesso>? completar = null)
     {
         EtapaProcesso etapa = EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
             Alterar(identificacao, new IdentificacaoDaEtapa("Prova de redação", CaraterEtapa.Ambas, Tipo(OrigemDoTipo), 1, "AVALIACAO")),
             Alterar(avaliacao, new DeclaracaoDaAvaliacaoDaEtapa(1m, null, 10m, null, FormaDeAvaliacao.Humana, null, null)),
             itens ?? [new(null, "Clareza", 5m)]).Value!;
-        etapa.DefinirJanelaEParecer(janela?.Inicio, janela?.Fim, janela?.EmiteParecer ?? false);
+        etapa.DefinirPeriodo(janela?.Inicio, janela?.Fim);
         completar?.Invoke(etapa);
 
         return etapa;

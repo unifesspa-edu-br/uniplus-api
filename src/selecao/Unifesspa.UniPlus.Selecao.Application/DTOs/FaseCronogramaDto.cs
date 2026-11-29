@@ -78,7 +78,7 @@ public sealed record UnidadeResponsavelDto(Guid OrigemId, string Sigla, string N
 /// <summary>Projeção de leitura de <c>FaseCronograma</c> — o eixo temporal do certame.</summary>
 /// <param name="Codigo">A identidade estável da fase no processo: a etapa aponta para a fase por este código, porque o id não sobrevive à reconciliação.</param>
 /// <param name="FaseCanonica">Os traços que a fase herda da fase canônica.</param>
-/// <param name="Cronograma">A posição da fase, a janela e a unidade que responde por ela.</param>
+/// <param name="Cronograma">A posição da fase, o período e a unidade que responde por ela.</param>
 /// <param name="Publicacoes">O que a fase publica e decide, e o recurso que admite.</param>
 public sealed record FaseCronogramaDto(
     Guid Id,
@@ -112,8 +112,8 @@ public sealed record FaseCanonicaCongeladaDto(
 /// <summary>O que o edital decide sobre a fase: a posição, o período e quem responde.</summary>
 /// <param name="Ordem">A posição da fase na sequência do cronograma.</param>
 /// <param name="NoMesmoMomentoDaAnterior">Se a fase acontece no mesmo momento da fase que a antecede na lista.</param>
-/// <param name="Inicio">O início da janela da fase, ou nulo quando o edital não o fixa.</param>
-/// <param name="Fim">O fim da janela da fase, ou nulo quando o edital não o fixa.</param>
+/// <param name="Inicio">O início do período da fase, ou nulo quando o edital não o fixa.</param>
+/// <param name="Fim">O fim do período da fase, ou nulo quando o edital não o fixa.</param>
 /// <param name="UnidadeResponsavel">A unidade que responde pela fase, ou nulo enquanto o rascunho ainda não a definiu.</param>
 public sealed record CronogramaDaFaseDto(
     int Ordem,
@@ -122,20 +122,18 @@ public sealed record CronogramaDaFaseDto(
     DateTimeOffset? Fim,
     UnidadeResponsavelDto? UnidadeResponsavel);
 
-/// <summary>O que a fase publica e decide: os produtos, o resultado, o parecer, o recurso, os tipos de decisão e a regra de homologação das inscrições.</summary>
+/// <summary>O que a fase publica e decide: os produtos, o resultado, o recurso, os tipos de decisão e a regra de homologação das inscrições.</summary>
 /// <param name="Produtos">Os atos que a fase publica, com o papel de cada publicação.</param>
 /// <param name="ProduzResultado">
 /// Derivado dos produtos declarados — a fase produz resultado quando publica ao menos um
 /// produto com papel. Projetado por conveniência de quem lê; não é campo de escrita.
 /// </param>
-/// <param name="EmiteParecerIndividual">Se a fase emite parecer individual.</param>
 /// <param name="RegraRecurso">A regra de recurso da fase, ou nulo quando a fase não admite recurso.</param>
 /// <param name="TiposDeDecisao">Os tipos de decisão que a fase declara produzir, cada um com código e rótulo, em ordem alfabética ordinal do código e sem repetição.</param>
 /// <param name="RegraDeHomologacao">A regra com que a fase homologa as inscrições, ou nulo quando a fase não homologa.</param>
 public sealed record PublicacoesDaFaseDto(
     IReadOnlyList<ProdutoDaFaseDto> Produtos,
     bool ProduzResultado,
-    bool EmiteParecerIndividual,
     RegraRecursoFaseDto? RegraRecurso,
     IReadOnlyList<CodigoComRotulo<TipoMotivoDeDecisao>> TiposDeDecisao,
     RegraDeHomologacaoDto? RegraDeHomologacao);

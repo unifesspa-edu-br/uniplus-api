@@ -1607,7 +1607,6 @@ selecao.etapas_processo.apuracao_avaliacao_versao: Interno
 selecao.etapas_processo.carater: Interno
 selecao.etapas_processo.chave_local: Interno
 selecao.etapas_processo.created_at: Interno
-selecao.etapas_processo.emite_parecer_individual: Interno
 selecao.etapas_processo.fase_codigo: Interno
 selecao.etapas_processo.fim: Interno
 selecao.etapas_processo.forma_de_avaliacao: Interno
@@ -1635,7 +1634,6 @@ selecao.fases_cronograma.codigo: Interno
 selecao.fases_cronograma.coleta_inscricao: Interno
 selecao.fases_cronograma.coleta_solicitacao_isencao: Interno
 selecao.fases_cronograma.created_at: Interno
-selecao.fases_cronograma.emite_parecer_individual: Interno
 selecao.fases_cronograma.fim: Interno
 selecao.fases_cronograma.id: Interno
 selecao.fases_cronograma.inicio: Interno

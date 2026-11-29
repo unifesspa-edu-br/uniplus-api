@@ -31,18 +31,6 @@ public sealed class DefinicaoDasEtapas(
     internal async Task<Result> DefinirAsync(
         ProcessoSeletivo processo, DefinirEtapasCommand command, DateOnly hoje, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FieldError> pareceresAusentes = EscritaDasEtapasDoProcesso.ParecerIndividualAusente(command.Etapas);
-        Result definida = await DefinirConferidoAsync(processo, command, hoje, pareceresAusentes.Count == 0, cancellationToken).ConfigureAwait(false);
-
-        return pareceresAusentes.Count == 0
-            ? definida
-            : Result.ValidationFailure([.. definida.Errors, .. pareceresAusentes]);
-    }
-
-    // Com a promessa de parecer ausente em alguma etapa o pedido é recusado, e os motivos das etapas que saem ficam como estavam.
-    private async Task<Result> DefinirConferidoAsync(
-        ProcessoSeletivo processo, DefinirEtapasCommand command, DateOnly hoje, bool retirarMotivos, CancellationToken cancellationToken)
-    {
         Result payload = EscritaDasEtapasDoProcesso.Conferir(command.Etapas);
         if (payload.IsFailure)
         {
@@ -51,7 +39,7 @@ public sealed class DefinicaoDasEtapas(
 
         LugaresDaDecisao lugaresAntes = LugaresDaDecisao.Das(processo.CronogramaFases, processo.Etapas);
         Result substituida = await SubstituirAsync(NovaEdicao(processo, command, hoje), cancellationToken).ConfigureAwait(false);
-        if (substituida.IsSuccess && retirarMotivos)
+        if (substituida.IsSuccess)
         {
             await motivosDosLugaresQueSaem.RetirarAsync(processo, lugaresAntes, cancellationToken).ConfigureAwait(false);
         }

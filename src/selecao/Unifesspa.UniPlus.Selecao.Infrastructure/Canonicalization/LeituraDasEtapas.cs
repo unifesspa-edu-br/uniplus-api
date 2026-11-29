@@ -21,7 +21,7 @@ internal static class LeituraDasEtapas
     [
         "id", "chave", "nome", "carater", "tipoEtapa", "peso", "notaMinima", "notaMaxima", "passoDoLancamento", "formaDeAvaliacao",
         "regraDeApuracaoDaAvaliacao", "itensDeAvaliacao", "escalaDeAtendimento", "ordem", "faseCodigo", "publicacoesPrevistas",
-        "inicio", "fim", "emiteParecerIndividual", "bancas", "recursos", "tiposDeDecisao",
+        "inicio", "fim", "bancas", "recursos", "tiposDeDecisao",
     ];
 
     /// <summary>
@@ -187,7 +187,7 @@ internal static class LeituraDasEtapas
 
         List<ProdutoDaEtapa> produtos = LerProdutosDaEtapa(leitor, item, caminho);
 
-        bool propria = DefinirJanelaEParecer(leitor, etapa, item, caminho) is not null
+        bool propria = DefinirPeriodo(leitor, etapa, item, caminho) is not null
             && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null;
 
         return propria ? DeclararFilhas(leitor, etapa, produtos, item, caminho) : null;
@@ -234,19 +234,18 @@ internal static class LeituraDasEtapas
             ? RecusarEtapa(leitor, $"{caminho}.publicacoesPrevistas", "o mesmo ato aparece duas vezes na etapa.")
             : etapa;
 
-    private static EtapaProcesso? DefinirJanelaEParecer(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho)
+    private static EtapaProcesso? DefinirPeriodo(LeitorEnvelope leitor, EtapaProcesso etapa, JsonObject item, string caminho)
     {
         DateTimeOffset? inicio = leitor.InstanteOpcional(item, "inicio", caminho);
         DateTimeOffset? fim = leitor.InstanteOpcional(item, "fim", caminho);
-        bool parecer = leitor.Booleano(item, "emiteParecerIndividual", caminho);
 
         if (leitor.Falhou)
         {
             return null;
         }
 
-        return etapa.DefinirJanelaEParecer(inicio, fim, parecer).IsFailure
-            ? RecusarEtapa(leitor, caminho, "a janela da etapa está invertida.")
+        return etapa.DefinirPeriodo(inicio, fim).IsFailure
+            ? RecusarEtapa(leitor, caminho, "o período da etapa está invertido.")
             : etapa;
     }
 

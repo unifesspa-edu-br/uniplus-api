@@ -24,7 +24,7 @@ public sealed class LeituraDaRegraDeHomologacaoDaFaseTests
     private static FaseNoDocumento ComAlternativas(params AlternativaNoDocumento[] alternativas) =>
         Fase(0, "homologacao", "RESULTADO") with
         {
-            Publicacoes = new([], false, null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, alternativas)),
+            Publicacoes = new([], null, new RegraDeHomologacaoNoDocumento(AtoDoResultado, alternativas)),
         };
 
     private static CondicaoNoDocumento ComEnquadramento(string json) =>
@@ -136,7 +136,7 @@ public sealed class LeituraDaRegraDeHomologacaoDaFaseTests
     {
         FaseNoDocumento fase = Fase(0, "homologacao", "RESULTADO") with
         {
-            Publicacoes = new([], false, null, new RegraDeHomologacaoNoDocumento(null, [])),
+            Publicacoes = new([], null, new RegraDeHomologacaoNoDocumento(null, [])),
         };
 
         IdentificacaoECronogramaLidos lidos = Ler(Documento(fase));
