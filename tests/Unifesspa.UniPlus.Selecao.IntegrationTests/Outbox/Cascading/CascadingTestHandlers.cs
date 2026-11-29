@@ -5,7 +5,6 @@ using System.Diagnostics.CodeAnalysis;
 using Application.Abstractions;
 
 using Domain.Entities;
-using Domain.Events;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -73,24 +72,5 @@ public sealed class FalharAposPublicarCascadingHandler
 
         return processo.Publicar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(canonico.Bytes, canonico.SchemaVersion, canonico.AlgoritmoHash, documento.HashSha256!), AtorUsuarioContaId = "cascading-v9-test", Relogio = timeProvider, Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() });
-    }
-}
-
-// Subscritor in-memory de ProcessoPublicadoEvent — drena pela queue PG
-// "domain-events" registrada na configuração produtiva e grava no coletor.
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "Handlers convencionais do Wolverine devem ser públicos.")]
-public sealed class ProcessoPublicadoSubscriberHandler
-{
-    public static void Handle(
-        ProcessoPublicadoEvent @event,
-        DomainEventCollector collector)
-    {
-        ArgumentNullException.ThrowIfNull(@event);
-        ArgumentNullException.ThrowIfNull(collector);
-
-        collector.Record(@event);
     }
 }

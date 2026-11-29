@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 using Wolverine;
+using Wolverine.Tracking;
 
 // Cenários produtivos do outbox cascading (ADR-0005), reconstruídos sobre o
 // slice ProcessoSeletivo (Story #759, T4 #785) — o slice Edital legado que
@@ -42,12 +43,10 @@ public sealed class CascadingScenariosTests
         CascadingApiFactory api = _fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient cliente = api.CreateClient();
-        DomainEventCollector coletor = api.Services.GetRequiredService<DomainEventCollector>();
-        coletor.Clear();
         (Guid processoId, Guid documentoId) = await PrepararProcessoPublicavelAsync(api);
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
-        await PublicarProcessoAsync(escopo, processoId, documentoId);
-        ProcessoPublicadoEvent? evento = await EsperarEventoAsync(coletor, processoId, TimeSpan.FromSeconds(15));
+        ProcessoPublicadoEvent? evento = await EsperaPeloProcessoPublicado.EsperarAsync(
+            api, processoId, () => PublicarProcessoAsync(escopo, processoId, documentoId), TimeSpan.FromSeconds(15));
         evento.Should().NotBeNull("cascading messages devem ser persistidas e entregues pelo listener da queue PG");
         evento!.ProcessoSeletivoId.Should().Be(processoId);
         evento.EditalId.Should().NotBeEmpty();
@@ -61,16 +60,20 @@ public sealed class CascadingScenariosTests
         CascadingApiFactory api = _fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient cliente = api.CreateClient();
-        DomainEventCollector coletor = api.Services.GetRequiredService<DomainEventCollector>();
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         string nomeProcesso = $"V9 cascading rollback {Guid.CreateVersion7()}";
         Guid processoId = Guid.CreateVersion7();
-        await PublicarComFalhaAsync(escopo, nomeProcesso, processoId);
+        ITrackedSession sessao = await RastrearFalhaAsync(api, escopo, nomeProcesso, processoId);
         await VerificarProcessoAusenteAsync(escopo, nomeProcesso);
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        coletor.Snapshot().Where(e => e.ProcessoSeletivoId == processoId).Should().BeEmpty(
-            "o rollback impede que eventos deste processo sejam entregues ao coletor");
+        sessao.Executed.MessagesOf<ProcessoPublicadoEvent>().Should().NotContain(e => e.ProcessoSeletivoId == processoId);
+        sessao.Sent.MessagesOf<ProcessoPublicadoEvent>().Should().NotContain(e => e.ProcessoSeletivoId == processoId);
     }
+
+    private static Task<ITrackedSession> RastrearFalhaAsync(
+        CascadingApiFactory api, AsyncServiceScope escopo, string nome, Guid processoId) =>
+        api.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHost>().TrackActivity()
+            .IncludeExternalTransports().DoNotAssertOnExceptionsDetected().Timeout(TimeSpan.FromSeconds(15))
+            .ExecuteAndWaitAsync(_ => PublicarComFalhaAsync(escopo, nome, processoId));
 
     private static async Task<(Guid ProcessoId, Guid DocumentoId)> PrepararProcessoPublicavelAsync(CascadingApiFactory api)
     {
@@ -113,20 +116,4 @@ public sealed class CascadingScenariosTests
         persistido.Should().BeFalse("o rollback da transação deve eliminar o processo e suas entidades dependentes");
     }
 
-    internal static async Task<ProcessoPublicadoEvent?> EsperarEventoAsync(
-        DomainEventCollector collector, Guid processoSeletivoIdEsperado, TimeSpan timeout)
-    {
-        DateTimeOffset limite = DateTimeOffset.UtcNow + timeout;
-        while (DateTimeOffset.UtcNow < limite)
-        {
-            ProcessoPublicadoEvent? evento = collector.Snapshot()
-                .FirstOrDefault(e => e.ProcessoSeletivoId == processoSeletivoIdEsperado);
-            if (evento is not null)
-            {
-                return evento;
-            }
-            await Task.Delay(TimeSpan.FromMilliseconds(150));
-        }
-        return null;
-    }
 }

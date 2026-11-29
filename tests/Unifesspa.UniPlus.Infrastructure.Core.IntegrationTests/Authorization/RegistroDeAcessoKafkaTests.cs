@@ -27,6 +27,7 @@ using Unifesspa.UniPlus.Authorization.Enums;
 using Unifesspa.UniPlus.Authorization.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization.Avro;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
@@ -314,7 +315,7 @@ public sealed class RegistroDeAcessoKafkaTests : IAsyncLifetime
         string bootstrap, TimeSpan prazo, string urlDoSchemaRegistry, string? topico = null, string? protocolo = null, string? mecanismo = null)
     {
         ServiceCollection services = new();
-        services.AddSingleton(TimeProvider.System);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         services.AddAutorizacao(ConfiguracaoDoRegistro(bootstrap, prazo, urlDoSchemaRegistry, topico, protocolo, mecanismo));
 
         return services.BuildServiceProvider();

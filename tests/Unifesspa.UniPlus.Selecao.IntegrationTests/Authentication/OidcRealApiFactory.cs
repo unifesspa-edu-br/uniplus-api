@@ -61,8 +61,7 @@ public sealed class OidcRealApiFactory : MonolitoApiFactory
         // A fábrica sobe sem banco: a pessoa dos tokens do realm de teste não tem concessão.
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IConcessoesAtivasDoSujeito>();
-            services.AddScoped<IConcessoesAtivasDoSujeito, SemConcessoes>();
+            services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IConcessoesAtivasDoSujeito, SemConcessoes>());
         });
     }
 

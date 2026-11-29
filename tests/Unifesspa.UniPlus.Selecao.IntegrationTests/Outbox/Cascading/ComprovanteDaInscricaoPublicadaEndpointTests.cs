@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -139,10 +140,9 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
     private WebApplicationFactory<HostAssemblyMarker> HostComGeoQueConfirma() =>
         _fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IConferenciaEnderecoGeo>();
-            services.AddSingleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
                 .ComMunicipio("1504208", "PA", "Marabá")
-                .ComCep("68500000", "1504208", "PA"));
+                .ComCep("68500000", "1504208", "PA")));
         }));
 
     private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, string recurso, object? corpo, string? ifMatch, string? chave)

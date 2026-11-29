@@ -28,10 +28,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDa
 // AddDomainEvent → handler retorna (Result, IEnumerable<object>) com o
 // evento drenado por DequeueDomainEvents().Cast<object>() →
 // CaptureCascadingMessages persiste envelope na MESMA transação do
-// SaveChanges → listener da queue PG entrega ao subscritor
-// (ProcessoPublicadoSubscriberHandler do teste, que registra no coletor; o
-// ProcessoPublicadoEventHandler produtivo também é invocado pela fan-out,
-// executa logging estruturado e não interfere no estado do coletor).
+// SaveChanges → listener da queue PG entrega ao handler produtivo.
 
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]

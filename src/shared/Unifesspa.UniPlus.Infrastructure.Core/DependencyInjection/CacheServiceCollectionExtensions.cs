@@ -66,6 +66,6 @@ public static class CacheServiceCollectionExtensions
             return ConnectionMultiplexer.Connect(options.ConnectionString);
         });
 
-        services.AddScoped<ICacheService, RedisCacheService>();
+        services.AddSingleton<ICacheService, RedisCacheService>();
     }
 }

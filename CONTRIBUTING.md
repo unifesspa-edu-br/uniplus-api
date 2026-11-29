@@ -902,6 +902,7 @@ public void CalcularNotaFinal_ComVagasEFada_DeveAplicarFadaSobreTotal()
 - Usar **Bogus** para dados de teste (nomes, CPFs, endereços fictícios)
 - Usar **Testcontainers** para testes de integração (PostgreSQL, Redis, Kafka)
 - Nunca usar dados reais de candidatos em testes
+- Um novo projeto de testes de integração deve ser referenciado e incluído na lista de assemblies de `tests/Unifesspa.UniPlus.TrocaDeServico.ArchTests` no mesmo PR.
 - Testes de arquitetura usam só regras declarativas do **ArchUnitNET**; nada de regex sobre o fonte, leitor de IL próprio ou árvore do Roslyn no teste — ver [orientação para revisão](orientacao-para-revisao.md), que também lista o que é conferido só na revisão
 
 ### Contrato OpenAPI

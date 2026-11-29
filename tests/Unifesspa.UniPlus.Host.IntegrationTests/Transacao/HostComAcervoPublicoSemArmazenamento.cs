@@ -24,9 +24,8 @@ public sealed class HostComAcervoPublicoSemArmazenamento : IDisposable
         {
             _host ??= fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(static servicos =>
             {
-                servicos.RemoveAll<IAcervoPublico>();
-                servicos.AddSingleton<AcervoPublicoSemArmazenamento>();
-                servicos.AddSingleton<IAcervoPublico>(static s => s.GetRequiredService<AcervoPublicoSemArmazenamento>());
+                servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<AcervoPublicoSemArmazenamento, AcervoPublicoSemArmazenamento>());
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IAcervoPublico>(static s => s.GetRequiredService<AcervoPublicoSemArmazenamento>()));
             }));
 
             return _host.Services;

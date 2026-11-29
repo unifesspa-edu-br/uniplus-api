@@ -23,8 +23,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 /// redundante: o host registra o DbContext via
 /// <c>AddSelecaoInfrastructure</c> com todos os interceptors
 /// (SoftDelete + Auditable + ObrigatoriedadeLegalHistorico) e snake_case por
-/// convenção (<c>UseUniPlusNpgsqlConventions</c>). Resta apenas o
-/// <see cref="DomainEventCollector"/> que o handler subscritor consome, e o acervo público em
+/// convenção (<c>UseUniPlusNpgsqlConventions</c>). Resta o acervo público em
 /// memória: a divulgação publica o documento do edital, e esta fábrica não sobe armazenamento.
 /// As credenciais do armazenamento são de mentira: o Wolverine monta o cliente do MinIO ao gerar o código do handler
 /// que assina a leitura de um documento, e o cliente recusa credencial vazia; nenhuma conexão é aberta.
@@ -56,12 +55,10 @@ public sealed class CascadingApiFactory : MonolitoApiFactory
 
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton<DomainEventCollector>();
             services.AdicionarAdministradorDeProcessosDeTeste();
             services.AdicionarRegistroDeDecisoesDeTeste();
             services.AddControllers().AddApplicationPart(typeof(RespostaSemProjetorDeTesteController).Assembly);
-            services.RemoveAll<IAcervoPublico>();
-            services.AddSingleton<IAcervoPublico, AcervoPublicoEmMemoria>();
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IAcervoPublico, AcervoPublicoEmMemoria>());
         });
     }
 }

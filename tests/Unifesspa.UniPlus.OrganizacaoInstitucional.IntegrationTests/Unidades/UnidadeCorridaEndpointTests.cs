@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Enums;
@@ -107,10 +108,9 @@ public sealed class UnidadeCorridaEndpointTests
         {
             // Registro por tipo, como o do repositório real: o codegen do Wolverine monta o handler sem service
             // location (ADR-0098), o que uma fábrica lambda impediria.
-            services.RemoveAll<IUnidadeRepository>();
-            services.AddScoped<UnidadeRepository>();
-            services.AddSingleton(consultas);
-            services.AddScoped<IUnidadeRepository, UnidadeComConsultaObsoleta>();
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Scoped<UnidadeRepository, UnidadeRepository>());
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(consultas));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeRepository, UnidadeComConsultaObsoleta>());
         }));
 
     private async Task<Unidade> SemearUnidadeAsync()

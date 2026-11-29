@@ -2,6 +2,9 @@ namespace Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 using Authentication;
 
+using JasperFx.CodeGeneration;
+using JasperFx.CodeGeneration.Services;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,6 +15,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Hosting;
+
+using Wolverine;
 
 /// <summary>
 /// Base <see cref="WebApplicationFactory{TEntryPoint}"/> that wires up shared integration test
@@ -124,8 +129,44 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
         builder.ConfigureTestServices(ConfigureServicesForTests);
     }
 
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        IHost host = base.CreateHost(builder);
+        try
+        {
+            ConferirTrocas(host.Services);
+            return host;
+        }
+        catch
+        {
+            host.Dispose();
+            throw;
+        }
+    }
+
+    private static void ConferirTrocas(IServiceProvider services)
+    {
+        WolverineOptions? options = services.GetService<WolverineOptions>();
+        foreach (ServicosDeTesteExtensions.TrocaDeServico troca in services.GetServices<ServicosDeTesteExtensions.TrocaDeServico>())
+        {
+            bool singleton = troca.TemposOriginais.All(t => t == ServiceLifetime.Singleton)
+                && troca.TempoSubstituto == ServiceLifetime.Singleton;
+            bool localizado = options?.CodeGeneration.Sources.OfType<LazyServiceLocationVariableSource>()
+                .Any(source => source.Matches(troca.Tipo)) == true;
+            if (!singleton && !localizado)
+            {
+                throw new InvalidOperationException($"O serviço {troca.Tipo.FullName} foi trocado sem garantia de uso pelo código gerado. Registre o serviço e o substituto como singleton ou marque o tipo com AlwaysUseServiceLocationFor.");
+            }
+        }
+    }
+
     private void ConfigureServicesForTests(IServiceCollection services)
     {
+        services.ConfigureWolverine(static options =>
+        {
+            options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
+            options.CodeGeneration.SourceCodeWritingEnabled = false;
+        });
         ConfigureTestAuthentication(services);
         if (DisableWolverineRuntimeForTests)
         {
@@ -145,7 +186,7 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
                     || IsMigrationHostedService(d.ImplementationType)))];
         foreach (ServiceDescriptor svc in hostedToRemove)
         {
-            services.Remove(svc);
+            services.RemoverServicoHospedadoDeTeste(svc);
         }
     }
 
@@ -156,7 +197,7 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
                 && d.ImplementationType?.IsSubclassOf(typeof(PeriodicJobHostedService)) == true)];
         foreach (ServiceDescriptor rotina in rotinas)
         {
-            services.Remove(rotina);
+            services.RemoverServicoHospedadoDeTeste(rotina);
         }
     }
 

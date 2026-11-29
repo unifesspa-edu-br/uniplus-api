@@ -26,7 +26,7 @@ internal sealed class ArmazenamentoDeTesteNoMinio
     public ArmazenamentoDeTesteNoMinio(MinioContainerFixture minio, string bucketPrivado)
     {
         ServiceCollection servicos = new();
-        servicos.AddSingleton<TimeProvider>(new RelogioEmMicrossegundos(TimeProvider.System));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioEmMicrossegundos(TimeProvider.System)));
         servicos.AddUniPlusStorage(
             new ConfigurationBuilder().AddInMemoryCollection(ConfiguracaoDoMinio(minio, bucketPrivado)).Build(),
             new HostingEnvironment { EnvironmentName = Environments.Production });

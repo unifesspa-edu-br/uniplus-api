@@ -14,6 +14,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Controllers;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -40,9 +41,9 @@ public sealed class PermissaoDoDocumentoAPublicarNoRascunhoTests : IClassFixture
     private async Task<AuthorizationFilterContext> FiltrarAsync()
     {
         ServiceCollection servicos = new();
-        servicos.AddSingleton(_verificador);
-        servicos.AddSingleton(_donos);
-        servicos.AddSingleton(MapperDoModuloDeTeste.Criar());
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(_verificador));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(_donos));
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(MapperDoModuloDeTeste.Criar()));
         RouteData rota = new() { Values = { ["processoSeletivoId"] = _rascunhoId } };
         DefaultHttpContext http = new() { RequestServices = servicos.BuildServiceProvider() };
         AuthorizationFilterContext contexto = new(new ActionContext(http, rota, new ActionDescriptor()), []);

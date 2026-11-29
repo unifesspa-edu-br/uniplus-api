@@ -218,8 +218,7 @@ public sealed class AcessoAFaseDoProcessoEndpointTests : IAsyncLifetime
         await using WebApplicationFactory<HostAssemblyMarker> comFalha = _fixture.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
-                services.RemoveAll<IRegistroOperacionalRestrito>();
-                services.AddSingleton<IRegistroOperacionalRestrito, RegistroQueFalha>();
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>());
             }));
         using HttpClient client = comFalha.CreateClient();
 

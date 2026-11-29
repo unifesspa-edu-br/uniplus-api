@@ -156,8 +156,7 @@ public sealed class ProvaPresencialNoSalvamentoDoRascunhoTests(CascadingFixture 
     private WebApplicationFactory<HostAssemblyMarker> HostComGeo(IConferenciaEnderecoGeo geo) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IConferenciaEnderecoGeo>();
-            services.AddSingleton(geo);
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(geo));
         }));
 
     private static string Municipios(params string[] codigos) => string.Join(", ", codigos.Select(static codigo => $$"""{ "codigoIbge": "{{codigo}}", "uf": "PA" }"""));

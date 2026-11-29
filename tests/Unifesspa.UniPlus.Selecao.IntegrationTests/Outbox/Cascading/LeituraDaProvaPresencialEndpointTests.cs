@@ -71,9 +71,8 @@ public sealed class LeituraDaProvaPresencialEndpointTests(CascadingFixture fixtu
     private WebApplicationFactory<HostAssemblyMarker> HostComGeo() => fixture.Factory.WithWebHostBuilder(builder =>
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IConferenciaEnderecoGeo>();
-            services.AddSingleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
-                .ComMunicipio("1508159", "PA", "Xinguara").ComMunicipio("1504208", "PA", "Marabá"));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
+                .ComMunicipio("1508159", "PA", "Xinguara").ComMunicipio("1504208", "PA", "Marabá")));
         }));
 
     private static async Task DeclararAsync(HttpClient client, Guid id)

@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// O registro de JSON Schema contra o Apicurio 3.2.4 real: o dialeto 2020-12 registra várias versões sob a regra
@@ -134,7 +135,7 @@ public sealed class JsonSchemaNoApicurioTests : IAsyncLifetime
             .Build();
         ServiceCollection servicos = [];
         servicos.AddLogging();
-        servicos.AddSingleton(TimeProvider.System);
+        servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         SchemaRegistryBuilder builder = servicos.AddSchemaRegistry(configuracao);
         foreach (string versao in versoes)
         {

@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>Barramento de consultas que só anota o que recebe, para provar que uma recusa da fronteira saiu antes da consulta.</summary>
 internal sealed class ConsultasAnotadas : IQueryBus
@@ -26,7 +27,6 @@ internal sealed class ConsultasAnotadas : IQueryBus
     internal WebApplicationFactory<HostAssemblyMarker> SubstituirNoHost(WebApplicationFactory<HostAssemblyMarker> host) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IQueryBus>();
-            services.AddSingleton<IQueryBus>(this);
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IQueryBus>(this));
         }));
 }

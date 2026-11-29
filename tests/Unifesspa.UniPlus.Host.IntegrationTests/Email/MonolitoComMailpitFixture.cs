@@ -84,12 +84,11 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
         builder.ConfigureTestServices(services =>
         {
             services.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(FalhaNoCommit));
-            services.RemoveAll<ITransporteDeEmail>();
-            services.AddSingleton<ITransporteDeEmail>(sp => new TransporteQueFalhaAntes(
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ITransporteDeEmail>(sp => new TransporteQueFalhaAntes(
                 new SmtpTransporteDeEmail(
                     sp.GetRequiredService<IOptions<EmailSmtpOptions>>(),
                     sp.GetRequiredService<ILogger<SmtpTransporteDeEmail>>()),
-                this));
+                this)));
         });
     }
 

@@ -14,6 +14,7 @@ using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
@@ -41,8 +42,7 @@ public sealed class ImportacoesNoMesmoInstanteTests : IDisposable
         _fixture = fixture;
         _host = fixture.Factory.WithWebHostBuilder(b => b.ConfigureTestServices(servicos =>
         {
-            servicos.RemoveAll<TimeProvider>();
-            servicos.AddSingleton<TimeProvider>(new RelogioEmMicrossegundos(_fonte));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioEmMicrossegundos(_fonte)));
         }));
     }
 

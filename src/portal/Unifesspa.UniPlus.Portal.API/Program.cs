@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Portal.API;
 using Unifesspa.UniPlus.Portal.API.Errors;
 using Unifesspa.UniPlus.Portal.Application;
+using Unifesspa.UniPlus.Portal.Application.Certames.Origens;
 using Unifesspa.UniPlus.Portal.Infrastructure;
 using Unifesspa.UniPlus.Portal.Infrastructure.Origens;
 using Unifesspa.UniPlus.Portal.Infrastructure.Persistence;
@@ -100,6 +101,10 @@ builder.Host.UseWolverineOutboxCascading(
         // O Wolverine procura o código dos handlers no assembly do executável (ADR-0180).
         opts.ApplicationAssembly = typeof(Program).Assembly;
         opts.Discovery.IncludeAssembly(typeof(PortalApplicationAssemblyMarker).Assembly);
+
+        // Trocados em teste; o código gerado deve buscá-los no contêiner (ADR-0180).
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IContratoPublicoDoCertame>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDeAtosDoCertame>();
     });
 builder.Services.AddWolverineMessaging();
 

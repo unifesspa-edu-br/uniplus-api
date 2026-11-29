@@ -11,7 +11,6 @@ using AwesomeAssertions;
 
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Events;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,18 +19,10 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
+using Wolverine.Tracking;
+
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDaPublicacaoDoProcessoSeletivo;
 
-// Cenário fim-a-fim do fluxo de referência ADR-0005:
-// HTTP request → PublicarProcessoSeletivoCommand → handler convention-based
-// produtivo → ProcessoSeletivo.Publicar(, ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico()) emite ProcessoPublicadoEvent via
-// AddDomainEvent → handler retorna (Result, IEnumerable<object>) com o
-// evento drenado por DequeueDomainEvents().Cast<object>() →
-// CaptureCascadingMessages persiste envelope na MESMA transação do
-// SaveChanges → listener da queue PG entrega ao subscritor
-// (ProcessoPublicadoSubscriberHandler do teste, que registra no coletor; o
-// ProcessoPublicadoEventHandler produtivo também é invocado pela fan-out,
-// executa logging estruturado e não interfere no estado do coletor).
 
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -48,33 +39,21 @@ public sealed class PublicarProcessoSeletivoEndpointTests
     }
 
     [Fact(DisplayName =
-        "POST /processos-seletivos/{id}/publicacao dispara cascading e entrega ProcessoPublicadoEvent ao subscritor")]
+        "POST /processos-seletivos/{id}/publicacao dispara cascading e executa ProcessoPublicadoEvent no handler produtivo")]
     public async Task Publicar_FluxoCompleto_DispatchaCascadingMessages()
     {
         CascadingApiFactory api = _fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         using HttpClient client = api.CreateClient();
 
-        DomainEventCollector collector = api.Services.GetRequiredService<DomainEventCollector>();
-        collector.Clear();
         (Guid processoId, Guid documentoId) = await SemearAsync(api, nameof(Publicar_FluxoCompleto_DispatchaCascadingMessages));
 
-        HttpResponseMessage response = await PostPublicarAsync(client, processoId, documentoId, MakeIdempotencyKey());
-
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        await ConferirEventoPublicadoAsync(collector, processoId);
+        HttpResponseMessage? response = null;
+        ITrackedSession sessao = await EsperaPeloProcessoPublicado.RastrearAsync(api, processoId, async () =>
+            response = await PostPublicarAsync(client, processoId, documentoId, MakeIdempotencyKey()), TimeSpan.FromSeconds(15));
+        response!.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        EsperaPeloProcessoPublicado.Evento(sessao, processoId).Should().NotBeNull();
         await ConferirProcessoPublicadoAsync(api, processoId);
-    }
-
-    private static async Task ConferirEventoPublicadoAsync(DomainEventCollector collector, Guid processoId)
-    {
-        ProcessoPublicadoEvent? evento = await CascadingScenariosTests.EsperarEventoAsync(
-            collector, processoId, TimeSpan.FromSeconds(15));
-
-        evento.Should().NotBeNull(
-            "o handler produtivo retorna o evento via cascading; o listener PG entrega ao subscritor de teste");
-        evento!.ProcessoSeletivoId.Should().Be(processoId);
     }
 
     private static async Task ConferirProcessoPublicadoAsync(CascadingApiFactory api, Guid processoId)

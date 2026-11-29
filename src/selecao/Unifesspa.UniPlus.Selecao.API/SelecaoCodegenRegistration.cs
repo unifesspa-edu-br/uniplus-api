@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.API;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
@@ -32,6 +33,8 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IConcessoesAtivasDoSujeito>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

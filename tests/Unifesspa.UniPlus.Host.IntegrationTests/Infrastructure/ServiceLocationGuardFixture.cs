@@ -49,8 +49,7 @@ public sealed class ServiceLocationGuardApiFactory : MonolitoApiFactory
         builder.ConfigureTestServices(services =>
         {
             // Desfaz o swap do fake (base) e devolve o RedisCacheService de produção.
-            services.RemoveAll<ICacheService>();
-            services.AddScoped<ICacheService, RedisCacheService>();
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ICacheService, RedisCacheService>());
         });
     }
 }

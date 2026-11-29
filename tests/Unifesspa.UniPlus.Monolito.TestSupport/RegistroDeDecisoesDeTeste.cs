@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// Guarda em memória as decisões de acesso que o ponto de decisão registra, para o teste conferir o que a trilha recebeu:
@@ -38,9 +39,12 @@ public static class RegistroDeDecisoesDeTesteExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.RemoveAll<IRegistroOperacionalRestrito>();
-        services.TryAddSingleton<RegistroDeDecisoesDeTeste>();
-        services.AddSingleton<IRegistroOperacionalRestrito>(sp => sp.GetRequiredService<RegistroDeDecisoesDeTeste>());
+        if (!services.Any(d => d.ServiceType == typeof(RegistroDeDecisoesDeTeste)))
+        {
+            services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<RegistroDeDecisoesDeTeste, RegistroDeDecisoesDeTeste>());
+        }
+
+        services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito>(sp => sp.GetRequiredService<RegistroDeDecisoesDeTeste>()));
         return services;
     }
 }

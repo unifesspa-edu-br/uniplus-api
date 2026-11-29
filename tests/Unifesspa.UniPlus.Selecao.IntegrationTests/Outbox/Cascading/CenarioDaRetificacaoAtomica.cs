@@ -17,6 +17,7 @@ using Microsoft.Extensions.Time.Testing;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -158,12 +159,10 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
 
     private void ConfigurarAInscricao(IServiceCollection servicos)
     {
-        servicos.RemoveAll<TimeProvider>();
-        servicos.AddSingleton<TimeProvider>(Relogio!);
-        servicos.RemoveAll<IConferenciaEnderecoGeo>();
-        servicos.AddSingleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(Relogio!));
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(new FakeConferenciaEnderecoGeo()
             .ComMunicipio("1504208", "PA", "Marabá")
-            .ComCep("68500000", "1504208", "PA"));
+            .ComCep("68500000", "1504208", "PA")));
     }
 
     private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoAsync(

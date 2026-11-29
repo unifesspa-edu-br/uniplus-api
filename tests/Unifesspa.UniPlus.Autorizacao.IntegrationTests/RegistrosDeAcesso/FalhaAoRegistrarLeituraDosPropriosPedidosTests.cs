@@ -168,8 +168,7 @@ public sealed class FalhaAoRegistrarLeituraDosPropriosPedidosTests
         _fixture.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
             {
-                services.RemoveAll<IRegistroOperacionalRestrito>();
-                services.AddSingleton<IRegistroOperacionalRestrito>(registro);
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito>(registro));
             }));
 
     private static HttpClient Cliente(WebApplicationFactory<HostAssemblyMarker> fabrica, string contaId)

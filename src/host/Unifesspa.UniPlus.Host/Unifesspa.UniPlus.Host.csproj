@@ -42,4 +42,21 @@
     módulos em libraries é a correção de raiz).
   -->
 
+  <!-- Gera a partir da composição produtiva antes de compilar o assembly usado pelos testes. -->
+  <Target Name="GerarHandlersWolverine" BeforeTargets="CoreCompile"
+          Condition="'$(GerarHandlersWolverine)' != 'false' and '$(DesignTimeBuild)' != 'true'">
+    <!-- Preserva os caminhos antes da exclusão para removê-los de Compile após a geração. -->
+    <ItemGroup>
+      <_HandlersAnteriores Include="Internal/Generated/**/*.cs;$(MSBuildProjectDirectory)/Internal/Generated/**/*.cs" />
+    </ItemGroup>
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/Internal/Generated" />
+    <Exec Command="dotnet build &quot;$(MSBuildProjectFullPath)&quot; --configuration $(Configuration) --no-restore -p:GerarHandlersWolverine=false" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)/../../.." Command="set -a; . ./.config/codegen.env; set +a; dotnet run --project &quot;$(MSBuildProjectFullPath)&quot; --configuration $(Configuration) --no-build --no-launch-profile -- codegen write" />
+    <ItemGroup>
+      <Compile Remove="@(_HandlersAnteriores)" />
+      <Compile Include="$(MSBuildProjectDirectory)/Internal/Generated/**/*.cs" />
+      <_HandlersGerados Include="$(MSBuildProjectDirectory)/Internal/Generated/**/*.cs" />
+    </ItemGroup>
+    <Error Condition="'@(_HandlersGerados)' == ''" Text="O codegen não gerou handlers para o Host." />
+  </Target>
 </Project>

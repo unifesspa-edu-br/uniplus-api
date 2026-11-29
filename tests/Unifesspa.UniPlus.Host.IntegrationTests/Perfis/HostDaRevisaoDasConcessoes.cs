@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Tempo;
 
 /// <summary>
@@ -26,8 +27,7 @@ public sealed class HostDaRevisaoDasConcessoes : IDisposable
         {
             return _host ??= fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
             {
-                servicos.RemoveAll<TimeProvider>();
-                servicos.AddSingleton<TimeProvider>(new RelogioEmMicrossegundos(Relogio));
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(new RelogioEmMicrossegundos(Relogio)));
             }));
         }
     }

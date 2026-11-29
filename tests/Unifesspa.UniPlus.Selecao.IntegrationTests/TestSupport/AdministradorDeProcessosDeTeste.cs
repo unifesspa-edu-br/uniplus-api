@@ -34,8 +34,8 @@ internal static partial class AdministradorDeProcessosDeTeste
 
     public static IServiceCollection AdicionarAdministradorDeProcessosDeTeste(this IServiceCollection services)
     {
-        services.AddSingleton<PerfilDoAdministrador>();
-        services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, ConcessaoNaUnidade>();
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<PerfilDoAdministrador, PerfilDoAdministrador>());
+        services.AcrescentarAoConjuntoDeRegistros(ServiceDescriptor.Singleton<IStartupFilter, ConcessaoNaUnidade>());
         return services;
     }
 
