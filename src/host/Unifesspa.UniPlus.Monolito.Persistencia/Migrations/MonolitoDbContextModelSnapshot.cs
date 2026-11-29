@@ -4910,6 +4910,157 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DOCUMENTO_IDENTIFICACAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Documento de identificação do candidato.",
+                            Dominio = "OPCAO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            FonteValores = "CATALOGO",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Documento de identificação",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000063"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_NUMERO",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "IDENTIFICADOR",
+                            Codigo = "DOCUMENTO_IDENTIFICACAO_NUMERO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Número do documento de identificação do candidato.",
+                            Dominio = "TEXTO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            Formato = "LIVRE",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Número do documento de identificação",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000064"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Órgão emissor do documento de identificação do candidato.",
+                            Dominio = "TEXTO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            Formato = "LIVRE",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Órgão emissor do documento de identificação",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000065"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_UF",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DOCUMENTO_IDENTIFICACAO_UF",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "UF de emissão do documento de identificação do candidato.",
+                            Dominio = "OPCAO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            FonteValores = "UNIDADES_FEDERATIVAS",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "UF de emissão do documento de identificação",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000066"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DOCUMENTO_IDENTIFICACAO_DATA_EMISSAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Data de emissão do documento de identificação do candidato.",
+                            Dominio = "DATA",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Data de emissão do documento de identificação",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000067"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:CIN_VALIDADE_INDETERMINADA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "CIN_VALIDADE_INDETERMINADA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Validade indeterminada da CIN do candidato.",
+                            Dominio = "SIM_OU_NAO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Validade indeterminada da CIN",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000068"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:CIN_DATA_VALIDADE",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "CIN_DATA_VALIDADE",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Data de validade da CIN do candidato.",
+                            Dominio = "DATA",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Identificação do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Data de validade da CIN",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
                             Id = new Guid("fa700000-0000-7000-8000-000000000031"),
                             Ativo = true,
                             Binding = "CAMPO_FORMULARIO:RG_NUMERO",
@@ -5609,6 +5760,86 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
 
                     b.HasData(
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000083"),
+                            Ativo = true,
+                            Codigo = "RG",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "RG",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000084"),
+                            Ativo = true,
+                            Codigo = "CIN",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "CIN",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000085"),
+                            Ativo = true,
+                            Codigo = "CNH",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "CNH",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000086"),
+                            Ativo = true,
+                            Codigo = "CARTEIRA_DE_TRABALHO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Carteira de trabalho",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000087"),
+                            Ativo = true,
+                            Codigo = "CARTEIRA_CONSELHO_PROFISSIONAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Carteira profissional emitida por conselho",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000088"),
+                            Ativo = true,
+                            Codigo = "PASSAPORTE",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Passaporte",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 5
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000089"),
+                            Ativo = true,
+                            Codigo = "IDENTIDADE_FUNCIONAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Carteira de identificação funcional",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 6
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000090"),
+                            Ativo = true,
+                            Codigo = "IDENTIDADE_MILITAR",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Identidade militar",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                            Ordem = 7
+                        },
                         new
                         {
                             Id = new Guid("fa70d000-0000-7000-8000-000000000001"),
@@ -18364,6 +18595,62 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 new
                                 {
                                     FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000030"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000063"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000064"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000065"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000066"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000067"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000068"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
