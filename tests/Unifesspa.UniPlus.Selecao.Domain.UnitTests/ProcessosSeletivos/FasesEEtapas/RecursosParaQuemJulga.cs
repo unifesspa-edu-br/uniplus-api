@@ -32,19 +32,22 @@ internal static class RecursosParaQuemJulga
     }
 
     internal static ModeloDeEtapa EtapaComRecurso(
-        string nome, string codigoDaFase, ProcedimentoDeRecursoDeclarado[] procedimentos, bool instanciaSuperior = false, params BancaDaEtapa[] bancas) =>
-        new(nome)
+        string nome, string codigoDaFase, ProcedimentoDeRecursoDeclarado[] procedimentos, bool instanciaSuperior = false, params BancaDaEtapa[] bancas)
+    {
+        ProdutoDaEtapa preliminar = ModeloDeEtapa.Preliminar("RESULTADO_DA_ETAPA");
+        return new(nome)
         {
             FaseCodigo = codigoDaFase,
             EmiteParecerIndividual = true,
+            Produtos = [preliminar, ModeloDeEtapa.Definitivo("RESULTADO_DA_ETAPA")],
             Recursos = [RecursoDaEtapa.Criar(
-                EventoInicialDoPrazo.CienciaIndividual,
                 ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
                 Parametros(instanciaSuperior),
-                Guid.Empty,
+                preliminar.Id,
                 ProcedimentosDeRecurso.De(procedimentos)).Value!],
             Bancas = bancas,
         };
+    }
 
     /// <summary>A cópia do tipo que avalia o mérito e julga os tipos de decisão dados.</summary>
     internal static TipoDeBancaCopiado Avaliadora(

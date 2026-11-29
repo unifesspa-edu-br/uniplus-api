@@ -19,13 +19,24 @@ public sealed record OrigemNoDocumento
 
     private readonly IReadOnlyDictionary<string, IReadOnlyList<int>> _posicoesDeOrigem;
 
+    private readonly IReadOnlyList<ProcedimentosInformadosNoLugar> _procedimentosInformados;
+
     internal OrigemNoDocumento(IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem, IReadOnlyList<ParteRecusada> partesRecusadas)
+        : this(posicoesDeOrigem, partesRecusadas, [])
+    {
+    }
+
+    private OrigemNoDocumento(
+        IReadOnlyDictionary<string, IReadOnlyList<int>> posicoesDeOrigem,
+        IReadOnlyList<ParteRecusada> partesRecusadas,
+        IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentosInformados)
     {
         ArgumentNullException.ThrowIfNull(posicoesDeOrigem);
         ArgumentNullException.ThrowIfNull(partesRecusadas);
 
         _posicoesDeOrigem = posicoesDeOrigem;
         PartesRecusadas = partesRecusadas;
+        _procedimentosInformados = procedimentosInformados;
     }
 
     /// <summary>As partes que a leitura recusou, na ordem em que o documento as traz.</summary>
@@ -60,7 +71,7 @@ public sealed record OrigemNoDocumento
 
         ParteRecusada parte = new(campo, null, 0, new FieldError(PonteiroNoDocumento.Converter(campo, Identidade), causa));
 
-        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte]);
+        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados);
     }
 
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>
@@ -95,6 +106,17 @@ public sealed record OrigemNoDocumento
     internal static OrigemNoDocumento SoComPartesRecusadas(IReadOnlyList<ParteRecusada> partesRecusadas) =>
         new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), partesRecusadas);
 
+    /// <summary>A origem que só leva os procedimentos de recurso informados, na ordem do documento.</summary>
+    internal static OrigemNoDocumento DosProcedimentosInformados(IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentos) =>
+        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], procedimentos);
+
+    /// <summary>
+    /// Os procedimentos de recurso informados no lugar dado (<c>fases[1]</c>, <c>etapas[0]</c>), na ordem do documento; vazio na
+    /// configuração que vem da raiz, em que valem os procedimentos declarados.
+    /// </summary>
+    public IReadOnlyList<ProcedimentosInformadosNoLugar> ProcedimentosInformadosEm(string lugar) =>
+        [.. _procedimentosInformados.Where(procedimentos => string.Equals(procedimentos.Lugar, lugar, StringComparison.Ordinal))];
+
     /// <summary>A origem do documento inteiro: as listas e as partes recusadas de cada bloco, na ordem dos blocos.</summary>
     internal static OrigemNoDocumento Reunir(IEnumerable<OrigemNoDocumento> dosBlocos)
     {
@@ -104,7 +126,8 @@ public sealed record OrigemNoDocumento
 
         return new(
             blocos.SelectMany(static bloco => bloco._posicoesDeOrigem).ToDictionary(static lista => lista.Key, static lista => lista.Value, StringComparer.Ordinal),
-            [.. blocos.SelectMany(static bloco => bloco.PartesRecusadas)]);
+            [.. blocos.SelectMany(static bloco => bloco.PartesRecusadas)],
+            [.. blocos.SelectMany(static bloco => bloco._procedimentosInformados)]);
     }
 
     /// <summary>A posição, na lista do documento recebido, do item que a declaração entrega na posição canônica dada.</summary>

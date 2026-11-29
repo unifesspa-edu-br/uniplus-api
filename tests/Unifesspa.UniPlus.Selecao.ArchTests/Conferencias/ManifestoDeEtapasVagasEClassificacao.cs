@@ -22,7 +22,7 @@ internal static class ManifestoDeEtapasVagasEClassificacao
             [("EtapaProcessoId", "FK interna — reconstruída junto com o grafo.")]),
 
         [typeof(RecursoDaEtapa)] = (
-            ["Ancora", "Regra", "Parametros", "ProdutoAncoraId", "Procedimentos"],
+            ["Regra", "Parametros", "ProdutoAncoraId", "Procedimentos"],
             [("EtapaProcessoId", "FK interna — reconstruída junto com o grafo.")]),
 
         // Os procedimentos de recurso do período, iguais na etapa e na fase. A coleção guarda a ordem canônica e cada

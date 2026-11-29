@@ -30,17 +30,17 @@ public sealed class AncoraDoRecursoDaFaseTests
 
     private static ProdutoDaFase Definitivo(string ato) => ProdutoDaFase.Criar(ato, PapelDaPublicacaoPrevista.Definitivo);
 
-    [Fact(DisplayName = "Fase sem regra de recurso não tem âncora a conferir")]
+    [Fact(DisplayName = "Fase sem recurso não tem âncora a conferir")]
     public void Violacao_SemRegraDeRecurso_NaoViola()
     {
-        AncoraDoRecursoDaFase.Violacao([Definitivo(Resultado)], regraRecurso: null).Should().BeNull();
+        AncoraDoRecursoDaFase.Violacao([Definitivo(Resultado)], produtoAncoraId: null).Should().BeNull();
     }
 
     [Fact(DisplayName = "Fase que admite recurso e não publica produto preliminar é recusada no campo dos produtos")]
     public void Violacao_SemProdutoPreliminar_RecusaNosProdutos()
     {
         FieldError? violacao = AncoraDoRecursoDaFase.Violacao(
-            [Definitivo(Resultado)], Recurso(Guid.CreateVersion7()));
+            [Definitivo(Resultado)], Guid.CreateVersion7());
 
         violacao.Should().NotBeNull();
         violacao!.Field.Should().Be("produtos");
@@ -54,7 +54,7 @@ public sealed class AncoraDoRecursoDaFaseTests
         ProdutoDaFase definitivo = Definitivo(Resultado);
 
         FieldError? violacao = AncoraDoRecursoDaFase.Violacao(
-            [Preliminar("ZETA"), definitivo, Preliminar("ALFA")], Recurso(definitivo.Id));
+            [Preliminar("ZETA"), definitivo, Preliminar("ALFA")], definitivo.Id);
 
         violacao.Should().NotBeNull();
         violacao!.Field.Should().Be("regraRecurso.atoAncoraCodigo");
@@ -66,7 +66,7 @@ public sealed class AncoraDoRecursoDaFaseTests
     public void Violacao_AncoraEmProdutoDeOutraFase_Recusa()
     {
         FieldError? violacao = AncoraDoRecursoDaFase.Violacao(
-            [Preliminar(Resultado)], Recurso(Preliminar(Resultado).Id));
+            [Preliminar(Resultado)], Preliminar(Resultado).Id);
 
         violacao!.Error.Code.Should().Be("RegraRecursoFase.AncoraNaoEhProdutoPreliminarDaFase");
     }
@@ -76,7 +76,7 @@ public sealed class AncoraDoRecursoDaFaseTests
     {
         ProdutoDaFase preliminar = Preliminar(Resultado);
 
-        AncoraDoRecursoDaFase.Violacao([preliminar, Definitivo("OUTRO")], Recurso(preliminar.Id)).Should().BeNull();
+        AncoraDoRecursoDaFase.Violacao([preliminar, Definitivo("OUTRO")], preliminar.Id).Should().BeNull();
     }
 
     [Fact(DisplayName = "Preliminar e definitivo da mesma matéria não se confundem: só a âncora no preliminar vale")]
@@ -86,8 +86,8 @@ public sealed class AncoraDoRecursoDaFaseTests
         ProdutoDaFase preliminar = Preliminar(Gabarito);
         ProdutoDaFase[] produtos = [definitivo, preliminar];
 
-        AncoraDoRecursoDaFase.Violacao(produtos, Recurso(preliminar.Id)).Should().BeNull();
-        AncoraDoRecursoDaFase.Violacao(produtos, Recurso(definitivo.Id))!
+        AncoraDoRecursoDaFase.Violacao(produtos, preliminar.Id).Should().BeNull();
+        AncoraDoRecursoDaFase.Violacao(produtos, definitivo.Id)!
             .Error.Code.Should().Be("RegraRecursoFase.AncoraNaoEhProdutoPreliminarDaFase");
     }
 

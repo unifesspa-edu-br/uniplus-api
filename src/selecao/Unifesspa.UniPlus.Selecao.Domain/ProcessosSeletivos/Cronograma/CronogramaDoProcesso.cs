@@ -220,10 +220,17 @@ public sealed record CronogramaDoProcesso
     /// <exception cref="InvalidOperationException">Há fase que coleta isenção com janela a conferir e o fuso institucional não foi informado.</exception>
     public IReadOnlyList<FieldError> ConferirCompletude(TimeZoneInfo? fuso) => CompletudeDoCronograma.Recusas(this, fuso);
 
-    public ItemConformidade ItemDaAncoraDoRecurso() => ItemSemRecusa(
+    public ItemConformidade ItemDaAncoraDoRecurso() => new(
         "cronograma_ancora_do_recurso",
+        DimensaoConformidade.Cronograma,
         "Cronograma: o prazo da regra de recurso começa na publicação de um produto preliminar da própria fase",
-        AncoraDoRecursoDaFase.Codigos);
+        RecusasDasDeclaracoes(AncoraDoRecursoDaFase.Codigos).Count == 0 && !Fases.Any(AncoraSemJulgar));
+
+    // Nunca aprovado por omissão: com a regra de recurso recusada na leitura, a publicação de referência não foi conferida como a
+    // fase a conferiria; com produto recusado, a publicação de referência pode ser ele.
+    private static bool AncoraSemJulgar(FaseDeclarada fase) =>
+        fase.ParteRecusadaEm(FaseDeclarada.CampoDaRegraDeRecurso)
+        || (fase.ParteRecusadaEm(FaseDeclarada.ListaDosProdutos) && fase.Atos.AdmiteRecurso);
 
     public ItemConformidade ItemDosCandidatosAtendidos() => ItemSemRecusa(
         "cronograma_candidatos_atendidos_das_bancas",

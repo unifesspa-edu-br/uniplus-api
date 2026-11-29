@@ -40,6 +40,32 @@ internal static class LeituraDosProcedimentosDeRecurso
             [.. lidos.SelectMany(static item => item.Lido.Recusas)]);
     }
 
+    /// <summary>
+    /// Os procedimentos com os dados que a leitura aceitou, na ordem do documento, para a conferência dos procedimentos de recurso:
+    /// o dado recusado fica nulo, e o alvo recusado fica marcado, para que a recusa de um dado não esconda a conferência dos outros.
+    /// </summary>
+    internal static IReadOnlyList<ProcedimentoDeRecursoInformado> Informados(
+        IReadOnlyList<ProcedimentoNoDocumento> procedimentos, IReadOnlyDictionary<string, Guid> itensPelaChave, CadastrosCitadosNoDocumento cadastros)
+    {
+        ArgumentNullException.ThrowIfNull(procedimentos);
+        ArgumentNullException.ThrowIfNull(itensPelaChave);
+        ArgumentNullException.ThrowIfNull(cadastros);
+
+        return [.. procedimentos.OrderBy(static p => p.PosicaoNoDocumento).Select(procedimento => Informado(procedimento, itensPelaChave, cadastros))];
+    }
+
+    private static ProcedimentoDeRecursoInformado Informado(
+        ProcedimentoNoDocumento procedimento, IReadOnlyDictionary<string, Guid> itensPelaChave, CadastrosCitadosNoDocumento cadastros)
+    {
+        ReferenciaRegra? regra = cadastros.Regra(procedimento.Regra.Codigo, procedimento.Regra.Versao) is { Tipo: TipoRegra.RegraProcedimentoRecurso } citada
+            ? citada.Referencia
+            : null;
+
+        return procedimento.Alvo is { ItemChave: { } chave } && !itensPelaChave.ContainsKey(chave)
+            ? ProcedimentoDeRecursoInformado.ComAlvoRecusado(procedimento.TipoDeDecisao, regra)
+            : ProcedimentoDeRecursoInformado.De(procedimento.TipoDeDecisao, Alvo(procedimento.Alvo, itensPelaChave), regra);
+    }
+
     private static ValorLido<ProcedimentoDeRecursoDeclarado?> LerProcedimento(ProcedimentoNoDocumento procedimento, Contexto contexto)
     {
         RegraDoCatalogoCitada? regra = contexto.Cadastros.Regra(procedimento.Regra.Codigo, procedimento.Regra.Versao);

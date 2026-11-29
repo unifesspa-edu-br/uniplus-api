@@ -145,7 +145,7 @@ public sealed class DefinirEtapasRecusasDosProdutosTests
     public async Task Handle_ProdutoRecusado_NaoJulgaORecurso()
     {
         RecursoDaEtapaInput recursoComEventoInicialNaoPublicado = new(
-            EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", 2m, "DIAS_UTEIS",
+            RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", 2m, "DIAS_UTEIS",
             false, "SEM_EFEITO_SUSPENSIVO", AtoDoResultadoFinal, null, null, null);
         EtapaProcessoInput etapa = EtapaCom(Produto(AtoDaClassificacao, PapelForaDoVocabulario)) with
         {

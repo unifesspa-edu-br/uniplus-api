@@ -42,6 +42,7 @@ public sealed class PropriedadesDeReferenciaDeRegraTests
             "EtapaProcesso.RegraConsolidacao",
             "IdentificacaoLida.AlgoritmoDeContagem",
             "ProcedimentoDeRecursoDeclarado.Regra",
+            "ProcedimentoDeRecursoInformado.Regra",
             "ProcessoSeletivo.AlgoritmoContagemPrazo",
             "RecursoDaEtapa.Regra",
             "RegraDoCatalogoCitada.Referencia",

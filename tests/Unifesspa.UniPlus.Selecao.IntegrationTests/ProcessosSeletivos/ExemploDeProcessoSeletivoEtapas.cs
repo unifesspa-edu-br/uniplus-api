@@ -36,6 +36,7 @@ internal static class ExemploDeProcessoSeletivoEtapas
         etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos(ProdutosDaObjetiva(variante, permutar)).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas(BancasDaObjetiva(variante, permutar));
+        etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();
         etapa.DefinirRecursos(RecursosDaObjetiva(variante)).IsSuccess.Should().BeTrue();
         return etapa;
     }
@@ -76,13 +77,11 @@ internal static class ExemploDeProcessoSeletivoEtapas
     [
         RecursoDaObjetivaAncoradoNoPrimeiroProduto(variante),
         RecursoDaObjetivaAncoradoNoSegundoProduto(variante),
-        RecursoDaObjetivaPorCiencia(variante),
     ];
 
     internal static RecursoDaEtapa RecursoDaObjetivaAncoradoNoPrimeiroProduto(int variante) =>
         RecursoDaEtapa.Reidratar(
             RecursoDaObjetivaId(1, variante),
-            EventoInicialDoPrazo.PublicacaoDoAto,
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(
                 3m, UnidadePrazo.DiasUteis, admiteInstanciaSuperior: true, segundaInstancia: new PrazoDoRecurso(1m, UnidadePrazo.DiasUteis),
@@ -97,7 +96,6 @@ internal static class ExemploDeProcessoSeletivoEtapas
     internal static RecursoDaEtapa RecursoDaObjetivaAncoradoNoSegundoProduto(int variante) =>
         RecursoDaEtapa.Reidratar(
             RecursoDaObjetivaId(2, variante),
-            EventoInicialDoPrazo.PublicacaoDoAto,
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
             ParametrosDoRecursoDeTeste.Declarados(5.0000m, UnidadePrazo.DiasUteis),
             ProdutoDaObjetivaId(3, variante),
@@ -106,29 +104,21 @@ internal static class ExemploDeProcessoSeletivoEtapas
     private static ProcedimentosDeRecurso ProcedimentosDoExemploSemAlvo() => ProcedimentosDeRecurso.De(
     [
         ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.Classificacao, null, Regra(RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), '7')),
+        ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, Regra(RegraDeProcedimentoDoRecurso.Conferencia.Codigo(), '8')),
     ]);
 
     // Fora da ordem canônica de propósito: a coleção a normaliza, e o hash não pode depender da ordem de entrada.
     private static ProcedimentosDeRecurso ProcedimentosDoExemploComAlvos(int variante) => ProcedimentosDeRecurso.De(
     [
         ProcedimentoDeRecursoDeclarado.De(
-            TipoMotivoDeDecisao.Classificacao, AlvoDoProcedimentoDeRecurso.DaArea(AreaDoEnem.Matematica), Regra(RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), '7')),
+            TipoMotivoDeDecisao.Classificacao, AlvoDoProcedimentoDeRecurso.DoItem(ItemDeAvaliacaoId(2, variante)), Regra(RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), '7')),
         ProcedimentoDeRecursoDeclarado.De(
             TipoMotivoDeDecisao.AnaliseDocumental,
-            AlvoDoProcedimentoDeRecurso.DoItem(ItemDeAvaliacaoId(2, variante)),
+            null,
             Regra(RegraDeProcedimentoDoRecurso.Conferencia.Codigo(), '8')),
         ProcedimentoDeRecursoDeclarado.De(
-            TipoMotivoDeDecisao.Classificacao, AlvoDoProcedimentoDeRecurso.DaArea(AreaDoEnem.Linguagens), Regra(RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), '7')),
+            TipoMotivoDeDecisao.Classificacao, AlvoDoProcedimentoDeRecurso.DoItem(ItemDeAvaliacaoId(1, variante)), Regra(RegraDeProcedimentoDoRecurso.Recalculo.Codigo(), '7')),
     ]);
-
-    internal static RecursoDaEtapa RecursoDaObjetivaPorCiencia(int variante) =>
-        RecursoDaEtapa.Reidratar(
-            RecursoDaObjetivaId(3, variante),
-            EventoInicialDoPrazo.CienciaIndividual,
-            Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), '9'),
-            ParametrosDoRecursoDeTeste.Declarados(48.0000m, UnidadePrazo.Horas),
-            Guid.Empty,
-            ProcedimentosDoExemploSemAlvo()).Value!;
 
     internal static EtapaProcesso EtapaRedacao(int variante) =>
         EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa_redacao").Value!,

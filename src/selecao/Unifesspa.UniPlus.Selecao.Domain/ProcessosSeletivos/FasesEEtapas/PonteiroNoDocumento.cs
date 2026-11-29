@@ -42,7 +42,6 @@ public static class PonteiroNoDocumento
         ["etapas[].ordem"] = "etapas[]",
         ["etapas[].tipoEtapaOrigemId"] = "etapas[].tipoEtapaCodigo",
         ["etapas[].bancas[].tipoBancaId"] = "etapas[].bancas[].tipoBancaCodigo",
-        ["etapas[].recursos[].ancora"] = "etapas[].recursos[].eventoInicialDoPrazo",
         ["etapas[].recursos[].atoAncoraCodigo"] = "etapas[].recursos[].publicacaoDeReferenciaAtoCodigo",
 
         // A classificação, com o nome que as regras do bloco dão ao campo: a regra do catálogo, a etapa citada pela chave e a lista

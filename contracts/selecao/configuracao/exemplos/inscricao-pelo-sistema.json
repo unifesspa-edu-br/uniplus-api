@@ -382,7 +382,6 @@
       ],
       "recursos": [
         {
-          "eventoInicialDoPrazo": "PUBLICACAO_DO_ATO",
           "regraCodigo": "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO",
           "regraVersao": "v1",
           "prazoValor": 2,

@@ -72,7 +72,6 @@ public sealed class CamposSoDeLeituraDoEsquemaDaConfiguracaoTests
     [InlineData("etapas.schema.json", "properties/caraterRotulo")]
     [InlineData("etapas.schema.json", "properties/formaDeAvaliacaoRotulo")]
     [InlineData("etapas.schema.json", "properties/tiposDeDecisaoRotulos")]
-    [InlineData("etapas.schema.json", "$defs/recursoDaEtapa/properties/eventoInicialDoPrazoRotulo")]
     [InlineData("bancas.schema.json", "properties/tipoBancaNome")]
     [InlineData("bancas.schema.json", "$defs/regraDeDeliberacao/properties/modoRotulo")]
     [InlineData("bancas.schema.json", "$defs/regraDeDeliberacao/properties/criterioRotulo")]

@@ -20149,29 +20149,13 @@
       },
       "DocumentoDaConfiguracaoEtapasRecursoDaEtapa": {
         "title": "Recurso da etapa",
-        "description": "Recurso que a etapa admite: o evento que inicia o prazo e as mesmas propriedades de prazos, efeito suspensivo e guarda da vaga do recurso da fase. Quando o evento que inicia o prazo \u00E9 PUBLICACAO_DO_ATO, o ato de refer\u00EAncia \u00E9 um ato preliminar da pr\u00F3pria etapa.",
+        "description": "Recurso que a etapa admite, com as mesmas propriedades de prazos, efeito suspensivo e guarda da vaga do recurso da fase. O prazo corre da divulga\u00E7\u00E3o do resultado preliminar: o ato de refer\u00EAncia \u00E9 um resultado preliminar da pr\u00F3pria etapa.",
         "type": "object",
         "allOf": [
           {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsPropriedadesDoRecurso"
           }
         ],
-        "properties": {
-          "eventoInicialDoPrazo": {
-            "title": "Evento que inicia o prazo",
-            "description": "De onde o prazo corre: da publica\u00E7\u00E3o do ato (PUBLICACAO_DO_ATO) ou da ci\u00EAncia individual do candidato (CIENCIA_INDIVIDUAL).",
-            "enum": [
-              "PUBLICACAO_DO_ATO",
-              "CIENCIA_INDIVIDUAL"
-            ]
-          },
-          "eventoInicialDoPrazoRotulo": {
-            "title": "R\u00F3tulo do evento que inicia o prazo",
-            "description": "R\u00F3tulo do evento que inicia o prazo do recurso. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
-            "type": "string",
-            "readOnly": true
-          }
-        },
         "unevaluatedProperties": false
       },
       "DocumentoDaConfiguracaoExigencias": {
@@ -22915,29 +22899,6 @@
             }
           }
         }
-      },
-      "EventoInicialDoPrazo": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/EventoInicialDoPrazoCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "EventoInicialDoPrazoCodigo": {
-        "enum": [
-          "PUBLICACAO_DO_ATO",
-          "CIENCIA_INDIVIDUAL"
-        ],
-        "type": "string",
-        "description": "- \u0060PUBLICACAO_DO_ATO\u0060: Publica\u00E7\u00E3o do ato \u2014 O prazo conta da publica\u00E7\u00E3o do ato e vale igual para todos os candidatos (UNI-REQ-0115).\n- \u0060CIENCIA_INDIVIDUAL\u0060: Ci\u00EAncia individual do candidato \u2014 O prazo conta da data em que cada candidato toma ci\u00EAncia da decis\u00E3o que o alcan\u00E7a."
       },
       "ExibicaoDoValorDoItem": {
         "required": [
@@ -29564,7 +29525,6 @@
       "RecursoDaEtapaDto": {
         "required": [
           "id",
-          "ancora",
           "regra",
           "parametros",
           "produtoAncoraId",
@@ -29576,9 +29536,6 @@
           "id": {
             "type": "string",
             "format": "uuid"
-          },
-          "ancora": {
-            "$ref": "#/components/schemas/EventoInicialDoPrazo"
           },
           "regra": {
             "$ref": "#/components/schemas/ReferenciaRegraDto"
@@ -29606,20 +29563,16 @@
       },
       "RecursoDaEtapaInput": {
         "required": [
-          "ancora",
           "regraCodigo",
           "regraVersao",
           "prazoValor",
           "prazoUnidade",
           "admiteInstanciaSuperior",
-          "efeitoSuspensivo"
+          "efeitoSuspensivo",
+          "atoAncoraCodigo"
         ],
         "type": "object",
         "properties": {
-          "ancora": {
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
-            "$ref": "#/components/schemas/EventoInicialDoPrazoCodigo"
-          },
           "regraCodigo": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
@@ -29646,10 +29599,8 @@
             "$ref": "#/components/schemas/EfeitoSuspensivoCodigo"
           },
           "atoAncoraCodigo": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "prazoSegundaInstanciaValor": {
             "type": [

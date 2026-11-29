@@ -58,6 +58,71 @@ public sealed class DefinirCronogramaFasesAncoraDoRecursoTests
             "o ato que encerra a matéria não se desfaz, e o recurso cabível é contra o resultado que o fundamenta");
     }
 
+    [Fact(DisplayName = "A regra fora do catálogo, o ato irreversível e o prazo recusado do recurso da fase saem juntos, na ordem dos campos")]
+    public async Task Handle_RegraAtoEPrazoRecusados_SaemJuntosNaOrdem()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioComTipoDaClassificacao(TipoAtoDaClassificacao() with { EfeitoIrreversivel = true })
+            .ComRegraNoCatalogo(RegraDoFadaDeTeste());
+        FaseCronogramaInput ancorada = FaseRecorrivelAncorada(cenario, ProdutoDaClassificacao("PRELIMINAR"));
+        FaseCronogramaInput fase = ancorada with
+        {
+            RegraRecurso = ancorada.RegraRecurso! with { RegraCodigo = RegraDoFadaDeTeste().Codigo, PrazoValor = 0m },
+        };
+
+        Result resultado = await cenario.DefinirFasesAsync(fase);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("fases[0].regraRecurso.regraCodigo", "RegraRecursoFase.RegraCatalogoInvalida"),
+            ("fases[0].regraRecurso.atoAncoraCodigo", "RegraRecursoFase.AncoraEmAtoIrreversivel"),
+            ("fases[0].regraRecurso.prazoValor", "RegraRecursoFase.PrazoNaoPositivo"));
+    }
+
+    [Fact(DisplayName = "A regra fora do catálogo e o prazo recusado não escondem a falta do resultado preliminar de que o prazo corre")]
+    public async Task Handle_RegraEPrazoRecusadosSemPreliminar_SaemTodasNaOrdem()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioComTipoDaClassificacao(TipoAtoDaClassificacao()).ComRegraNoCatalogo(RegraDoFadaDeTeste());
+        FaseCronogramaInput ancorada = FaseRecorrivelAncorada(cenario, ProdutoDaClassificacao("DEFINITIVO"));
+        FaseCronogramaInput fase = ancorada with
+        {
+            RegraRecurso = ancorada.RegraRecurso! with { RegraCodigo = RegraDoFadaDeTeste().Codigo, PrazoValor = 0m },
+        };
+
+        Result resultado = await cenario.DefinirFasesAsync(fase);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("fases[0].regraRecurso.regraCodigo", "RegraRecursoFase.RegraCatalogoInvalida"),
+            ("fases[0].produtos", "RegraRecursoFase.FaseSemProdutoPreliminar"),
+            ("fases[0].regraRecurso.prazoValor", "RegraRecursoFase.PrazoNaoPositivo"));
+    }
+
+    [Fact(DisplayName = "A regra fora do catálogo não esconde a publicação de referência que não é um resultado preliminar da fase")]
+    public async Task Handle_RegraRecusadaComReferenciaForaDosPreliminares_SaemAsDuas()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioComTipoDaClassificacao(TipoAtoDaClassificacao()).ComRegraNoCatalogo(RegraDoFadaDeTeste());
+        FaseCronogramaInput ancorada = FaseRecorrivelAncorada(cenario, ProdutoDaClassificacao("PRELIMINAR"));
+        FaseCronogramaInput fase = ancorada with
+        {
+            RegraRecurso = ancorada.RegraRecurso! with { RegraCodigo = RegraDoFadaDeTeste().Codigo, AtoAncoraCodigo = "ATO-FORA" },
+        };
+
+        Result resultado = await cenario.DefinirFasesAsync(fase);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("fases[0].regraRecurso.regraCodigo", "RegraRecursoFase.RegraCatalogoInvalida"),
+            ("fases[0].regraRecurso.atoAncoraCodigo", "RegraRecursoFase.AncoraNaoEhProdutoPreliminarDaFase"));
+    }
+
+    [Fact(DisplayName = "A falta do resultado preliminar de que o prazo corre sai uma vez só, embora a montagem da regra e a fase usem a mesma conferência")]
+    public async Task Handle_SemPreliminarComRegraValida_RecusaUmaVezSo()
+    {
+        CenarioDoCronogramaDeFases cenario = CenarioComTipoDaClassificacao(TipoAtoDaClassificacao());
+
+        Result resultado = await cenario.DefinirFasesAsync(FaseRecorrivelAncorada(cenario, ProdutoDaClassificacao("DEFINITIVO")));
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("fases[0].produtos", "RegraRecursoFase.FaseSemProdutoPreliminar"));
+    }
+
     [Fact(DisplayName = "CA-08 (contraprova): âncora em ato reversível e não congelante é aceita")]
     public async Task Handle_AncoraEmAtoReversivel_Aceita()
     {

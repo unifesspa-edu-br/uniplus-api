@@ -16,7 +16,32 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recur
 public sealed class CoberturaDosProcedimentosDeRecursoTests
 {
     private static IReadOnlyList<TipoMotivoDeDecisao> SemProcedimento(ContextoDosProcedimentosDeRecurso contexto, params ProcedimentoDeRecursoDeclarado[] declarados) =>
-        CoberturaDosProcedimentosDeRecurso.TiposSemProcedimento(ProcedimentosDeRecurso.De(declarados), contexto);
+        CoberturaDosProcedimentosDeRecurso.TiposSemProcedimento(
+            [.. ProcedimentosDeRecurso.De(declarados).Itens.Select(ProcedimentoDeRecursoInformado.Aceito)], contexto);
+
+    private static IReadOnlyList<TipoMotivoDeDecisao> SemProcedimentoInformado(params ProcedimentoDeRecursoInformado[] informados) =>
+        CoberturaDosProcedimentosDeRecurso.TiposSemProcedimento(
+            informados, Contexto(tiposDoLugar: [TipoMotivoDeDecisao.Classificacao, TipoMotivoDeDecisao.AnaliseDocumental]));
+
+    [Fact(DisplayName = "Procedimento com a regra recusada cobre o tipo dele: a regra não muda a matéria")]
+    public void RegraRecusada_CobreOTipo() =>
+        SemProcedimentoInformado(ProcedimentoDeRecursoInformado.De(TipoMotivoDeDecisao.Classificacao, null, null))
+            .Should().Equal(TipoMotivoDeDecisao.AnaliseDocumental);
+
+    [Fact(DisplayName = "Procedimento com o tipo recusado deixa todos os tipos do lugar sem julgar")]
+    public void TipoRecusado_NenhumTipoJulgado() =>
+        SemProcedimentoInformado(ProcedimentoDeRecursoInformado.De(null, null, Procedimento().Regra)).Should().BeEmpty();
+
+    [Fact(DisplayName = "Procedimento com o alvo recusado deixa só o tipo dele sem julgar")]
+    public void AlvoRecusado_SoOTipoDeleSemJulgar() =>
+        SemProcedimentoInformado(ProcedimentoDeRecursoInformado.ComAlvoRecusado(TipoMotivoDeDecisao.Classificacao, Procedimento().Regra))
+            .Should().Equal(TipoMotivoDeDecisao.AnaliseDocumental);
+
+    [Fact(DisplayName = "Procedimento com a regra recusada e alvo de um item só não cobre o tipo quando a etapa tem mais itens")]
+    public void RegraRecusadaComAlvoDeParteDosItens_NaoCobre() =>
+        CoberturaDosProcedimentosDeRecurso.TiposSemProcedimento(
+            [ProcedimentoDeRecursoInformado.De(TipoMotivoDeDecisao.Classificacao, AlvoDoProcedimentoDeRecurso.DoItem(Item), null)],
+            Contexto(itens: [Item, OutroItem])).Should().Equal(TipoMotivoDeDecisao.Classificacao);
 
     [Fact(DisplayName = "Tipo que o lugar declara e nenhum procedimento cobre fica sem procedimento")]
     public void TipoSemDeclaracao_FicaSemProcedimento() =>

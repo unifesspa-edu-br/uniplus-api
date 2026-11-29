@@ -82,17 +82,20 @@ public sealed class SobraDaBancaDaSegundaInstanciaTests
         DeveRecusarABancaDaFase(
             Montar([FaseQueNaoAdmite(DaSegundaInstanciaNaFase())], [EtapaQueNaoAdmite()]), DetalheDaSobraNaFaseSemNenhumRecurso);
 
-    [Fact(DisplayName = "Duas bancas de 2ª instância na fase sem instância superior são duas recusas, na ordem da posição")]
+    [Fact(DisplayName = "Duas bancas de 2ª instância na fase sem instância superior são duas recusas de sobra, na ordem da posição, e a segunda também é recusada pelo excesso")]
     public void Fase_ComDuasBancasSemRecurso_DuasRecusasNaOrdemDaPosicao()
     {
         Cenario cenario = Montar([FaseSemRecurso(DaSegundaInstanciaNaFase(), DaSegundaInstanciaNaFase())], []);
 
-        cenario.Causas.Select(static causa => causa.Field).Should().Equal("fases[0].bancasRequeridas[0]", "fases[0].bancasRequeridas[1]");
-        cenario.Causas.Select(static causa => causa.Error.Message).Should().SatisfyRespectively(
+        cenario.Causas.Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
+            ("fases[0].bancasRequeridas[0]", CodigoDaSobraNaFase),
+            ("fases[0].bancasRequeridas[1]", CodigoDaSobraNaFase),
+            ("fases[0].bancasRequeridas[1]", "Banca.FaseComMaisDeUmaBancaDaSegundaInstancia"));
+        cenario.Causas.Take(2).Select(static causa => causa.Error.Message).Should().SatisfyRespectively(
             static primeira => primeira.Should().Contain("prevê a banca 'Banca de análise de recursos de 2ª instância 1'"),
             static segunda => segunda.Should().Contain("prevê a banca 'Banca de análise de recursos de 2ª instância 2'"));
         cenario.Causas.Select(static causa => causa.Identificadores![1].Identificador).Should().Equal(
-            cenario.IdentificadorDaBancaDaFase(0, 0), cenario.IdentificadorDaBancaDaFase(0, 1));
+            cenario.IdentificadorDaBancaDaFase(0, 0), cenario.IdentificadorDaBancaDaFase(0, 1), cenario.IdentificadorDaBancaDaFase(0, 1));
     }
 
     [Fact(DisplayName = "A fase cujo recurso não admite, com etapa que admite e não tem banca própria, mantém a banca de 2ª instância")]

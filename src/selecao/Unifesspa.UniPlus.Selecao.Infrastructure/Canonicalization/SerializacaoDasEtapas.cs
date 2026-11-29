@@ -140,19 +140,13 @@ internal static class SerializacaoDasEtapas
         new([.. etapa.Recursos
             .Select(static r => (JsonNode)SerializarRecurso(r))]);
 
-    internal static JsonObject SerializarRecurso(RecursoDaEtapa recurso)
+    internal static JsonObject SerializarRecurso(RecursoDaEtapa recurso) => new()
     {
-        JsonObject objeto = new()
-        {
-            ["eventoInicialDoPrazo"] = recurso.Ancora.Codigo(),
-            ["regra"] = EscritaCanonica.SerializarReferenciaRegra(recurso.Regra),
-            ["parametros"] = SerializacaoDoCronograma.SerializarParametrosRegraPrazoRecurso(recurso.Parametros),
-            ["publicacaoDeReferenciaId"] = recurso.ProdutoAncoraId == Guid.Empty ? null : JsonValue.Create(recurso.ProdutoAncoraId),
-            ["procedimentos"] = SerializacaoDosProcedimentosDeRecurso.Serializar(recurso.Procedimentos),
-        };
-        ContextoDosRotulos.Acrescentar(objeto, "eventoInicialDoPrazo", recurso.Ancora);
-        return objeto;
-    }
+        ["regra"] = EscritaCanonica.SerializarReferenciaRegra(recurso.Regra),
+        ["parametros"] = SerializacaoDoCronograma.SerializarParametrosRegraPrazoRecurso(recurso.Parametros),
+        ["publicacaoDeReferenciaId"] = recurso.ProdutoAncoraId == Guid.Empty ? null : JsonValue.Create(recurso.ProdutoAncoraId),
+        ["procedimentos"] = SerializacaoDosProcedimentosDeRecurso.Serializar(recurso.Procedimentos),
+    };
 
     private static JsonArray SerializarProdutos(EtapaProcesso etapa) =>
         new([.. OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos)

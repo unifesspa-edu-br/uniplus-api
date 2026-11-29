@@ -192,29 +192,13 @@
   "$defs": {
     "recursoDaEtapa": {
       "title": "Recurso da etapa",
-      "description": "Recurso que a etapa admite: o evento que inicia o prazo e as mesmas propriedades de prazos, efeito suspensivo e guarda da vaga do recurso da fase. Quando o evento que inicia o prazo é PUBLICACAO_DO_ATO, o ato de referência é um ato preliminar da própria etapa.",
+      "description": "Recurso que a etapa admite, com as mesmas propriedades de prazos, efeito suspensivo e guarda da vaga do recurso da fase. O prazo corre da divulgação do resultado preliminar: o ato de referência é um resultado preliminar da própria etapa.",
       "type": "object",
       "allOf": [
         {
           "$ref": "comuns.schema.json#/$defs/propriedadesDoRecurso"
         }
       ],
-      "properties": {
-        "eventoInicialDoPrazo": {
-          "title": "Evento que inicia o prazo",
-          "description": "De onde o prazo corre: da publicação do ato (PUBLICACAO_DO_ATO) ou da ciência individual do candidato (CIENCIA_INDIVIDUAL).",
-          "enum": [
-            "PUBLICACAO_DO_ATO",
-            "CIENCIA_INDIVIDUAL"
-          ]
-        },
-        "eventoInicialDoPrazoRotulo": {
-          "title": "Rótulo do evento que inicia o prazo",
-          "description": "Rótulo do evento que inicia o prazo do recurso. Campo só de leitura: ignorado na importação; a referência é o código.",
-          "type": "string",
-          "readOnly": true
-        }
-      },
       "unevaluatedProperties": false
     },
     "itemDeAvaliacao": {

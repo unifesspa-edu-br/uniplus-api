@@ -19,6 +19,9 @@ internal static class EtapasLidasDeTeste
     internal const string RegraDeApuracao = "APURACAO-DE-TESTE";
     internal const string FaseDaAvaliacao = "avaliacao";
 
+    /// <summary>Uma regra de prazo de recurso do catálogo que não conta o prazo a partir de uma publicação.</summary>
+    internal const string RegraDePrazoSemPublicacao = "PRAZO-SEM-PUBLICACAO";
+
     private const string Hash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     private static readonly ReferenciaDeRegraNoDocumento PrazoDeRecurso = new(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1");
@@ -42,6 +45,7 @@ internal static class EtapasLidasDeTeste
         new(Cadastros().Catalogo.Regras)
         {
             [(RegraDeApuracao, "v1")] = new(TipoRegra.RegraApuracaoAvaliacao, ReferenciaRegra.De(RegraDeApuracao, "v1", Hash), default),
+            [(RegraDePrazoSemPublicacao, "v1")] = new(TipoRegra.RegraPrazoRecurso, ReferenciaRegra.De(RegraDePrazoSemPublicacao, "v1", Hash), default),
         };
 
     internal static EtapasLidas Ler(IReadOnlyList<EtapaNoDocumento> etapas, params FaseNoDocumento[] fases) =>
@@ -85,10 +89,9 @@ internal static class EtapasLidasDeTeste
 
     internal static RecursoDaEtapaNoDocumento Recurso(
         int posicao,
-        EventoInicialDoPrazo? evento = EventoInicialDoPrazo.PublicacaoDoAto,
         string? ato = AtoDoResultado,
         params ProcedimentoNoDocumento[] procedimentos) =>
-        new(posicao, evento, new(PrazoDeRecurso, ato, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), procedimentos));
+        new(posicao, new(PrazoDeRecurso, ato, ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), procedimentos));
 
     internal static RecursoDaEtapaNoDocumento ComRegraDoRecurso(this RecursoDaEtapaNoDocumento recurso, ReferenciaDeRegraNoDocumento regra) =>
         recurso with { Regra = recurso.Regra with { Regra = regra } };

@@ -20,7 +20,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.Cenario
 
 public sealed class DefinirEtapasNotaDoEnemTests
 {
-    [Fact(DisplayName = "Etapa de nota do ENEM com recurso em ato é recusada pela regra do ENEM, antes da conferência da âncora")]
+    [Fact(DisplayName = "Etapa de nota do ENEM com recurso é recusada pela regra do ENEM, antes da conferência do resultado preliminar")]
     public async Task Handle_NotaEnemComRecursoEmAto_RecusaPelaRegraDoEnem()
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
@@ -33,6 +33,22 @@ public sealed class DefinirEtapasNotaDoEnemTests
 
         result.Error!.Code.Should().Be("ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto");
         unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact(DisplayName = "Etapa de nota do ENEM com recurso sem resultado preliminar indicado é recusada só pela regra do ENEM, sem pedir o resultado preliminar")]
+    public async Task Handle_NotaEnemComRecursoSemAtoDeReferencia_DispensaOResultadoPreliminar()
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+        ITipoEtapaReader reader = ReaderDoTipo(TipoNoCadastro(TipoProvaObjetivaOrigemId, "NOTA_ENEM", "Nota do ENEM", notaDeOrigemNoEnem: true));
+        EtapaProcessoInput etapa = EtapaInput("Nota do ENEM", CaraterEtapa.Classificatoria, TipoProvaObjetivaOrigemId, 1m, null, 1)
+            with
+        { Recursos = [RecursoEmAtoPublicado() with { AtoAncoraCodigo = null }] };
+
+        Result result = await Executar(
+            new DefinirEtapasCommand(processo.Id, [etapa]), RepositorioCom(processo), Substitute.For<IUnitOfWork>(), reader,
+            cadastros: new(Regras: CatalogoComARegraDeRecursoEmAto()));
+
+        result.Errors.Select(static erro => erro.Error.Code).Should().Equal("ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto");
     }
 
     [Fact(DisplayName = "Etapa nova congela a nota de origem no ENEM lida do cadastro")]
@@ -70,7 +86,7 @@ public sealed class DefinirEtapasNotaDoEnemTests
     }
 
     private static RecursoDaEtapaInput RecursoEmAtoPublicado() => new(
-        EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
+        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
         2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", "RESULTADO_CLASSIFICACAO", null, null, null);
 
     private static IRegraCatalogoReader CatalogoComARegraDeRecursoEmAto()

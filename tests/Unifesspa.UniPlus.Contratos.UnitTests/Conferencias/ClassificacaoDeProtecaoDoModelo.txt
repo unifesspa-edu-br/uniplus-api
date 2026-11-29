@@ -1951,7 +1951,6 @@ selecao.recursos_configurados_da_etapa.admite_instancia_superior: Interno
 selecao.recursos_configurados_da_etapa.created_at: Interno
 selecao.recursos_configurados_da_etapa.efeito_suspensivo: Interno
 selecao.recursos_configurados_da_etapa.etapa_processo_id: Interno
-selecao.recursos_configurados_da_etapa.evento_inicial_do_prazo: Interno
 selecao.recursos_configurados_da_etapa.guarda_da_vaga: Interno
 selecao.recursos_configurados_da_etapa.id: Interno
 selecao.recursos_configurados_da_etapa.prazo_segunda_instancia_unidade: Interno

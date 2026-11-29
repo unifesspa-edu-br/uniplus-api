@@ -5,6 +5,7 @@ using Domain.Enums;
 using Domain.Errors;
 using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.Cronograma;
 using Domain.ProcessosSeletivos.Recursos;
 using Domain.ValueObjects;
 
@@ -29,64 +30,78 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
         regraCatalogoReader.ObterAsync,
         CodigosDoProcedimentoDeRecurso.DaFase);
 
-    /// <summary>A regra de recurso que a fase declara; a recusa se acumula com as das demais partes da fase.</summary>
+    /// <summary>
+    /// A regra de recurso que a fase declara; a recusa se acumula com as das demais partes da fase. A regra do catálogo, o ato
+    /// de que o prazo corre, os parâmetros e os procedimentos não dependem uns dos outros, e as recusas de todos saem juntas,
+    /// nessa ordem (ADR-0167).
+    /// </summary>
     public async Task<Result<RegraRecursoFase>> MontarAsync(
         RegraRecursoFaseInput declarada,
         int indice,
         string faseCodigo,
-        IReadOnlyList<ProdutoDaFase> produtos,
+        ProdutosConferidos<ProdutoDaFase> produtos,
         IReadOnlyList<string?>? tiposDeDecisao,
         CancellationToken cancellationToken)
     {
         string campo = $"fases[{indice}].regraRecurso";
-        ProdutoDaFase? ancora = ProdutoAncora(produtos, declarada.AtoAncoraCodigo!);
-        Result<RegraRecursoFase> regra = await RegraDeclaradaAsync(declarada, campo, ancora, tiposDeDecisao, cancellationToken)
-            .ConfigureAwait(false);
-        if (regra.IsFailure || ancora is null)
-        {
-            return regra;
-        }
-
-        return await ConferirAncoraAsync(regra, ancora, campo, faseCodigo, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Result<RegraRecursoFase>> RegraDeclaradaAsync(
-        RegraRecursoFaseInput declarada,
-        string campo,
-        ProdutoDaFase? ancora,
-        IReadOnlyList<string?>? tiposDeDecisao,
-        CancellationToken cancellationToken)
-    {
+        ProdutoDaFase? ancora = ProdutoAncora(produtos.Produtos, declarada.AtoAncoraCodigo!);
         Result<ReferenciaRegra> referencia = await ReferenciaAsync(declarada, campo, cancellationToken).ConfigureAwait(false);
-        return referencia.IsFailure
-            ? Result<RegraRecursoFase>.ValidationFailure(referencia.Errors)
-            : await RegraComReferenciaAsync(declarada, campo, referencia.Value!, ancora, tiposDeDecisao, cancellationToken)
-                .ConfigureAwait(false);
-    }
-
-    private async Task<Result<RegraRecursoFase>> RegraComReferenciaAsync(
-        RegraRecursoFaseInput declarada,
-        string campo,
-        ReferenciaRegra referencia,
-        ProdutoDaFase? ancora,
-        IReadOnlyList<string?>? tiposDeDecisao,
-        CancellationToken cancellationToken)
-    {
+        IReadOnlyList<FieldError> daAncora = await RecusasDaAncoraAsync(ancora, produtos, indice, faseCodigo, cancellationToken)
+            .ConfigureAwait(false);
         Result<ProcedimentosDeRecurso> procedimentos = await _procedimentos
             .DeclararAsync(declarada.Procedimentos, ContextoDosProcedimentos(tiposDeDecisao), $"{campo}.procedimentos", cancellationToken)
             .ConfigureAwait(false);
-        if (procedimentos.IsFailure)
-        {
-            return Result<RegraRecursoFase>.ValidationFailure(procedimentos.Errors);
-        }
-
-        Result<RegraRecursoFase> regra = RegraRecursoFase.Criar(referencia, ParametrosDeclarados(declarada), ancora?.Id ?? Guid.Empty, procedimentos.Value);
-        return regra.IsFailure
-            ? Result<RegraRecursoFase>.ValidationFailure([.. regra.Errors.Select(erro => erro.NoCaminhoDe(campo))])
-            : regra;
+        return Juntar(campo, referencia, daAncora, Criada(declarada, referencia, ancora, procedimentos), procedimentos);
     }
 
-    private async Task<Result<RegraRecursoFase>> ConferirAncoraAsync(Result<RegraRecursoFase> regra,
+    private static Result<RegraRecursoFase> Juntar(
+        string campo,
+        Result<ReferenciaRegra> referencia,
+        IReadOnlyList<FieldError> daAncora,
+        (RegraRecursoFase? Regra, IReadOnlyList<FieldError> Recusas) criada,
+        Result<ProcedimentosDeRecurso> procedimentos)
+    {
+        List<FieldError> recusas =
+            [.. referencia.Errors, .. daAncora, .. criada.Recusas.Select(erro => erro.NoCaminhoDe(campo)), .. procedimentos.Errors];
+        return recusas.Count > 0
+            ? Result<RegraRecursoFase>.ValidationFailure(recusas)
+            : Result<RegraRecursoFase>.Success(criada.Regra!);
+    }
+
+    // Sem a referência ou sem os procedimentos não há regra a criar, mas os parâmetros continuam conferidos: não dependem de nenhum dos dois.
+    private static (RegraRecursoFase? Regra, IReadOnlyList<FieldError> Recusas) Criada(
+        RegraRecursoFaseInput declarada,
+        Result<ReferenciaRegra> referencia,
+        ProdutoDaFase? ancora,
+        Result<ProcedimentosDeRecurso> procedimentos)
+    {
+        if (referencia.IsFailure || procedimentos.IsFailure)
+        {
+            return (null, RegraRecursoFase.RecusasDosParametros(ParametrosDeclarados(declarada)));
+        }
+
+        Result<RegraRecursoFase> regra = RegraRecursoFase.Criar(
+            referencia.Value!, ParametrosDeclarados(declarada), ancora?.Id ?? Guid.Empty, procedimentos.Value);
+        return (regra.Value, regra.Errors);
+    }
+
+    // O ato encontrado é conferido no catálogo; o que não aponta resultado preliminar da fase é recusado pelo mesmo predicado
+    // que a fase usa, aqui, para sair mesmo com a regra recusada. Com produto recusado a lista não é a que o autor escreveu, e a
+    // âncora não é julgada sobre ela, como na fase.
+    private async Task<IReadOnlyList<FieldError>> RecusasDaAncoraAsync(
+        ProdutoDaFase? ancora, ProdutosConferidos<ProdutoDaFase> produtos, int indice, string faseCodigo, CancellationToken cancellationToken)
+    {
+        if (ancora is not null)
+        {
+            return await RecusasDoAtoAsync(ancora, $"fases[{indice}].regraRecurso", faseCodigo, cancellationToken).ConfigureAwait(false);
+        }
+
+        return produtos.Integros && AncoraDoRecursoDaFase.Violacao(produtos.Produtos, Guid.Empty) is { } violacao
+            ? [violacao.NoCaminhoDe($"fases[{indice}]")]
+            : [];
+    }
+
+    private async Task<IReadOnlyList<FieldError>> RecusasDoAtoAsync(
         ProdutoDaFase ancora, string campo, string faseCodigo, CancellationToken cancellationToken)
     {
         DomainError? recusa = await _conferenciaDaAncora.ConferirAsync(
@@ -94,11 +109,8 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
             atoCodigo => ancorasJaDeclaradas.Contains((faseCodigo, atoCodigo)),
             (atoCodigo, token) => atos.Congelados.AncoraDaFaseJaPublicadaAsync(faseCodigo, atoCodigo, token),
             cancellationToken).ConfigureAwait(false);
-        return recusa is null ? regra : InterrupcaoDaEdicao.Com<RegraRecursoFase>($"{campo}.atoAncoraCodigo", recusa);
+        return recusa is null ? [] : [new FieldError($"{campo}.atoAncoraCodigo", recusa)];
     }
-
-    private static Result<T> Recusa<T>(string campo, DomainError erro) =>
-        Result<T>.ValidationFailure([new FieldError(campo, erro)]);
 
     // O lugar do período de recurso é a própria fase: ela declara os tipos de decisão que produz, e o produtor fase não tem itens de
     // avaliação. A área do ENEM vale em qualquer período de recurso do processo que importa a nota do ENEM.
@@ -116,9 +128,9 @@ internal sealed class MontagemDaRegraDeRecursoDaFase(
             || regra.Tipo != TipoRegra.RegraPrazoRecurso
             || regra.Codigo != RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo())
         {
-            return Recusa<ReferenciaRegra>($"{campo}.regraCodigo", new DomainError(
+            return Result<ReferenciaRegra>.ValidationFailure([new FieldError($"{campo}.regraCodigo", new DomainError(
                 "RegraRecursoFase.RegraCatalogoInvalida",
-                "A regra indicada não é a regra de prazo de recurso iniciado pela publicação de um ato."));
+                "A regra indicada não é a regra de prazo de recurso iniciado pela publicação de um ato."))]);
         }
 
         return Result<ReferenciaRegra>.Success(regra.Referencia());

@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 internal static class DocumentoLidoDeTeste
 {
     internal const string CodigoDaConvencao = "CONTAGEM-DE-TESTE";
-    internal const string CodigoDoProcedimento = "PROCEDIMENTO-DE-TESTE";
+    internal const string CodigoDoProcedimento = "PROCEDIMENTO_RECURSO_RECALCULO";
     internal const string AtoDoResultado = "RESULTADO_PRELIMINAR";
     internal const string AtoDoDefinitivo = "RESULTADO_DEFINITIVO";
 

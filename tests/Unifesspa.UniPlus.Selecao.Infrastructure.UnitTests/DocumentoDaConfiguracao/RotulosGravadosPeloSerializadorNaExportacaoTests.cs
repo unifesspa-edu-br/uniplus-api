@@ -82,7 +82,7 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
 
     [Theory]
     [MemberData(nameof(OpcoesDeEfeitoSuspensivo))]
-    public void Exportar_RecursoDaEtapa_LevaOsRotulosDoRecursoEODoEventoInicial(EfeitoSuspensivo efeito)
+    public void Exportar_RecursoDaEtapa_LevaOsRotulosDoRecurso(EfeitoSuspensivo efeito)
     {
         JsonObject recurso = SerializacaoDasEtapas.SerializarRecurso(RecursoDaEtapaCom(efeito));
         JsonObject etapa = new() { ["chave"] = "etapa", ["recursos"] = new JsonArray(recurso) };
@@ -91,7 +91,6 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
 
         JsonObject exportado = documento["etapas"]![0]!["recursos"]![0]!.AsObject();
         ConferirRotulosDoRecurso(exportado, efeito);
-        exportado["eventoInicialDoPrazoRotulo"]!.GetValue<string>().Should().Be(EventoInicialDoPrazo.PublicacaoDoAto.Rotulo());
         EstaValidoNoEsquema(documento);
     }
 
@@ -99,7 +98,7 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
     public void Exportar_RecursoSemInstanciaSuperior_NaoTrazAUnidadeDaSegundaInstancia()
     {
         JsonObject parametros = SerializacaoDoCronograma.SerializarParametrosRegraPrazoRecurso(ParametrosDoRecursoDeTeste.Conferidos());
-        JsonObject etapa = new() { ["chave"] = "etapa", ["recursos"] = new JsonArray(new JsonObject { ["eventoInicialDoPrazo"] = "PUBLICACAO_DO_ATO", ["parametros"] = parametros }) };
+        JsonObject etapa = new() { ["chave"] = "etapa", ["recursos"] = new JsonArray(new JsonObject { ["parametros"] = parametros }) };
 
         JsonObject documento = Exportar(new() { ["etapas"] = new JsonArray(etapa) });
 
@@ -147,7 +146,7 @@ public sealed class RotulosGravadosPeloSerializadorNaExportacaoTests
         RegraRecursoFase.Criar(Regra(), ComInstanciaSuperior(efeito), publicacao).Value!;
 
     private static RecursoDaEtapa RecursoDaEtapaCom(EfeitoSuspensivo efeito) =>
-        RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, Regra(), ComInstanciaSuperior(efeito), Guid.Empty).Value!;
+        RecursoDaEtapa.Criar(Regra(), ComInstanciaSuperior(efeito), Guid.Empty).Value!;
 
     private static JsonArray Publicacoes(Guid publicacao) =>
         new(new JsonObject { ["id"] = publicacao, ["atoCodigo"] = "RESULTADO", ["papel"] = "PRELIMINAR" });

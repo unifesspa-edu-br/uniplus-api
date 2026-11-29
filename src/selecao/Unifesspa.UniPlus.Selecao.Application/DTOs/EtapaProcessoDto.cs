@@ -127,7 +127,6 @@ public sealed record BancaDaEtapaDto(
 /// <summary>Projeção de leitura de <c>RecursoDaEtapa</c>.</summary>
 public sealed record RecursoDaEtapaDto(
     Guid Id,
-    CodigoComRotulo<EventoInicialDoPrazo> Ancora,
     ReferenciaRegraDto Regra,
     ParametrosRegraPrazoRecursoDto Parametros,
     Guid ProdutoAncoraId,

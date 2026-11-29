@@ -74,7 +74,7 @@ public sealed partial class IdentificadoresDasRecusasDaPublicacaoTests
         using HttpClient client = _fixture.Factory.CreateClient();
         JsonElement recusaAntiga = await PublicarRecusadaAsync(processo.ProcessoId, processo.DocumentoId);
         ProcessoSeletivoDto lidoAntes = await LerProcessoPelaApiAsync(client, processo.ProcessoId);
-        PosicoesLidas antes = ConferirOsIndicesDaRecusaContraALeitura(recusaAntiga, lidoAntes, processo.EtapaId, processo.RecursoDaCienciaId);
+        PosicoesLidas antes = ConferirOsIndicesDaRecusaContraALeitura(recusaAntiga, lidoAntes, processo.EtapaId, processo.RecursoDivergenteId);
 
         await processo.OutraPessoaGravaAsync();
         ProcessoSeletivoDto lidoDepois = await LerProcessoPelaApiAsync(client, processo.ProcessoId);
@@ -106,30 +106,33 @@ public sealed partial class IdentificadoresDasRecusasDaPublicacaoTests
             new OpcoesDoProcessoSeletivoPublicavel { Nome = string.Empty, Complementar = p => ComDoisRecursosNaEtapa(p, doCatalogo) });
         EtapaProcesso etapa = processo.Etapas.Single();
         RecursoDaEtapa[] naOrdemCanonica = [.. etapa.Recursos];
-        int posicao = Array.FindIndex(naOrdemCanonica, static r => r.Ancora == EventoInicialDoPrazo.CienciaIndividual);
+        int posicao = Array.FindIndex(naOrdemCanonica, static r => string.Equals(r.Regra.Hash, HashDiferenteDoCatalogo, StringComparison.Ordinal));
 
         return (await PublicarRecusadaAsync(processo.Id, documento.Id), etapa.Id, posicao, naOrdemCanonica[posicao].Id);
     }
 
-    // Declarados na ordem inversa da canônica (o prazo da ciência vem depois do prazo do ato): só o primeiro declarado cita a regra com
-    // conteúdo diferente do catálogo, e a posição dele na lista da etapa difere da posição em que foi declarado.
+    // Declarados na ordem inversa da oficial (o recurso do gabarito vem antes, pelo código do ato): só o primeiro declarado cita a
+    // regra com conteúdo diferente do catálogo, e a posição dele na lista da etapa difere da posição em que foi declarado.
     private static void ComDoisRecursosNaEtapa(ProcessoSeletivo processo, ReferenciaRegra doCatalogo)
     {
         EtapaProcesso etapa = processo.Etapas.Single();
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
-        etapa.DefinirProdutos([ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
+        etapa.DefinirProdutos(
+            [ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar), ProdutoDaEtapa.Criar("RESULTADO_DA_PROVA", PapelDaPublicacaoPrevista.Preliminar)])
+            .IsSuccess.Should().BeTrue();
 
-        Guid produtoPreliminar = etapa.Produtos.Single().Id;
         ReferenciaRegra divergente = ReferenciaRegra.De(doCatalogo.Codigo, doCatalogo.Versao, HashDiferenteDoCatalogo);
         etapa.DefinirRecursos(
         [
-            RecursoDaEtapaDe(EventoInicialDoPrazo.CienciaIndividual, divergente, Guid.Empty),
-            RecursoDaEtapaDe(EventoInicialDoPrazo.PublicacaoDoAto, doCatalogo, produtoPreliminar),
+            RecursoDaEtapaDe(divergente, PreliminarDo(etapa, "RESULTADO_DA_PROVA")),
+            RecursoDaEtapaDe(doCatalogo, PreliminarDo(etapa, "GABARITO")),
         ]).IsSuccess.Should().BeTrue();
     }
 
-    private static RecursoDaEtapa RecursoDaEtapaDe(EventoInicialDoPrazo ancora, ReferenciaRegra regra, Guid produtoAncoraId) =>
-        RecursoDaEtapa.Criar(ancora, regra, ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas), produtoAncoraId).Value!;
+    private static Guid PreliminarDo(EtapaProcesso etapa, string atoCodigo) =>
+        etapa.Produtos.Single(produto => string.Equals(produto.AtoCodigo, atoCodigo, StringComparison.Ordinal)).Id;
+
+    private static RecursoDaEtapa RecursoDaEtapaDe(ReferenciaRegra regra, Guid produtoAncoraId) =>
+        RecursoDaEtapa.Criar(regra, ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas), produtoAncoraId).Value!;
 
     private async Task<ReferenciaRegra> RegraDePrazoDoCatalogoAsync()
     {
@@ -208,7 +211,8 @@ public sealed partial class IdentificadoresDasRecusasDaPublicacaoTests
 
     private static void ExigirOsIndicesDaNovaRecusa(JsonElement recusa, ProcessoSeletivoDto lido, Guid etapaId)
     {
-        Guid recursoId = lido.Etapas.Single(e => e.Id == etapaId).Publicacoes.Recursos.Single(r => r.Ancora.Codigo == EventoInicialDoPrazo.CienciaIndividual.Codigo()).Id;
+        Guid recursoId = lido.Etapas.Single(e => e.Id == etapaId).Publicacoes.Recursos
+            .Single(static r => string.Equals(r.Regra.Hash, HashDiferenteDoCatalogo, StringComparison.Ordinal)).Id;
 
         PosicoesLidas depois = ConferirOsIndicesDaRecusaContraALeitura(recusa, lido, etapaId, recursoId);
 

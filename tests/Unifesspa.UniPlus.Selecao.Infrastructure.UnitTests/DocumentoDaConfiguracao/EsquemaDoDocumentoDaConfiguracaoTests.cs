@@ -52,6 +52,13 @@ public sealed class EsquemaDoDocumentoDaConfiguracaoTests
             ("/etapas/0/outroInvento", DocumentoDaConfiguracaoErrorCodes.CampoDesconhecido),
         ]);
 
+    [Fact(DisplayName = "O recurso da etapa que declara o evento que inicia o prazo é recusado: o campo não existe")]
+    public void RecursoDaEtapaComEventoInicialDoPrazo_RecusaComoCampoDesconhecido() =>
+        AvaliarComCabecalho("""
+            "etapas": [ { "chave": "etapa_1", "recursos": [ { "eventoInicialDoPrazo": "PUBLICACAO_DO_ATO" } ] } ]
+            """).Select(Resumo).Should().Equal(
+            ("/etapas/0/recursos/0/eventoInicialDoPrazo", DocumentoDaConfiguracaoErrorCodes.CampoDesconhecido));
+
     [Fact(DisplayName = "O tipo errado é recusado dizendo o tipo esperado e sem repetir o valor")]
     public void TipoErrado_DizOTipoEsperadoSemRepetirOValor()
     {

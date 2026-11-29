@@ -121,7 +121,6 @@ public sealed class HashEstavelEntreGravacoesTests
     /// </summary>
     private static RecursoDaEtapa JanelaAncoradaEm(EtapaProcesso etapa, string atoCodigo) =>
         RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.PublicacaoDoAto,
             ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", HashFixo),
             ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
             etapa.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar

@@ -62,7 +62,8 @@ public sealed class EnvelopeCodecTiposDeDecisaoTests
         JsonObject envelope = Envelope(Codificar(ExemploDeProcessoSeletivoProcessoRico.ProcessoRico()));
 
         JsonNode fase = envelope["cronogramaFases"]!["fases"]!.AsArray().Single(static fase => fase!["codigo"]!.GetValue<string>() == "INSCRICAO")!;
-        JsonNode etapa = envelope["etapas"]!.AsArray().Single(static etapa => etapa!["nome"]!.GetValue<string>() == "Prova Objetiva")!;
+        // A redação do exemplo não declara tipo de decisão.
+        JsonNode etapa = envelope["etapas"]!.AsArray().Single(static etapa => etapa!["nome"]!.GetValue<string>() == "Redação")!;
 
         fase.AsObject().ContainsKey("tiposDeDecisao").Should().BeTrue();
         Textos(fase["tiposDeDecisao"]!).Should().BeEmpty();
@@ -95,7 +96,7 @@ public sealed class EnvelopeCodecTiposDeDecisaoTests
     public void IdaEVolta_ComTipos_ReproduzBytesEHash()
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(tiposDeDecisaoDaFaseFinal: [Classificacao, IsencaoDaTaxa], comBancasExigidasNaPublicacao: true);
-        ProvaObjetivaDe(processo).DefinirTiposDeDecisao([Classificacao]).IsSuccess.Should().BeTrue();
+        ProvaObjetivaDe(processo).DefinirTiposDeDecisao([Classificacao, AnaliseDocumental]).IsSuccess.Should().BeTrue();
         IsencaoDaTaxaDeTeste.GarantirOFormularioDeQuemCobraTaxa(processo);
         SnapshotCanonico congelado = Codificar(processo);
         ExemploDeProcessoSeletivoEntrada.Publicar(processo);
@@ -117,9 +118,11 @@ public sealed class EnvelopeCodecTiposDeDecisaoTests
     [Fact(DisplayName = "O decodificador lê os tipos de decisão da etapa: mudá-los no envelope muda o que a leitura devolve")]
     public void Decodificador_LeOsTiposDaEtapa()
     {
-        EnvelopeReidratado envelope = ReidratarMutado(mutado => DefinirTipos(mutado, CaminhoDaEtapa, AnaliseDocumental, Classificacao));
+        // A etapa do exemplo já declara análise documental e classificação: a isenção da taxa é o tipo que só o envelope mudado traz.
+        EnvelopeReidratado envelope = ReidratarMutado(mutado => DefinirTipos(mutado, CaminhoDaEtapa, AnaliseDocumental, Classificacao, IsencaoDaTaxa));
 
-        envelope.Configuracao.Avaliacao.Etapas[0].TiposDeDecisao.Should().Equal(TipoMotivoDeDecisao.AnaliseDocumental, TipoMotivoDeDecisao.Classificacao);
+        envelope.Configuracao.Avaliacao.Etapas[0].TiposDeDecisao.Should().Equal(
+            TipoMotivoDeDecisao.AnaliseDocumental, TipoMotivoDeDecisao.Classificacao, TipoMotivoDeDecisao.IsencaoDaTaxa);
     }
 
     [Theory(DisplayName = "A leitura recusa tipos de decisão da fase fora da forma que a escrita produz")]

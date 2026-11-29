@@ -52,7 +52,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
 
         RegraRecursoFase.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Error.Code)
             .Should().Equal(sufixos.Select(static sufixo => $"RegraRecursoFase.{sufixo}"));
-        RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Error.Code)
+        RecursoDaEtapa.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Error.Code)
             .Should().Equal(sufixos.Select(static sufixo => $"RecursoDaEtapa.{sufixo}"));
     }
 
@@ -62,7 +62,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
         string[] campos = ["prazoValor", "efeitoSuspensivo", "guardaDaVaga", "prazoSegundaInstanciaValor"];
 
         RegraRecursoFase.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Field).Should().Equal(campos);
-        RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Field).Should().Equal(campos);
+        RecursoDaEtapa.Criar(Regra, TodasAsCausas, Guid.Empty).Errors.Select(static erro => erro.Field).Should().Equal(campos);
     }
 
     [Fact(DisplayName = "Há uma declaração para cada motivo de recusa")]
@@ -77,7 +77,7 @@ public sealed class RecusasDosParametrosDoRecursoTests
             ParametrosDeclaradosDoRecurso declarados = UmaCausaPorMotivo[motivo];
 
             string doFase = RegraRecursoFase.Criar(Regra, declarados, Guid.Empty).Errors.Single().Error.Code;
-            string daEtapa = RecursoDaEtapa.Criar(EventoInicialDoPrazo.PublicacaoDoAto, Regra, declarados, Guid.Empty).Errors.Single().Error.Code;
+            string daEtapa = RecursoDaEtapa.Criar(Regra, declarados, Guid.Empty).Errors.Single().Error.Code;
 
             doFase.Should().Be(CodigoEsperado(motivo, "RegraRecursoFase"));
             daEtapa.Should().Be(CodigoEsperado(motivo, "RecursoDaEtapa"));

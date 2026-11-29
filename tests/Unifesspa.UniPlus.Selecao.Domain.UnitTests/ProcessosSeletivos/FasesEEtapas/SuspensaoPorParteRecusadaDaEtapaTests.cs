@@ -46,18 +46,18 @@ public sealed class SuspensaoPorParteRecusadaDaEtapaTests
         CicloRecursalDoProcesso.Item(semFases, EtapasDoProcesso.Das(etapas, ComPartesRecusadas("etapas[0].produtos")), NomesDosTiposDeAtoDeTeste.Nenhum).Ok.Should().BeFalse();
     }
 
-    [Theory(DisplayName = "A âncora da janela de recurso que não é produto preliminar não é julgada quando a lista dos produtos ou a dos recursos tem parte recusada")]
-    [InlineData(null)]
-    [InlineData("etapas[0].produtos")]
-    [InlineData("etapas[0].recursos")]
-    public void AncoraDaJanelaDeRecurso_ComParteRecusada_NaoEJulgada(string? colecaoRecusada)
+    [Theory(DisplayName = "A publicação de referência do recurso que não é produto preliminar não é julgada na declaração quando a lista dos produtos ou a dos recursos tem parte recusada; com parte recusada nos recursos, quem a confere é a leitura do documento")]
+    [InlineData(null, true)]
+    [InlineData("etapas[0].produtos", false)]
+    [InlineData("etapas[0].recursos", false)]
+    public void PublicacaoDeReferenciaDoRecurso_ParteRecusadaNosProdutosOuNosRecursosSuspendeNaDeclaracao(string? parteRecusada, bool julgada)
     {
         EtapaProcesso etapa = new ModeloDeEtapa("Prova") { Recursos = [RecursoModelo.AoAto(Guid.CreateVersion7())] }.Adotada();
-        OrigemNoDocumento origem = colecaoRecusada is null ? OrigemNoDocumento.Identidade : ComPartesRecusadas(colecaoRecusada);
+        OrigemNoDocumento origem = parteRecusada is null ? OrigemNoDocumento.Identidade : ComPartesRecusadas(parteRecusada);
 
-        int recusas = EtapasDoProcesso.Das([etapa], origem).RecusasDasDeclaracoes().Count;
+        string[] codigos = [.. EtapasDoProcesso.Das([etapa], origem).RecusasDasDeclaracoes().Select(static recusa => recusa.Error.Code)];
 
-        recusas.Should().Be(colecaoRecusada is null ? 1 : 0);
+        codigos.Should().Equal(julgada ? ["EtapaProcesso.AncoraNaoEhProdutoPreliminarDaEtapa"] : []);
     }
 
     [Fact(DisplayName = "O item da etapa humana sem banca fica pendente, e não aprovado, quando a lista das bancas da etapa tem parte recusada")]
@@ -80,7 +80,7 @@ public sealed class SuspensaoPorParteRecusadaDaEtapaTests
     [Fact(DisplayName = "O recurso sem banca de análise não é julgado na etapa cuja lista das bancas ou dos recursos tem parte recusada, nem na que a fase com lista recusada julgaria")]
     public void RecursoSemBanca_ComParteRecusadaNaEtapaOuNaFase_NaoEJulgado()
     {
-        EtapaProcesso[] etapas = [new ModeloDeEtapa("Prova") { Ordem = 1, FaseCodigo = "RESULTADO", Recursos = [RecursoModelo.NaCiencia()], EmiteParecerIndividual = true }.Adotada()];
+        EtapaProcesso[] etapas = [new ModeloDeEtapa("Prova") { Ordem = 1, FaseCodigo = "RESULTADO", EmiteParecerIndividual = true }.ComRecurso().Adotada()];
         CronogramaDoProcesso fase = CronogramaDoProcesso.Do([new ModeloDeFase("RESULTADO", 1).Janela(1, 5).Adotada()]);
         CronogramaDoProcesso faseComListaRecusada = CronogramaDoProcesso.Do([new ModeloDeFase("RESULTADO", 1).Janela(1, 5).Adotada()], ComPartesRecusadas("fases[0].bancasRequeridas"));
 

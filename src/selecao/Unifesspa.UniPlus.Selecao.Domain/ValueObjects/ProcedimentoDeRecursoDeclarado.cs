@@ -29,11 +29,4 @@ public sealed record ProcedimentoDeRecursoDeclarado
 
         return new ProcedimentoDeRecursoDeclarado(tipoDeDecisao, alvo, regra);
     }
-
-    /// <summary>Se os dois cobrem a mesma matéria: o mesmo tipo de decisão e o mesmo alvo, qualquer que seja a regra.</summary>
-    public bool CobreAMesmaMateria(ProcedimentoDeRecursoDeclarado outro)
-    {
-        ArgumentNullException.ThrowIfNull(outro);
-        return TipoDeDecisao == outro.TipoDeDecisao && Alvo == outro.Alvo;
-    }
 }

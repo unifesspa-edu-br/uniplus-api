@@ -148,7 +148,7 @@ public sealed class PedidoSemCampoTests
         Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
 
     private static RecursoDaEtapaInput RecursoValido() => new(
-        EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false,
+        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false,
         "SEM_EFEITO_SUSPENSIVO", null, null, null, null, null);
 
     private static CriarMotivoDeDecisaoCommand MotivoValido() => new(

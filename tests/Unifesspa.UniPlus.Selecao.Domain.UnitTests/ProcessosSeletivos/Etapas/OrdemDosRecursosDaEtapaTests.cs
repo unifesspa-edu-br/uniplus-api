@@ -32,22 +32,16 @@ public sealed class OrdemDosRecursosDaEtapaTests
         return etapa;
     }
 
-    private static RecursoDaEtapa AoAto(Guid produtoId, decimal horas) => RecursoDaEtapa.Criar(
-        EventoInicialDoPrazo.PublicacaoDoAto,
-        ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
-        ParametrosDoRecursoDeTeste.Declarados(horas, UnidadePrazo.Horas),
-        produtoId).Value!;
-
     [Fact(DisplayName = "Os recursos saem na mesma ordem qualquer que seja a ordem em que foram declarados")]
     public void Recursos_DeclaradosEmOrdensDiferentes_SaemNaMesmaOrdem()
     {
         EtapaProcesso etapa = EtapaComDoisPreliminares(out ProdutoDaEtapa gabarito, out ProdutoDaEtapa resultado);
-        RecursoDaEtapa doGabarito = AoAto(gabarito.Id, 24m);
-        RecursoDaEtapa doResultado = AoAto(resultado.Id, 48m);
+        RecursoDaEtapa doGabarito = RecursoModelo.AoAto(gabarito.Id, 24m);
+        RecursoDaEtapa doResultado = RecursoModelo.AoAto(resultado.Id, 48m);
 
         etapa.DefinirRecursos([doResultado, doGabarito]).IsSuccess.Should().BeTrue();
         Guid[] primeiraOrdem = [.. etapa.Recursos.Select(static r => r.ProdutoAncoraId)];
-        etapa.DefinirRecursos([AoAto(gabarito.Id, 24m), AoAto(resultado.Id, 48m)]).IsSuccess.Should().BeTrue();
+        etapa.DefinirRecursos([RecursoModelo.AoAto(gabarito.Id, 24m), RecursoModelo.AoAto(resultado.Id, 48m)]).IsSuccess.Should().BeTrue();
         Guid[] segundaOrdem = [.. etapa.Recursos.Select(static r => r.ProdutoAncoraId)];
 
         primeiraOrdem.Should().Equal(segundaOrdem);
@@ -62,34 +56,17 @@ public sealed class OrdemDosRecursosDaEtapaTests
         ProdutoDaEtapa resultado = ProdutoDaEtapa.Criar("RESULTADO_DA_PROVA", PapelDaPublicacaoPrevista.Preliminar);
         ProdutoDaEtapa gabarito = ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar);
         etapa.DefinirProdutos([resultado, gabarito]).IsSuccess.Should().BeTrue();
-        etapa.DefinirRecursos([AoAto(resultado.Id, 48m), AoAto(gabarito.Id, 24m)]).IsSuccess.Should().BeTrue();
+        etapa.DefinirRecursos([RecursoModelo.AoAto(resultado.Id, 48m), RecursoModelo.AoAto(gabarito.Id, 24m)]).IsSuccess.Should().BeTrue();
 
         processo.Declaracao().Avaliacao.Etapas.Single().Recursos.Select(static r => r.ProdutoAncoraId).Should().Equal(gabarito.Id, resultado.Id);
-    }
-
-    [Fact(DisplayName = "A ordem canônica separa os recursos pelo evento que inicia o prazo antes de separar pelo produto")]
-    public void RecursosDaEtapa_EventoInicialDoPrazoPrecedeOProduto()
-    {
-        EtapaProcesso etapa = EtapaComDoisPreliminares(out ProdutoDaEtapa gabarito, out _);
-        RecursoDaEtapa aoAto = AoAto(gabarito.Id, 24m);
-        RecursoDaEtapa naCiencia = RecursoDaEtapa.Criar(
-            EventoInicialDoPrazo.CienciaIndividual,
-            ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
-            ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas),
-            Guid.Empty).Value!;
-
-        RecursoDaEtapa[] ordenados = [.. OrdemDaConfiguracao.RecursosDaEtapa([naCiencia, aoAto], etapa.Produtos)];
-        RecursoDaEtapa[] esperados = [.. new[] { naCiencia, aoAto }.OrderBy(static r => r.Ancora)];
-
-        ordenados.Should().Equal(esperados);
     }
 
     [Fact(DisplayName = "O recurso idêntico a outro em tudo menos na identidade se ordena pela identidade, sempre do mesmo jeito")]
     public void RecursosDaEtapa_EmpateEmTudo_DesempataPelaIdentidade()
     {
         EtapaProcesso etapa = EtapaComDoisPreliminares(out ProdutoDaEtapa gabarito, out _);
-        RecursoDaEtapa primeiro = AoAto(gabarito.Id, 24m);
-        RecursoDaEtapa segundo = AoAto(gabarito.Id, 24m);
+        RecursoDaEtapa primeiro = RecursoModelo.AoAto(gabarito.Id, 24m);
+        RecursoDaEtapa segundo = RecursoModelo.AoAto(gabarito.Id, 24m);
 
         Guid[] direta = [.. OrdemDaConfiguracao.RecursosDaEtapa([primeiro, segundo], etapa.Produtos).Select(static r => r.Id)];
         Guid[] invertida = [.. OrdemDaConfiguracao.RecursosDaEtapa([segundo, primeiro], etapa.Produtos).Select(static r => r.Id)];
@@ -103,7 +80,7 @@ public sealed class OrdemDosRecursosDaEtapaTests
     {
         EtapaProcesso etapa = EtapaComDoisPreliminares(out ProdutoDaEtapa gabarito, out _);
 
-        OrdemDaConfiguracao.RecursosDaEtapa([AoAto(Guid.CreateVersion7(), 24m), AoAto(gabarito.Id, 24m)], etapa.Produtos)
+        OrdemDaConfiguracao.RecursosDaEtapa([RecursoModelo.AoAto(Guid.CreateVersion7(), 24m), RecursoModelo.AoAto(gabarito.Id, 24m)], etapa.Produtos)
             .Should().HaveCount(2);
     }
 

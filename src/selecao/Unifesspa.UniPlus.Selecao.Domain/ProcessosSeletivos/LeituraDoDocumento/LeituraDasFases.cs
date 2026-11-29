@@ -35,14 +35,14 @@ internal static class LeituraDasFases
         ValorLido<UnidadeResponsavelSnapshot?> unidade = LeituraDaUnidadeResponsavel.Ler(fase, cadastros);
         ValorLido<IReadOnlyList<(ProdutoDaFase Item, int PosicaoNoDocumento)>> produtos = LeituraDosProdutosDaFase.Ler(fase, cadastros);
         ValorLido<IReadOnlyList<(BancaRequerida Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaFase.Ler(fase, cadastros);
-        ValorLido<RegraDeRecursoLida> regra = LeituraDaRegraDeRecursoDaFase.Ler(fase, [.. produtos.Valor.Select(static par => par.Item)], cadastros);
+        ValorLido<RegraDeRecursoLida> regra = LeituraDaRegraDeRecursoDaFase.Ler(fase, produtos, cadastros);
         ValorLido<RegraDeHomologacaoDasInscricoes?> homologacao = LeituraDaRegraDeHomologacaoDaFase.Ler(fase);
 
         return new(
             new(fase.PosicaoNoDocumento + 1, fase.Janela.Inicio, fase.Janela.Fim, unidade.Valor) { NoMesmoMomentoDaAnterior = fase.NoMesmoMomentoDaAnterior },
             new([.. produtos.Valor.Select(static par => par.Item)], fase.Publicacoes.EmiteParecerIndividual, regra.Valor.Regra, fase.Publicacoes.TiposDeDecisao, homologacao.Valor),
             [.. bancas.Valor.Select(static par => par.Item)],
-            new(produtos.Valor, bancas.Valor, regra.Valor.Procedimentos),
+            new(produtos.Valor, bancas.Valor, regra.Valor.Procedimentos, regra.Valor.Informados),
             [.. unidade.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. regra.Recusas, .. homologacao.Recusas]);
     }
 

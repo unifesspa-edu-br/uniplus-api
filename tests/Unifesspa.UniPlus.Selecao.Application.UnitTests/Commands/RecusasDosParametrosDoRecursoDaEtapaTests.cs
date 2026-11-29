@@ -36,15 +36,16 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
             ($"etapas[0].recursos[0].{campo}", $"RecursoDaEtapa.{codigo}"));
     }
 
-    [Fact(DisplayName = "A recusa de um recurso que não é o primeiro da etapa leva a posição dele no campo")]
+    [Fact(DisplayName = "A recusa de um recurso que não é o primeiro da etapa leva a posição dele no campo e não esconde a repetição do resultado preliminar")]
     public async Task Handle_SegundoRecursoRecusado_LevaAPosicaoNoCampo()
     {
         Result resultado = await DefinirAsync(
             Recurso(ParametrosDoPedidoDoRecurso.Valido),
-            Recurso(ParametrosDoPedidoDoRecurso.Valido with { EfeitoSuspensivo = null }, EventoInicialDoPrazo.CienciaIndividual));
+            Recurso(ParametrosDoPedidoDoRecurso.Valido with { EfeitoSuspensivo = null }));
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("etapas[0].recursos[1].efeitoSuspensivo", "RecursoDaEtapa.EfeitoSuspensivoNaoDeclarado"));
+            ("etapas[0].recursos[1].efeitoSuspensivo", "RecursoDaEtapa.EfeitoSuspensivoNaoDeclarado"),
+            ("etapas[0].recursos[1].atoAncoraCodigo", "EtapaProcesso.RecursoDuplicadoNaEtapa"));
     }
 
     [Fact(DisplayName = "A instância superior ausente ou nula é recusada com o código genérico de campo obrigatório, e o prazo da 2ª instância declarado não vira outra recusa")]
@@ -92,8 +93,8 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
         processo.Etapas.Single().Recursos.Single().Parametros.GuardaDaVaga.Should().Be(GuardaDaVaga.AteOResultadoDefinitivo);
     }
 
-    private static RecursoDaEtapaInput Recurso(ParametrosDoPedidoDoRecurso pedido, EventoInicialDoPrazo eventoInicialDoPrazo = EventoInicialDoPrazo.PublicacaoDoAto) => new(
-        eventoInicialDoPrazo.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
+    private static RecursoDaEtapaInput Recurso(ParametrosDoPedidoDoRecurso pedido) => new(
+        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1",
         pedido.PrazoValor, pedido.PrazoUnidade, pedido.AdmiteInstanciaSuperior, pedido.EfeitoSuspensivo,
         "RESULTADO_CLASSIFICACAO", pedido.PrazoSegundaInstanciaValor, pedido.PrazoSegundaInstanciaUnidade, pedido.GuardaDaVaga);
 

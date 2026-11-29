@@ -54,19 +54,18 @@ internal static class ConferenciaDaSegundaInstancia
                 .. etapas.Etapas.Select(SobraNaEtapa),
             ]);
 
-    /// <summary>O excesso de bancas aceitas em cada lugar, exceto onde a sobra já orienta a retirada.</summary>
+    /// <summary>O excesso de bancas aceitas em cada lugar.</summary>
     internal static Veredicto Excessos(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         Juntar(cronograma, etapas,
         [
-            .. cronograma.Fases.Select((fase, posicao) => ExcessoNaFase(fase, posicao, etapas)),
+            .. cronograma.Fases.Select(ExcessoNaFase),
             .. etapas.Etapas.Select(ExcessoNaEtapa),
         ]);
 
-    private static Veredicto ExcessoNaFase(FaseDeclarada fase, int posicao, EtapasDoProcesso etapas) =>
+    private static Veredicto ExcessoNaFase(FaseDeclarada fase, int posicao) =>
         ExcessoDasBancas(
             fase.Bancas.BancasDaSegundaInstancia,
             fase.ParteRecusadaEm(FaseDeclarada.ListaDasBancasRequeridas),
-            SobraNaFase(fase, posicao, EtapasNoAlcanceDaBancaDaFase(fase, etapas)),
             banca => CronogramaDoProcesso.NaFase(posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{banca.Posicao}]",
                 ExigenciaDaBancaDaSegundaInstancia.FaseComMaisDeUmaBanca(fase.Citacao, fase.Bancas.BancasDaSegundaInstancia.Count, banca)));
 
@@ -74,15 +73,12 @@ internal static class ConferenciaDaSegundaInstancia
         ExcessoDasBancas(
             etapa.Bancas.BancasDaSegundaInstancia,
             etapa.ParteRecusadaEm(EtapaDeclarada.ListaDasBancas),
-            SobraNaEtapa(etapa, posicao),
             banca => EtapasDoProcesso.NaEtapa(posicao, $"{EtapaDeclarada.ListaDasBancas}[{banca.Posicao}]",
                 ExigenciaDaBancaDaSegundaInstancia.EtapaComMaisDeUmaBanca(posicao, etapa.Bancas.BancasDaSegundaInstancia.Count, banca)));
 
     private static Veredicto ExcessoDasBancas(
-        IReadOnlyList<BancaDeclarada> bancas, bool listaRecusada, Veredicto sobra, Func<BancaDeclarada, FieldError> recusa) =>
-        sobra.Causas.Count > 0
-            ? Veredicto.SemJulgar
-            : new(bancas.Count > 1 ? [recusa(bancas[1])] : [], listaRecusada);
+        IReadOnlyList<BancaDeclarada> bancas, bool listaRecusada, Func<BancaDeclarada, FieldError> recusa) =>
+        new(bancas.Count > 1 ? [recusa(bancas[1])] : [], listaRecusada);
 
     private static Veredicto Juntar(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, Veredicto[] lugares) =>
         new(

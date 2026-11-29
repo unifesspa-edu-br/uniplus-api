@@ -116,7 +116,7 @@ public sealed class EtapasDoProcessoTests
         }).Declarar())
             .Should().Equal(("etapas[0].bancas", "ProcessoSeletivo.EtapaNotaEnemComBanca"));
 
-    [Fact(DisplayName = "ENEM com banca e com produto acusa as duas causas, e recurso ancorado em ato conta como produto")]
+    [Fact(DisplayName = "ENEM com banca e com produto acusa as duas causas, e o recurso conta como produto")]
     public void Conferir_EnemComBancaEComProduto_AcusaAsDuas()
     {
         EtapaDeclarada comBancaEProduto = (DoEnem() with { Bancas = [BancasDeTeste.DaEtapa(TipoDeBanca.CorrecaoDeRedacoes)], Produtos = [Preliminar("RESULTADO")] }).Declarar();
@@ -132,7 +132,7 @@ public sealed class EtapasDoProcessoTests
         EtapaDeclarada comProduto = (DoEnem() with { Produtos = [Preliminar("RESULTADO")] }).Declarar();
 
         new EtapasDoProcesso([comProduto]).Conferir().Single(static r => r.Error.Code == "ProcessoSeletivo.EtapaNotaEnemComProdutoOuRecursoEmAto").Error.Message
-            .Should().StartWith("A etapa na posição 1 tem a nota vinda do ENEM e não declara produto nem recurso contra ato publicado:");
+            .Should().StartWith("A etapa na posição 1 tem a nota vinda do ENEM e não declara produto nem recurso:");
     }
 
     [Fact(DisplayName = "ENEM sem peso quando nenhuma outra etapa compõe a nota acusa só a própria causa")]
@@ -273,11 +273,23 @@ public sealed class EtapasDoProcessoTests
         ProdutoDaEtapa definitivo = Definitivo("GABARITO");
         EtapaDeclarada conforme = (new ModeloDeEtapa("A") with { Produtos = [preliminar], Recursos = [RecursoModelo.AoAto(preliminar.Id)] }).Declarar();
         EtapaDeclarada ancoraErrada = (new ModeloDeEtapa("B") with { Produtos = [definitivo], Recursos = [RecursoModelo.AoAto(definitivo.Id)] }).Declarar();
-        EtapaDeclarada cienciaSemParecer = (new ModeloDeEtapa("C") with { Recursos = [RecursoModelo.NaCiencia()] }).Declarar();
 
         new EtapasDoProcesso([conforme]).ItemDaAncoraDoRecurso().Should().Match<Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ItemConformidade>(
             static item => item.Ok && item.Codigo == "cronograma_ancora_do_recurso_da_etapa");
         new EtapasDoProcesso([conforme, ancoraErrada]).ItemDaAncoraDoRecurso().Ok.Should().BeFalse();
-        new EtapasDoProcesso([cienciaSemParecer]).ItemDaAncoraDoRecurso().Ok.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "A publicação de referência dos recursos fica pendente quando a leitura recusou parte dos produtos ou dos recursos")]
+    public void ItemDaAncoraDoRecurso_ParteRecusada_FicaPendente()
+    {
+        ProdutoDaEtapa preliminar = Preliminar("GABARITO");
+        ModeloDeEtapa conforme = new("A") { Produtos = [preliminar], Recursos = [RecursoModelo.AoAto(preliminar.Id)] };
+        EtapaDeclarada produtoRecusado = (conforme with { PartesRecusadas = new HashSet<string>(["produtos"], StringComparer.Ordinal) }).Declarar();
+        EtapaDeclarada recursoRecusado = (conforme with { PartesRecusadas = new HashSet<string>(["recursos"], StringComparer.Ordinal) }).Declarar();
+        EtapaDeclarada produtoRecusadoSemRecurso = (new ModeloDeEtapa("B") { PartesRecusadas = new HashSet<string>(["produtos"], StringComparer.Ordinal) }).Declarar();
+
+        new EtapasDoProcesso([produtoRecusado]).ItemDaAncoraDoRecurso().Ok.Should().BeFalse();
+        new EtapasDoProcesso([recursoRecusado]).ItemDaAncoraDoRecurso().Ok.Should().BeFalse();
+        new EtapasDoProcesso([produtoRecusadoSemRecurso]).ItemDaAncoraDoRecurso().Ok.Should().BeTrue();
     }
 }

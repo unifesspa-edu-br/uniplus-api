@@ -59,7 +59,7 @@ public static class OrdemDaConfiguracao
     }
 
     /// <summary>
-    /// Os recursos da etapa, pelo tipo de evento que inicia o prazo, pelo ato do produto em que o prazo se baseia, pela regra, pelo produto e, por último, pela identidade.
+    /// Os recursos da etapa, pelo ato do produto em que o prazo se baseia, pela regra, pelo produto e, por último, pela identidade.
     /// </summary>
     public static IOrderedEnumerable<RecursoDaEtapa> RecursosDaEtapa(IEnumerable<RecursoDaEtapa> recursos, IEnumerable<ProdutoDaEtapa> produtos)
     {
@@ -69,8 +69,7 @@ public static class OrdemDaConfiguracao
         Dictionary<Guid, string> atoDoProduto = produtos.DistinctBy(static produto => produto.Id)
             .ToDictionary(static produto => produto.Id, static produto => $"{ChaveDoAto(produto.AtoCodigo)}\u001f{ChaveDoPapel(produto.Papel)}");
 
-        return recursos.OrderBy(static recurso => recurso.Ancora)
-            .ThenBy(recurso => atoDoProduto.GetValueOrDefault(recurso.ProdutoAncoraId, string.Empty), StringComparer.Ordinal)
+        return recursos.OrderBy(recurso => atoDoProduto.GetValueOrDefault(recurso.ProdutoAncoraId, string.Empty), StringComparer.Ordinal)
             .ThenBy(static recurso => HashCanonicalComputer.NormalizeNfc(recurso.Regra.Codigo), StringComparer.Ordinal)
             .ThenBy(static recurso => HashCanonicalComputer.NormalizeNfc(recurso.Regra.Versao), StringComparer.Ordinal)
             .ThenBy(static recurso => recurso.ProdutoAncoraId)

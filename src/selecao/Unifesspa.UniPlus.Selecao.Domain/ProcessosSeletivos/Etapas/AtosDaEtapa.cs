@@ -15,7 +15,6 @@ public sealed record AtosDaEtapa
         TiposDeDecisao = TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao);
         TemRecursos = publicacoes.Recursos.Count > 0;
         Recursos = [.. publicacoes.Recursos.Select(RecursoDeclarado.Da)];
-        TemRecursoEmAto = publicacoes.Recursos.Any(static recurso => recurso.Ancora == EventoInicialDoPrazo.PublicacaoDoAto);
         Produtos = [.. publicacoes.Produtos.Select(static (produto, posicao) => (posicao, produto.AtoCodigo, produto.Papel))];
     }
 
@@ -30,8 +29,6 @@ public sealed record AtosDaEtapa
 
     /// <summary>Se algum recurso da etapa admite instância superior.</summary>
     public bool TemRecursoComInstanciaSuperior => Recursos.Any(static recurso => recurso.AdmiteInstanciaSuperior);
-
-    public bool TemRecursoEmAto { get; }
 
     public IReadOnlyList<(int Posicao, string AtoCodigo, PapelDaPublicacaoPrevista? Papel)> Produtos { get; }
 

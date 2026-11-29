@@ -5742,11 +5742,6 @@
       "titulo": "Caráter da etapa é obrigatório (classificatória, eliminatória ou ambas)"
     },
     {
-      "codigo": "uniplus.selecao.etapa_processo.ciencia_sem_parecer_individual",
-      "status": 422,
-      "titulo": "O prazo contado da ciência exige que a etapa prometa parecer individual"
-    },
-    {
       "codigo": "uniplus.selecao.etapa_processo.correcao_independente_com_menos_de_dois_corretores",
       "status": 422,
       "titulo": "O tipo da etapa exige correção independente, e a regra de consolidação congelada tem menos de dois corretores distintos"
@@ -5849,7 +5844,7 @@
     {
       "codigo": "uniplus.selecao.etapa_processo.recurso_duplicado_na_etapa",
       "status": 422,
-      "titulo": "Cada fato recorrível abre um único prazo de interposição; declare um só recurso para cada fato"
+      "titulo": "Cada resultado preliminar da etapa abre um único prazo de recurso"
     },
     {
       "codigo": "uniplus.selecao.etapa_processo.regra_de_consolidacao_fora_da_forma_humana",
@@ -7299,7 +7294,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.etapa_nota_enem_com_produto_ou_recurso_em_ato",
       "status": 422,
-      "titulo": "Etapa de nota do ENEM não declara produto nem recurso contra ato publicado; o recurso coletivo é o da regra de recurso da fase"
+      "titulo": "Etapa de nota do ENEM não declara produto nem recurso; o recurso é o da regra de recurso da fase"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.etapa_nota_enem_duplicada",
@@ -7950,11 +7945,6 @@
       "codigo": "uniplus.selecao.recurso_da_etapa.ancora_em_ato_irreversivel",
       "status": 422,
       "titulo": "O evento que inicia o prazo do recurso da etapa não pode ser ato de efeito irreversível; escolha outro ato"
-    },
-    {
-      "codigo": "uniplus.selecao.recurso_da_etapa.ancora_obrigatoria",
-      "status": 422,
-      "titulo": "Declare de que instante o prazo corre: da publicação do ato ou da ciência do candidato"
     },
     {
       "codigo": "uniplus.selecao.recurso_da_etapa.procedimento_de_recurso_ausente",

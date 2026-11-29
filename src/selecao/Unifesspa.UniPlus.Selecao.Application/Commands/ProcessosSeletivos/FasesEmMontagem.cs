@@ -126,7 +126,7 @@ internal sealed class FasesEmMontagem
         FaseCronogramaInput input, int indice, InsumosDaFase insumos, ProdutosConferidos<ProdutoDaFase> produtos, CancellationToken cancellationToken)
     {
         _recusas.AddRange(produtos.Recusas);
-        Result<RegraRecursoFase?> regraDeRecurso = await RegraDeRecursoAsync(input, indice, insumos.Canonica.Codigo, produtos.Produtos, cancellationToken)
+        Result<RegraRecursoFase?> regraDeRecurso = await RegraDeRecursoAsync(input, indice, insumos.Canonica.Codigo, produtos, cancellationToken)
             .ConfigureAwait(false);
         _recusas.AddRange(regraDeRecurso.Errors);
         await MontarRegraDeHomologacaoECriarFaseAsync(input, indice, insumos, produtos, regraDeRecurso.Value, cancellationToken).ConfigureAwait(false);
@@ -157,7 +157,7 @@ internal sealed class FasesEmMontagem
     }
 
     private async Task<Result<RegraRecursoFase?>> RegraDeRecursoAsync(
-        FaseCronogramaInput input, int indice, string faseCodigo, List<ProdutoDaFase> produtos, CancellationToken cancellationToken)
+        FaseCronogramaInput input, int indice, string faseCodigo, ProdutosConferidos<ProdutoDaFase> produtos, CancellationToken cancellationToken)
     {
         if (input.RegraRecurso is not { } declarada)
         {

@@ -122,9 +122,9 @@ public sealed record NivelDeAtendimentoInput([property: ObrigatorioNoContrato, D
 public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput? RegraDeDeliberacao = null, Guid? Id = null, [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaAusencia = null);
 
 /// <summary>
-/// Um recurso da etapa. <paramref name="AtoAncoraCodigo"/> só é lido na referência de
-/// ato publicado: é por ele que Application resolve, dentro dos produtos da própria etapa,
-/// qual publicação inicia o prazo. <paramref name="AdmiteInstanciaSuperior"/> é
+/// Um recurso da etapa. <paramref name="AtoAncoraCodigo"/> é o tipo de ato do resultado
+/// preliminar da própria etapa de cuja divulgação o prazo corre: é por ele que Application
+/// resolve, dentro dos produtos preliminares da etapa, qual publicação inicia o prazo. <paramref name="AdmiteInstanciaSuperior"/> é
 /// obrigatório pela mesma razão das listas da etapa: o ausente virava <c>false</c> em silêncio, e o recurso seria guardado
 /// sem instância superior sem que ninguém o tivesse decidido. Ausente ou nulo chega ao domínio e é recusado (422).
 /// <paramref name="Procedimentos"/> declara como o recurso de cada matéria que a etapa produz é revisado.
@@ -136,14 +136,13 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
 /// <param name="EfeitoSuspensivo">Código do efeito suspensivo da 1ª instância; obrigatório.</param>
 /// <param name="GuardaDaVaga">Código da guarda da vaga; ausente vale guardar até o resultado definitivo.</param>
 public sealed record RecursoDaEtapaInput(
-    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<EventoInicialDoPrazo>] string? Ancora,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraCodigo,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? RegraVersao,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] decimal? PrazoValor,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<UnidadePrazo>] string? PrazoUnidade,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? AdmiteInstanciaSuperior,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<EfeitoSuspensivo>] string? EfeitoSuspensivo,
-    string? AtoAncoraCodigo = null,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? AtoAncoraCodigo,
     decimal? PrazoSegundaInstanciaValor = null,
     [property: AceitaCodigosDe<UnidadePrazo>] string? PrazoSegundaInstanciaUnidade = null,
     [property: AceitaCodigosDe<GuardaDaVaga>] string? GuardaDaVaga = null,

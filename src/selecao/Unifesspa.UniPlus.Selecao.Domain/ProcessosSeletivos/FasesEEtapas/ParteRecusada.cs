@@ -7,14 +7,18 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// (a lista de onde saiu ou o campo recusado, <c>fases[1].unidadeResponsavel</c>, com a posição canônica de cada item do caminho,
 /// como <see cref="OrigemNoDocumento"/> nomeia as listas), a chave dela quando tem, a posição dela no documento e a causa. A causa
 /// já aponta o documento pelo ponteiro JSON, porque quem a produz é a leitura, que fala o documento, e a conversão do campo a
-/// deixa como está.
+/// deixa como está. A posição nula quer dizer a recusa da lista inteira, e não de um item dela.
 /// </summary>
 public sealed record ParteRecusada
 {
-    internal ParteRecusada(string caminho, string? chave, int posicaoDeOrigem, FieldError causa)
+    internal ParteRecusada(string caminho, string? chave, int? posicaoDeOrigem, FieldError causa)
     {
         ArgumentException.ThrowIfNullOrEmpty(caminho);
-        ArgumentOutOfRangeException.ThrowIfNegative(posicaoDeOrigem);
+        if (posicaoDeOrigem is { } posicao)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(posicao, nameof(posicaoDeOrigem));
+        }
+
         ArgumentNullException.ThrowIfNull(causa);
 
         Caminho = caminho;
@@ -35,7 +39,8 @@ public sealed record ParteRecusada
 
     public string? Chave { get; }
 
-    public int PosicaoDeOrigem { get; }
+    /// <summary>A posição do item recusado no documento, ou nula quando a recusa é da lista inteira.</summary>
+    public int? PosicaoDeOrigem { get; }
 
     public FieldError Causa { get; }
 }

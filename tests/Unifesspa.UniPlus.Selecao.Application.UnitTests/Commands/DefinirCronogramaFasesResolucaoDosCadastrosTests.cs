@@ -113,6 +113,7 @@ public sealed class DefinirCronogramaFasesResolucaoDosCadastrosTests
         cenario.RegraCatalogoReader.ObterAsync("REGRA_INEXISTENTE", "v1", Arg.Any<CancellationToken>()).Returns((RegraCatalogo?)null);
         FaseCronogramaInput fase = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal()) with
         {
+            Produtos = [ProdutoDaClassificacao("PRELIMINAR")],
             RegraRecurso = RecursoAncoradoNaClassificacao() with { RegraCodigo = "REGRA_INEXISTENTE" },
         };
 

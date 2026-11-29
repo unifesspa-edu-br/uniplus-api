@@ -84,6 +84,24 @@ internal sealed class CenarioDoRecursoDaEtapa
 
     internal static IReadOnlyList<ProdutoDaEtapaInput> ProdutosComODefinitivoPrimeiro() => [Definitivo, Preliminar];
 
+    /// <summary>O recurso válido cujo prazo corre da divulgação do resultado preliminar do tipo de ato dado.</summary>
+    internal static RecursoDaEtapaInput RecursoContra(string? atoDeReferencia) => new(
+        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false, "SEM_EFEITO_SUSPENSIVO", atoDeReferencia);
+
+    /// <summary>
+    /// Declara só os recursos da única etapa do processo, já criada com os produtos, consultando o catálogo de atos e o de
+    /// regras dados.
+    /// </summary>
+    internal Task<Result> DeclararRecursosAsync(EtapaProcessoInput etapa, ITipoAtoPublicadoReader catalogo, IRegraCatalogoReader regras)
+    {
+        DeclaracaoDosRecursosDaEtapa declaracao = new(
+            new AtosConsultadosNaEdicao(catalogo, Repositorio, Codecs, Processo.Id, new DateOnly(2026, 3, 2)),
+            new LeituraMemoizada<(string Codigo, string Versao), RegraCatalogo>(
+                (chave, cancellationToken) => regras.ObterAsync(chave.Codigo, chave.Versao, cancellationToken)),
+            processoTemNotaDoEnem: false);
+        return declaracao.DeclararAsync(Processo.Etapas.Single(), etapa, new HashSet<string>(), CancellationToken.None);
+    }
+
     internal static IReadOnlyList<ProdutoDaEtapaInput> SoOPreliminar() => [Preliminar];
 
     internal Task<Result> DefinirAsync(EtapaProcessoInput etapa, ITipoAtoPublicadoReader? catalogo = null) =>
@@ -122,7 +140,7 @@ internal sealed class CenarioDoRecursoDaEtapa
     }
 
     private static RecursoDaEtapaInput Recurso(bool admiteInstanciaSuperior) => new(
-        EventoInicialDoPrazo.PublicacaoDoAto.Codigo(), "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", admiteInstanciaSuperior,
+        "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", admiteInstanciaSuperior,
         "SEM_EFEITO_SUSPENSIVO", TipoDoAto, admiteInstanciaSuperior ? 3m : null, admiteInstanciaSuperior ? "DIAS_UTEIS" : null, null);
 
     private static RegraCatalogo RegraDePrazoDoRecurso() => RegraCatalogo.Criar(

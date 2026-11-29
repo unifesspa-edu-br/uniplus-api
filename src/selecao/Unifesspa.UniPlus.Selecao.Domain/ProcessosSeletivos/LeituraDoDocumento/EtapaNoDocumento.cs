@@ -57,10 +57,9 @@ public sealed record ItemDeAvaliacaoNoDocumento(int PosicaoNoDocumento, string C
 public sealed record NivelDeAtendimentoNoDocumento(int PosicaoNoDocumento, string Chave, string? Rotulo, decimal? Fracao);
 
 /// <summary>
-/// Um prazo de recurso da etapa, com a posição dele na lista enviada: de que evento o prazo corre e a regra, com o ato de
-/// referência, os parâmetros e os procedimentos.
+/// Um prazo de recurso da etapa, com a posição dele na lista enviada: a regra, com o resultado preliminar de referência, os
+/// parâmetros e os procedimentos.
 /// </summary>
 public sealed record RecursoDaEtapaNoDocumento(
     int PosicaoNoDocumento,
-    EventoInicialDoPrazo? EventoInicialDoPrazo,
     RegraDeRecursoNoDocumento Regra);

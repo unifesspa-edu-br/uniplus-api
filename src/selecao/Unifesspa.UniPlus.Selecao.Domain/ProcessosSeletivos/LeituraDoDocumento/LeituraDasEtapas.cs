@@ -25,7 +25,7 @@ internal static class LeituraDasEtapas
     private static EtapaLida LerEtapa(EtapaNoDocumento etapa, FasesLidas fases, CadastrosCitadosNoDocumento cadastros)
     {
         TipoEtapaSnapshot? tipo = cadastros.TipoDeEtapa(etapa.Identificacao.TipoEtapaCodigo);
-        DeclaracaoDaEtapaLida declaracao = LerDeclaracao(etapa, fases, cadastros);
+        DeclaracaoDaEtapaLida declaracao = LerDeclaracao(etapa, tipo, fases, cadastros);
         RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas];
 
         return tipo is null
@@ -33,21 +33,22 @@ internal static class LeituraDasEtapas
             : new(Adotar(etapa, tipo, declaracao), etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);
     }
 
-    private static DeclaracaoDaEtapaLida LerDeclaracao(EtapaNoDocumento etapa, FasesLidas fases, CadastrosCitadosNoDocumento cadastros)
+    private static DeclaracaoDaEtapaLida LerDeclaracao(
+        EtapaNoDocumento etapa, TipoEtapaSnapshot? tipo, FasesLidas fases, CadastrosCitadosNoDocumento cadastros)
     {
         ValorLido<string?> fase = LeituraDaFaseDaEtapa.Ler(etapa, fases);
         AvaliacaoLidaDaEtapa avaliacao = LeituraDaAvaliacaoDaEtapa.Ler(etapa, cadastros);
         ValorLido<IReadOnlyList<(ProdutoDaEtapa Item, int PosicaoNoDocumento)>> produtos = LeituraDosProdutosDaEtapa.Ler(etapa, cadastros);
         ValorLido<IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)>> bancas = LeituraDasBancasDaEtapa.Ler(etapa, cadastros);
         ProdutoDaEtapa[] produtosAceitos = [.. produtos.Valor.Select(static par => par.Item)];
-        ValorLido<IReadOnlyList<RecursoLido>> recursos = LeituraDosRecursosDaEtapa.Ler(etapa, produtosAceitos, avaliacao.ItensPelaChave, cadastros);
+        ValorLido<RecursosLidosDaEtapa> recursos = LeituraDosRecursosDaEtapa.Ler(etapa, produtos, tipo, avaliacao.ItensPelaChave, cadastros);
 
         return new(
             fase.Valor,
             avaliacao,
-            new(produtosAceitos, etapa.EmiteParecerIndividual, [.. recursos.Valor.Select(static recurso => recurso.Recurso)], etapa.TiposDeDecisao),
+            new(produtosAceitos, etapa.EmiteParecerIndividual, [.. recursos.Valor.Adotados.Select(static recurso => recurso.Recurso)], etapa.TiposDeDecisao),
             [.. bancas.Valor.Select(static par => par.Item)],
-            new(produtos.Valor, bancas.Valor, recursos.Valor),
+            new(produtos.Valor, bancas.Valor, recursos.Valor.Adotados, recursos.Valor.ProcedimentosInformados),
             [.. fase.Recusas, .. avaliacao.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. recursos.Recusas]);
     }
 

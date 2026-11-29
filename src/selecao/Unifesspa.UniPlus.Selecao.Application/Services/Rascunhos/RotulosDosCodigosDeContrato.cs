@@ -46,7 +46,6 @@ public static class RotulosDosCodigosDeContrato
         CodigoDeContratoNoEsquema.De<StatusBaseLegal>(Condicoes + "baseLegal/properties/situacao"),
         CodigoDeContratoNoEsquema.De<CaraterEtapa>(Etapas + "properties/carater"),
         CodigoDeContratoNoEsquema.De<FormaDeAvaliacao>(Etapas + "properties/formaDeAvaliacao"),
-        CodigoDeContratoNoEsquema.De<EventoInicialDoPrazo>(Etapas + "$defs/recursoDaEtapa/properties/eventoInicialDoPrazo"),
         CodigoDeContratoNoEsquema.De<Aplicabilidade>(Exigencias + "exigencia/properties/aplicabilidade"),
         CodigoDeContratoNoEsquema.De<ConsequenciaDoDescumprimento>(Exigencias + "exigencia/properties/consequenciaDoDescumprimento"),
         CodigoDeContratoNoEsquema.De<ConsequenciaDoDescumprimento>(RegrasDeComprovacao + "consequenciaDoDescumprimento"),

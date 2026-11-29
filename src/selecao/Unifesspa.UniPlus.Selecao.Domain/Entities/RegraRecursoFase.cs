@@ -111,8 +111,11 @@ public sealed class RegraRecursoFase : EntityBase
     /// As recusas dos parâmetros declarados, no campo relativo à regra, sem a conferência da referência de catálogo. Serve a
     /// quem acumula as recusas da regra recusada por outro motivo.
     /// </summary>
-    internal static IReadOnlyList<FieldError> RecusasDosParametros(ParametrosDeclaradosDoRecurso declarados) =>
-        [.. declarados.Conferir().Recusas.Select(ComoErro)];
+    public static IReadOnlyList<FieldError> RecusasDosParametros(ParametrosDeclaradosDoRecurso declarados)
+    {
+        ArgumentNullException.ThrowIfNull(declarados);
+        return [.. declarados.Conferir().Recusas.Select(ComoErro)];
+    }
 
     private static FieldError ComoErro(RecusaDosParametrosDoRecurso recusa) => new(recusa.Campo, ErroDosParametros(recusa));
 

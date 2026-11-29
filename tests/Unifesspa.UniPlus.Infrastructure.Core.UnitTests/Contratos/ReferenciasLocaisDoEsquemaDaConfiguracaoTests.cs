@@ -94,15 +94,14 @@ public sealed class ReferenciasLocaisDoEsquemaDaConfiguracaoTests
         CaminhosComErro(documento).Should().Contain(["/id", "/versao"]);
     }
 
-    [Fact(DisplayName = "O recurso da etapa aceita a âncora de ciência individual e recusa o que não é âncora")]
-    public void RecursoDaEtapa_AncoraDeCienciaIndividual()
+    [Fact(DisplayName = "O recurso da etapa não tem o campo do evento que inicia o prazo: o esquema o recusa")]
+    public void RecursoDaEtapa_SemEventoQueIniciaOPrazo()
     {
         JsonNode documento = Carregar(Path.Join("exemplos", "inscricao-pelo-sistema.json"));
         JsonNode recurso = documento["etapas"]![0]!["recursos"]![0]!;
-        recurso["eventoInicialDoPrazo"] = "CIENCIA_INDIVIDUAL";
         CaminhosComErro(documento).Should().BeEmpty();
 
-        recurso["eventoInicialDoPrazo"] = "nenhuma";
-        CaminhosComErro(documento).Should().Contain("/etapas/0/recursos/0/eventoInicialDoPrazo");
+        recurso["eventoInicialDoPrazo"] = "PUBLICACAO_DO_ATO";
+        CaminhosComErro(documento).Should().Contain(static caminho => caminho.StartsWith("/etapas/0/recursos/0", StringComparison.Ordinal));
     }
 }

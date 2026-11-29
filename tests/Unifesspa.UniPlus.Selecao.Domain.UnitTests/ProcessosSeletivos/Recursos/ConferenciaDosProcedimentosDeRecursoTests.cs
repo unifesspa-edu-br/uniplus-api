@@ -20,7 +20,7 @@ public sealed class ConferenciaDosProcedimentosDeRecursoTests
     private static readonly CodigosDoProcedimentoDeRecurso Codigos = CodigosDoProcedimentoDeRecurso.DaEtapa;
 
     private static IReadOnlyList<FieldError> Faltas(ContextoDosProcedimentosDeRecurso contexto, params ProcedimentoDeRecursoDeclarado[] declarados) =>
-        ConferenciaDosProcedimentosDeRecurso.Faltas(declarados, contexto, Codigos);
+        ConferenciaDosProcedimentosDeRecurso.Faltas([.. declarados.Select(ProcedimentoDeRecursoInformado.Aceito)], contexto, Codigos);
 
     [Fact(DisplayName = "Declaração vazia não tem falta: a ausência é cobrada na publicação, não na gravação")]
     public void Vazia_SemFalta() => Faltas(Contexto()).Should().BeEmpty();
@@ -145,7 +145,7 @@ public sealed class ConferenciaDosProcedimentosDeRecursoTests
     public void JanelaDeFase_UsaOsCodigosDaFase()
     {
         IReadOnlyList<FieldError> faltas = ConferenciaDosProcedimentosDeRecurso.Faltas(
-            [Procedimento(TipoMotivoDeDecisao.AnaliseDocumental)], Contexto(), CodigosDoProcedimentoDeRecurso.DaFase, "regraRecurso.procedimentos");
+            [ProcedimentoDeRecursoInformado.Aceito(Procedimento(TipoMotivoDeDecisao.AnaliseDocumental))], Contexto(), CodigosDoProcedimentoDeRecurso.DaFase, "regraRecurso.procedimentos");
 
         faltas.Should().ContainSingle();
         faltas[0].Field.Should().Be("regraRecurso.procedimentos[0].tipoDeDecisao");
@@ -171,5 +171,33 @@ public sealed class ConferenciaDosProcedimentosDeRecursoTests
         IReadOnlyList<FieldError> faltas = Faltas(semTipos, Procedimento(), Procedimento());
 
         faltas.Should().ContainSingle().Which.Error.Code.Should().Be(Codigos.Duplicado);
+    }
+
+    [Fact(DisplayName = "Procedimento com alvo recusado não entra na coerência e não conflita com o que cobre o tipo inteiro")]
+    public void AlvoRecusado_NaoConflita()
+    {
+        ReferenciaRegra regra = Procedimento().Regra;
+
+        ConferenciaDosProcedimentosDeRecurso.Faltas(
+            [
+                ProcedimentoDeRecursoInformado.ComAlvoRecusado(TipoMotivoDeDecisao.Classificacao, regra),
+                ProcedimentoDeRecursoInformado.De(TipoMotivoDeDecisao.Classificacao, null, regra),
+            ],
+            Contexto(),
+            Codigos).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Procedimento com regra recusada continua na coerência: a mesma matéria repetida é recusada na segunda posição")]
+    public void RegraRecusada_MantemADuplicidade()
+    {
+        IReadOnlyList<FieldError> faltas = ConferenciaDosProcedimentosDeRecurso.Faltas(
+            [
+                ProcedimentoDeRecursoInformado.De(TipoMotivoDeDecisao.Classificacao, null, null),
+                ProcedimentoDeRecursoInformado.De(TipoMotivoDeDecisao.Classificacao, null, Procedimento().Regra),
+            ],
+            Contexto(),
+            Codigos);
+
+        faltas.Select(static f => (f.Field, f.Error.Code)).Should().Equal(("procedimentosDeRecurso[1]", Codigos.Duplicado));
     }
 }

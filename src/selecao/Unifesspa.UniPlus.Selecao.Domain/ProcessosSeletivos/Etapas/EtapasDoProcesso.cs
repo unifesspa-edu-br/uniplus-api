@@ -164,7 +164,13 @@ public sealed record EtapasDoProcesso
         "cronograma_ancora_do_recurso_da_etapa",
         DimensaoConformidade.Cronograma,
         "Cronograma: o prazo de cada recurso da etapa começa na publicação de um produto preliminar da própria etapa",
-        RecusasDasDeclaracoes(JanelasRecursaisDaEtapa.CodigosDaAncora).Count == 0);
+        RecusasDasDeclaracoes(JanelasRecursaisDaEtapa.CodigosDaAncora).Count == 0 && !Etapas.Any(AncoraSemJulgar));
+
+    // Nunca aprovado por omissão: com produto recusado na leitura, a publicação de referência de um recurso pode ser ele; com
+    // recurso recusado, a publicação dele não foi conferida.
+    private static bool AncoraSemJulgar(EtapaDeclarada etapa) =>
+        (etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosProdutos) && etapa.Atos.TemRecursos)
+        || etapa.ParteRecusadaEm(EtapaDeclarada.ListaDosRecursos);
 
     /// <summary>
     /// O item de que as declarações das etapas não têm recusa fora das que já têm item próprio (âncora do recurso): a conferência da

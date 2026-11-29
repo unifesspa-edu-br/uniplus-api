@@ -27,21 +27,20 @@ internal sealed class DeclaracaoDosProcedimentosDeRecurso(
         string campo,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<Result<ProcedimentoDeRecursoDeclarado>> lidos = await DeclararProcedimentosAsync(entradas, campo, cancellationToken).ConfigureAwait(false);
-        int[] posicoesDeEntrada = [.. Enumerable.Range(0, lidos.Count).Where(posicao => lidos[posicao].IsSuccess)];
-        List<ProcedimentoDeRecursoDeclarado> declarados = [.. posicoesDeEntrada.Select(posicao => lidos[posicao].Value!)];
-        List<FieldError> recusas = [.. lidos.SelectMany(static lido => lido.Errors)];
-        recusas.AddRange(ConferenciaDosProcedimentosDeRecurso.Faltas(declarados, contexto, codigos, campo, posicoesDeEntrada));
+        IReadOnlyList<ProcedimentoLido> lidos = await DeclararProcedimentosAsync(entradas, campo, cancellationToken).ConfigureAwait(false);
+        ProcedimentoDeRecursoInformado[] informados = [.. lidos.Select(static lido => lido.Informado)];
+        List<FieldError> recusas = [.. lidos.SelectMany(static lido => lido.Recusas)];
+        recusas.AddRange(ConferenciaDosProcedimentosDeRecurso.Faltas(informados, contexto, codigos, campo));
 
         return recusas.Count > 0
             ? Result<ProcedimentosDeRecurso>.ValidationFailure(recusas)
-            : Result<ProcedimentosDeRecurso>.Success(ProcedimentosDeRecurso.De(declarados));
+            : Result<ProcedimentosDeRecurso>.Success(ProcedimentosDeRecurso.De([.. informados.Select(static i => i.Declarado!)]));
     }
 
-    private async Task<IReadOnlyList<Result<ProcedimentoDeRecursoDeclarado>>> DeclararProcedimentosAsync(
+    private async Task<IReadOnlyList<ProcedimentoLido>> DeclararProcedimentosAsync(
         IReadOnlyList<ProcedimentoDeRecursoInput>? entradas, string campo, CancellationToken cancellationToken)
     {
-        List<Result<ProcedimentoDeRecursoDeclarado>> lidos = [];
+        List<ProcedimentoLido> lidos = [];
         for (int posicao = 0; posicao < (entradas?.Count ?? 0); posicao++)
         {
             lidos.Add(await DeclararProcedimentoAsync(entradas![posicao], $"{campo}[{posicao}]", cancellationToken).ConfigureAwait(false));
@@ -50,19 +49,22 @@ internal sealed class DeclaracaoDosProcedimentosDeRecurso(
         return lidos;
     }
 
-    private async Task<Result<ProcedimentoDeRecursoDeclarado>> DeclararProcedimentoAsync(
+    private async Task<ProcedimentoLido> DeclararProcedimentoAsync(
         ProcedimentoDeRecursoInput entrada, string campo, CancellationToken cancellationToken)
     {
-        bool tipoValido = CatalogoDe<TipoMotivoDeDecisao>.TentarObter(entrada.TipoDeDecisao, out TipoMotivoDeDecisao tipo);
+        TipoMotivoDeDecisao? tipo = CatalogoDe<TipoMotivoDeDecisao>.TentarObter(entrada.TipoDeDecisao, out TipoMotivoDeDecisao lido) ? lido : null;
         Result<AlvoDoProcedimentoDeRecurso?> alvo = Alvo(entrada.Alvo, campo);
         Result<ReferenciaRegra> regra = await ReferenciaAsync(entrada, campo, cancellationToken).ConfigureAwait(false);
+        ReferenciaRegra? regraAceita = regra.IsSuccess ? regra.Value : null;
+        ProcedimentoDeRecursoInformado informado = alvo.IsSuccess
+            ? ProcedimentoDeRecursoInformado.De(tipo, alvo.Value, regraAceita)
+            : ProcedimentoDeRecursoInformado.ComAlvoRecusado(tipo, regraAceita);
 
-        List<FieldError> recusas = [.. RecusaDoTipoDeDecisao(tipoValido, campo), .. alvo.Errors, .. regra.Errors];
-
-        return recusas.Count > 0
-            ? Result<ProcedimentoDeRecursoDeclarado>.ValidationFailure(recusas)
-            : Result<ProcedimentoDeRecursoDeclarado>.Success(ProcedimentoDeRecursoDeclarado.De(tipo, alvo.Value, regra.Value!));
+        return new(informado, [.. RecusaDoTipoDeDecisao(tipo is not null, campo), .. alvo.Errors, .. regra.Errors]);
     }
+
+    /// <summary>O procedimento como a leitura da entrada o deixou e as recusas dessa leitura.</summary>
+    private sealed record ProcedimentoLido(ProcedimentoDeRecursoInformado Informado, IReadOnlyList<FieldError> Recusas);
 
     private static IEnumerable<FieldError> RecusaDoTipoDeDecisao(bool tipoValido, string campo) =>
         tipoValido ? [] : [new FieldError($"{campo}.tipoDeDecisao", TipoDoMotivoInformado.TipoForaDoVocabulario())];

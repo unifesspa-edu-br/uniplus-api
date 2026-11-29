@@ -55,5 +55,5 @@ internal static class EtapasDoDocumentoLidas
 
     // O prazo, a regra e os procedimentos do recurso da etapa estão no próprio objeto, como no da fase.
     private static RecursoDaEtapaNoDocumento Recurso(int posicao, JsonObject recurso) =>
-        new(posicao, CodigoDoCatalogo<EventoInicialDoPrazo>(Texto(recurso, "eventoInicialDoPrazo")), RegraDeRecurso(recurso));
+        new(posicao, RegraDeRecurso(recurso));
 }

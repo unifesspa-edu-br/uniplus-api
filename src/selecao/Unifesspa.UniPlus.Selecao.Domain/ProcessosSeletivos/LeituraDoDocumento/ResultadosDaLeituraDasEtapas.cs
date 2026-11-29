@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -27,14 +28,25 @@ internal sealed record EtapaLida(
     IReadOnlyList<RecusaDaParte> Recusas,
     ItensAdotadosDaEtapa Itens);
 
-/// <summary>Os produtos, as bancas e os recursos que a leitura manteve na etapa, cada um com a posição em que veio no documento.</summary>
+/// <summary>
+/// Os produtos, as bancas e os recursos que a leitura manteve na etapa, cada um com a posição em que veio no documento, e os
+/// procedimentos informados de cada recurso do documento, inclusive do que a leitura retirou.
+/// </summary>
 internal sealed record ItensAdotadosDaEtapa(
     IReadOnlyList<(ProdutoDaEtapa Item, int PosicaoNoDocumento)> Produtos,
     IReadOnlyList<(BancaDaEtapa Item, int PosicaoNoDocumento)> Bancas,
-    IReadOnlyList<RecursoLido> Recursos)
+    IReadOnlyList<RecursoLido> Recursos,
+    IReadOnlyList<ProcedimentosInformadosDoRecurso> ProcedimentosInformados)
 {
-    internal static ItensAdotadosDaEtapa Nenhum { get; } = new([], [], []);
+    internal static ItensAdotadosDaEtapa Nenhum { get; } = new([], [], [], []);
 }
+
+/// <summary>Os recursos que a leitura adotou e os procedimentos informados de cada recurso do documento.</summary>
+internal sealed record RecursosLidosDaEtapa(
+    IReadOnlyList<RecursoLido> Adotados, IReadOnlyList<ProcedimentosInformadosDoRecurso> ProcedimentosInformados);
+
+/// <summary>Os procedimentos de um recurso, na ordem do documento, com os dados que a leitura aceitou, e a posição do recurso no documento.</summary>
+internal sealed record ProcedimentosInformadosDoRecurso(int PosicaoNoDocumento, IReadOnlyList<ProcedimentoDeRecursoInformado> Informados);
 
 /// <summary>O recurso da etapa que a leitura adotou, com a posição em que veio e os procedimentos que ficaram nele.</summary>
 internal sealed record RecursoLido(

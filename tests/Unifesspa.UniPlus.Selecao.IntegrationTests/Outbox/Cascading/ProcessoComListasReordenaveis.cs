@@ -26,6 +26,7 @@ internal sealed class ProcessoComListasReordenaveis
     internal const string NomeDaEtapaComRecursos = "Prova Discursiva";
 
     private const string CodigoDaFaseDeResultado = "RESULTADO_FINAL";
+    private const string AtoDoRecursoDivergente = "RESULTADO_DA_PROVA";
 
     private static readonly string HashDiferenteDoCatalogo = new('0', 64);
 
@@ -47,7 +48,7 @@ internal sealed class ProcessoComListasReordenaveis
     public Guid EtapaId { get; private set; }
 
     /// <summary>A identidade, antes da nova gravação, do recurso da etapa que cita a regra com conteúdo diferente do catálogo.</summary>
-    public Guid RecursoDaCienciaId { get; private set; }
+    public Guid RecursoDivergenteId { get; private set; }
 
     public static async Task<ProcessoComListasReordenaveis> SemearAsync(CascadingFixture fixture, string cenario, ReferenciaRegra regraDoCatalogo)
     {
@@ -90,7 +91,7 @@ internal sealed class ProcessoComListasReordenaveis
         ProcessoId = processo.Id;
         DocumentoId = documento.Id;
         EtapaId = etapa.Id;
-        RecursoDaCienciaId = etapa.Recursos.Single(r => r.Ancora == EventoInicialDoPrazo.CienciaIndividual).Id;
+        RecursoDivergenteId = etapa.Recursos.Single(static r => string.Equals(r.Regra.Hash, HashDiferenteDoCatalogo, StringComparison.Ordinal)).Id;
     }
 
     // As duas fases trocam de posição por uma cadeia aberta (a de resultado vai para uma ordem livre e a outra ocupa a que ficou
@@ -147,21 +148,25 @@ internal sealed class ProcessoComListasReordenaveis
                 TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_DISCURSIVA", "Prova Discursiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!,
                 Ordem: 2, CodigoDaFaseDeResultado),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
-        etapa.DefinirProdutos([ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar)]).IsSuccess.Should().BeTrue();
+        etapa.DefinirProdutos(
+            [ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar), ProdutoDaEtapa.Criar(AtoDoRecursoDivergente, PapelDaPublicacaoPrevista.Preliminar)])
+            .IsSuccess.Should().BeTrue();
         etapa.DefinirRecursos(RecursosDivergentesDaEtapa(etapa)).IsSuccess.Should().BeTrue();
 
         return etapa;
     }
 
-    // Declarados na ordem inversa da canônica (a ciência individual vem depois do ato publicado): só a ciência cita a regra com
-    // conteúdo diferente do catálogo, e a posição dela na lista da etapa difere da posição em que foi declarada.
+    // Declarados na ordem inversa da oficial (o recurso do gabarito vem antes, pelo código do ato): só o primeiro declarado cita a
+    // regra com conteúdo diferente do catálogo, e a posição dele na lista da etapa difere da posição em que foi declarado.
     private List<RecursoDaEtapa> RecursosDivergentesDaEtapa(EtapaProcesso etapa) =>
     [
-        RecursoDaEtapaDe(EventoInicialDoPrazo.CienciaIndividual, ReferenciaRegra.De(_regraDoCatalogo.Codigo, _regraDoCatalogo.Versao, HashDiferenteDoCatalogo), Guid.Empty),
-        RecursoDaEtapaDe(EventoInicialDoPrazo.PublicacaoDoAto, _regraDoCatalogo, etapa.Produtos.Single().Id),
+        RecursoDaEtapaDe(ReferenciaRegra.De(_regraDoCatalogo.Codigo, _regraDoCatalogo.Versao, HashDiferenteDoCatalogo), PreliminarDo(etapa, AtoDoRecursoDivergente)),
+        RecursoDaEtapaDe(_regraDoCatalogo, PreliminarDo(etapa, "GABARITO")),
     ];
 
-    private static RecursoDaEtapa RecursoDaEtapaDe(EventoInicialDoPrazo ancora, ReferenciaRegra regra, Guid produtoAncoraId) =>
-        RecursoDaEtapa.Criar(ancora, regra, ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas), produtoAncoraId).Value!;
+    private static Guid PreliminarDo(EtapaProcesso etapa, string atoCodigo) =>
+        etapa.Produtos.Single(produto => string.Equals(produto.AtoCodigo, atoCodigo, StringComparison.Ordinal)).Id;
+
+    private static RecursoDaEtapa RecursoDaEtapaDe(ReferenciaRegra regra, Guid produtoAncoraId) =>
+        RecursoDaEtapa.Criar(regra, ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas), produtoAncoraId).Value!;
 }
