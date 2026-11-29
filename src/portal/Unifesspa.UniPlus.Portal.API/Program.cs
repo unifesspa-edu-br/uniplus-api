@@ -1,3 +1,5 @@
+using JasperFx;
+
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Serilog;
@@ -92,7 +94,12 @@ builder.Services.AddDbContextMigrationsOnStartup<PortalDbContext>();
 builder.Host.UseWolverineOutboxCascading(
     builder.Configuration,
     connectionStringName: "PortalDb",
-    configureRouting: opts => opts.Discovery.IncludeAssembly(typeof(PortalApplicationAssemblyMarker).Assembly));
+    configureRouting: opts =>
+    {
+        // O Wolverine procura o código dos handlers no assembly do executável (ADR-0180).
+        opts.ApplicationAssembly = typeof(Program).Assembly;
+        opts.Discovery.IncludeAssembly(typeof(PortalApplicationAssemblyMarker).Assembly);
+    });
 builder.Services.AddWolverineMessaging();
 
 builder.Services.AddReverseProxyConfiguration(builder.Configuration, builder.Environment);
@@ -139,9 +146,7 @@ app.MapOpenApi(DocumentoDoContratoPublicado.Rota).AllowAnonymous();
 // Na Portal, a prontidão agrega só o provedor de identidade (ver o registro acima).
 app.MapUniPlusHealthChecks();
 
-await app.RunAsync();
-
-return 0;
+return await app.RunJasperFxCommands(args).ConfigureAwait(false);
 
 // Required for WebApplicationFactory<Program> in integration tests; CA1515
 // suppression lives in GlobalSuppressions.cs, not inline.

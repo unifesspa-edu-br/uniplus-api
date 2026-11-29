@@ -1,0 +1,57 @@
+---
+status: "accepted"
+date: "2026-11-29"
+decision-makers:
+  - "Tech Lead"
+---
+
+# ADR-0180: O código dos handlers do Wolverine é gerado na montagem da imagem
+
+## Contexto e enunciado do problema
+
+O Wolverine ([ADR-0003](0003-wolverine-como-backbone-cqrs.md)) monta, para cada handler, um código de ligação entre a mensagem e o método `Handle`. No modo padrão (`Dynamic`), esse código é compilado no primeiro uso do handler, e cada compilação carrega um assembly que não sai mais da memória do processo.
+
+Em HML, a memória do host cresceu junto com o número de assemblies carregados, chegou a 4990 MiB em 19 minutos de uso e o pod foi derrubado no limite de 6 GiB em 26, 27 e 28/11/2026. O crescimento acompanha o número de handlers usados pela primeira vez, e não o número de requisições.
+
+## Opções consideradas
+
+- Manter o modo `Dynamic` em todos os ambientes, com o código compilado no primeiro uso de cada handler.
+- Gerar o código antes e gravá-lo no repositório, com comparação na verificação de PR e conferência na partida.
+- Gerar o código na montagem da imagem Docker, sem gravá-lo no repositório, e usar o modo `Static` fora de `Development`.
+
+## Resultado da decisão
+
+Opção escolhida: gerar o código na montagem da imagem Docker.
+
+Fora de `Development`, o Wolverine roda em `TypeLoadMode.Static`: carrega o código de ligação já compilado no assembly do executável e não compila nada durante o uso. Em `Development`, inclusive nos testes de integração, continua `Dynamic`.
+
+O código é gerado na montagem da imagem Docker, pelo comando do próprio Wolverine (`codegen write`), no estágio de compilação dos Dockerfiles do Host e da Portal, antes da publicação. O comando usa `ASPNETCORE_ENVIRONMENT=Production` e a configuração fictícia de `.config/codegen.env`, porque o código depende dos serviços registrados e o registro muda conforme a configuração. O código gerado não é gravado no repositório. Não há conferência na partida: um handler sem código gerado falha ao ser chamado.
+
+O código é gerado com todas as integrações ligadas, por exemplo o SIGAA. Num ambiente que sobe sem uma delas, a falha fica na execução da mensagem dessa integração, como acontecia quando o handler era compilado no primeiro uso.
+
+### Motivos
+
+- Evita manter à mão, no repositório, cerca de 44 mil linhas geradas, e as exceções de análise e de métricas que elas exigiriam.
+- Evita comparar o código gerado na verificação de PR. O gerador do Wolverine 5.41 (JasperFx 1.31) troca de lugar linhas independentes entre máquinas, e a comparação falha sem que o programa mude.
+- A mesma imagem publicada no GitHub vai para HML e para produção: uma falha de execução aparece primeiro no HML.
+- O sistema já tem testes do código do Uni+. A biblioteca de infraestrutura não é testada pelo projeto: confiamos na comunidade dela, por custo-benefício.
+
+## Consequências
+
+### Positivas
+
+- O uso de um handler pela primeira vez deixa de compilar e carregar um assembly novo; a memória do host não cresce mais por essa causa.
+- Não há passo manual nem arquivo gerado para revisar ou commitar.
+- A montagem da imagem falha se a geração falhar ou terminar sem gravar o código dos handlers do Host. Como a verificação de vulnerabilidades monta as imagens em todo PR que muda código, a falha aparece no próprio PR.
+
+### Negativas
+
+- A montagem da imagem fica mais demorada: compila o executável duas vezes e roda a geração.
+- A mudança do código gerado não aparece no diff do PR.
+
+### Riscos aceitos
+
+- Os testes de integração exercitam o código gerado em `Dynamic`, e não o carregado em `Static`. O gerador é o mesmo; muda só a forma de carregar.
+- A ordem das linhas geradas pode variar entre montagens. Só mudam de lugar linhas independentes entre si, e o programa faz a mesma coisa.
+- Não há conferência na partida. Se uma geração parcial terminar sem erro, um handler sem código gerado falhará ao ser chamado. As defesas são os passos dos Dockerfiles: interromper a montagem se a geração falhar e conferir se o Host gerou ao menos um arquivo.
+- Um defeito que só se manifesta em `Static` aparece no HML, antes da produção.

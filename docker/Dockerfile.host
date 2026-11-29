@@ -19,6 +19,9 @@ COPY seeds/ seeds/
 # EmbeddedResource a partir de contracts/ — sem esta pasta no contexto o build falha.
 COPY contracts/selecao/configuracao/v1/ contracts/selecao/configuracao/v1/
 
+# Configuração fictícia que a geração do Wolverine lê; fica só neste estágio (ADR-0180).
+COPY .config/codegen.env .config/codegen.env
+
 # Apenas as árvores que o host referencia (shared + 7 módulos internos + contratos do verificador + host).
 COPY src/shared/ src/shared/
 COPY src/selecao/ src/selecao/
@@ -33,8 +36,17 @@ COPY src/host/ src/host/
 
 RUN dotnet restore src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj
 
+# O código dos handlers é gerado e compilado no assembly publicado (ADR-0180). Fora de Development,
+# ele é carregado sem compilar handlers durante a execução. A configuração fictícia vale só neste RUN.
+RUN dotnet build src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj -c Release --no-restore
+RUN set -eu; \
+    set -a; . ./.config/codegen.env; set +a; \
+    dotnet run --project src/host/Unifesspa.UniPlus.Host -c Release --no-build --no-launch-profile -- codegen write; \
+    [ -n "$(find src/host/Unifesspa.UniPlus.Host/Internal/Generated -name '*.cs' -print -quit 2>/dev/null)" ] \
+      || { echo "A geração terminou sem gravar o código dos handlers em Internal/Generated." >&2; exit 1; }
+
 RUN dotnet publish src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj \
-    -c Release \
+    -c Release --no-restore \
     -o /app/publish
 
 # ---- Runtime ----

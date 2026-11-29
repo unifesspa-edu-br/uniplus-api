@@ -1,3 +1,5 @@
+using JasperFx;
+
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Serilog;
@@ -128,6 +130,8 @@ builder.Host.UseWolverineOutboxCascading(
     connectionStringName: "UniPlusDb",
     configureRouting: opts =>
     {
+        // O Wolverine procura o código dos handlers no assembly do executável (ADR-0180).
+        opts.ApplicationAssembly = typeof(Program).Assembly;
         opts.Discovery.IncludeAssembly(typeof(ConfiguracaoApplicationServiceRegistration).Assembly);
         opts.Discovery.IncludeAssembly(typeof(OrganizacaoInstitucionalApplicationServiceRegistration).Assembly);
         opts.Discovery.IncludeAssembly(typeof(AutorizacaoApplicationServiceRegistration).Assembly);
@@ -195,9 +199,7 @@ app.MapOpenApi(DocumentoDoContratoPublicado.Rota).AllowAnonymous();
 
 app.MapUniPlusHealthChecks();
 
-await app.RunAsync().ConfigureAwait(false);
-
-return 0;
+return await app.RunJasperFxCommands(args).ConfigureAwait(false);
 
 // Necessário para WebApplicationFactory<Program> nos testes de integração do host.
 public partial class Program;
