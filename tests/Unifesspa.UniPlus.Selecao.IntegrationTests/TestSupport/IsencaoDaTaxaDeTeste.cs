@@ -25,7 +25,7 @@ internal static class IsencaoDaTaxaDeTeste
                 origemId: Guid.CreateVersion7(), codigo: "ISENCAO_DA_TAXA", origemData: OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
                 coletaSolicitacaoIsencao: true),
             new DecisoesDeCronogramaDaFase(Ordem: ordem, Inicio: inicio, Fim: fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null, TiposDeDecisao: [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo()]),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null, TiposDeDecisao: [TipoMotivoDeDecisao.IsencaoDaTaxa.Codigo()]),
             bancasRequeridas: []).Value!;
 
     /// <summary>

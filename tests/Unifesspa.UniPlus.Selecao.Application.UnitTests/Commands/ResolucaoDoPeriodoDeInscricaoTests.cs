@@ -160,6 +160,6 @@ public sealed class ResolucaoDoPeriodoDeInscricaoTests
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: inicio, Fim: fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 }

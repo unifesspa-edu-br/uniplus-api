@@ -99,7 +99,7 @@ public sealed class FaseDeclaradaTests
     [Fact(DisplayName = "A declaração traz as mesmas recusas que a criação da fase para a mesma entrada")]
     public void Declarar_MesmasRecusasQueACriacao()
     {
-        ModeloDeFase modelo = new ModeloDeFase("INSCRICAO", 1) { EmiteParecerIndividual = true }.Janela(5, 1);
+        ModeloDeFase modelo = new ModeloDeFase("INSCRICAO", 1).Janela(5, 1);
 
         Result<FaseCronograma> criada = FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, modelo.Origem(), modelo.Decisoes(), modelo.Publicacoes(), modelo.Bancas);
 

@@ -15,6 +15,6 @@ internal static class FaseOrganizadaEmChamadasDeTeste
             new DecisoesDeCronogramaDaFase(
                 ordem, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
                 UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase([], RegraRecurso: null),
             []).Value!;
 }

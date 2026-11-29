@@ -119,17 +119,16 @@ public sealed class LeituraDasEtapasTests
         lidas.Recusas.Select(static recusa => recusa.PosicaoNoDocumento).Should().Equal(0, 0);
     }
 
-    [Fact(DisplayName = "A janela própria e o parecer individual da etapa passam para a etapa adotada")]
-    public void Etapa_Adotada_TemJanelaEParecer()
+    [Fact(DisplayName = "A janela própria da etapa passa para a etapa adotada")]
+    public void Etapa_Adotada_TemOPeriodo()
     {
         DateTimeOffset inicio = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
-        EtapaNoDocumento etapa = Etapa(0, "etapa_a") with { Janela = new(inicio, inicio.AddDays(1)), EmiteParecerIndividual = true, TiposDeDecisao = ["NOTA_DA_ETAPA"] };
+        EtapaNoDocumento etapa = Etapa(0, "etapa_a") with { Janela = new(inicio, inicio.AddDays(1)), TiposDeDecisao = ["NOTA_DA_ETAPA"] };
 
         EtapaProcesso adotada = Ler(etapa).Etapas.Single();
 
         adotada.Inicio.Should().Be(inicio);
         adotada.Fim.Should().Be(inicio.AddDays(1));
-        adotada.EmiteParecerIndividual.Should().BeTrue();
         adotada.TiposDeDecisao.Should().ContainSingle();
     }
 

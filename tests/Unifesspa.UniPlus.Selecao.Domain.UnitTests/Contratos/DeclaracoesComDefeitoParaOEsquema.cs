@@ -29,7 +29,7 @@ internal static class DeclaracoesComDefeitoParaOEsquema
     private static FaseDeclarada[] Fases()
     {
         Guid origemRepetida = Guid.CreateVersion7();
-        ModeloDeFase invertida = new ModeloDeFase("A", 1) { OrigemId = origemRepetida, ComUnidade = false, AgrupaEtapas = true, EmiteParecerIndividual = true }
+        ModeloDeFase invertida = new ModeloDeFase("A", 1) { OrigemId = origemRepetida, ComUnidade = false, AgrupaEtapas = true }
             .Janela(5, 1).Publicando(ModeloDeFase.Preliminar("X"), ModeloDeFase.Preliminar("X"));
 
         return
@@ -37,7 +37,6 @@ internal static class DeclaracoesComDefeitoParaOEsquema
             (invertida with { Bancas = [BancaDeFase("R", "R"), BancaDeFase()] }).Declarar(),
             new ModeloDeFase("A", 1) { OrigemId = origemRepetida, ColetaInscricao = true }.Declarar(),
             new ModeloDeFase("I", 3) { ColetaSolicitacaoIsencao = true, Bancas = [BancaDeFase(), BancaDeFase()] }.Declarar(),
-            new ModeloDeFase("P", 4) { EmiteParecerIndividual = true }.Declarar(),
         ];
     }
 
@@ -57,7 +56,7 @@ internal static class DeclaracoesComDefeitoParaOEsquema
             new ModeloDeEtapa("Outra do ENEM") { Ordem = 3 }.DoEnem().Declarar(),
             (new ModeloDeEtapa("ENEM com conceito") { Ordem = 4 }.DoEnem() with { Conceito = ModeloDeEtapa.AptoInapto() }).Declarar(),
             (new ModeloDeEtapa("Escala fora do passo") { Ordem = 5 } with { NotaMinima = 11m, NotaMaxima = 10m, Passo = 0m }).Declarar(),
-            (new ModeloDeEtapa("Eliminatória com peso") { Ordem = 6 }.SemNota() with { Peso = 1m, EmiteParecerIndividual = true }).Declarar(),
+            (new ModeloDeEtapa("Eliminatória com peso") { Ordem = 6 }.SemNota() with { Peso = 1m }).Declarar(),
         ];
     }
 }

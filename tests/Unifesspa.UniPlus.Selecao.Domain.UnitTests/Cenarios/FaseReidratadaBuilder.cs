@@ -83,5 +83,5 @@ internal sealed class FaseReidratadaBuilder
         new(_fase.Ordem, _inicio, _fim, _fase.UnidadeResponsavel) { NoMesmoMomentoDaAnterior = _fase.NoMesmoMomentoDaAnterior };
 
     private PublicacoesDaFase Publicacoes() =>
-        new(_produtos, _fase.EmiteParecerIndividual, _fase.RegraRecurso, _tiposDeDecisao, _fase.RegraDeHomologacao);
+        new(_produtos, _fase.RegraRecurso, _tiposDeDecisao, _fase.RegraDeHomologacao);
 }

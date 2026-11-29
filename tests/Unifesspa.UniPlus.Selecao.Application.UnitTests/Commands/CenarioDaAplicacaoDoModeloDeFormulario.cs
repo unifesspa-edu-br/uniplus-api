@@ -63,7 +63,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
                 permitePedidoDeReenvio: false, coletaInscricao: coletaInscricao, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(
                 Ordem: ordem, Inicio: new DateTimeOffset(2026, 2, ordem, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, ordem, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
     public ProcessoSeletivo Processo { get; } = ProcessoSeletivo.Criar(
@@ -180,7 +180,7 @@ internal sealed class CenarioDaAplicacaoDoModeloDeFormulario
                     Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: coletaInscricao(codigo),
                     coletaSolicitacaoIsencao: false),
                 new DecisoesDeCronogramaDaFase(i + 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-                new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+                new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
                 bancasRequeridas: []).Value!),
         ];
         Processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();

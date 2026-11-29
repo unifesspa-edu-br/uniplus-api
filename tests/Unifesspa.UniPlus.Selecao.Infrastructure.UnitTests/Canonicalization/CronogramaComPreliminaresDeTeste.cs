@@ -31,7 +31,6 @@ internal static class CronogramaComPreliminaresDeTeste
                 ProdutoDaFase.Reidratar(new Guid("7777bbbb-0000-4000-8000-000000000001"), AtoPreliminarDaFase, PapelDaPublicacaoPrevista.Preliminar),
                 ProdutoDaFase.Reidratar(new Guid("7777bbbb-0000-4000-8000-000000000002"), "RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo),
             ],
-            EmiteParecerIndividual: false,
             RegraRecurso: null),
         bancasRequeridas: []);
 

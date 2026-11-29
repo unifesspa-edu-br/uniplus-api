@@ -26,7 +26,6 @@ internal static class EtapasDoDocumentoLidas
         [.. Itens(etapa, "bancas").Select(static item => Banca(item.Posicao, item.Item))])
     {
         PublicacoesPrevistas = [.. Itens(etapa, "publicacoesPrevistas").Select(static item => Produto(item.Posicao, item.Item))],
-        EmiteParecerIndividual = Valor<bool>(etapa, "emiteParecerIndividual") ?? false,
         TiposDeDecisao = TiposDeDecisao(etapa),
         Recursos = [.. Itens(etapa, "recursos").Select(static item => Recurso(item.Posicao, item.Item))],
     };

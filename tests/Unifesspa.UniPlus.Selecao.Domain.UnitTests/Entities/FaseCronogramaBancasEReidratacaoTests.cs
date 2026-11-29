@@ -106,20 +106,30 @@ public sealed class FaseCronogramaBancasEReidratacaoTests
     [Fact(DisplayName = "Duas bancas declaradas com o mesmo id de banca gravada são recusadas na segunda, junto com as demais recusas da fase")]
     public void Criar_BancasComOMesmoIdDeBancaGravada_RecusaASegundaEAcumula()
     {
+        Result<FaseCronograma> resultado = CriarComPeriodoInvertidoEDuasBancasDeMesmoId();
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Contain(
+            ("bancasRequeridas[1].id", "Banca.IdDuplicado",
+                "O mesmo identificador de banca foi informado em mais de uma banca da fase; cada banca tem identificador próprio."));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Contain(
+            ("fim", "FaseCronograma.JanelaInvertida", "A data de término do período é anterior à data de início."),
+            "a recusa do id acumula com a do período invertido");
+    }
+
+    private static Result<FaseCronograma> CriarComPeriodoInvertidoEDuasBancasDeMesmoId()
+    {
         Guid idDaGravada = Guid.CreateVersion7();
-        Result<FaseCronograma> resultado = Criar(m => m with
+        return Criar(m => m with
         {
             OrigemData = OrigemDataFase.NaExecucao,
+            Inicio = new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
+            Fim = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
             Bancas =
             [
                 FaseDeTesteDaAtualizacao.BancaQueSubstitui(idDaGravada, Guid.CreateVersion7(), TipoDeBanca.AnaliseDocumental, "RENDA"),
                 FaseDeTesteDaAtualizacao.BancaQueSubstitui(idDaGravada, Guid.CreateVersion7(), TipoDeBanca.Heteroidentificacao, "PCD"),
             ],
-            EmiteParecerIndividual = true,
         });
-
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(("bancasRequeridas[1].id", "Banca.IdDuplicado"));
-        resultado.Errors.Should().HaveCountGreaterThan(1, "a recusa do id acumula com a do parecer sem resultado");
     }
 
     [Fact(DisplayName = "Bancas declaradas com ids de banca gravada diferentes, ou sem id, não são recusadas por id")]

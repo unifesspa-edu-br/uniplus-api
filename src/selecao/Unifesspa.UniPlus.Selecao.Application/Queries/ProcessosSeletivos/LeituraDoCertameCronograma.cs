@@ -30,23 +30,42 @@ internal static class LeituraDoCertameCronograma
     private static bool TentarEtapa(JsonNode? item, [NotNullWhen(true)] out EtapaCertameDto? etapaLida)
     {
         etapaLida = null;
-        if (item is not JsonObject etapa
-            || !PrimitivasDaProjecao.TentarTexto(etapa, "nome", out string nome)
+        return item is JsonObject etapa
+            && TentarIdentificacaoDaEtapa(etapa, out IdentificacaoDaEtapaLida? identificacao)
+            && TentarEtapaIdentificada(etapa, identificacao, out etapaLida);
+    }
+
+    private static bool TentarIdentificacaoDaEtapa(JsonObject etapa, [NotNullWhen(true)] out IdentificacaoDaEtapaLida? lida)
+    {
+        lida = null;
+        if (!PrimitivasDaProjecao.TentarTexto(etapa, "nome", out string nome)
             || !PrimitivasDaProjecao.TentarCodigoComRotulo(etapa, "carater", out CodigoComRotulo<CaraterEtapa>? carater)
             || !PrimitivasDaProjecao.TentarObjeto(etapa, "tipoEtapa", out JsonObject? tipoEtapaNode)
-            || !LeituraDoCertameEdital.TentarTipoNomeado(tipoEtapaNode, out TipoCatalogadoCertameDto? tipoEtapa)
-            || !PrimitivasDaProjecao.TentarTextoOpcional(etapa, "peso", out string? peso)
-            || !PrimitivasDaProjecao.TentarTextoOpcional(etapa, "notaMinima", out string? notaMinima)
-            || !PrimitivasDaProjecao.TentarInteiroOpcional(etapa, "ordem", out int? ordem)
-            || !PrimitivasDaProjecao.TentarTextoOpcional(etapa, "faseCodigo", out string? faseCodigo)
-            || !PrimitivasDaProjecao.TentarInstanteOpcional(etapa, "inicio", out DateTimeOffset? inicio)
-            || !PrimitivasDaProjecao.TentarInstanteOpcional(etapa, "fim", out DateTimeOffset? fim)
-            || !PrimitivasDaProjecao.TentarBooleano(etapa, "emiteParecerIndividual", out bool emiteParecer))
+            || !LeituraDoCertameEdital.TentarTipoNomeado(tipoEtapaNode, out TipoCatalogadoCertameDto? tipoEtapa))
         {
             return false;
         }
 
-        etapaLida = new EtapaCertameDto(nome, carater, tipoEtapa, peso, notaMinima, ordem, faseCodigo, inicio, fim, emiteParecer);
+        lida = new IdentificacaoDaEtapaLida(nome, carater, tipoEtapa);
+        return true;
+    }
+
+    private static bool TentarEtapaIdentificada(
+        JsonObject etapa, IdentificacaoDaEtapaLida identificacao, [NotNullWhen(true)] out EtapaCertameDto? etapaLida)
+    {
+        etapaLida = null;
+        if (!PrimitivasDaProjecao.TentarTextoOpcional(etapa, "peso", out string? peso)
+            || !PrimitivasDaProjecao.TentarTextoOpcional(etapa, "notaMinima", out string? notaMinima)
+            || !PrimitivasDaProjecao.TentarInteiroOpcional(etapa, "ordem", out int? ordem)
+            || !PrimitivasDaProjecao.TentarTextoOpcional(etapa, "faseCodigo", out string? faseCodigo)
+            || !PrimitivasDaProjecao.TentarInstanteOpcional(etapa, "inicio", out DateTimeOffset? inicio)
+            || !PrimitivasDaProjecao.TentarInstanteOpcional(etapa, "fim", out DateTimeOffset? fim))
+        {
+            return false;
+        }
+
+        etapaLida = new EtapaCertameDto(
+            identificacao.Nome, identificacao.Carater, identificacao.Tipo, peso, notaMinima, ordem, faseCodigo, inicio, fim);
         return true;
     }
 
@@ -105,4 +124,6 @@ internal static class LeituraDoCertameCronograma
             && PrimitivasDaProjecao.TentarBooleano(fase, "coletaSolicitacaoIsencao", out coletaIsencao)
             && PrimitivasDaProjecao.TentarBooleano(fase, "permitePedidoDeReenvio", out permitePedidoDeReenvio);
     }
+
+    private sealed record IdentificacaoDaEtapaLida(string Nome, CodigoComRotulo<CaraterEtapa> Carater, TipoCatalogadoCertameDto Tipo);
 }

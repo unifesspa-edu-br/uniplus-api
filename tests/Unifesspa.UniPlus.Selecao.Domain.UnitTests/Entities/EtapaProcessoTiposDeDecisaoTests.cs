@@ -133,7 +133,7 @@ public sealed class EtapaProcessoTiposDeDecisaoTests
                 Guid.CreateVersion7(), "RESULTADO_PRELIMINAR", OrigemDataFase.NaExecucao,
                 agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], false, null, [Classificacao]),
+            new PublicacoesDaFase([], null, [Classificacao]),
             []).Value!;
         EtapaProcesso etapa = EtapaCom(Classificacao);
 

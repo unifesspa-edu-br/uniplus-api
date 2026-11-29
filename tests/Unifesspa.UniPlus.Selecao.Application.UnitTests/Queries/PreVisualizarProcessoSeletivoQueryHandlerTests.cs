@@ -281,7 +281,7 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
             Guid.CreateVersion7(), "HABILITACAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(2, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static GrupoColetado ComposicaoFamiliar(int minimoDaComposicao) => GrupoColetadoDeTeste.Agrupando(Composicao, 0)

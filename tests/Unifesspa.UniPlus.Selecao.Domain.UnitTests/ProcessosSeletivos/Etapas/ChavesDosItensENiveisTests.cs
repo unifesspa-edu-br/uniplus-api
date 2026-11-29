@@ -137,5 +137,5 @@ public sealed class ChavesDosItensENiveisTests
     private static EtapaProcesso Adotar(ModeloDeEtapa modelo, DeclaracaoDaAvaliacaoDaEtapa avaliacao, params ItemDeAvaliacao[] itens) =>
         EtapaProcesso.Adotar(
             ChaveLocal.Criar("etapa").Value, modelo.Identificacao(), avaliacao, itens,
-            new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], false, [], null), []);
+            new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], [], null), []);
 }

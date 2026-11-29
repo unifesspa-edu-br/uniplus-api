@@ -78,7 +78,7 @@ internal static class ConferenciaDaDeclaracaoDaFase
         }
     }
 
-    // A janela invertida acumula aqui, e não no validator, para a resposta trazê-la junto das outras
+    // O período invertido acumula aqui, e não no validador, para a resposta trazê-lo junto das outras
     // violações da mesma fase. A lista com parte recusada na leitura do documento deixa sem julgar a regra que a quantifica.
     internal static List<FieldError> Violacoes(
         OrigemCanonicaDaFase origem,
@@ -127,13 +127,12 @@ internal static class ConferenciaDaDeclaracaoDaFase
         ArgumentNullException.ThrowIfNull(bancasRequeridas);
     }
 
-    // O ato repetido entre os produtos que ficaram continua repetido; o parecer sem resultado e a âncora do recurso leem a
-    // lista inteira, e uma parte recusada pode ser o resultado ou o preliminar que falta.
+    // O ato repetido entre os produtos que ficaram continua repetido; a âncora do recurso lê a lista inteira, e uma parte
+    // recusada pode ser o preliminar que falta.
     private static List<FieldError> ViolacoesDasPublicacoes(PublicacoesDaFase publicacoes, bool produtosComParteRecusada)
     {
         FieldError?[] daLista =
         [
-            produtosComParteRecusada ? null : ParecerIndividualSemResultado(publicacoes),
             produtosComParteRecusada ? null : AncoraDoRecursoDaFase.Violacao(publicacoes.Produtos, publicacoes.RegraRecurso?.ProdutoAncoraId),
         ];
 
@@ -154,13 +153,4 @@ internal static class ConferenciaDaDeclaracaoDaFase
         new(
             CodigoDoAtoDuplicado,
             "Na fase, há ato declarado mais de uma vez no mesmo papel — o par ato e papel é declarado uma única vez por fase.");
-
-    // O parecer individual é o fundamento do recurso: sem publicação de resultado não há decisão a
-    // contestar, e a promessa ficaria sem objeto.
-    private static FieldError? ParecerIndividualSemResultado(PublicacoesDaFase publicacoes) =>
-        publicacoes.EmiteParecerIndividual && !publicacoes.Produtos.Any(static p => p.Papel is not null)
-            ? new FieldError("emiteParecerIndividual", new DomainError(
-                "FaseCronograma.ParecerIndividualSemResultado",
-                "Na fase, há promessa de parecer individual, mas nenhum resultado é publicado — não haveria decisão a fundamentar."))
-            : null;
 }

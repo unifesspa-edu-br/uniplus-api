@@ -177,6 +177,6 @@ public sealed class OrdemDoCronogramaTests
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), $"FASE_{ordem}", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase([], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase([], RegraRecurso: null),
             []);
 }

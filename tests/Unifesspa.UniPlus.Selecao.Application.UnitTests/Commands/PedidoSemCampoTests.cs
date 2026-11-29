@@ -147,7 +147,7 @@ public sealed class PedidoSemCampoTests
 
     private static EtapaProcessoInput EtapaValida() => new(
         "Prova Objetiva", CaraterEtapa.Ambas.Codigo(), TipoDeEtapaOrigem, 1, 1m, 5m,
-        Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+        Produtos: [], Bancas: [], Recursos: []);
 
     private static RecursoDaEtapaInput RecursoValido() => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false,

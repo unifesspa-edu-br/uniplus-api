@@ -38,7 +38,6 @@ internal static class RecursosParaQuemJulga
         return new(nome)
         {
             FaseCodigo = codigoDaFase,
-            EmiteParecerIndividual = true,
             Produtos = [preliminar, ModeloDeEtapa.Definitivo("RESULTADO_DA_ETAPA")],
             Recursos = [RecursoDaEtapa.Criar(
                 ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),

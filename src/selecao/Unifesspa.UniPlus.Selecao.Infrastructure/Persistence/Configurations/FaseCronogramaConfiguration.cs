@@ -85,7 +85,6 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
         builder.Property(f => f.Fim).HasComment("Fim do período da fase, quando definido.");
         builder.MapearRegraDeHomologacao(f => f.RegraDeHomologacao);
 
-        builder.Property(f => f.EmiteParecerIndividual).HasComment("Indica se a fase emite parecer individual para cada candidato.").IsRequired();
         builder.MapearTiposDeDecisao();
 
         // Ordem e fase canônica únicas por processo — a rejeição em

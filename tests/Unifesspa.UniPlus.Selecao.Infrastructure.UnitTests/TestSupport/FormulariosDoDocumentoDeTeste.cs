@@ -70,7 +70,6 @@ internal static class FormulariosDoDocumentoDeTeste
             new DecisoesDeCronogramaDaFase(
                 1, Inicio: new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 3, 20, 12, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(
-                Produtos: [ProdutoDaFase.Criar(coletaInscricao ? "INSCRICAO" : "RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)],
-                EmiteParecerIndividual: false, RegraRecurso: null),
+                Produtos: [ProdutoDaFase.Criar(coletaInscricao ? "INSCRICAO" : "RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 }

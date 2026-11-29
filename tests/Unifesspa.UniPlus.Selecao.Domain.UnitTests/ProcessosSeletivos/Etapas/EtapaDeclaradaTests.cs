@@ -62,13 +62,12 @@ public sealed class EtapaDeclaradaTests
 
     private static readonly NivelDeAtendimentoDeclarado[] EscalaInvalida = [new(" ", 2m, null)];
 
-    private static EtapaDeclarada EtapaQueEmiteParecerEPublicaPreliminares()
+    private static EtapaDeclarada EtapaQuePublicaPreliminares()
     {
         ProdutoDaEtapa preliminar = Preliminar("GABARITO");
 
         return new ModeloDeEtapa("Prova")
         {
-            EmiteParecerIndividual = true,
             Produtos = [preliminar, Definitivo("RESULTADO"), Preliminar("RESULTADO")],
             Recursos = [RecursoModelo.AoAto(preliminar.Id)],
             TiposDeDecisao = ["INDEFERIMENTO", "DEFERIMENTO"],
@@ -220,12 +219,11 @@ public sealed class EtapaDeclaradaTests
         "escalaDeAtendimento", "formaDeAvaliacao", "regraConsolidacao", "conceito",
     ];
 
-    [Fact(DisplayName = "Os atos da etapa dizem o que ela publica, se promete parecer e se há recurso")]
+    [Fact(DisplayName = "Os atos da etapa dizem o que ela publica e se há recurso")]
     public void Atos_DizemOQueAEtapaPublica()
     {
-        EtapaDeclarada etapa = EtapaQueEmiteParecerEPublicaPreliminares();
+        EtapaDeclarada etapa = EtapaQuePublicaPreliminares();
 
-        etapa.Atos.EmiteParecerIndividual.Should().BeTrue();
         etapa.Atos.TemProdutos.Should().BeTrue();
         etapa.Atos.TemRecursos.Should().BeTrue();
         etapa.Atos.TiposComCicloAberto().Should().Equal("GABARITO");
@@ -261,10 +259,10 @@ public sealed class EtapaDeclaradaTests
         Action semId = () => EtapaDeclarada.Declarar(
             Guid.Empty, new IdentificacaoDaEtapa("Prova", CaraterEtapa.Classificatoria, TipoDeProva(), null, null),
             new AvaliacaoDeclaradaDaEtapa(new DeclaracaoDaAvaliacaoDaEtapa(1m, null, 10m, null, null, null, null), [], null),
-            new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], false, []), []);
+            new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], []), []);
         Action semAvaliacao = () => EtapaDeclarada.Declarar(
             modelo.Id, new IdentificacaoDaEtapa("Prova", CaraterEtapa.Classificatoria, TipoDeProva(), null, null),
-            null!, new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], false, []), []);
+            null!, new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], []), []);
 
         semId.Should().Throw<ArgumentException>();
         semAvaliacao.Should().Throw<ArgumentNullException>();
@@ -277,7 +275,7 @@ public sealed class EtapaDeclaradaTests
         IdentificacaoDaEtapa semTipo = new("Prova", CaraterEtapa.Classificatoria, null!, null, null);
         DeclaracaoDaAvaliacaoDaEtapa declaracao = new(1m, null, 10m, null, null, null, null);
         Action declarar = () => EtapaDeclarada.Declarar(
-            modelo.Id, semTipo, new AvaliacaoDeclaradaDaEtapa(declaracao, [], null), new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], false, []), []);
+            modelo.Id, semTipo, new AvaliacaoDeclaradaDaEtapa(declaracao, [], null), new JanelaDeTempo(null, null), new PublicacoesDaEtapa([], []), []);
         Action reidratar = () => EtapaProcesso.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!, modelo.Id, semTipo, declaracao, null);
 
         declarar.Should().Throw<ArgumentNullException>().WithParameterName("identificacao");

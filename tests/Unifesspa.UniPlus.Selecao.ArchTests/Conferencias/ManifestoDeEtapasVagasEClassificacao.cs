@@ -45,7 +45,7 @@ internal static class ManifestoDeEtapasVagasEClassificacao
 
         [typeof(EtapaProcesso)] = (
             ["Chave", "Nome", "Carater", "TipoEtapa", "Peso", "NotaMinima", "NotaMaxima", "PassoDoLancamento", "FormaDeAvaliacao", "RegraConsolidacao", "ItensDeAvaliacao", "EscalaDeAtendimento", "Ordem", "FaseCodigo", "Produtos",
-             "Inicio", "Fim", "EmiteParecerIndividual", "Bancas", "Recursos", "TiposDeDecisao"],
+             "Inicio", "Fim", "Bancas", "Recursos", "TiposDeDecisao"],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),
                 ("ProduzResultado", "Derivada de Produtos — congelá-la duplicaria a fonte de verdade."),

@@ -33,7 +33,7 @@ internal static class ExemploDeProcessoSeletivoEtapas
     internal static EtapaProcesso EtapaObjetiva(int variante, bool permutar)
     {
         EtapaProcesso etapa = NovaEtapaObjetiva(variante, permutar);
-        etapa.DefinirJanelaEParecer(null, null, emiteParecerIndividual: true).IsSuccess.Should().BeTrue();
+        etapa.DefinirPeriodo(null, null).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos(ProdutosDaObjetiva(variante, permutar)).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas(BancasDaObjetiva(variante, permutar));
         etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.Classificacao.Codigo(), TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();

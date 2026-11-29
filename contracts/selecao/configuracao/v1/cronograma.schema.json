@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/cronograma.schema.json",
   "title": "Cronograma",
-  "description": "As fases do processo, cada uma com a sua janela de datas, unidade responsável, atos que publica, bancas e regra de recurso.",
+  "description": "As fases do processo, cada uma com o seu período, unidade responsável, atos que publica, bancas e regra de recurso.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -92,11 +92,6 @@
           "items": {
             "$ref": "comuns.schema.json#/$defs/publicacaoPrevista"
           }
-        },
-        "emiteParecerIndividual": {
-          "title": "Emite parecer individual",
-          "description": "Se a fase emite parecer individual ao candidato, quando ela publica resultado.",
-          "type": "boolean"
         },
         "bancasRequeridas": {
           "title": "Bancas requeridas",

@@ -31,7 +31,6 @@ public sealed class DeclaracoesDoDocumentoLidasTests
           "cronograma": { "fases": [ {
             "chave": "analise", "tipoFaseCodigo": "ANALISE",
             "inicio": "2027-01-10T03:00:00Z", "fim": "2027-01-12T15:30:00.5Z",
-            "emiteParecerIndividual": true,
             "tiposDeDecisao": [ "ANALISE_DOCUMENTAL", "HOMOLOGACAO_DAS_INSCRICOES" ],
             "publicacoesPrevistas": [ { "atoCodigo": "AVISO" }, { "atoCodigo": "RESULTADO_PRELIMINAR", "papel": "PRELIMINAR" } ],
             "bancasRequeridas": [
@@ -138,7 +137,6 @@ public sealed class DeclaracoesDoDocumentoLidasTests
         publicacoes.Produtos.Should().Equal(
             new ProdutoNoDocumento(0, "AVISO", null),
             new ProdutoNoDocumento(1, "RESULTADO_PRELIMINAR", PapelDaPublicacaoPrevista.Preliminar));
-        publicacoes.EmiteParecerIndividual.Should().BeTrue();
         publicacoes.TiposDeDecisao.Should().Equal("ANALISE_DOCUMENTAL", "HOMOLOGACAO_DAS_INSCRICOES");
     }
 
@@ -156,13 +154,12 @@ public sealed class DeclaracoesDoDocumentoLidasTests
         fases.Select(static fase => fase.NoMesmoMomentoDaAnterior).Should().Equal(false, true, false);
     }
 
-    [Fact(DisplayName = "A fase sem publicações não emite parecer, não tem produto e não declara tipos de decisão")]
+    [Fact(DisplayName = "A fase sem publicações não tem produto e não declara tipos de decisão")]
     public void FaseSemPublicacoes_TemOValorDePartida()
     {
         PublicacoesNoDocumento publicacoes = Lidas(FasesForaDeOrdem).Fases[0].Publicacoes;
 
         publicacoes.Produtos.Should().BeEmpty();
-        publicacoes.EmiteParecerIndividual.Should().BeFalse();
         publicacoes.TiposDeDecisao.Should().BeNull();
         publicacoes.RegraDeHomologacao.Should().BeNull();
     }

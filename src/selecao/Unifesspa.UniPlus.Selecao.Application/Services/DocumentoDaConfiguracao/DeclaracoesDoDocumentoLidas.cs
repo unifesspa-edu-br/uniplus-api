@@ -103,7 +103,6 @@ internal static class DeclaracoesDoDocumentoLidas
 
     private static PublicacoesNoDocumento Publicacoes(JsonObject fase) => new(
         [.. Itens(fase, "publicacoesPrevistas").Select(static item => Produto(item.Posicao, item.Item))],
-        Valor<bool>(fase, "emiteParecerIndividual") ?? false,
         TiposDeDecisao(fase),
         RegraDeHomologacao(Objeto(fase, "regraDeHomologacao")));
 

@@ -64,21 +64,21 @@ public sealed class DefinirCronogramaFasesProdutosDaFaseTests
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProdutoDaFase.PapelEmAtoQueNaoEhResultado");
     }
 
-    // A fase canônica de resultado com a janela NO_EDITAL sem início nem fim dispara JanelaObrigatoriaEmDataNoEdital
-    // (sem field próprio, porque afeta os dois lados da janela); a promessa de parecer individual sem produto
-    // nenhum dispara ParecerIndividualSemResultado (field "emiteParecerIndividual") na MESMA fase. Os dois
-    // precisam ficar rastreáveis à fase de índice 0, inclusive o que não tem campo específico.
-    [Fact(DisplayName = "ADR-0125: erro sem field próprio (JanelaObrigatoriaEmDataNoEdital) é prefixado só com fases[i], nunca fica com field null")]
-    public async Task Handle_ErroSemFieldProprio_PrefixaComIndiceDaFaseSemDeixarFieldNulo()
+    // A fase padrão de resultado com o período NO_EDITAL sem início nem fim dispara JanelaObrigatoriaEmDataNoEdital
+    // (sem campo próprio, porque afeta os dois lados do período); ele precisa ficar rastreável à fase de índice 0,
+    // mesmo sem campo específico.
+    [Fact(DisplayName = "ADR-0125: erro sem campo próprio (JanelaObrigatoriaEmDataNoEdital) é prefixado só com fases[i], nunca fica sem campo")]
+    public async Task Handle_ErroSemCampoProprio_PrefixaComIndiceDaFaseSemDeixarCampoNulo()
     {
         CenarioDoCronogramaDeFases cenario = CenarioDoCronogramaDeFases.EmRascunho();
         FaseCronogramaInput cadastrada = cenario.CadastrarFase(FaseCanonicaDoResultadoFinal());
-        FaseCronogramaInput fase = cadastrada with { Inicio = null, Fim = null, Produtos = [], EmiteParecerIndividual = true };
+        FaseCronogramaInput fase = cadastrada with { Inicio = null, Fim = null, Produtos = [] };
 
         Result resultado = await cenario.DefinirFasesAsync(fase);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(e => e.Field).Should().BeEquivalentTo(["fases[0]", "fases[0].emiteParecerIndividual"]);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Equal(
+            ("fases[0]", "FaseCronograma.JanelaObrigatoriaEmDataNoEdital", "A fase com data fixada no edital exige início e término do período."));
         resultado.Errors.Should().NotContain(e => e.Field == null);
     }
 

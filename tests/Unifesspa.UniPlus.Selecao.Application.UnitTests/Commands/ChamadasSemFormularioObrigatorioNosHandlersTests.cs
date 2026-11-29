@@ -21,7 +21,7 @@ public sealed class ChamadasSemFormularioObrigatorioNosHandlersTests
             Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(true),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         []).Value!;
 
     private static ProcessoSeletivo ProcessoComDuasFasesEmChamadas(ProcessoSeletivo processo)

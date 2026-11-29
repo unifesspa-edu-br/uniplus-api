@@ -135,7 +135,7 @@ public sealed class CodigosCitadosNaAvaliacaoTests
     [Fact(DisplayName = "A união dos cadastros soma o que as etapas citam ao que as fases citam, sem repetir código")]
     public void Uniao_SomaAvaliacaoEFasesSemRepetir()
     {
-        FaseNoDocumento fase = new(0, "fase_0", new("ANALISE", null), new(null, null), new([new(0, "AVISO", null)], false, null, null),
+        FaseNoDocumento fase = new(0, "fase_0", new("ANALISE", null), new(null, null), new([new(0, "AVISO", null)], null, null),
             [new(0, "banca_0", "BANCA_DOCUMENTAL", ["RENDA"], null)], null);
         EtapaNoDocumento etapa = ComAtos(ComBancas(Etapa(0, "REDACAO"), "BANCA_DOCUMENTAL", "BANCA_COLEGIADA"), "AVISO", "RESULTADO");
         ClassificacaoNoDocumento classificacao = Classificacao("Res. 805/2024") with { RegraCalculo = new("CALCULO", "v1") };

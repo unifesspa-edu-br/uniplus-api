@@ -25,7 +25,7 @@ public sealed class EtapaConferidaTests
             FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 
     private static EtapaProcessoInput Declarada(EtapaProcesso existente, CaraterEtapa carater) => new(
-        existente.Nome, carater.Codigo(), TipoOrigemId, 1, 1m, null, Id: existente.Id, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+        existente.Nome, carater.Codigo(), TipoOrigemId, 1, 1m, null, Id: existente.Id, Produtos: [], Bancas: [], Recursos: []);
 
     private static TipoEtapaView TipoLido(bool exigeCorrecaoIndependente) =>
         TipoEtapaViewDeTeste.Com(TipoOrigemId, "PROVA").Chamado("Prova").ComCorrecaoIndependente(exigeCorrecaoIndependente).Construir();

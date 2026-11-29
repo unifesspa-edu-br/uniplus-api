@@ -12,7 +12,6 @@ public sealed record AtosDaFase
 {
     internal AtosDaFase(PublicacoesDaFase publicacoes)
     {
-        EmiteParecerIndividual = publicacoes.EmiteParecerIndividual;
         AdmiteRecurso = publicacoes.RegraRecurso is not null;
         Recurso = publicacoes.RegraRecurso is { } regra ? RecursoDeclarado.Da(regra) : null;
         TiposDeDecisao = TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao);
@@ -21,8 +20,6 @@ public sealed record AtosDaFase
         AtoDaAncoraDoRecurso = publicacoes.Produtos
             .FirstOrDefault(produto => produto.Id == publicacoes.RegraRecurso?.ProdutoAncoraId && produto.Papel == PapelDaPublicacaoPrevista.Preliminar)?.AtoCodigo;
     }
-
-    public bool EmiteParecerIndividual { get; }
 
     public bool AdmiteRecurso { get; }
 

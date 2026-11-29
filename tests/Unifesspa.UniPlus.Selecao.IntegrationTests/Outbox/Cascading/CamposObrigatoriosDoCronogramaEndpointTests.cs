@@ -11,7 +11,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDo
 
 /// <summary>
 /// O <c>PUT /processos-seletivos/{id}/cronograma-fases</c> com a instância superior do recurso e os integrantes e suplentes da
-/// banca ausentes ou nulos: o domínio recusa com 422, o código genérico de campo obrigatório e um item por campo. A promessa de parecer individual da fase ausente ou nula é recusada do mesmo modo, em vez de valer "não promete".
+/// banca ausentes ou nulos: o domínio recusa com 422, o código genérico de campo obrigatório e um item por campo.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 public sealed class CamposObrigatoriosDoCronogramaEndpointTests(CascadingFixture ambienteDeTeste)
@@ -32,27 +32,15 @@ public sealed class CamposObrigatoriosDoCronogramaEndpointTests(CascadingFixture
         await ConferirRecusaAsync(processoId, fases, "fases[1].regraRecurso.admiteInstanciaSuperior");
     }
 
-    [Theory(DisplayName = "A fase sem a promessa de parecer individual, omitida ou nula, é recusada pelo campo")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Fase_SemPromessaDeParecer_Recusa(bool comNulo)
-    {
-        (Guid processoId, JsonArray fases) = await PrepararAsync();
-        Declarar(fases[1]!.AsObject(), "emiteParecerIndividual", comNulo);
-
-        await ConferirRecusaAsync(processoId, fases, "fases[1].emiteParecerIndividual");
-    }
-
-    [Theory(DisplayName = "A fase sem a marca de no mesmo momento da anterior, omitida ou nula, é recusada pelo campo, junto da promessa de parecer ausente")]
+    [Theory(DisplayName = "A fase sem a marca de no mesmo momento da anterior, omitida ou nula, é recusada pelo campo")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Fase_SemAMarcaDeMesmoMomento_Recusa(bool comNulo)
     {
         (Guid processoId, JsonArray fases) = await PrepararAsync();
         Declarar(fases[1]!.AsObject(), "noMesmoMomentoDaAnterior", comNulo);
-        Declarar(fases[1]!.AsObject(), "emiteParecerIndividual", comNulo);
 
-        await ConferirRecusaAsync(processoId, fases, "fases[1].emiteParecerIndividual", "fases[1].noMesmoMomentoDaAnterior");
+        await ConferirRecusaAsync(processoId, fases, "fases[1].noMesmoMomentoDaAnterior");
     }
 
     [Theory(DisplayName = "A banca da fase sem integrantes e sem suplentes, omitidos ou nulos, é recusada nos dois campos, na ordem")]

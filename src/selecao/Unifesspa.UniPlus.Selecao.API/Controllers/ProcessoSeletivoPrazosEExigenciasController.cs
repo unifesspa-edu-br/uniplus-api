@@ -44,7 +44,7 @@ public sealed class ProcessoSeletivoPrazosEExigenciasController : ControllerBase
     /// <summary>
     /// Substitui integralmente o cronograma de fases do processo:
     /// período, produtos publicados com o papel de cada um, fase que conclui o ciclo
-    /// recursal, parecer individual, bancas requeridas, regra de recurso e regra de homologação das inscrições, por fase. As
+    /// recursal, bancas requeridas, regra de recurso e regra de homologação das inscrições, por fase. As
     /// recusas da regra se acumulam, cada uma no campo da fase, da alternativa, da condição e do campo da condição que a
     /// causou. O <c>GET</c> vem do endpoint agregado (<see cref="ProcessoSeletivoController.ObterPorId"/>), que devolve
     /// <c>CronogramaFases</c> como parte do recurso — não há rota aninhada própria de leitura. O efeito da substituição

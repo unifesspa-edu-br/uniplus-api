@@ -57,7 +57,7 @@ public sealed class RetificacaoPeloDocumentoTests
         OrigensDoTipoDeFaseDeTeste.Da(
             fase.FaseCanonicaOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
         new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, fase.Fim, fase.UnidadeResponsavel),
-        new PublicacoesDaFase(Produtos: [.. fase.Produtos], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [.. fase.Produtos], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(

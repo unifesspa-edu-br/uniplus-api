@@ -103,7 +103,7 @@ internal static class CenarioDeConformidadeLegal
                 origemId: Guid.CreateVersion7(), codigo: "ENVIO_DOCUMENTOS", origemData: OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
                 coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             bancasRequeridas: []).Value!;
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
         DefinirOfertas(processo, NovaOferta(NovaModalidade(modalidadeCodigo, NaturezaLegalModalidade.CotaReservada)));

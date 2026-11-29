@@ -110,7 +110,7 @@ public sealed class TiposDeDecisaoNoRastreamentoTests
     private static FaseCronograma NovaFase(Guid origemId, IReadOnlyList<string?> tipos) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(origemId, "ANALISE_DOCUMENTAL", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null, TiposDeDecisao: tipos),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null, TiposDeDecisao: tipos),
         bancasRequeridas: []).Value!;
 
     private static EtapaProcesso NovaEtapa(IReadOnlyList<string?> tipos)

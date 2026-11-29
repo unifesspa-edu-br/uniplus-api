@@ -42,12 +42,12 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <para>
 /// A chave omitida e a chave presente com <c>null</c> chegam ao comando como nulo, e a regra <c>NotNull</c> do validador as
 /// recusa com 422 e o campo nomeado. A lista vazia continua sendo o que deve ser: a declaração explícita de que não há nenhum.
-/// É a mesma razão pela qual <c>EmiteParecerIndividual</c>, <c>BaseadoEmEnem</c> e <c>Cobra</c> são obrigatórios nos seus comandos — o silêncio não pode
+/// É a mesma razão pela qual <c>BaseadoEmEnem</c> e <c>Cobra</c> são obrigatórios nos seus comandos — o silêncio não pode
 /// significar uma escolha que o operador não fez.
 /// </para>
 /// <para>
-/// O <c>= null!</c> existe só para o compilador: <c>Id</c>, <c>FaseCodigo</c>, <c>Inicio</c>, <c>Fim</c> e
-/// <c>EmiteParecerIndividual</c> já têm valor padrão (nulo, que a conferência da etapa recusa), e parâmetro sem default não pode vir depois de um que tem. O tipo das
+/// O <c>= null!</c> existe só para o compilador: <c>Id</c>, <c>FaseCodigo</c>, <c>Inicio</c> e <c>Fim</c>
+/// já têm valor padrão (nulo), e parâmetro sem default não pode vir depois de um que tem. O tipo das
 /// três coleções é não anulável porque o validador as recusa antes de o handler rodar. Quem construir o record em código —
 /// teste, ambiente de teste, qualquer chamador futuro — precisa declará-las explicitamente; nenhum diagnóstico avisa se
 /// esquecer, e o handler desreferencia.
@@ -90,7 +90,6 @@ public sealed record EtapaProcessoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] IReadOnlyList<ProdutoDaEtapaInput> Produtos = null!,
     DateTimeOffset? Inicio = null,
     DateTimeOffset? Fim = null,
-    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] bool? EmiteParecerIndividual = null,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] IReadOnlyList<BancaDaEtapaInput> Bancas = null!,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] IReadOnlyList<RecursoDaEtapaInput> Recursos = null!,
     decimal? NotaMaxima = null,

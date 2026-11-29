@@ -34,7 +34,6 @@ public sealed class CausasQueImpedemCongelarTests
         new DecisoesDeCronogramaDaFase(1, Abertura, Abertura.AddDays(30), UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
             [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)],
-            EmiteParecerIndividual: false,
             RegraRecurso: null,
             regra is null ? null : HomologacaoDasInscricoesDeTeste.TiposDeDecisao,
             regra),
@@ -44,7 +43,7 @@ public sealed class CausasQueImpedemCongelarTests
         OrigensDoTipoDeFaseDeTeste.Da(
             Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase([ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static string[] Codigos(ProcessoSeletivo processo) =>

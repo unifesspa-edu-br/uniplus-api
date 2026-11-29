@@ -34,7 +34,7 @@ public sealed class PedidoDeReenvioNoCronogramaTests
         OrigensDoTipoDeFaseDeTeste.Da(new Guid("4444dddd-0000-4000-8000-000000000003"), "HABILITACAO", OrigemDataFase.NoEdital,
             agrupaEtapas: false, permitePedidoDeReenvio: permite, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(2, null, null, new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000003"), "CEPS", "CEPS", "Centro de Processos Seletivos")),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null), bancasRequeridas: []);
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null), bancasRequeridas: []);
 
     private static JsonObject Documento(JsonObject fase) => new()
     {

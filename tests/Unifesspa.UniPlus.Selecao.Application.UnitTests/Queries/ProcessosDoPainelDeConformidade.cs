@@ -42,7 +42,7 @@ internal static class ProcessosDoPainelDeConformidade
                 OrigensDoTipoDeFaseDeTeste.Da(
                     Guid.CreateVersion7(), "CLASSIFICACAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
                 new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-                new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("ATO_UNICO", PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false, RegraRecurso: null),
+                new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("ATO_UNICO", PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
                 bancasRequeridas: []).Value!],
             []).IsSuccess.Should().BeTrue();
 

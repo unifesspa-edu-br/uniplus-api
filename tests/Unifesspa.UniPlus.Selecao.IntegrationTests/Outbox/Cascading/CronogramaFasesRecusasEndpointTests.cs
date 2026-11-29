@@ -216,7 +216,7 @@ public sealed class CronogramaFasesRecusasEndpointTests
             Guid.CreateVersion7(), CodigoFaseDeDataNaExecucao, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(Ordem: 2, Inicio: null, Fim: PeriodoDeFevereiro.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private async Task<CenarioDoCronograma> PrepararCenarioAsync()
@@ -240,7 +240,6 @@ public sealed class CronogramaFasesRecusasEndpointTests
             inicio = periodo.Inicio,
             fim = periodo.Fim,
             produtos,
-            emiteParecerIndividual = false,
             noMesmoMomentoDaAnterior = false,
             bancasRequeridas = bancasRequeridas ?? [],
             regraRecurso = (object?)null,

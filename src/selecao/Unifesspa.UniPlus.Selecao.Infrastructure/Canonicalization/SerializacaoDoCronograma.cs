@@ -73,7 +73,6 @@ internal static class SerializacaoDoCronograma
     private static void AcrescentarPublicacoes(JsonObject item, FaseCronograma fase)
     {
         item["publicacoesPrevistas"] = SerializarProdutosDaFase(fase);
-        item["emiteParecerIndividual"] = fase.EmiteParecerIndividual;
         item["regraRecurso"] = fase.RegraRecurso is { } regraRecurso ? SerializarRegraRecursoFase(regraRecurso) : null;
         item["tiposDeDecisao"] = TiposDeDecisaoNoEnvelope.Serializar(fase.TiposDeDecisao);
         TiposDeDecisaoNoEnvelope.AcrescentarContexto(item, "tiposDeDecisao", fase.TiposDeDecisao);

@@ -80,8 +80,7 @@ public sealed class DiaDaConsultaDosTiposDeAtoTests
                 coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(
-                Produtos: [ProdutoDaFase.Criar("RESULTADO_X", PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual: false,
-                RegraRecurso: null),
+                Produtos: [ProdutoDaFase.Criar("RESULTADO_X", PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
         private static ProcessoSeletivo ProcessoComUmaFase()

@@ -81,7 +81,6 @@ public sealed class ExigenciaDeBancaDeRecursoDoProcessoTests
                 ProdutoDaFase.Reidratar(ProcessoConformeFactory.ProdutoPreliminarId, "RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar),
                 ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo),
             ],
-            false,
             RegraDeRecurso()),
         [banca]);
 

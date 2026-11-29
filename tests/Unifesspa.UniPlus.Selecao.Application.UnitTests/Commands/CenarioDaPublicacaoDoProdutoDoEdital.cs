@@ -156,7 +156,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(produtos, EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(produtos, RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
     public static (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) Par() =>

@@ -18,7 +18,7 @@ public sealed class EscritaDasEtapasDoProcessoNomeTests
 
     private static EtapaProcessoInput Etapa(string? nome, int ordem = 1) => new(
         nome, CaraterEtapa.Classificatoria.Codigo(), Guid.CreateVersion7(), ordem, 1m, null,
-        Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+        Produtos: [], Bancas: [], Recursos: []);
 
     private static (string?, string)[] Recusas(Result resultado) =>
         [.. resultado.Errors.Select(static e => (e.Field, e.Error.Code))];

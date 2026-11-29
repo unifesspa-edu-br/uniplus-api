@@ -53,7 +53,6 @@ internal static class CorpoDoCronogramaComMarca
         ["inicio"] = Instante(mes, 1),
         ["fim"] = Instante(mes, 10),
         ["produtos"] = new JsonArray(),
-        ["emiteParecerIndividual"] = false,
         ["bancasRequeridas"] = new JsonArray(),
         ["regraRecurso"] = null,
     };

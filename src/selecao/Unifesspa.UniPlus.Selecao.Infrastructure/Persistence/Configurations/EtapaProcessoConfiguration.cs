@@ -116,11 +116,9 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
         builder.Metadata.FindNavigation(nameof(EtapaProcesso.ItensDeAvaliacao))!
             .SetPropertyAccessMode(PropertyAccessMode.Field);
 
-        // A janela própria da etapa: ausente quando ela herda a da fase.
+        // O período próprio da etapa: ausente quando ela herda o da fase.
         builder.Property(e => e.Inicio).HasColumnName("inicio").HasComment("Início do período próprio da etapa; ausente quando usa o período da fase.");
         builder.Property(e => e.Fim).HasColumnName("fim").HasComment("Fim do período próprio da etapa; ausente quando usa o período da fase.");
-        builder.Property(e => e.EmiteParecerIndividual)
-            .HasColumnName("emite_parecer_individual").HasDefaultValue(false).HasComment("Indica se a etapa emite parecer individual para cada candidato.");
         builder.MapearTiposDeDecisao();
 
         builder.Property(e => e.Peso).HasPrecision(18, 4).HasComment("Peso da etapa no cálculo da nota final, quando aplicável.");

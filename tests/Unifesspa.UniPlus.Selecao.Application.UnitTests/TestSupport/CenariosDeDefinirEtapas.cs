@@ -119,7 +119,7 @@ internal static class CenariosDeDefinirEtapas
     /// <summary>A etapa que o operador envia no corpo da requisição, sem produtos, bancas nem recursos.</summary>
     internal static EtapaProcessoInput EtapaInput(
         string nome, CaraterEtapa carater, Guid tipoEtapaOrigemId, decimal? peso, decimal? notaMinima, int ordem, Guid? id = null) =>
-        new(nome, carater.Codigo(), tipoEtapaOrigemId, ordem, peso, notaMinima, id, Produtos: [], Bancas: [], Recursos: [], EmiteParecerIndividual: false);
+        new(nome, carater.Codigo(), tipoEtapaOrigemId, ordem, peso, notaMinima, id, Produtos: [], Bancas: [], Recursos: []);
 
     /// <summary>O tipo de etapa como o cadastro o devolve hoje, sem descrição e sem conceitos.</summary>
     internal static TipoEtapaView TipoNoCadastro(

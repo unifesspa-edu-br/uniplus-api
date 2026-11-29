@@ -24,6 +24,6 @@ internal static class FaseDeTeste
                 comDatas ? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero) : null,
                 UnidadesDeTeste.Ceps)
             { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },
-            new PublicacoesDaFase([], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase([], RegraRecurso: null),
             []).Value!;
 }

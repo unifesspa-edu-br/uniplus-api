@@ -323,7 +323,7 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
             new DeclaracaoDaAvaliacaoDaEtapa(etapa.Peso, etapa.NotaMinima, etapa.NotaMaxima,
                 etapa.PassoDoLancamento, etapa.FormaDeAvaliacao, etapa.RegraConsolidacao,
                 etapa.EscalaDeAtendimento?.Select(static nivel => new NivelDeAtendimentoDeclarado(nivel.Rotulo, nivel.Fracao, nivel.Chave.Valor)).ToList()), []);
-        copia.DefinirJanelaEParecer(inicio, inicio.AddDays(3), false).IsSuccess.Should().BeTrue();
+        copia.DefinirPeriodo(inicio, inicio.AddDays(3)).IsSuccess.Should().BeTrue();
         return copia;
     }
 }

@@ -80,7 +80,7 @@ internal sealed class CenarioDoRecursoDaEtapa
         nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, id,
         Produtos: produtos ?? [Preliminar, Definitivo],
         Bancas: [],
-        Recursos: comRecurso ? [Recurso(admiteInstanciaSuperior)] : [], EmiteParecerIndividual: false);
+        Recursos: comRecurso ? [Recurso(admiteInstanciaSuperior)] : []);
 
     internal static IReadOnlyList<ProdutoDaEtapaInput> ProdutosComODefinitivoPrimeiro() => [Definitivo, Preliminar];
 

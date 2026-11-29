@@ -30,7 +30,7 @@ public sealed class ConferenciaDaRegraDeHomologacaoTests
         RegraDeHomologacaoDasInscricoes.Declarar(resultado, []);
 
     private static PublicacoesDaFase Publicando(RegraDeHomologacaoDasInscricoes? regra, params ProdutoDaFase[] produtos) =>
-        new(produtos, EmiteParecerIndividual: false, RegraRecurso: null, TiposDeDecisao: null, RegraDeHomologacao: regra);
+        new(produtos, RegraRecurso: null, TiposDeDecisao: null, RegraDeHomologacao: regra);
 
     private static FieldError? Ausente(RegraDeHomologacaoDasInscricoes? regra) =>
         ConferenciaDaRegraDeHomologacao.ResultadoAusente(regra);
@@ -166,7 +166,7 @@ public sealed class ConferenciaDaRegraDeHomologacaoTests
 
     private static Result<FaseCronograma> FaseComRegra(
         RegraDeHomologacaoDasInscricoes regra, ProdutoDaFase[] produtos, params string?[] tiposDeDecisao) =>
-        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), new PublicacoesDaFase(produtos, false, null, tiposDeDecisao, regra), []);
+        FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), new PublicacoesDaFase(produtos, null, tiposDeDecisao, regra), []);
 
     private static FaseDeclarada Declarar(RegraDeHomologacaoDasInscricoes regra, ProdutoDaFase[] produtos, IReadOnlySet<string> colecoesRecusadas) =>
         FaseDeclarada.Declarar(Guid.CreateVersion7(), Origem(), Decisoes(), Publicando(regra, produtos), [], colecoesRecusadas);

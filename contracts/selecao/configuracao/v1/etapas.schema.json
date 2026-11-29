@@ -121,18 +121,13 @@
     },
     "inicio": {
       "title": "Início da etapa",
-      "description": "Instante em que a etapa começa, em UTC. Ausente quando ela segue a janela da fase.",
+      "description": "Instante em que a etapa começa, em UTC. Ausente quando ela segue o período da fase.",
       "$ref": "comuns.schema.json#/$defs/instante"
     },
     "fim": {
       "title": "Fim da etapa",
-      "description": "Instante em que a etapa termina, em UTC. Ausente quando ela segue a janela da fase.",
+      "description": "Instante em que a etapa termina, em UTC. Ausente quando ela segue o período da fase.",
       "$ref": "comuns.schema.json#/$defs/instante"
-    },
-    "emiteParecerIndividual": {
-      "title": "Emite parecer individual",
-      "description": "Se a etapa emite parecer individual ao candidato, quando ela publica resultado.",
-      "type": "boolean"
     },
     "publicacoesPrevistas": {
       "title": "Atos que a etapa publica",

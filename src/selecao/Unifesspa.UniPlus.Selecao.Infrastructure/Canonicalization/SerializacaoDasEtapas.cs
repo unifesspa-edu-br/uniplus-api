@@ -48,7 +48,7 @@ internal static class SerializacaoDasEtapas
         JsonObject item = new() { ["bancas"] = SerializarBancas(etapa) };
         AcrescentarIdentificacao(item, etapa);
         AcrescentarAvaliacao(item, etapa);
-        AcrescentarJanela(item, etapa);
+        AcrescentarPeriodo(item, etapa);
         AcrescentarPublicacoes(item, etapa);
 
         return item;
@@ -78,7 +78,7 @@ internal static class SerializacaoDasEtapas
         item["escalaDeAtendimento"] = SerializarEscalaDeAtendimento(etapa);
     }
 
-    private static void AcrescentarJanela(JsonObject item, EtapaProcesso etapa)
+    private static void AcrescentarPeriodo(JsonObject item, EtapaProcesso etapa)
     {
         item["inicio"] = etapa.Inicio is { } inicio ? HashCanonicalComputer.SerializeInstantCanonical(inicio) : null;
         item["fim"] = etapa.Fim is { } fim ? HashCanonicalComputer.SerializeInstantCanonical(fim) : null;
@@ -86,7 +86,6 @@ internal static class SerializacaoDasEtapas
 
     private static void AcrescentarPublicacoes(JsonObject item, EtapaProcesso etapa)
     {
-        item["emiteParecerIndividual"] = etapa.EmiteParecerIndividual;
         item["recursos"] = SerializarRecursos(etapa);
         item["publicacoesPrevistas"] = SerializarProdutos(etapa);
         item["tiposDeDecisao"] = TiposDeDecisaoNoEnvelope.Serializar(etapa.TiposDeDecisao);

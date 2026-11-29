@@ -24,7 +24,7 @@ internal static class FaseDoCronogramaPublicavelDeTeste
         FaseCronograma.Criar(FormacaoDeChaveLocal.Formar("fase", origem.Codigo, new ChavesEmUso()),
             origem,
             new DecisoesDeCronogramaDaFase(ordem, inicio, fim, UnidadeResponsavel: UnidadesDeTeste.Ceps) { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
     /// <summary>A fase com período de dez dias no mês de 2026 informado.</summary>

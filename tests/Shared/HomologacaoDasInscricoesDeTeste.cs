@@ -32,7 +32,6 @@ internal static class HomologacaoDasInscricoesDeTeste
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologa(
         IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase) => new(
             produtos ?? [ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo)],
-            EmiteParecerIndividual: false,
             regraRecurso,
             TiposDeDecisao,
             Regra(resultado));

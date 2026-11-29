@@ -82,12 +82,6 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>Fim do período, sempre em UTC (<c>Offset</c> zero).</summary>
     public DateTimeOffset? Fim { get; private set; }
 
-    /// <summary>
-    /// Se a fase promete parecer individual por candidato: o parecer sai na execução, e é dele que o
-    /// candidato tira fundamento para recorrer.
-    /// </summary>
-    public bool EmiteParecerIndividual { get; private set; }
-
     private readonly List<TipoMotivoDeDecisao> _tiposDeDecisao = [];
 
     /// <summary>Os tipos de decisão que a fase declara produzir, em ordem alfabética ordinal e sem repetição.</summary>
@@ -209,7 +203,6 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     {
         DefinirOrigemCanonica(origem);
         DefinirCronograma(cronograma);
-        EmiteParecerIndividual = publicacoes.EmiteParecerIndividual;
         FilhasDoAgregado.Substituir(_tiposDeDecisao, TiposDeDecisaoDeclarados.Canonicos(publicacoes.TiposDeDecisao));
         RegraDeHomologacao = publicacoes.RegraDeHomologacao;
         AdotarFilhas(publicacoes.Produtos, bancasRequeridas, publicacoes.RegraRecurso);
@@ -224,7 +217,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         Id,
         OrigemCanonica(),
         DecisoesDeCronograma(),
-        new PublicacoesDaFase([.. OrdemDaConfiguracao.ProdutosDaFase(_produtos)], EmiteParecerIndividual, RegraRecurso, [.. _tiposDeDecisao.Select(static tipo => tipo.Codigo())], RegraDeHomologacao),
+        new PublicacoesDaFase([.. OrdemDaConfiguracao.ProdutosDaFase(_produtos)], RegraRecurso, [.. _tiposDeDecisao.Select(static tipo => tipo.Codigo())], RegraDeHomologacao),
         [.. BancasRequeridas],
         colecoesComParteRecusada);
 
@@ -266,7 +259,6 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
 
         DefinirOrigemCanonica(origem.OrigemCanonica());
         DefinirCronograma(origem.DecisoesDeCronograma());
-        EmiteParecerIndividual = origem.EmiteParecerIndividual;
         FilhasDoAgregado.Substituir(_tiposDeDecisao, origem._tiposDeDecisao);
         RegraDeHomologacao = origem.RegraDeHomologacao;
         ReconciliarProdutos(produtos);

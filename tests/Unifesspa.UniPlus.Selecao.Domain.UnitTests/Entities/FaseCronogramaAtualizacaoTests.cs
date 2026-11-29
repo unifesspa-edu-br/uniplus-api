@@ -230,7 +230,6 @@ public sealed class FaseCronogramaAtualizacaoTests
     {
         Ordem = 3,
         Codigo = "RESULTADO_FINAL",
-        EmiteParecerIndividual = true,
         ColetaInscricao = true,
         Produtos = [Preliminar(Resultado)],
         Unidade = UnidadesDeTeste.Cga,
@@ -244,8 +243,8 @@ public sealed class FaseCronogramaAtualizacaoTests
 
         Atualizar(viva, nova);
 
-        (viva.Ordem, viva.EmiteParecerIndividual, viva.ColetaInscricao)
-            .Should().Be((3, true, true));
+        (viva.Ordem, viva.ColetaInscricao)
+            .Should().Be((3, true));
         viva.FaseCanonicaOrigemId.Should().Be(nova.FaseCanonicaOrigemId);
         viva.UnidadeResponsavel.Should().Be(UnidadesDeTeste.Cga);
     }

@@ -63,7 +63,7 @@ public sealed class PonteiroDasCausasNoEnvelopeTests
             Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: true, coletaInscricao: true, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             ordem, new DateTimeOffset(2026, 1, ordem, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 2, ordem, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+        new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static EtapaProcesso Etapa(string nome, string faseCodigo, int ordem) => EtapaProcesso.Criar(FormacaoDeChaveLocal.Formar("etapa", nome, new ChavesEmUso()),

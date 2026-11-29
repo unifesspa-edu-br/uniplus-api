@@ -50,8 +50,6 @@ internal sealed record ModeloDeEtapa(string Nome)
 
     internal DateTimeOffset? Fim { get; init; }
 
-    internal bool EmiteParecerIndividual { get; init; }
-
     internal IReadOnlyList<ProdutoDaEtapa> Produtos { get; init; } = [];
 
     internal IReadOnlyList<RecursoDaEtapa> Recursos { get; init; } = [];
@@ -106,7 +104,7 @@ internal sealed record ModeloDeEtapa(string Nome)
         Identificacao(),
         new AvaliacaoDeclaradaDaEtapa(Avaliacao(), Itens, Conceito),
         new JanelaDeTempo(Inicio, Fim),
-        new PublicacoesDaEtapa(Produtos, EmiteParecerIndividual, Recursos, TiposDeDecisao),
+        new PublicacoesDaEtapa(Produtos, Recursos, TiposDeDecisao),
         Bancas,
         PartesRecusadas);
 
@@ -117,7 +115,7 @@ internal sealed record ModeloDeEtapa(string Nome)
         EtapaProcesso etapa = criada.IsSuccess
             ? criada.Value!
             : throw new InvalidOperationException($"O modelo de etapa declara o que a etapa recusa: {string.Join(", ", criada.Errors.Select(static e => e.Error.Code))}.");
-        Aceitar(etapa.DefinirJanelaEParecer(Inicio, Fim, EmiteParecerIndividual));
+        Aceitar(etapa.DefinirPeriodo(Inicio, Fim));
         Aceitar(etapa.DefinirProdutos(Produtos));
         etapa.DefinirBancas(Bancas);
         Aceitar(etapa.DefinirRecursos(Recursos));

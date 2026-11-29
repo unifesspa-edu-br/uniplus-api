@@ -59,6 +59,6 @@ public sealed class OrdemDasFasesNaExportacaoTests
                 coletaInscricao: false, coletaSolicitacaoIsencao: false).ComNome(codigo),
             new DecisoesDeCronogramaDaFase(
                 Ordem: ordem, Inicio: new DateTimeOffset(2026, inicio, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, inicio, 20, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(Produtos: [], EmiteParecerIndividual: false, RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 }

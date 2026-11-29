@@ -30,7 +30,6 @@ internal static class FasesDoCronogramaDeTeste
         Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
         Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
         Produtos: [ProdutoDaClassificacao("DEFINITIVO")],
-        EmiteParecerIndividual: false,
         BancasRequeridas: [],
         RegraRecurso: null)
     {

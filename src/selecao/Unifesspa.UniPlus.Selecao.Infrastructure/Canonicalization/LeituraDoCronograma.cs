@@ -23,7 +23,7 @@ internal static class LeituraDoCronograma
     [
         "id", "chave", "ordem", "noMesmoMomentoDaAnterior", "tipoFaseOrigemId", "codigo", "tipoFaseNome", "origemData", "agrupaEtapas", "permitePedidoDeReenvio",
         "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "inicio", "fim", "publicacoesPrevistas",
-        "emiteParecerIndividual", "bancasRequeridas", "regraRecurso", "unidadeResponsavel", "tiposDeDecisao", "regraDeHomologacao",
+        "bancasRequeridas", "regraRecurso", "unidadeResponsavel", "tiposDeDecisao", "regraDeHomologacao",
     ];
 
     /// <summary>
@@ -70,11 +70,10 @@ internal static class LeituraDoCronograma
         int ordem = leitor.Inteiro(item, "ordem", path);
         OrigemCanonicaDaFase? origem = LerOrigemCanonica(leitor, item, path);
         DecisoesDeCronogramaDaFase decisoes = LerDecisoesSemUnidade(leitor, item, path, ordem);
-        bool emiteParecerIndividual = leitor.Booleano(item, "emiteParecerIndividual", path);
 
         return leitor.Falhou || origem is null
             ? null
-            : LerFilhasEMontar(leitor, item, path, (id, chave), origem, decisoes, emiteParecerIndividual);
+            : LerFilhasEMontar(leitor, item, path, (id, chave), origem, decisoes);
     }
 
     // O nome ausente já falhou a leitura; sem ele a origem não existe, e quem chamou não monta a fase.
@@ -109,8 +108,7 @@ internal static class LeituraDoCronograma
         string path,
         (Guid Id, ChaveLocal Chave) identidade,
         OrigemCanonicaDaFase origem,
-        DecisoesDeCronogramaDaFase decisoes,
-        bool emiteParecerIndividual)
+        DecisoesDeCronogramaDaFase decisoes)
     {
         IReadOnlyList<ProdutoDaFase> produtos = LerProdutosDaFase(leitor, item, path);
         BancasLidas<BancaRequerida> bancas = leitor.Falhou ? new(path) : LerBancasRequeridas(leitor, item, path);
@@ -123,7 +121,7 @@ internal static class LeituraDoCronograma
             ? null
             : Montar(
                 leitor, identidade, origem, decisoes with { UnidadeResponsavel = unidade },
-                new(produtos, emiteParecerIndividual, regraRecurso, tipos, regraDeHomologacao), bancas, path);
+                new(produtos, regraRecurso, tipos, regraDeHomologacao), bancas, path);
     }
 
     private static FaseCronograma? Montar(

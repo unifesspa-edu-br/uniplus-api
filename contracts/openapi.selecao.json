@@ -19066,7 +19066,7 @@
       },
       "DocumentoDaConfiguracaoCronograma": {
         "title": "Cronograma",
-        "description": "As fases do processo, cada uma com a sua janela de datas, unidade respons\u00E1vel, atos que publica, bancas e regra de recurso.",
+        "description": "As fases do processo, cada uma com o seu per\u00EDodo, unidade respons\u00E1vel, atos que publica, bancas e regra de recurso.",
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -19156,11 +19156,6 @@
             "items": {
               "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsPublicacaoPrevista"
             }
-          },
-          "emiteParecerIndividual": {
-            "title": "Emite parecer individual",
-            "description": "Se a fase emite parecer individual ao candidato, quando ela publica resultado.",
-            "type": "boolean"
           },
           "bancasRequeridas": {
             "title": "Bancas requeridas",
@@ -20059,18 +20054,13 @@
           },
           "inicio": {
             "title": "In\u00EDcio da etapa",
-            "description": "Instante em que a etapa come\u00E7a, em UTC. Ausente quando ela segue a janela da fase.",
+            "description": "Instante em que a etapa come\u00E7a, em UTC. Ausente quando ela segue o per\u00EDodo da fase.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInstante"
           },
           "fim": {
             "title": "Fim da etapa",
-            "description": "Instante em que a etapa termina, em UTC. Ausente quando ela segue a janela da fase.",
+            "description": "Instante em que a etapa termina, em UTC. Ausente quando ela segue o per\u00EDodo da fase.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInstante"
-          },
-          "emiteParecerIndividual": {
-            "title": "Emite parecer individual",
-            "description": "Se a etapa emite parecer individual ao candidato, quando ela publica resultado.",
-            "type": "boolean"
           },
           "publicacoesPrevistas": {
             "title": "Atos que a etapa publica",
@@ -22655,8 +22645,7 @@
           "ordem",
           "faseCodigo",
           "inicio",
-          "fim",
-          "emiteParecerIndividual"
+          "fim"
         ],
         "type": "object",
         "properties": {
@@ -22707,9 +22696,6 @@
               "string"
             ],
             "format": "date-time"
-          },
-          "emiteParecerIndividual": {
-            "type": "boolean"
           }
         }
       },
@@ -22794,7 +22780,6 @@
           "tipoEtapaOrigemId",
           "ordem",
           "produtos",
-          "emiteParecerIndividual",
           "bancas",
           "recursos"
         ],
@@ -22864,10 +22849,6 @@
               "string"
             ],
             "format": "date-time"
-          },
-          "emiteParecerIndividual": {
-            "type": "boolean",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "bancas": {
             "type": "array",
@@ -23237,7 +23218,6 @@
           "ordem",
           "faseCanonicaId",
           "produtos",
-          "emiteParecerIndividual",
           "bancasRequeridas",
           "noMesmoMomentoDaAnterior"
         ],
@@ -23259,10 +23239,6 @@
               "$ref": "#/components/schemas/ProdutoDaFaseInput"
             },
             "description": "Tudo o que a fase publica, com o papel de cada publica\u00E7\u00E3o."
-          },
-          "emiteParecerIndividual": {
-            "type": "boolean",
-            "description": "Se a fase promete parecer individual por candidato. \u00C9 s\u00F3 a promessa: o parecer \u00E9 produzido na execu\u00E7\u00E3o da fase. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
           "bancasRequeridas": {
             "type": "array",
@@ -29211,7 +29187,6 @@
       "PublicacoesDaEtapaDto": {
         "required": [
           "produtos",
-          "emiteParecerIndividual",
           "recursos",
           "tiposDeDecisao"
         ],
@@ -29222,9 +29197,6 @@
             "items": {
               "$ref": "#/components/schemas/ProdutoDaEtapaDto"
             }
-          },
-          "emiteParecerIndividual": {
-            "type": "boolean"
           },
           "recursos": {
             "type": "array",
@@ -29244,7 +29216,6 @@
         "required": [
           "produtos",
           "produzResultado",
-          "emiteParecerIndividual",
           "regraRecurso",
           "tiposDeDecisao",
           "regraDeHomologacao"
@@ -29258,9 +29229,6 @@
             }
           },
           "produzResultado": {
-            "type": "boolean"
-          },
-          "emiteParecerIndividual": {
             "type": "boolean"
           },
           "regraRecurso": {

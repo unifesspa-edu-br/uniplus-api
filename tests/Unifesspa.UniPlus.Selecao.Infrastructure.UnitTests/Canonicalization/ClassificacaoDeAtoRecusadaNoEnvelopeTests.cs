@@ -31,7 +31,7 @@ public sealed class ClassificacaoDeAtoRecusadaNoEnvelopeTests
     {
         OrigemCanonicaDaFase origem = OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "SELECAO", OrigemDataFase.NoEdital, false, false, false, false) with { Nome = "Seleção" };
         FaseCronograma fase = FaseCronograma.Reidratar(ChaveLocal.Criar("fase_selecao").Value!, Guid.NewGuid(), origem,
-            new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([ProdutoDaFase.Criar(valor, null)], false, null), []);
+            new DecisoesDeCronogramaDaFase(1, null, null, null), new PublicacoesDaFase([ProdutoDaFase.Criar(valor, null)], null), []);
         return new JsonObject
         {
             ["cronogramaFases"] = new JsonObject { ["origemCandidatos"] = "IMPORTACAO_EXTERNA", ["fases"] = new JsonArray(JsonNode.Parse(SerializacaoDoCronograma.SerializarFase(fase).ToJsonString())) },

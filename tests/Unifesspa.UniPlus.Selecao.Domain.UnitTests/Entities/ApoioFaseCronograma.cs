@@ -34,7 +34,7 @@ internal static class ApoioFaseCronograma
                 origemId: Guid.CreateVersion7(), codigo: "RESULTADO_PRELIMINAR", origemData: OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false,
                 coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(Ordem: 1, Inicio: null, Fim: null, UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(produtos, EmiteParecerIndividual: false, regraRecurso),
+            new PublicacoesDaFase(produtos, regraRecurso),
             bancasRequeridas ?? []);
 
     internal static ParametrosDeclaradosDoRecurso ParametrosValidos() => ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas);

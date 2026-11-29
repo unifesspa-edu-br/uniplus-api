@@ -30,36 +30,6 @@ public sealed class FaseCronogramaCandidatosAtendidosTests
             "gabarito preliminar e resultado preliminar são documentos diferentes, e a fase publica os dois");
     }
 
-    // ── CA-13/CA-14 — parecer individual ──
-
-    [Fact(DisplayName = "CA-14: fase que promete parecer individual sem publicar resultado é recusada")]
-    public void ParecerIndividual_SemResultado_Recusa()
-    {
-        Result<FaseCronograma> resultado = Criar(m => m with { OrigemData = OrigemDataFase.NaExecucao, Produtos = [ProdutoDaFase.Criar("COMUNICADO", null)], EmiteParecerIndividual = true });
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Should().ContainSingle()
-            .Which.Error.Code.Should().Be("FaseCronograma.ParecerIndividualSemResultado");
-    }
-
-    [Fact(DisplayName = "CA-14 (contraprova): fase que promete parecer individual e publica resultado é aceita")]
-    public void ParecerIndividual_ComResultado_Aceita()
-    {
-        Result<FaseCronograma> resultado = Criar(m => m with { OrigemData = OrigemDataFase.NaExecucao, Produtos = [ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)], EmiteParecerIndividual = true });
-
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.EmiteParecerIndividual.Should().BeTrue();
-    }
-
-    [Fact(DisplayName = "CA-13 (fronteira): fase que NÃO promete parecer é aceita sem publicar resultado nenhum")]
-    public void ParecerIndividual_NaoPrometido_SemResultado_Aceita()
-    {
-        Result<FaseCronograma> resultado = Criar(m => m with { OrigemData = OrigemDataFase.NaExecucao, Produtos = [], EmiteParecerIndividual = false });
-
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.EmiteParecerIndividual.Should().BeFalse();
-    }
-
     [Fact(DisplayName = "Reidratar recusa âncora em produto que não é preliminar, como Criar e o decodificador recusam")]
     public void Reidratar_AncoraEmProdutoNaoPreliminar_Lanca()
     {
@@ -181,21 +151,6 @@ public sealed class FaseCronogramaCandidatosAtendidosTests
         Action act = () => Criar(m => m with { Ordem = 0 });
 
         act.Should().Throw<ArgumentException>().WithParameterName("ordem");
-    }
-
-    [Fact(DisplayName = "ADR-0125: JanelaInvertida e ParecerIndividualSemResultado acumulam no mesmo lote")]
-    public void Criar_JanelaInvertidaEParecerSemResultado_AcumulaAsDuasViolacoes()
-    {
-        Result<FaseCronograma> resultado = Criar(m => m with { OrigemData = OrigemDataFase.NaExecucao, Inicio = new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), Fim = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Produtos = [], EmiteParecerIndividual = true });
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(
-        [
-            "FaseCronograma.JanelaInvertida",
-            "FaseCronograma.ParecerIndividualSemResultado",
-        ]);
-        resultado.Errors.Should().Contain(e => e.Field == "fim" && e.Error.Code == "FaseCronograma.JanelaInvertida");
-        resultado.Errors.Should().Contain(e => e.Field == "emiteParecerIndividual" && e.Error.Code == "FaseCronograma.ParecerIndividualSemResultado");
     }
 
     // ── CA-02 / CA-03 — candidatos atendidos das bancas requeridas ──

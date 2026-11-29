@@ -146,8 +146,7 @@ public sealed class ResolucaoDosTiposDeAtoUnicosTests
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
         new PublicacoesDaFase(
-            Produtos: [.. produtos.Select(static p => ProdutoDaFase.Criar(p.Tipo, p.Papel))], EmiteParecerIndividual: false,
-            RegraRecurso: null),
+            Produtos: [.. produtos.Select(static p => ProdutoDaFase.Criar(p.Tipo, p.Papel))], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
     private static ProcessoSeletivo ProcessoQueProduz(params (string Tipo, PapelDaPublicacaoPrevista? Papel)[] produtos)

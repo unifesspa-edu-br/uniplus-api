@@ -25,7 +25,6 @@ public sealed class FaseCronogramaCriacaoTests
 
     [Theory(DisplayName = "As recusas da fase não repetem o código recebido")]
     [InlineData(0, "FaseCronograma.AtoDuplicadoNaFase", "ato")]
-    [InlineData(0, "FaseCronograma.ParecerIndividualSemResultado", "parecer individual")]
     [InlineData(0, "RegraRecursoFase.FaseSemProdutoPreliminar", "preliminar")]
     [InlineData(1, "RegraRecursoFase.AncoraNaoEhProdutoPreliminarDaFase", "preliminares")]
     [InlineData(2, "Banca.CandidatosAtendidosEmBancaDeRecursos", "candidatos atendidos")]
@@ -41,35 +40,37 @@ public sealed class FaseCronogramaCriacaoTests
 
     private static DadosDaFase DadosRecusados(int caso) => caso switch
     {
-        0 => new() { Codigo = CodigoDigitado, Produtos = [ProdutoDaFase.Criar("COMUNICADO", null), ProdutoDaFase.Criar("COMUNICADO", null)], EmiteParecerIndividual = true, RegraRecurso = Recurso(Guid.CreateVersion7()) },
+        0 => new() { Codigo = CodigoDigitado, Produtos = [ProdutoDaFase.Criar("COMUNICADO", null), ProdutoDaFase.Criar("COMUNICADO", null)], RegraRecurso = Recurso(Guid.CreateVersion7()) },
         1 => new() { Codigo = CodigoDigitado, Produtos = [Preliminar(Resultado)], RegraRecurso = Recurso(Guid.CreateVersion7()) },
         _ => new() { Codigo = CodigoDigitado, Bancas = [Banca(TipoDeBanca.AnaliseDeRecursos, "RENDA")] },
     };
 
     // ── Criar: ordem das recusas acumuladas ──
 
-    private static Result<FaseCronograma> FaseComJanelaInvertidaEPublicacoesECandidatosAtendidosRecusados() => Criar(new()
+    private static Result<FaseCronograma> FaseComPeriodoInvertidoEPublicacoesECandidatosAtendidosRecusados() => Criar(new()
     {
         Inicio = InicioDaJanela.AddDays(2),
         Fim = InicioDaJanela,
         Produtos = [ProdutoDaFase.Criar("COMUNICADO", null), ProdutoDaFase.Criar("COMUNICADO", null)],
-        EmiteParecerIndividual = true,
         RegraRecurso = Recurso(Guid.CreateVersion7()),
         Bancas = [Banca(TipoDeBanca.AnaliseDocumental, "RENDA"), Banca(TipoDeBanca.AnaliseDocumental), Banca(TipoDeBanca.AnaliseDocumental)],
     });
 
-    [Fact(DisplayName = "As recusas acumuladas seguem a ordem: janela, publicações, âncora do recurso e candidatos atendidos")]
-    public void Criar_VariasRecusas_SeguemAOrdemDaJanelaPublicacoesAncoraECandidatosAtendidos()
+    [Fact(DisplayName = "As recusas acumuladas seguem a ordem: período, publicações, âncora do recurso e candidatos atendidos")]
+    public void Criar_VariasRecusas_SeguemAOrdemDoPeriodoPublicacoesAncoraECandidatosAtendidos()
     {
-        Result<FaseCronograma> resultado = FaseComJanelaInvertidaEPublicacoesECandidatosAtendidosRecusados();
+        Result<FaseCronograma> resultado = FaseComPeriodoInvertidoEPublicacoesECandidatosAtendidosRecusados();
 
-        Recusas(resultado).Should().Equal(
-            ("fim", "FaseCronograma.JanelaInvertida"),
-            ("produtos[1]", "FaseCronograma.AtoDuplicadoNaFase"),
-            ("emiteParecerIndividual", "FaseCronograma.ParecerIndividualSemResultado"),
-            ("produtos", "RegraRecursoFase.FaseSemProdutoPreliminar"),
-            ("bancasRequeridas[1].categoriasDocumentoIds", "BancaRequerida.CandidatosAtendidosObrigatorios"),
-            ("bancasRequeridas[2].categoriasDocumentoIds", "BancaRequerida.CandidatosAtendidosObrigatorios"));
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
+            ("fim", "FaseCronograma.JanelaInvertida", "A data de término do período é anterior à data de início."),
+            ("produtos[1]", "FaseCronograma.AtoDuplicadoNaFase",
+                "Na fase, há ato declarado mais de uma vez no mesmo papel — o par ato e papel é declarado uma única vez por fase."),
+            ("produtos", "RegraRecursoFase.FaseSemProdutoPreliminar",
+                "A fase admite recurso e não publica nenhum produto com papel preliminar — declare o resultado preliminar em que o prazo do recurso começa."),
+            ("bancasRequeridas[1].categoriasDocumentoIds", "BancaRequerida.CandidatosAtendidosObrigatorios",
+                "Na fase, bancas do tipo 'Banca de análise documental' definem candidatos atendidos, e a banca 'Banca de análise documental 2' não define. Defina as categorias de cada banca desse tipo, ou retire-as de todas."),
+            ("bancasRequeridas[2].categoriasDocumentoIds", "BancaRequerida.CandidatosAtendidosObrigatorios",
+                "Na fase, bancas do tipo 'Banca de análise documental' definem candidatos atendidos, e a banca 'Banca de análise documental 3' não define. Defina as categorias de cada banca desse tipo, ou retire-as de todas."));
     }
 
     [Fact(DisplayName = "A janela obrigatória antecede a âncora, e a categoria repetida nos candidatos atendidos antecede os candidatos atendidos obrigatórios")]

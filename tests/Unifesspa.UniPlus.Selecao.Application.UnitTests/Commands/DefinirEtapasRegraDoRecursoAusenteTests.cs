@@ -100,8 +100,7 @@ public sealed class DefinirEtapasRegraDoRecursoAusenteTests
             Inicio: inicio,
             Fim: fim,
             Bancas: [],
-            Recursos: [recurso],
-            EmiteParecerIndividual: false);
+            Recursos: [recurso]);
         return Executar(
             new DefinirEtapasCommand(processo.Id, [etapa]),
             RepositorioCom(processo),

@@ -271,3 +271,9 @@ A `v1` ganha a propriedade `manifestacaoDeInteresse` em `documento.schema.json`,
 **Decisão.** Páginas, termos, opções e regras de cálculo seguem a posição na lista, como já diz a emenda de 2026-11-17. Itens e grupos mantêm `ordem`, única no formulário.
 
 **Consequência.** O esquema perde o campo `ordem` da página, do termo e da regra de cálculo; a opção já não o tinha. O documento que ainda o traz nesses lugares é recusado como propriedade desconhecida. Como a `v1` ainda não congelou, o esquema e o envelope 0.0.57 são editados no lugar (ADR-0109), sem versão nova.
+
+## Emenda (2026-11-29) — a fase e a etapa não declaram parecer individual, dentro da `v1`
+
+Sai da fase do cronograma e da etapa a propriedade `emiteParecerIndividual`, como decide a emenda 6 da [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md). A fase ou a etapa que ainda a traz é recusada como propriedade desconhecida, com o caminho. A mudança é feita na própria `v1` pelo mesmo motivo das emendas de 2026-11-20: a `v1` ainda não foi fechada (não existe a pasta `publicadas/`, e nenhuma tag do repositório contém a `v1`). O exemplo em `contracts/selecao/configuracao/exemplos/` acompanha o contrato novo.
+
+**Confirmação:** o teste de contrato confere que o exemplo publicado valida contra o esquema e que o documento com `emiteParecerIndividual` na fase e na etapa é recusado como propriedade desconhecida, com o caminho.

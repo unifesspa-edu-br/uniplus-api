@@ -46,7 +46,7 @@ internal static class LeituraDasEtapas
         return new(
             fase.Valor,
             avaliacao,
-            new(produtosAceitos, etapa.EmiteParecerIndividual, [.. recursos.Valor.Adotados.Select(static recurso => recurso.Recurso)], etapa.TiposDeDecisao),
+            new(produtosAceitos, [.. recursos.Valor.Adotados.Select(static recurso => recurso.Recurso)], etapa.TiposDeDecisao),
             [.. bancas.Valor.Select(static par => par.Item)],
             new(produtos.Valor, bancas.Valor, recursos.Valor.Adotados, recursos.Valor.ProcedimentosInformados),
             [.. fase.Recusas, .. avaliacao.Recusas, .. produtos.Recusas, .. bancas.Recusas, .. recursos.Recusas]);

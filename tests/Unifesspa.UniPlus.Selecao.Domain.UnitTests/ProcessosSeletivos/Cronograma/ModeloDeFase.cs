@@ -36,8 +36,6 @@ internal sealed record ModeloDeFase(string Codigo, int Ordem)
 
     internal bool NoMesmoMomentoDaAnterior { get; init; }
 
-    internal bool EmiteParecerIndividual { get; init; }
-
     internal IReadOnlyList<ProdutoDaFase> Produtos { get; init; } = [];
 
     internal RegraRecursoFase? RegraRecurso { get; init; }
@@ -70,7 +68,7 @@ internal sealed record ModeloDeFase(string Codigo, int Ordem)
     internal DecisoesDeCronogramaDaFase Decisoes() =>
         new(Ordem, Inicio, Fim, ComUnidade ? UnidadeResponsavel : null) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior };
 
-    internal PublicacoesDaFase Publicacoes() => new(Produtos, EmiteParecerIndividual, RegraRecurso, TiposDeDecisao, RegraDeHomologacao);
+    internal PublicacoesDaFase Publicacoes() => new(Produtos, RegraRecurso, TiposDeDecisao, RegraDeHomologacao);
 
     internal static ProdutoDaFase Preliminar(string ato) => ProdutoDaFase.Criar(ato, PapelDaPublicacaoPrevista.Preliminar);
 

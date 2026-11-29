@@ -60,7 +60,6 @@ public sealed class ConferenciaDasBancasTests
             Forma = FormaDeAvaliacao.Humana,
             RegraConsolidacao = AvaliacaoUnica,
             Passo = 0.5m,
-            EmiteParecerIndividual = true,
             Bancas = bancas,
         }).ComRecurso();
 
