@@ -67,9 +67,9 @@ public sealed class ProvidenciaBuilder
     }
 
     /// <summary>A concessão de Leandro, ativa desde trinta dias antes, com o e-mail dele e o fim da vigência informado.</summary>
-    public static Concessao ConcessaoDeLeandro(DateTimeOffset? validaAte = null, string? email = null) =>
+    public static Concessao ConcessaoDeLeandro(DateTimeOffset? validaAte = null) =>
         ConcessaoBuilder.DoPerfil(Perfil(), Catalogo)
-            .Para(Leandro.Identidade, email ?? Leandro.Email)
+            .Para(Leandro.Identidade, Leandro.Email)
             .ConcedidaPor(Diogo)
             .Em(Agora.AddDays(-30))
             .ValidaAte(validaAte)

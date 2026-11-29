@@ -45,9 +45,8 @@ internal sealed class TitularesDaPermissao : ITitularesDaPermissao
 
         return await (
             from c in _context.Concessoes.AsNoTracking().VigentesDaInstituicao(agora)
-            where c.BeneficiarioEmail != null
-                && _context.ConcessoesComPermissaoEmVigor(codigo, agora).Contains(c.Id)
-            select new TitularDaPermissao(c.BeneficiarioEmissor, c.BeneficiarioContaId, c.BeneficiarioEmail!))
+            where _context.ConcessoesComPermissaoEmVigor(codigo, agora).Contains(c.Id)
+            select new TitularDaPermissao(c.BeneficiarioEmissor, c.BeneficiarioContaId, c.BeneficiarioEmail))
             .Distinct()
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -69,7 +69,7 @@ public sealed class PrazoDoRepresentanteTests
 
     private static Result<Concessao> Conceder(Perfil perfil, DateTimeOffset? validaAte) =>
         Concessao.Conceder(
-            new TitularDaConcessao(Isabella.Identidade, null), perfil, EscopoDaConcessao.DaInstituicao(), Origem,
+            new TitularDaConcessao(Isabella.Identidade, "isabellapriscilafigueiredo@uniplus-test.local"), perfil, EscopoDaConcessao.DaInstituicao(), Origem,
             new AtoDoAgente(Diogo.Identidade, Agora), Catalogo, validaAte);
 
     private static Perfil Representante() => Perfil.DaCargaInicial(TipoDeGovernanca.RepresentanteDoControlador);

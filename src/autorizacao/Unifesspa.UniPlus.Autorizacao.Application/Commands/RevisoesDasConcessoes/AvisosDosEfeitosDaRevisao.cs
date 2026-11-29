@@ -141,7 +141,7 @@ public sealed class AvisosDosEfeitosDaRevisao
     private Task<IReadOnlyList<EnviarEmail>> AoBeneficiarioAsync(ModeloDeAviso modelo, MudancaNaLinha linha, CancellationToken cancellationToken)
     {
         Concessao concessao = linha.Concessao;
-        DestinatarioDoAviso[] beneficiario = concessao.BeneficiarioEmail is { } email ? [new DestinatarioDoAviso(concessao.Beneficiario, email)] : [];
+        DestinatarioDoAviso[] beneficiario = [new DestinatarioDoAviso(concessao.Beneficiario, concessao.BeneficiarioEmail)];
 
         return _emissor.EmitirAsync(new PedidoDeAviso(modelo, linha.LinhaId, string.Empty, beneficiario, []), cancellationToken);
     }

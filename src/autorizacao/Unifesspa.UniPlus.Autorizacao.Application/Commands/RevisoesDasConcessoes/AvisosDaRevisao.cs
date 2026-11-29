@@ -123,7 +123,7 @@ public sealed class AvisosDaRevisao
         _grupos.ListarAsync([GrupoDaGovernanca.Gestao, GrupoDaGovernanca.RepresentanteDoControlador], cancellationToken);
 
     private static List<DestinatarioDoAviso> Beneficiarios(IEnumerable<Concessao> concessoes) =>
-        [.. concessoes.Where(static c => c.BeneficiarioEmail is not null).Select(static c => new DestinatarioDoAviso(c.Beneficiario, c.BeneficiarioEmail!))];
+        [.. concessoes.Select(static c => new DestinatarioDoAviso(c.Beneficiario, c.BeneficiarioEmail))];
 
     private ModeloDeAviso Modelo(TipoDeAviso tipo, Perfil perfil, RevisaoDasConcessoesDoPerfil revisao, int quantidade, IReadOnlyList<string> acrescimo) =>
         new(
