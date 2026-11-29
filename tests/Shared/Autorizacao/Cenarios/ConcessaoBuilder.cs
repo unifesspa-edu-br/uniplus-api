@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// Monta, pela fábrica do domínio, a concessão que o teste precisa como pré-condição. Sem ajuste, concede o perfil a
-/// Leandro Viana, sem e-mail, no escopo que o alcance do perfil admite (uma unidade nova quando o perfil é de unidade),
+/// Leandro Viana, com o e-mail fictício montado pelo <c>contaId</c>, no escopo que o alcance do perfil admite (uma unidade nova quando o perfil é de unidade),
 /// por um pedido, pelo gestor de acessos de <see cref="PerfisDeTeste"/>, no instante padrão dos testes e sem prazo. Fonte
 /// única de montagem de concessão, compartilhada pelos projetos de teste; o teste da própria fábrica a chama direto.
 /// </summary>
@@ -18,7 +18,7 @@ public sealed class ConcessaoBuilder
 
     private readonly Perfil _perfil;
     private readonly ICatalogoDePermissoesConsultavel _catalogo;
-    private TitularDaConcessao _titular = new(BeneficiarioPadrao, null);
+    private TitularDaConcessao _titular = new(BeneficiarioPadrao, EmailFicticio(BeneficiarioPadrao));
     private EscopoDaConcessao? _escopo;
     private OrigemDaConcessao _origem = new(TipoDeOrigem.Pedido, Guid.NewGuid());
     private Identidade _concedente = PerfisDeTeste.Gestor;
@@ -40,10 +40,15 @@ public sealed class ConcessaoBuilder
         return new ConcessaoBuilder(perfil, catalogo);
     }
 
-    /// <summary>A pessoa a quem a concessão se dá e o e-mail que a revogação pede de volta.</summary>
+    /// <summary>
+    /// A pessoa a quem a concessão se dá e o e-mail que a revogação pede de volta; sem e-mail informado, usa
+    /// <c>{contaId}@uniplus-test.local</c>.
+    /// </summary>
     public ConcessaoBuilder Para(Identidade beneficiario, string? email = null)
     {
-        _titular = new TitularDaConcessao(beneficiario, email);
+        ArgumentNullException.ThrowIfNull(beneficiario);
+
+        _titular = new TitularDaConcessao(beneficiario, email ?? EmailFicticio(beneficiario));
         return this;
     }
 
@@ -85,6 +90,8 @@ public sealed class ConcessaoBuilder
     public Concessao Construir() =>
         PerfisDeTeste.Garantir(Concessao.Conceder(
             _titular, _perfil, _escopo ?? EscopoDoAlcance(), _origem, new AtoDoAgente(_concedente, _instante), _catalogo, _validaAte));
+
+    private static string EmailFicticio(Identidade pessoa) => $"{pessoa.ContaId}@uniplus-test.local";
 
     private EscopoDaConcessao EscopoDoAlcance() =>
         _perfil.Alcance(_catalogo) == TipoDeEscopo.Unidade

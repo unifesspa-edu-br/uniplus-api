@@ -183,13 +183,13 @@ public sealed class ConcessaoRepository : IConcessaoRepository
         var titulares = await _context.Concessoes
             .AsNoTracking()
             .VigentesDaInstituicao(agora)
-            .Where(c => c.PerfilId == perfilId && c.BeneficiarioEmail != null)
+            .Where(c => c.PerfilId == perfilId)
             .Select(c => new { c.BeneficiarioEmissor, c.BeneficiarioContaId, c.BeneficiarioEmail })
             .Distinct()
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return [.. titulares.Select(t => new TitularComEmail(new Identidade(t.BeneficiarioEmissor, t.BeneficiarioContaId), t.BeneficiarioEmail!))];
+        return [.. titulares.Select(t => new TitularComEmail(new Identidade(t.BeneficiarioEmissor, t.BeneficiarioContaId), t.BeneficiarioEmail))];
     }
 
     // Uma só consulta traz a concessão, o nome do perfil e o número da versão da própria concessão, nunca o da vigente: o

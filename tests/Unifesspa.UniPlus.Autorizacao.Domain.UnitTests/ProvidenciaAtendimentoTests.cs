@@ -48,15 +48,6 @@ public sealed class ProvidenciaAtendimentoTests
         (p.Estado, cenario.Concessao.RevogadaEm).Should().Be((EstadoDaProvidencia.Aberta, (DateTimeOffset?)null));
     }
 
-    [Fact(DisplayName = "A concessão sem e-mail gravado nunca confirma, e o atendimento é recusado")]
-    public void Atender_ConcessaoSemEmail_Recusa()
-    {
-        ProvidenciaBuilder cenario = new ProvidenciaBuilder().SobreA(ProvidenciaBuilder.ConcessaoDeLeandro(email: string.Empty));
-        Providencia p = cenario.Aberta();
-
-        CodigosDe(p.Atender(cenario.Concessao, ProvidenciaBuilder.AtoDeDiogo(), Declaracao(null))).Should().Equal(ConcessaoErrorCodes.ConfirmacaoDivergente);
-    }
-
     [Fact(DisplayName = "O e-mail divergente e o motivo ausente são recusados juntos, cada um no seu campo")]
     public void Atender_EmailEMotivoInvalidos_Acumulam()
     {

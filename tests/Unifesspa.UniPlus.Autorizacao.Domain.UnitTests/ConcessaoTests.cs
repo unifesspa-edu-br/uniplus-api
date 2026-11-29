@@ -20,8 +20,8 @@ public sealed class ConcessaoTests
     private static readonly Identidade Diogo = new(Emissor, "diogo.souza");
     private static readonly Identidade Isabella = new(Emissor, "isabella.figueiredo");
     private static readonly OrigemDaConcessao Origem = new(TipoDeOrigem.Pedido, Guid.NewGuid());
-    private static readonly TitularDaConcessao DeLeandro = new(Leandro, null);
-    private static readonly TitularDaConcessao DeIsabella = new(Isabella, null);
+    private static readonly TitularDaConcessao DeLeandro = new(Leandro, Email);
+    private static readonly TitularDaConcessao DeIsabella = new(Isabella, "isabella.figueiredo@uniplus-test.local");
     private static readonly AtoDoAgente DeDiogo = new(Diogo, Agora);
 
     private static readonly FakeCatalogo Catalogo = new();
@@ -210,15 +210,6 @@ public sealed class ConcessaoTests
     public void ConfirmaEmailDoBeneficiario_ComparaSemCaixaNemEspacos(string? informado, bool esperado) =>
         ConcessaoBuilder.DoPerfil(PerfilComum(), Catalogo).Para(Leandro, Email).Construir()
             .ConfirmaEmailDoBeneficiario(informado).Should().Be(esperado);
-
-    [Fact(DisplayName = "Concessão sem e-mail gravado nunca confirma: não há com o que conferir")]
-    public void ConfirmaEmailDoBeneficiario_SemEmailGravado_NaoConfirma()
-    {
-        Concessao antiga = Concessao.Conceder(
-            DeLeandro, PerfilComum(), EscopoDaConcessao.DaUnidade(Guid.NewGuid()), Origem, DeDiogo, Catalogo).Value!;
-
-        antiga.ConfirmaEmailDoBeneficiario(Email).Should().BeFalse();
-    }
 
     private static Perfil PerfilComum() =>
         PerfisDeTeste.Vigente("Analista", "Descrição válida.", ["selecao:processos:consultar"], Catalogo);

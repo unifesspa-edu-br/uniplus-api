@@ -80,7 +80,7 @@ public sealed partial class AvisosDaProvidencia
         {
             TipoDeAviso.ProvidenciaSolicitada => Pedido(
                 tipo, item, await _grupos.ListarAsync(GrupoDaGovernanca.AdministracaoDasConcessoes, cancellationToken).ConfigureAwait(false), [c.Beneficiario]),
-            TipoDeAviso.ConcessaoRevogadaNoAtendimento => Pedido(tipo, item, [new(c.Beneficiario, c.BeneficiarioEmail ?? string.Empty)], []),
+            TipoDeAviso.ConcessaoRevogadaNoAtendimento => Pedido(tipo, item, [new(c.Beneficiario, c.BeneficiarioEmail)], []),
             _ => Pedido(tipo, item, [new(p.SolicitadaPor, p.SolicitadaPorEmail ?? string.Empty)], []),
         };
     }

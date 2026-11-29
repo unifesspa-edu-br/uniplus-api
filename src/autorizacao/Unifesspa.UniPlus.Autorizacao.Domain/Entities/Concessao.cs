@@ -42,10 +42,10 @@ public sealed class Concessao : EntityBase
     public string? BeneficiarioNome { get; private set; }
 
     /// <summary>
-    /// E-mail institucional do beneficiário, em minúsculas, que a revogação pede de volta para confirmar a pessoa; nulo
-    /// quando a origem não o tinha. Nunca sai na listagem.
+    /// E-mail institucional do beneficiário, em minúsculas, que a revogação pede de volta para confirmar a pessoa.
+    /// Nunca sai na listagem.
     /// </summary>
-    public string? BeneficiarioEmail { get; private set; }
+    public string BeneficiarioEmail { get; private set; } = string.Empty;
 
     public Guid PerfilId { get; private set; }
 
@@ -192,11 +192,10 @@ public sealed class Concessao : EntityBase
 
     /// <summary>
     /// O e-mail digitado para confirmar a revogação é o do beneficiário: compara sem diferenciar maiúsculas nem espaços nas
-    /// pontas. A concessão sem e-mail gravado não tem com o que conferir e nunca confirma.
+    /// pontas.
     /// </summary>
     public bool ConfirmaEmailDoBeneficiario(string? confirmacaoEmail) =>
-        BeneficiarioEmail is not null
-        && string.Equals(BeneficiarioEmail, confirmacaoEmail?.Trim(), StringComparison.OrdinalIgnoreCase);
+        string.Equals(BeneficiarioEmail, confirmacaoEmail?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A recusa da revogação pelo e-mail digitado que não confirma o beneficiário, no campo <c>confirmacaoEmail</c>; nula
@@ -280,7 +279,7 @@ public sealed class Concessao : EntityBase
             BeneficiarioEmissor = titular.Pessoa.Emissor,
             BeneficiarioContaId = titular.Pessoa.ContaId,
             BeneficiarioNome = titular.Pessoa.Nome,
-            BeneficiarioEmail = EmailDaPessoa.Normalizar(titular.Email),
+            BeneficiarioEmail = titular.Email,
             PerfilId = perfil.Id,
             VersaoId = perfil.VersaoVigente?.Id,
             EscopoTipo = escopo.Tipo,

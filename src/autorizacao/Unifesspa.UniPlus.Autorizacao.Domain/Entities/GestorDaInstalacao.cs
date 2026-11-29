@@ -12,12 +12,12 @@ public sealed class GestorDaInstalacao
 
     public string ContaId { get; private set; }
 
-    /// <summary>E-mail institucional, em minúsculas; nulo só nas linhas anteriores a este dado.</summary>
-    public string? Email { get; private set; }
+    /// <summary>E-mail institucional, em minúsculas.</summary>
+    public string Email { get; private set; }
 
     public string? Nome { get; private set; }
 
-    internal GestorDaInstalacao(string emissor, string contaId, string? email, string? nome)
+    internal GestorDaInstalacao(string emissor, string contaId, string email, string? nome)
     {
         Emissor = emissor;
         ContaId = contaId;

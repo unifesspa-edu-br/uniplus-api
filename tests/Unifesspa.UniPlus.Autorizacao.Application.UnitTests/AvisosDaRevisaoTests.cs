@@ -105,27 +105,11 @@ public sealed class AvisosDaRevisaoTests
         enviados.Single(e => e.Destinatario == EmailDiogo).Finalidade.Should().Be("perfil.concessao_retida_na_migracao");
     }
 
-    [Fact(DisplayName = "O beneficiário sem e-mail na concessão não recebe aviso e a revisão segue com os demais")]
-    public async Task SemEmail_NaoRecebeAviso()
-    {
-        (AvisosDaRevisao avisos, Perfil perfil, RevisaoDasConcessoesDoPerfil revisao) = Cenario();
-        Concessao[] elegiveis =
-        [
-            ConcessaoBuilder.DoPerfil(perfil, Catalogo).Para(Leandro).Construir(),
-            ConcessaoBuilder.DoPerfil(perfil, Catalogo).Para(Betina, EmailBetina).Construir(),
-        ];
-
-        IReadOnlyList<EnviarEmail> enviados = await avisos.DaAberturaAsync(perfil, revisao, elegiveis, [], CancellationToken.None);
-
-        enviados.Select(e => e.Destinatario).Should().Contain(EmailBetina).And.NotContain(EmailLeandro);
-        enviados.Should().HaveCount(4);
-    }
-
     [Fact(DisplayName = "Sem nenhum destinatário o aviso só vai ao log e nada entra no outbox")]
     public async Task SemDestinatario_SoLog()
     {
         (AvisosDaRevisao avisos, Perfil perfil, RevisaoDasConcessoesDoPerfil revisao) = Cenario(titulares: []);
-        Concessao[] elegiveis = [ConcessaoBuilder.DoPerfil(perfil, Catalogo).Para(Leandro).Construir()];
+        Concessao[] elegiveis = [];
 
         IReadOnlyList<EnviarEmail> enviados = await avisos.DaAberturaAsync(perfil, revisao, elegiveis, [], CancellationToken.None);
 
