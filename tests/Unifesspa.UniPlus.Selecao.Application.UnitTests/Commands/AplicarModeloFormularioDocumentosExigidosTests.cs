@@ -40,7 +40,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         new(
             "INSCRICAO",
             "LAUDO_MEDICO",
-            new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []),
+            new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []),
             [[new CondicaoPrecondicaoInput("SOLICITA_ATENDIMENTO_ESPECIALIZADO", "IGUAL", JsonSerializer.SerializeToElement(true))]],
             PorOpcao: new ExigenciaPorOpcaoInput("CONDICAO_ATENDIMENTO", ["LACTANTE"]));
 
@@ -48,7 +48,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         new(
             "INSCRICAO",
             "LAUDO_MEDICO",
-            new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", []),
+            new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", []),
             [[new CondicaoPrecondicaoInput("FLAG", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
 
     private static string MotivosDaRecusa(Result<AplicacaoDeModeloDto> resultado) =>
@@ -151,24 +151,21 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
 
     private static DocumentoExigidoDoModeloInput DocumentoComBaseLegalInvalida() => DocumentoDoModelo("LAUDO_MEDICO", "PCD") with
     {
-        Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput(string.Empty, "FEDERAL", "PENDENTE", null)]),
+        Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput(string.Empty, "FEDERAL", "PENDENTE", null)]),
     };
 
-    private static DocumentoExigidoDoModeloInput DocumentoQueAbrePrazoDeReenvio() => DocumentoDoModelo("LAUDO_MEDICO", "LACTANTE") with
-    {
-        Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(false, true, "RETIRA_O_ACRESCIMO", []),
-    };
+    private static DocumentoExigidoDoModeloInput DocumentoEmFaseDeOutroFormulario() => DocumentoDoModelo("LAUDO_MEDICO", "LACTANTE") with { FaseCodigo = "RESULTADO_FINAL" };
 
     [Fact(DisplayName = "O documento 0 do modelo recusado na montagem e o documento 1 com recusa do domínio saem juntos, cada um no seu documento do modelo")]
     public async Task Handle_MontagemDoPrimeiroEDominioDoSegundo_ApontaCadaDocumentoDoModelo()
     {
-        _cenario.FaseDoCronograma("INSCRICAO");
+        _cenario.FaseDoCronograma("INSCRICAO", "RESULTADO_FINAL");
         _cenario.DeclararAtendimentoEspecializado();
-        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComDocumentos(DocumentoComBaseLegalInvalida(), DocumentoQueAbrePrazoDeReenvio()));
+        Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComDocumentos(DocumentoComBaseLegalInvalida(), DocumentoEmFaseDeOutroFormulario()));
 
-        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().HaveCount(2).And.SatisfyRespectively(
-            primeira => primeira.Field.Should().StartWith("modelo.conjuntoDeDocumentos.documentosExigidos[0]"),
-            segunda => segunda.Should().Be(("modelo.conjuntoDeDocumentos.documentosExigidos[1].indeferimento.abrePrazoParaReenvio", "DocumentoExigido.PendenciaReenvioExigeComplementacao")));
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("modelo.conjuntoDeDocumentos.documentosExigidos[0].indeferimento.basesLegais[0].referencia", "DocumentoExigidoBaseLegal.ReferenciaObrigatoria"),
+            ("modelo.conjuntoDeDocumentos.documentosExigidos[1]", FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioDeOutraFase));
     }
 
     private DocumentoExigido ExigenciaMantida() => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
@@ -184,7 +181,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         _cenario.DeclararAtendimentoEspecializado();
         DocumentoExigidoDoModeloInput documento = DocumentoDoModelo("LAUDO_MEDICO", "PCD") with
         {
-            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput("Lei de referência", "FEDERAL", "PENDENTE", null)]),
+            Indeferimento = new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput("Lei de referência", "FEDERAL", "PENDENTE", null)]),
         };
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComDocumentos(documento));

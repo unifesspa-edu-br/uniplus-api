@@ -141,7 +141,7 @@ public sealed class AplicarModeloFormularioGruposDeDocumentosTests
         _cenario.DeclararAtendimentoEspecializado();
         DocumentoExigidoDoModeloInput laudo = new(
             "INSCRICAO", "LAUDO_MEDICO",
-            new IndeferimentoDoDocumentoDoModeloInput(false, false, "RETIRA_O_ACRESCIMO", []),
+            new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", []),
             [[new CondicaoPrecondicaoInput("FLAG", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(

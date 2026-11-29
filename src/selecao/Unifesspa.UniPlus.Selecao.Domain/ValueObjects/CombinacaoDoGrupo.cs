@@ -7,16 +7,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>A cardinalidade e a consequência próprias de um grupo de exigências.</summary>
-public sealed record CombinacaoDoGrupo(FormaDeComprovacao Forma, int? QuantidadeMinima, string? ConsequenciaDoDescumprimento, bool AbrePrazoParaReenvio = false)
+public sealed record CombinacaoDoGrupo(FormaDeComprovacao Forma, int? QuantidadeMinima, string? ConsequenciaDoDescumprimento)
 {
     public static Result<CombinacaoDoGrupo> Declarar(
-        FormaDeComprovacao forma, int? quantidadeMinima, string? consequenciaDoDescumprimento, int quantidadeDeItens, bool temBaseLegal, bool abrePrazoParaReenvio = false)
+        FormaDeComprovacao forma, int? quantidadeMinima, string? consequenciaDoDescumprimento, int quantidadeDeItens, bool temBaseLegal)
     {
         List<FieldError> recusas = [.. RecusasDaCombinacao(forma, quantidadeMinima, consequenciaDoDescumprimento, quantidadeDeItens, temBaseLegal)];
         return recusas.Count > 0 ? Result<CombinacaoDoGrupo>.ValidationFailure(recusas)
             : Result<CombinacaoDoGrupo>.Success(forma == FormaDeComprovacao.TodosOsItens
-                ? new(forma, null, null, abrePrazoParaReenvio)
-                : new(forma, quantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao, NormalizarConsequencia(consequenciaDoDescumprimento), abrePrazoParaReenvio));
+                ? new(forma, null, null)
+                : new(forma, quantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao, NormalizarConsequencia(consequenciaDoDescumprimento)));
     }
 
     private static IEnumerable<FieldError> RecusasDaCombinacao(
@@ -59,19 +59,6 @@ public sealed record CombinacaoDoGrupo(FormaDeComprovacao Forma, int? Quantidade
             "Este grupo exige todos os itens, mas informa uma quantidade mínima. Retire a quantidade mínima."),
         FormaDeComprovacao.QuantidadeMinimaDeItens when quantidade is { } valor && (valor < 1 || quantidadeDeItens > 0 && valor > quantidadeDeItens) => new(
             "RegraDeComprovacao.QuantidadeMinimaDeItensForaDosLimites", "A quantidade mínima deste grupo está fora dos limites. Informe um valor entre 1 e o número de itens do grupo."),
-        _ => null,
-    };
-
-    /// <summary>
-    /// A regra de documento não tem indeferimento próprio (o reenvio vive na exigência do documento): aceita ausente e falso e recusa verdadeiro.
-    /// O grupo declara se o indeferimento abre prazo para reenvio, e a falta é recusada.
-    /// </summary>
-    public static DomainError? RecusaDoReenvio(FormaDeComprovacao forma, bool? abrePrazoParaReenvio) => forma switch
-    {
-        FormaDeComprovacao.Documento when abrePrazoParaReenvio is true => new("RegraDeComprovacao.ReenvioProibidoEmRegraDeDocumento",
-            "A regra de documento não declara reenvio próprio. Declare o reenvio na exigência do documento."),
-        FormaDeComprovacao.Documento => null,
-        _ when abrePrazoParaReenvio is null => new(CodigosDeValidacao.Obrigatorio, "Informe se o indeferimento do grupo abre prazo para reenvio dos documentos."),
         _ => null,
     };
 

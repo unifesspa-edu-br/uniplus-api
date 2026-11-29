@@ -1536,7 +1536,6 @@ selecao.documentos_a_publicar.processo_seletivo_id: Interno
 selecao.documentos_a_publicar.situacao: Interno
 selecao.documentos_a_publicar.tamanho_bytes: Interno
 selecao.documentos_a_publicar.updated_at: Interno
-selecao.documentos_exigidos.abre_prazo_para_reenvio: Interno
 selecao.documentos_exigidos.aplicabilidade: Interno
 selecao.documentos_exigidos.chave_local: Interno
 selecao.documentos_exigidos.classificacao_protecao: Interno
@@ -1994,7 +1993,6 @@ selecao.regras_de_calculo_dos_dados.created_at: Interno
 selecao.regras_de_calculo_dos_dados.id: Interno
 selecao.regras_de_calculo_dos_dados.ordem: Interno
 selecao.regras_de_calculo_dos_dados.updated_at: Interno
-selecao.regras_de_comprovacao.abre_prazo_para_reenvio: Interno
 selecao.regras_de_comprovacao.consequencia_do_descumprimento: Interno
 selecao.regras_de_comprovacao.created_at: Interno
 selecao.regras_de_comprovacao.criterio_de_distincao: Interno

@@ -58,7 +58,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ["DestinoRemanejamentoInput"] = ["modalidadeDestinoCodigo", "modalidadeOrigemCodigo"],
         ["EtapaProcessoInput"] = ["carater", "ordem"],
         ["GerarEnvioAoInepRequest"] = ["leiauteCodigo", "leiauteVersao"],
-        ["IndeferimentoDoDocumentoInput"] = ["abrePrazoParaReenvio", "obrigatorio"],
+        ["IndeferimentoDoDocumentoInput"] = ["obrigatorio"],
         ["IniciarEnvioDeDocumentoDaInscricaoRequest"] = ["tipoDeMidia"],
         ["IniciarEnvioDoDocumentoAPublicarRequest"] = ["finalidade", "nomeArquivo", "tipoDeMidia"],
         ["IniciarEnvioDoModeloDeDocumentoRequest"] = ["formato", "nomeArquivo"],

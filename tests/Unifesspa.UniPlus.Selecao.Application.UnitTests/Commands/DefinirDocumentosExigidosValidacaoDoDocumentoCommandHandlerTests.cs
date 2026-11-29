@@ -84,7 +84,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         RegraDeComprovacaoInformada semDocumento = new("DOCUMENTO");
         RegraDeComprovacaoInformada desconhecido = new("XOR");
-        RegraDeComprovacaoInformada grupo = new("TODOS_OS_ITENS", Indeferimento: new(AbrePrazoParaReenvio: false), Itens: [desconhecido]);
+        RegraDeComprovacaoInformada grupo = new("TODOS_OS_ITENS", Indeferimento: new(), Itens: [desconhecido]);
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [semDocumento, grupo]));
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("regrasDeComprovacao[0].documento", "RegraDeComprovacao.DocumentoObrigatorio"),
@@ -137,7 +137,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     }
 
     private static RegraDeComprovacaoInformada GrupoCom(ItemDocumentoExigidoInput primeira, ItemDocumentoExigidoInput outra) =>
-        new("TODOS_OS_ITENS", Indeferimento: new(AbrePrazoParaReenvio: false), Itens: [new("DOCUMENTO", primeira), new("DOCUMENTO", outra)]);
+        new("TODOS_OS_ITENS", Indeferimento: new(), Itens: [new("DOCUMENTO", primeira), new("DOCUMENTO", outra)]);
 
     [Fact]
     public async Task Handle_DeclaracaoRecusadaEOutroGrupoIncoerente_AcumulaCausasIndependentes()
@@ -160,7 +160,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         ItemDocumentoExigidoInput item = cenario.ItemCondicional(new CondicaoGatilhoInput(0, "FATO_FICTICIO", "IGUAL", "SIM")).Construir();
         RegraDeComprovacaoInformada documentoInformado = new("DOCUMENTO", item, null, null, null, null);
-        RegraDeComprovacaoInformada grupo = new("TODOS_OS_ITENS", Indeferimento: new(AbrePrazoParaReenvio: false), Itens: [documentoInformado], GrupoDoFormularioParaRepeticao: "GRUPO_INEXISTENTE");
+        RegraDeComprovacaoInformada grupo = new("TODOS_OS_ITENS", Indeferimento: new(), Itens: [documentoInformado], GrupoDoFormularioParaRepeticao: "GRUPO_INEXISTENTE");
 
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [grupo]));
 
@@ -312,16 +312,6 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", item), segunda]));
         resultado.Errors.Select(e => e.Field).Should().Equal("regrasDeComprovacao[1].cardinalidade.quantidadeMinima", "regrasDeComprovacao[0].documento", "regrasDeComprovacao[1].documento");
         resultado.Error!.Code.Should().Be("RegraDeComprovacao.QuantidadeMinimaDeApresentacoesInvalida");
-    }
-
-    [Fact]
-    public async Task Handle_ReenvioDeclaradoNaRegraDeDocumento_RecusaEAcumulaComAsDemais()
-    {
-        CenarioDaExigencia cenario = ProcessoComUmaFaseSemLeitoresConfigurados();
-        RegraDeComprovacaoInformada regra = RegraDeComprovacaoDeTeste.DeDocumento(cenario.ItemGeral().Construir()).ComQuantidadeMinima(0).ComReenvio().Construir();
-        Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [regra]));
-        resultado.Errors.Select(e => e.Error.Code).Should().Contain(["RegraDeComprovacao.ReenvioProibidoEmRegraDeDocumento", "RegraDeComprovacao.QuantidadeMinimaDeApresentacoesInvalida"]);
-        resultado.Errors.Single(e => e.Error.Code == "RegraDeComprovacao.ReenvioProibidoEmRegraDeDocumento").Field.Should().Be("regrasDeComprovacao[0].indeferimento.abrePrazoParaReenvio");
     }
 
     [Fact]

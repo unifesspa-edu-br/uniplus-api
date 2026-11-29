@@ -35,7 +35,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COD", "Nome", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(faseId, null, FormularioDeTeste.CodigoDoPapel(papel)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
-            .ComIndeferimento(new IndeferimentoDoDocumento(false, null, [], false))
+            .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
             .ComFatos(null)
             .Criar().Value!;
@@ -96,39 +96,34 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
             .Should().Contain(item => item.Codigo == "exigencias_base_legal_nao_resolvida" && item.Ok);
     }
 
-    [Fact(DisplayName = "Grupo não admite reenvio quando a fase não permite complementação")]
-    public void Grupo_PendenciaReenvioSemComplementacao_RecusaForward()
+    [Fact(DisplayName = "Grupo é aceito na fase que não permite complementação, porque nenhuma exigência declara reenvio")]
+    public void Grupo_FaseSemComplementacao_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
         FaseCronograma fase = NovaFase(Guid.CreateVersion7(), permiteComplementacao: false);
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
 
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(fase.Id), 0).Value!;
-        RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null, true), 0, [], [regraDeDocumento]).Value!;
+        RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [regraDeDocumento]).Value!;
 
-        Result resultado = processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]);
-
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.PendenciaReenvioExigeComplementacao");
+        processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Fase com grupo que exige reenvio não pode deixar de permitir complementação")]
-    public void Grupo_RetirarComplementacaoDeFaseComPendenciaReenvio_RecusaReverso()
+    [Fact(DisplayName = "Redefinir o cronograma com um tipo de fase que não permite complementação é aceito com exigências na fase")]
+    public void Cronograma_FaseComExigenciasDeixaDePermitirComplementacao_Aceita()
     {
         ProcessoSeletivo processo = NovoProcesso();
         Guid faseCanonicaOrigemId = Guid.CreateVersion7();
         FaseCronograma faseComComplementacao = NovaFase(faseCanonicaOrigemId, permiteComplementacao: true);
         processo.DefinirCronogramaFases([faseComComplementacao], []).IsSuccess.Should().BeTrue();
-
         RegraDeComprovacao regraDeDocumento = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoQualquer(faseComComplementacao.Id), 0).Value!;
-        RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null, true), 0, [], [regraDeDocumento]).Value!;
+        RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [regraDeDocumento]).Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
 
-        FaseCronograma faseSemComplementacao = NovaFase(faseCanonicaOrigemId, permiteComplementacao: false);
-        Result resultado = processo.DefinirCronogramaFases([faseSemComplementacao], []);
+        Result resultado = processo.DefinirCronogramaFases([NovaFase(faseCanonicaOrigemId, permiteComplementacao: false)], []);
 
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("FaseCronograma.PendenciaReenvioExigeComplementacao");
+        resultado.IsSuccess.Should().BeTrue();
+        processo.DocumentosExigidos.Should().ContainSingle();
     }
 
     [Fact(DisplayName = "Regra de documento com mais de uma apresentação não impede a preparação da publicação")]

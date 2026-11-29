@@ -18796,7 +18796,7 @@
         "A consequência do documento não é reconhecida. Os valores aceitos são `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE` e `RETIRA_O_ACRESCIMO`. A declaração é opcional."
       ],
       "comoResolver": [
-        "Informe uma consequência válida ou omita o campo. Para abrir prazo de reenvio, use a propriedade `abrePrazoParaReenvio`."
+        "Informe uma consequência válida ou omita o campo."
       ],
       "ondeAparece": [
         "Definição de documentos exigidos do processo seletivo"
@@ -18826,7 +18826,7 @@
       "oQueAconteceu": [
         "Um documento exigido declara a fase em que é exigido e, opcionalmente, a etapa em que é\ncoletado, e a etapa tem de acontecer na mesma fase da exigência. Isso deixou de valer em uma\ndestas situações:",
         "- na definição dos documentos exigidos, a etapa indicada acontece em outra fase. A recusa aponta o campo `regrasDeComprovacao[a].documento.momento.etapaId` (ou `regrasDeComprovacao[a].itens[b].documento.momento.etapaId`, no item de um grupo), e a mensagem de detalhe cita a etapa pelo nome e a fase pela citação do cronograma, sem identificadores;\n- na definição das etapas do processo, uma etapa que já é citada por uma exigência foi movida\n  para outra fase. A mensagem de detalhe cita a etapa, o documento e a fase da exigência, e diz\n  que a etapa não pode passar para outra fase sem antes reconfigurar a exigência.",
-        "Na definição dos documentos, o sistema confere o vínculo de cada exigência: a fase, a etapa no processo (ver\n[`etapa_nao_pertence_ao_processo`](/erros/uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo)) e a etapa na fase. Esta última só é conferida quando a fase e a etapa existem no processo: a exigência de fase fora do cronograma não recebe esta recusa. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências, e dos demais assuntos da definição (formulário, repetição por grupo, datas de referência e reenvio), saem juntas em `errors`, junto com as recusas da montagem das outras exigências.",
+        "Na definição dos documentos, o sistema confere o vínculo de cada exigência: a fase, a etapa no processo (ver\n[`etapa_nao_pertence_ao_processo`](/erros/uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo)) e a etapa na fase. Esta última só é conferida quando a fase e a etapa existem no processo: a exigência de fase fora do cronograma não recebe esta recusa. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências, e dos demais assuntos da definição (formulário, repetição por grupo e datas de referência), saem juntas em `errors`, junto com as recusas da montagem das outras exigências.",
         "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado))."
       ],
       "comoResolver": [
@@ -18880,7 +18880,7 @@
         "Todo documento exigido é exigido numa fase do cronograma do processo. A fase indicada para a exigência não está no cronograma deste processo. A exigência sem fase, ou com o identificador da fase vazio, não recebe este código: recebe `uniplus.validacao.obrigatorio`, no mesmo campo, com a mensagem de que a exigência deve indicar a fase do cronograma em que o documento é exigido.",
         "Na gravação dos documentos, o campo é `regrasDeComprovacao[a].documento.momento.faseId` ou, para o documento de um item de grupo, `regrasDeComprovacao[a].itens[b].documento.momento.faseId`, com a posição da regra e a do item no corpo enviado. No diagnóstico do rascunho já gravado, o campo é o ponteiro `/documentosExigidos/exigencias/{n}/faseChave`, tanto para a fase ausente quanto para a que o cronograma não tem. Cada exigência com defeito vira uma recusa própria, e as recusas de todas as exigências saem juntas em `errors`. A mensagem diz que a fase da exigência deve ser uma das fases do cronograma do processo e não traz o identificador da fase.",
         "Ao reler a configuração congelada da versão publicada (na retificação em ato único e nas demais operações que leem essa versão), o sistema confere de cada exigência só a fase e a etapa, na ordem das exigências e, em cada uma, nesta ordem: a fase no cronograma, a etapa no processo e a etapa na fase. Essa leitura para na primeira recusa, que sai sozinha e sem campo. O formulário da exigência é conferido depois, e a recusa dele tem outro código ([`envelope_malformado`](/erros/uniplus.selecao.envelope_codec.envelope_malformado)).",
-        "Na definição, as recusas dos demais assuntos saem na mesma resposta, sem esperar a correção desta: o vínculo com a fase e a etapa, o formulário, a repetição por grupo, as datas de referência e o reenvio, nessa ordem, e em cada assunto pela posição da exigência. A exigência de fase fora do cronograma não recebe a recusa de etapa que não acontece na fase nem a de formulário de outra fase, porque não há fase para comparar. Na definição, o formulário que o processo ainda não tem não é recusado: só a publicação e a retificação o recusam. As recusas da montagem de cada exigência (tipo de documento, modelo, forma da condição) saem na mesma resposta, primeiro as da montagem, depois as de vínculo novo com o catálogo e por fim as dos assuntos acima. A exigência recusada na montagem, e o grupo que tem um item recusado, não recebem as conferências seguintes; as demais exigências recebem todas."
+        "Na definição, as recusas dos demais assuntos saem na mesma resposta, sem esperar a correção desta: o vínculo com a fase e a etapa, o formulário, a repetição por grupo e as datas de referência, nessa ordem, e em cada assunto pela posição da exigência. A exigência de fase fora do cronograma não recebe a recusa de etapa que não acontece na fase nem a de formulário de outra fase, porque não há fase para comparar. Na definição, o formulário que o processo ainda não tem não é recusado: só a publicação e a retificação o recusam. As recusas da montagem de cada exigência (tipo de documento, modelo, forma da condição) saem na mesma resposta, primeiro as da montagem, depois as de vínculo novo com o catálogo e por fim as dos assuntos acima. A exigência recusada na montagem, e o grupo que tem um item recusado, não recebem as conferências seguintes; as demais exigências recebem todas."
       ],
       "comoResolver": [
         "Na definição, indique para cada exigência recusada uma fase que esteja no cronograma deste processo."
@@ -19020,22 +19020,6 @@
       "ondeAparece": [
         "Gravação do rascunho do processo seletivo",
         "Definição de documentos exigidos do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.pendencia_reenvio_exige_complementacao",
-      "requisitos": [
-        "UNI-REQ-0520"
-      ],
-      "oQueAconteceu": [
-        "Uma exigência ou grupo abre prazo para reenvio, mas a fase correspondente não permite complementação de documentos."
-      ],
-      "comoResolver": [
-        "Habilite a complementação na fase permitida e redefina o cronograma, desative a abertura de prazo no documento ou grupo, ou mova a exigência para uma fase que permita complementação. Se a declaração veio de um modelo de formulário, ajuste o modelo."
-      ],
-      "ondeAparece": [
-        "Definição de documentos exigidos do processo seletivo",
-        "Aplicação de modelo de formulário"
       ]
     },
     {
@@ -19948,21 +19932,6 @@
         "Dois caminhos, conforme o que a fase de fato faz:",
         "- **A fase decide sobre candidatos.** Declare, entre os produtos dela, o resultado\n  que ela publica, com o papel correspondente (preliminar ou definitivo). É esse\n  resultado que o parecer individual fundamenta.\n- **A fase não decide** — é de preparação, de divulgação ou de recebimento de\n  documentos. Desmarque o parecer individual: ele pertence à fase que publica o\n  resultado.",
         "Declarar um resultado **preliminar** abre um ciclo de recurso, e a fase passa a\nexigir que ela mesma publique o definitivo do mesmo tipo de ato. A falta do\ndefinitivo é\n[recusa própria](/erros/uniplus.selecao.processo_seletivo.fase_com_preliminar_sem_definitivo),\ne vale antecipá-la ao acrescentar o produto."
-      ],
-      "ondeAparece": [
-        "Definição do cronograma de fases do processo seletivo"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.fase_cronograma.pendencia_reenvio_exige_complementacao",
-      "requisitos": [
-        "UNI-REQ-0520"
-      ],
-      "oQueAconteceu": [
-        "A fase deixaria de permitir complementação, mas uma exigência ou grupo nela ainda abre prazo para reenvio."
-      ],
-      "comoResolver": [
-        "Desative a abertura de prazo nas exigências e grupos da fase, mova-os para uma fase que permita complementação ou ajuste a permissão no cadastro da fase canônica."
       ],
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo"
@@ -27277,7 +27246,7 @@
         "A consequência informada para o grupo não é reconhecida. Na definição dos documentos exigidos, o campo da resposta indica a posição do item."
       ],
       "comoResolver": [
-        "Informe `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE` ou `RETIRA_O_ACRESCIMO`, ou omita a consequência. Para abrir prazo de reenvio, use `abrePrazoParaReenvio`."
+        "Informe `ELIMINA_DO_PROCESSO`, `RETIRA_A_MODALIDADE` ou `RETIRA_O_ACRESCIMO`, ou omita a consequência."
       ],
       "ondeAparece": [
         "Definição dos documentos exigidos do processo seletivo."
@@ -27593,22 +27562,6 @@
       ],
       "comoResolver": [
         "Retire a quantidade mínima."
-      ],
-      "ondeAparece": [
-        "Definição dos documentos exigidos do processo seletivo."
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.regra_de_comprovacao.reenvio_proibido_em_regra_de_documento",
-      "requisitos": [
-        "UNI-REQ-0520"
-      ],
-      "oQueAconteceu": [
-        "Uma regra de documento declarou `indeferimento.abrePrazoParaReenvio` como verdadeiro. A regra de documento não tem indeferimento próprio: o reenvio pertence à exigência do documento, em `documento.indeferimento.abrePrazoParaReenvio`, e o grupo de comprovação declara o reenvio no `indeferimento` dele. Sem a recusa, a declaração seria descartada e a leitura seguinte não a traria de volta.",
-        "O campo da resposta é `regrasDeComprovacao[i].indeferimento.abrePrazoParaReenvio`, com a posição da regra, e as demais recusas do pedido vêm na mesma resposta. Nada é gravado."
-      ],
-      "comoResolver": [
-        "Retire `abrePrazoParaReenvio` do `indeferimento` da regra de documento. Para abrir prazo de reenvio dessa exigência, declare `abrePrazoParaReenvio` em `documento.indeferimento`."
       ],
       "ondeAparece": [
         "Definição dos documentos exigidos do processo seletivo."

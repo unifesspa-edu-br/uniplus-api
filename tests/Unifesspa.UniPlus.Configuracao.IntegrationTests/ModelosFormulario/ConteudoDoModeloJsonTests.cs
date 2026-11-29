@@ -97,7 +97,7 @@ public sealed class ConteudoDoModeloJsonTests
     {
         string json = JsonDocumentoLegadoRegravado.Replace(
             "\"gruposDeDocumentos\":[]",
-            $"\"gruposDeDocumentos\":[{{\"quantidadeMinima\":null,\"consequenciaDoDescumprimento\":null,\"abrePrazoParaReenvio\":false,\"basesLegais\":[],\"documentos\":[{DocumentoMinimoJson}]}}]",
+            $"\"gruposDeDocumentos\":[{{\"quantidadeMinima\":null,\"consequenciaDoDescumprimento\":null,\"basesLegais\":[],\"documentos\":[{DocumentoMinimoJson}]}}]",
             StringComparison.Ordinal);
 
         ConteudoDoModelo conteudo = ConteudoDoModeloJson.Desserializar(json);
@@ -297,7 +297,7 @@ public sealed class ConteudoDoModeloJsonTests
         """{"escolha":"EXIGE_DOCUMENTO_VALIDO","referencia":{"tipo":"DATA_ESPECIFICA","data":"2027-02-01","faseCodigo":null},"efeitoDoVencimento":"ACEITAR_COM_AVISO"}""";
 
     private const string DocumentoCertidaoJson =
-        $$$"""{"faseCodigo":"HABILITACAO","tipoDocumentoCodigo":"CERTIDAO","obrigatorio":false,"quando":[[{"codigoDoDado":"QUILOMBOLA","operador":"IGUAL","valor":true}]],"consequenciaDoDescumprimento":"RETIRA_A_MODALIDADE","abrePrazoParaReenvio":true,"basesLegais":[{"referencia":"Lei 12.711/2012","abrangencia":"NACIONAL","situacao":"VIGENTE","observacao":"Art. 3"},{"referencia":"Portaria 18/2012","abrangencia":"NACIONAL","situacao":"VIGENTE","observacao":null}],"prazoDeEmissao":{{{PrazoCompletoJson}}},"validade":{{{ValidadeCompletaJson}}},"porOpcao":{"codigoDoDado":"OPCAO_DE_CURSO","exceto":["MEDICINA","ODONTOLOGIA"]}}""";
+        $$$"""{"faseCodigo":"HABILITACAO","tipoDocumentoCodigo":"CERTIDAO","obrigatorio":false,"quando":[[{"codigoDoDado":"QUILOMBOLA","operador":"IGUAL","valor":true}]],"consequenciaDoDescumprimento":"RETIRA_A_MODALIDADE","basesLegais":[{"referencia":"Lei 12.711/2012","abrangencia":"NACIONAL","situacao":"VIGENTE","observacao":"Art. 3"},{"referencia":"Portaria 18/2012","abrangencia":"NACIONAL","situacao":"VIGENTE","observacao":null}],"prazoDeEmissao":{{{PrazoCompletoJson}}},"validade":{{{ValidadeCompletaJson}}},"porOpcao":{"codigoDoDado":"OPCAO_DE_CURSO","exceto":["MEDICINA","ODONTOLOGIA"]}}""";
 
     private const string ItemQuilombolaJson =
         """{"codigoDoDado":"QUILOMBOLA","ordem":0,"paginaCodigo":null,"rotulo":"Pergunta","tipoDeCampo":"SIM_OU_NAO","formato":null,"ajuda":null,"obrigatoriedade":{"tipo":"SEMPRE","predicado":null},"exibicao":null,"restricoes":[],"pedirConfirmacao":false,"impedimento":null}""";
@@ -318,10 +318,10 @@ public sealed class ConteudoDoModeloJsonTests
         """{"escolha":"NAO_EXIGE_DOCUMENTO_VALIDO","referencia":null,"efeitoDoVencimento":null}""";
 
     private const string DocumentoMinimoJson =
-        """{"faseCodigo":"INSCRICAO","tipoDocumentoCodigo":"RG","obrigatorio":true,"quando":null,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","abrePrazoParaReenvio":false,"basesLegais":[],"prazoDeEmissao":null,"validade":null,"porOpcao":null}""";
+        """{"faseCodigo":"INSCRICAO","tipoDocumentoCodigo":"RG","obrigatorio":true,"quando":null,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","basesLegais":[],"prazoDeEmissao":null,"validade":null,"porOpcao":null}""";
 
     private const string GrupoDeDocumentosJson =
-        $$"""{"quantidadeMinima":2,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","abrePrazoParaReenvio":true,"basesLegais":[],"documentos":[{{DocumentoCertidaoJson}}]}""";
+        $$"""{"quantidadeMinima":2,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","basesLegais":[],"documentos":[{{DocumentoCertidaoJson}}]}""";
 
     private const string JsonCompleto =
         $$"""{"titulo":"Inscri\u00E7\u00E3o \u0022Medicina\u0022 \u003C2027\u003E","paginas":[{{PaginaDadosJson}},{{PaginaRevisaoJson}}],"itens":[{{ItemRendaJson}}],"termos":[{{TermoUsoJson}}],"pressupostos":["COR_RACA"],"grupos":[{{GrupoFamiliaJson}}],"documentosExigidos":[{{DocumentoCertidaoJson}}],"gruposDeDocumentos":[{{GrupoDeDocumentosJson}}]}""";
@@ -336,10 +336,10 @@ public sealed class ConteudoDoModeloJsonTests
         $$"""{"titulo":"Legado","paginas":[{"codigo":"DADOS","ordem":0,"tipo":"SECAO","bloco":null,"titulo":"Dados","descricao":null,"aviso":null,"exibicao":null}],"itens":[{{ItemQuilombolaJson}}],"termos":[],"pressupostos":[],"grupos":[{"codigo":"FAMILIA","ordem":0,"paginaCodigo":null,"rotulo":"Fam\u00EDlia","minimo":1,"maximo":null,"incluiCandidato":false,"exibicao":null,"obrigatoriedade":{"tipo":"NUNCA","predicado":null},"subitens":[]}],"documentosExigidos":[],"gruposDeDocumentos":[]}""";
 
     private const string JsonDocumentoLegado =
-        """{"titulo":null,"paginas":[],"itens":[],"termos":[],"pressupostos":[],"grupos":[],"documentosExigidos":[{"faseCodigo":"INSCRICAO","tipoDocumentoCodigo":"RG","obrigatorio":true,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","abrePrazoParaReenvio":false,"basesLegais":[{"referencia":"Lei 1","abrangencia":"NACIONAL","situacao":"VIGENTE"}],"porOpcao":null}]}""";
+        """{"titulo":null,"paginas":[],"itens":[],"termos":[],"pressupostos":[],"grupos":[],"documentosExigidos":[{"faseCodigo":"INSCRICAO","tipoDocumentoCodigo":"RG","obrigatorio":true,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","basesLegais":[{"referencia":"Lei 1","abrangencia":"NACIONAL","situacao":"VIGENTE"}],"porOpcao":null}]}""";
 
     private const string JsonDocumentoLegadoRegravado =
-        """{"titulo":null,"paginas":[],"itens":[],"termos":[],"pressupostos":[],"grupos":[],"documentosExigidos":[{"faseCodigo":"INSCRICAO","tipoDocumentoCodigo":"RG","obrigatorio":true,"quando":null,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","abrePrazoParaReenvio":false,"basesLegais":[{"referencia":"Lei 1","abrangencia":"NACIONAL","situacao":"VIGENTE","observacao":null}],"prazoDeEmissao":null,"validade":null,"porOpcao":null}],"gruposDeDocumentos":[]}""";
+        """{"titulo":null,"paginas":[],"itens":[],"termos":[],"pressupostos":[],"grupos":[],"documentosExigidos":[{"faseCodigo":"INSCRICAO","tipoDocumentoCodigo":"RG","obrigatorio":true,"quando":null,"consequenciaDoDescumprimento":"ELIMINA_DO_PROCESSO","basesLegais":[{"referencia":"Lei 1","abrangencia":"NACIONAL","situacao":"VIGENTE","observacao":null}],"prazoDeEmissao":null,"validade":null,"porOpcao":null}],"gruposDeDocumentos":[]}""";
 
     private static ConteudoDoModelo ConteudoCompleto() => new(
         "Inscrição \"Medicina\" <2027>",
@@ -351,7 +351,7 @@ public sealed class ConteudoDoModeloJsonTests
         ["COR_RACA"],
         [GrupoCompleto()],
         new ConjuntoDeDocumentosDoModelo(
-            [DocumentoCompleto()], [new GrupoDeDocumentosDoModelo(2, new IndeferimentoDoGrupoDeDocumentosDoModelo("ELIMINA_DO_PROCESSO", [], true), [DocumentoCompleto()])]));
+            [DocumentoCompleto()], [new GrupoDeDocumentosDoModelo(2, new IndeferimentoDoGrupoDeDocumentosDoModelo("ELIMINA_DO_PROCESSO", []), [DocumentoCompleto()])]));
 
     private static ConteudoDoModelo ConteudoMinimo() => new(
         null,
@@ -391,8 +391,7 @@ public sealed class ConteudoDoModeloJsonTests
         "HABILITACAO", "CERTIDAO", Quando("QUILOMBOLA", true),
         new IndeferimentoDoDocumentoDoModelo(
             false, "RETIRA_A_MODALIDADE",
-            [new BaseLegalDoModelo("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3"), new BaseLegalDoModelo("Portaria 18/2012", "NACIONAL", "VIGENTE", null)],
-            AbrePrazoParaReenvio: true),
+            [new BaseLegalDoModelo("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3"), new BaseLegalDoModelo("Portaria 18/2012", "NACIONAL", "VIGENTE", null)]),
         RequisitosCompletos(),
         new ExigenciaPorOpcao("OPCAO_DE_CURSO", ["MEDICINA", "ODONTOLOGIA"]));
 

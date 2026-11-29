@@ -17,7 +17,7 @@ public sealed class DocumentosExigidosDoEsquemaDaConfiguracaoTests
     private const string ExigenciaCompleta = """
         { "chave": "exigencia_comprovante_renda", "tipoDocumentoCodigo": "COMPROVANTE_RENDA",
           "faseChave": "inscricao", "etapaChave": "etapa_prova_objetiva", "formularioCodigo": "INSCRICAO",
-          "aplicabilidade": "CONDICIONAL", "obrigatorio": true, "abrePrazoParaReenvio": false, "consequenciaDoDescumprimento": "RETIRA_O_ACRESCIMO",
+          "aplicabilidade": "CONDICIONAL", "obrigatorio": true, "consequenciaDoDescumprimento": "RETIRA_O_ACRESCIMO",
           "condicoes": [ [ { "codigoDoDado": "RENDA_FAMILIAR", "operador": "MENOR_IGUAL", "valor": 3 } ] ],
           "basesLegais": [ { "referencia": "Decreto 6.593/2008", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO" } ],
           "prazoDeEmissao": { "escolha": "COM_PRAZO", "valor": 90, "unidade": "DIAS", "referencia": { "tipo": "FIM_DAS_INSCRICOES" }, "efeitoForaDoPrazo": "RECUSAR_DOCUMENTO" },
@@ -26,23 +26,21 @@ public sealed class DocumentosExigidosDoEsquemaDaConfiguracaoTests
           "tamanhoMaximoBytes": 5242880 }
         """;
 
-    [Fact(DisplayName = "A exigência completa valida e a só com a chave e as duas escolhas do indeferimento, como num rascunho, também")]
-    public void Exigencia_CompletaEApenasComAChaveEAsEscolhas_Valida()
+    [Fact(DisplayName = "A exigência completa valida e a só com a chave e a obrigatoriedade, como num rascunho, também")]
+    public void Exigencia_CompletaEApenasComAChaveEAObrigatoriedade_Valida()
     {
         CaminhosComErro(Documento(ExigenciaCompleta), $"{Exigencias}#/$defs/exigencia").Should().BeEmpty();
-        CaminhosComErro(Documento("""{ "chave": "rascunho", "obrigatorio": false, "abrePrazoParaReenvio": false }"""), $"{Exigencias}#/$defs/exigencia").Should().BeEmpty();
+        CaminhosComErro(Documento("""{ "chave": "rascunho", "obrigatorio": false }"""), $"{Exigencias}#/$defs/exigencia").Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "A exigência sem a obrigatoriedade ou sem a escolha de prazo para reenvio é recusada")]
-    [InlineData("""{ "chave": "x", "abrePrazoParaReenvio": false }""")]
-    [InlineData("""{ "chave": "x", "obrigatorio": false }""")]
-    [InlineData("""{ "chave": "x" }""")]
-    public void Exigencia_SemAsEscolhasDoIndeferimento_Recusa(string exigencia)
-    {
-        ArgumentNullException.ThrowIfNull(exigencia);
+    [Fact(DisplayName = "A exigência sem a obrigatoriedade é recusada")]
+    public void Exigencia_SemObrigatoriedade_Recusa() =>
+        CaminhosComErro(Documento("""{ "chave": "x" }"""), $"{Exigencias}#/$defs/exigencia").Should().Contain("");
 
-        CaminhosComErro(Documento(exigencia), $"{Exigencias}#/$defs/exigencia").Should().Contain("");
-    }
+    [Fact(DisplayName = "A exigência que declara prazo para reenvio é recusada no caminho do campo, que o esquema não define")]
+    public void Exigencia_ComPrazoParaReenvio_RecusaNoCaminhoDoCampo() =>
+        CaminhosComErro(Documento("""{ "chave": "x", "obrigatorio": false, "abrePrazoParaReenvio": false }"""), $"{Exigencias}#/$defs/exigencia")
+            .Should().Contain("/abrePrazoParaReenvio");
 
     [Fact(DisplayName = "A exigência sem chave é recusada")]
     public void Exigencia_SemChave_Recusa() =>
@@ -125,7 +123,7 @@ public sealed class DocumentosExigidosDoEsquemaDaConfiguracaoTests
         string definicao = $"{Exigencias}#/$defs/exigencia";
         string longo = new('A', 61);
 
-        CaminhosComErro(Documento("""{ "chave": "x", "obrigatorio": true, "abrePrazoParaReenvio": false, "modelo": { "nomeArquivo": "modelo.docx", "formato": "docx", "hashSha256": "0000000000000000000000000000000000000000000000000000000000000000" } }"""), definicao)
+        CaminhosComErro(Documento("""{ "chave": "x", "obrigatorio": true, "modelo": { "nomeArquivo": "modelo.docx", "formato": "docx", "hashSha256": "0000000000000000000000000000000000000000000000000000000000000000" } }"""), definicao)
             .Should().BeEmpty();
         CaminhosComErro(Documento($$"""{ "chave": "x", "tipoDocumentoCodigo": "{{longo}}", "hipoteseLegal": "{{new string('h', 41)}}" }"""), definicao)
             .Should().Contain(["/tipoDocumentoCodigo", "/hipoteseLegal"]);

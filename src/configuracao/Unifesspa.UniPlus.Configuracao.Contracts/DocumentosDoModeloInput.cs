@@ -37,8 +37,6 @@ public sealed record DocumentoExigidoDoModeloInput(
 public sealed record IndeferimentoDoDocumentoDoModeloInput(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     bool? Obrigatorio,
-    [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
-    bool? AbrePrazoParaReenvio,
     [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null,
     IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais = null);
 
@@ -54,7 +52,7 @@ public sealed record RequisitosDoDocumentoDoModeloInput(
 /// O indeferimento de um grupo de documentos do modelo: a consequência de o candidato não apresentar a
 /// quantidade mínima de documentos do grupo e as bases legais que a sustentam.
 /// </summary>
-public sealed record IndeferimentoDoGrupoDeDocumentosDoModeloInput([property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais = null, bool? AbrePrazoParaReenvio = null);
+public sealed record IndeferimentoDoGrupoDeDocumentosDoModeloInput([property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDoDescumprimento = null, IReadOnlyList<BaseLegalDoModeloInput?>? BasesLegais = null);
 
 /// <summary>
 /// Documentos dos quais o candidato apresenta ao menos a quantidade mínima: quantidade ausente vale um e o

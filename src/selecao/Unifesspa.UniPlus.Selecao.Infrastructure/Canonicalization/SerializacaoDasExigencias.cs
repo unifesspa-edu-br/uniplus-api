@@ -68,7 +68,6 @@ internal static class SerializacaoDasExigencias
         ["forma"] = regra.Forma.Codigo(),
         ["exigenciaId"] = regra.Forma == FormaDeComprovacao.Documento ? regra.DocumentoExigidoId : null,
         ["quantidadeMinima"] = regra.QuantidadeMinima,
-        ["abrePrazoParaReenvio"] = regra.AbrePrazoParaReenvio,
         ["consequenciaDoDescumprimento"] = regra.ConsequenciaDoDescumprimento?.Codigo(),
         ["basesLegais"] = SerializarBasesLegaisDaRegra(regra.BasesLegaisResolvidas()),
         ["criterioDeDistincao"] = regra.Distincao?.Criterio?.Codigo(),
@@ -149,7 +148,6 @@ internal static class SerializacaoDasExigencias
     private static void AcrescentarDetalhesDaExigencia(JsonObject item, DocumentoExigido exigencia)
     {
         item["obrigatorio"] = exigencia.Obrigatorio;
-        item["abrePrazoParaReenvio"] = exigencia.AbrePrazoParaReenvio;
         item["consequenciaDoDescumprimento"] = exigencia.ConsequenciaDoDescumprimento?.Codigo();
         ContextoDosRotulos.Acrescentar(item, "consequenciaDoDescumprimento", exigencia.ConsequenciaDoDescumprimento);
         item["condicoes"] = SerializarCondicaoGatilho(exigencia.Condicoes);

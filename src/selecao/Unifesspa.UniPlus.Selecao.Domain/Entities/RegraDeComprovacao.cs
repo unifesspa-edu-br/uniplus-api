@@ -27,7 +27,6 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
     public DocumentoExigido? DocumentoExigido { get; private set; }
     public int? QuantidadeMinima { get; private set; }
     public ConsequenciaDoDescumprimento? ConsequenciaDoDescumprimento { get; private set; }
-    public bool AbrePrazoParaReenvio { get; private set; }
     public DistincaoDasApresentacoes? Distincao { get; private set; }
 
     /// <summary>Grupo do formulário a cujos registros a regra se aplica (ADR-0138).</summary>
@@ -87,7 +86,7 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
         ArgumentNullException.ThrowIfNull(itens);
         ConferirFormaDoGrupo(declaracao.Forma);
         ArgumentOutOfRangeException.ThrowIfNegative(ordem);
-        Result<CombinacaoDoGrupo> combinacao = CombinacaoDoGrupo.Declarar(declaracao.Forma, declaracao.QuantidadeMinima, declaracao.ConsequenciaDoDescumprimento, itens.Count, basesLegais.Count > 0, declaracao.AbrePrazoParaReenvio);
+        Result<CombinacaoDoGrupo> combinacao = CombinacaoDoGrupo.Declarar(declaracao.Forma, declaracao.QuantidadeMinima, declaracao.ConsequenciaDoDescumprimento, itens.Count, basesLegais.Count > 0);
         List<FieldError> recusas = [.. ComposicaoDoGrupo.Recusas(itens, grupoDoFormularioParaRepeticao), .. combinacao.Errors];
         return recusas.Count > 0 ? Result<RegraDeComprovacao>.ValidationFailure(recusas)
             : Result<RegraDeComprovacao>.Success(NovoGrupo(ordem, combinacao.Value!, basesLegais, itens, grupoDoFormularioParaRepeticao?.Trim()));
@@ -118,7 +117,6 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
             Ordem = ordem,
             QuantidadeMinima = combinacao.QuantidadeMinima,
             ConsequenciaDoDescumprimento = CatalogoDe<ConsequenciaDoDescumprimento>.TentarObter(combinacao.ConsequenciaDoDescumprimento, out ConsequenciaDoDescumprimento valor) ? valor : null,
-            AbrePrazoParaReenvio = combinacao.AbrePrazoParaReenvio,
             GrupoDoFormularioParaRepeticao = grupoDoFormularioParaRepeticao,
         };
         regra.VincularItensEBasesLegais(itens, basesLegais);

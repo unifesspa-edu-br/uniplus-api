@@ -72,7 +72,7 @@ public sealed class ModelosCitadosNoRascunhoTests(CascadingFixture fixture)
                 (CampoDaExigencia("aplicabilidade"), "uniplus.selecao.documento_exigido.aplicabilidade_obrigatoria"),
                 (CampoDaExigencia("formatosPermitidos"), "uniplus.selecao.formatos_permitidos.obrigatorio"));
 
-    // O documento mínimo do teste só traz chave, obrigatorio e abrePrazoParaReenvio: as cinco ausências são esperadas,
+    // O documento mínimo do teste só traz a chave e a obrigatoriedade: as cinco ausências são esperadas,
     // e o modelo confirmado não acrescenta recusa nenhuma.
     private static string CampoDaExigencia(string campo) => $"/documentosExigidos/exigencias/0/{campo}";
 

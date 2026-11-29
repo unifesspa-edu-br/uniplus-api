@@ -5647,11 +5647,6 @@
       "titulo": "O modelo de documento citado não existe neste processo"
     },
     {
-      "codigo": "uniplus.selecao.documento_exigido.pendencia_reenvio_exige_complementacao",
-      "status": 422,
-      "titulo": "A fase não permite complementação — a abertura de prazo para reenvio exige complementação"
-    },
-    {
       "codigo": "uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma",
       "status": 422,
       "titulo": "A fase em que o fato citado na condição de aplicação é conhecido não pertence ao cronograma deste processo"
@@ -5925,11 +5920,6 @@
       "codigo": "uniplus.selecao.fase_cronograma.parecer_individual_sem_resultado",
       "status": 422,
       "titulo": "A fase promete parecer individual e não publica nenhum resultado"
-    },
-    {
-      "codigo": "uniplus.selecao.fase_cronograma.pendencia_reenvio_exige_complementacao",
-      "status": 422,
-      "titulo": "A fase não pode perder PermiteComplementacao — é referenciada por documento exigido que abre prazo para reenvio"
     },
     {
       "codigo": "uniplus.selecao.fase_cronograma.permutacao_de_ordem_nao_suportada",
@@ -8175,11 +8165,6 @@
       "codigo": "uniplus.selecao.regra_de_comprovacao.quantidade_minima_proibida_quando_exige_todos",
       "status": 422,
       "titulo": "O grupo que exige todos os itens não declara quantidade mínima"
-    },
-    {
-      "codigo": "uniplus.selecao.regra_de_comprovacao.reenvio_proibido_em_regra_de_documento",
-      "status": 422,
-      "titulo": "A regra de documento não declara reenvio próprio; o reenvio é declarado na exigência"
     },
     {
       "codigo": "uniplus.selecao.regra_de_comprovacao.regra_contem_a_si_mesma",

@@ -29,10 +29,10 @@ public sealed class ConjuntoLidoDeDocumentosTests
     }
 
     private static DocumentoExigidoDoModeloInput Documento(string tipo = "RG") =>
-        new("INSCRICAO", tipo, new IndeferimentoDoDocumentoDoModeloInput(true, false, "RETIRA_O_ACRESCIMO", []), [[new CondicaoPrecondicaoInput("CERTIFICADO", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
+        new("INSCRICAO", tipo, new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), [[new CondicaoPrecondicaoInput("CERTIFICADO", "IGUAL", JsonSerializer.SerializeToElement(true))]]);
 
     private static Grupo GrupoQueIndefere(string consequenciaDoDescumprimento, params DocumentoExigidoDoModeloInput[] documentos) =>
-        new(2, new IndeferimentoDoGrupoDeDocumentosDoModeloInput(consequenciaDoDescumprimento, [new BaseLegalDoModeloInput("Lei 12.711/2012", "FEDERAL", "RESOLVIDO", null)], false), documentos);
+        new(2, new IndeferimentoDoGrupoDeDocumentosDoModeloInput(consequenciaDoDescumprimento, [new BaseLegalDoModeloInput("Lei 12.711/2012", "FEDERAL", "RESOLVIDO", null)]), documentos);
 
     [Fact(DisplayName = "O grupo lido guarda a quantidade mínima como veio, o indeferimento e os documentos, sem recusa")]
     public void Ler_GrupoValido_GuardaQuantidadeIndeferimentoEDocumentos()

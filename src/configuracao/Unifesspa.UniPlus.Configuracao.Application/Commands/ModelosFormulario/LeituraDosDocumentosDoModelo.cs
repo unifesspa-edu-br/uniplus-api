@@ -11,8 +11,6 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _recusas)
 {
-    private const string MensagemDoReenvio = "Informe se o indeferimento abre prazo para reenvio.";
-
     private readonly List<DocumentoDeGrupoNaoLido> _documentosDeGruposNaoLidos = [];
 
     /// <summary>O dado das opções que cada documento recusado multiplica, como veio no pedido.</summary>
@@ -101,11 +99,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
 
         List<BaseLegalDoModelo> basesLegais = LerBasesLegais(entrada.BasesLegais, $"{campo}.indeferimento");
         LerConsequencia(entrada.ConsequenciaDoDescumprimento, $"{campo}.indeferimento.consequenciaDoDescumprimento");
-        bool abrePrazo = grupo.Documentos is { Count: > 0 }
-            ? Informado(entrada.AbrePrazoParaReenvio, $"{campo}.indeferimento.abrePrazoParaReenvio", MensagemDoReenvio)
-            : entrada.AbrePrazoParaReenvio is true;
-
-        return new IndeferimentoDoGrupoDeDocumentosDoModelo(entrada.ConsequenciaDoDescumprimento, basesLegais, abrePrazo);
+        return new IndeferimentoDoGrupoDeDocumentosDoModelo(entrada.ConsequenciaDoDescumprimento, basesLegais);
     }
 
     /// <summary>
@@ -169,8 +163,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
         RecusarCodigosAusentes(entrada, campo);
         LerConsequencia(bloco?.ConsequenciaDoDescumprimento, $"{caminho}.consequenciaDoDescumprimento");
         bool obrigatorio = Informado(bloco?.Obrigatorio, $"{caminho}.obrigatorio", "Informe se o documento é obrigatório.");
-        bool abrePrazo = Informado(bloco?.AbrePrazoParaReenvio, $"{caminho}.abrePrazoParaReenvio", MensagemDoReenvio);
-        return new IndeferimentoDoDocumentoDoModelo(obrigatorio, bloco?.ConsequenciaDoDescumprimento, basesLegais, abrePrazo);
+        return new IndeferimentoDoDocumentoDoModelo(obrigatorio, bloco?.ConsequenciaDoDescumprimento, basesLegais);
     }
 
     private bool Informado(bool? valor, string campo, string mensagem)

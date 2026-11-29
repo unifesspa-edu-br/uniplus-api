@@ -21,7 +21,6 @@ internal static class EscritaDaExigencia
         ["condicoes"] = AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes,
         ["consequenciaDoDescumprimento"] = IndeferimentoDoDocumentoInput.CaminhoDaConsequencia,
         ["obrigatorio"] = IndeferimentoDoDocumentoInput.CaminhoDoObrigatorio,
-        ["abrePrazoParaReenvio"] = IndeferimentoDoDocumentoInput.CaminhoDoPrazoParaReenvio,
         ["tamanhoMaximoBytes"] = RequisitosDoDocumentoInput.CaminhoDoTamanhoMaximo,
     };
 

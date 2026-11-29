@@ -215,7 +215,6 @@ public sealed class GrupoRepetivelEndpointTests
         indeferimento = new
         {
             obrigatorio = true,
-            abrePrazoParaReenvio = false,
             basesLegais = new[] { new { referencia = "Res. Unifesspa 532/2021", abrangencia = "INTERNA_NORMA", situacao = "RESOLVIDO" } },
         },
         requisitos = RequisitosDoDocumentoDeTeste.QualquerFormatoEmJson,

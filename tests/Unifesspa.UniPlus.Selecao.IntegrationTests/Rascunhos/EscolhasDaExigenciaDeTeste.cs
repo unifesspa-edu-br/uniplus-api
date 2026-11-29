@@ -6,5 +6,5 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 /// </summary>
 internal static class EscolhasDaExigenciaDeTeste
 {
-    internal const string Json = "\"obrigatorio\": true, \"abrePrazoParaReenvio\": false";
+    internal const string Json = "\"obrigatorio\": true";
 }

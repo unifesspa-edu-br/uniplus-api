@@ -27,7 +27,7 @@ internal static class ManifestoDeExigenciasFatosEFormulario
             [
                 "Chave", "ExigidoNaFaseId", "ExigidoNaEtapaId", "FormularioCodigo", "TipoDocumentoOrigemId", "TipoDocumentoCodigo", "TipoDocumentoNome",
                 "TipoDocumentoCategoria", "ClassificacaoProtecao", "FinalidadeTratamento", "HipoteseLegal", "FatosComprovados",
-                "Aplicabilidade", "Obrigatorio", "ConsequenciaDoDescumprimento", "AbrePrazoParaReenvio",
+                "Aplicabilidade", "Obrigatorio", "ConsequenciaDoDescumprimento",
                 "Condicoes", "BasesLegais", "PrazoDeEmissao", "Validade", "FormatosPermitidos", "Modelo",
                 "TamanhoMaximoBytes", "Requisitos",
             ],
@@ -51,7 +51,7 @@ internal static class ManifestoDeExigenciasFatosEFormulario
         [typeof(RegraDeComprovacao)] = (
             [
                 "RegraQueContemId", "Ordem", "Forma", "DocumentoExigidoId", "QuantidadeMinima", "ConsequenciaDoDescumprimento", "Itens",
-                "BasesLegais", "Distincao", "GrupoDoFormularioParaRepeticao", "AbrePrazoParaReenvio",
+                "BasesLegais", "Distincao", "GrupoDoFormularioParaRepeticao",
             ],
             [
                 ("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2)."),

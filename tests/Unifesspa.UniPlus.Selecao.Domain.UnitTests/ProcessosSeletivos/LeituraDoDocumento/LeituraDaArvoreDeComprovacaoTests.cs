@@ -116,12 +116,12 @@ public sealed class LeituraDaArvoreDeComprovacaoTests
         Causas(lidas).Should().Equal(($"{Raiz}/0/itens/0/exigenciaChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
     }
 
-    [Fact(DisplayName = "O grupo sem a escolha de prazo para reenvio é recusado no campo dela, e a regra de documento sem ela é aceita")]
-    public void Grupo_SemEscolhaDeReenvio_Recusa()
+    [Fact(DisplayName = "O grupo e a regra de documento são lidos sem nenhuma escolha de reenvio")]
+    public void GrupoERegraDeDocumento_SemEscolhaDeReenvio_SaoLidos()
     {
-        RegraDeComprovacaoNoDocumento grupo = Grupo(0, FormaDeComprovacao.TodosOsItens, Folha(0, "identidade")) with { AbrePrazoParaReenvio = null };
+        RegraDeComprovacaoNoDocumento grupo = Grupo(0, FormaDeComprovacao.TodosOsItens, Folha(0, "identidade"));
 
-        Causas(Ler(DuasExigencias, grupo)).Should().Equal(($"{Raiz}/0/abrePrazoParaReenvio", "uniplus.validacao.obrigatorio"));
+        Causas(Ler(DuasExigencias, grupo)).Should().BeEmpty();
         Causas(Ler(DuasExigencias, Folha(0, "identidade"))).Should().BeEmpty();
     }
 }

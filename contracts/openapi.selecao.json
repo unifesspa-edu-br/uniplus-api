@@ -20241,8 +20241,7 @@
         "additionalProperties": false,
         "required": [
           "chave",
-          "obrigatorio",
-          "abrePrazoParaReenvio"
+          "obrigatorio"
         ],
         "properties": {
           "id": {
@@ -20350,11 +20349,6 @@
           "obrigatorio": {
             "title": "Obrigat\u00F3rio",
             "description": "Se a entrega do documento \u00E9 obrigat\u00F3ria. \u00C9 obrigat\u00F3rio informar: ausente, o documento \u00E9 recusado, e n\u00E3o vale falso.",
-            "type": "boolean"
-          },
-          "abrePrazoParaReenvio": {
-            "title": "Prazo para reenvio",
-            "description": "Indica se ser\u00E1 aberto prazo para reenvio. \u00C9 obrigat\u00F3rio informar: ausente, o documento \u00E9 recusado, e n\u00E3o vale falso.",
             "type": "boolean"
           },
           "consequenciaDoDescumprimento": {
@@ -21740,11 +21734,6 @@
             "description": "Na regra de documento, quantidade de apresenta\u00E7\u00F5es exigidas, at\u00E9 366; no grupo, quantidade m\u00EDnima de itens cumpridos.",
             "type": "integer",
             "minimum": 1
-          },
-          "abrePrazoParaReenvio": {
-            "title": "Prazo para reenvio",
-            "description": "Indica se o indeferimento abre prazo para reenvio dos documentos. O grupo de itens declara a escolha; a regra de documento a deixa ausente, pois o reenvio \u00E9 da exig\u00EAncia do documento.",
-            "type": "boolean"
           },
           "consequenciaDoDescumprimento": {
             "title": "Consequ\u00EAncia",
@@ -24691,25 +24680,16 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalDto"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": "boolean",
-            "default": false
           }
         }
       },
       "IndeferimentoDoDocumentoInput": {
         "required": [
-          "obrigatorio",
-          "abrePrazoParaReenvio"
+          "obrigatorio"
         ],
         "type": "object",
         "properties": {
           "obrigatorio": {
-            "type": "boolean",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
-          "abrePrazoParaReenvio": {
             "type": "boolean",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
           },
@@ -24756,10 +24736,6 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalDto"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": "boolean",
-            "default": false
           }
         }
       },
@@ -24784,12 +24760,6 @@
             "items": {
               "$ref": "#/components/schemas/BaseLegalInput"
             }
-          },
-          "abrePrazoParaReenvio": {
-            "type": [
-              "null",
-              "boolean"
-            ]
           }
         }
       },

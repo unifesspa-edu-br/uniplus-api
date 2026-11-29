@@ -58,7 +58,6 @@ public sealed class RegraDeComprovacaoConfiguration : IEntityTypeConfiguration<R
 
         builder.Property(n => n.Ordem).IsRequired();
         builder.Property(n => n.Forma).HasColumnName("forma").IsRequired();
-        builder.Property(n => n.AbrePrazoParaReenvio).HasComment("Indica se o grupo abre prazo para reenvio dos documentos.");
         builder.Property(n => n.ConsequenciaDoDescumprimento).HasMaxLength(ConsequenciaDoDescumprimentoMaxLength);
 
         builder.OwnsOne(n => n.Distincao, ConfigurarDistincao);

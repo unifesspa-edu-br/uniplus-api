@@ -101,7 +101,6 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
         builder.Property(d => d.FatosComprovados).HasColumnName("dados_comprovados").IsRequired().HasComment("Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados.");
         builder.Property(d => d.Aplicabilidade).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
             .HasComment("A quem a exigência se aplica: todos os candidatos ou só quem atende às condições da exigência.");
-        builder.Property(d => d.AbrePrazoParaReenvio).HasComment("Indica se a exigência abre prazo para reenvio do documento.");
         builder.Property(d => d.Obrigatorio).IsRequired().HasComment("Indica se a falta do documento impede a inscrição de seguir.");
         builder.Property(d => d.ConsequenciaDoDescumprimento).HasMaxLength(ConsequenciaDoDescumprimentoMaxLength)
             .HasComment("O que acontece com o candidato quando o documento é indeferido; vazio quando a exigência não determina resultado.");

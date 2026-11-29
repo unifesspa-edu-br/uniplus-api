@@ -190,13 +190,13 @@ internal sealed class SelecaoDosDocumentosDoModelo(
             Indeferimento: IndeferimentoDoGrupo(grupo.Indeferimento),
             Itens: [.. itens.Select(static i => i.Regra)]);
 
-    // O bloco do grupo é opcional no modelo: sem ele o grupo não determina resultado, e o reenvio declarado é "não".
+    // O bloco do grupo é opcional no modelo: sem ele o grupo não determina resultado.
     private static IndeferimentoDoGrupoInput IndeferimentoDoGrupo(IndeferimentoDoGrupoDeDocumentosDoModeloInput? indeferimento) =>
         indeferimento is null
-            ? new IndeferimentoDoGrupoInput(null, [], false)
+            ? new IndeferimentoDoGrupoInput(null, [])
             : new IndeferimentoDoGrupoInput(
                 indeferimento.ConsequenciaDoDescumprimento,
-                [.. (indeferimento.BasesLegais ?? []).OfType<BaseLegalDoModeloInput>().Select(static b => new BaseLegalInput(b.Referencia, b.Abrangencia, b.Situacao, b.Observacao))], indeferimento.AbrePrazoParaReenvio is true);
+                [.. (indeferimento.BasesLegais ?? []).OfType<BaseLegalDoModeloInput>().Select(static b => new BaseLegalInput(b.Referencia, b.Abrangencia, b.Situacao, b.Observacao))]);
 
     // O documento sem nenhuma cláusula que valha sai da cópia, junto com elas.
     private static DocumentoExigidoDoModeloInput? ComClausulasOfertadas(
@@ -265,7 +265,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
                 JsonSerializer.SerializeToElement("QUALQUER"), null, prazoEValidade.Prazo, prazoEValidade.Validade, null));
 
     private static IndeferimentoDoDocumentoInput IndeferimentoDoModelo(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
-        new(indeferimento?.Obrigatorio ?? false, indeferimento?.AbrePrazoParaReenvio ?? false, indeferimento?.ConsequenciaDoDescumprimento, BasesLegaisDoModelo(indeferimento));
+        new(indeferimento?.Obrigatorio ?? false, indeferimento?.ConsequenciaDoDescumprimento, BasesLegaisDoModelo(indeferimento));
 
     private static List<BaseLegalInput> BasesLegaisDoModelo(IndeferimentoDoDocumentoDoModeloInput? indeferimento) =>
         [.. (indeferimento?.BasesLegais ?? []).OfType<BaseLegalDoModeloInput>()

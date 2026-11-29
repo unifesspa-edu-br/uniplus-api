@@ -21,7 +21,7 @@ internal static class LeituraDaRegraDeComprovacao
         bool documental = regra.Forma == FormaDeComprovacao.Documento;
         ParteLida<DocumentoExigido> exigencia = documental ? Exigencia(regra.ExigenciaChave, documentos) : ParteLida<DocumentoExigido>.Ausente;
         ParteLida<IReadOnlyList<BaseLegalDaComprovacao>> bases = documental ? ParteLida<IReadOnlyList<BaseLegalDaComprovacao>>.Ausente : LeituraDasBasesLegais.DoGrupo(regra.BasesLegais);
-        FieldError[] recusas = [.. declaracao, .. exigencia.Recusas, .. RecusasDoReenvio(regra), .. Composicao(regra, itens, documental), .. bases.Recusas];
+        FieldError[] recusas = [.. declaracao, .. exigencia.Recusas, .. Composicao(regra, itens, documental), .. bases.Recusas];
 
         return recusas.Length > 0 || exigencia.Cortada || itens.Any(static item => item.Regra is null)
             ? new(null, recusas)
@@ -37,7 +37,7 @@ internal static class LeituraDaRegraDeComprovacao
             ? RegraDeComprovacao.CriarRegraDeDocumento(
                 exigencia, ordem, declaracao.QuantidadeMinima, regra.CriterioDeDistincao, regra.DataReferencia, OcorrenciasOuNulo(regra), regra.GrupoDoFormularioParaRepeticao)
             : RegraDeComprovacao.CriarGrupo(
-                new(regra.Forma!.Value, declaracao.QuantidadeMinima, declaracao.ConsequenciaDoDescumprimento, regra.AbrePrazoParaReenvio is true),
+                new(regra.Forma!.Value, declaracao.QuantidadeMinima, declaracao.ConsequenciaDoDescumprimento),
                 ordem,
                 bases!,
                 [.. itens.Select(static item => item.Regra!)],
@@ -68,11 +68,6 @@ internal static class LeituraDaRegraDeComprovacao
             _ when documentos.ChavesRecusadas.Contains(chave) => ParteLida<DocumentoExigido>.CortadaSemCausa,
             _ => ParteLida<DocumentoExigido>.Recusada([new(CampoDaExigencia, ChaveCitadaInexistente.DaExigencia())]),
         };
-
-    private static IEnumerable<FieldError> RecusasDoReenvio(RegraDeComprovacaoNoDocumento regra) =>
-        regra.Forma is { } forma && CombinacaoDoGrupo.RecusaDoReenvio(forma, regra.AbrePrazoParaReenvio) is { } recusa
-            ? [new("abrePrazoParaReenvio", recusa)]
-            : [];
 
     // A composição do grupo depende dos itens; com item recusado ou sem item, a recusa é a dele ou a da declaração.
     private static IEnumerable<FieldError> Composicao(RegraDeComprovacaoNoDocumento regra, IReadOnlyList<NoLido> itens, bool documental) =>

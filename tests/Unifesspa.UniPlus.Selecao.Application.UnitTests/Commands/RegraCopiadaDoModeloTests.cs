@@ -23,7 +23,7 @@ public sealed class RegraCopiadaDoModeloTests
     [InlineData("regrasDeComprovacao[0].documento.momento.faseId", "conjuntoDeDocumentos.documentos[0].momento.faseId")]
     [InlineData("regrasDeComprovacao[0].documento.momento.formularioCodigo", "conjuntoDeDocumentos.documentos[0]")]
     [InlineData("regrasDeComprovacao[1].itens[1].documento.momento.formularioCodigo", "conjuntoDeDocumentos.grupos[0].documentos[1]")]
-    [InlineData("regrasDeComprovacao[0].documento.indeferimento.abrePrazoParaReenvio", "conjuntoDeDocumentos.documentos[0].indeferimento.abrePrazoParaReenvio")]
+    [InlineData("regrasDeComprovacao[0].documento.indeferimento.obrigatorio", "conjuntoDeDocumentos.documentos[0].indeferimento.obrigatorio")]
     [InlineData("regrasDeComprovacao[1].itens[1].documento.momento.faseId", "conjuntoDeDocumentos.grupos[0].documentos[1].momento.faseId")]
     [InlineData("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[2].fato", "conjuntoDeDocumentos.documentos[0]")]
     [InlineData("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[2].valor", "conjuntoDeDocumentos.documentos[0]")]

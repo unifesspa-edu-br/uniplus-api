@@ -28,7 +28,7 @@ internal static class LeituraDasRegrasDeComprovacao
     {
         leitor.ExigirChaves(
             item, caminho,
-            "id", "ordem", "forma", "exigenciaId", "quantidadeMinima", "consequenciaDoDescumprimento", "abrePrazoParaReenvio", "basesLegais",
+            "id", "ordem", "forma", "exigenciaId", "quantidadeMinima", "consequenciaDoDescumprimento", "basesLegais",
             "criterioDeDistincao", "dataReferencia", "ocorrenciasEsperadas", "grupoDoFormularioParaRepeticao", "itens");
 
         return leitor.Falhou ? null : LerConteudoDaRegra(leitor, item, caminho, exigenciasPorId);
@@ -59,7 +59,7 @@ internal static class LeituraDasRegrasDeComprovacao
         forma == FormaDeComprovacao.Documento
             ? RegraDeComprovacao.ReidratarRegraDeDocumento(declaracao.Id, declaracao.Ordem, documento!, declaracao.QuantidadeMinima,
                 DistincaoDasApresentacoes.Reidratar(criterio, declaracao.DataReferencia, declaracao.OcorrenciasEsperadas), declaracao.GrupoDoFormularioParaRepeticaoCodigo)
-            : RegraDeComprovacao.ReidratarGrupo(declaracao.Id, declaracao.Ordem, new CombinacaoDoGrupo(forma, declaracao.QuantidadeMinima, declaracao.ConsequenciaDoDescumprimento, declaracao.AbrePrazoParaReenvio),
+            : RegraDeComprovacao.ReidratarGrupo(declaracao.Id, declaracao.Ordem, new CombinacaoDoGrupo(forma, declaracao.QuantidadeMinima, declaracao.ConsequenciaDoDescumprimento),
                 declaracao.BasesLegais, itens, declaracao.GrupoDoFormularioParaRepeticaoCodigo);
 
     private static bool LerColecoesDaRegra(LeitorEnvelope leitor, JsonObject item, string caminho, DeclaracaoDaRegraLida declaracao)
@@ -110,7 +110,6 @@ internal static class LeituraDasRegrasDeComprovacao
         ExigenciaId = leitor.IdentificadorOpcional(item, "exigenciaId", caminho),
         QuantidadeMinima = leitor.InteiroOpcional(item, "quantidadeMinima", caminho),
         ConsequenciaDoDescumprimento = leitor.TextoOpcional(item, "consequenciaDoDescumprimento", caminho, LimitesDoEnvelope.Token),
-        AbrePrazoParaReenvio = leitor.Booleano(item, "abrePrazoParaReenvio", caminho),
         CodigoDoCriterioDeDistincao = leitor.TextoOpcional(item, "criterioDeDistincao", caminho),
         DataReferencia = leitor.DataOpcional(item, "dataReferencia", caminho),
         GrupoDoFormularioParaRepeticaoCodigo = leitor.TextoOpcional(item, "grupoDoFormularioParaRepeticao", caminho),
@@ -230,8 +229,6 @@ internal static class LeituraDasRegrasDeComprovacao
         public int? QuantidadeMinima { get; init; }
 
         public string? ConsequenciaDoDescumprimento { get; init; }
-
-        public bool AbrePrazoParaReenvio { get; init; }
 
         public string? CodigoDoCriterioDeDistincao { get; init; }
 
