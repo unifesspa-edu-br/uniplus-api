@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -46,7 +47,7 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         Obrigatoriedade? obrigatoriedade = null, PredicadoDnf? exibicao = null, string secao = FormularioDeTeste.Secao) =>
         DadoColetadoDeTeste.Coletando(EdicaoDoEnem.Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Qual edição do ENEM você vai usar?")
-            .DoTipo(TipoDeCampo.EscolhaUnica)
+            .DoTipo(TipoDeCampo.EscolhaMultipla)
             .ComObrigatoriedade(obrigatoriedade ?? Obrigatoriedade.Sempre)
             .ExibidoQuando(exibicao)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
@@ -127,6 +128,31 @@ public sealed class EdicaoDoEnemNaInscricaoTests
 
         itens.Should().NotContain(i => i.Codigo == ItemDasEdicoes);
         itens.Single(i => i.Codigo == ItemDoCampo).Ok.Should().BeTrue();
+        PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(processo.Declaracao()).Should().BeNull();
+    }
+
+    [Fact]
+    public void Conformidade_InscricaoPropriaComClassificacaoImportada_NaoExigeEdicoes()
+    {
+        ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoConformeComEtapaQueCompoeNota();
+        processo.DefinirClassificacao(ClassificacaoImportadaDoEnem()).IsSuccess.Should().BeTrue();
+
+        PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(processo.Declaracao()).Should().BeNull();
+        ItemOk(processo, ItemDoCampo).Should().BeTrue();
+        ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo))
+            .Should().NotContain(item => item.Codigo == ItemDasEdicoes);
+    }
+
+    [Fact]
+    public void Publicacao_CampoDeEscolhaUnica_ExigeEdicoesComEscolhaMultipla()
+    {
+        ProcessoSeletivo processo = ProcessoDoEnem();
+        DadoColetado campo = DadoColetadoDeTeste.Coletando(EdicaoDoEnem.Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
+            .DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre)
+            .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).NaSecao(FormularioDeTeste.Secao).Construir();
+        processo.DefinirItens([campo]).IsSuccess.Should().BeTrue();
+
+        PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(processo.Declaracao())!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem);
     }
 
     private static ConfiguracaoClassificacao ClassificacaoImportadaDoEnem() =>
@@ -280,13 +306,14 @@ public sealed class EdicaoDoEnemNaInscricaoTests
             .Should().BeGreaterThanOrEqualTo(0).And.BeLessThan(vermelhos.IndexOf("termo_exigido_sem_forma_de_aceite"));
     }
 
-    [Fact(DisplayName = "Com inscrição própria e sem formulário de inscrição, a falta é só a do formulário")]
-    public void Conformidade_SemFormularioDeInscricao_SoOFormularioFicaVermelho()
+    [Fact(DisplayName = "Com inscrição própria e sem formulário de inscrição, faltam o formulário e as edições")]
+    public void Conformidade_SemFormularioDeInscricao_ExigeEdicoesDoEnem()
     {
         ProcessoSeletivo processo = ProcessoDoEnem();
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Inscricao).IsSuccess.Should().BeTrue();
 
         ItemOk(processo, "formulario_inscricao_ausente").Should().BeFalse();
-        ItemOk(processo, ItemDoCampo).Should().BeTrue();
+        ItemOk(processo, ItemDoCampo).Should().BeFalse();
+        PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(processo.Declaracao())!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem);
     }
 }

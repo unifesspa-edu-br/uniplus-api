@@ -144,7 +144,7 @@ internal static class ItensEstruturaisDeConformidade
     ];
 
     private static List<ItemConformidade> EdicaoDoEnemDeclaradaComInscricaoPropria(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Identidade.OrigemCandidatos == OrigemCandidatos.InscricaoPropria && configuracao.Avaliacao.Classificacao is { BaseadoEmEnem: true }
+        RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao)
             ?
             [
                 new ItemConformidade(

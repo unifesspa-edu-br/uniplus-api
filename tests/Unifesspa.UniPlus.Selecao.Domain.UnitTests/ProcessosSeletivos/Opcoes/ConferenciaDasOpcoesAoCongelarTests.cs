@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -249,6 +250,25 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
 
         ConferenciaDasOpcoesAoCongelar.Declaracoes(contexto).Select(static e => e.Error.Code).Should()
             .Equal(OpcoesDoDadoErrorCodes.LimitesNaoPermitidos, OpcoesDoDadoErrorCodes.LimitesNaoPermitidos);
+    }
+
+    [Fact]
+    public void OpcoesInvalidas_PainelMostraCadaCausaDaConferencia()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        OpcoesDoDado opcoes = new(Dado, [Opcao(Dado, "A", 0), Opcao(Dado, "A", 1)], 3, 2);
+        ConfiguracaoDeclarada configuracao = Configuracao(processo, opcoes);
+        CadastrosDaConfiguracao cadastros = Cadastros(processo);
+        IReadOnlyList<FieldError> causas = ConferenciaDasOpcoesAoCongelar.Conferir(configuracao, cadastros.DadosParaOpcoes);
+        IReadOnlyList<FieldError> congelamento = ConfiguracaoAptaACongelar.Conferir(processo.Id, configuracao, cadastros).Errors;
+        IReadOnlyList<ItemConformidade> painel = ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros);
+
+        causas.Should().HaveCount(4);
+        foreach (FieldError causa in PonteiroNoDocumento.Converter(causas, configuracao.Origem))
+        {
+            congelamento.Should().Contain(erro => erro.Error == causa.Error);
+            painel.Should().Contain(item => !item.Ok && item.Codigo == $"{causa.Error.Code}:{causa.Field}");
+        }
     }
 
 }

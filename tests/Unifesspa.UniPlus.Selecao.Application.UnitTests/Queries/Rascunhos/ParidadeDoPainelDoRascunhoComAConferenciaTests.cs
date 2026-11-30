@@ -6,8 +6,12 @@ using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -32,6 +36,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
 
     private readonly CenarioDoRascunho _cenario = new();
     private readonly FakeTimeProvider _relogio = new();
+    private bool _catalogoConfigurado;
 
     private static string DocumentoCom(string identificacao, string outrosBlocos = "") => $$"""
         { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,
@@ -48,9 +53,10 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     private static string[] CodigosDasCausas(Result<ConfiguracaoConferida> conferencia) =>
         [.. conferencia.Errors.Select(static causa => causa.Error.Code)];
 
-    private static async Task<Julgamento> JulgarAsync(ProcessoSeletivo processo, PrimeiraPublicacaoDoRascunho origem)
+    private async Task<Julgamento> JulgarAsync(ProcessoSeletivo processo, PrimeiraPublicacaoDoRascunho origem)
     {
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
+        if (_catalogoConfigurado) servicos.ComCatalogoDeDados(_cenario.DadosDoCandidato);
         ConformidadeProcessoSeletivoDto painel = await servicos.Avaliacao().AvaliarAntesDaPrimeiraPublicacaoAsync(processo, origem, CancellationToken.None);
         EditalDeclarado edital = new(null, null, null, Guid.CreateVersion7(), null);
         Result<AtoEDocumentoConferidos> ato = await servicos.AtoEDocumento().ConferirAsync(processo.Id, edital, NovoAto(), origem, CancellationToken.None);
@@ -176,6 +182,79 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
         julgamento.Painel.Itens.Should().Contain(item => !item.Ok && item.Codigo.EndsWith(":/cadastroDeReserva/0/participacaoDaReserva", StringComparison.Ordinal)
             && item.Dimensao == DimensaoConformidade.CadastroDeReserva);
         TodoConformeSeESoSeSemCausa(julgamento);
+    }
+
+    private static string[] CausasDasOpcoes(IEnumerable<FieldError> causas) =>
+        [.. causas.Where(static causa => causa.Field?.StartsWith("/coleta/opcoesDosDados", StringComparison.Ordinal) == true)
+            .Select(static causa => $"{causa.Error.Code}:{causa.Field}")];
+
+    private static void CompararOpcoes(Julgamento julgamento, IReadOnlyList<FieldError> diagnostico, string[] ordemDoDiagnostico)
+    {
+        string[] conferencia = CausasDasOpcoes(julgamento.Conferencia.Errors);
+        string[] painel = [.. Pendentes(julgamento.Painel).Where(static codigo => codigo.Contains(":/coleta/opcoesDosDados", StringComparison.Ordinal))];
+        string[] causasDoDiagnostico = CausasDasOpcoes(diagnostico);
+
+        conferencia.Should().NotBeEmpty();
+        causasDoDiagnostico.Should().BeEquivalentTo(conferencia);
+        causasDoDiagnostico.Should().Equal(ordemDoDiagnostico);
+        painel.Should().Equal(conferencia);
+    }
+
+    [Fact(DisplayName = "Opções inválidas têm paridade de causas e ordem no painel, conferência e diagnóstico")]
+    public async Task OpcoesInvalidas_DiagnosticoPainelEConferenciaTrazemMesmasCausas()
+    {
+        string documento = DocumentoCom(Identificacao(),
+            """ "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [{ "codigo": "24", "rotulo": "Edição" }, { "codigo": "24", "rotulo": "Edição" }], "quantidadeMaximaDeEscolhas": 3 }] }, """);
+        Julgamento julgamento = await JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+
+        CompararOpcoes(julgamento, diagnostico,
+        [
+            "OpcoesDoDado.OrigemDasOpcoesIncompativel:/coleta/opcoesDosDados/0/dadoCodigo",
+            "EdicoesDoEnem.ConfiguracaoNaoPermitida:/coleta/opcoesDosDados/0/dadoCodigo",
+            "EdicoesDoEnem.AnoDaEdicaoInvalido:/coleta/opcoesDosDados/0/opcoes/0/codigo",
+            "EdicoesDoEnem.AnoDaEdicaoInvalido:/coleta/opcoesDosDados/0/opcoes/1/codigo",
+            "OpcoesDoDado.CodigoRepetido:/coleta/opcoesDosDados/0/opcoes/1/codigo",
+            "OpcoesDoDado.QuantidadeMaximaMaiorQueOpcoes:/coleta/opcoesDosDados/0/quantidadeMaximaDeEscolhas",
+        ]);
+    }
+
+    [Fact(DisplayName = "Opções vazias antes da máxima inválida preservam a ordem própria de cada apresentação")]
+    public async Task OpcoesVaziasAntesDaMaximaInvalida_CausasSeguemOrdemDeCadaApresentacao()
+    {
+        ConfigurarDadoParaOpcoes();
+        string documento = DocumentoCom(Identificacao(),
+            """ "cronograma": { "fases": [{ "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO" }] }, "formularios": [{ "codigo": "INSCRICAO", "obrigatorio": true, "faseChave": "inscricao", "titulo": "Inscrição", "inicioDoEnvio": "2027-03-01T00:00:00Z", "fimDoEnvio": "2027-03-10T00:00:00Z", "consequenciaDaFaltaDeEnvio": "ELIMINA_DO_PROCESSO", "paginas": [{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "titulo": "Dados" }, { "codigo": "REVISAO", "ordem": 1, "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }], "itens": [{ "codigoDoDado": "EDICOES_DO_ENEM", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Edições", "obrigatoriedade": { "tipo": "SEMPRE" } }] }], "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [], "quantidadeMaximaDeEscolhas": 0 }] }, """);
+        Julgamento julgamento = await JulgarODocumentoAsync(documento);
+        IReadOnlyList<FieldError> diagnostico = await _cenario.DiagnosticarOSalvamentoAsync(documento);
+
+        julgamento.Origem.PosicoesNoDocumento.PartesRecusadas.Should().BeEmpty();
+        CompararOpcoes(julgamento, diagnostico, OrdemDoDiagnosticoComOpcoesVazias());
+        CausasDasOpcoes(julgamento.Conferencia.Errors).Should().Equal(
+            "OpcoesDoDado.QuantidadeMaximaInvalida:/coleta/opcoesDosDados/0/quantidadeMaximaDeEscolhas",
+            "EdicoesDoEnem.ConfiguracaoNaoPermitida:/coleta/opcoesDosDados/0/dadoCodigo",
+            "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/0/opcoes");
+    }
+
+    private static string[] OrdemDoDiagnosticoComOpcoesVazias() =>
+    [
+        "EdicoesDoEnem.ConfiguracaoNaoPermitida:/coleta/opcoesDosDados/0/dadoCodigo",
+        "OpcoesDoDado.ConfiguracaoIncompleta:/coleta/opcoesDosDados/0/opcoes",
+        "OpcoesDoDado.QuantidadeMaximaInvalida:/coleta/opcoesDosDados/0/quantidadeMaximaDeEscolhas",
+    ];
+
+    private void ConfigurarDadoParaOpcoes()
+    {
+        const string codigo = "EDICOES_DO_ENEM";
+        DadoCandidatoView dado = new(Guid.CreateVersion7(), codigo, codigo, "Descrição do dado.",
+            CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
+            CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "INSCRICAO", $"CAMPO_FORMULARIO:{codigo}", null,
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true,
+            ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
+            HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
+            FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        _cenario.DadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns([dado]);
+        _catalogoConfigurado = true;
     }
 
     private sealed record Julgamento(ConformidadeProcessoSeletivoDto Painel, Result<ConfiguracaoConferida> Conferencia, PrimeiraPublicacaoDoRascunho Origem);

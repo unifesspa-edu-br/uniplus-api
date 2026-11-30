@@ -7,23 +7,20 @@ using Kernel.Results;
 
 /// <summary>
 /// Põe as causas na ordem única do diagnóstico: a posição do ponto no documento, o ponto que contém antes dos que ele contém,
-/// e uma causa só por ponteiro (a primeira recebida, então quem chama passa antes a de maior precedência). Só entram causas
+/// e, por padrão, uma causa só por ponteiro (a primeira recebida). Quando solicitado, conserva todas as causas. Só entram causas
 /// que apontam o documento: o ponteiro vazio é a raiz dele, e a causa sem campo é recusada. O que o documento não contém,
 /// como o campo obrigatório ausente, vem depois do que o objeto contém e segue a ordem em que foi recebido.
 /// </summary>
 public static class OrdemDasCausas
 {
-    public static IReadOnlyList<FieldError> Ordenar(IEnumerable<FieldError> causas, JsonNode documento)
+    public static IReadOnlyList<FieldError> Ordenar(IEnumerable<FieldError> causas, JsonNode documento, bool todasAsCausas = false)
     {
         ArgumentNullException.ThrowIfNull(causas);
         ArgumentNullException.ThrowIfNull(documento);
 
-        return
-        [
-            .. ExigirCampoEmCadaCausa(causas).GroupBy(static causa => causa.Field!, StringComparer.Ordinal)
-                .Select(static grupo => grupo.First())
-                .OrderBy(causa => PosicaoDe(documento, causa.Field!), ComparadorDePosicao.Instancia),
-        ];
+        IEnumerable<FieldError> comCampo = ExigirCampoEmCadaCausa(causas);
+        IEnumerable<FieldError> selecionadas = todasAsCausas ? comCampo : comCampo.GroupBy(static causa => causa.Field!, StringComparer.Ordinal).Select(static grupo => grupo.First());
+        return [.. selecionadas.OrderBy(causa => PosicaoDe(documento, causa.Field!), ComparadorDePosicao.Instancia)];
     }
 
     private static FieldError[] ExigirCampoEmCadaCausa(IEnumerable<FieldError> causas)

@@ -6,7 +6,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -42,7 +44,7 @@ public sealed class DiagnosticoDoRascunho(
         return Result<DocumentoConferidoAntesDeGravar>.Success(new DocumentoConferidoAntesDeGravar(lida.Value, conferida));
     }
 
-    /// <summary>As causas do rascunho gravado: as partes recusadas na leitura, o motivo desativado e a prova presencial conferida.</summary>
+    /// <summary>As causas da leitura, das opções dos dados, dos formulários, dos motivos e da prova presencial do rascunho.</summary>
     public static IReadOnlyList<FieldError> Diagnosticar(RascunhoDeProcessoSeletivo rascunho, DocumentoConferidoAntesDeGravar conferido)
     {
         ArgumentNullException.ThrowIfNull(rascunho);
@@ -50,8 +52,12 @@ public sealed class DiagnosticoDoRascunho(
 
         JsonObject documento = JsonNode.Parse(rascunho.Documento)!.AsObject();
 
-        return OrdemDasCausas.Ordenar([.. CausasDaLeitura(conferido.Lida), .. conferido.ProvaPresencial.Causas()], documento);
+        return OrdemDasCausas.Ordenar([.. CausasDaLeitura(conferido.Lida), .. conferido.ProvaPresencial.Causas()], documento, todasAsCausas: true);
     }
+
+    private static IEnumerable<FieldError> CausaDaEdicaoDoEnem(ConfiguracaoDeclarada configuracao) =>
+        PendenciasDosFormularios.PendenciaDaEdicaoDoEnem(configuracao) is { } erro
+            ? [new FieldError("/formularios", erro)] : [];
 
     // O motivo desativado é a mesma regra da conferência da publicação, que o aponta pela posição que o documento enviou.
     private static IEnumerable<FieldError> CausasDaLeitura(ConfiguracaoLida lida)
@@ -61,6 +67,8 @@ public sealed class DiagnosticoDoRascunho(
         return
         [
             .. lida.Configuracao.Origem.PartesRecusadas.Select(static parte => parte.Causa),
+            .. PonteiroNoDocumento.Converter(ConferenciaDasOpcoesAoCongelar.Conferir(lida.Configuracao, lida.DadosParaOpcoes), lida.Configuracao.Origem),
+            .. CausaDaEdicaoDoEnem(lida.Configuracao),
             .. PonteiroNoDocumento.Converter(motivos.Desativados(LugaresDaDecisao.Da(lida.Configuracao)), lida.Configuracao.Origem),
         ];
     }

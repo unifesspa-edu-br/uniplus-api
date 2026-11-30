@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -48,7 +49,7 @@ internal static class CadastrosDeTeste
             .ToDictionary(r => (r.Codigo, r.Versao), r => new RegraDoCatalogoCitada(default, r, default));
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosDados = cadastros.CatalogoDosDados };
+        { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com as regras citadas acrescidas às que já tinham; a regra citada nas duas listas fica com a que chega.</summary>
@@ -66,7 +67,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados };
+        { Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com a precedência entre fases que o cenário declara.</summary>
@@ -76,7 +77,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosDados = cadastros.CatalogoDosDados };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os mesmos cadastros, com o catálogo dos dados citados que o cenário declara.</summary>
@@ -96,7 +97,7 @@ internal static class CadastrosDeTeste
 
         return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados, DadosParaOpcoes = cadastros.DadosParaOpcoes };
     }
 
     /// <summary>Os cadastros padrão, trocando só o que o cenário declara.</summary>
@@ -115,5 +116,5 @@ internal static class CadastrosDeTeste
             protecao ?? SemProtecaoVigente,
             motivosEscolhidos ?? SemMotivosEscolhidos,
             HistoricoDasVersoesPublicadas.Lido(dadosDasVersoesPublicadas))
-        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema };
+        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema, DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["EDICOES_DO_ENEM"] = new(true, true, []), ["DADO_OPCAO_DE_TESTE"] = new(true, false, []) } };
 }

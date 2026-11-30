@@ -30,6 +30,7 @@ public sealed class LeituraDosCadastrosDoCatalogoCitados(
             Regras = regrasLidas,
             DadosDoDesempate = dados.DadosDoDesempate,
             DadosDoCandidato = dados.DadosDaColeta,
+            DadosParaOpcoes = dados.DadosParaOpcoes,
             VersoesDeTermo = await versoesDeTermo.LerAsync(codigos.VersoesDeTermo, cancellationToken).ConfigureAwait(false),
             TiposDeAto = await TiposDeAtoAsync(codigos.TiposDeAto, dia, cancellationToken).ConfigureAwait(false),
         };

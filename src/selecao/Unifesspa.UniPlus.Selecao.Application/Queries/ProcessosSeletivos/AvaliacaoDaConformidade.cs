@@ -146,6 +146,7 @@ public sealed class AvaliacaoDaConformidade(
             LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
             Precedencias = leituras.Precedencias,
             CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(catalogo.Dados),
+            DadosParaOpcoes = CatalogoDosDadosCitadosDoVivo.ParaOpcoes(catalogo.Dados),
         };
     }
 

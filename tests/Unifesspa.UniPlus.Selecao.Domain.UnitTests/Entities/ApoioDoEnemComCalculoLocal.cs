@@ -7,6 +7,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -45,7 +47,7 @@ internal static class ApoioDoEnemComCalculoLocal
         // Classificação baseada em ENEM exige ao menos uma edição admitida — sem
         // ela, o item "classificacao_edicao_enem_nao_declarada" ficaria vermelho e interferiria
         // nos testes desta classe, que focam nos itens do quadro de pesos por área.
-        processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
+        processo.DefinirOpcoesDoDado("EDICOES_DO_ENEM", [new(0, "2026", "2026")], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao)
             .IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         processo.DefinirItens([CampoDaEdicaoDoEnem()]).IsSuccess.Should().BeTrue();
@@ -59,7 +61,7 @@ internal static class ApoioDoEnemComCalculoLocal
     internal static DadoColetado CampoDaEdicaoDoEnem() =>
         DadoColetadoDeTeste.Coletando(EdicaoDoEnem.Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Qual edição do ENEM você vai usar?")
-            .DoTipo(TipoDeCampo.EscolhaUnica)
+            .DoTipo(TipoDeCampo.EscolhaMultipla)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
             .Construir();
