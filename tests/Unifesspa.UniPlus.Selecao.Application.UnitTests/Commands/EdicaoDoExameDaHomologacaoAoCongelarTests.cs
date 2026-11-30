@@ -27,7 +27,7 @@ public sealed class EdicaoDoExameDaHomologacaoAoCongelarTests
     private static ProcessoSeletivo ProcessoComAsEdicoesDeclaradas(params string[] edicoes)
     {
         ProcessoSeletivo processo = Criar("PS Edições do ENEM");
-        processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
+        processo.DefinirClassificacao(ClassificacaoPelosPesosDoEnem()).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesSemLimites(
             "EDICOES_DO_ENEM", [.. edicoes.Select(static (edicao, ordem) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
             .IsSuccess.Should().BeTrue();
@@ -43,11 +43,17 @@ public sealed class EdicaoDoExameDaHomologacaoAoCongelarTests
         return ServicosDoCongelamentoDeTeste.Para(processo).PublicarAsync(processo.Id);
     }
 
-    private static ConfiguracaoClassificacao ClassificacaoImportadaBaseadaEmEnem() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+    // As edições do ENEM só se configuram na inscrição própria cuja classificação calcula a nota pelos pesos por área do ENEM.
+    private static ConfiguracaoClassificacao ClassificacaoPelosPesosDoEnem() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
     {
-        RegraCalculo = RegrasDoCatalogoDeTeste.ClassificacaoImportada.Referencia(),
+        RegraCalculo = RegrasDoCatalogoDeTeste.MediaPonderada.Referencia(),
+        RegraArredondamento = RegrasDoCatalogoDeTeste.Truncar.Referencia(),
+        CasasArredondamento = 2,
         RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
         BaseadoEmEnem = true,
+        ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
+        QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
+        EscalaNotaFinal = 100m,
     }).Value!;
 
     [Fact(DisplayName = "A publicação recusa a edição da regra que o processo não declara, no campo da condição, sem citar o ano")]

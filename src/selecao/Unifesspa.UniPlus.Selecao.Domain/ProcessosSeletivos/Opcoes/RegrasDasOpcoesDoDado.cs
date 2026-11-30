@@ -5,6 +5,7 @@ using System.Globalization;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -138,13 +139,22 @@ internal static class RegrasDasOpcoesDoDado
             : [];
 
     /// <summary>
-    /// As edições do ENEM só se configuram quando a classificação do processo usa as notas do ENEM. A exigência da inscrição
-    /// própria com o campo das edições fica na conferência da publicação, onde já está.
+    /// As edições do ENEM só se configuram no processo de inscrição própria cuja classificação calcula a nota
+    /// pelos pesos por área do ENEM (UNI-REQ-0439); a mesma condição serve à publicação e à classificação.
     /// </summary>
     internal static IEnumerable<FieldError> EdicoesDoEnemPermitidasNoProcesso(ConfiguracaoDeclarada configuracao, string dadoCodigo) =>
-        SaoEdicoesDoEnem(dadoCodigo) && configuracao.Avaliacao.Classificacao is not { BaseadoEmEnem: true }
+        SaoEdicoesDoEnem(dadoCodigo) && !ProcessoUsaEdicoesDoEnem(configuracao)
             ? [Recusa(CampoDoDado, EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida, "As edições do ENEM exigem inscrição própria e cálculo local das notas do ENEM.")]
             : [];
+
+    /// <summary>O processo usa as edições do ENEM: inscrição própria com cálculo local pelos pesos por área do ENEM.</summary>
+    internal static bool ProcessoUsaEdicoesDoEnem(OrigemCandidatos origem, ConfiguracaoClassificacao? classificacao) =>
+        origem == OrigemCandidatos.InscricaoPropria && classificacao is { CalculaPelosPesosPorAreaDoEnem: true };
+
+    /// <summary>O processo usa as edições do ENEM, lido da configuração declarada; sem origem declarada, não usa.</summary>
+    internal static bool ProcessoUsaEdicoesDoEnem(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Identidade.OrigemCandidatos is { } origem
+        && ProcessoUsaEdicoesDoEnem(origem, configuracao.Avaliacao.Classificacao);
 
     /// <summary>Uma condição ou regra viva que cite uma opção retirada, do dado ou de um agregado dele, ficaria sem como se satisfazer.</summary>
     internal static IEnumerable<FieldError> OpcoesRetiradasSemReferencia(

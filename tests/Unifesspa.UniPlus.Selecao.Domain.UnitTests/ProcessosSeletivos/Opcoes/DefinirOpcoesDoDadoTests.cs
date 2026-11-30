@@ -23,16 +23,29 @@ public sealed class DefinirOpcoesDoDadoTests
     private const string DadoGenerico = "FATO_OPCAO_DE_TESTE";
     private static readonly DadoDoCatalogoParaOpcoes VariosValores = new(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []);
 
+    /// <summary>Inscrição própria com cálculo local pelos pesos por área do ENEM: o processo que usa as edições do ENEM.</summary>
     private static ProcessoSeletivo ProcessoDoEnem()
     {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+        ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoConformeComEtapaQueCompoeNota();
+        processo.DefinirClassificacao(ApoioDoEnemComCalculoLocal.ClassificacaoEnemLocal(QuadroPesoAreaEnemDeTeste.Completo()))
+            .IsSuccess.Should().BeTrue();
+        return processo;
+    }
+
+    private static ConfiguracaoClassificacao ClassificacaoImportadaDoEnem() =>
+        ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {
             RegraCalculo = ProcessoConformeFactory.Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "a"),
             RegraOrdemAlocacao = ProcessoConformeFactory.Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "c"),
             BaseadoEmEnem = true,
-        }).Value!).IsSuccess.Should().BeTrue();
-        return processo;
+        }).Value!;
+
+    private static void ExigirEdicoesRecusadas(ProcessoSeletivo processo)
+    {
+        string dado = EdicoesDoEnem.Fato;
+        Recusas(Definir(processo, dado, [Opcao(dado, "2024")], null, 1))
+            .Should().Equal(("dadoCodigo", EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida));
+        processo.OpcoesDosDados.Should().BeEmpty();
     }
 
     private static OpcaoDoDado Opcao(string dado, string codigo, int ordem = 0) => OpcaoDoDado.Criar(dado, codigo, $"Opção {codigo}", ordem).Value!;
@@ -150,6 +163,38 @@ public sealed class DefinirOpcoesDoDadoTests
 
         Recusas(Definir(processo, dado, [Opcao(dado, "2024")], null, 1))
             .Should().Equal(("dadoCodigo", EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida));
+    }
+
+    [Fact(DisplayName = "As edições do ENEM com a classificação do ENEM importada, sem cálculo local, são recusadas")]
+    public void Enem_ClassificacaoImportadaDoEnem_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        processo.DefinirClassificacao(ClassificacaoImportadaDoEnem()).IsSuccess.Should().BeTrue();
+
+        ExigirEdicoesRecusadas(processo);
+    }
+
+    [Fact(DisplayName = "As edições do ENEM no processo que importa candidatos de fora são recusadas, mesmo com cálculo local pelo ENEM")]
+    public void Enem_CandidatosDeFora_Recusa()
+    {
+        ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme(
+            [ApoioConformidadePublicabilidadeEstrutural.OfertaAmpla(10, ApoioConformidadePublicabilidadeEstrutural.GrupoTecnologica)]);
+        processo.Identidade.OrigemCandidatos.Should().Be(OrigemCandidatos.ImportacaoExterna);
+        processo.DefinirClassificacao(ApoioDoEnemComCalculoLocal.ClassificacaoEnemLocal(QuadroPesoAreaEnemDeTeste.Completo()))
+            .IsSuccess.Should().BeTrue();
+
+        ExigirEdicoesRecusadas(processo);
+    }
+
+    [Fact(DisplayName = "As edições do ENEM com cálculo local que não usa o ENEM são recusadas")]
+    public void Enem_CalculoLocalSemEnem_Recusa()
+    {
+        ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoConformeComEtapaQueCompoeNota();
+        processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(
+                ApoioDaConfiguracaoClassificacao.DeclaracaoMediaPonderada() with { EscalaNotaFinal = 100m }).Value!)
+            .IsSuccess.Should().BeTrue();
+
+        ExigirEdicoesRecusadas(processo);
     }
 
     [Fact(DisplayName = "Com uma recusa, as opções e os limites gravados ficam como estavam")]

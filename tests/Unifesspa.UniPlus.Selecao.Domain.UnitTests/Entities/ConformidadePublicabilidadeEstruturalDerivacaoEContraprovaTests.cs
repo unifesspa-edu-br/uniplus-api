@@ -184,6 +184,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
         processo.DefinirClassificacao(ClassificacaoEnemPelaMediaPonderada()).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
+        processo.DefinirItens([ApoioDoEnemComCalculoLocal.CampoDaEdicaoDoEnem()]).IsSuccess.Should().BeTrue();
 
         return processo;
     }
