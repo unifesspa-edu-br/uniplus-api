@@ -33,7 +33,50 @@ public sealed class DefinirClassificacaoAgregadosDoEnemTests
         Result resultado = await cenario.DefinirAsync(comando);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
+        await cenario.Fatos.Received(1).ListarAsync(Arg.Any<CancellationToken>());
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ImportadaDoEnemSemReferencia_RetiraEdicoes()
+    {
+        ProcessoSeletivo processo = CenarioDaClassificacao.NovoProcessoEnem();
+        processo.DefinirClassificacao(ClassificacaoEnemLocal()).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites(EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!]).IsSuccess.Should().BeTrue();
+        CenarioDaClassificacao cenario = CenarioDaClassificacao.Com(processo).ComRegrasBasicas()
+            .ComRegra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), TipoRegra.RegraCalculo);
+
+        Result resultado = await cenario.DefinirAsync(CenarioDaClassificacao.ComandoEnemLocal(processo.Id, null, regraCalculo: RegraDeCalculoDaNota.ClassificacaoImportada.Codigo()));
+
+        resultado.IsSuccess.Should().BeTrue();
+        processo.OpcoesDosDados.Should().NotContain(o => o.DadoCodigo == EdicaoDoEnem.Fato);
+        await cenario.Fatos.Received(1).ListarAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ClassificacaoEnemLocal_NaoConsultaAgregados()
+    {
+        ProcessoSeletivo processo = CenarioDaClassificacao.NovoProcessoEnem();
+        PrepararProcesso(processo);
+        CenarioDaClassificacao cenario = CenarioDaClassificacao.Com(processo).ComRegrasBasicas().ComResolucaoDosPesos();
+
+        Result resultado = await cenario.DefinirAsync(CenarioDaClassificacao.ComandoEnemLocal(processo.Id, CenarioDaClassificacao.ResolucaoDePesos));
+
+        resultado.IsSuccess.Should().BeTrue();
+        processo.OpcoesDosDados.Should().Contain(o => o.DadoCodigo == EdicaoDoEnem.Fato);
+        await cenario.Fatos.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_RegraNaoResolvida_NaoConsultaAgregados()
+    {
+        ProcessoSeletivo processo = CenarioDaClassificacao.NovoProcessoEnem();
+        CenarioDaClassificacao cenario = CenarioDaClassificacao.Com(processo).SemNenhumaRegraNoCatalogo();
+
+        Result resultado = await cenario.DefinirAsync(CenarioDaClassificacao.ComandoDeMediaPonderada(processo.Id));
+
+        resultado.IsFailure.Should().BeTrue();
+        await cenario.Fatos.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
     }
 
     private static void ConfigurarAgregadoDoEnem(CenarioDaClassificacao cenario)
