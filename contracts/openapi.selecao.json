@@ -23893,7 +23893,7 @@
           },
           "respostas": {
             "type": "object",
-            "description": "As respostas por c\u00F3digo do fato. CPF sai mascarado; aus\u00EAncia mant\u00E9m o valor, null apaga (o CPF do titular n\u00E3o pode ser removido) e a m\u00E1scara devolvida mant\u00E9m o CPF gravado. Em grupo, a ocorr\u00EAncia substitui tudo: devolva a m\u00E1scara lida ou o CPF completo. O munic\u00EDpio vem como texto, o c\u00F3digo IBGE, no rascunho, e como objeto { \u0022codigo\u0022, \u0022rotulo\u0022 } na inscri\u00E7\u00E3o enviada, com o nome que o Geo conferiu no envio."
+            "description": "As respostas por c\u00F3digo do fato. O munic\u00EDpio vem como texto, o c\u00F3digo IBGE, no rascunho, e como objeto { \u0022codigo\u0022, \u0022rotulo\u0022 } na inscri\u00E7\u00E3o enviada, com o nome que o Geo conferiu no envio."
           },
           "derivados": {
             "type": "object",

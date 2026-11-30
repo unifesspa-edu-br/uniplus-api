@@ -26,11 +26,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class ProcessoPublicadoComExigenciaDeDocumento
 {
-    public static async Task<(Guid ProcessoId, Guid ExigenciaId)> PublicarAsync(InstantesEmResiduoApiFactory api, Action<ProcessoSeletivo>? complementar = null, bool exigirDocumento = true)
+    public static async Task<(Guid ProcessoId, Guid ExigenciaId)> PublicarAsync(InstantesEmResiduoApiFactory api)
     {
         api.Relogio.Liberar();
         await TiposDeAtoSeeder.SemearAsync(api.Services);
-        (Guid processoId, Guid documentoEditalId, Guid exigenciaId) = await SemearAsync(api, complementar, exigirDocumento);
+        (Guid processoId, Guid documentoEditalId, Guid exigenciaId) = await SemearAsync(api);
         using HttpClient client = api.CreateClient();
         using HttpResponseMessage publicacao = await InstantesDeTeste.EnviarComoAdministradorAsync(
             client, HttpMethod.Post, $"/api/selecao/processos-seletivos/{processoId}/publicacao", PedidoDePublicacao(documentoEditalId));
@@ -56,12 +56,12 @@ internal static class ProcessoPublicadoComExigenciaDeDocumento
         },
     };
 
-    private static async Task<(Guid ProcessoId, Guid DocumentoEditalId, Guid ExigenciaId)> SemearAsync(InstantesEmResiduoApiFactory api, Action<ProcessoSeletivo>? complementar, bool exigirDocumento)
+    private static async Task<(Guid ProcessoId, Guid DocumentoEditalId, Guid ExigenciaId)> SemearAsync(InstantesEmResiduoApiFactory api)
     {
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid exigenciaId = Guid.Empty;
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com exigência de documento {Guid.CreateVersion7()}", Complementar = processo => { if (exigirDocumento) exigenciaId = ExigirDocumento(processo); complementar?.Invoke(processo); }, FimDasInscricoes = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero) });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com exigência de documento {Guid.CreateVersion7()}", Complementar = processo => exigenciaId = ExigirDocumento(processo), FimDasInscricoes = new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero) });
         return (processo.Id, documento.Id, exigenciaId);
     }
 

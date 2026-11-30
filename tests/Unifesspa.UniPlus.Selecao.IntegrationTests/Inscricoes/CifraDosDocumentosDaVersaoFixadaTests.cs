@@ -37,7 +37,7 @@ public sealed class CifraDosDocumentosDaVersaoFixadaTests
         await using UniPlusDbContext escrita = _cenario.CriarDbContext();
         (Guid processoId, InscricaoDto iniciar) = await _cenario.PublicarEIniciarAsync(escrita, processo, PersonasDeTeste.FernandaDrumond);
         iniciar.Formulario.Respostas.Keys.Should().Equal(["CPF"]);
-        iniciar.Formulario.Respostas["CPF"].GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
+        iniciar.Formulario.Respostas["CPF"].GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Valor);
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         Inscricao? gravada = await _cenario.NovoRepositorioDeInscricao(leitura).ObterPorIdAsync(iniciar.Id);
         gravada.Should().NotBeNull();
