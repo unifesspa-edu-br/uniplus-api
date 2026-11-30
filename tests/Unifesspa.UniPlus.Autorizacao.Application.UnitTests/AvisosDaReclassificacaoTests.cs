@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Os avisos da reclassificação: a subida avisa a proteção de dados, o escopo e a divergência avisam também quem mantém
-/// perfis, a descida não avisa, e cada fato grava uma só linha de aviso, sem dado pessoal no conteúdo.
+/// perfis, a descida não avisa, e cada dado grava uma só linha de aviso, sem dado pessoal no conteúdo.
 /// </summary>
 public sealed class AvisosDaReclassificacaoTests
 {
@@ -40,7 +40,7 @@ public sealed class AvisosDaReclassificacaoTests
         Cenario cenario = new();
         ReclassificacaoDaPermissao subida = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, false));
 
-        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new FatoSemAviso(OrigemDoAviso.Reclassificacao, subida.Id), CancellationToken.None);
+        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, subida.Id), CancellationToken.None);
 
         emails!.Select(e => e.Destinatario).Should().BeEquivalentTo([EmailProtecao]);
     }
@@ -49,9 +49,9 @@ public sealed class AvisosDaReclassificacaoTests
     public async Task EscopoESubida_AvisamOsDoisGrupos()
     {
         Cenario cenario = new();
-        ReclassificacaoDaPermissao fato = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, true));
+        ReclassificacaoDaPermissao dado = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, true));
 
-        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new FatoSemAviso(OrigemDoAviso.Reclassificacao, fato.Id), CancellationToken.None);
+        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, dado.Id), CancellationToken.None);
 
         emails!.Select(e => e.Destinatario).Should().BeEquivalentTo([EmailProtecao, EmailManutencao]);
         emails![0].CorpoTexto.Should().Contain("classificação de INTERNO para SENSIVEL").And.Contain("escopo de institucional para de unidade");
@@ -65,7 +65,7 @@ public sealed class AvisosDaReclassificacaoTests
             Guid.CreateVersion7(), cenario.PerfilId, Codigo, TipoDeDivergencia.ComposicaoFaltante, Agora, 0);
         cenario.Repositorio.Divergencias.Add(divergencia);
 
-        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new FatoSemAviso(OrigemDoAviso.Divergencia, divergencia.Id), CancellationToken.None);
+        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Divergencia, divergencia.Id), CancellationToken.None);
 
         emails!.Select(e => e.Destinatario).Should().BeEquivalentTo([EmailProtecao, EmailManutencao]);
     }
@@ -76,7 +76,7 @@ public sealed class AvisosDaReclassificacaoTests
         Cenario cenario = new();
         ReclassificacaoDaPermissao descida = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Sensivel, ClassificacaoDeProtecao.Interno, false, false));
 
-        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new FatoSemAviso(OrigemDoAviso.Reclassificacao, descida.Id), CancellationToken.None);
+        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, descida.Id), CancellationToken.None);
 
         emails.Should().BeNull();
     }
@@ -85,34 +85,34 @@ public sealed class AvisosDaReclassificacaoTests
     public async Task Conteudo_SemDadoPessoal()
     {
         Cenario cenario = new();
-        ReclassificacaoDaPermissao fato = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, false));
+        ReclassificacaoDaPermissao dado = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, false));
 
-        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new FatoSemAviso(OrigemDoAviso.Reclassificacao, fato.Id), CancellationToken.None);
+        IReadOnlyList<EnviarEmail>? emails = await cenario.Avisos.MontarAsync(new DadoSemAviso(OrigemDoAviso.Reclassificacao, dado.Id), CancellationToken.None);
 
         string texto = emails![0].CorpoTexto;
         texto.Should().Contain("Perfil de teste").And.Contain(Codigo).And.Contain($"https://uniplus.test/configuracao/perfis/{cenario.PerfilId}");
         texto.Should().NotContain(EmailProtecao).And.NotContain(EmailManutencao).And.NotContain("marlene");
     }
 
-    [Fact(DisplayName = "O comando grava uma linha de aviso por fato e devolve os e-mails para o outbox")]
+    [Fact(DisplayName = "O comando grava uma linha de aviso por dado e devolve os e-mails para o outbox")]
     public async Task Comando_GravaALinhaEDevolveOsEmails()
     {
         Cenario cenario = new();
-        ReclassificacaoDaPermissao fato = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, false));
+        ReclassificacaoDaPermissao dado = cenario.Reclassificar(new MudancaDaPermissao(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Sensivel, false, false));
         DoublesDePerfis.UnidadeDeTrabalho unidade = new();
 
         (Result<bool> resposta, IEnumerable<object> mensagens) = await EnviarAvisoDaReclassificacaoCommandHandler.Handle(
-            new EnviarAvisoDaReclassificacaoCommand(OrigemDoAviso.Reclassificacao, fato.Id),
+            new EnviarAvisoDaReclassificacaoCommand(OrigemDoAviso.Reclassificacao, dado.Id),
             cenario.Avisos, cenario.Repositorio, unidade, TimeProvider.System, CancellationToken.None);
 
         resposta.Value.Should().BeTrue();
         mensagens.Should().ContainSingle();
-        cenario.Repositorio.Avisos.Should().ContainSingle(a => a.Origem == OrigemDoAviso.Reclassificacao && a.OrigemId == fato.Id);
+        cenario.Repositorio.Avisos.Should().ContainSingle(a => a.Origem == OrigemDoAviso.Reclassificacao && a.OrigemId == dado.Id);
         unidade.Gravacoes.Should().Be(1);
     }
 
-    [Fact(DisplayName = "O fato que não existe mais não grava aviso nem e-mail")]
-    public async Task Comando_FatoInexistente_NaoGrava()
+    [Fact(DisplayName = "O dado que não existe mais não grava aviso nem e-mail")]
+    public async Task Comando_DadoInexistente_NaoGrava()
     {
         Cenario cenario = new();
         DoublesDePerfis.UnidadeDeTrabalho unidade = new();
@@ -148,10 +148,10 @@ public sealed class AvisosDaReclassificacaoTests
 
         public ReclassificacaoDaPermissao Reclassificar(MudancaDaPermissao mudanca)
         {
-            ReclassificacaoDaPermissao fato = ReclassificacaoDaPermissao.Registrar(Guid.CreateVersion7(), PerfilId, CodigoDePermissao.De(Codigo), mudanca, Agora, 0);
-            Repositorio.Reclassificacoes.Add(fato);
+            ReclassificacaoDaPermissao dado = ReclassificacaoDaPermissao.Registrar(Guid.CreateVersion7(), PerfilId, CodigoDePermissao.De(Codigo), mudanca, Agora, 0);
+            Repositorio.Reclassificacoes.Add(dado);
 
-            return fato;
+            return dado;
         }
     }
 

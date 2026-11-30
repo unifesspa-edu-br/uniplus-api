@@ -74,7 +74,7 @@ public sealed class LeituraDoCalendarioVigenteTests
             d => d.MunicipioIbge == null && d.MunicipioNome == null && d.Uf == null);
     }
 
-    [Fact(DisplayName = "A mesma data com abrangências diferentes são dois fatos, não duplicata")]
+    [Fact(DisplayName = "A mesma data com abrangências diferentes são dois dados, não duplicata")]
     public void MesmaDataAbrangenciasDiferentes_NaoEDuplicata()
     {
         // 20/11 é feriado nacional (Consciência Negra) e, em Marabá, também o do padroeiro.
@@ -100,7 +100,7 @@ public sealed class LeituraDoCalendarioVigenteTests
         Result<CalendarioDiasUteisCongelado?> resultado = LeituraDoCalendarioVigente.Traduzir(vigente);
 
         resultado.IsFailure.Should().BeTrue(
-            "dois registros idênticos indicam cadastro inconsistente; absorvê-los esconderia o defeito num artefato imutável");
+            "dois registros idênticos indicam cadastro inconsistente; absorvê-los esconderia o defeito num artedado imutável");
         resultado.Error!.Code.Should().Be("CalendarioDiasUteisCongelado.DiaDuplicado");
         resultado.Error.Message.Should().Be("O calendário tem um dia repetido com a mesma abrangência e o mesmo recorte territorial.");
         resultado.Error.Message.Should().NotContain("2031").And.NotContain("17/03");

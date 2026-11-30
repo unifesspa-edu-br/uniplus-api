@@ -13,12 +13,12 @@ public static class ObterModalidadePorIdQueryHandler
     public static async Task<Result<ModalidadeDto>> Handle(
         ObterModalidadePorIdQuery query,
         IModalidadeRepository repository,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         Modalidade? modalidade = await repository
             .ObterPorIdParaLeituraAsync(query.Id, cancellationToken)
@@ -26,14 +26,14 @@ public static class ObterModalidadePorIdQueryHandler
 
         return modalidade is null
             ? Result<ModalidadeDto>.Failure(new DomainError(ModalidadeErrorCodes.NaoEncontrada, "Modalidade não encontrada."))
-            : await LerComQuantidadesAsync(modalidade, fatos, cancellationToken).ConfigureAwait(false);
+            : await LerComQuantidadesAsync(modalidade, dados, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<ModalidadeDto>> LerComQuantidadesAsync(
-        Modalidade modalidade, IFatoCandidatoRepository fatos, CancellationToken cancellationToken)
+        Modalidade modalidade, IDadoCandidatoRepository dados, CancellationToken cancellationToken)
     {
         QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
-            .LerAsync(fatos, modalidade.RegraDeAplicabilidade.FatosCitados, cancellationToken).ConfigureAwait(false);
+            .LerAsync(dados, modalidade.RegraDeAplicabilidade.DadosCitados, cancellationToken).ConfigureAwait(false);
         return Result<ModalidadeDto>.Success(modalidade.ToDto(quantidades));
     }
 }

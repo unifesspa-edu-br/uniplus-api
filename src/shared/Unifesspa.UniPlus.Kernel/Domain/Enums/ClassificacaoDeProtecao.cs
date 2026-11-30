@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// Escala única de proteção de dados do Uni+ (ADR-0081, ADR-0136), crescente: usada pelo fato do
+/// Escala única de proteção de dados do Uni+ (ADR-0081, ADR-0136), crescente: usada pelo dado do
 /// candidato, pelo tipo de documento, pela exigência documental e pela sensibilidade da permissão
 /// (ADR-0078). <see cref="Sensivel"/> diz a natureza do dado (LGPD, art. 5º, II); os demais níveis
 /// dizem a exposição permitida a um dado que é sempre pessoal quando ligado a um candidato

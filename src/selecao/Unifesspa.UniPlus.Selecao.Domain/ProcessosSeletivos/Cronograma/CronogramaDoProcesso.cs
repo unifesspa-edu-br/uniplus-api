@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -56,7 +56,7 @@ public sealed record CronogramaDoProcesso
 
     /// <summary>A fase de menor ordem entre as que coletam inscrição: a que ancora o período que o edital publica.</summary>
     public FaseDeclarada? FaseQueAncoraOPeriodoDeInscricao =>
-        ReferenciaTemporalDosFatos.FaseQueAncoraOPeriodoDeInscricao(Fases, static fase => fase.ColetaInscricao, static fase => fase.Ordem);
+        ReferenciaTemporalDosDados.FaseQueAncoraOPeriodoDeInscricao(Fases, static fase => fase.ColetaInscricao, static fase => fase.Ordem);
 
     /// <summary>Se cada fase tem a sua origem: o casamento com o cronograma já gravado, que casa por origem, só existe sem repetição.</summary>
     public bool OrigensUnicas => Fases.Select(static fase => fase.OrigemId).Distinct().Count() == Fases.Count;

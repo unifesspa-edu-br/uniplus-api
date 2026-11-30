@@ -13,8 +13,8 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Adult
 
 /// <summary>
 /// Os blocos de valores selecionáveis (UNI-REQ-0072) e a bicondicional de
-/// <c>fatosColetados[].valoresSelecionaveis</c> com <c>tipoDeCampo</c>, nos dois sentidos: o decoder
-/// recusa o que o encoder nunca emite, nos fatos coletados e nos metadados dos fatos documentais.
+/// <c>dadosColetados[].valoresSelecionaveis</c> com <c>tipoDeCampo</c>, nos dois sentidos: o decoder
+/// recusa o que o encoder nunca emite, nos dados coletados e nos metadados dos dados documentais.
 /// </summary>
 public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
 {
@@ -22,7 +22,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresSelecionaveis_ChaveAusente_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA").Remove("valoresSelecionaveis"));
+            DadoColetadoPorCodigo(envelope, "COR_RACA").Remove("valoresSelecionaveis"));
 
         resultado.IsFailure.Should().BeTrue(
             "a gramática de cada item de dadosDosFormularios fecha em 'valoresSelecionaveis' — o encoder sempre a " +
@@ -34,7 +34,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresSelecionaveis_TipoErrado_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"] = "BRANCA");
+            DadoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"] = "BRANCA");
 
         resultado.IsFailure.Should().BeTrue(
             "um escalar no lugar do array (ou de null) é forma que o encoder nunca produz para este campo");
@@ -46,12 +46,12 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
         {
-            JsonArray valores = FatoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"]!.AsArray();
+            JsonArray valores = DadoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"]!.AsArray();
             valores[1] = valores[0]!.DeepClone();
         });
 
         resultado.IsFailure.Should().BeTrue(
-            "o encoder nunca emite duas entradas para o mesmo valorCodigo dentro do mesmo fato — a " +
+            "o encoder nunca emite duas entradas para o mesmo valorCodigo dentro do mesmo dado — a " +
             "repetição só é alcançável por adulteração dos bytes");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
@@ -60,7 +60,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresSelecionaveis_OrdemAusente_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"]!.AsArray()[0]!.AsObject().Remove("ordem"));
+            DadoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"]!.AsArray()[0]!.AsObject().Remove("ordem"));
 
         resultado.IsFailure.Should().BeTrue(
             "'ordem' fecha a gramática de cada item de valoresSelecionaveis — o encoder sempre a emite, " +
@@ -72,7 +72,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresSelecionaveis_OrdemNegativa_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"]!.AsArray()[0]!["ordem"] = -1);
+            DadoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"]!.AsArray()[0]!["ordem"] = -1);
 
         resultado.IsFailure.Should().BeTrue(
             "uma ordem negativa não corresponde a posição alguma de exibição — o encoder só emite índices " +
@@ -81,16 +81,16 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     }
 
     /// <summary>
-    /// Bicondicional D1-bis: um fato de <b>seleção</b> (ESCOLHA_UNICA/ESCOLHA_MULTIPLA) sem
+    /// Bicondicional D1-bis: um dado de <b>seleção</b> (ESCOLHA_UNICA/ESCOLHA_MULTIPLA) sem
     /// array de valores é um seletor <b>mudo</b> — o candidato veria o campo, mas nenhuma opção
     /// para escolher. A recusa da reidratação também chega à leitura pública, como cobre
     /// <c>ObterFormularioApresentadoVersaoEReidratacaoTests</c>; aqui a guarda é a do próprio decoder.
     /// </summary>
-    [Fact(DisplayName = "Bicondicional: valoresSelecionaveis null num fato de SELEÇÃO é recusado — seletor mudo")]
-    public void ValoresSelecionaveis_NuloEmFatoDeSelecao_Recusa()
+    [Fact(DisplayName = "Bicondicional: valoresSelecionaveis null num dado de SELEÇÃO é recusado — seletor mudo")]
+    public void ValoresSelecionaveis_NuloEmDadoDeSelecao_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"] = null);
+            DadoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"] = null);
 
         resultado.IsFailure.Should().BeTrue(
             "COR_RACA é ESCOLHA_UNICA — a bicondicional exige array. Restaurar null aqui publicaria um " +
@@ -98,26 +98,26 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
-    /// <summary>§4, CA-13: um envelope adulterado com array VAZIO para um fato de seleção é malformado, não um caso legítimo a reidratar.</summary>
-    [Fact(DisplayName = "Bicondicional: valoresSelecionaveis com array VAZIO num fato de SELEÇÃO é recusado — cardinalidade mínima 1")]
-    public void ValoresSelecionaveis_ArrayVazioEmFatoDeSelecao_Recusa()
+    /// <summary>§4, CA-13: um envelope adulterado com array VAZIO para um dado de seleção é malformado, não um caso legítimo a reidratar.</summary>
+    [Fact(DisplayName = "Bicondicional: valoresSelecionaveis com array VAZIO num dado de SELEÇÃO é recusado — cardinalidade mínima 1")]
+    public void ValoresSelecionaveis_ArrayVazioEmDadoDeSelecao_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"] = new JsonArray());
+            DadoColetadoPorCodigo(envelope, "COR_RACA")["valoresSelecionaveis"] = new JsonArray());
 
         resultado.IsFailure.Should().BeTrue(
             "COR_RACA é ESCOLHA_UNICA — array vazio é um seletor sem opção nenhuma, tão mudo quanto null. " +
             "A publicação original nunca teria produzido isso: o gate de pré-canonicalização " +
-            "(ProcessoSeletivo.PendenciaDeFatoColetadoSemValoresOfertados) recusa antes de canonicalizar, e " +
-            "SerializarFatosColetados também lança — só um envelope adulterado chega aqui com [] persistido");
+            "(ProcessoSeletivo.PendenciaDeDadoColetadoSemValoresOfertados) recusa antes de canonicalizar, e " +
+            "SerializarDadosColetados também lança — só um envelope adulterado chega aqui com [] persistido");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
-    [Fact(DisplayName = "Bicondicional: valoresSelecionaveis com array num fato que NÃO é de seleção é recusado — vocabulário pendurado")]
-    public void ValoresSelecionaveis_ArrayEmFatoNaoDeSelecao_Recusa()
+    [Fact(DisplayName = "Bicondicional: valoresSelecionaveis com array num dado que NÃO é de seleção é recusado — vocabulário pendurado")]
+    public void ValoresSelecionaveis_ArrayEmDadoNaoDeSelecao_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            FatoColetadoPorCodigo(envelope, "COR_RACA")["tipoDeCampo"] = "SIM_OU_NAO");
+            DadoColetadoPorCodigo(envelope, "COR_RACA")["tipoDeCampo"] = "SIM_OU_NAO");
 
         resultado.IsFailure.Should().BeTrue(
             "trocar o tipo de campo para SIM_OU_NAO sem esvaziar 'valoresSelecionaveis' deixa um " +
@@ -126,7 +126,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     }
 
     [Fact(DisplayName = "documentosExigidos.definicoesDosDados com item que não é objeto é recusado, nunca lança")]
-    public void MetadadosFatos_ItemQueNaoEObjeto_Recusa()
+    public void MetadadosDados_ItemQueNaoEObjeto_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeDeReferenciaAdulterado(envelope =>
             envelope["documentosExigidos"]!["definicoesDosDados"] = new JsonArray(42));
@@ -139,7 +139,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresDominioDeclarados_ChaveAusente_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeDeReferenciaAdulterado(envelope =>
-            MetadadoFatoPorCodigo(envelope, "COR_RACA").Remove("opcoesDeclaradas"));
+            MetadadoDadoPorCodigo(envelope, "COR_RACA").Remove("opcoesDeclaradas"));
 
         resultado.IsFailure.Should().BeTrue(
             "a gramática de cada item de definicoesDosDados fecha em 'valoresDominioDeclarados' — o encoder " +
@@ -151,7 +151,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresDominioDeclarados_TipoErrado_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeDeReferenciaAdulterado(envelope =>
-            MetadadoFatoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"] = "BRANCA");
+            MetadadoDadoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"] = "BRANCA");
 
         resultado.IsFailure.Should().BeTrue(
             "um escalar no lugar do array (ou de null) é forma que o encoder nunca produz para este campo");
@@ -163,12 +163,12 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeDeReferenciaAdulterado(envelope =>
         {
-            JsonArray valores = MetadadoFatoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"]!.AsArray();
+            JsonArray valores = MetadadoDadoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"]!.AsArray();
             valores[1] = valores[0]!.DeepClone();
         });
 
         resultado.IsFailure.Should().BeTrue(
-            "o encoder nunca emite duas entradas para o mesmo valorCodigo dentro do metadado do mesmo fato");
+            "o encoder nunca emite duas entradas para o mesmo valorCodigo dentro do metadado do mesmo dado");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
@@ -176,7 +176,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresDominioDeclarados_OrdemAusente_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeDeReferenciaAdulterado(envelope =>
-            MetadadoFatoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"]!.AsArray()[0]!.AsObject().Remove("ordem"));
+            MetadadoDadoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"]!.AsArray()[0]!.AsObject().Remove("ordem"));
 
         resultado.IsFailure.Should().BeTrue(
             "'ordem' fecha a gramática de cada item de valoresDominioDeclarados — o encoder sempre a emite");
@@ -187,7 +187,7 @@ public sealed class EnvelopeCodecRecusaValoresSelecionaveisTests
     public void ValoresDominioDeclarados_OrdemNegativa_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeDeReferenciaAdulterado(envelope =>
-            MetadadoFatoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"]!.AsArray()[0]!["ordem"] = -1);
+            MetadadoDadoPorCodigo(envelope, "COR_RACA")["opcoesDeclaradas"]!.AsArray()[0]!["ordem"] = -1);
 
         resultado.IsFailure.Should().BeTrue(
             "uma ordem negativa não corresponde a posição alguma de exibição — o encoder só emite índices " +

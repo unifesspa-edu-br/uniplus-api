@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
 /// <summary>
-/// Quem produz o fato de que a avaliação começou num lugar do processo: cada módulo que registra decisões ou
+/// Quem produz o dado de que a avaliação começou num lugar do processo: cada módulo que registra decisões ou
 /// avaliações registra a sua fonte. A fonte que falha propaga a falha, porque a leitura nunca vale como "não iniciado".
 /// </summary>
 internal interface IFonteDaAvaliacaoIniciadaNoLugar

@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 /// </param>
 /// <param name="Enquadramento">
 /// Quais candidatos a condição alcança, no formato do predicado das demais regras do formulário (o OU de cláusulas, cada
-/// uma o E de condições sobre fatos do candidato). Ausente ou nulo: vale para todos. Quando informado, deve ter
+/// uma o E de condições sobre dados do candidato). Ausente ou nulo: vale para todos. Quando informado, deve ter
 /// ao menos uma cláusula.
 /// </param>
 public sealed record CondicaoDeHomologacaoInput(

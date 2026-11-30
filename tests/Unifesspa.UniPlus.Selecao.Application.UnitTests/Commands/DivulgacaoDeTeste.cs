@@ -65,14 +65,14 @@ internal static class DivulgacaoDeTeste
     public static (VersaoConfiguracao Versao, ConfiguracaoPublicada Configuracao) VersaoConforme(Guid processoId) =>
         (VersaoSemReferenciaTemporal(processoId), ConfiguracaoDe(ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Inscrição")));
 
-    /// <summary>A configuração publicada do próprio processo, com o formulário, os fatos e os grupos que ele declara.</summary>
+    /// <summary>A configuração publicada do próprio processo, com o formulário, os dados e os grupos que ele declara.</summary>
     public static ConfiguracaoPublicada ConfiguracaoDe(ProcessoSeletivo processo) => new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], 1, processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
-            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.FatosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [],
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.DadosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null);
 

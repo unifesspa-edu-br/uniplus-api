@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitadoDeTeste;
 
 public sealed class EixosDoItemNaRetificacaoTests
 {
@@ -19,35 +19,35 @@ public sealed class EixosDoItemNaRetificacaoTests
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         VersaoConfiguracao vigente = (await cenario.Servicos.Repositorio.ObterVersaoAtualAsync(cenario.Processo.Id, CancellationToken.None))!;
         EnvelopeReidratado publicado = cenario.Servicos.Codecs.Reidratar(vigente).Value!;
-        EixosDoItemCongelado eixos = EixosDoItemCongelado.De(publicado.Configuracao.Coleta.Itens.Single(static f => f.FatoCodigo == Fato));
+        EixosDoItemCongelado eixos = EixosDoItemCongelado.De(publicado.Configuracao.Coleta.Itens.Single(static f => f.DadoCodigo == Dado));
 
         (Result resposta, _) = await cenario.RetificarAsync();
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         resposta.Errors.Should().BeEmpty();
-        EixosDoItemCongelado.De(cenario.EntradaCanonicalizada!.Processo.FatosColetados.Single(static f => f.FatoCodigo == Fato))
+        EixosDoItemCongelado.De(cenario.EntradaCanonicalizada!.Processo.DadosColetados.Single(static f => f.DadoCodigo == Dado))
             .Should().Be(eixos);
     }
 
     [Fact(DisplayName = "Retificar recusa o item cujo tipo difere do envelope publicado antes de montar ou gravar")]
     public async Task Retificar_TipoDoItemDiferenteDoPublicado_RecusaAntesDeMontar()
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(new SituacaoDoFatoCitado { ItemPublicadoComoData = true });
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(new SituacaoDoDadoCitado { ItemPublicadoComoData = true });
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
         FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be(CodigoDaRecusaDoEixoAlterado);
-        causa.Error.Message.Should().Contain(Fato).And.Contain("tipo de campo");
+        causa.Error.Message.Should().Contain(Dado).And.Contain("tipo de campo");
         causa.Field.Should().Be("/formularios/0/itens/35");
         await ConferirAusenciaDeEfeitosAsync(cenario, eventos);
     }
 
-    [Fact(DisplayName = "Retificar acumula a troca do item e do metadado do mesmo fato, nessa ordem")]
+    [Fact(DisplayName = "Retificar acumula a troca do item e do metadado do mesmo dado, nessa ordem")]
     public async Task Retificar_ItemEMetadadoDivergentes_RecusaOsDoisNaOrdem()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(
-            new SituacaoDoFatoCitado { ItemPublicadoComoData = true, DominioCongelado = TipoDoDado.Opcao });
+            new SituacaoDoDadoCitado { ItemPublicadoComoData = true, DominioCongelado = TipoDoDado.Opcao });
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
@@ -62,13 +62,13 @@ public sealed class EixosDoItemNaRetificacaoTests
     public async Task Retificar_NaoColetavelEOutroItemTrocado_AcumulaAsRecusas()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(
-            new SituacaoDoFatoCitado { ItemPublicadoComoData = true, ComItemNovo = true, ItemNovoReclassificadoNoCatalogo = true });
+            new SituacaoDoDadoCitado { ItemPublicadoComoData = true, ComItemNovo = true, ItemNovoReclassificadoNoCatalogo = true });
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
-        resposta.Errors.Select(static e => e.Error.Code).Should().Equal("ProcessoSeletivo.FatoColetadoNaoMaisDeclarado", CodigoDaRecusaDoEixoAlterado);
-        resposta.Errors[0].Error.Message.Should().Contain(FatoNovo);
-        resposta.Errors[1].Error.Message.Should().Contain(Fato).And.Contain("tipo de campo");
+        resposta.Errors.Select(static e => e.Error.Code).Should().Equal("ProcessoSeletivo.DadoColetadoNaoMaisDeclarado", CodigoDaRecusaDoEixoAlterado);
+        resposta.Errors[0].Error.Message.Should().Contain(DadoNovo);
+        resposta.Errors[1].Error.Message.Should().Contain(Dado).And.Contain("tipo de campo");
         await ConferirAusenciaDeEfeitosAsync(cenario, eventos);
     }
 
@@ -76,11 +76,11 @@ public sealed class EixosDoItemNaRetificacaoTests
     public async Task Retificar_MesmoItemNaoColetavelETrocado_RecusaSoAColetabilidade()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(
-            new SituacaoDoFatoCitado { ItemPublicadoComoData = true, FatoCitadoReclassificadoNoCatalogo = true });
+            new SituacaoDoDadoCitado { ItemPublicadoComoData = true, DadoCitadoReclassificadoNoCatalogo = true });
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
-        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.FatoColetadoNaoMaisDeclarado");
+        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.DadoColetadoNaoMaisDeclarado");
         await ConferirAusenciaDeEfeitosAsync(cenario, eventos);
     }
 

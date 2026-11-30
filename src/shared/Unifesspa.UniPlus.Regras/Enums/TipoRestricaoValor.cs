@@ -41,11 +41,11 @@ public enum TipoRestricaoValor
         Descricao = "A resposta é um município do estado respondido num item anterior.")]
     MunicipiosDaUf = 5,
 
-    /// <summary>A resposta de texto está no formato do fato no catálogo, como CPF ou e-mail.</summary>
+    /// <summary>A resposta de texto está no formato do dado no catálogo, como CPF ou e-mail.</summary>
     [CodigoDeContrato(
         "FORMATO_TEXTO",
         "Formato do texto",
-        Descricao = "A resposta de texto está no formato do fato no catálogo, como CPF ou e-mail. Vem do catálogo e não se declara no item.")]
+        Descricao = "A resposta de texto está no formato do dado no catálogo, como CPF ou e-mail. Vem do catálogo e não se declara no item.")]
     FormatoTexto = 6,
 
     /// <summary>A resposta de data fica entre uma data mínima e uma máxima, fixas ou contadas do dia do envio.</summary>

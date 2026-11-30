@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Como o campo se apresenta ao candidato: o rótulo, o tipo de campo, a ajuda e o pedido de
-/// confirmação da resposta. É da configuração do formulário, não do fato: o mesmo fato pode ter
+/// confirmação da resposta. É da configuração do formulário, não do dado: o mesmo dado pode ter
 /// outra apresentação em outro formulário.
 /// </summary>
 public sealed record ApresentacaoDoCampo

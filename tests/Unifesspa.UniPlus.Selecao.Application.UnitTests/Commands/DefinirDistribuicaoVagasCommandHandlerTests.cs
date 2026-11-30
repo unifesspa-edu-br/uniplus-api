@@ -33,7 +33,7 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
         DefinirDistribuicaoVagasCommand command = new(processo.Id, []);
 
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await DefinirDistribuicaoVagasCommandHandler.Handle(
-            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeFatos(), mocks.UnitOfWork, CancellationToken.None);
+            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeDados(), mocks.UnitOfWork, CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.DistribuicaoVagasVazia",
@@ -49,7 +49,7 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
             [new ConfiguracaoDistribuicaoVagasInput(Guid.CreateVersion7(), 50, "X", "v1", [Guid.CreateVersion7()], [], 1m, null, null, null)]);
 
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await DefinirDistribuicaoVagasCommandHandler.Handle(
-            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeFatos(), mocks.UnitOfWork, CancellationToken.None);
+            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeDados(), mocks.UnitOfWork, CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
@@ -82,7 +82,7 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
         PrepararInstitucional(mocks, ofertaCursoId, modalidadeId);
         DefinirDistribuicaoVagasCommand command = ComandoInstitucional(processo.Id, ofertaCursoId, modalidadeId);
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await DefinirDistribuicaoVagasCommandHandler.Handle(
-            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeFatos(), mocks.UnitOfWork, CancellationToken.None);
+            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeDados(), mocks.UnitOfWork, CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
         ConferirVagasInstitucionais(processo);
         await mocks.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -100,7 +100,7 @@ public sealed class DefinirDistribuicaoVagasCommandHandlerTests
         PrepararReservaLegal(mocks, ofertaCursoId, referenciaId, federaisMaisAc);
         DefinirDistribuicaoVagasCommand command = ComandoReservaLegal(processo.Id, ofertaCursoId, referenciaId, federaisMaisAc);
         Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>> result = await DefinirDistribuicaoVagasCommandHandler.Handle(
-            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeFatos(), mocks.UnitOfWork, CancellationToken.None);
+            command, mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeDados(), mocks.UnitOfWork, CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
         ConferirDistribuicaoFederal(processo);
         ConferirReservaLegal(result, processo);

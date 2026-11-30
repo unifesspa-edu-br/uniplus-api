@@ -9,8 +9,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
-/// <summary>A proteção do processo que a canonicalização congela e os fatos que as versões publicadas já coletaram.</summary>
-internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, FatosDasVersoesPublicadas? Publicadas);
+/// <summary>A proteção do processo que a canonicalização congela e os dados que as versões publicadas já coletaram.</summary>
+internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, DadosDasVersoesPublicadas? Publicadas);
 
 /// <summary>
 /// O que a publicação e a retificação fazem antes de canonicalizar: o catálogo é
@@ -22,14 +22,14 @@ internal sealed record RecopiadoAoCongelar(ProtecaoVigenteDoProcesso Protecao, F
 public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeResponsavelResolvedor, LeituraDasVersoesPublicadas versoesPublicadas)
 {
     /// <returns>
-    /// A proteção do processo que a canonicalização congela e os fatos já coletados que a origem informa; ou a
+    /// A proteção do processo que a canonicalização congela e os dados já coletados que a origem informa; ou a
     /// recusa da leitura das versões publicadas, que precede as recusas de itens e unidades, somadas num lote.
     /// </returns>
     internal async Task<Result<RecopiadoAoCongelar>> RecopiarAsync(
         ProcessoSeletivo processo, CatalogoVivo catalogo, OrigemDoCongelamento origem, MunicipiosConferidosNoGeo municipios, CancellationToken cancellationToken)
     {
-        Result<FatosDasVersoesPublicadas?> publicadas = await origem
-            .FatosJaPublicadosAsync(versoesPublicadas, processo, cancellationToken)
+        Result<DadosDasVersoesPublicadas?> publicadas = await origem
+            .DadosJaPublicadosAsync(versoesPublicadas, processo, cancellationToken)
             .ConfigureAwait(false);
         if (publicadas.IsFailure)
         {
@@ -37,7 +37,7 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         }
 
         Result<ProtecaoVigenteDoProcesso> recopia = await RecopiarCopiasEUnidadesAsync(
-            processo, catalogo, publicadas.Value?.FatosJaColetados, origem.CongeladoNaVersaoVigente, municipios, cancellationToken)
+            processo, catalogo, publicadas.Value?.DadosJaColetados, origem.CongeladoNaVersaoVigente, municipios, cancellationToken)
             .ConfigureAwait(false);
         return recopia.IsFailure
             ? Result<RecopiadoAoCongelar>.ValidationFailure(recopia.Errors)
@@ -47,12 +47,12 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
     private async Task<Result<ProtecaoVigenteDoProcesso>> RecopiarCopiasEUnidadesAsync(
         ProcessoSeletivo processo,
         CatalogoVivo catalogo,
-        IReadOnlySet<string>? fatosJaColetados,
+        IReadOnlySet<string>? dadosJaColetados,
         CongeladoNaVersaoVigente? daVersaoVigente,
         MunicipiosConferidosNoGeo municipios,
         CancellationToken cancellationToken)
     {
-        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo.Fatos, fatosJaColetados);
+        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo.Dados, dadosJaColetados);
         Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> unidades = await ReconferenciaDasUnidadesDasFases
             .ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken)
             .ConfigureAwait(false);
@@ -63,7 +63,7 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
 
         // O tipo de documento é editável depois que a exigência copiou dele a proteção: o valor vigente é
         // o que se congela, e a montagem não lê o que o agregado refaz a seguir.
-        ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Fatos, daVersaoVigente);
+        ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, daVersaoVigente);
 
         return Recopiar(processo, copias.Value!, unidades.Value!, protecao, municipios);
     }
@@ -75,7 +75,7 @@ public sealed class RecopiaAoCongelar(IResolvedorDaUnidadeResponsavel unidadeRes
         ProtecaoVigenteDoProcesso protecao,
         MunicipiosConferidosNoGeo municipios)
     {
-        Result recopiado = processo.RecopiarAoCongelar(new CopiasDoCongelamento(copias.Copias, copias.FatosJaColetados, unidades, protecao.Exigencias, municipios));
+        Result recopiado = processo.RecopiarAoCongelar(new CopiasDoCongelamento(copias.Copias, copias.DadosJaColetados, unidades, protecao.Exigencias, municipios));
 
         return recopiado.IsSuccess
             ? Result<ProtecaoVigenteDoProcesso>.Success(protecao)

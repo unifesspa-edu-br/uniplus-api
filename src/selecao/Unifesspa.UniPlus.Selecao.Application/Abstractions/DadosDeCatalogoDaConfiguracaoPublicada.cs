@@ -5,10 +5,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Dados do catálogo utilizados na configuração de uma versão publicada.</summary>
 public sealed record DadosDeCatalogoDaConfiguracaoPublicada(
-    IReadOnlyDictionary<string, MetadadoFatoCongelado>? MetadadosFatosCongelados = null,
+    IReadOnlyDictionary<string, MetadadoDadoCongelado>? MetadadosDadosCongelados = null,
     IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? ValoresSelecionaveisCongelados = null,
     CalendarioDiasUteisCongelado? CalendarioDiasUteis = null,
     IReadOnlyList<DefinicaoAgregado>? AgregadosDosGrupos = null,
-    IReadOnlyDictionary<string, ApresentacaoDoFato>? ApresentacaoDosPressupostos = null,
+    IReadOnlyDictionary<string, ApresentacaoDoDado>? ApresentacaoDosPressupostos = null,
     IReadOnlyDictionary<string, TipoDeAtoCongelado>? TiposDeAtoCongelados = null,
-    IReadOnlyDictionary<string, FatoDerivadoCongelado>? FatosDerivadosCongelados = null);
+    IReadOnlyDictionary<string, DadoDerivadoCongelado>? DadosDerivadosCongelados = null);

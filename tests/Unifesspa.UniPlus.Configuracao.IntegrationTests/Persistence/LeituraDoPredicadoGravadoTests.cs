@@ -24,7 +24,7 @@ public sealed class LeituraDoPredicadoGravadoTests
         Action leitura = () => PredicadoDnfColunaJson.Desserializar(json);
 
         leitura.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain(
-            "CondicaoDnf.FatoObrigatorio, CondicaoDnf.OperadorInvalido.");
+            "CondicaoDnf.DadoObrigatorio, CondicaoDnf.OperadorInvalido.");
     }
 
     [Fact(DisplayName = "Regra sem contribuição informa o código sem o conteúdo")]
@@ -85,6 +85,6 @@ public sealed class LeituraDoPredicadoGravadoTests
         string json = $$"""{"titulo":null,"paginas":[],"itens":[{"codigoDoDado":"DADO","ordem":0,"paginaCodigo":null,"rotulo":"Pergunta","tipoDeCampo":"SIM_OU_NAO","pedirConfirmacao":false{{regras}}}],"termos":[],"pressupostos":[],"grupos":[]}""";
         Action leitura = () => ConteudoDoModeloJson.Desserializar(json);
         leitura.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain(
-            "CondicaoDnf.FatoObrigatorio, CondicaoDnf.OperadorInvalido.");
+            "CondicaoDnf.DadoObrigatorio, CondicaoDnf.OperadorInvalido.");
     }
 }

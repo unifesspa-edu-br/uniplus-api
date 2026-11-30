@@ -19,8 +19,8 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 
 /// <summary>
 /// O formulário do código informado como a configuração viva o define agora — o rascunho —, no mesmo formato que o certame divulgado serve (ADR-0139). É o que a
@@ -32,33 +32,33 @@ public sealed record ObterFormularioApresentadoDoRascunhoQuery(
 /// <summary>
 /// Projeta a configuração viva pela mesma projeção do certame divulgado, com o catálogo vivo: a
 /// definição avaliável da pré-visualização, os valores que o catálogo oferece hoje e a data de
-/// referência dos fatos que o rascunho já resolve. A comprovação documental sai da publicação.
+/// referência dos dados que o rascunho já resolve. A comprovação documental sai da publicação.
 /// </summary>
 public static class ObterFormularioApresentadoDoRascunhoQueryHandler
 {
     public static async Task<Result<FormularioApresentadoDoProcessoDto>> Handle(
         ObterFormularioApresentadoDoRascunhoQuery query,
         IProcessoSeletivoRepository repository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IResolvedorFusoInstitucional resolvedorFuso,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(resolvedorFuso);
 
         ProcessoSeletivo? processo = await repository.ObterComConfiguracaoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         // Código fora do formato não designa formulário nenhum: é o mesmo não encontrado do formulário ausente.
         return processo is null || CodigoDoFormulario.Criar(query.FormularioCodigo) is not { IsSuccess: true } codigo
             ? NaoEncontrado()
-            : await ProjetarAsync(processo, codigo.Value!, fatoCandidatoReader, resolvedorFuso, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(processo, codigo.Value!, dadoCandidatoReader, resolvedorFuso, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<FormularioApresentadoDoProcessoDto>> ProjetarAsync(
         ProcessoSeletivo processo,
         CodigoDoFormulario codigo,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IResolvedorFusoInstitucional resolvedorFuso,
         CancellationToken cancellationToken)
     {
@@ -68,7 +68,7 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
             return Result<FormularioApresentadoDoProcessoDto>.Failure(fuso.Error!);
         }
 
-        IReadOnlyList<FatoCandidatoView> catalogo = await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
         Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo);
         return avaliavel.IsFailure
             ? Result<FormularioApresentadoDoProcessoDto>.Failure(avaliavel.Error!)
@@ -76,12 +76,12 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
     }
 
     private static Result<FormularioApresentadoDoProcessoDto> Projetar(
-        ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinicaoAvaliavel avaliavel, TimeZoneInfo fuso, IReadOnlyList<FatoCandidatoView> catalogo)
+        ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinicaoAvaliavel avaliavel, TimeZoneInfo fuso, IReadOnlyList<DadoCandidatoView> catalogo)
     {
         ConfiguracaoDeclarada declaracao = processo.Declaracao();
         return ProjecaoDoFormularioApresentado.Projetar(
             codigo, avaliavel, declaracao.Coleta, CronogramaDoProcesso.Do(declaracao.Cronograma.CronogramaFases),
-            [.. DatasDeReferenciaDosDados.ResolverEmMontagem(declaracao, CatalogoDosFatosCitadosDoVivo.De(catalogo), fuso).Select(static d => new DataDeReferenciaDoDado(d.Dado, d.Data))]) is { } formulario
+            [.. DatasDeReferenciaDosDados.ResolverEmMontagem(declaracao, CatalogoDosDadosCitadosDoVivo.De(catalogo), fuso).Select(static d => new DataDeReferenciaDoDado(d.Dado, d.Data))]) is { } formulario
             ? Result<FormularioApresentadoDoProcessoDto>.Success(DoRascunho(formulario, declaracao.Coleta.FormularioDe(codigo)!, CronogramaDoProcesso.Do(declaracao.Cronograma.CronogramaFases)))
             : NaoEncontrado();
     }

@@ -48,7 +48,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoRealTests
             new(
                 _unidades,
                 Substitute.For<IConferenciaEnderecoGeo>(),
-                new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
+                new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IDadoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
                 CadastrosDaConfiguracao(),
                 CadastrosDasVagas(),
                 new(Substitute.For<IMotivoDeDecisaoRepository>()),

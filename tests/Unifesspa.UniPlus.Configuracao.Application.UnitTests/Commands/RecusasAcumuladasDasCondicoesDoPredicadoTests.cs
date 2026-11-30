@@ -7,7 +7,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.Configuracao.Application.Commands.FatosCandidato;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Modalidades;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Predicados;
 using Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport;
@@ -17,21 +17,21 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// As condições do predicado vindas do pedido acumulam as recusas de todas as cláusulas e condições, cada uma no
-/// caminho da condição e no campo de origem, tanto na regra de aplicabilidade da modalidade quanto nas regras padrão do fato.
+/// caminho da condição e no campo de origem, tanto na regra de aplicabilidade da modalidade quanto nas regras padrão do dado.
 /// </summary>
 public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
 {
-    private const string FatoVazioNaoInformado = "CondicaoDnf.FatoObrigatorio";
+    private const string DadoVazioNaoInformado = "CondicaoDnf.DadoObrigatorio";
     private const string OperadorDesconhecido = "CondicaoDnf.OperadorInvalido";
 
-    private static CondicaoDoPredicadoInput Condicao(string fato, string operador) =>
-        new(fato, operador, JsonSerializer.SerializeToElement(true));
+    private static CondicaoDoPredicadoInput Condicao(string dado, string operador) =>
+        new(dado, operador, JsonSerializer.SerializeToElement(true));
 
     private static async Task<Result<Guid>> CriarModalidadeAsync(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>> regra) =>
         await CriarModalidadeCommandHandler.Handle(
             new CriarModalidadeCommand("PSVR_AMPLA", Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA", RegraDeAplicabilidade: regra),
             Substitute.For<IModalidadeRepository>(),
-            Substitute.For<IFatoCandidatoRepository>(),
+            Substitute.For<IDadoCandidatoRepository>(),
             Substitute.For<IPrecedenciaFaseRepository>(),
             Substitute.For<IUnitOfWork>(),
             CancellationToken.None);
@@ -39,19 +39,19 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
     private static Task<Result> DefinirRegrasPadraoAsync(IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>?[] regras) =>
         DefinirRegrasPadraoCommandHandler.Handle(
             new DefinirRegrasPadraoCommand(Guid.CreateVersion7(), [.. regras.Select(static quando => new RegraPadraoInput(null, quando))]),
-            Substitute.For<IFatoCandidatoRepository>(),
+            Substitute.For<IDadoCandidatoRepository>(),
             Substitute.For<IPrecedenciaFaseRepository>(),
             Substitute.For<IUnitOfWork>(),
             CancellationToken.None);
 
-    [Fact(DisplayName = "Regra de aplicabilidade com fato vazio e operador desconhecido na mesma condição recusa os dois campos")]
-    public async Task Criar_RegraComFatoVazioEOperadorDesconhecido_AcumulaOsDoisCampos()
+    [Fact(DisplayName = "Regra de aplicabilidade com dado vazio e operador desconhecido na mesma condição recusa os dois campos")]
+    public async Task Criar_RegraComDadoVazioEOperadorDesconhecido_AcumulaOsDoisCampos()
     {
         Result<Guid> resultado = await CriarModalidadeAsync([[Condicao("", "XPTO")]]);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
-            ("regraDeAplicabilidade[0][0].fato", FatoVazioNaoInformado),
+            ("regraDeAplicabilidade[0][0].dado", DadoVazioNaoInformado),
             ("regraDeAplicabilidade[0][0].operador", OperadorDesconhecido),
         ]);
     }
@@ -63,7 +63,7 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
-            ("regraDeAplicabilidade[0][0].fato", FatoVazioNaoInformado),
+            ("regraDeAplicabilidade[0][0].dado", DadoVazioNaoInformado),
             ("regraDeAplicabilidade[1][0].operador", OperadorDesconhecido),
         ]);
     }
@@ -88,7 +88,7 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
-            ("regras[0].quando[0][0].fato", FatoVazioNaoInformado),
+            ("regras[0].quando[0][0].dado", DadoVazioNaoInformado),
             ("regras[0].quando[0][0].operador", OperadorDesconhecido),
             ("regras[1].quando[1][0].operador", OperadorDesconhecido),
         ]);
@@ -99,7 +99,7 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
     {
         DefinirRegrasPadraoCommand comando = new(Guid.CreateVersion7(), [new RegraPadraoInput(" ", [])]);
         Result resultado = await DefinirRegrasPadraoCommandHandler.Handle(
-            comando, Substitute.For<IFatoCandidatoRepository>(), Substitute.For<IPrecedenciaFaseRepository>(),
+            comando, Substitute.For<IDadoCandidatoRepository>(), Substitute.For<IPrecedenciaFaseRepository>(),
             Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
@@ -112,14 +112,14 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
         Result resultado = await DefinirRegrasPadraoAsync([[[null!]]]);
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
-            e.Field == "regras[0].quando[0][0]" && e.Error.Code == FatoCandidatoErrorCodes.RegraPadraoMalformada);
+            e.Field == "regras[0].quando[0][0]" && e.Error.Code == DadoCandidatoErrorCodes.RegraPadraoMalformada);
     }
 
     [Fact(DisplayName = "Regras padrão ausentes ou nulas são recusadas como obrigatórias no campo das regras")]
     public async Task DefinirRegrasPadrao_ListaNula_RecusaComoObrigatoria()
     {
         Result resultado = await DefinirRegrasPadraoCommandHandler.Handle(
-            new DefinirRegrasPadraoCommand(Guid.CreateVersion7(), null), Substitute.For<IFatoCandidatoRepository>(),
+            new DefinirRegrasPadraoCommand(Guid.CreateVersion7(), null), Substitute.For<IDadoCandidatoRepository>(),
             Substitute.For<IPrecedenciaFaseRepository>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("regras", CodigosDeValidacao.Obrigatorio));
@@ -128,7 +128,7 @@ public sealed class RecusasAcumuladasDasCondicoesDoPredicadoTests
     [Fact(DisplayName = "Regras padrão com lista vazia declaram nenhuma regra e não são recusadas pela forma")]
     public async Task DefinirRegrasPadrao_ListaVazia_NaoERecusadaPelaForma()
     {
-        IFatoCandidatoRepository repositorio = Substitute.For<IFatoCandidatoRepository>();
+        IDadoCandidatoRepository repositorio = Substitute.For<IDadoCandidatoRepository>();
         repositorio.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([]);
 
         Result resultado = await DefinirRegrasPadraoCommandHandler.Handle(

@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <param name="RemanejamentoDestino">Código de destino único (regra DESTINO_UNICO) ou null.</param>
 /// <param name="RemanejamentoPar">Código par (regra CRUZADO) ou null.</param>
 /// <param name="RemanejamentoFallback">Código de fallback (regra CRUZADO) ou null.</param>
-/// <param name="RegraDeAplicabilidade">Quem concorre à modalidade: o predicado sobre os fatos do candidato (ADR-0144); sem cláusula na incondicional.</param>
+/// <param name="RegraDeAplicabilidade">Quem concorre à modalidade: o predicado sobre os dados do candidato (ADR-0144); sem cláusula na incondicional.</param>
 /// <param name="AcaoQuandoIndeferido">Ação ao indeferir (código) ou null.</param>
 /// <param name="BaseLegal">Base legal opcional.</param>
 public sealed record ModalidadeView(

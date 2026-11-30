@@ -15,20 +15,20 @@ public sealed class ExibicaoEObrigatoriedadeTests
     public void Construtor_ObrigatoriedadeNula_Recusa() =>
         FluentActions.Invoking(static () => new ExibicaoEObrigatoriedade(null, null!)).Should().Throw<ArgumentNullException>();
 
-    [Fact(DisplayName = "Os fatos citados pela exibição e pela obrigatoriedade saem uma vez só")]
-    public void FatosCitados_ExibicaoEObrigatoriedadeCitandoOMesmoFato_SemRepeticao()
+    [Fact(DisplayName = "Os dados citados pela exibição e pela obrigatoriedade saem uma vez só")]
+    public void DadosCitados_ExibicaoEObrigatoriedadeCitandoOMesmoDado_SemRepeticao()
     {
         ExibicaoEObrigatoriedade regras = new(Predicado("COR_RACA"), Obrigatoriedade.Quando(Predicado("COR_RACA", "RENDA")));
 
-        regras.FatosCitados.Should().BeEquivalentTo(["COR_RACA", "RENDA"]);
+        regras.DadosCitados.Should().BeEquivalentTo(["COR_RACA", "RENDA"]);
     }
 
-    [Fact(DisplayName = "Sem exibição nem predicado de obrigatoriedade, o grupo não cita fato nem tem condição")]
-    public void FatosCitados_SempreEmNunca_Vazio()
+    [Fact(DisplayName = "Sem exibição nem predicado de obrigatoriedade, o grupo não cita dado nem tem condição")]
+    public void DadosCitados_SempreEmNunca_Vazio()
     {
         ExibicaoEObrigatoriedade regras = new(null, Obrigatoriedade.Nunca);
 
-        regras.FatosCitados.Should().BeEmpty();
+        regras.DadosCitados.Should().BeEmpty();
         regras.Condicoes.Should().BeEmpty();
     }
 
@@ -59,10 +59,10 @@ public sealed class ExibicaoEObrigatoriedadeTests
     {
         ExibicaoEObrigatoriedade regras = new(Predicado("COR_RACA"), Obrigatoriedade.Quando(Predicado("RENDA")));
 
-        regras.Condicoes.Select(static c => c.Fato).Should().Equal("COR_RACA", "RENDA");
+        regras.Condicoes.Select(static c => c.Dado).Should().Equal("COR_RACA", "RENDA");
     }
 
-    private static PredicadoDnf Predicado(params string[] fatos) =>
+    private static PredicadoDnf Predicado(params string[] dados) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [.. fatos.Select(static fato => (0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!))]).Value!;
+            [.. dados.Select(static dado => (0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!))]).Value!;
 }

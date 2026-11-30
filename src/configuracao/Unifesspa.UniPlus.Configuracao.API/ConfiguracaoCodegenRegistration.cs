@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Configuracao.API;
 using System.Diagnostics.CodeAnalysis;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Configuracao.Application.Queries.FatosCandidato;
+using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 
 using Wolverine;
@@ -32,11 +32,11 @@ public static class ConfiguracaoCodegenRegistration
 
     private static void UsarServiceLocationNosLeitores(WolverineOptions opts)
     {
-        // O leitor do catálogo de fatos para a consulta pública é injetado nos handlers de query e sua
+        // O leitor do catálogo de dados para a consulta pública é injetado nos handlers de query e sua
         // implementação é internal — o codegen do Wolverine não a instancia
         // diretamente, então o service location é o opt-in sancionado (ADR-0098),
         // mesmo mecanismo dos readers cross-módulo consumidos pela Seleção.
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IFatoCandidatoDoCatalogoReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDadoCandidatoDoCatalogoReader>();
 
         // A escrita do modelo de formulário confere os termos e o tipo de processo pelos mesmos
         // leitores que a Seleção usa, também internal.

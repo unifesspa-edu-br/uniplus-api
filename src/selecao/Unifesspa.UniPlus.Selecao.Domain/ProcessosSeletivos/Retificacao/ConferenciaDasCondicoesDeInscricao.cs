@@ -23,26 +23,26 @@ public static class ConferenciaDasCondicoesDeInscricao
         IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertasNovas,
         ConfiguracaoTaxaInscricao? taxaDaBase,
         ConfiguracaoTaxaInscricao? taxaNova,
-        FatosDaExecucao fatos)
+        DadosDaExecucao dados)
     {
         ArgumentNullException.ThrowIfNull(ofertasNovas);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         return
         [
-            .. RecusasDasOfertasEDasModalidades(ofertasNovas, fatos),
-            .. RecusasDaTaxa(taxaDaBase, taxaNova, fatos),
+            .. RecusasDasOfertasEDasModalidades(ofertasNovas, dados),
+            .. RecusasDaTaxa(taxaDaBase, taxaNova, dados),
         ];
     }
 
     // Primeiro todas as ofertas retiradas, depois todas as modalidades retiradas, cada grupo em ordem de origem.
     private static IEnumerable<FieldError> RecusasDasOfertasEDasModalidades(
-        IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertasNovas, FatosDaExecucao fatos)
+        IReadOnlyList<DistribuicaoDeVagasDaOferta> ofertasNovas, DadosDaExecucao dados)
     {
         Dictionary<Guid, (HashSet<Guid> Modalidades, int Posicao)> novas = ofertasNovas
             .Select(static (oferta, posicao) => (oferta.OfertaCursoOrigemId, Modalidades: oferta.Modalidades.Select(static m => m.ModalidadeOrigemId).ToHashSet(), Posicao: posicao))
             .ToDictionary(static par => par.OfertaCursoOrigemId, static par => (par.Modalidades, par.Posicao));
-        KeyValuePair<Guid, IReadOnlySet<Guid>>[] concorridas = [.. fatos.ModalidadesConcorridasPorOferta.OrderBy(static par => par.Key)];
+        KeyValuePair<Guid, IReadOnlySet<Guid>>[] concorridas = [.. dados.ModalidadesConcorridasPorOferta.OrderBy(static par => par.Key)];
 
         return
         [
@@ -62,16 +62,16 @@ public static class ConferenciaDasCondicoesDeInscricao
             $"{OfertasNoDocumento}[{posicaoDaOferta}].modalidades",
             new DomainError(RetificacaoErrorCodes.ModalidadeConcorridaNaoSai, "A modalidade em que há inscrição enviada não sai da oferta.")));
 
-    private static IEnumerable<FieldError> RecusasDaTaxa(ConfiguracaoTaxaInscricao? taxaDaBase, ConfiguracaoTaxaInscricao? taxaNova, FatosDaExecucao fatos)
+    private static IEnumerable<FieldError> RecusasDaTaxa(ConfiguracaoTaxaInscricao? taxaDaBase, ConfiguracaoTaxaInscricao? taxaNova, DadosDaExecucao dados)
     {
-        if (fatos.HaInscricaoEnviada && (taxaDaBase?.Cobra != taxaNova?.Cobra || taxaDaBase?.Valor != taxaNova?.Valor))
+        if (dados.HaInscricaoEnviada && (taxaDaBase?.Cobra != taxaNova?.Cobra || taxaDaBase?.Valor != taxaNova?.Valor))
         {
             yield return new FieldError(
                 TaxaNoDocumento,
                 new DomainError(RetificacaoErrorCodes.TaxaComInscricaoNaoMuda, "Há inscrição enviada: o valor da taxa não muda, e o processo não passa de gratuito a cobrado nem de cobrado a gratuito."));
         }
 
-        if (fatos.HaPedidoDeIsencao && !CriteriosIguais(taxaDaBase, taxaNova))
+        if (dados.HaPedidoDeIsencao && !CriteriosIguais(taxaDaBase, taxaNova))
         {
             yield return new FieldError(
                 $"{TaxaNoDocumento}.fundamentos",

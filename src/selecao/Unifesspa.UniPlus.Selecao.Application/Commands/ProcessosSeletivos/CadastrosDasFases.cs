@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 /// <summary>
 /// Os cadastros que a edição do cronograma consulta. A unidade responsável e a categoria de documento são
 /// lidas uma vez por chave, porque um cronograma real repete a mesma categoria em bancas de fases
-/// diferentes; o tipo de fase, o tipo de banca e a regra são lidos a cada uso. O catálogo de fatos, de que o
+/// diferentes; o tipo de fase, o tipo de banca e a regra são lidos a cada uso. O catálogo de dados, de que o
 /// enquadramento da regra de homologação depende, é lido uma vez por edição.
 /// </summary>
 internal sealed class CadastrosDasFases(
@@ -20,7 +20,7 @@ internal sealed class CadastrosDasFases(
     ITipoBancaReader tipoBancaReader,
     ICategoriaDocumentoReader categoriaDocumentoReader,
     IRegraCatalogoReader regraCatalogoReader,
-    IFatoCandidatoReader fatoCandidatoReader)
+    IDadoCandidatoReader dadoCandidatoReader)
 {
     public ITipoFaseReader TiposFase { get; } = tipoFaseReader;
 
@@ -36,5 +36,5 @@ internal sealed class CadastrosDasFases(
 
     public LeituraMemoizada<ProcessoSeletivo, ContextoDoCatalogo> Catalogos { get; } =
         new(async (processo, cancellationToken) => ContextoDoCatalogo.De(
-            processo, await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)));
+            processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)));
 }

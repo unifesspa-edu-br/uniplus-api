@@ -39,12 +39,12 @@ public sealed record ResourceContext
     public Guid? InscricaoId { get; }
 
     /// <summary>
-    /// Código do fato (campo) que a operação alcança dentro do registro alvo, quando ela recai sobre um único campo —
+    /// Código do dado (campo) que a operação alcança dentro do registro alvo, quando ela recai sobre um único campo —
     /// a revelação de um identificador. É o código do catálogo, nunca o valor.
     /// </summary>
-    public string? FatoCodigo { get; private init; }
+    public string? DadoCodigo { get; private init; }
 
-    /// <summary>Ocorrência do fato, quando o campo está num grupo que se repete; nula fora de grupo.</summary>
+    /// <summary>Ocorrência do dado, quando o campo está num grupo que se repete; nula fora de grupo.</summary>
     public string? Ocorrencia { get; private init; }
 
     /// <summary>Classificação de sensibilidade do dado retornado.</summary>
@@ -101,16 +101,16 @@ public sealed record ResourceContext
     }
 
     /// <summary>
-    /// O mesmo resource situado num campo do registro alvo: o código do fato e, no grupo que se repete, a ocorrência.
-    /// O código do fato não pode ser vazio, e a ocorrência, quando informada, também não.
+    /// O mesmo resource situado num campo do registro alvo: o código do dado e, no grupo que se repete, a ocorrência.
+    /// O código do dado não pode ser vazio, e a ocorrência, quando informada, também não.
     /// </summary>
-    public Result<ResourceContext> ComCampo(string fatoCodigo, string? ocorrencia)
+    public Result<ResourceContext> ComCampo(string dadoCodigo, string? ocorrencia)
     {
-        DomainError? recusa = RecusaDoCampo(fatoCodigo, ocorrencia);
+        DomainError? recusa = RecusaDoCampo(dadoCodigo, ocorrencia);
 
         return recusa is not null
             ? Result<ResourceContext>.Failure(recusa)
-            : Result<ResourceContext>.Success(this with { FatoCodigo = fatoCodigo, Ocorrencia = ocorrencia });
+            : Result<ResourceContext>.Success(this with { DadoCodigo = dadoCodigo, Ocorrencia = ocorrencia });
     }
 
     /// <summary>
@@ -166,9 +166,9 @@ public sealed record ResourceContext
         return null;
     }
 
-    private static DomainError? RecusaDoCampo(string fatoCodigo, string? ocorrencia) =>
-        string.IsNullOrWhiteSpace(fatoCodigo)
-            ? new(AuthorizationErrorCodes.ResourceContextFatoInvalido, "O código do fato não pode ser vazio.")
+    private static DomainError? RecusaDoCampo(string dadoCodigo, string? ocorrencia) =>
+        string.IsNullOrWhiteSpace(dadoCodigo)
+            ? new(AuthorizationErrorCodes.ResourceContextDadoInvalido, "O código do dado não pode ser vazio.")
             : ocorrencia is not null && string.IsNullOrWhiteSpace(ocorrencia)
                 ? new(AuthorizationErrorCodes.ResourceContextOcorrenciaInvalida, "A ocorrência, quando informada, não pode ser vazia.")
                 : null;

@@ -148,7 +148,7 @@ public sealed class ConsultaAdministrativaDasInscricoesEndpointTests : IAsyncLif
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         using JsonDocument json = JsonDocument.Parse(corpo);
-        ConferirCpfMascaradoComOComponente(ItensDasSecoes(json.RootElement).Single(static i => i.GetProperty("fatoCodigo").GetString() == "CPF"));
+        ConferirCpfMascaradoComOComponente(ItensDasSecoes(json.RootElement).Single(static i => i.GetProperty("dadoCodigo").GetString() == "CPF"));
         corpo.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain(PersonasDeTeste.FernandaDrumond.Formatado);
     }
 
@@ -178,7 +178,7 @@ public sealed class ConsultaAdministrativaDasInscricoesEndpointTests : IAsyncLif
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         using JsonDocument json = JsonDocument.Parse(corpo);
-        ItensDasSecoes(json.RootElement).Should().NotContain(static i => i.GetProperty("fatoCodigo").GetString() == "CPF");
+        ItensDasSecoes(json.RootElement).Should().NotContain(static i => i.GetProperty("dadoCodigo").GetString() == "CPF");
         corpo.Should().NotContain(PersonasDeTeste.FernandaDrumond.Mascarado);
     }
 

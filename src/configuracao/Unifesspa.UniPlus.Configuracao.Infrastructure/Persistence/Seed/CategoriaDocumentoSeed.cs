@@ -15,7 +15,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 /// <para>Os <see cref="Guid"/> são fixos determinísticos (não
 /// <c>Guid.CreateVersion7</c>) porque seed precisa de identidade estável entre
 /// ambientes — o mesmo molde de <see cref="ModalidadeSeed"/> e
-/// <see cref="FatoCandidatoSeed"/>.</para>
+/// <see cref="DadoCandidatoSeed"/>.</para>
 /// <para><c>OUTROS</c> nasce sem nenhum tipo de documento associado e permanece
 /// como escape para o que não se enquadrar no futuro: categoria de escape vazia é
 /// sinal de bom recorte, não de sobra.</para>
@@ -23,7 +23,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 public static class CategoriaDocumentoSeed
 {
     // Prefixo determinístico próprio do catálogo de categorias (distinto dos
-    // prefixos de modalidade, fato do candidato, valor de domínio, precedência de
+    // prefixos de modalidade, dado do candidato, valor de domínio, precedência de
     // fase e regra do catálogo, para não confundir identidades entre tabelas).
     private static Guid SeedId(int n) =>
         Guid.Parse($"ca7e0000-0000-7000-8000-{n:D12}");

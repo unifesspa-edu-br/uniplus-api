@@ -27,20 +27,20 @@ public sealed record RegraDerivacaoInput(
     string? Contribui = null);
 
 /// <summary>
-/// A configuração de derivação de um fato: o código do fato derivado e a lista de regras que o
-/// resolvem. O código do fato, a ordem da regra e a lista de regras são obrigatórios: ausentes ou nulos são recusados (422)
+/// A configuração de derivação de um dado: o código do dado derivado e a lista de regras que o
+/// resolvem. O código do dado, a ordem da regra e a lista de regras são obrigatórios: ausentes ou nulos são recusados (422)
 /// na conferência da forma da derivação.
 /// </summary>
 public sealed record ConfiguracaoDerivacaoInput(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
-    string? CodigoFato,
+    string? CodigoDado,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     IReadOnlyList<RegraDerivacaoInput>? Regras);
 
 /// <summary>
-/// Substitui integralmente as regras que derivam os fatos derivados do processo (Story #985).
+/// Substitui integralmente as regras que derivam os dados derivados do processo (Story #985).
 /// Editável só em rascunho (pré-publicação).
 /// </summary>
 public sealed record DefinirRegrasDerivacaoCommand(

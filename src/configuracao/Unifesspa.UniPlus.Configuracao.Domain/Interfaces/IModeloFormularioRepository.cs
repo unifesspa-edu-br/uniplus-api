@@ -28,7 +28,7 @@ public interface IModeloFormularioRepository
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Todos os modelos, ativos e inativos, sem rastreamento: o que a alteração da definição de um fato
+    /// Todos os modelos, ativos e inativos, sem rastreamento: o que a alteração da definição de um dado
     /// pode deixar sem valer, inclusive o modelo inativo que uma reativação traria de volta.
     /// </summary>
     Task<IReadOnlyList<ModeloFormulario>> ListarTodosAsync(CancellationToken cancellationToken);

@@ -13,11 +13,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// Uma condição do predicado <c>quando</c> de uma <see cref="RegraDerivacaoConfigurada"/> (Story
 /// #927) — a forma <b>relacional</b> (linha com ordinal de cláusula) da tripla
-/// <c>{ Fato, Operador, Valor }</c>. Agrupadas por <see cref="Clausula"/> (OU entre cláusulas, E
+/// <c>{ Dado, Operador, Valor }</c>. Agrupadas por <see cref="Clausula"/> (OU entre cláusulas, E
 /// dentro), formam o predicado que ativa a regra.
 /// </summary>
 /// <remarks>
-/// Mesma forma de <see cref="CondicaoPrecondicaoFato"/> e <see cref="CondicaoGatilho"/>, e
+/// Mesma forma de <see cref="CondicaoPrecondicaoDado"/> e <see cref="CondicaoGatilho"/>, e
 /// deliberadamente separada delas: os três ciclos de vida são distintos (pré-condição do campo,
 /// gatilho da exigência, regra de derivação), e cada um é substituído com o seu pai. O reúso está
 /// onde importa — todas produzem <see cref="CondicaoDnf"/> e são avaliadas pelo mesmo
@@ -30,8 +30,8 @@ public sealed class CondicaoRegraDerivacao : EntityBase
     /// <summary>Ordinal da cláusula — OU entre cláusulas, E dentro da mesma cláusula.</summary>
     public int Clausula { get; private set; }
 
-    /// <summary>Código do fato citado no predicado da regra.</summary>
-    public string Fato { get; private set; } = string.Empty;
+    /// <summary>Código do dado citado no predicado da regra.</summary>
+    public string Dado { get; private set; } = string.Empty;
 
     public Operador Operador { get; private set; }
 
@@ -41,11 +41,11 @@ public sealed class CondicaoRegraDerivacao : EntityBase
 
     /// <summary>
     /// Cria a condição validando a <b>forma</b> via <see cref="CondicaoDnf.Criar"/>. A validação
-    /// semântica — fato no vocabulário fechado, operador × domínio, valor × domínio — é do
+    /// semântica — dado no vocabulário fechado, operador × domínio, valor × domínio — é do
     /// <see cref="Regras.Services.PredicadoDnfValidador"/>, resolvido pela Application, que tem acesso ao
     /// vocabulário cross-módulo.
     /// </summary>
-    public static Result<CondicaoRegraDerivacao> Criar(int clausula, string fato, Operador operador, JsonElement valor)
+    public static Result<CondicaoRegraDerivacao> Criar(int clausula, string dado, Operador operador, JsonElement valor)
     {
         if (clausula < 0)
         {
@@ -54,7 +54,7 @@ public sealed class CondicaoRegraDerivacao : EntityBase
                 "O ordinal da cláusula não pode ser negativo."));
         }
 
-        Result<CondicaoDnf> condicaoResult = CondicaoDnf.Criar(fato, operador, valor);
+        Result<CondicaoDnf> condicaoResult = CondicaoDnf.Criar(dado, operador, valor);
         if (condicaoResult.IsFailure)
         {
             return Result<CondicaoRegraDerivacao>.Failure(condicaoResult.Error!);
@@ -64,7 +64,7 @@ public sealed class CondicaoRegraDerivacao : EntityBase
         return Result<CondicaoRegraDerivacao>.Success(new CondicaoRegraDerivacao
         {
             Clausula = clausula,
-            Fato = condicao.Fato,
+            Dado = condicao.Dado,
             Operador = condicao.Operador,
             Valor = condicao.Valor,
         });
@@ -78,7 +78,7 @@ public sealed class CondicaoRegraDerivacao : EntityBase
     /// o banco não a impõe: propaga o <see cref="Result{T}"/> para que uma linha corrompida recuse
     /// como falha de domínio, nunca lance ao reidratar.
     /// </summary>
-    internal Result<CondicaoDnf> ParaCondicaoDnf() => CondicaoDnf.Criar(Fato, Operador, Valor);
+    internal Result<CondicaoDnf> ParaCondicaoDnf() => CondicaoDnf.Criar(Dado, Operador, Valor);
 }
 
 /// <summary>Códigos de erro de <see cref="CondicaoRegraDerivacao"/>.</summary>

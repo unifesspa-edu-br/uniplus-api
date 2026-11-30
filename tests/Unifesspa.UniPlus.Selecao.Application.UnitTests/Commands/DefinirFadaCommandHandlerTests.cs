@@ -151,14 +151,14 @@ public sealed class DefinirFadaCommandHandlerTests
         await mocks.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
-    [Fact(DisplayName = "Handle declarando que não aplica, mas citando o fato de elegibilidade, recusa com erro nomeado")]
-    public async Task Handle_NaoAplicaComFatoDeElegibilidade_Recusa()
+    [Fact(DisplayName = "Handle declarando que não aplica, mas citando o dado de elegibilidade, recusa com erro nomeado")]
+    public async Task Handle_NaoAplicaComDadoDeElegibilidade_Recusa()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS 2026", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result result = await Handle(
-            FadaDeTeste.Para(processo.Id).ComFatoDeElegibilidade("PEDE_O_ACRESCIMO").Construir(), mocks);
+            FadaDeTeste.Para(processo.Id).ComDadoDeElegibilidade("PEDE_O_ACRESCIMO").Construir(), mocks);
 
         result.Error!.Code.Should().Be(Domain.Errors.ProcessoSeletivoErrorCodes.FadaNaoAplicaComConfiguracao);
         processo.AplicaFada.Should().BeNull();
@@ -170,7 +170,7 @@ public sealed class DefinirFadaCommandHandlerTests
         Mocks mocks = NovosMocks(processo, processo.Id);
         ComRegraDoFadaNoCatalogo(mocks);
         DefinirFadaCommand command = FadaDeTeste.Para(processo.Id).QueAplica().ComRegra(RegraDoFada.Multiplicativo.Codigo())
-            .ComFator(1.20m).ComFatoDeElegibilidade("PEDE_O_ACRESCIMO").ComBaseLegal(BaseLegalId).Construir();
+            .ComFator(1.20m).ComDadoDeElegibilidade("PEDE_O_ACRESCIMO").ComBaseLegal(BaseLegalId).Construir();
 
         return (processo, await Handle(command, mocks));
     }
@@ -187,7 +187,7 @@ public sealed class DefinirFadaCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         processo.Fada.Should().NotBeNull();
         processo.Fada!.Fator.Should().Be(1.20m);
-        processo.Fada.FatoElegibilidadeCodigo.Should().Be("PEDE_O_ACRESCIMO");
+        processo.Fada.DadoElegibilidadeCodigo.Should().Be("PEDE_O_ACRESCIMO");
         processo.Fada.BaseLegalId.Should().Be(BaseLegalId);
     }
 

@@ -19,7 +19,7 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosFormulario.M
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class ModeloFormularioDocumentosExigidosEndpointTests
 {
-    private const string FatoForaDoCatalogo = "FATO_FORA_DO_CATALOGO";
+    private const string DadoForaDoCatalogo = "DADO_FORA_DO_CATALOGO";
 
     private readonly ConfiguracaoEndpointFixture _fixture;
 
@@ -90,11 +90,11 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
     public async Task Criar_DocumentoNuloAntes_RecusaPorOpcaoApontaAPosicaoDaEntrada()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
-        JsonNode?[] documentos = [null, Documento(porOpcaoDoFato: FatoForaDoCatalogo)];
+        JsonNode?[] documentos = [null, Documento(porOpcaoDoDado: DadoForaDoCatalogo)];
 
         IReadOnlyList<(string?, string?)> recusas = await RecusasDoCadastroAsync(client, documentos);
 
-        recusas.Select(static r => r.Item1).Should().Contain("conteudo.conjuntoDeDocumentos.documentosExigidos[1].porOpcao.fatoCodigo");
+        recusas.Select(static r => r.Item1).Should().Contain("conteudo.conjuntoDeDocumentos.documentosExigidos[1].porOpcao.dadoCodigo");
     }
 
     [Fact(DisplayName = "Sem documento malformado a recusa aponta a posição do documento na entrada")]
@@ -124,7 +124,7 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
         devolvido["documentos"]!.AsArray().Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "O documento de um grupo com fato fora do catálogo é recusado no caminho do documento do grupo")]
+    [Fact(DisplayName = "O documento de um grupo com dado fora do catálogo é recusado no caminho do documento do grupo")]
     public async Task Criar_DocumentoDeGrupoForaDoCatalogo_RecusaNoCaminhoDoGrupo()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -184,5 +184,5 @@ public sealed class ModeloFormularioDocumentosExigidosEndpointTests
     };
 
     private static JsonArray CondicaoForaDoCatalogo() =>
-        new(new JsonArray(new JsonObject { ["fato"] = FatoForaDoCatalogo, ["operador"] = "IGUAL", ["valor"] = true }));
+        new(new JsonArray(new JsonObject { ["dado"] = DadoForaDoCatalogo, ["operador"] = "IGUAL", ["valor"] = true }));
 }

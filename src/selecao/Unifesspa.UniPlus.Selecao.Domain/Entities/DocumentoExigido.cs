@@ -26,13 +26,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 {
-    /// <summary>O tamanho de um código de fato (o mesmo do fato citado por uma condição de gatilho).</summary>
-    public const int FatoComprovadoMaxLength = FatoDoCatalogo.CodigoMaxLength;
+    /// <summary>O tamanho de um código de dado (o mesmo do dado citado por uma condição de gatilho).</summary>
+    public const int DadoComprovadoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 
-    public const string FatosComprovadosInvalidos = "DocumentoExigido.FatosComprovadosInvalidos";
+    public const string DadosComprovadosInvalidos = "DocumentoExigido.DadosComprovadosInvalidos";
 
-    /// <summary>A exigência comprova um fato que nenhum formulário do processo coleta.</summary>
-    public const string FatoComprovadoForaDoProcesso = "DocumentoExigido.FatoComprovadoForaDoProcesso";
+    /// <summary>A exigência comprova um dado que nenhum formulário do processo coleta.</summary>
+    public const string DadoComprovadoForaDoProcesso = "DocumentoExigido.DadoComprovadoForaDoProcesso";
 
     public ChaveLocal Chave { get; private set; }
 
@@ -73,7 +73,7 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 
     /// <summary>
     /// Classificação de proteção do tipo de documento, congelada na cópia. É o piso da proteção
-    /// do arquivo que responde à exigência, e nunca fica abaixo da dos fatos que a exigência
+    /// do arquivo que responde à exigência, e nunca fica abaixo da dos dados que a exigência
     /// comprova.
     /// </summary>
     public ClassificacaoDeProtecao ClassificacaoProtecao { get; private set; }
@@ -85,10 +85,10 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     public string HipoteseLegal { get; private set; } = string.Empty;
 
     /// <summary>
-    /// Códigos dos fatos do próprio processo que o documento comprova. Vazia quando a exigência não
-    /// declara fato comprovado. O fato que só aciona a exigência pelo gatilho não entra aqui.
+    /// Códigos dos dados do próprio processo que o documento comprova. Vazia quando a exigência não
+    /// declara dado comprovado. O dado que só aciona a exigência pelo gatilho não entra aqui.
     /// </summary>
-    public string[] FatosComprovados { get; private set; } = [];
+    public string[] DadosComprovados { get; private set; } = [];
 
     public Aplicabilidade Aplicabilidade { get; private set; }
 
@@ -124,18 +124,18 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     private DocumentoExigido() { }
 
     /// <summary>
-    /// Acumula as recusas de forma da exigência (ADR-0125): aplicabilidade, consequência, fatos comprovados e
+    /// Acumula as recusas de forma da exigência (ADR-0125): aplicabilidade, consequência, dados comprovados e
     /// a obrigatoriedade, que não tem valor padrão. O formulário é conferido contra os
     /// formulários do processo, e não aqui.
     /// </summary>
     public static List<FieldError> ValidarFormaBasica(
-        Aplicabilidade? aplicabilidade, string? consequenciaDoDescumprimento, int quantidadeCondicoes, IReadOnlyList<string>? fatosComprovados,
+        Aplicabilidade? aplicabilidade, string? consequenciaDoDescumprimento, int quantidadeCondicoes, IReadOnlyList<string>? dadosComprovados,
         bool? obrigatorio)
     {
         List<FieldError> erros = [];
         ValidarAplicabilidade(aplicabilidade, quantidadeCondicoes, erros);
         ValidarConsequencia(consequenciaDoDescumprimento, erros);
-        ValidarFatos(fatosComprovados, erros);
+        ValidarDados(dadosComprovados, erros);
         ValidarObrigatoriedade(obrigatorio, erros);
         return erros;
     }
@@ -173,14 +173,14 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         }
     }
 
-    private static void ValidarFatos(IReadOnlyList<string>? fatos, List<FieldError> erros)
+    private static void ValidarDados(IReadOnlyList<string>? dados, List<FieldError> erros)
     {
-        if (fatos is { Count: > 0 }
-            && (fatos.Any(static f => string.IsNullOrWhiteSpace(f) || f.Length > FatoComprovadoMaxLength)
-                || fatos.Distinct(StringComparer.Ordinal).Count() != fatos.Count))
+        if (dados is { Count: > 0 }
+            && (dados.Any(static f => string.IsNullOrWhiteSpace(f) || f.Length > DadoComprovadoMaxLength)
+                || dados.Distinct(StringComparer.Ordinal).Count() != dados.Count))
         {
-            erros.Add(new("fatosComprovados", new DomainError(FatosComprovadosInvalidos,
-                $"Os fatos comprovados são códigos de fato não repetidos, de até {FatoComprovadoMaxLength} caracteres.")));
+            erros.Add(new("dadosComprovados", new DomainError(DadosComprovadosInvalidos,
+                $"Os dados comprovados são códigos de dado não repetidos, de até {DadoComprovadoMaxLength} caracteres.")));
         }
     }
 
@@ -200,7 +200,7 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         ExigirPartes(declarado);
         ExigirIdentificadores(declarado.Tipo, declarado.Momento);
         List<FieldError> erros = ValidarFormaBasica(declarado.Aplicabilidade.Tipo, declarado.Indeferimento.ConsequenciaDoDescumprimento,
-            declarado.Aplicabilidade.Condicoes.Count, declarado.FatosComprovados, declarado.Indeferimento.Obrigatorio);
+            declarado.Aplicabilidade.Condicoes.Count, declarado.DadosComprovados, declarado.Indeferimento.Obrigatorio);
         erros.AddRange(RequisitosDoDocumento.ValidarTamanho(declarado.Requisitos.TamanhoMaximoBytes));
         if (erros.Count > 0)
         {
@@ -233,7 +233,7 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         ExigidoNaEtapaId = declarado.Momento.EtapaId;
         FormularioCodigo = declarado.Momento.Formulario;
         CopiarTipo(declarado.Tipo);
-        FatosComprovados = [.. declarado.FatosComprovados ?? []];
+        DadosComprovados = [.. declarado.DadosComprovados ?? []];
         Aplicabilidade = declarado.Aplicabilidade.Tipo
             ?? throw new ArgumentException("A exigência deve declarar a aplicabilidade.", nameof(declarado));
         Obrigatorio = declarado.Indeferimento.Obrigatorio
@@ -349,38 +349,38 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         _basesLegais.Where(static b => b.Situacao == StatusBaseLegal.Resolvido);
 
     /// <summary>
-    /// A exigência se aplica a um candidato com estes fatos? GERAL sempre é
+    /// A exigência se aplica a um candidato com estes dados? GERAL sempre é
     /// <see cref="Ternario.Verdadeiro"/> — o gatilho nunca é avaliado. CONDICIONAL depende
     /// do predicado DNF ternário: zero cláusulas vivas nunca casa com
     /// ninguém (<see cref="Ternario.Falso"/>, estado estrutural — CA-01 "exigida de
-    /// ninguém"), e um fato citado que não está resolvido para este candidato produz
+    /// ninguém"), e um dado citado que não está resolvido para este candidato produz
     /// <see cref="Ternario.Indeterminado"/>, nunca <see cref="Ternario.Falso"/> (fail-closed).
     /// Usado tanto pelo resolvedor de exigências documentais (por candidato real)
     /// quanto pelo gate de conformidade legal (<see cref="Services.AvaliadorConformidadeLegal"/>
-    /// — só com os fatos cujos valores são modalidades, para provar cobertura incondicional
+    /// — só com os dados cujos valores são modalidades, para provar cobertura incondicional
     /// de uma modalidade inteira).
     /// </summary>
-    public Ternario AplicavelPara(IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    public Ternario AplicavelPara(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
-        ArgumentNullException.ThrowIfNull(fatosResolvidos);
+        ArgumentNullException.ThrowIfNull(dadosResolvidos);
 
         if (Aplicabilidade == Aplicabilidade.Geral)
         {
             return Ternario.Verdadeiro;
         }
 
-        return _condicoes.Count == 0 ? Ternario.Falso : AvaliarCondicoes(fatosResolvidos);
+        return _condicoes.Count == 0 ? Ternario.Falso : AvaliarCondicoes(dadosResolvidos);
     }
 
-    private Ternario AvaliarCondicoes(IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    private Ternario AvaliarCondicoes(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [.. _condicoes.Select(static c => (c.Clausula, c.ParaCondicaoDnf()))]).Value!;
-        return predicado.Avaliar(fatosResolvidos);
+        return predicado.Avaliar(dadosResolvidos);
     }
 
-    public bool PodeAlcancarModalidade(string modalidadeCodigo, FatosDeModalidade fatosDeModalidade) =>
-        AlcanceDaExigenciaPorModalidade.PodeAlcancar(Aplicabilidade, Condicoes, modalidadeCodigo, fatosDeModalidade);
+    public bool PodeAlcancarModalidade(string modalidadeCodigo, DadosDeModalidade dadosDeModalidade) =>
+        AlcanceDaExigenciaPorModalidade.PodeAlcancar(Aplicabilidade, Condicoes, modalidadeCodigo, dadosDeModalidade);
 
     /// <summary>
     /// Coerência entre <see cref="Aplicabilidade"/> e a existência de condição de gatilho

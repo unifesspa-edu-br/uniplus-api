@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-/// <summary>As modalidades apuradas por opção, com as recusas e os fatos registrados no envio.</summary>
+/// <summary>As modalidades apuradas por opção, com as recusas e os dados registrados no envio.</summary>
 public sealed record ModalidadesDoEnvio
 {
     private ModalidadesDoEnvio(ModalidadesDeConcorrencia primeira, ModalidadesDeConcorrencia? segunda)
@@ -23,7 +23,7 @@ public sealed record ModalidadesDoEnvio
     {
         Itens = Array.AsReadOnly(modalidades.Itens.ToArray()),
         Pendencias = Array.AsReadOnly(modalidades.Pendencias.ToArray()),
-        Dependencias = new(Array.AsReadOnly(modalidades.Dependencias.Fatos.ToArray()), Array.AsReadOnly(modalidades.Dependencias.Grupos.ToArray())),
+        Dependencias = new(Array.AsReadOnly(modalidades.Dependencias.Dados.ToArray()), Array.AsReadOnly(modalidades.Dependencias.Grupos.ToArray())),
     };
     private const string CampoDaSegundaOpcao = "ofertaCursoSegundaOpcaoId";
 
@@ -49,16 +49,16 @@ public sealed record ModalidadesDoEnvio
     public Dictionary<string, JsonElement> ComDerivados(IReadOnlyDictionary<string, JsonElement> derivados)
     {
         Dictionary<string, JsonElement> resultado = PreenchimentoDoCandidato.Mesclar(new Dictionary<string, JsonElement>(StringComparer.Ordinal), derivados);
-        if (Primeira.Derivada) resultado[AvaliacaoDaInscricao.FatoDaModalidade] = JsonSerializer.SerializeToElement(Primeira.Itens.Select(static m => m.Codigo));
-        if (Segunda is { Derivada: true }) resultado[AvaliacaoDaInscricao.FatoDaModalidadeDaSegundaOpcao] = JsonSerializer.SerializeToElement(Segunda.Itens.Select(static m => m.Codigo));
+        if (Primeira.Derivada) resultado[AvaliacaoDaInscricao.DadoDaModalidade] = JsonSerializer.SerializeToElement(Primeira.Itens.Select(static m => m.Codigo));
+        if (Segunda is { Derivada: true }) resultado[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao] = JsonSerializer.SerializeToElement(Segunda.Itens.Select(static m => m.Codigo));
         return resultado;
     }
 
     public Dictionary<string, DefinicaoDaResposta> ComDefinicoes(IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes)
     {
         Dictionary<string, DefinicaoDaResposta> resultado = new(definicoes, StringComparer.Ordinal);
-        if (Primeira.Derivada) resultado[AvaliacaoDaInscricao.FatoDaModalidade] = AvaliacaoDaInscricao.DefinicaoDaModalidade;
-        if (Segunda is { Derivada: true }) resultado[AvaliacaoDaInscricao.FatoDaModalidadeDaSegundaOpcao] = AvaliacaoDaInscricao.DefinicaoDaModalidade;
+        if (Primeira.Derivada) resultado[AvaliacaoDaInscricao.DadoDaModalidade] = AvaliacaoDaInscricao.DefinicaoDaModalidade;
+        if (Segunda is { Derivada: true }) resultado[AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao] = AvaliacaoDaInscricao.DefinicaoDaModalidade;
         return resultado;
     }
 
@@ -82,7 +82,7 @@ public sealed record ModalidadesDoEnvio
         DomainError naoDecidida = new(
             InscricaoErrorCodes.ModalidadeNaoDecidida,
             "Ainda não é possível saber em quais modalidades você concorre. Responda os campos indicados e envie de novo.");
-        return CamposOuAModalidade([.. modalidades.Pendencias.Select(static p => p.FatoCodigo)], opcao == OpcaoDeCurso.Segunda)
+        return CamposOuAModalidade([.. modalidades.Pendencias.Select(static p => p.DadoCodigo)], opcao == OpcaoDeCurso.Segunda)
             .Select(campo => new FieldError(campo, naoDecidida));
     }
 
@@ -94,7 +94,7 @@ public sealed record ModalidadesDoEnvio
         }
 
         DomainError nenhuma = NenhumaModalidade(opcao);
-        return CamposOuAModalidade([.. modalidades.Dependencias.Fatos.Where(static f => !f.Contains('.', StringComparison.Ordinal)), .. modalidades.Dependencias.Grupos], segundaOpcao: false)
+        return CamposOuAModalidade([.. modalidades.Dependencias.Dados.Where(static f => !f.Contains('.', StringComparison.Ordinal)), .. modalidades.Dependencias.Grupos], segundaOpcao: false)
             .Select(campo => new FieldError(campo, nenhuma));
     }
 
@@ -123,7 +123,7 @@ public sealed record ModalidadesDoEnvio
         Segunda,
     }
 
-    /// <summary>Sem campo a indicar, a recusa sai na modalidade da opção: o fato <c>MODALIDADE</c> é o da 1ª, e a 2ª opção sai no campo dela.</summary>
+    /// <summary>Sem campo a indicar, a recusa sai na modalidade da opção: o dado <c>MODALIDADE</c> é o da 1ª, e a 2ª opção sai no campo dela.</summary>
     private static IReadOnlyList<string> CamposOuAModalidade(IReadOnlyList<string> campos, bool segundaOpcao) =>
-        campos.Count > 0 ? campos : [segundaOpcao ? CampoDaSegundaOpcao : AvaliacaoDaInscricao.FatoDaModalidade];
+        campos.Count > 0 ? campos : [segundaOpcao ? CampoDaSegundaOpcao : AvaliacaoDaInscricao.DadoDaModalidade];
 }

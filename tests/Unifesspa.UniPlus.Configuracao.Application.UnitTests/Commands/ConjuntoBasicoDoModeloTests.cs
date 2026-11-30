@@ -46,10 +46,10 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         ConteudoDoModelo mesclado = ConjuntoBasicoDoModelo.Mesclar(legado, Formatos);
 
-        mesclado.Itens.Select(static i => i.FatoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        mesclado.Itens.Select(static i => i.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
         mesclado.Itens.Select(static i => i.Ordem).Should().OnlyHaveUniqueItems();
         int ultimoDaSecao = mesclado.Itens.Where(static i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao).Max(static i => i.Ordem);
-        mesclado.Itens.Single(static i => i.FatoCodigo == "BAIXA_RENDA").Ordem.Should().BeGreaterThan(ultimoDaSecao, "o item do administrador segue depois da seção");
+        mesclado.Itens.Single(static i => i.DadoCodigo == "BAIXA_RENDA").Ordem.Should().BeGreaterThan(ultimoDaSecao, "o item do administrador segue depois da seção");
     }
 
     [Fact(DisplayName = "O modelo com a seção dos dados básicos fora da ordem canônica sai na ordem e com os rótulos do conjunto")]
@@ -57,15 +57,15 @@ public sealed class ConjuntoBasicoDoModeloTests
     {
         ConteudoDoModelo completo = ConteudoComOConjunto();
         ItemDoModelo[] doConjunto = [.. completo.Itens.Where(i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao)];
-        ItemDoModelo sexo = doConjunto.Single(static i => i.FatoCodigo == "SEXO");
-        ItemDoModelo[] sexoNoFim = [.. doConjunto.Where(static i => i.FatoCodigo != "SEXO"), sexo.ComRotulo("Sexo")];
+        ItemDoModelo sexo = doConjunto.Single(static i => i.DadoCodigo == "SEXO");
+        ItemDoModelo[] sexoNoFim = [.. doConjunto.Where(static i => i.DadoCodigo != "SEXO"), sexo.ComRotulo("Sexo")];
         ConteudoDoModelo legado = completo with { Itens = [.. sexoNoFim.Select(static (item, ordem) => item with { Ordem = ordem })] };
 
         ConteudoDoModelo mesclado = ConjuntoBasicoDoModelo.Mesclar(legado, Formatos);
 
-        mesclado.Itens.OrderBy(static i => i.Ordem).Select(static i => i.FatoCodigo)
-            .Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.FatoCodigo));
-        mesclado.Itens.Single(static i => i.FatoCodigo == "SEXO").Apresentacao.Rotulo.Should().Be("Sexo biológico");
+        mesclado.Itens.OrderBy(static i => i.Ordem).Select(static i => i.DadoCodigo)
+            .Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.DadoCodigo));
+        mesclado.Itens.Single(static i => i.DadoCodigo == "SEXO").Apresentacao.Rotulo.Should().Be("Sexo biológico");
     }
 
     [Fact(DisplayName = "O modelo de inscrição, como aplicado, traz o conjunto básico na seção reservada")]
@@ -75,7 +75,7 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         ConteudoDoModelo aplicado = ConjuntoBasicoDoModelo.ComoAplicado(modelo, []);
 
-        aplicado.Itens.Select(static i => i.FatoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        aplicado.Itens.Select(static i => i.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
     }
 
     [Fact(DisplayName = "O modelo facultativo que serve à fase de inscrição, como aplicado, também traz o conjunto básico")]
@@ -85,7 +85,7 @@ public sealed class ConjuntoBasicoDoModeloTests
 
         ConteudoDoModelo aplicado = ConjuntoBasicoDoModelo.ComoAplicado(modelo, []);
 
-        aplicado.Itens.Select(static i => i.FatoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        aplicado.Itens.Select(static i => i.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
     }
 
     [Fact(DisplayName = "O modelo de outra fase, como aplicado, é o conteúdo gravado")]
@@ -106,7 +106,7 @@ public sealed class ConjuntoBasicoDoModeloTests
         (ConteudoDoModeloInput? mesclada, _) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(
             entrada, new DeclaracaoDoFormulario(ServeAFaseDeInscricao: true, Obrigatorio: false), entrada);
 
-        mesclada!.Itens!.Select(static i => i.FatoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        mesclada!.Itens!.Select(static i => i.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
     }
 
     [Fact(DisplayName = "Na escrita, o modelo de outra fase não recebe a seção dos dados básicos")]
@@ -149,18 +149,18 @@ public sealed class ConjuntoBasicoDoModeloTests
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada();
         (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
         erros.Should().BeEmpty();
-        mesclada!.Itens!.Select(static i => i.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+        mesclada!.Itens!.Select(static i => i.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
     }
 
     [Fact]
     public void ComASecaoDosDadosBasicos_SomenteDocumento_RepoeDemaisEPreservaOpcoes()
     {
-        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
+        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
         ConteudoDoModeloInput entrada = new ConteudoDoModelo("Modelo", [Secao, Revisao], [], [], [], []).ParaEntrada() with { Itens = [documento] };
         (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, null);
         erros.Should().BeEmpty();
-        mesclada!.Itens!.Select(static i => i.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
-        mesclada.Itens!.Single(static i => i.FatoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
+        mesclada!.Itens!.Select(static i => i.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
+        mesclada.Itens!.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class ConjuntoBasicoDoModeloTests
         ConteudoDoModeloInput gravado = entrada with { Itens = [ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN")] };
         (ConteudoDoModeloInput? mesclada, List<FieldError> erros) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, DaInscricao, gravado);
         erros.Should().BeEmpty();
-        mesclada!.Itens!.Single(static i => i.FatoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(gravado.Itens![0].Regras!.Restricoes);
+        mesclada!.Itens!.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(gravado.Itens![0].Regras!.Restricoes);
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class ConjuntoBasicoDoModeloTests
     {
         ConteudoDoModelo completo = ConteudoComOConjunto();
         string[] novos = ["SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"];
-        ItemDoModelo[] doConjunto = [.. completo.Itens.Where(i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao && !novos.Contains(i.FatoCodigo))];
+        ItemDoModelo[] doConjunto = [.. completo.Itens.Where(i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao && !novos.Contains(i.DadoCodigo))];
         ItemDoModelo[] gravadosAntes =
         [
             .. doConjunto.Select(static (item, ordem) => item with { Ordem = ordem }),

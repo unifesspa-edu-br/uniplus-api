@@ -36,25 +36,25 @@ public sealed class VocabulariosDoDadoController(IQueryBus queryBus) : Controlle
     public async Task<IActionResult> ListarQuantidadesDeValores(CancellationToken cancellationToken) =>
         Ok(await queryBus.Send(new ListarQuantidadesDeValoresQuery(), cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Lista as origens dos fatos com código e rótulo.</summary>
-    [HttpGet("vocabularios/origens-fato")]
-    [EndpointName("ListarOrigensFato")]
+    /// <summary>Lista as origens dos dados com código e rótulo.</summary>
+    [HttpGet("vocabularios/origens-dado")]
+    [EndpointName("ListarOrigensDado")]
     [AllowAnonymous]
-    [VendorMediaType(Resource = "origem-fato", Versions = [1])]
-    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<OrigemFato>>), StatusCodes.Status200OK)]
+    [VendorMediaType(Resource = "origem-dado", Versions = [1])]
+    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<OrigemDado>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    public async Task<IActionResult> ListarOrigensFato(CancellationToken cancellationToken) =>
-        Ok(await queryBus.Send(new ListarOrigensFatoQuery(), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ListarOrigensDado(CancellationToken cancellationToken) =>
+        Ok(await queryBus.Send(new ListarOrigensDadoQuery(), cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Lista as fontes de valores dos fatos com código e rótulo.</summary>
-    [HttpGet("vocabularios/fontes-valores-fato")]
-    [EndpointName("ListarFontesValoresFato")]
+    /// <summary>Lista as fontes de valores dos dados com código e rótulo.</summary>
+    [HttpGet("vocabularios/fontes-valores-dado")]
+    [EndpointName("ListarFontesValoresDado")]
     [AllowAnonymous]
-    [VendorMediaType(Resource = "fonte-valores-fato", Versions = [1])]
-    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<FonteValoresFato>>), StatusCodes.Status200OK)]
+    [VendorMediaType(Resource = "fonte-valores-dado", Versions = [1])]
+    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<FonteValoresDado>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    public async Task<IActionResult> ListarFontesValoresFato(CancellationToken cancellationToken) =>
-        Ok(await queryBus.Send(new ListarFontesValoresFatoQuery(), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ListarFontesValoresDado(CancellationToken cancellationToken) =>
+        Ok(await queryBus.Send(new ListarFontesValoresDadoQuery(), cancellationToken).ConfigureAwait(false));
 
     /// <summary>Lista os formatos de texto com código e rótulo.</summary>
     [HttpGet("vocabularios/formatos-texto")]
@@ -66,15 +66,15 @@ public sealed class VocabulariosDoDadoController(IQueryBus queryBus) : Controlle
     public async Task<IActionResult> ListarFormatosTexto(CancellationToken cancellationToken) =>
         Ok(await queryBus.Send(new ListarFormatosTextoQuery(), cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Lista os escopos dos fatos com código e rótulo.</summary>
-    [HttpGet("vocabularios/escopos-fato")]
-    [EndpointName("ListarEscoposFato")]
+    /// <summary>Lista os escopos dos dados com código e rótulo.</summary>
+    [HttpGet("vocabularios/escopos-dado")]
+    [EndpointName("ListarEscoposDado")]
     [AllowAnonymous]
-    [VendorMediaType(Resource = "escopo-fato", Versions = [1])]
-    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<EscopoFato>>), StatusCodes.Status200OK)]
+    [VendorMediaType(Resource = "escopo-dado", Versions = [1])]
+    [ProducesResponseType(typeof(IReadOnlyList<CodigoComRotulo<EscopoDado>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
-    public async Task<IActionResult> ListarEscoposFato(CancellationToken cancellationToken) =>
-        Ok(await queryBus.Send(new ListarEscoposFatoQuery(), cancellationToken).ConfigureAwait(false));
+    public async Task<IActionResult> ListarEscoposDado(CancellationToken cancellationToken) =>
+        Ok(await queryBus.Send(new ListarEscoposDadoQuery(), cancellationToken).ConfigureAwait(false));
 
     /// <summary>Lista os componentes de exibição com código e rótulo.</summary>
     [HttpGet("vocabularios/componentes-de-exibicao")]

@@ -54,7 +54,7 @@ internal sealed record DocumentoExigidoDeTeste
 
     private ModeloDaExigencia? Modelo { get; init; }
 
-    private IReadOnlyList<string>? FatosComprovados { get; init; }
+    private IReadOnlyList<string>? DadosComprovados { get; init; }
 
     public static DocumentoExigidoDeTeste Novo() => new();
 
@@ -98,7 +98,7 @@ internal sealed record DocumentoExigidoDeTeste
 
     public DocumentoExigidoDeTeste ComModelo(ModeloDaExigencia? modelo) => this with { Modelo = modelo };
 
-    public DocumentoExigidoDeTeste ComFatosComprovados(IReadOnlyList<string>? fatos) => this with { FatosComprovados = fatos };
+    public DocumentoExigidoDeTeste ComDadosComprovados(IReadOnlyList<string>? dados) => this with { DadosComprovados = dados };
 
     public Result<DocumentoExigido> Criar() => DocumentoExigido.Criar(NovaChave(), Declarado());
 
@@ -117,7 +117,7 @@ internal sealed record DocumentoExigidoDeTeste
     private ChaveLocal NovaChave() => NovaChave(TipoCodigo);
 
     private DocumentoExigidoDeclarado Declarado() =>
-        new(TipoDoDocumento(), MomentoDaColeta(), AplicabilidadeDeclarada(), IndeferimentoDeclarado(), RequisitosDoArquivo(), FatosComprovados);
+        new(TipoDoDocumento(), MomentoDaColeta(), AplicabilidadeDeclarada(), IndeferimentoDeclarado(), RequisitosDoArquivo(), DadosComprovados);
 
     private CopiaDoTipoDeDocumento TipoDoDocumento() => new(TipoDeOrigemId, TipoCodigo, TipoNome, TipoCategoria, Protecao);
 

@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// e se os grupos omitidos do pedido serão regravados com o deslocamento. Os itens são nulos quando o pedido não os enviou.
 /// </summary>
 internal sealed record ColetaMesclada(
-    IReadOnlyList<FatoColetadoInput>? Itens,
+    IReadOnlyList<DadoColetadoInput>? Itens,
     IReadOnlyList<GrupoColetadoInput> Grupos,
     IReadOnlyList<FieldError> RecusasDaSecao,
     bool GruposOmitidosRegravados);
@@ -22,7 +22,7 @@ internal sealed record ColetaMesclada(
 /// <summary>
 /// A seção dos dados básicos do formulário que coleta a inscrição, na forma de entrada: a gravada é a
 /// referência, e a do conjunto básico só vale enquanto o formulário não a tem. O conjunto básico fica em
-/// um só dos formulários da inscrição (<see cref="ConjuntoBasicoNaInscricao"/>), porque cada fato é coletado por um
+/// um só dos formulários da inscrição (<see cref="ConjuntoBasicoNaInscricao"/>), porque cada dado é coletado por um
 /// só formulário do processo.
 /// </summary>
 internal static class SecaoDadosBasicosDoProcesso
@@ -35,7 +35,7 @@ internal static class SecaoDadosBasicosDoProcesso
     /// para o deslocamento ter uma fonte só e a ordem seguir única. Nos demais formulários nada se mescla, nem quando o pedido não
     /// envia os itens: a mescla depende deles, e a recusa da lista ausente é da leitura dos itens.
     /// </summary>
-    public static ColetaMesclada Mesclar(ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinirFatosColetadosCommand command)
+    public static ColetaMesclada Mesclar(ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinirDadosColetadosCommand command)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(codigo);
@@ -47,7 +47,7 @@ internal static class SecaoDadosBasicosDoProcesso
         }
 
         bool regravaGrupos = command.Grupos is null && SecaoGanhaBasicos(processo, formulario);
-        (IReadOnlyList<FatoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> recusas) = ConjuntoBasicoDaInscricao.MesclarItens(
+        (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> recusas) = ConjuntoBasicoDaInscricao.MesclarItens(
             command.Itens, regravaGrupos ? Grupos(processo, formulario) : command.Grupos ?? [], Itens(processo, formulario));
         return new ColetaMesclada(itens, grupos, recusas, regravaGrupos);
     }
@@ -64,8 +64,8 @@ internal static class SecaoDadosBasicosDoProcesso
     }
 
     /// <summary>Os itens básicos gravados no formulário e, onde faltam, os do conjunto básico.</summary>
-    private static IReadOnlyList<FatoColetadoInput> Itens(ProcessoSeletivo processo, FormularioProcesso formulario) =>
-        ConjuntoBasicoDaInscricao.Referencia(processo.FatosColetados
+    private static IReadOnlyList<DadoColetadoInput> Itens(ProcessoSeletivo processo, FormularioProcesso formulario) =>
+        ConjuntoBasicoDaInscricao.Referencia(processo.DadosColetados
             .Where(f => f.FormularioId == formulario.Id)
             .Select(Entrada));
 
@@ -83,15 +83,15 @@ internal static class SecaoDadosBasicosDoProcesso
     /// </summary>
     private static bool SecaoGanhaBasicos(ProcessoSeletivo processo, FormularioProcesso formulario)
     {
-        int naSecao = processo.FatosColetados
+        int naSecao = processo.DadosColetados
             .Where(f => f.FormularioId == formulario.Id
                 && string.Equals(f.PaginaCodigo, ConjuntoBasicoDaInscricao.CodigoDaSecao, StringComparison.Ordinal)
-                && ConjuntoBasicoDaInscricao.Fatos.Contains(f.FatoCodigo))
-            .Select(static f => f.FatoCodigo).Distinct(StringComparer.Ordinal).Count();
-        return naSecao > 0 && naSecao < ConjuntoBasicoDaInscricao.Fatos.Count;
+                && ConjuntoBasicoDaInscricao.Dados.Contains(f.DadoCodigo))
+            .Select(static f => f.DadoCodigo).Distinct(StringComparer.Ordinal).Count();
+        return naSecao > 0 && naSecao < ConjuntoBasicoDaInscricao.Dados.Count;
     }
 
     /// <summary>O item gravado na forma de entrada.</summary>
-    private static FatoColetadoInput Entrada(FatoColetado fato) =>
-        new(fato.FatoCodigo, fato.Ordem, EntradaDeRegras.ParaEntrada(fato.Apresentacao), EntradaDeRegras.ParaEntrada(fato.Regras), fato.PaginaCodigo);
+    private static DadoColetadoInput Entrada(DadoColetado dado) =>
+        new(dado.DadoCodigo, dado.Ordem, EntradaDeRegras.ParaEntrada(dado.Apresentacao), EntradaDeRegras.ParaEntrada(dado.Regras), dado.PaginaCodigo);
 }

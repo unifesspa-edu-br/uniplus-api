@@ -42,7 +42,7 @@ public sealed class FormulariosDaVersaoFixadaDaInscricaoTests
         IReadOnlyList<FormularioApresentadoDoProcessoDto> formularios = await LerFormulariosAsync(processoId);
 
         formularios.Select(static f => f.Codigo).Should().Equal(Complemento, FormularioDeTeste.CodigoDaInscricao);
-        formularios.Single(static f => f.Codigo == Complemento).Formulario.Coleta.Itens.Select(static c => c.FatoCodigo)
+        formularios.Single(static f => f.Codigo == Complemento).Formulario.Coleta.Itens.Select(static c => c.DadoCodigo)
             .Should().Contain(CampoDoComplemento).And.NotContain("CAMPO_NOVO_DO_COMPLEMENTO");
     }
 

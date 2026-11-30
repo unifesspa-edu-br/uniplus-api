@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "ESCOLHAS",
+            "dadoCodigo": "ESCOLHAS",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {

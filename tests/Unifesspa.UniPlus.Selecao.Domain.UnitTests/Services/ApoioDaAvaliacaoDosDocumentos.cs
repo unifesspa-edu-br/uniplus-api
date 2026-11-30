@@ -39,7 +39,7 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     internal static Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Enviados(params DocumentoExigido[] documentos) =>
@@ -65,14 +65,14 @@ internal static class ApoioDaAvaliacaoDosDocumentos
         Kernel.Results.Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricao.Avaliar(
             configuracao,
             new EntradaDaAvaliacaoDaInscricao(
-                respostas, grupos, new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
+                respostas, grupos, new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
                 Envio: null, Apresentacoes: apresentacoes ?? EntradaDaAvaliacaoDaInscricao.SemApresentacoes, NaFaseDaInscricao: naFaseDaInscricao));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         return resultado.Value!;
     }
 
-    internal static Dictionary<string, JsonElement> Respostas(params (string Fato, bool Valor)[] respostas) =>
-        respostas.ToDictionary(static r => r.Fato, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal);
+    internal static Dictionary<string, JsonElement> Respostas(params (string Dado, bool Valor)[] respostas) =>
+        respostas.ToDictionary(static r => r.Dado, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal);
 
     internal static OcorrenciaRespondida[] Membros(params (string Id, bool Renda)[] membros) =>
         [.. membros.Select(static m => new OcorrenciaRespondida(m.Id, Respostas((RendaDoMembro, m.Renda))))];
@@ -137,21 +137,21 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             .Construir();
 
     /// <param name="etapa">A seção do campo; o subitem de grupo segue a do grupo, e não tem a sua.</param>
-    internal static FatoColetado Campo(string fato, string? etapa = Secao) =>
-        FatoColetadoDeTeste.Coletando(fato, 0)
-            .ComRotulo($"Rótulo de {fato}")
+    internal static DadoColetado Campo(string dado, string? etapa = Secao) =>
+        DadoColetadoDeTeste.Coletando(dado, 0)
+            .ComRotulo($"Rótulo de {dado}")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .NaSecao(etapa)
             .Construir();
 
-    internal static DocumentoExigido Condicional(FaseCronograma fase, params (string Fato, bool Valor)[] atomos) =>
+    internal static DocumentoExigido Condicional(FaseCronograma fase, params (string Dado, bool Valor)[] atomos) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COMPROVANTE", "Comprovante", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(fase.Id, null, FormularioDeTeste.FormularioDaInscricao))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [.. atomos.Select(static a => CondicaoGatilho.Criar(0, a.Fato, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)]))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [.. atomos.Select(static a => CondicaoGatilho.Criar(0, a.Dado, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     internal static FormularioProcesso Formulario(PapelDoFormularioDeTeste papel, FaseCronograma fase) =>

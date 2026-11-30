@@ -15,7 +15,7 @@ public sealed class CamposObrigatoriosDoPortavelTests
 {
     private const string Item = """
         {
-          "fatoCodigo": "RENDA",
+          "dadoCodigo": "RENDA",
           "regras": {
             "obrigatoriedade": { "tipo": "NUNCA" },
             "restricoes": [{ "tipo": "OPCOES_PERMITIDAS", "entradas": [{ "valores": ["A"] }] }]
@@ -23,7 +23,7 @@ public sealed class CamposObrigatoriosDoPortavelTests
         }
         """;
 
-    private const string Subitem = """{ "fatoCodigo": "NOME", "regras": { "obrigatoriedade": { "tipo": "NUNCA" } } }""";
+    private const string Subitem = """{ "dadoCodigo": "NOME", "regras": { "obrigatoriedade": { "tipo": "NUNCA" } } }""";
 
     private const string Grupo = $$"""
         {
@@ -38,7 +38,7 @@ public sealed class CamposObrigatoriosDoPortavelTests
         {
           "paginas": [{ "codigo": "DADOS", "itens": [{{Item}}], "grupos": [{{Grupo}}] }],
           "termos": [{ "codigo": "TERMO", "regras": { "obrigatoriedade": { "tipo": "NUNCA" } } }],
-          "derivacoes": [{ "fatoCodigo": "DERIVADO", "booleano": true, "regras": [{ "quando": [] }] }],
+          "derivacoes": [{ "dadoCodigo": "DERIVADO", "booleano": true, "regras": [{ "quando": [] }] }],
           "agregados": []
         }
         """;

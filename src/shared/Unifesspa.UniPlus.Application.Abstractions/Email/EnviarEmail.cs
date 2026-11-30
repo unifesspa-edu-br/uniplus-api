@@ -37,7 +37,7 @@ public sealed record EnviarEmail(
         Para(Guid.CreateVersion7(), destinatario, assunto, corpoTexto, corpoHtml, finalidade);
 
     /// <summary>
-    /// A mesma mensagem com o identificador que quem a monta já derivou do fato: o mesmo fato avisado duas vezes tem o
+    /// A mesma mensagem com o identificador que quem a monta já derivou do dado: o mesmo dado avisado duas vezes tem o
     /// mesmo identificador e, portanto, o mesmo <c>Message-ID</c> no SMTP.
     /// </summary>
     public static EnviarEmail Para(

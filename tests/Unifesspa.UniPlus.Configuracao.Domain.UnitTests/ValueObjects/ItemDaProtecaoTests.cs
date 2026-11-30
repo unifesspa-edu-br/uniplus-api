@@ -12,7 +12,7 @@ public sealed class ItemDaProtecaoTests
 {
     [Theory(DisplayName = "O cadastro do vocabulário, escrito exatamente, é aceito")]
     [InlineData("TIPO_DOCUMENTO", CadastroDoCatalogo.TipoDocumento)]
-    [InlineData("DADO_DO_CANDIDATO", CadastroDoCatalogo.Fato)]
+    [InlineData("DADO_DO_CANDIDATO", CadastroDoCatalogo.Dado)]
     public void Ler_CadastroValido(string cadastro, CadastroDoCatalogo esperado)
     {
         Guid id = Guid.CreateVersion7();
@@ -25,7 +25,7 @@ public sealed class ItemDaProtecaoTests
     [Theory(DisplayName = "O cadastro ausente ou fora do vocabulário é recusado no campo cadastro")]
     [InlineData(null)]
     [InlineData("MODALIDADE")]
-    [InlineData("fato")]
+    [InlineData("dado")]
     [InlineData("tipo_documento")]
     [InlineData(" TIPO_DOCUMENTO ")]
     [InlineData(" DADO_DO_CANDIDATO ")]

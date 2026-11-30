@@ -57,13 +57,13 @@ internal static class ApoioDaModalidade
 
     internal static PredicadoDnf Incondicional() => PredicadoDnf.CriarDeCondicoesAgrupadas([]).Value!;
 
-    internal static PredicadoDnf ComOpcaoPelasCotas(bool optou, params (string Fato, object Valor)[] demais) =>
-        Clausulas([[(OpcaoPelasCotasDaLei.Fato, optou), .. demais]]);
+    internal static PredicadoDnf ComOpcaoPelasCotas(bool optou, params (string Dado, object Valor)[] demais) =>
+        Clausulas([[(OpcaoPelasCotasDaLei.Dado, optou), .. demais]]);
 
-    internal static PredicadoDnf Clausulas(params (string Fato, object Valor)[][] clausulas) =>
+    internal static PredicadoDnf Clausulas(params (string Dado, object Valor)[][] clausulas) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
             [.. clausulas.SelectMany((atomos, indice) => atomos.Select(a => (indice,
-                CondicaoDnf.Criar(a.Fato, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)))]).Value!;
+                CondicaoDnf.Criar(a.Dado, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)))]).Value!;
 
     /// <summary>Cota federal tal como semeada: reservada, dentro das vagas reservadas, cascata.</summary>
     internal static Modalidade CotaFederal(PredicadoDnf? aplicabilidade = null) =>

@@ -35,8 +35,8 @@ public sealed class ModeloFormularioApresentacaoEndpointTests
 
         JsonObject formulario = await LerAsync(resposta);
         resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.formulario.v2+json");
-        Textos(formulario["coleta"]!["itens"]!, "fatoCodigo").Should().Contain("BAIXA_RENDA");
-        DasPaginasDasRegras(formulario, "itens", "fatoCodigo").Should().Contain("BAIXA_RENDA", "as regras vão com a apresentação");
+        Textos(formulario["coleta"]!["itens"]!, "dadoCodigo").Should().Contain("BAIXA_RENDA");
+        DasPaginasDasRegras(formulario, "itens", "dadoCodigo").Should().Contain("BAIXA_RENDA", "as regras vão com a apresentação");
     }
 
     [Fact(DisplayName = "O apresentado do modelo de habilitação semeado traz o grupo repetível com os campos de cada ocorrência")]
@@ -62,9 +62,9 @@ public sealed class ModeloFormularioApresentacaoEndpointTests
         JsonObject formulario = await ApresentacaoAsync(client, id);
 
         Textos(formulario["paginas"]!, "codigo").Should().Contain(ConjuntoBasicoDaInscricao.CodigoDaSecao);
-        Textos(formulario["coleta"]!["itens"]!, "fatoCodigo").Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        Textos(formulario["coleta"]!["itens"]!, "dadoCodigo").Should().Contain(ConjuntoBasicoDaInscricao.Dados);
         ConferirOpcaoPreta(formulario);
-        ItensDaPaginaDasRegras(formulario, ConjuntoBasicoDaInscricao.CodigoDaSecao).Should().Contain(ConjuntoBasicoDaInscricao.Fatos, "as regras vão com a apresentação");
+        ItensDaPaginaDasRegras(formulario, ConjuntoBasicoDaInscricao.CodigoDaSecao).Should().Contain(ConjuntoBasicoDaInscricao.Dados, "as regras vão com a apresentação");
         ConferirPreVisualizacaoDoBasico(await PreVisualizacaoAsync(client, id, new Dictionary<string, object>()));
     }
 
@@ -93,7 +93,7 @@ public sealed class ModeloFormularioApresentacaoEndpointTests
 
         JsonObject formulario = await ApresentacaoAsync(client, id);
 
-        JsonNode opcao = OpcaoDoFato(formulario, "RECURSO_ACESSIBILIDADE", recurso);
+        JsonNode opcao = OpcaoDoDado(formulario, "RECURSO_ACESSIBILIDADE", recurso);
         opcao["descricao"]!.GetValue<string>().Should().Be($"Sala para amamentação {recurso}");
     }
 
@@ -113,7 +113,7 @@ public sealed class ModeloFormularioApresentacaoEndpointTests
 
     private static void ConferirOpcaoPreta(JsonObject formulario)
     {
-        JsonNode preta = OpcaoDoFato(formulario, "COR_RACA", "PRETA");
+        JsonNode preta = OpcaoDoDado(formulario, "COR_RACA", "PRETA");
         preta["descricao"]!.GetValue<string>().Should().Be("Preta");
         preta["orientacao"]!.GetValue<string>().Should().Contain("heteroidentificação", "a opção leva a orientação abaixo do nome curto");
     }
@@ -122,6 +122,6 @@ public sealed class ModeloFormularioApresentacaoEndpointTests
     {
         Textos(preVisualizacao["secoes"]!, "codigo")
             .Should().Contain(ConjuntoBasicoDaInscricao.CodigoDaSecao, "a pré-visualização avalia o mesmo conteúdo do apresentado");
-        Textos(preVisualizacao["itens"]!, "fatoCodigo").Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        Textos(preVisualizacao["itens"]!, "dadoCodigo").Should().Contain(ConjuntoBasicoDaInscricao.Dados);
     }
 }

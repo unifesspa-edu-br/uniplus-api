@@ -55,9 +55,9 @@ public sealed class OrdenacaoDeConjuntosCanonicosTests
     private static EntradaCanonicalizacao Entrada(
         ProcessoSeletivo processo,
         ResultadoConformidade? conformidade = null,
-        IReadOnlyDictionary<string, MetadadoFatoCongelado>? metadadosFatos = null) =>
+        IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadadosDados = null) =>
         new(processo, Dados(), new string('0', 64), FusoInstitucional.ZoneId, Conformidade: conformidade, Retificacao: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(
-            ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), MetadadosFatosCongelados: metadadosFatos));
+            ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), MetadadosDadosCongelados: metadadosDados));
 
     /// <summary>
     /// Serializa um FRAGMENTO do envelope (não o envelope inteiro) pelas mesmas regras de bytes
@@ -124,8 +124,8 @@ public sealed class OrdenacaoDeConjuntosCanonicosTests
         ModalidadeSelecionada modalidade = Modalidade();
         ConfiguracaoDistribuicaoVagas distribuicao = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), 'a'), Modalidades = [modalidade] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-        processo.DefinirDistribuicaoVagas([distribuicao], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
     private static ModalidadeSelecionada Modalidade() => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
@@ -296,10 +296,10 @@ public sealed class OrdenacaoDeConjuntosCanonicosTests
             "duas entradas com o MESMO conteúdo em ordens DIFERENTES produzem o mesmo array canônico");
     }
 
-    // ── documentosExigidos.metadadosFatos[].valoresDominio ──
+    // ── documentosExigidos.metadadosDados[].valoresDominio ──
 
     [Fact(DisplayName = "definicoesDosDados[].valoresDominio ordena pela chave de conteúdo — oráculo escrito à mão")]
-    public void MetadadosFatos_ValoresDominio_OrdenaPelaChaveDeConteudo()
+    public void MetadadosDados_ValoresDominio_OrdenaPelaChaveDeConteudo()
     {
         JsonArray valoresUm = ValoresDeDominio(["PRETA", "AMARELA", "BRANCA"]);
 
@@ -364,14 +364,14 @@ public sealed class OrdenacaoDeConjuntosCanonicosTests
 
     private static JsonArray ValoresDeDominio(IReadOnlyList<string> valores)
     {
-        Dictionary<string, MetadadoFatoCongelado> metadados = new(StringComparer.Ordinal)
+        Dictionary<string, MetadadoDadoCongelado> metadados = new(StringComparer.Ordinal)
         {
-            ["COR_RACA"] = new MetadadoFatoCongelado(
-                Codigo: "COR_RACA", Dominio: TipoDoDado.Opcao, Origem: OrigemFato.Declarado, Cardinalidade: QuantidadeDeValores.ValorUnico,
+            ["COR_RACA"] = new MetadadoDadoCongelado(
+                Codigo: "COR_RACA", Dominio: TipoDoDado.Opcao, Origem: OrigemDado.Declarado, Cardinalidade: QuantidadeDeValores.ValorUnico,
                 PontoResolucao: "INSCRICAO", Binding: "CAMPO_FORMULARIO:COR_RACA",
                 ValoresDominio: valores, ValoresDominioDeclarados: null),
         };
-        return ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(MontarProcesso(), metadadosFatos: metadados)))
+        return ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(MontarProcesso(), metadadosDados: metadados)))
             ["documentosExigidos"]!["definicoesDosDados"]![0]!["opcoes"]!.AsArray();
     }
 }

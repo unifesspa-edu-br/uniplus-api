@@ -158,7 +158,7 @@ public sealed class RegistroDeAcessoKafkaTests : IAsyncLifetime
         using ServiceProvider provedor = CriarProvedor(_bootstrap, TimeSpan.FromSeconds(20), _urlDoSchemaRegistry, topico);
         IRegistroOperacionalRestrito registro = provedor.GetRequiredService<IRegistroOperacionalRestrito>();
 
-        await registro.RegistrarAsync([Registro(fatoCodigo: "CPF")], default);
+        await registro.RegistrarAsync([Registro(dadoCodigo: "CPF")], default);
 
         LoteDoRegistroDeAcesso valor = await LerAsync(Consumir(topico).Should().ContainSingle().Subject);
         valor.Registros.Single().Registro.CodigoDoDado.Should().Be("CPF");
@@ -211,7 +211,7 @@ public sealed class RegistroDeAcessoKafkaTests : IAsyncLifetime
         using RegistroDeAcessoKafka registro = Criar(_bootstrap, TimeSpan.FromSeconds(20), topico: topico);
 
         await registro.RegistrarAsync([Registro(execucaoId: execucao)], default);
-        await registro.RegistrarAsync([Registro(execucaoId: execucao, fatoCodigo: "CPF")], default);
+        await registro.RegistrarAsync([Registro(execucaoId: execucao, dadoCodigo: "CPF")], default);
 
         List<ConsumeResult<string, byte[]>> recebidas = Consumir(topico, esperadas: 2);
         recebidas.Should().HaveCount(2);
@@ -219,13 +219,13 @@ public sealed class RegistroDeAcessoKafkaTests : IAsyncLifetime
         recebidas.Select(static m => m.Partition.Value).Distinct().Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "O registro da revelação leva o código do fato, e nunca o valor")]
-    public async Task Revelacao_LevaOCodigoDoFato()
+    [Fact(DisplayName = "O registro da revelação leva o código do dado, e nunca o valor")]
+    public async Task Revelacao_LevaOCodigoDoDado()
     {
         string topico = await CriarTopicoAsync("revelacao");
         using RegistroDeAcessoKafka registro = Criar(_bootstrap, TimeSpan.FromSeconds(20), topico: topico);
 
-        await registro.RegistrarAsync([Registro(fatoCodigo: "CPF")], default);
+        await registro.RegistrarAsync([Registro(dadoCodigo: "CPF")], default);
 
         LoteDoRegistroDeAcesso valor = await LerAsync(Consumir(topico).Should().ContainSingle().Subject);
         valor.Registros[0].Registro.CodigoDoDado.Should().Be("CPF");
@@ -412,7 +412,7 @@ public sealed class RegistroDeAcessoKafkaTests : IAsyncLifetime
         return recebidas;
     }
 
-    private static RegistroDecisaoAcesso Registro(string? fatoCodigo = null, string? clienteOidc = null, Guid? execucaoId = null)
+    private static RegistroDecisaoAcesso Registro(string? dadoCodigo = null, string? clienteOidc = null, Guid? execucaoId = null)
     {
         AuthorizationSubject sujeito = AuthorizationSubject.From(
             UsuarioRef.From("https://idp.exemplo/realms/unifesspa", "leandro.viana").Value!, "jti-teste").Value!;
@@ -421,15 +421,15 @@ public sealed class RegistroDeAcessoKafkaTests : IAsyncLifetime
         return RegistroDecisaoAcesso.De(
             sujeito,
             PermissionRequirement.From("selecao:inscricoes:revelar-cpf", ClassificacaoDeProtecao.Identificador, "Lei nº 13.709/2018 (LGPD), art. 7º, III").Value!,
-            ResourceDoRegistro(fatoCodigo),
+            ResourceDoRegistro(dadoCodigo),
             AuthorizationRequestContext.From($"req-{Guid.NewGuid():N}", DateTimeOffset.UtcNow, OrigemRequisicao.Api, execucaoId: execucaoId, clienteOidc: clienteOidc).Value!,
             AuthorizationDecision.Permitir(concessao));
     }
 
-    private static ResourceContext ResourceDoRegistro(string? fatoCodigo)
+    private static ResourceContext ResourceDoRegistro(string? dadoCodigo)
     {
         ResourceContext inscricao = ResourceContext.From("inscricao", ClassificacaoDeProtecao.Identificador).Value!;
-        return fatoCodigo is null ? inscricao : inscricao.ComCampo(fatoCodigo, null).Value!;
+        return dadoCodigo is null ? inscricao : inscricao.ComCampo(dadoCodigo, null).Value!;
     }
 
     private static int PortaLivre()

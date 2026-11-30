@@ -27,16 +27,16 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
     {
         ProcessoSeletivo processo = ProcessoComExigencia(codigo);
         bool existe = CoerenciaDaConsequenciaDoDescumprimento.SemModalidadeDasExigencias(
-            processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade).Any();
+            processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade).Any();
         existe.Should().Be(recusada);
     }
 
     [Fact]
     public void SemModalidade_CondicaoQueAlcancaTodas_Recusa()
     {
-        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI", "OUTRO_FATO");
+        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI", "OUTRO_DADO");
         CoerenciaDaConsequenciaDoDescumprimento.SemModalidadeDasExigencias(
-            processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade).Should().ContainSingle();
+            processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade).Should().ContainSingle();
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
     {
         ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI");
         CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(
-            processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade).Should().BeEmpty();
+            processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade).Should().BeEmpty();
     }
 
     [Fact]
@@ -54,9 +54,9 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
         DefinirOfertaComAmplaDeCodigo(processo, "AMPLA_DA_UNIDADE");
         Agrupar(processo);
         ConfiguracaoDeclarada declaracao = processo.Declaracao();
-        FatosDeModalidade fatos = CadastrosDeTeste.Para(processo).FatosDeModalidade;
-        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(declaracao, fatos).Should().BeEmpty();
-        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDosGrupos(declaracao, fatos).Should().BeEmpty();
+        DadosDeModalidade dados = CadastrosDeTeste.Para(processo).DadosDeModalidade;
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(declaracao, dados).Should().BeEmpty();
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDosGrupos(declaracao, dados).Should().BeEmpty();
         CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasModalidades(declaracao).Should().BeEmpty();
     }
 
@@ -66,7 +66,7 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
         ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI");
         RetirarAmplaDaOferta(processo);
         FieldError[] causas = [.. CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(
-            processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade)];
+            processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade)];
         causas.Should().ContainSingle().Which.Error.Code.Should().Be("ConsequenciasDoDescumprimento.RetiraAModalidadeSemAmplaConcorrencia");
     }
 
@@ -89,19 +89,19 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
             0, [BaseLegalDaComprovacao.Criar("Lei 12.711/2012", TipoAbrangencia.Federal, StatusBaseLegal.Resolvido, null).Value!], [item]).Value!;
         processo.DefinirDocumentosExigidos([grupo]).IsSuccess.Should().BeTrue();
         CoerenciaDaConsequenciaDoDescumprimento.SemModalidadeDosGrupos(processo.Declaracao(),
-            CadastrosDeTeste.Para(processo).FatosDeModalidade).Any().Should().Be(recusada);
+            CadastrosDeTeste.Para(processo).DadosDeModalidade).Any().Should().Be(recusada);
     }
 
     [Theory]
     [InlineData("MODALIDADE", "LB_PPI", false)]
     [InlineData("MODALIDADE", "INEXISTENTE", true)]
-    [InlineData("OUTRO_FATO", "LB_PPI", true)]
-    public void SemModalidade_GrupoEmCadaLimite_ConfereAlcance(string fato, string codigo, bool recusada)
+    [InlineData("OUTRO_DADO", "LB_PPI", true)]
+    public void SemModalidade_GrupoEmCadaLimite_ConfereAlcance(string dado, string codigo, bool recusada)
     {
-        ProcessoSeletivo processo = ProcessoComExigencia(codigo, fato);
+        ProcessoSeletivo processo = ProcessoComExigencia(codigo, dado);
         Agrupar(processo);
         CoerenciaDaConsequenciaDoDescumprimento.SemModalidadeDosGrupos(processo.Declaracao(),
-            CadastrosDeTeste.Para(processo).FatosDeModalidade).Any().Should().Be(recusada);
+            CadastrosDeTeste.Para(processo).DadosDeModalidade).Any().Should().Be(recusada);
     }
 
     [Theory]
@@ -116,19 +116,19 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
         }
         Agrupar(processo);
         ConfiguracaoDeclarada declaracao = processo.Declaracao();
-        FatosDeModalidade fatos = CadastrosDeTeste.Para(processo).FatosDeModalidade;
-        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(declaracao, fatos).Any().Should().Be(!comAmpla);
-        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDosGrupos(declaracao, fatos).Any().Should().Be(!comAmpla);
+        DadosDeModalidade dados = CadastrosDeTeste.Para(processo).DadosDeModalidade;
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasExigencias(declaracao, dados).Any().Should().Be(!comAmpla);
+        CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDosGrupos(declaracao, dados).Any().Should().Be(!comAmpla);
         CoerenciaDaConsequenciaDoDescumprimento.SemAmplaDasModalidades(declaracao).Any().Should().Be(!comAmpla);
     }
 
     [Fact]
     public void Causas_FamiliasDiferentes_AcumulamNaOrdemDoAssunto()
     {
-        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI", "OUTRO_FATO");
+        ProcessoSeletivo processo = ProcessoComExigencia("LB_PPI", "OUTRO_DADO");
         RetirarAmplaDaOferta(processo);
         AdicionarExigenciaDeAcrescimo(processo);
-        FieldError[] causas = [.. CoerenciaDaConsequenciaDoDescumprimento.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas))];
+        FieldError[] causas = [.. CoerenciaDaConsequenciaDoDescumprimento.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas))];
         causas.Select(static causa => causa.Error.Code).Should().Equal(
             "ConsequenciasDoDescumprimento.AcrescimoNaoOferecido",
             "ConsequenciasDoDescumprimento.SemModalidadeEmQuestao",
@@ -157,7 +157,7 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
             .Where(static item => item.Codigo.EndsWith("retira_a_modalidade_sem_ampla_concorrencia", StringComparison.Ordinal) && !item.Ok)
             .Select(static item => item.Codigo)];
         pendentes.Should().Equal("exigencia_retira_a_modalidade_sem_ampla_concorrencia", "grupo_retira_a_modalidade_sem_ampla_concorrencia", "modalidade_retira_a_modalidade_sem_ampla_concorrencia");
-        CoerenciaDaConsequenciaDoDescumprimento.Causas(declaracao, cadastros.FatosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas))
+        CoerenciaDaConsequenciaDoDescumprimento.Causas(declaracao, cadastros.DadosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas))
             .Count(static causa => causa.Error.Code == "ConsequenciasDoDescumprimento.RetiraAModalidadeSemAmplaConcorrencia").Should().Be(3);
     }
 
@@ -197,18 +197,18 @@ public sealed class ConsequenciasDaRetiradaDaModalidadeTests
             RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
             Modalidades = [modalidade, restante],
         };
-        Result<ConfiguracaoDistribuicaoVagas> oferta = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+        Result<ConfiguracaoDistribuicaoVagas> oferta = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
         oferta.IsSuccess.Should().BeTrue("{0}", string.Join(", ", oferta.Errors));
-        processo.DefinirDistribuicaoVagas([oferta.Value!], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([oferta.Value!], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
-    private static ProcessoSeletivo ProcessoComExigencia(string codigo, string fato = "MODALIDADE")
+    private static ProcessoSeletivo ProcessoComExigencia(string codigo, string dado = "MODALIDADE")
     {
         ModalidadeSelecionada modalidade = NovaModalidadeComAcao("LB_PPI", NaturezaLegalModalidade.CotaReservada,
             ComposicaoVagasModalidade.DentroDaReservaLegal, "RETIRA_A_MODALIDADE");
         ProcessoSeletivo processo = NovoProcessoComModalidade(modalidade);
         DocumentoExigido exigencia = ExigenciaCondicionalPorModalidadeComConsequencia(
-            processo.CronogramaFases.Single().Id, "DOC", "Documento", "PESSOAL", codigo, "RETIRA_A_MODALIDADE", fato);
+            processo.CronogramaFases.Single().Id, "DOC", "Documento", "PESSOAL", codigo, "RETIRA_A_MODALIDADE", dado);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
         return processo;
     }

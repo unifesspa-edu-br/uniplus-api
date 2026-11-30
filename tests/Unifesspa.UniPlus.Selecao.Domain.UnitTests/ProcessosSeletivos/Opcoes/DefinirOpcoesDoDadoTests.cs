@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class DefinirOpcoesDoDadoTests
 {
-    private const string DadoGenerico = "FATO_OPCAO_DE_TESTE";
+    private const string DadoGenerico = "DADO_OPCAO_DE_TESTE";
     private static readonly DadoDoCatalogoParaOpcoes VariosValores = new(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []);
 
     /// <summary>Inscrição própria com cálculo local pelos pesos por área do ENEM: o processo que usa as edições do ENEM.</summary>
@@ -42,7 +42,7 @@ public sealed class DefinirOpcoesDoDadoTests
 
     private static void ExigirEdicoesRecusadas(ProcessoSeletivo processo)
     {
-        string dado = EdicoesDoEnem.Fato;
+        string dado = EdicoesDoEnem.Dado;
         Recusas(Definir(processo, dado, [Opcao(dado, "2024")], null, 1))
             .Should().Equal(("dadoCodigo", EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida));
         processo.OpcoesDosDados.Should().BeEmpty();
@@ -86,7 +86,7 @@ public sealed class DefinirOpcoesDoDadoTests
     public void Recusa_TodasJuntas()
     {
         ProcessoSeletivo processo = ProcessoDoEnem();
-        string dado = EdicoesDoEnem.Fato;
+        string dado = EdicoesDoEnem.Dado;
         OpcaoDoDado[] opcoes = [Opcao(dado, "24"), Opcao(dado, "2023", 1), Opcao(dado, "2024", 2), Opcao(dado, "2024", 3)];
 
         Result resultado = processo.DefinirOpcoesDoDado(dado, opcoes, 1, 0, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
@@ -136,7 +136,7 @@ public sealed class DefinirOpcoesDoDadoTests
     public void Enem_MinimaDeclarada_Recusa(int minima)
     {
         ProcessoSeletivo processo = ProcessoDoEnem();
-        string dado = EdicoesDoEnem.Fato;
+        string dado = EdicoesDoEnem.Dado;
 
         Result resultado = Definir(processo, dado, [Opcao(dado, "2024"), Opcao(dado, "2025", 1)], minima, 2);
 
@@ -148,7 +148,7 @@ public sealed class DefinirOpcoesDoDadoTests
     public void Enem_SoMaxima_Aceita()
     {
         ProcessoSeletivo processo = ProcessoDoEnem();
-        string dado = EdicoesDoEnem.Fato;
+        string dado = EdicoesDoEnem.Dado;
 
         Definir(processo, dado, [Opcao(dado, "2024"), Opcao(dado, "2025", 1)], null, 2).IsSuccess.Should().BeTrue();
 
@@ -159,7 +159,7 @@ public sealed class DefinirOpcoesDoDadoTests
     public void Enem_SemClassificacao_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        string dado = EdicoesDoEnem.Fato;
+        string dado = EdicoesDoEnem.Dado;
 
         Recusas(Definir(processo, dado, [Opcao(dado, "2024")], null, 1))
             .Should().Equal(("dadoCodigo", EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida));
@@ -221,6 +221,6 @@ public sealed class DefinirOpcoesDoDadoTests
                 ("opcoes", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta),
                 ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta));
         RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta).Should().Be(0);
-        RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta with { DadoCodigo = EdicoesDoEnem.Fato }).Should().Be(1);
+        RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta with { DadoCodigo = EdicoesDoEnem.Dado }).Should().Be(1);
     }
 }

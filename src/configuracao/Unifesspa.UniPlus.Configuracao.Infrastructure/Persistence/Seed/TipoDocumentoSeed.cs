@@ -44,7 +44,7 @@ public static class TipoDocumentoSeed
         "Comprovação documental, no processo seletivo, dos requisitos e das condições de participação do candidato.";
 
     // Prefixo determinístico próprio do catálogo de tipos de documento (distinto
-    // dos prefixos de categoria, modalidade, fato do candidato, valor de domínio e
+    // dos prefixos de categoria, modalidade, dado do candidato, valor de domínio e
     // precedência de fase, para não confundir identidades entre tabelas).
     private static Guid SeedId(int n) =>
         Guid.Parse($"d0c00000-0000-7000-8000-{n:D12}");

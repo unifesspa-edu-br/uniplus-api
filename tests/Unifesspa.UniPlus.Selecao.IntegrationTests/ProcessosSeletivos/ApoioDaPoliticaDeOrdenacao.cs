@@ -41,8 +41,8 @@ internal static class ApoioDaPoliticaDeOrdenacao
 
     internal static EntradaCanonicalizacao Entrada(
         ProcessoSeletivo processo,
-        IReadOnlyDictionary<string, MetadadoFatoCongelado>? metadadosFatos = null) =>
-        new(processo, Dados(), new string('0', 64), FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosFatosCongelados: metadadosFatos,
+        IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadadosDados = null) =>
+        new(processo, Dados(), new string('0', 64), FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: metadadosDados,
             ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados()));
 
     /// <summary>
@@ -62,7 +62,7 @@ internal static class ApoioDaPoliticaDeOrdenacao
             ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!,
         ]
         },
-        new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     internal static FaseCronograma FaseMinima() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
@@ -85,8 +85,8 @@ internal static class ApoioDaPoliticaDeOrdenacao
         IReadOnlyList<CriterioDesempate>? criteriosDesempate = null,
         IReadOnlyList<FaseCronograma>? cronogramaFases = null,
         IReadOnlyList<RegraDeComprovacao>? documentosExigidos = null,
-        IReadOnlyList<FatoColetado>? fatosColetados = null,
-        IReadOnlyList<ConfiguracaoDerivacaoFato>? regrasDerivacao = null)
+        IReadOnlyList<DadoColetado>? dadosColetados = null,
+        IReadOnlyList<ConfiguracaoDerivacaoDado>? regrasDerivacao = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             "PS Política de Ordenação", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
@@ -95,7 +95,7 @@ internal static class ApoioDaPoliticaDeOrdenacao
 
         ConfigurarClassificacao(processo, atendimentoEspecializado, criteriosDesempate);
         ConfigurarCronograma(processo, cronogramaFases, etapas);
-        ConfigurarColeta(processo, documentosExigidos, fatosColetados, regrasDerivacao);
+        ConfigurarColeta(processo, documentosExigidos, dadosColetados, regrasDerivacao);
         return processo;
     }
 
@@ -113,7 +113,7 @@ internal static class ApoioDaPoliticaDeOrdenacao
         processo.DefinirAtendimentoEspecializado(
             atendimentoEspecializado ?? AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
 
-        processo.DefinirDistribuicaoVagas([DistribuicaoMinima()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([DistribuicaoMinima()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
         if (criteriosDesempate is not null)
         {
@@ -147,21 +147,21 @@ internal static class ApoioDaPoliticaDeOrdenacao
 
     private static void ConfigurarColeta(
         ProcessoSeletivo processo, IReadOnlyList<RegraDeComprovacao>? documentosExigidos,
-        IReadOnlyList<FatoColetado>? fatosColetados, IReadOnlyList<ConfiguracaoDerivacaoFato>? regrasDerivacao)
+        IReadOnlyList<DadoColetado>? dadosColetados, IReadOnlyList<ConfiguracaoDerivacaoDado>? regrasDerivacao)
     {
         if (documentosExigidos is not null)
         {
             processo.DefinirDocumentosExigidosNosFormulariosMinimos(documentosExigidos).IsSuccess.Should().BeTrue();
         }
 
-        if (fatosColetados is not null)
+        if (dadosColetados is not null)
         {
-            processo.DefinirItens(fatosColetados).IsSuccess.Should().BeTrue();
+            processo.DefinirItens(dadosColetados).IsSuccess.Should().BeTrue();
         }
         DefinirRegrasDerivacao(processo, regrasDerivacao);
     }
 
-    private static void DefinirRegrasDerivacao(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDerivacaoFato>? regrasDerivacao)
+    private static void DefinirRegrasDerivacao(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDerivacaoDado>? regrasDerivacao)
     {
         if (regrasDerivacao is not null)
         {

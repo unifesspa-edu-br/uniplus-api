@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 
 /// <summary>
-/// O primeiro fato que fez a concessão deixar de valer, e quando, derivado na leitura pelo mesmo critério de
+/// O primeiro dado que fez a concessão deixar de valer, e quando, derivado na leitura pelo mesmo critério de
 /// <see cref="Concessao.EstaAtiva"/>: a revogação, por qualquer caminho, ou o fim da vigência, que nunca é gravado.
 /// </summary>
 /// <param name="Causa">A revogação ou o vencimento.</param>

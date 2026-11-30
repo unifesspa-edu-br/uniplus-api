@@ -41,31 +41,31 @@ public sealed class CriterioDesempate : EntityBase, IParteDoProcesso
     /// raiz, que tem acesso às etapas, e a das áreas do ENEM citadas no quadro
     /// de pesos por área, pela raiz, que tem acesso à classificação.
     /// </summary>
-    /// <param name="vocabularioFatos">
-    /// O vocabulário fechado de fatos do candidato (ADR-0111),
+    /// <param name="vocabularioDados">
+    /// O vocabulário fechado de dados do candidato (ADR-0111),
     /// já resolvido por quem chama (Application, via o leitor cross-módulo).
     /// Só é consultado quando <paramref name="parametros"/> é
-    /// <see cref="ParametrosDesempatePredicadoFato"/>. Omitido (<see langword="null"/>)
+    /// <see cref="ParametrosDesempatePredicadoDado"/>. Omitido (<see langword="null"/>)
     /// no caminho de <b>reidratação</b> do envelope congelado — o congelamento dos parâmetros na publicação (UNI-REQ-0019) proíbe
     /// revalidar um predicado já publicado contra o vocabulário vivo.
     /// </param>
-    /// <param name="fatosColetadosPeloProcesso">
+    /// <param name="dadosColetadosPeloProcesso">
     /// Repassado a <see cref="PredicadoDnfValidador.Validar"/> — ver
-    /// documentação lá. Só tem efeito quando <paramref name="vocabularioFatos"/>
+    /// documentação lá. Só tem efeito quando <paramref name="vocabularioDados"/>
     /// é informado.
     /// </param>
     public static Result<CriterioDesempate> Criar(
         int ordem,
         ReferenciaRegra regra,
         ParametrosCriterioDesempate parametros,
-        IReadOnlyDictionary<string, DescritorFatoCandidato>? vocabularioFatos = null,
-        IReadOnlySet<string>? fatosColetadosPeloProcesso = null)
+        IReadOnlyDictionary<string, DescritorDadoCandidato>? vocabularioDados = null,
+        IReadOnlySet<string>? dadosColetadosPeloProcesso = null)
     {
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(parametros);
 
         List<FieldError> erros = [.. ValidarOrdem(ordem), .. RecusaDaCorrespondencia(regra, parametros),
-            .. parametros.RecusasDosValores(), .. RecusasDoPredicadoNaGravacao(parametros, vocabularioFatos, fatosColetadosPeloProcesso)];
+            .. parametros.RecusasDosValores(), .. RecusasDoPredicadoNaGravacao(parametros, vocabularioDados, dadosColetadosPeloProcesso)];
         return erros.Count > 0 ? Result<CriterioDesempate>.ValidationFailure(erros)
             : Result<CriterioDesempate>.Success(new CriterioDesempate { Ordem = ordem, Regra = regra, Parametros = parametros });
     }
@@ -75,12 +75,12 @@ public sealed class CriterioDesempate : EntityBase, IParteDoProcesso
         [new("regraCodigo", new DomainError("CriterioDesempate.ParametrosIncompativeisComRegra", "Os parâmetros informados não correspondem à regra referenciada."))];
 
     private static IEnumerable<FieldError> RecusasDoPredicadoNaGravacao(ParametrosCriterioDesempate parametros,
-        IReadOnlyDictionary<string, DescritorFatoCandidato>? vocabulario, IReadOnlySet<string>? coletados) =>
-        parametros is ParametrosDesempatePredicadoFato predicado && vocabulario is not null
+        IReadOnlyDictionary<string, DescritorDadoCandidato>? vocabulario, IReadOnlySet<string>? coletados) =>
+        parametros is ParametrosDesempatePredicadoDado predicado && vocabulario is not null
             ? predicado.ConferirContraOVocabulario(vocabulario, coletados) : [];
 
     /// <summary>
-    /// A ordem não depende do catálogo de regras nem do vocabulário de fatos — ao contrário das
+    /// A ordem não depende do catálogo de regras nem do vocabulário de dados — ao contrário das
     /// demais checagens de <see cref="Criar"/>, que só fazem sentido depois de a regra e os parâmetros
     /// terem sido resolvidos. Existe separada para o handler, que recusa o critério cuja regra
     /// ou cujos parâmetros não se resolvem antes de chegar a <see cref="Criar"/>, ainda acusar a ordem

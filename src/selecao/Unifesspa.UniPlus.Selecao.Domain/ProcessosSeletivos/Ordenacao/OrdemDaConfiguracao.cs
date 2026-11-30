@@ -143,7 +143,7 @@ public static class OrdemDaConfiguracao
     }
 
     /// <summary>Os campos coletados, pela ordem do código do formulário que os coleta e pela ordem dentro dele.</summary>
-    public static IOrderedEnumerable<FatoColetado> Campos(IEnumerable<FatoColetado> campos, IEnumerable<FormularioProcesso> formularios)
+    public static IOrderedEnumerable<DadoColetado> Campos(IEnumerable<DadoColetado> campos, IEnumerable<FormularioProcesso> formularios)
     {
         ArgumentNullException.ThrowIfNull(campos);
         ArgumentNullException.ThrowIfNull(formularios);
@@ -163,7 +163,7 @@ public static class OrdemDaConfiguracao
     }
 
     /// <summary>Os campos de um mesmo grupo repetível, pela ordem dentro dele.</summary>
-    public static IOrderedEnumerable<FatoColetado> CamposDoGrupo(IEnumerable<FatoColetado> campos)
+    public static IOrderedEnumerable<DadoColetado> CamposDoGrupo(IEnumerable<DadoColetado> campos)
     {
         ArgumentNullException.ThrowIfNull(campos);
 

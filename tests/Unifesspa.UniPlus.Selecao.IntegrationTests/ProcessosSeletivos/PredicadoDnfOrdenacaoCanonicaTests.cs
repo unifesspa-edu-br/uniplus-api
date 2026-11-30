@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using Xunit;
 
 /// <summary>
-/// As cláusulas de um predicado DNF (<c>condicaoGatilho</c>, pré-condição de fato,
+/// As cláusulas de um predicado DNF (<c>condicaoGatilho</c>, pré-condição de dado,
 /// <c>quando</c> de derivação, predicado de desempate) ordenam pelos bytes da cláusula
 /// já canonicalizada, não pelo ordinal <c>Clausula</c> que quem envia a configuração escolhe
 /// livremente para AGRUPAR os átomos. Os arrays de alternativas sob operador de pertencimento
@@ -112,8 +112,8 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
         ModalidadeSelecionada modalidade = ModalidadeAmpla();
         ConfiguracaoDistribuicaoVagas distribuicao = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), 'a'), Modalidades = [modalidade] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-        processo.DefinirDistribuicaoVagas([distribuicao], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
     private static ModalidadeSelecionada ModalidadeAmpla() =>
@@ -166,9 +166,9 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
     /// conteúdo — enviado com ordinais DIFERENTES tem de produzir os MESMOS bytes. Fundido com o
     /// cenário "cláusulas em ordem inversa": tomado ao pé da
     /// letra, inverter só a ENUMERAÇÃO mantendo os mesmos ordinais já produz os mesmos bytes hoje
-    /// (o código agrupa e ordena pelo ordinal) — vacuamente verde. O que discrimina de fato é
+    /// (o código agrupa e ordena pelo ordinal) — vacuamente verde. O que discrimina de dado é
     /// TROCAR os ordinais entre as cláusulas inteiras, preservando a partição: aqui a config 2 tem
-    /// as mesmas duas cláusulas da config 1 — {FATO_A, FATO_B} e {FATO_C} — mas com os ordinais 1
+    /// as mesmas duas cláusulas da config 1 — {DADO_A, DADO_B} e {DADO_C} — mas com os ordinais 1
     /// e 2 TROCADOS entre elas, e a lista de entrada também em outra ordem.
     /// </summary>
     [Fact(DisplayName = "condicoes: trocar os ordinais entre cláusulas inteiras, preservando a partição, produz os MESMOS bytes")]
@@ -192,7 +192,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
     /// O risco número um da correção: achatar as cláusulas destruiria a semântica do predicado em
     /// silêncio. Três átomos distintos, valores escalares (para não misturar com a regra de
     /// conjuntos de ALGUM_DE/NENHUM_DE), o MESMO multiconjunto nas duas configs — só o agrupamento muda:
-    /// P1 = (FATO_A E FATO_B) OU (FATO_C); P2 = (FATO_A E FATO_C) OU (FATO_B). Um mutante que
+    /// P1 = (DADO_A E DADO_B) OU (DADO_C); P2 = (DADO_A E DADO_C) OU (DADO_B). Um mutante que
     /// removesse o <c>GroupBy</c> e achatasse tudo num nível só produziria os MESMOS bytes para os
     /// dois — é exatamente isso que este teste reprova.
     /// </summary>
@@ -210,7 +210,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
 
         OrdenacaoDeConjuntosCanonicosTests.BytesDoFragmento(gatilhoDois).Should().NotEqual(
             OrdenacaoDeConjuntosCanonicosTests.BytesDoFragmento(gatilhoUm),
-            "P1 = (FATO_A E FATO_B) OU (FATO_C) e P2 = (FATO_A E FATO_C) OU (FATO_B) são predicados " +
+            "P1 = (DADO_A E DADO_B) OU (DADO_C) e P2 = (DADO_A E DADO_C) OU (DADO_B) são predicados " +
             "logicamente DIFERENTES, mesmo achatando para o mesmo multiconjunto de átomos — achatar as " +
             "cláusulas antes de ordenar destruiria essa diferença em silêncio");
     }
@@ -219,7 +219,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
 
     /// <summary>
     /// Ponto 1 — o método CONSOLIDADO (<c>SerializarDnf</c>, usado por <c>condicaoGatilho</c>,
-    /// pré-condição de fato e <c>quando</c> de derivação). Parametrizado por
+    /// pré-condição de dado e <c>quando</c> de derivação). Parametrizado por
     /// <see cref="Operador.AlgumDe"/> e <see cref="Operador.NenhumDe"/> — os DOIS operadores de
     /// pertencimento, não só um: um guarda em <c>SerializarValorDeAtomo</c> que reconhecesse
     /// apenas <c>Em</c> deixaria <c>NENHUM_DE</c> sem ordenar (o array cairia no ramo escalar,
@@ -246,7 +246,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
     }
 
     /// <summary>
-    /// Ponto 2 — o consumidor de DESEMPATE (<see cref="ParametrosDesempatePredicadoFato"/>). Os testes
+    /// Ponto 2 — o consumidor de DESEMPATE (<see cref="ParametrosDesempatePredicadoDado"/>). Os testes
     /// do ponto 1 provam a consolidação de D1 (<c>SerializarDnf</c>), mas NÃO cobrem este segundo
     /// ponto de serialização de valor: uma implementação que aplicasse o auxiliar só no método
     /// consolidado passaria em todos eles e deixaria o desempate emitindo <c>["PRETA","PARDA"]</c>
@@ -254,10 +254,10 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
     /// pegaria. Parametrizado pelos mesmos dois operadores do ponto 1: são dois consumidores e
     /// dois operadores, e só a matriz completa (2×2) garante que nenhuma célula fica descoberta.
     /// </summary>
-    [Theory(DisplayName = "criteriosDesempate (PredicadoFato): alternativas de pertencimento (ALGUM_DE/NENHUM_DE) ordenam pela chave de conteúdo — ponto de código do desempate")]
+    [Theory(DisplayName = "criteriosDesempate (PredicadoDado): alternativas de pertencimento (ALGUM_DE/NENHUM_DE) ordenam pela chave de conteúdo — ponto de código do desempate")]
     [InlineData(Operador.AlgumDe)]
     [InlineData(Operador.NenhumDe)]
-    public void CriterioDesempatePredicadoFato_AlternativasDePertencimento_OrdenamPelaChaveDeConteudo(Operador operador)
+    public void CriterioDesempatePredicadoDado_AlternativasDePertencimento_OrdenamPelaChaveDeConteudo(Operador operador)
     {
         JsonNode valorUm = ArgsDoEnvelope(
             Canonicalizador.Canonicalizar(Entrada(MontarComDesempate(operador, Alternativas("PRETA", "PARDA")))));
@@ -278,33 +278,33 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
             .GroupBy(static c => c.Clausula)
             .OrderBy(static g => g.Key)
             .First()
-            .Select(static c => c.Fato)
+            .Select(static c => c.Dado)
             .OrderBy(static f => f, StringComparer.Ordinal)
             .First();
 
     private static void ConferirMenorOrdinal(CondicaoGatilho[] primeira, CondicaoGatilho[] segunda)
     {
         // Pré-condição do discriminante: ordenar pelo ordinal (a política ANTIGA) dá clausulas em
-        // ordem OPOSTA entre as duas configs — é isso que prova que o teste discrimina de fato.
-        ClausulaDeMenorOrdinal(primeira).Should().Be("FATO_A",
-            "pré-condição: em config 1, a cláusula de MENOR ordinal (1) é a conjunção FATO_A e FATO_B");
-        ClausulaDeMenorOrdinal(segunda).Should().Be("FATO_C",
-            "pré-condição do discriminante: em config 2, a cláusula de MENOR ordinal (1) é só FATO_C — " +
+        // ordem OPOSTA entre as duas configs — é isso que prova que o teste discrimina de dado.
+        ClausulaDeMenorOrdinal(primeira).Should().Be("DADO_A",
+            "pré-condição: em config 1, a cláusula de MENOR ordinal (1) é a conjunção DADO_A e DADO_B");
+        ClausulaDeMenorOrdinal(segunda).Should().Be("DADO_C",
+            "pré-condição do discriminante: em config 2, a cláusula de MENOR ordinal (1) é só DADO_C — " +
             "o OPOSTO de config 1. Ordenar pelo ordinal (política antiga) produziria arrays em ordem " +
             "trocada para o mesmo predicado");
     }
 
     private static (CondicaoGatilho[] Primeira, CondicaoGatilho[] Segunda) CondicoesComOrdinaisTrocados()
     {
-        CondicaoGatilho a1 = CondicaoGatilho.Criar(1, "FATO_A", Operador.Igual, Escalar("valorA")).Value!;
-        CondicaoGatilho b1 = CondicaoGatilho.Criar(1, "FATO_B", Operador.Igual, Escalar("valorB")).Value!;
-        CondicaoGatilho c1 = CondicaoGatilho.Criar(2, "FATO_C", Operador.Igual, Escalar("valorC")).Value!;
-        // Config 1: clausula 1 = {FATO_A, FATO_B}; clausula 2 = {FATO_C}.
+        CondicaoGatilho a1 = CondicaoGatilho.Criar(1, "DADO_A", Operador.Igual, Escalar("valorA")).Value!;
+        CondicaoGatilho b1 = CondicaoGatilho.Criar(1, "DADO_B", Operador.Igual, Escalar("valorB")).Value!;
+        CondicaoGatilho c1 = CondicaoGatilho.Criar(2, "DADO_C", Operador.Igual, Escalar("valorC")).Value!;
+        // Config 1: clausula 1 = {DADO_A, DADO_B}; clausula 2 = {DADO_C}.
 
-        CondicaoGatilho c2 = CondicaoGatilho.Criar(1, "FATO_C", Operador.Igual, Escalar("valorC")).Value!;
-        CondicaoGatilho b2 = CondicaoGatilho.Criar(2, "FATO_B", Operador.Igual, Escalar("valorB")).Value!;
-        CondicaoGatilho a2 = CondicaoGatilho.Criar(2, "FATO_A", Operador.Igual, Escalar("valorA")).Value!;
-        // Config 2: MESMA partição — {FATO_A, FATO_B} e {FATO_C} — mas os ordinais 1 e 2 trocados
+        CondicaoGatilho c2 = CondicaoGatilho.Criar(1, "DADO_C", Operador.Igual, Escalar("valorC")).Value!;
+        CondicaoGatilho b2 = CondicaoGatilho.Criar(2, "DADO_B", Operador.Igual, Escalar("valorB")).Value!;
+        CondicaoGatilho a2 = CondicaoGatilho.Criar(2, "DADO_A", Operador.Igual, Escalar("valorA")).Value!;
+        // Config 2: MESMA partição — {DADO_A, DADO_B} e {DADO_C} — mas os ordinais 1 e 2 trocados
         // de cláusula, e listados em ordem diferente.
 
         return ([a1, b1, c1], [c2, b2, a2]);
@@ -312,20 +312,20 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
 
     private static (CondicaoGatilho[] Primeira, CondicaoGatilho[] Segunda) CondicoesComAgrupamentosDistintos()
     {
-        CondicaoGatilho a1 = CondicaoGatilho.Criar(10, "FATO_A", Operador.Igual, Escalar("valorA")).Value!;
-        CondicaoGatilho b1 = CondicaoGatilho.Criar(10, "FATO_B", Operador.Igual, Escalar("valorB")).Value!;
-        CondicaoGatilho c1 = CondicaoGatilho.Criar(20, "FATO_C", Operador.Igual, Escalar("valorC")).Value!;
-        // P1 = (FATO_A E FATO_B) OU (FATO_C)
+        CondicaoGatilho a1 = CondicaoGatilho.Criar(10, "DADO_A", Operador.Igual, Escalar("valorA")).Value!;
+        CondicaoGatilho b1 = CondicaoGatilho.Criar(10, "DADO_B", Operador.Igual, Escalar("valorB")).Value!;
+        CondicaoGatilho c1 = CondicaoGatilho.Criar(20, "DADO_C", Operador.Igual, Escalar("valorC")).Value!;
+        // P1 = (DADO_A E DADO_B) OU (DADO_C)
 
-        CondicaoGatilho a2 = CondicaoGatilho.Criar(10, "FATO_A", Operador.Igual, Escalar("valorA")).Value!;
-        CondicaoGatilho c2 = CondicaoGatilho.Criar(10, "FATO_C", Operador.Igual, Escalar("valorC")).Value!;
-        CondicaoGatilho b2 = CondicaoGatilho.Criar(20, "FATO_B", Operador.Igual, Escalar("valorB")).Value!;
-        // P2 = (FATO_A E FATO_C) OU (FATO_B) — MESMOS três átomos, agrupamento DIFERENTE.
+        CondicaoGatilho a2 = CondicaoGatilho.Criar(10, "DADO_A", Operador.Igual, Escalar("valorA")).Value!;
+        CondicaoGatilho c2 = CondicaoGatilho.Criar(10, "DADO_C", Operador.Igual, Escalar("valorC")).Value!;
+        CondicaoGatilho b2 = CondicaoGatilho.Criar(20, "DADO_B", Operador.Igual, Escalar("valorB")).Value!;
+        // P2 = (DADO_A E DADO_C) OU (DADO_B) — MESMOS três átomos, agrupamento DIFERENTE.
 
         return ([a1, b1, c1], [a2, c2, b2]);
     }
 
-    private static IReadOnlyList<(string Fato, string Valor)> AtomosAchatados(JsonNode gatilho) => [.. gatilho.AsArray()
+    private static IReadOnlyList<(string Dado, string Valor)> AtomosAchatados(JsonNode gatilho) => [.. gatilho.AsArray()
             .SelectMany(static clausula => clausula!.AsArray())
             .Select(static atomo => (atomo!["codigoDoDado"]!.GetValue<string>(), atomo["valor"]!.GetValue<string>()))
             .OrderBy(static atomo => atomo.Item1, StringComparer.Ordinal)];
@@ -333,7 +333,7 @@ public sealed class PredicadoDnfOrdenacaoCanonicaTests
     private static ProcessoSeletivo MontarComDesempate(Operador operador, JsonElement valor)
     {
         ProcessoSeletivo processo = MontarProcessoComGatilho([]);
-        ParametrosDesempatePredicadoFato args = new(CondicaoDnf.Criar("COR_RACA", operador, valor).Value!);
+        ParametrosDesempatePredicadoDado args = new(CondicaoDnf.Criar("COR_RACA", operador, valor).Value!);
         processo.DefinirCriteriosDesempate(
             [CriterioDesempate.Criar(1, Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), 'e'), args).Value!]).IsSuccess.Should().BeTrue();
         return processo;

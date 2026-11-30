@@ -12,9 +12,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 public sealed class TipoDeCampoNoEnvelopeTests
 {
     private static JsonObject Payload(string tipo) => (JsonObject)JsonNode.Parse(
-        $$"""{"dadosCitadosSemPergunta":[{"codigoDoDado":"FATO","rotulo":"Fato","tipoDeCampo":{{tipo}}}]}""")!;
+        $$"""{"dadosCitadosSemPergunta":[{"codigoDoDado":"DADO","rotulo":"Dado","tipoDeCampo":{{tipo}}}]}""")!;
 
-    [Theory(DisplayName = "O envelope lê o código de cada tipo de campo da apresentação do fato")]
+    [Theory(DisplayName = "O envelope lê o código de cada tipo de campo da apresentação do dado")]
     [InlineData("NUMERO")]
     [InlineData("SIM_OU_NAO")]
     [InlineData("ESCOLHA_UNICA")]
@@ -27,10 +27,10 @@ public sealed class TipoDeCampoNoEnvelopeTests
     {
         LeitorEnvelope leitor = new();
 
-        Dictionary<string, ApresentacaoDoFato> lidos = LeituraDoEdital.LerApresentacaoDosPressupostos(leitor, Payload($"\"{codigo}\""));
+        Dictionary<string, ApresentacaoDoDado> lidos = LeituraDoEdital.LerApresentacaoDosPressupostos(leitor, Payload($"\"{codigo}\""));
 
         leitor.Falhou.Should().BeFalse();
-        lidos["FATO"].TipoDeCampo!.Value.Codigo().Should().Be(codigo);
+        lidos["DADO"].TipoDeCampo!.Value.Codigo().Should().Be(codigo);
     }
 
     [Theory(DisplayName = "O envelope recusa o tipo de campo que não é código declarado, listando os aceitos sem repetir o valor")]

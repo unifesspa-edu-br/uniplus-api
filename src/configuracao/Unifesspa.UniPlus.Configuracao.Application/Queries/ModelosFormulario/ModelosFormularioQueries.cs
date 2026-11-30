@@ -31,11 +31,11 @@ public sealed record ListarModelosFormularioResult(
 public static class ObterModeloFormularioQueryHandler
 {
     public static async Task<Result<ModeloFormularioDto>> Handle(
-        ObterModeloFormularioQuery query, IModeloFormularioRepository repository, IFatoCandidatoRepository fatos, CancellationToken cancellationToken)
+        ObterModeloFormularioQuery query, IModeloFormularioRepository repository, IDadoCandidatoRepository dados, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         ModeloFormulario? modelo = await repository.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false);
         if (modelo is null)
         {
@@ -43,7 +43,7 @@ public static class ObterModeloFormularioQueryHandler
         }
 
         QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
-            .LerAsync(fatos, modelo.Conteudo.DadosCitadosNasCondicoes(), cancellationToken).ConfigureAwait(false);
+            .LerAsync(dados, modelo.Conteudo.DadosCitadosNasCondicoes(), cancellationToken).ConfigureAwait(false);
         return Result<ModeloFormularioDto>.Success(modelo.ToDto(quantidades));
     }
 }
@@ -51,23 +51,23 @@ public static class ObterModeloFormularioQueryHandler
 public static class ListarModelosFormularioQueryHandler
 {
     public static async Task<ListarModelosFormularioResult> Handle(
-        ListarModelosFormularioQuery query, IModeloFormularioRepository repository, IFatoCandidatoRepository fatos, CancellationToken cancellationToken)
+        ListarModelosFormularioQuery query, IModeloFormularioRepository repository, IDadoCandidatoRepository dados, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
-        return await ListarPaginaAsync(query, repository, fatos, cancellationToken).ConfigureAwait(false);
+        return await ListarPaginaAsync(query, repository, dados, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<ListarModelosFormularioResult> ListarPaginaAsync(
-        ListarModelosFormularioQuery query, IModeloFormularioRepository repository, IFatoCandidatoRepository fatos, CancellationToken cancellationToken)
+        ListarModelosFormularioQuery query, IModeloFormularioRepository repository, IDadoCandidatoRepository dados, CancellationToken cancellationToken)
     {
         (IReadOnlyList<ModeloFormulario> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) = await repository
             .ListarPaginadoAsync(query.AfterSortKey, query.AfterId, query.Limit, query.Direction, FiltroDe(query), cancellationToken)
             .ConfigureAwait(false);
         QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
-            .LerAsync(fatos, itens.SelectMany(static m => m.Conteudo.DadosCitadosNasCondicoes()), cancellationToken).ConfigureAwait(false);
+            .LerAsync(dados, itens.SelectMany(static m => m.Conteudo.DadosCitadosNasCondicoes()), cancellationToken).ConfigureAwait(false);
         return new ListarModelosFormularioResult([.. itens.Select(m => m.ToDto(quantidades))], anterior, proximo);
     }
 

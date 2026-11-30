@@ -20,11 +20,11 @@ public sealed class ListarVocabulariosDaAvaliacaoQueryHandlerTests
             ("FALSO", "Falso"));
     }
 
-    [Fact(DisplayName = "O vocabulário dos estados de fato devolve código e rótulo na ordem declarada no enum")]
-    public void Handle_EstadosFato_DevolveNaOrdemDoEnumComRotulo()
+    [Fact(DisplayName = "O vocabulário dos estados de dado devolve código e rótulo na ordem declarada no enum")]
+    public void Handle_EstadosDado_DevolveNaOrdemDoEnumComRotulo()
     {
-        IReadOnlyList<CodigoComRotulo<EstadoFato>> estados =
-            ListarEstadosFatoQueryHandler.Handle(new ListarEstadosFatoQuery());
+        IReadOnlyList<CodigoComRotulo<EstadoDado>> estados =
+            ListarEstadosDadoQueryHandler.Handle(new ListarEstadosDadoQuery());
 
         estados.Select(static e => (e.Codigo, e.Rotulo)).Should().Equal(
             ("INDETERMINADO", "Indeterminado"),

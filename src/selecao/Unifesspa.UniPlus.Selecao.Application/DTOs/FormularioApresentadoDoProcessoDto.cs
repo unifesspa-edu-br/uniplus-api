@@ -45,5 +45,5 @@ public sealed record FormularioApresentadoDoProcessoDto(
 
 public sealed record PrazoDeEnvioDoFormularioDto(DateTimeOffset? Inicio, DateTimeOffset? Fim);
 
-/// <summary>Os códigos dos campos — o subitem de grupo como <c>GRUPO.FATO</c> — e dos grupos de que a avaliação da inscrição depende.</summary>
-public sealed record DependenciasDaAvaliacaoDto(IReadOnlyList<string> Fatos, IReadOnlyList<string> Grupos);
+/// <summary>Os códigos dos campos — o subitem de grupo como <c>GRUPO.DADO</c> — e dos grupos de que a avaliação da inscrição depende.</summary>
+public sealed record DependenciasDaAvaliacaoDto(IReadOnlyList<string> Dados, IReadOnlyList<string> Grupos);

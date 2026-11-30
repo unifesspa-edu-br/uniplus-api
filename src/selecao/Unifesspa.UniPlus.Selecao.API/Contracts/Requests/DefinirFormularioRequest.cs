@@ -34,7 +34,7 @@ public sealed record DefinirFormularioRequest(
 /// </summary>
 public sealed record DefinirItensDoFormularioRequest(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422). Envie [] quando não houver nenhum.")]
-    IReadOnlyList<FatoColetadoInput>? Itens,
+    IReadOnlyList<DadoColetadoInput>? Itens,
     IReadOnlyList<GrupoColetadoInput>? Grupos = null);
 
 /// <summary>

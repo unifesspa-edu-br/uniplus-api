@@ -15,12 +15,12 @@ internal static class DocumentosDoModeloParaTeste
     internal static JsonObject ConjuntoCom(JsonArray documentos, JsonArray? grupos = null) =>
         new() { ["documentosExigidos"] = documentos, ["gruposDeDocumentos"] = grupos ?? new JsonArray() };
 
-    internal static JsonObject Documento(string? faseCodigo = "HABILITACAO", JsonNode? quando = null, string? porOpcaoDoFato = null) => new()
+    internal static JsonObject Documento(string? faseCodigo = "HABILITACAO", JsonNode? quando = null, string? porOpcaoDoDado = null) => new()
     {
         ["faseCodigo"] = faseCodigo,
         ["tipoDocumentoCodigo"] = "COMPROVANTE_RESIDENCIA",
         ["quando"] = quando,
         ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["consequenciaDoDescumprimento"] = "ELIMINA_DO_PROCESSO", ["basesLegais"] = new JsonArray() },
-        ["porOpcao"] = porOpcaoDoFato is null ? null : new JsonObject { ["fatoCodigo"] = porOpcaoDoFato, ["exceto"] = new JsonArray() },
+        ["porOpcao"] = porOpcaoDoDado is null ? null : new JsonObject { ["dadoCodigo"] = porOpcaoDoDado, ["exceto"] = new JsonArray() },
     };
 }

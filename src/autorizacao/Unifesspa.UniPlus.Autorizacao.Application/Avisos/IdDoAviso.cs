@@ -8,21 +8,21 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// A chave de um aviso: o tipo, o fato, o marco, para o que um fato emite mais de uma vez, e a identidade de quem recebe.
-/// O destinatário é a identidade da pessoa, nunca o endereço: se o e-mail mudar entre duas gerações do mesmo fato, a
+/// A chave de um aviso: o tipo, o dado, o marco, para o que um dado emite mais de uma vez, e a identidade de quem recebe.
+/// O destinatário é a identidade da pessoa, nunca o endereço: se o e-mail mudar entre duas gerações do mesmo dado, a
 /// chave é a mesma.
 /// </summary>
-public sealed record ChaveDoAviso(TipoDeAviso Tipo, Guid FatoId, string Marco, Identidade Destinatario)
+public sealed record ChaveDoAviso(TipoDeAviso Tipo, Guid DadoId, string Marco, Identidade Destinatario)
 {
     /// <summary>Os textos que identificam o aviso, na ordem que compõe o identificador; método, para não entrar no <c>ToString()</c> do record.</summary>
     internal string[] Componentes() =>
-        [Tipo.Codigo(), FatoId.ToString("N"), Marco, Destinatario.Emissor, Destinatario.ContaId];
+        [Tipo.Codigo(), DadoId.ToString("N"), Marco, Destinatario.Emissor, Destinatario.ContaId];
 }
 
 /// <summary>
 /// O <c>MensagemId</c> determinístico do aviso: um UUID versão 8 com os 16 primeiros bytes do SHA-256 da chave. O mesmo
 /// aviso gerado duas vezes tem o mesmo identificador e, portanto, o mesmo <c>Message-ID</c> no SMTP. O identificador é
-/// pseudonimizado: quem conhece o fato e uma identidade candidata recalcula o hash.
+/// pseudonimizado: quem conhece o dado e uma identidade candidata recalcula o hash.
 /// </summary>
 public static class IdDoAviso
 {

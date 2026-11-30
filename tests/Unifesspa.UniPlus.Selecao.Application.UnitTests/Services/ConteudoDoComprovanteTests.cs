@@ -27,11 +27,11 @@ public sealed class ConteudoDoComprovanteTests
     private static readonly Guid Direito = Guid.CreateVersion7();
     private static readonly Guid Computacao = Guid.CreateVersion7();
 
-    private static FatoDerivadoCongelado Derivado(string codigo, string rotulo, TipoDoDado tipo) =>
-        new(codigo, rotulo, "Descrição do fato.", null, tipo, QuantidadeDeValores.ValorUnico, "PESSOAL", "CUMPRIMENTO_OBRIGACAO_LEGAL", "Finalidade.");
+    private static DadoDerivadoCongelado Derivado(string codigo, string rotulo, TipoDoDado tipo) =>
+        new(codigo, rotulo, "Descrição do dado.", null, tipo, QuantidadeDeValores.ValorUnico, "PESSOAL", "CUMPRIMENTO_OBRIGACAO_LEGAL", "Finalidade.");
 
-    private static Dictionary<string, FatoDerivadoCongelado> Derivados(params FatoDerivadoCongelado[] fatos) =>
-        fatos.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
+    private static Dictionary<string, DadoDerivadoCongelado> Derivados(params DadoDerivadoCongelado[] dados) =>
+        dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
 
     [Fact(DisplayName = "O identificador legível do processo vem da versão fixada da inscrição, e some quando a versão não o declara")]
     public void Montar_IdentificadorDoProcesso_VemDaVersaoFixada()
@@ -115,7 +115,7 @@ public sealed class ConteudoDoComprovanteTests
     public void Montar_Derivados_IdadeEmAnos()
     {
         Inscricao inscricao = UmaInscricao();
-        FatoDerivadoCongelado faixaEtaria = Derivado("FAIXA_ETARIA", "Idade", TipoDoDado.Numerico);
+        DadoDerivadoCongelado faixaEtaria = Derivado("FAIXA_ETARIA", "Idade", TipoDoDado.Numerico);
         ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(), derivados: Respostas((faixaEtaria.Codigo, 26)));
 
         ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope(derivados: Derivados(faixaEtaria)));

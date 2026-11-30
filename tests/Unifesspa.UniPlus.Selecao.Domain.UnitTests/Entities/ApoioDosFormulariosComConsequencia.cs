@@ -24,17 +24,17 @@ internal static class ApoioDosFormulariosComConsequencia
 {
     internal static IReadOnlyList<ItemConformidade> ItensDoFormulario(ConfiguracaoDeclarada configuracao, ProcessoSeletivo processo) =>
     [
-        .. ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, Fatos(processo))
+        .. ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, Dados(processo))
             .Where(static item => item.Codigo.StartsWith("formulario_", StringComparison.Ordinal)),
     ];
 
     internal static IReadOnlyList<FieldError> Causas(ConfiguracaoDeclarada configuracao, ProcessoSeletivo processo) =>
-        [.. CoerenciaDaConsequenciaDoDescumprimento.Causas(configuracao, Fatos(processo), Cronograma(configuracao), EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem))];
+        [.. CoerenciaDaConsequenciaDoDescumprimento.Causas(configuracao, Dados(processo), Cronograma(configuracao), EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem))];
 
     internal static CronogramaDoProcesso Cronograma(ConfiguracaoDeclarada configuracao) =>
         CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
 
-    internal static FatosDeModalidade Fatos(ProcessoSeletivo processo) => CadastrosDeTeste.Para(processo).FatosDeModalidade;
+    internal static DadosDeModalidade Dados(ProcessoSeletivo processo) => CadastrosDeTeste.Para(processo).DadosDeModalidade;
 
     internal static void ExigirNoFormulario(ProcessoSeletivo processo, PapelDoFormularioDeTeste papel, string modalidade)
     {

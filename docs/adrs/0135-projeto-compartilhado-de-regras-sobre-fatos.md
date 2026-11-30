@@ -51,17 +51,17 @@ Três restrições delimitam onde esse código pode morar:
 **Movem para o projeto**, sem mudança de comportamento, 20 tipos em 18 arquivos, o fechamento das dependências entre eles:
 
 - o predicado e suas partes (`PredicadoDnf`, `ClausulaDnf`, `CondicaoDnf`, `Operador`, `EstadoAtomo`), com o código de contrato do operador declarado no próprio enum, como manda a ADR-0176. A Configuração recebe condições com o operador em texto e lê esse mesmo código;
-- a validação do predicado (`PredicadoDnfValidador`, `PredicadoDnfErrorCodes`) e a descrição do fato de que ela depende (`DescritorFatoCandidato`, `TipoDominioFato`);
-- a derivação (`CalculoDosFatosDerivados`, `RegraDerivacao`, `DerivacaoDoFato`, `ResultadoDerivacao`), com os códigos de erro declarados nos mesmos arquivos (`RegraDerivacaoErrorCodes`, `DerivacaoDoFatoErrorCodes`);
-- o estado resolvido do fato (`FatoResolvido`, `EstadoFato`, `Ternario`).
+- a validação do predicado (`PredicadoDnfValidador`, `PredicadoDnfErrorCodes`) e a descrição do fato de que ela depende (`DescritorDadoCandidato`, `TipoDominioDado`);
+- a derivação (`CalculoDosDadosDerivados`, `RegraDerivacao`, `DerivacaoDoDado`, `ResultadoDerivacao`), com os códigos de erro declarados nos mesmos arquivos (`RegraDerivacaoErrorCodes`, `DerivacaoDoDadoErrorCodes`);
+- o estado resolvido do fato (`DadoResolvido`, `EstadoDado`, `Ternario`).
 
-**É extraída para o projeto** a detecção de ciclo entre dependências de fatos, como função sobre códigos de fato. Hoje ela é um método privado do agregado do processo seletivo, sobre `FatoColetado`. **É criada no projeto** a ordenação topológica de que o avaliador de formulário precisa. A única ordenação que existe hoje é a do grafo conjunto do congelamento (`GrafoDependenciaConjunta`), que continua na Seleção, porque inclui exigências e arestas que só existem ali.
+**É extraída para o projeto** a detecção de ciclo entre dependências de fatos, como função sobre códigos de fato. Hoje ela é um método privado do agregado do processo seletivo, sobre `DadoColetado`. **É criada no projeto** a ordenação topológica de que o avaliador de formulário precisa. A única ordenação que existe hoje é a do grafo conjunto do congelamento (`GrafoDependenciaConjunta`), que continua na Seleção, porque inclui exigências e arestas que só existem ali.
 
 **Nasce no projeto** o avaliador de formulário. Ele trabalha sobre a descrição do item (fato, ordem, exibição, obrigatoriedade, restrição), e não sobre entidade de módulo.
 
 **Fica em cada módulo o que depende de entidade do módulo:**
 
-- `ResolvedorEstadoFatos`, que hoje percorre a entidade `FatoColetado`, passa a delegar ao avaliador.
+- `ResolvedorEstadoDados`, que hoje percorre a entidade `DadoColetado`, passa a delegar ao avaliador.
 - A avaliação das regras de comprovação (`AvaliadorDaComprovacao`) continua na Seleção, dona das exigências.
 
 O projeto não tem entidade, repositório, persistência nem acesso a I/O. É lógica pura sobre valores.

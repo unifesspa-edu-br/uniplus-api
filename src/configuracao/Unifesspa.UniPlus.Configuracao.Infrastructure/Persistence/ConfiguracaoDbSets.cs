@@ -53,11 +53,11 @@ public static class ConfiguracaoDbSets
         /// <summary>A versão promovida é adicionada por aqui, e não pela coleção em memória de um termo já rastreado.</summary>
         public DbSet<TermoConsentimentoVersao> VersoesTermoConsentimento => contexto.Set<TermoConsentimentoVersao>();
 
-        public DbSet<FatoCandidato> FatosCandidato => contexto.Set<FatoCandidato>();
+        public DbSet<DadoCandidato> DadosCandidato => contexto.Set<DadoCandidato>();
 
         public DbSet<ModeloFormulario> ModelosFormulario => contexto.Set<ModeloFormulario>();
 
-        public DbSet<FatoValorDominio> FatosValorDominio => contexto.Set<FatoValorDominio>();
+        public DbSet<DadoValorDominio> DadosValorDominio => contexto.Set<DadoValorDominio>();
 
         public DbSet<PrecedenciaFase> PrecedenciasFase => contexto.Set<PrecedenciaFase>();
 

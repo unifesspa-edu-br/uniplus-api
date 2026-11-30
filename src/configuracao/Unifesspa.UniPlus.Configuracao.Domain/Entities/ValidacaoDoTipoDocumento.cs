@@ -171,7 +171,7 @@ internal sealed class ValidacaoDoTipoDocumento(DeclaracaoDoTipoDocumento declara
     }
 
     // Vocabulário, limite da finalidade e coerência entre classificação e hipótese são os do
-    // fato do candidato (ProtecaoDeDados): o tipo só dá o código de cada recusa.
+    // dado do candidato (ProtecaoDeDados): o tipo só dá o código de cada recusa.
     private Result<ProtecaoDeDados> ConferirProtecao()
     {
         Result<ProtecaoDeDados> protecao = ProtecaoDeDados.Validar(

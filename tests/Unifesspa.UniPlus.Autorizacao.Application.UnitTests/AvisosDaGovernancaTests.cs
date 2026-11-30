@@ -26,19 +26,19 @@ public sealed class AvisosDaGovernancaTests
     private static EmissorDeAvisos NovoEmissor(IRegistroDeAvisos registro) =>
         new(registro, DoublesDeAvisos.MetricasDeTeste, NullLogger<EmissorDeAvisos>.Instance);
 
-    private static PedidoDeAviso Pedido(Guid fato, IReadOnlyList<DestinatarioDoAviso> destinatarios, IReadOnlyCollection<Identidade> excluidos) =>
-        new(Modelo(TipoDeAviso.PermissoesRemovidas), fato, string.Empty, destinatarios, excluidos);
+    private static PedidoDeAviso Pedido(Guid dado, IReadOnlyList<DestinatarioDoAviso> destinatarios, IReadOnlyCollection<Identidade> excluidos) =>
+        new(Modelo(TipoDeAviso.PermissoesRemovidas), dado, string.Empty, destinatarios, excluidos);
 
     [Fact(DisplayName = "O identificador do aviso é estável e muda com qualquer componente da chave")]
     public void IdDoAviso_EstavelEDistinto()
     {
-        Guid fato = Guid.NewGuid();
-        Guid base1 = IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, fato, string.Empty, Rebeca));
+        Guid dado = Guid.NewGuid();
+        Guid base1 = IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, dado, string.Empty, Rebeca));
 
-        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, fato, string.Empty, Rebeca)).Should().Be(base1);
-        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.AprovacoesDescartadas, fato, string.Empty, Rebeca)).Should().NotBe(base1);
-        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, fato, string.Empty, Pedro)).Should().NotBe(base1);
-        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, fato, "marco", Rebeca)).Should().NotBe(base1);
+        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, dado, string.Empty, Rebeca)).Should().Be(base1);
+        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.AprovacoesDescartadas, dado, string.Empty, Rebeca)).Should().NotBe(base1);
+        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, dado, string.Empty, Pedro)).Should().NotBe(base1);
+        IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, dado, "marco", Rebeca)).Should().NotBe(base1);
         IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, Guid.NewGuid(), string.Empty, Rebeca)).Should().NotBe(base1);
     }
 
@@ -53,10 +53,10 @@ public sealed class AvisosDaGovernancaTests
     [Fact(DisplayName = "Os componentes da chave não se confundem quando o texto contém o separador")]
     public void IdDoAviso_ComponentesNaoSeConfundem()
     {
-        Guid fato = Guid.NewGuid();
+        Guid dado = Guid.NewGuid();
 
-        Guid a = IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, fato, string.Empty, new Identidade("ab", "c")));
-        Guid b = IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, fato, string.Empty, new Identidade("a", "bc")));
+        Guid a = IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, dado, string.Empty, new Identidade("ab", "c")));
+        Guid b = IdDoAviso.De(new ChaveDoAviso(TipoDeAviso.PermissoesRemovidas, dado, string.Empty, new Identidade("a", "bc")));
 
         a.Should().NotBe(b);
     }

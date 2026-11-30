@@ -163,6 +163,6 @@ public sealed class PersistenciaDoPerfilTests : PerfilEndpointTestBase
 
     private Task InserirAvisoAsync(Guid mensagemId) =>
         ExecutarAsync(
-            "INSERT INTO autorizacao.avisos_emitidos (mensagem_id, tipo, fato_id, emitido_em) VALUES ({0}, 'PERMISSOES_REMOVIDAS', {1}, now())",
+            "INSERT INTO autorizacao.avisos_emitidos (mensagem_id, tipo, dado_id, emitido_em) VALUES ({0}, 'PERMISSOES_REMOVIDAS', {1}, now())",
             mensagemId, Guid.CreateVersion7());
 }

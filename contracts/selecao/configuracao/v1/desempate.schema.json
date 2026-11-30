@@ -212,7 +212,7 @@
     },
     "condicaoDoDesempate": {
       "title": "Condição do desempate",
-      "description": "Fato, operador e valor que o desempate por predicado avalia.",
+      "description": "Dado, operador e valor que o desempate por predicado avalia.",
       "$ref": "condicoes.schema.json#/$defs/condicao"
     }
   }

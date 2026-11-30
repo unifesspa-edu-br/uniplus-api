@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <remarks>
 /// O identificador mantém a classificação própria e carrega só o valor mascarado: a fonte sem a transformação nunca sai.
 /// O valor sai pelo par do identificador. Para identificadores, a resposta ausente ou vazia não gera item; nos demais
-/// fatos, o item sai com o valor respondido na forma do tipo. A classificação que não se resolve vale como sensível.
+/// dados, o item sai com o valor respondido na forma do tipo. A classificação que não se resolve vale como sensível.
 /// </remarks>
 internal static class ItensDaInscricao
 {
@@ -31,29 +31,29 @@ internal static class ItensDaInscricao
     public static IReadOnlyList<SecaoDaInscricaoDto> Secoes(
         IReadOnlyDictionary<string, JsonElement> respostas,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> gruposRespondidos,
-        FatosDaVersao fatos,
+        DadosDaVersao dados,
         bool podeRevelar)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(gruposRespondidos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         return AgruparPorSecao(
-            ItensDeFora(respostas, fatos, podeRevelar), GruposRespondidos(gruposRespondidos, fatos, podeRevelar), fatos.TitulosDasSecoes);
+            ItensDeFora(respostas, dados, podeRevelar), GruposRespondidos(gruposRespondidos, dados, podeRevelar), dados.TitulosDasSecoes);
     }
 
     private sealed record ItemNaSecao(int Ordem, string Secao, ItemDeRespostaDto Item);
 
     private sealed record GrupoNaSecao(int Ordem, string Secao, GrupoDaInscricaoDto Grupo);
 
-    private static List<ItemNaSecao> ItensDeFora(IReadOnlyDictionary<string, JsonElement> respostas, FatosDaVersao fatos, bool podeRevelar)
+    private static List<ItemNaSecao> ItensDeFora(IReadOnlyDictionary<string, JsonElement> respostas, DadosDaVersao dados, bool podeRevelar)
     {
         List<ItemNaSecao> itens = [];
         foreach ((string codigo, JsonElement valor) in respostas)
         {
-            if (fatos.Coletados.TryGetValue(codigo, out FatoDoProcesso? fato) && Item(fato, valor, podeRevelar) is { } item)
+            if (dados.Coletados.TryGetValue(codigo, out DadoDoProcesso? dado) && Item(dado, valor, podeRevelar) is { } item)
             {
-                itens.Add(new ItemNaSecao(fato.Ordem, fato.Secao ?? string.Empty, item));
+                itens.Add(new ItemNaSecao(dado.Ordem, dado.Secao ?? string.Empty, item));
             }
         }
 
@@ -61,9 +61,9 @@ internal static class ItensDaInscricao
     }
 
     private static List<GrupoNaSecao> GruposRespondidos(
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, FatosDaVersao fatos, bool podeRevelar) =>
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, DadosDaVersao dados, bool podeRevelar) =>
     [
-        .. fatos.Grupos
+        .. dados.Grupos
             .Where(g => respondidos.ContainsKey(g.Codigo))
             .Select(g => new GrupoNaSecao(
                 g.Ordem,
@@ -101,18 +101,18 @@ internal static class ItensDaInscricao
             [.. itens.Where(i => i.Secao == secao).OrderBy(static i => i.Ordem).Select(static i => i.Item)],
             [.. grupos.Where(g => g.Secao == secao).OrderBy(static g => g.Ordem).Select(static g => g.Grupo)]);
 
-    /// <summary>O que o sistema calculou, com a proteção e a apresentação que a publicação congelou do fato derivado.</summary>
-    public static IReadOnlyList<ItemDeRespostaDto> Derivados(IReadOnlyDictionary<string, JsonElement> derivados, FatosDaVersao fatos)
+    /// <summary>O que o sistema calculou, com a proteção e a apresentação que a publicação congelou do dado derivado.</summary>
+    public static IReadOnlyList<ItemDeRespostaDto> Derivados(IReadOnlyDictionary<string, JsonElement> derivados, DadosDaVersao dados)
     {
         ArgumentNullException.ThrowIfNull(derivados);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         return
         [
             .. derivados
-                .Where(d => fatos.Derivados.ContainsKey(d.Key))
+                .Where(d => dados.Derivados.ContainsKey(d.Key))
                 .OrderBy(static d => d.Key, StringComparer.Ordinal)
-                .Select(d => Item(fatos.Derivados[d.Key], d.Value, podeRevelar: false))
+                .Select(d => Item(dados.Derivados[d.Key], d.Value, podeRevelar: false))
                 .OfType<ItemDeRespostaDto>(),
         ];
     }
@@ -157,24 +157,24 @@ internal static class ItensDaInscricao
         return [.. itens.Where(decisoes.ItemSai)];
     }
 
-    private static ItemDeRespostaDto? Item(FatoDoProcesso fato, JsonElement bruto, bool podeRevelar) =>
-        fato.EhIdentificador && !Respondido(bruto) ? null : new ItemDeRespostaDto(fato.Classificacao, fato.BaseLegal)
+    private static ItemDeRespostaDto? Item(DadoDoProcesso dado, JsonElement bruto, bool podeRevelar) =>
+        dado.EhIdentificador && !Respondido(bruto) ? null : new ItemDeRespostaDto(dado.Classificacao, dado.BaseLegal)
         {
-            FatoCodigo = fato.Codigo,
-            Rotulo = fato.Rotulo,
-            Descricao = fato.Descricao,
-            Tipo = CodigoComRotulo<FormaDoValorDoItem>.De(fato.Forma),
-            Componente = CodigoComRotulo<ExibicaoDoValorDoItem>.De(fato.Exibicao),
-            Valor = ValorQueSai(fato, bruto),
-            PodeRevelar = fato.EhIdentificador && podeRevelar,
+            DadoCodigo = dado.Codigo,
+            Rotulo = dado.Rotulo,
+            Descricao = dado.Descricao,
+            Tipo = CodigoComRotulo<FormaDoValorDoItem>.De(dado.Forma),
+            Componente = CodigoComRotulo<ExibicaoDoValorDoItem>.De(dado.Exibicao),
+            Valor = ValorQueSai(dado, bruto),
+            PodeRevelar = dado.EhIdentificador && podeRevelar,
         };
 
     /// <remarks>
     /// O CPF sai sempre mascarado, qualquer que seja a classificação congelada: o completo só sai pela revelação. Assim,
     /// reclassificar o CPF não abre o valor a quem consulta os dados da classe.
     /// </remarks>
-    private static JsonElement ValorQueSai(FatoDoProcesso fato, JsonElement bruto) =>
-        fato.EhIdentificador || (fato.EhCpf && Respondido(bruto)) ? Mascarado(bruto, fato.EhCpf) : ValorNaFormaDoTipo(fato, bruto);
+    private static JsonElement ValorQueSai(DadoDoProcesso dado, JsonElement bruto) =>
+        dado.EhIdentificador || (dado.EhCpf && Respondido(bruto)) ? Mascarado(bruto, dado.EhCpf) : ValorNaFormaDoTipo(dado, bruto);
 
     private static bool Respondido(JsonElement bruto) => bruto.ValueKind switch
     {
@@ -191,19 +191,19 @@ internal static class ItensDaInscricao
         return JsonSerializer.SerializeToElement(mascara);
     }
 
-    private static JsonElement ValorNaFormaDoTipo(FatoDoProcesso fato, JsonElement bruto) => fato.Forma switch
+    private static JsonElement ValorNaFormaDoTipo(DadoDoProcesso dado, JsonElement bruto) => dado.Forma switch
     {
         FormaDoValorDoItem.Numero => bruto.ValueKind == JsonValueKind.Number ? JsonSerializer.SerializeToElement(bruto.GetRawText()) : bruto,
-        FormaDoValorDoItem.Opcao => bruto.ValueKind == JsonValueKind.String ? Opcao(fato, bruto.GetString()!) : bruto,
+        FormaDoValorDoItem.Opcao => bruto.ValueKind == JsonValueKind.String ? Opcao(dado, bruto.GetString()!) : bruto,
         FormaDoValorDoItem.Opcoes => bruto.ValueKind == JsonValueKind.Array
-            ? JsonSerializer.SerializeToElement(bruto.EnumerateArray().Where(static v => v.ValueKind == JsonValueKind.String).Select(v => Opcao(fato, v.GetString()!)))
+            ? JsonSerializer.SerializeToElement(bruto.EnumerateArray().Where(static v => v.ValueKind == JsonValueKind.String).Select(v => Opcao(dado, v.GetString()!)))
             : bruto,
         FormaDoValorDoItem.Endereco => EnderecoDeclarado.TentarLer(bruto, out EnderecoDeclarado endereco) ? Endereco(endereco) : bruto,
         _ => bruto,
     };
 
-    private static JsonElement Opcao(FatoDoProcesso fato, string codigo) =>
-        JsonSerializer.SerializeToElement(new { codigo, rotulo = fato.Opcoes.GetValueOrDefault(codigo, codigo) });
+    private static JsonElement Opcao(DadoDoProcesso dado, string codigo) =>
+        JsonSerializer.SerializeToElement(new { codigo, rotulo = dado.Opcoes.GetValueOrDefault(codigo, codigo) });
 
     private static JsonElement Endereco(EnderecoDeclarado e) => JsonSerializer.SerializeToElement(new
     {

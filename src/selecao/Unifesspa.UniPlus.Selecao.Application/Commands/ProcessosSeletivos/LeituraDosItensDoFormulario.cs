@@ -14,21 +14,21 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
+using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>Um item lido pela forma: o que foi enviado, as regras que a leitura aceitou e a configuração, nula quando o item foi recusado.</summary>
-internal sealed record ItemLido(FatoColetadoInput Entrada, RegrasLidasDoCampo Regras, ConfiguracaoDoItem? Configuracao);
+internal sealed record ItemLido(DadoColetadoInput Entrada, RegrasLidasDoCampo Regras, ConfiguracaoDoItem? Configuracao);
 
 /// <summary>Os itens lidos pela forma, sem leitura externa, e todas as recusas da leitura deles.</summary>
 internal sealed record ItensLidos(IReadOnlyList<ItemLido> Itens, IReadOnlyList<FieldError> Erros)
 {
     /// <summary>Os códigos de dado enviados, inclusive os dos itens recusados; o código em branco fica de fora.</summary>
     public IEnumerable<string> CodigosEnviados =>
-        Itens.Select(static item => item.Entrada.FatoCodigo).Where(static codigo => !string.IsNullOrWhiteSpace(codigo));
+        Itens.Select(static item => item.Entrada.DadoCodigo).Where(static codigo => !string.IsNullOrWhiteSpace(codigo));
 
     /// <summary>As condições das regras que a leitura aceitou, inclusive as dos itens recusados.</summary>
     public IEnumerable<CondicaoDnf> CondicoesLidas =>
-        Itens.SelectMany(static item => item.Regras.CondicoesDoCampo(item.Entrada.FatoCodigo));
+        Itens.SelectMany(static item => item.Regras.CondicoesDoCampo(item.Entrada.DadoCodigo));
 }
 
 /// <summary>O tipo de campo, a obrigatoriedade, as restrições e o impedimento de um item cuja leitura foi aceita.</summary>
@@ -88,7 +88,7 @@ internal sealed record GruposLidos(IReadOnlyList<GrupoLido> Grupos, IReadOnlyLis
 internal static class LeituraDosItensDoFormulario
 {
     /// <summary>A lista nula é a que o pedido não enviou: é recusada com o código de campo obrigatório, e a lista vazia declara nenhum item.</summary>
-    public static ItensLidos Ler(IReadOnlyList<FatoColetadoInput>? entradas, ContextoDoCatalogo contexto, string caminho = "itens")
+    public static ItensLidos Ler(IReadOnlyList<DadoColetadoInput>? entradas, ContextoDoCatalogo contexto, string caminho = "itens")
     {
         ArgumentNullException.ThrowIfNull(contexto);
         if (entradas is null)
@@ -114,20 +114,20 @@ internal static class LeituraDosItensDoFormulario
     /// O item lido, acumulando em <paramref name="erros"/> as recusas dele quando alguma parte foi recusada: as da leitura e
     /// as da forma que não dependem do que foi recusado. O item aceito não emite nada aqui; a forma dele é conferida ao criá-lo.
     /// </summary>
-    private static ItemLido LerItem(FatoColetadoInput entrada, ContextoDoCatalogo contexto, string campo, List<FieldError> erros)
+    private static ItemLido LerItem(DadoColetadoInput entrada, ContextoDoCatalogo contexto, string campo, List<FieldError> erros)
     {
-        (TipoDeCampo? tipo, List<FieldError> doTipo) = LerTipoDeCampo(entrada.Apresentacao?.TipoDeCampo, $"{campo}.{FatoColetadoInput.CaminhoDaApresentacao}");
+        (TipoDeCampo? tipo, List<FieldError> doTipo) = LerTipoDeCampo(entrada.Apresentacao?.TipoDeCampo, $"{campo}.{DadoColetadoInput.CaminhoDaApresentacao}");
         (PredicadoDnf? exibicao, List<FieldError> daExibicao) = LerExibicao(entrada.Regras?.Exibicao, $"{campo}.{ConferenciaDoItemNoCatalogo.CaminhoDaExibicao}");
-        (RegrasLidasDoCampo regras, List<FieldError> dasRegras) = LerRegras(entrada.Regras, exibicao, $"{campo}.{FatoColetadoInput.CaminhoDasRegras}");
+        (RegrasLidasDoCampo regras, List<FieldError> dasRegras) = LerRegras(entrada.Regras, exibicao, $"{campo}.{DadoColetadoInput.CaminhoDasRegras}");
         bool recusado = doTipo.Count > 0 || dasRegras.Count > 0
-            || FormaDoItem.ValidarFormaBasica(entrada.FatoCodigo, entrada.Ordem, entrada.Apresentacao?.Rotulo).Count > 0;
+            || FormaDoItem.ValidarFormaBasica(entrada.DadoCodigo, entrada.Ordem, entrada.Apresentacao?.Rotulo).Count > 0;
         if (!recusado)
         {
             return new ItemLido(entrada, regras, ConfiguracaoDoItem.De(tipo!.Value, regras));
         }
 
-        string? formato = contexto.FormatoDoDado(entrada.FatoCodigo);
-        erros.AddRange([.. doTipo, .. daExibicao, .. dasRegras, .. FormaDoItem.Conferir(entrada.FatoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras).Select(erro => erro.NoCaminhoDoItem(campo))]);
+        string? formato = contexto.FormatoDoDado(entrada.DadoCodigo);
+        erros.AddRange([.. doTipo, .. daExibicao, .. dasRegras, .. FormaDoItem.Conferir(entrada.DadoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras).Select(erro => erro.NoCaminhoDoItem(campo))]);
         return new ItemLido(entrada, regras, null);
     }
 
@@ -203,7 +203,7 @@ internal static class LeituraDosItensDoFormulario
     /// </summary>
     private static CampoDoMembro?[] CamposDoMembro(GrupoColetadoInput input, ItensLidos lidos) =>
         [.. (input.Subitens ?? []).Select((subitem, indice) => lidos.Itens[indice].Configuracao is { } configuracao
-            ? (CampoDoMembro?)(subitem.FatoCodigo, subitem.Regras?.Exibicao is { Count: > 0 }, configuracao.Obrigatoriedade, configuracao.Restricoes)
+            ? (CampoDoMembro?)(subitem.DadoCodigo, subitem.Regras?.Exibicao is { Count: > 0 }, configuracao.Obrigatoriedade, configuracao.Restricoes)
             : null)];
 
     /// <summary>
@@ -226,7 +226,7 @@ internal static class LeituraDosItensDoFormulario
     }
 
     private static readonly DomainError ObrigatoriedadeInvalida = new(
-        FatoColetadoErrorCodes.ObrigatoriedadeInvalida, "A obrigatoriedade é SEMPRE ou NUNCA, sem predicado, ou QUANDO, com predicado.");
+        DadoColetadoErrorCodes.ObrigatoriedadeInvalida, "A obrigatoriedade é SEMPRE ou NUNCA, sem predicado, ou QUANDO, com predicado.");
 
     /// <summary>
     /// A forma das restrições de valor do item, na ordem do pedido; a recusada fica nula. Os valores e os dados citados são

@@ -202,7 +202,7 @@ public sealed class DocumentoExigidoTests
     public void ValidarFormaBasica_SemViolacao_Vazio()
     {
         List<FieldError> erros = DocumentoExigido.ValidarFormaBasica(
-            Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 0, fatosComprovados: null, obrigatorio: true);
+            Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 0, dadosComprovados: null, obrigatorio: true);
 
         erros.Should().BeEmpty();
     }
@@ -211,7 +211,7 @@ public sealed class DocumentoExigidoTests
     public void ValidarFormaBasica_ObrigatoriedadeAusente_RecusaNoCampo()
     {
         List<FieldError> erros = DocumentoExigido.ValidarFormaBasica(
-            Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 0, fatosComprovados: null, obrigatorio: null);
+            Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 0, dadosComprovados: null, obrigatorio: null);
 
         FieldError erro = erros.Should().ContainSingle().Subject;
         erro.Field.Should().Be("obrigatorio");
@@ -233,7 +233,7 @@ public sealed class DocumentoExigidoTests
     public void ValidarFormaBasica_GeralComQuantidadeCondicoes_ReportaGeralComCondicao()
     {
         List<FieldError> erros = DocumentoExigido.ValidarFormaBasica(
-            Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 1, fatosComprovados: null, obrigatorio: true);
+            Aplicabilidade.Geral, consequenciaDoDescumprimento: null, quantidadeCondicoes: 1, dadosComprovados: null, obrigatorio: true);
 
         erros.Select(e => e.Error.Code).Should().BeEquivalentTo(["DocumentoExigido.GeralComCondicao"]);
     }
@@ -264,10 +264,10 @@ public sealed class DocumentoExigidoTests
 
     // ── AplicavelPara ternário ──
 
-    private static CondicaoGatilho CondicaoDe(string fato, Operador operador, string valorJson)
+    private static CondicaoGatilho CondicaoDe(string dado, Operador operador, string valorJson)
     {
         using JsonDocument documento = JsonDocument.Parse(valorJson);
-        return CondicaoGatilho.Criar(0, fato, operador, documento.RootElement.Clone()).Value!;
+        return CondicaoGatilho.Criar(0, dado, operador, documento.RootElement.Clone()).Value!;
     }
 
     [Fact(DisplayName = "AplicavelPara: GERAL é sempre Verdadeiro, gatilho nunca avaliado")]
@@ -275,7 +275,7 @@ public sealed class DocumentoExigidoTests
     {
         DocumentoExigido exigencia = Exigencia(Aplicabilidade.Geral).Value!;
 
-        exigencia.AplicavelPara(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Verdadeiro);
+        exigencia.AplicavelPara(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Verdadeiro);
     }
 
     [Fact(DisplayName = "AplicavelPara: CONDICIONAL sem condição viva (zero cláusulas) é Falso — estrutural, não ausência de dado")]
@@ -283,29 +283,29 @@ public sealed class DocumentoExigidoTests
     {
         DocumentoExigido exigencia = Exigencia(Aplicabilidade.Condicional).Value!;
 
-        exigencia.AplicavelPara(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Falso);
+        exigencia.AplicavelPara(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Falso);
     }
 
-    [Fact(DisplayName = "AplicavelPara: CONDICIONAL cujo fato não está resolvido é Indeterminado, nunca Falso")]
-    public void AplicavelPara_CondicionalComFatoAusente_Indeterminado()
+    [Fact(DisplayName = "AplicavelPara: CONDICIONAL cujo dado não está resolvido é Indeterminado, nunca Falso")]
+    public void AplicavelPara_CondicionalComDadoAusente_Indeterminado()
     {
         DocumentoExigido exigencia = Exigencia(
             Aplicabilidade.Condicional, condicoes: [CondicaoDe("SEXO", Operador.Igual, "\"MASCULINO\"")]).Value!;
 
-        exigencia.AplicavelPara(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Indeterminado);
+        exigencia.AplicavelPara(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Indeterminado);
     }
 
-    [Fact(DisplayName = "AplicavelPara: CONDICIONAL com fato resolvido avalia normalmente (Verdadeiro/Falso)")]
-    public void AplicavelPara_CondicionalComFatoResolvido_AvaliaNormalmente()
+    [Fact(DisplayName = "AplicavelPara: CONDICIONAL com dado resolvido avalia normalmente (Verdadeiro/Falso)")]
+    public void AplicavelPara_CondicionalComDadoResolvido_AvaliaNormalmente()
     {
         DocumentoExigido exigencia = Exigencia(
             Aplicabilidade.Condicional, condicoes: [CondicaoDe("SEXO", Operador.Igual, "\"MASCULINO\"")]).Value!;
 
-        Dictionary<string, FatoResolvido> fatos = new() { ["SEXO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement("MASCULINO")) };
-        exigencia.AplicavelPara(fatos).Should().Be(Ternario.Verdadeiro);
+        Dictionary<string, DadoResolvido> dados = new() { ["SEXO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("MASCULINO")) };
+        exigencia.AplicavelPara(dados).Should().Be(Ternario.Verdadeiro);
 
-        Dictionary<string, FatoResolvido> fatosDivergentes = new() { ["SEXO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement("FEMININO")) };
-        exigencia.AplicavelPara(fatosDivergentes).Should().Be(Ternario.Falso);
+        Dictionary<string, DadoResolvido> dadosDivergentes = new() { ["SEXO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("FEMININO")) };
+        exigencia.AplicavelPara(dadosDivergentes).Should().Be(Ternario.Falso);
     }
 
     // ── PodeAlcancarModalidade com DIFERENTE/NENHUM_DE ──
@@ -316,8 +316,8 @@ public sealed class DocumentoExigidoTests
         DocumentoExigido exigencia = Exigencia(
             Aplicabilidade.Condicional, condicoes: [CondicaoDe("MODALIDADE", Operador.Diferente, "\"LB_PPI\"")]).Value!;
 
-        exigencia.PodeAlcancarModalidade("AC", FatosDeModalidadeDeTeste.DoCatalogo).Should().BeTrue();
-        exigencia.PodeAlcancarModalidade("LB_PPI", FatosDeModalidadeDeTeste.DoCatalogo).Should().BeFalse();
+        exigencia.PodeAlcancarModalidade("AC", DadosDeModalidadeDeTeste.DoCatalogo).Should().BeTrue();
+        exigencia.PodeAlcancarModalidade("LB_PPI", DadosDeModalidadeDeTeste.DoCatalogo).Should().BeFalse();
     }
 
     [Fact(DisplayName = "PodeAlcancarModalidade: MODALIDADE NENHUM_DE [...] alcança qualquer modalidade fora da lista")]
@@ -327,9 +327,9 @@ public sealed class DocumentoExigidoTests
             Aplicabilidade.Condicional,
             condicoes: [CondicaoDe("MODALIDADE", Operador.NenhumDe, "[\"LB_PPI\",\"LB_Q\"]")]).Value!;
 
-        exigencia.PodeAlcancarModalidade("AC", FatosDeModalidadeDeTeste.DoCatalogo).Should().BeTrue();
-        exigencia.PodeAlcancarModalidade("LB_PPI", FatosDeModalidadeDeTeste.DoCatalogo).Should().BeFalse();
-        exigencia.PodeAlcancarModalidade("LB_Q", FatosDeModalidadeDeTeste.DoCatalogo).Should().BeFalse();
+        exigencia.PodeAlcancarModalidade("AC", DadosDeModalidadeDeTeste.DoCatalogo).Should().BeTrue();
+        exigencia.PodeAlcancarModalidade("LB_PPI", DadosDeModalidadeDeTeste.DoCatalogo).Should().BeFalse();
+        exigencia.PodeAlcancarModalidade("LB_Q", DadosDeModalidadeDeTeste.DoCatalogo).Should().BeFalse();
     }
 
     // ── Não-expiração do laudo de deficiência permanente sai de GATILHO,
@@ -352,11 +352,11 @@ public sealed class DocumentoExigidoTests
         DocumentoExigido comIdadeExigidaNaoEmPermanentes =
             ExigenciaSemIdadeGatilhadaPorTipoDeficiencia(Operador.NenhumDe, listaPermanentes);
 
-        Dictionary<string, FatoResolvido> fatos = new() { ["TIPO_DEFICIENCIA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement("TEA")) };
+        Dictionary<string, DadoResolvido> dados = new() { ["TIPO_DEFICIENCIA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("TEA")) };
 
-        semIdadeExigidaEmPermanentes.AplicavelPara(fatos).Should().Be(Ternario.Verdadeiro,
+        semIdadeExigidaEmPermanentes.AplicavelPara(dados).Should().Be(Ternario.Verdadeiro,
             "TEA é permanente — a exigência SEM idade máxima (gatilhada por ALGUM_DE permanentes) se aplica");
-        comIdadeExigidaNaoEmPermanentes.AplicavelPara(fatos).Should().Be(Ternario.Falso,
+        comIdadeExigidaNaoEmPermanentes.AplicavelPara(dados).Should().Be(Ternario.Falso,
             "TEA é permanente — a exigência COM idade máxima (gatilhada por NENHUM_DE permanentes) NÃO se aplica");
     }
 
@@ -369,11 +369,11 @@ public sealed class DocumentoExigidoTests
         DocumentoExigido comIdadeExigidaNaoEmPermanentes =
             ExigenciaSemIdadeGatilhadaPorTipoDeficiencia(Operador.NenhumDe, listaPermanentes);
 
-        Dictionary<string, FatoResolvido> fatos = new() { ["TIPO_DEFICIENCIA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement("DEPRESSAO")) };
+        Dictionary<string, DadoResolvido> dados = new() { ["TIPO_DEFICIENCIA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("DEPRESSAO")) };
 
-        semIdadeExigidaEmPermanentes.AplicavelPara(fatos).Should().Be(Ternario.Falso,
+        semIdadeExigidaEmPermanentes.AplicavelPara(dados).Should().Be(Ternario.Falso,
             "DEPRESSAO não é permanente — a exigência SEM idade máxima (gatilhada por ALGUM_DE permanentes) NÃO se aplica");
-        comIdadeExigidaNaoEmPermanentes.AplicavelPara(fatos).Should().Be(Ternario.Verdadeiro,
+        comIdadeExigidaNaoEmPermanentes.AplicavelPara(dados).Should().Be(Ternario.Verdadeiro,
             "DEPRESSAO não é permanente — a exigência COM idade máxima (gatilhada por NENHUM_DE permanentes) se aplica");
     }
 
@@ -386,9 +386,9 @@ public sealed class DocumentoExigidoTests
         DocumentoExigido comIdadeExigidaNaoEmPermanentes =
             ExigenciaSemIdadeGatilhadaPorTipoDeficiencia(Operador.NenhumDe, listaPermanentes);
 
-        Dictionary<string, FatoResolvido> semFatos = [];
+        Dictionary<string, DadoResolvido> semDados = [];
 
-        semIdadeExigidaEmPermanentes.AplicavelPara(semFatos).Should().Be(Ternario.Indeterminado);
-        comIdadeExigidaNaoEmPermanentes.AplicavelPara(semFatos).Should().Be(Ternario.Indeterminado);
+        semIdadeExigidaEmPermanentes.AplicavelPara(semDados).Should().Be(Ternario.Indeterminado);
+        comIdadeExigidaNaoEmPermanentes.AplicavelPara(semDados).Should().Be(Ternario.Indeterminado);
     }
 }

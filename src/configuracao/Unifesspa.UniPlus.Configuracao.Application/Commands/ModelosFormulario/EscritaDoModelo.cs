@@ -12,10 +12,10 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// O que a criação e a edição do modelo têm em comum antes de gravar: ler o conteúdo e conferi-lo
-/// contra o catálogo de fatos, de termos e de tipos de processo (<see cref="GravacaoDoModelo"/> grava).
+/// contra o catálogo de dados, de termos e de tipos de processo (<see cref="GravacaoDoModelo"/> grava).
 /// </summary>
 internal sealed class EscritaDoModelo(
-    IFatoCandidatoRepository fatoRepository, ITermoConsentimentoReader termoReader, ITipoProcessoReader tipoProcessoReader)
+    IDadoCandidatoRepository dadoRepository, ITermoConsentimentoReader termoReader, ITipoProcessoReader tipoProcessoReader)
 {
     /// <summary>
     /// O conteúdo lido e as recusas acumuladas da leitura e do catálogo (ADR-0125). O modelo
@@ -31,8 +31,8 @@ internal sealed class EscritaDoModelo(
         ModeloGravado gravado,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidato> fatos = await fatoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
-        CatalogoDoModelo catalogo = CatalogoDoModelo.De(fatos);
+        IReadOnlyList<DadoCandidato> dados = await dadoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
+        CatalogoDoModelo catalogo = CatalogoDoModelo.De(dados);
         (ConteudoDoModeloInput? mesclada, List<FieldError> daSecao) = ConjuntoBasicoDoModelo.ComASecaoDosDadosBasicos(entrada, declaracao, gravado.Conteudo);
         LeituraDoConteudo leitura = new(catalogo.Formatos);
         ConteudoLido conteudo = leitura.Ler(mesclada);

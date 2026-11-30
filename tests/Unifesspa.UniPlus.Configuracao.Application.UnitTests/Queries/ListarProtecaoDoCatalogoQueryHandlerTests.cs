@@ -18,14 +18,14 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 public sealed class ListarProtecaoDoCatalogoQueryHandlerTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
 
     public ListarProtecaoDoCatalogoQueryHandlerTests()
     {
         TipoDocumento solicitado = NovoTipo();
         solicitado.SolicitarAprovacaoDaProtecao(Isabella, Agora);
         _tipos.ListarSemProtecaoAprovadaAsync(Arg.Any<CancellationToken>()).Returns([solicitado, NovoTipo("COMPROVANTE_RESIDENCIA", "Comprovante de residência")]);
-        _fatos.ListarSemProtecaoAprovadaAsync(Arg.Any<CancellationToken>()).Returns([NovoFato()]);
+        _dados.ListarSemProtecaoAprovadaAsync(Arg.Any<CancellationToken>()).Returns([NovoDado()]);
     }
 
     [Fact(DisplayName = "Quem aprova vê os dois cadastros, cada item com a situação dele")]
@@ -39,10 +39,10 @@ public sealed class ListarProtecaoDoCatalogoQueryHandlerTests
             ("DADO_DO_CANDIDATO", "TEM_RENDA", "PENDENTE"));
     }
 
-    [Fact(DisplayName = "Quem só mantém os fatos não vê os tipos de documento")]
-    public async Task MantenedorDeFatos_VeSoOsFatos()
+    [Fact(DisplayName = "Quem só mantém os dados não vê os tipos de documento")]
+    public async Task MantenedorDeDados_VeSoOsDados()
     {
-        Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>> resultado = await ListarAsync(null, PermissaoConfiguracao.FatosCandidatoManter);
+        Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>> resultado = await ListarAsync(null, PermissaoConfiguracao.DadosCandidatoManter);
 
         resultado.Value!.Should().ContainSingle().Which.Tipo.Should().Be("DADO_DO_CANDIDATO");
         await _tipos.DidNotReceive().ListarSemProtecaoAprovadaAsync(Arg.Any<CancellationToken>());
@@ -88,5 +88,5 @@ public sealed class ListarProtecaoDoCatalogoQueryHandlerTests
 
     private Task<Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>>> ListarAsync(string? situacao, params PermissaoConfiguracao[] permissoes) =>
         ListarProtecaoDoCatalogoQueryHandler.Handle(
-            new ListarProtecaoDoCatalogoQuery(situacao), _tipos, _fatos, VerificadorCom(permissoes), CancellationToken.None);
+            new ListarProtecaoDoCatalogoQuery(situacao), _tipos, _dados, VerificadorCom(permissoes), CancellationToken.None);
 }

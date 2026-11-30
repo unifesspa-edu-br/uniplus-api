@@ -70,8 +70,8 @@ internal static class ExemploDeConfiguracao
                 new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), 'a'), Modalidades = [
                     ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { Id = new Guid("22222222-2222-2222-2222-222222222222"), RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!,
                 ] },
-                new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!,
-        ], FatosDeModalidadeDeTeste.DoCatalogo);
+                new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!,
+        ], DadosDeModalidadeDeTeste.DoCatalogo);
     }
 
     private static void DefinirClassificacao(ProcessoSeletivo processo)

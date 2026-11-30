@@ -122,7 +122,7 @@ public sealed class QuadroDeVagasDoRascunhoIgualAoSerializadoTests
             Substitute.For<ITipoDeficienciaReader>(),
             Substitute.For<IBaseLegalDoFadaReader>()),
         new LeituraDosCadastrosDoCatalogoCitados(
-            regras, Substitute.For<ITipoAtoPublicadoReader>(), new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
+            regras, Substitute.For<ITipoAtoPublicadoReader>(), new(Substitute.For<IDadoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
         new FakeTimeProvider(LidoEm));
 
     private static RascunhoDeProcessoSeletivo Rascunho()

@@ -145,7 +145,7 @@ public sealed class TermoDoModeloSemVersaoEndpointTests
 
     private static object ItemDeFormaDeConclusao() => new
     {
-        fatoCodigo = "FORMA_CONCLUSAO_EM",
+        dadoCodigo = "FORMA_CONCLUSAO_EM",
         ordem = 0,
         paginaCodigo = "DADOS",
         apresentacao = new { rotulo = "Forma de conclusão do ensino médio", tipoDeCampo = "ESCOLHA_UNICA" },

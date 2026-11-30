@@ -35,7 +35,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// documentos exigidos pelas regras de comprovação (UNI-REQ-0144, UNI-REQ-0145, UNI-REQ-0064).
 /// </summary>
 /// <remarks>
-/// O perfil carrega fatos pessoais e sensíveis simulados: não é gravado nem registrado em log.
+/// O perfil carrega dados pessoais e sensíveis simulados: não é gravado nem registrado em log.
 /// </remarks>
 public sealed record PreVisualizarProcessoSeletivoQuery(Guid ProcessoSeletivoId, PreVisualizacaoDoProcessoInput Simulacao)
     : IQuery<Result<PreVisualizacaoDoProcessoDto>>;
@@ -52,12 +52,12 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
     public static async Task<Result<PreVisualizacaoDoProcessoDto>> Handle(
         PreVisualizarProcessoSeletivoQuery query,
         IProcessoSeletivoRepository repository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
 
         ProcessoSeletivo? processo = await repository.ObterComConfiguracaoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         if (processo is null)
@@ -65,16 +65,16 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
             return Result<PreVisualizacaoDoProcessoDto>.Failure(AcessoAoProcesso.NaoEncontrado());
         }
 
-        return await AvaliarAsync(processo, query.Simulacao ?? new(null, null, null, null), fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        return await AvaliarAsync(processo, query.Simulacao ?? new(null, null, null, null), dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<PreVisualizacaoDoProcessoDto>> AvaliarAsync(
-        ProcessoSeletivo processo, PreVisualizacaoDoProcessoInput simulacao, IFatoCandidatoReader fatos, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, PreVisualizacaoDoProcessoInput simulacao, IDadoCandidatoReader dados, CancellationToken cancellationToken)
     {
         (Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> ocorrencias, List<FieldError> erros) = OcorrenciasRecebidas.Ler(
             simulacao.Grupos?.Select(static g => KeyValuePair.Create(
                 g.Key, (IReadOnlyList<OcorrenciaRecebida>?)g.Value?.Select(static o => new OcorrenciaRecebida(o?.Id, o?.Respostas)).ToList())), OcorrenciaInvalida);
-        IReadOnlyList<FatoCandidatoView> catalogo = await fatos.ListarAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoCandidatoView> catalogo = await dados.ListarAsync(cancellationToken).ConfigureAwait(false);
         Result<DefinicaoAvaliavel> montada = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo);
         if (montada.IsFailure) return Result<PreVisualizacaoDoProcessoDto>.Failure(montada.Error!);
         if (erros.Count > 0) return Result<PreVisualizacaoDoProcessoDto>.ValidationFailure(erros);
@@ -87,7 +87,7 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
     private static EntradaDaAvaliacaoDaInscricao Entrada(ProcessoSeletivo processo, PreVisualizacaoDoProcessoInput simulacao,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>> ocorrencias) =>
         EntradaDaAvaliacaoDaInscricao.Montar(DefinicoesDasRespostas(processo), new EntradaDaAvaliacaoDaInscricao(
-            simulacao.Respostas ?? new Dictionary<string, JsonElement>(), ocorrencias, RespostaDeCampo.ComoFatosConhecidos(simulacao.Pressupostos),
+            simulacao.Respostas ?? new Dictionary<string, JsonElement>(), ocorrencias, RespostaDeCampo.ComoDadosConhecidos(simulacao.Pressupostos),
             new HashSet<string>((simulacao.PaginasConcluidas ?? []).Where(static e => e is not null).Select(PaginaConcluida).OfType<string>(), StringComparer.Ordinal),
             Envio: null, Apresentacoes: EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
 
@@ -97,13 +97,13 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
             ? DefinicaoDoProcesso.CodigoDaPagina(codigo.Value!, pagina.Pagina)
             : null;
 
-    /// <summary>A definição da resposta de cada fato e subitem que o processo coleta, em qualquer formulário, e a dos derivados do sistema.</summary>
+    /// <summary>A definição da resposta de cada dado e subitem que o processo coleta, em qualquer formulário, e a dos derivados do sistema.</summary>
     private static IReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesDasRespostas(ProcessoSeletivo processo)
     {
         Dictionary<string, DefinicaoDaResposta> definicoes = new(StringComparer.Ordinal);
-        foreach (FatoColetado fato in processo.FatosColetados.Concat(processo.GruposColetados.SelectMany(static g => g.Subitens)))
+        foreach (DadoColetado dado in processo.DadosColetados.Concat(processo.GruposColetados.SelectMany(static g => g.Subitens)))
         {
-            definicoes.TryAdd(fato.FatoCodigo, DefinicaoDaResposta.De(fato.TipoDeCampo, fato.ClassificacaoProtecao, fato.Formato, fato.FatoCodigo));
+            definicoes.TryAdd(dado.DadoCodigo, DefinicaoDaResposta.De(dado.TipoDeCampo, dado.ClassificacaoProtecao, dado.Formato, dado.DadoCodigo));
         }
 
         return DerivadosDoSistemaInscricao.ComOsDerivados(definicoes);
@@ -111,13 +111,13 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
 
     private static List<FormularioSimuladoDto> Formularios(ProcessoSeletivo processo, AvaliacaoFormulario avaliacao)
     {
-        Dictionary<string, FatoColetado> itemPorFato = processo.FatosColetados.ToDictionary(static f => f.FatoCodigo, StringComparer.Ordinal);
+        Dictionary<string, DadoColetado> itemPorDado = processo.DadosColetados.ToDictionary(static f => f.DadoCodigo, StringComparer.Ordinal);
         Dictionary<string, GrupoColetado> grupoPorCodigo = processo.GruposColetados.ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
         Dictionary<string, TermoExigidoFormulario> termoPorCodigo = TermosPeloCodigoNaDefinicao(processo);
 
         return [.. processo.Formularios.Select(formulario => new FormularioSimuladoDto(
             formulario.Codigo.Valor,
-            [.. avaliacao.Itens.Where(i => itemPorFato[i.FatoCodigo].FormularioId == formulario.Id).Select(i => Item(i, itemPorFato[i.FatoCodigo]))],
+            [.. avaliacao.Itens.Where(i => itemPorDado[i.DadoCodigo].FormularioId == formulario.Id).Select(i => Item(i, itemPorDado[i.DadoCodigo]))],
             [.. avaliacao.Grupos.Where(g => grupoPorCodigo[g.Codigo].FormularioId == formulario.Id).Select(g => Grupo(g, grupoPorCodigo[g.Codigo]))],
             [.. avaliacao.Termos.Where(t => termoPorCodigo[t.Codigo].FormularioId == formulario.Id)
                 .Select(t => new TermoSimuladoDto(termoPorCodigo[t.Codigo].Codigo, CodigoComRotulo<Ternario>.De(t.Visivel), CodigoComRotulo<Ternario>.De(t.Obrigatorio)))],
@@ -133,7 +133,7 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
     private static GrupoSimuladoDto Grupo(AvaliacaoGrupo grupo, GrupoColetado coletado) => new(
         grupo.Codigo, coletado.PaginaCodigo, CodigoComRotulo<Ternario>.De(grupo.Visivel), CodigoComRotulo<Ternario>.De(grupo.Obrigatorio), grupo.ContagemValida, grupo.OcorrenciaDoCandidatoValida,
         [.. grupo.Ocorrencias.Select(o => new OcorrenciaSimuladaDto(o.Id,
-            [.. o.Itens.Select(i => Item(i, coletado.Subitens.Single(s => s.FatoCodigo == i.FatoCodigo), coletado.PaginaCodigo))]))]);
+            [.. o.Itens.Select(i => Item(i, coletado.Subitens.Single(s => s.DadoCodigo == i.DadoCodigo), coletado.PaginaCodigo))]))]);
 
     private static List<SecaoSimuladaDto> Secoes(FormularioProcesso formulario, AvaliacaoFormulario avaliacao) =>
         [.. formulario.Paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Secao)
@@ -141,8 +141,8 @@ public static class PreVisualizarProcessoSeletivoQueryHandler
                 CodigoComRotulo<Ternario>.De(avaliacao.Paginas.Single(a => a.Codigo == DefinicaoDoProcesso.CodigoDaPagina(formulario.Codigo, e.Codigo)).Visivel)))];
 
     /// <summary>O item avaliado; o campo de grupo segue a seção do grupo.</summary>
-    private static ItemSimuladoDto Item(AvaliacaoItem item, FatoColetado campo, string? paginaDoGrupo = null) => new(
-        item.FatoCodigo, paginaDoGrupo ?? campo.PaginaCodigo, CodigoComRotulo<Ternario>.De(item.Visivel), CodigoComRotulo<Ternario>.De(item.Obrigatorio),
+    private static ItemSimuladoDto Item(AvaliacaoItem item, DadoColetado campo, string? paginaDoGrupo = null) => new(
+        item.DadoCodigo, paginaDoGrupo ?? campo.PaginaCodigo, CodigoComRotulo<Ternario>.De(item.Visivel), CodigoComRotulo<Ternario>.De(item.Obrigatorio),
         [.. item.RestricoesVioladas.Select(static r => r.Tipo.Codigo())],
         CodigoComRotulo<Ternario>.De(item.Impedido), campo.Impedimento?.Mensagem,
         item.Opcoes is { } opcoes ? new OpcoesSimuladasDto(opcoes.Codigos, opcoes.Definitivas) : null);

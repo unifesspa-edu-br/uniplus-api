@@ -18,8 +18,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 public sealed class OperadorNoModeloDaSelecaoTests
 {
     [Theory]
-    [InlineData("""[[{"fato":"IDADE","operador":"IGUAL","valor":18}]]""")]
-    [InlineData("""[[{"codigoDoDado":"IDADE","fato":"IDADE","operador":"IGUAL","valor":18}]]""")]
+    [InlineData("""[[{"dado":"IDADE","operador":"IGUAL","valor":18}]]""")]
+    [InlineData("""[[{"codigoDoDado":"IDADE","dado":"IDADE","operador":"IGUAL","valor":18}]]""")]
     public void LeituraDoPredicadoGravado_ComChaveAntiga_LancaExcecao(string json)
     {
         FluentActions.Invoking(() => ConversoresDeRegras.PredicadoObrigatorio.ConvertFromProvider(json))
@@ -30,7 +30,7 @@ public sealed class OperadorNoModeloDaSelecaoTests
     public static TheoryData<Type> EntidadesComOperador => new()
     {
         typeof(CondicaoGatilho),
-        typeof(CondicaoPrecondicaoFato),
+        typeof(CondicaoPrecondicaoDado),
         typeof(CondicaoRegraDerivacao),
     };
 
@@ -81,21 +81,21 @@ public sealed class OperadorNoModeloDaSelecaoTests
         FluentActions.Invoking(() => ConversorDe(entidade).ConvertFromProvider("QUASE_IGUAL"))
             .Should().Throw<ArgumentException>();
 
-    [Fact(DisplayName = "O critério de desempate por fato guarda o operador pelo código no documento")]
-    public void Parametros_DoCriterioPorFato_GuardamOOperadorPeloCodigo()
+    [Fact(DisplayName = "O critério de desempate por dado guarda o operador pelo código no documento")]
+    public void Parametros_DoCriterioPorDado_GuardamOOperadorPeloCodigo()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("IDADE", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!;
         ValueConverter conversor = ModeloDaSelecao.Propriedade(typeof(CriterioDesempate), nameof(CriterioDesempate.Parametros)).GetValueConverter()!;
 
-        string gravado = (string)conversor.ConvertToProvider(new ParametrosDesempatePredicadoFato(condicao))!;
+        string gravado = (string)conversor.ConvertToProvider(new ParametrosDesempatePredicadoDado(condicao))!;
         gravado.Should().Be("""{"$tipo":"condicaoSobreDado","condicao":{"codigoDoDado":"IDADE","operador":"MAIOR_IGUAL","valor":18}}""");
-        ParametrosDesempatePredicadoFato lido = conversor.ConvertFromProvider(gravado).Should().BeOfType<ParametrosDesempatePredicadoFato>().Subject;
-        lido.Condicao.Fato.Should().Be("IDADE");
+        ParametrosDesempatePredicadoDado lido = conversor.ConvertFromProvider(gravado).Should().BeOfType<ParametrosDesempatePredicadoDado>().Subject;
+        lido.Condicao.Dado.Should().Be("IDADE");
         lido.Condicao.Operador.Should().Be(Operador.MaiorIgual);
         lido.Condicao.Valor.GetInt32().Should().Be(18);
     }
 
-    [Fact(DisplayName = "O critério de desempate por fato não lê o operador gravado como número")]
+    [Fact(DisplayName = "O critério de desempate por dado não lê o operador gravado como número")]
     public void Parametros_ComOperadorGravadoComoNumero_Falham()
     {
         ValueConverter conversor = ModeloDaSelecao.Propriedade(typeof(CriterioDesempate), nameof(CriterioDesempate.Parametros)).GetValueConverter()!;
@@ -106,9 +106,9 @@ public sealed class OperadorNoModeloDaSelecaoTests
     }
 
     [Theory(DisplayName = "A leitura do critério recusa a chave antiga ou a ausência do código do dado")]
-    [InlineData("""{"$tipo":"condicaoSobreDado","condicao":{"fato":"IDADE","operador":"MAIOR_IGUAL","valor":18}}""")]
+    [InlineData("""{"$tipo":"condicaoSobreDado","condicao":{"dado":"IDADE","operador":"MAIOR_IGUAL","valor":18}}""")]
     [InlineData("""{"$tipo":"condicaoSobreDado","condicao":{"operador":"MAIOR_IGUAL","valor":18}}""")]
-    [InlineData("""{"$tipo":"condicaoSobreDado","condicao":{"codigoDoDado":"IDADE","fato":"IDADE","operador":"MAIOR_IGUAL","valor":18}}""")]
+    [InlineData("""{"$tipo":"condicaoSobreDado","condicao":{"codigoDoDado":"IDADE","dado":"IDADE","operador":"MAIOR_IGUAL","valor":18}}""")]
     public void LeituraDosParametros_ComChaveAntigaOuCodigoDoDadoAusente_Recusa(string json)
     {
         ValueConverter conversor = ModeloDaSelecao.Propriedade(typeof(CriterioDesempate), nameof(CriterioDesempate.Parametros)).GetValueConverter()!;
@@ -123,11 +123,11 @@ public sealed class OperadorNoModeloDaSelecaoTests
     {
         ValueConverter conversor = ModeloDaSelecao.Propriedade(typeof(CriterioDesempate), nameof(CriterioDesempate.Parametros)).GetValueConverter()!;
 
-        ParametrosDesempatePredicadoFato parametros = conversor.ConvertFromProvider(
+        ParametrosDesempatePredicadoDado parametros = conversor.ConvertFromProvider(
             """{"$tipo":"condicaoSobreDado","condicao":{"codigoDoDado":"IDADE","operador":"MAIOR_IGUAL","valor":18}}""")
-            .Should().BeOfType<ParametrosDesempatePredicadoFato>().Subject;
+            .Should().BeOfType<ParametrosDesempatePredicadoDado>().Subject;
 
-        parametros.Condicao.Fato.Should().Be("IDADE");
+        parametros.Condicao.Dado.Should().Be("IDADE");
         parametros.Condicao.Operador.Should().Be(Operador.MaiorIgual);
         parametros.Condicao.Valor.GetInt32().Should().Be(18);
     }

@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <summary>
 /// A conferência da versão com o catálogo gravado no banco, sob a trava do perfil. A instância cujo catálogo não é o do banco
 /// é anterior à implantação que o trocou e não decide aprovação. A versão que entra em vigor com permissão que o catálogo
-/// atual reclassificou para cima, ou de escopo diferente, ganha o fato da reclassificação do perfil, se ainda não há: a
+/// atual reclassificou para cima, ou de escopo diferente, ganha o dado da reclassificação do perfil, se ainda não há: a
 /// concessão nessa versão fica suspensa pela mesma regra da base e tem item na fila. A composição que a versão guardou não muda.
 /// </summary>
 public sealed class ConferenciaDoCatalogoNaVersao

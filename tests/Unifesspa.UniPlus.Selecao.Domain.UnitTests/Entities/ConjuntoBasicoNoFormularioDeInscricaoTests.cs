@@ -32,7 +32,7 @@ public sealed class ConjuntoBasicoNoFormularioDeInscricaoTests
     public void Publicacao_InscricaoSemDadoBasico_Recusa(string? semODado)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirFatosColetados(
+        processo.DefinirDadosColetados(
                 PapelDoFormularioDeTeste.Inscricao, FormularioDeTeste.DadosBasicos(semODado is null ? [] : [semODado]))
             .IsSuccess.Should().BeTrue();
 
@@ -47,16 +47,16 @@ public sealed class ConjuntoBasicoNoFormularioDeInscricaoTests
     public void Publicacao_DadoBasicoForaDaSecao_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        FatoColetado nome = FormularioDeTeste.DadosBasicos()[0];
-        FatoColetado nomeEmDados = FatoColetadoDeTeste.Coletando(nome.FatoCodigo, FormularioDeTeste.PrimeiraOrdemDeInscricao)
+        DadoColetado nome = FormularioDeTeste.DadosBasicos()[0];
+        DadoColetado nomeEmDados = DadoColetadoDeTeste.Coletando(nome.DadoCodigo, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo(nome.Rotulo)
             .DoTipo(nome.TipoDeCampo)
             .ComFormato(nome.Formato)
             .ComObrigatoriedade(nome.Obrigatoriedade)
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
-        processo.DefinirFatosColetados(
-                PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicos([nome.FatoCodigo]), nomeEmDados])
+        processo.DefinirDadosColetados(
+                PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicos([nome.DadoCodigo]), nomeEmDados])
             .IsSuccess.Should().BeTrue();
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(FormularioProcessoErrorCodes.InscricaoSemConjuntoBasico);
@@ -85,13 +85,13 @@ public sealed class ConjuntoBasicoNoFormularioDeInscricaoTests
         Guid? fase = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.FaseId;
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Inscricao).IsSuccess.Should().BeTrue();
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("EMAIL", 0).ComRotulo("E-mail").DeTexto("EMAIL").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir()],
+            [DadoColetadoDeTeste.Coletando("EMAIL", 0).ComRotulo("E-mail").DeTexto("EMAIL").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir()],
             papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirFormulario(
             PapelDoFormularioDeTeste.Inscricao, fase, null, FormularioDeTeste.Paginas(), FormularioDeTeste.DadosBasicos());
 
-        resultado.Error!.Code.Should().Be(FatoColetadoErrorCodes.FatoDuplicado);
+        resultado.Error!.Code.Should().Be(DadoColetadoErrorCodes.DadoDuplicado);
         resultado.Error.Message.Should().Contain("dados básicos").And.Contain("HABILITACAO");
     }
 
@@ -114,11 +114,11 @@ public sealed class ConjuntoBasicoNoFormularioDeInscricaoTests
         if (comOsDadosBasicos)
         {
             resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-            processo.FatosColetados.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+            processo.DadosColetados.Select(static f => f.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
         }
         else
         {
-            resultado.Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+            resultado.Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
             processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao).Should().BeNull("a recusa não cria o formulário pela metade");
         }
     }

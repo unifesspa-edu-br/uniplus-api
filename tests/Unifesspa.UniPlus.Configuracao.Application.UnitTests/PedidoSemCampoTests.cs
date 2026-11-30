@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Configuracao.Application.Commands.Campi;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.CategoriasDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.CondicoesAtendimento;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Cursos;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Enderecos;
-using Unifesspa.UniPlus.Configuracao.Application.Commands.FatosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.LocaisOferta;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.Modalidades;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ModelosFormulario;
@@ -77,9 +77,9 @@ public sealed class PedidoSemCampoTests
         ["CriarCondicaoAtendimentoCommand"] = typeof(CriarCondicaoAtendimentoCommand),
         ["CriarCursoCommand"] = typeof(CriarCursoCommand),
         ["CriarTipoFaseCommand"] = typeof(CriarTipoFaseCommand),
-        ["CriarFatoAgregadoCommand"] = typeof(CriarFatoAgregadoCommand),
-        ["CriarFatoCandidatoCommand"] = typeof(CriarFatoCandidatoCommand),
-        ["CriarFatoDerivadoCommand"] = typeof(CriarFatoDerivadoCommand),
+        ["CriarDadoAgregadoCommand"] = typeof(CriarDadoAgregadoCommand),
+        ["CriarDadoCandidatoCommand"] = typeof(CriarDadoCandidatoCommand),
+        ["CriarDadoDerivadoCommand"] = typeof(CriarDadoDerivadoCommand),
         ["CriarLocalOfertaCommand"] = typeof(CriarLocalOfertaCommand),
         ["CriarModalidadeCommand"] = typeof(CriarModalidadeCommand),
         ["CriarModeloFormularioCommand"] = typeof(CriarModeloFormularioCommand),
@@ -99,7 +99,7 @@ public sealed class PedidoSemCampoTests
         ["DataDeReferenciaDoDocumentoDoModeloInput"] = typeof(DataDeReferenciaDoDocumentoDoModeloInput),
         ["DeclaracaoDoModeloInput"] = typeof(DeclaracaoDoModeloInput),
         ["DefinicaoDoTipoConceitoInput"] = typeof(DefinicaoDoTipoConceitoInput),
-        ["DescritivoDoFatoInput"] = typeof(DescritivoDoFatoInput),
+        ["DescritivoDoDadoInput"] = typeof(DescritivoDoDadoInput),
         ["DescritivoDoModeloInput"] = typeof(DescritivoDoModeloInput),
         ["DiaNaoUtilCommandItem"] = typeof(DiaNaoUtilCommandItem),
         ["DocumentoExigidoDoModeloInput"] = typeof(DocumentoExigidoDoModeloInput),
@@ -151,9 +151,9 @@ public sealed class PedidoSemCampoTests
         ["CriarCondicaoAtendimentoCommand"] = ["codigo", "nome"],
         ["CriarCursoCommand"] = ["codigo", "grau", "nivelEnsino", "nome"],
         ["CriarTipoFaseCommand"] = ["codigo", "nome", "origemData"],
-        ["CriarFatoAgregadoCommand"] = ["descricao"],
-        ["CriarFatoCandidatoCommand"] = ["descricao"],
-        ["CriarFatoDerivadoCommand"] = ["descricao"],
+        ["CriarDadoAgregadoCommand"] = ["descricao"],
+        ["CriarDadoCandidatoCommand"] = ["descricao"],
+        ["CriarDadoDerivadoCommand"] = ["descricao"],
         ["CriarLocalOfertaCommand"] = ["cidadeCodigoIbge", "cidadeNome", "cidadeUf", "tipo"],
         ["CriarModalidadeCommand"] = ["codigo", "nome"],
         ["CriarModeloFormularioCommand"] = ["conteudo", "declaracao", "descritivo"],
@@ -173,7 +173,7 @@ public sealed class PedidoSemCampoTests
         ["DataDeReferenciaDoDocumentoDoModeloInput"] = ["tipo"],
         ["DeclaracaoDoModeloInput"] = ["obrigatorio", "serveAFaseDeInscricao"],
         ["DefinicaoDoTipoConceitoInput"] = ["natureza", "nome"],
-        ["DescritivoDoFatoInput"] = ["descricao"],
+        ["DescritivoDoDadoInput"] = ["descricao"],
         ["DescritivoDoModeloInput"] = ["nome"],
         ["DiaNaoUtilCommandItem"] = ["abrangencia", "descricao"],
         ["DocumentoExigidoDoModeloInput"] = ["indeferimento"],
@@ -198,7 +198,7 @@ public sealed class PedidoSemCampoTests
         ["ConteudoDoModeloInput"] = ["titulo"],
         ["CorrecaoDeValorDominioInput"] = ["descricao", "orientacao"],
         ["CriarCampusCommand"] = ["codigoEmec", "endereco"],
-        ["CriarFatoCandidatoCommand"] = ["fonteValores", "formato"],
+        ["CriarDadoCandidatoCommand"] = ["fonteValores", "formato"],
         ["CriarLocalOfertaCommand"] = ["campusResponsavelId", "codigoEmec", "endereco"],
         ["CriarTermoConsentimentoCommand"] = ["baseLegalRascunho", "formaAceiteRascunho", "textoRascunho"],
         ["DataDeReferenciaDoDocumentoDoModeloInput"] = ["data", "faseCodigo"],

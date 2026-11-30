@@ -21,13 +21,13 @@ public sealed class RegraDerivacaoConfigurada : EntityBase
 {
     private readonly List<CondicaoRegraDerivacao> _condicoes = [];
 
-    public Guid ConfiguracaoDerivacaoFatoId { get; private set; }
+    public Guid ConfiguracaoDerivacaoDadoId { get; private set; }
 
     /// <summary>Ordinal da regra na configuração — total e único, para serialização determinística.</summary>
     public int Ordem { get; private set; }
 
     /// <summary>
-    /// Código de valor do domínio do fato que a regra contribui quando ativa; nulo no derivado
+    /// Código de valor do domínio do dado que a regra contribui quando ativa; nulo no derivado
     /// booleano.
     /// </summary>
     public string? Contribui { get; private set; }
@@ -93,8 +93,8 @@ public sealed class RegraDerivacaoConfigurada : EntityBase
                 "O código contribuído pela regra não pode ficar em branco; omita-o só no derivado booleano."))]
             : [];
 
-    internal void VincularConfiguracao(Guid configuracaoDerivacaoFatoId) =>
-        ConfiguracaoDerivacaoFatoId = configuracaoDerivacaoFatoId;
+    internal void VincularConfiguracao(Guid configuracaoDerivacaoDadoId) =>
+        ConfiguracaoDerivacaoDadoId = configuracaoDerivacaoDadoId;
 
     /// <summary>
     /// Reconstrói o VO <see cref="Regras.ValueObjects.RegraDerivacao"/> — o predicado é montado das

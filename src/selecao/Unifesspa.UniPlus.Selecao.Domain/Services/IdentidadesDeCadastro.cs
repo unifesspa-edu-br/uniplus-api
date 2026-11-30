@@ -13,7 +13,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 /// único que o protege é parcial.</para>
 /// <para>O critério de desempate não está aqui: sua contraparte congelada
 /// (<c>ReferenciaRegra</c>) não guarda identidade de origem, e não precisa — o catálogo de
-/// regras é append-only, e sem edição o código é identidade de fato.</para>
+/// regras é append-only, e sem edição o código é identidade de dado.</para>
 /// </remarks>
 /// <param name="TiposDocumento">Código do tipo de documento para o identificador vivo.</param>
 /// <param name="Modalidades">Código da modalidade para o identificador vivo.</param>

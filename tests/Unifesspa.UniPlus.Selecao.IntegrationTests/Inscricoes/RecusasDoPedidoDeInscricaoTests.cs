@@ -18,7 +18,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDeInsc
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessoComMatrizDaLeiDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.PublicacaoDoProcessoDeTeste;
 
-/// <summary>As recusas do pedido de salvar e enviar sobre a versão publicada: fato só de grupo no nível superior, grupo e ocorrência nulos, aceites malformados, repetidos, fora do formulário e de outra versão.</summary>
+/// <summary>As recusas do pedido de salvar e enviar sobre a versão publicada: dado só de grupo no nível superior, grupo e ocorrência nulos, aceites malformados, repetidos, fora do formulário e de outra versão.</summary>
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
 public sealed class RecusasDoPedidoDeInscricaoTests
@@ -27,7 +27,7 @@ public sealed class RecusasDoPedidoDeInscricaoTests
 
     public RecusasDoPedidoDeInscricaoTests(InscricaoDbFixture fixture) => _cenario = new CenarioDeInscricaoPublicada(fixture);
 
-    [Fact(DisplayName = "Salvar e enviar sobre a versão publicada recusam, no nível superior, o fato que a versão só coleta dentro de um grupo")]
+    [Fact(DisplayName = "Salvar e enviar sobre a versão publicada recusam, no nível superior, o dado que a versão só coleta dentro de um grupo")]
     public async Task Resposta_DeSubitemDeGrupoNoNivelSuperior_ERecusada()
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
@@ -40,7 +40,7 @@ public sealed class RecusasDoPedidoDeInscricaoTests
         Result<InscricaoDto> salvar = await _cenario.SalvarAsync(db, processoId, pedido, etag);
         Result<ReciboDaInscricaoDto> envio = await _cenario.EnviarAsync(db, processoId, pedido, etag, "00000103");
 
-        ConferirRecusaDeFatoSoDeGrupo(salvar, envio);
+        ConferirRecusaDeDadoSoDeGrupo(salvar, envio);
     }
 
     [Fact(DisplayName = "Salvar e enviar recusam a lista de grupo nula e a ocorrência nula com o caminho do campo, sem lançar")]
@@ -134,12 +134,12 @@ public sealed class RecusasDoPedidoDeInscricaoTests
         enviar.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("aceites[0].versaoId", CodigosDeValidacao.Obrigatorio));
     }
 
-    private static void ConferirRecusaDeFatoSoDeGrupo(Result<InscricaoDto> salvar, Result<ReciboDaInscricaoDto> envio)
+    private static void ConferirRecusaDeDadoSoDeGrupo(Result<InscricaoDto> salvar, Result<ReciboDaInscricaoDto> envio)
     {
         salvar.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO_MEMBRO_FAMILIA");
-        salvar.Errors[0].Error.Code.Should().Be(InscricaoErrorCodes.FatoSoDeGrupo);
+        salvar.Errors[0].Error.Code.Should().Be(InscricaoErrorCodes.DadoSoDeGrupo);
         envio.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO_MEMBRO_FAMILIA");
-        envio.Errors[0].Error.Code.Should().Be(InscricaoErrorCodes.FatoSoDeGrupo);
+        envio.Errors[0].Error.Code.Should().Be(InscricaoErrorCodes.DadoSoDeGrupo);
     }
 
     private static void ConferirRecusaDeGrupoMalFormado(Result<InscricaoDto> salvarListaNula, Result<InscricaoDto> salvarOcorrenciaNula,

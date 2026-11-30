@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
-/// A leitura única do CPF de uma inscrição: ele só existe como resposta do fato <c>CPF</c>, na ocorrência raiz e
+/// A leitura única do CPF de uma inscrição: ele só existe como resposta do dado <c>CPF</c>, na ocorrência raiz e
 /// informada pelo candidato — nenhuma coluna da inscrição o repete. Quem precisa do CPF lê por aqui, em lote, sem
 /// hidratar a inscrição.
 /// </summary>
@@ -39,7 +39,7 @@ internal static class CpfDaInscricao
         IQueryable<RespostaDaInscricaoRecord> respostas, CancellationToken cancellationToken) =>
         await respostas
             .AsNoTracking()
-            .Where(r => r.FatoCodigo == ConjuntoBasicoDaInscricao.Cpf
+            .Where(r => r.DadoCodigo == ConjuntoBasicoDaInscricao.Cpf
                 && r.OcorrenciaId == null
                 && r.Origem == OrigemDaResposta.Informada)
             .Select(static r => new RespostaDoCpf(r.InscricaoId, r.ValorCifrado))

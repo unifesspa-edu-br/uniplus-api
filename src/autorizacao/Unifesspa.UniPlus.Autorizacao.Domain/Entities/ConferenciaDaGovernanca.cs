@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <summary>
 /// A conferência, sem acesso a dados, da governança com o catálogo que entra: a composição gravada de cada perfil de
 /// governança contra a esperada e a classe e o escopo de cada código dela contra o catálogo anterior. Cada diferença é um
-/// fato; a governança não se suspende.
+/// dado; a governança não se suspende.
 /// </summary>
 public static class ConferenciaDaGovernanca
 {

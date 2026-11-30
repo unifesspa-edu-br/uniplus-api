@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 /// <param name="Regra">A regra do FADA do catálogo de regras.</param>
 /// <param name="Fator">O multiplicador aplicado à nota.</param>
 /// <param name="Teto">O teto do acréscimo, quando há.</param>
-/// <param name="FatoElegibilidadeCodigo">O fato booleano do processo que decide quem recebe o acréscimo (ADR-0142).</param>
+/// <param name="DadoElegibilidadeCodigo">O dado booleano do processo que decide quem recebe o acréscimo (ADR-0142).</param>
 /// <param name="BaseLegal">A base legal do FADA, cujo snapshot é congelado no processo.</param>
 public sealed record DefinirFadaCommand(
     Guid ProcessoSeletivoId,
@@ -20,7 +20,7 @@ public sealed record DefinirFadaCommand(
     ReferenciaRegraInput? Regra,
     decimal? Fator,
     decimal? Teto,
-    string? FatoElegibilidadeCodigo,
+    string? DadoElegibilidadeCodigo,
     BaseLegalDoFadaInput? BaseLegal) : ICommand<Result>
 {
     /// <summary>
@@ -28,7 +28,7 @@ public sealed record DefinirFadaCommand(
     /// esconderia um payload mal formado.
     /// </summary>
     public bool TemConfiguracaoDoFada =>
-        Regra is not null || Fator is not null || Teto is not null || FatoElegibilidadeCodigo is not null || BaseLegal is not null;
+        Regra is not null || Fator is not null || Teto is not null || DadoElegibilidadeCodigo is not null || BaseLegal is not null;
 }
 
 /// <summary>A base legal do FADA referenciada pela identidade; a leitura devolve o instrumento e os municípios congelados.</summary>

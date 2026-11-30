@@ -21,7 +21,7 @@ public sealed class LeituraDosNomesDasFasesTests
         leitor.ListarVivasPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns([new TipoFaseView(fase.TipoFaseOrigemId, fase.Codigo, "Classificação", null, false, false, null, false, false, false, "NA_EXECUCAO")]);
         ServicosDoCongelamentoDeTeste servicos = new();
-        ConferenciaDoCatalogoEDaProtecao catalogos = new(servicos.CatalogoDeFatos, servicos.TiposDocumento, leitor);
+        ConferenciaDoCatalogoEDaProtecao catalogos = new(servicos.CatalogoDeDados, servicos.TiposDocumento, leitor);
 
         CatalogoVivo resultado = await catalogos.LerAsync(processo, CancellationToken.None);
 

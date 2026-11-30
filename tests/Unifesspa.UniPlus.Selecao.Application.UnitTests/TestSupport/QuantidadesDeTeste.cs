@@ -30,9 +30,9 @@ internal static class QuantidadesDeTeste
     /// O leitor do catálogo que responde só os dados pedidos entre os informados, como o leitor real; sem a informação de um
     /// dado pedido, ele fica fora da resposta.
     /// </summary>
-    internal static IFatoCandidatoReader LeitorDoCatalogo(params (string Dado, QuantidadeDeValores Quantidade)[] catalogo)
+    internal static IDadoCandidatoReader LeitorDoCatalogo(params (string Dado, QuantidadeDeValores Quantidade)[] catalogo)
     {
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
         leitor.ListarQuantidadesPorCodigoAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => Task.FromResult<IReadOnlyDictionary<string, QuantidadeDeValores>>(
                 catalogo.Where(c => chamada.Arg<IReadOnlyCollection<string>>().Contains(c.Dado, StringComparer.Ordinal))
@@ -49,7 +49,7 @@ internal static class QuantidadesDeTeste
     }
 
     /// <summary>A leitura do processo pelo repositório informado: sem versão publicada, a quantidade vem do leitor do catálogo.</summary>
-    internal static async Task<ProcessoSeletivoDto> LerAsync(ProcessoSeletivo processo, IProcessoSeletivoRepository repositorio, IFatoCandidatoReader leitor)
+    internal static async Task<ProcessoSeletivoDto> LerAsync(ProcessoSeletivo processo, IProcessoSeletivoRepository repositorio, IDadoCandidatoReader leitor)
     {
         Result<ProcessoSeletivoDto> lido = await ObterProcessoSeletivoQueryHandler.Handle(
             new ObterProcessoSeletivoQuery(processo.Id), repositorio, leitor, Substitute.For<IRegistroCodecsEnvelope>(), CancellationToken.None)

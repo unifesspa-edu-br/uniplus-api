@@ -22,8 +22,8 @@ public sealed class LeituraDaColetaComRecusasTests
     {
         ColetaLida lida = Ler(DoFormulario(0).ComItens(Item(0, "DADO_QUE_NAO_EXISTE", 1), Item(1, Renda, 2)));
 
-        lida.Coleta.Campos.Select(static campo => campo.FatoCodigo).Should().Equal(Renda);
-        Causas(lida).Should().Equal(("/formularios/0/itens/0/codigoDoDado", "ItemFormulario.FatoDesconhecido"));
+        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda);
+        Causas(lida).Should().Equal(("/formularios/0/itens/0/codigoDoDado", "ItemFormulario.DadoDesconhecido"));
         lida.Origem.PartesRecusadas.Should().ContainSingle().Which.Chave.Should().Be("DADO_QUE_NAO_EXISTE");
     }
 
@@ -46,7 +46,7 @@ public sealed class LeituraDaColetaComRecusasTests
 
         ColetaLida lida = ler.Should().NotThrow().Subject;
         lida.Coleta.Campos.Should().BeEmpty();
-        Causas(lida).Should().Equal(("/formularios/0/itens/0/codigoDoDado", ProcessoSeletivoErrorCodes.FatoComProtecaoPendente));
+        Causas(lida).Should().Equal(("/formularios/0/itens/0/codigoDoDado", ProcessoSeletivoErrorCodes.DadoComProtecaoPendente));
     }
 
     [Fact(DisplayName = "O formulário recusado vai para os códigos recusados e leva as causas das partes dele, sem a causa de formulário inexistente")]
@@ -102,9 +102,9 @@ public sealed class LeituraDaColetaComRecusasTests
         ColetaLida lida = Ler(declarada, CadastrosDaColeta());
         ColetaLida recusada = Ler(semData, CadastrosDaColeta());
 
-        lida.Coleta.ReferenciaTemporalFatos!.Data.Should().Be(new DateOnly(2027, 3, 1));
-        recusada.Coleta.ReferenciaTemporalFatos.Should().BeNull();
-        Causas(recusada).Should().Equal(("/coleta/referenciaTemporalDosDados/data", "ReferenciaTemporalFatos.DataIncoerenteComTipo"));
+        lida.Coleta.ReferenciaTemporalDados!.Data.Should().Be(new DateOnly(2027, 3, 1));
+        recusada.Coleta.ReferenciaTemporalDados.Should().BeNull();
+        Causas(recusada).Should().Equal(("/coleta/referenciaTemporalDosDados/data", "ReferenciaTemporalDados.DataIncoerenteComTipo"));
     }
 
     [Fact(DisplayName = "O dado calculado repetido é recusado na segunda ocorrência, e a primeira vale")]
@@ -113,7 +113,7 @@ public sealed class LeituraDaColetaComRecusasTests
         ColetaLida lida = LerCalculos(Calculo(0, BaixaRenda, Quando(0, Renda, 1500m)), Calculo(1, BaixaRenda, Quando(0, Renda, 3000m)));
 
         lida.Coleta.RegrasDerivacao.Should().ContainSingle();
-        Causas(lida).Should().Equal(("/coleta/calculosDosDados/1/codigoDoDado", ConfiguracaoDerivacaoFatoErrorCodes.CodigoFatoDuplicado));
+        Causas(lida).Should().Equal(("/coleta/calculosDosDados/1/codigoDoDado", ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado));
     }
 
     [Fact(DisplayName = "O campo recusado de um grupo recusa o grupo inteiro, no caminho do campo, e os códigos dele vão aos recusados")]
@@ -122,7 +122,7 @@ public sealed class LeituraDaColetaComRecusasTests
         ColetaLida lida = Ler(DoFormulario(0).ComGrupos(Grupo(0, "FAMILIARES", 1, Item(0, "DADO_QUE_NAO_EXISTE", 1))));
 
         lida.Coleta.GruposColetados.Should().BeEmpty();
-        Causas(lida).Should().Equal(("/formularios/0/grupos/0/subitens/0/codigoDoDado", "ItemFormulario.FatoDesconhecido"));
+        Causas(lida).Should().Equal(("/formularios/0/grupos/0/subitens/0/codigoDoDado", "ItemFormulario.DadoDesconhecido"));
         lida.CodigosRecusados.Should().Contain(["FAMILIARES", "DADO_QUE_NAO_EXISTE"]);
     }
 
@@ -159,7 +159,7 @@ public sealed class LeituraDaColetaComRecusasTests
 
         ColetaLida lida = Ler(DoFormulario(0).ComItens(conforme, recusado));
 
-        lida.Coleta.Campos.Select(static campo => campo.FatoCodigo).Should().Equal(Renda);
+        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda);
         lida.Coleta.Campos.Single().Impedimento.Should().NotBeNull();
         Causas(lida).Select(static causa => causa.Ponteiro).Should().Equal("/formularios/0/itens/1/restricoes/0");
     }

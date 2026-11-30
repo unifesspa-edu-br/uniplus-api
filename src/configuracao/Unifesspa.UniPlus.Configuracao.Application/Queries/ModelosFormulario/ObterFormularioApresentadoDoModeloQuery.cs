@@ -36,14 +36,14 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
     public static async Task<Result<FormularioApresentado>> Handle(
         ObterFormularioApresentadoDoModeloQuery query,
         IModeloFormularioRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         OpcoesDoCadastroInstitucional cadastro,
         ITermoConsentimentoRepository termoRepository,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoRepository);
+        ArgumentNullException.ThrowIfNull(dadoRepository);
         ArgumentNullException.ThrowIfNull(cadastro);
         ArgumentNullException.ThrowIfNull(termoRepository);
 
@@ -51,18 +51,18 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
         return modelo is null
             ? Result<FormularioApresentado>.Failure(new DomainError(ModeloFormularioErrorCodes.NaoEncontrado, "Modelo de formulário não encontrado."))
             : Result<FormularioApresentado>.Success(
-                await ApresentarAsync(modelo, fatoRepository, cadastro, termoRepository, cancellationToken).ConfigureAwait(false));
+                await ApresentarAsync(modelo, dadoRepository, cadastro, termoRepository, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<FormularioApresentado> ApresentarAsync(
         ModeloFormulario modelo,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         OpcoesDoCadastroInstitucional cadastro,
         ITermoConsentimentoRepository termoRepository,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidato> fatos = await fatoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
-        SimulacaoDoModelo simulacao = await SimulacaoDoModelo.MontarAsync(modelo, fatos, cadastro, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoCandidato> dados = await dadoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
+        SimulacaoDoModelo simulacao = await SimulacaoDoModelo.MontarAsync(modelo, dados, cadastro, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<TermoApresentado> termos = await TermosAsync(modelo.Id, simulacao.Conteudo, termoRepository, cancellationToken).ConfigureAwait(false);
         return Montar(modelo.Declaracao, simulacao, termos);
     }
@@ -71,7 +71,7 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
     {
         ConteudoDoModelo conteudo = simulacao.Conteudo;
         RecorteDoFormulario recorte = RecorteDoFormulario.DaDefinicaoInteira(simulacao.Definicao(), simulacao.Ofertas);
-        DescricaoDosPressupostos descricao = new([], VocabularioDoCatalogo.ApresentacaoDos(simulacao.Fatos, recorte.Pressupostos), [.. simulacao.Agregados]);
+        DescricaoDosPressupostos descricao = new([], VocabularioDoCatalogo.ApresentacaoDos(simulacao.Dados, recorte.Pressupostos), [.. simulacao.Agregados]);
 
         return new FormularioApresentado(
             conteudo.Titulo,
@@ -131,14 +131,14 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
 
     private static CampoApresentado Campo(
         DeclaracaoDoFormulario declaracao, ItemDoModelo item, IReadOnlyDictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes) => new(
-        item.FatoCodigo,
+        item.DadoCodigo,
         item.Ordem,
         item.PaginaCodigo,
         new ApresentacaoDoCampoDto(
             item.Apresentacao.Rotulo,
             CodigoComRotulo<TipoDeCampo>.De(item.Apresentacao.TipoDeCampo),
-            ConjuntoBasicoDaInscricao.AjudaDoCampo(declaracao, item.FatoCodigo, item.Apresentacao.Ajuda),
+            ConjuntoBasicoDaInscricao.AjudaDoCampo(declaracao, item.DadoCodigo, item.Apresentacao.Ajuda),
             item.Apresentacao.PedirConfirmacao),
         LeituraDeRegras.FormatoLido(item.Formato),
-        opcoes.GetValueOrDefault(item.FatoCodigo));
+        opcoes.GetValueOrDefault(item.DadoCodigo));
 }

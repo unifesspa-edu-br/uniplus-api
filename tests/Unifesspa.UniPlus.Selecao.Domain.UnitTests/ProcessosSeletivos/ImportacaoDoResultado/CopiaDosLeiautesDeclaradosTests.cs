@@ -50,7 +50,7 @@ public sealed class CopiaDosLeiautesDeclaradosTests
     public void LeiauteForaDoCatalogo_NaoEntra() =>
         CopiaDosLeiautesDeclarados.Copiar(LeiauteDeTeste.Declarar(null, "CHAMADA_REGULAR"), []).Should().BeEmpty();
 
-    [Fact(DisplayName = "O leiaute traz o fato só quando a coluna vem em toda linha")]
+    [Fact(DisplayName = "O leiaute traz o dado só quando a coluna vem em toda linha")]
     public void LeiauteTraz_SoColunaEmTodaLinha()
     {
         LeiauteDoRelatorio leiaute = LeiauteDeTeste.Criar("CHAMADA_REGULAR", LeiauteDeTeste.EmTodaLinha("DATA_NASCIMENTO"), LeiauteDeTeste.Opcional("ENDERECO"));

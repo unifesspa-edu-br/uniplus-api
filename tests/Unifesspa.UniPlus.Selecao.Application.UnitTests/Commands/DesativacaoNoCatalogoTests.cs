@@ -22,52 +22,52 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Desativar um fato ou um valor no catálogo recusa só vínculo novo (ADR-0136): a configuração que
-/// já usava o fato ou citava o valor continua com ele, e a publicação congela os valores ativos
+/// Desativar um dado ou um valor no catálogo recusa só vínculo novo (ADR-0136): a configuração que
+/// já usava o dado ou citava o valor continua com ele, e a publicação congela os valores ativos
 /// mais os que as condições do processo já citam.
 /// </summary>
 public sealed class DesativacaoNoCatalogoTests
 {
-    private static readonly FatoValorDominioViewItem Branca = new("BRANCA", "Branca.", 0, true);
-    private static readonly FatoValorDominioViewItem PretaDesativada = new("PRETA", "Preta.", 1, false);
-    private static readonly FatoValorDominioViewItem Parda = new("PARDA", "Parda.", 2, true);
+    private static readonly DadoValorDominioViewItem Branca = new("BRANCA", "Branca.", 0, true);
+    private static readonly DadoValorDominioViewItem PretaDesativada = new("PRETA", "Preta.", 1, false);
+    private static readonly DadoValorDominioViewItem Parda = new("PARDA", "Parda.", 2, true);
 
-    private static FatoCandidatoView CorRaca(bool ativo = true) => new(
-        Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-        ["BRANCA", "PRETA", "PARDA"], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", [Branca, PretaDesativada, Parda], CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), ativo, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+    private static DadoCandidatoView CorRaca(bool ativo = true) => new(
+        Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        ["BRANCA", "PRETA", "PARDA"], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", [Branca, PretaDesativada, Parda], CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), ativo, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
-    private static Dictionary<string, FatoCandidatoView> Catalogo(FatoCandidatoView fato) =>
-        new(StringComparer.Ordinal) { [fato.Codigo] = fato };
+    private static Dictionary<string, DadoCandidatoView> Catalogo(DadoCandidatoView dado) =>
+        new(StringComparer.Ordinal) { [dado.Codigo] = dado };
 
-    private static VinculosDeFatos Citando(string fato, string valor) =>
-        VinculosDeFatos.De([], [(fato, JsonSerializer.SerializeToElement(valor))]);
+    private static VinculosDeDados Citando(string dado, string valor) =>
+        VinculosDeDados.De([], [(dado, JsonSerializer.SerializeToElement(valor))]);
 
-    private static VinculosDeFatos Nenhum => VinculosDeFatos.De([], []);
+    private static VinculosDeDados Nenhum => VinculosDeDados.De([], []);
 
-    [Fact(DisplayName = "Fato desativado: vínculo novo é recusado, o existente continua")]
-    public void FatoDesativado_RecusaSoVinculoNovo()
+    [Fact(DisplayName = "Dado desativado: vínculo novo é recusado, o existente continua")]
+    public void DadoDesativado_RecusaSoVinculoNovo()
     {
-        Dictionary<string, FatoCandidatoView> catalogo = Catalogo(CorRaca(ativo: false));
-        VinculosDeFatos coleta = VinculosDeFatos.De(["COR_RACA"], []);
+        Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca(ativo: false));
+        VinculosDeDados coleta = VinculosDeDados.De(["COR_RACA"], []);
 
-        ConferenciaDeVinculoNovo.Conferir(catalogo, Nenhum, coleta).Error!.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
+        ConferenciaDeVinculoNovo.Conferir(catalogo, Nenhum, coleta).Error!.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
         ConferenciaDeVinculoNovo.Conferir(catalogo, coleta, coleta).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Fato sem a proteção aprovada: vínculo novo é recusado, o existente continua")]
-    public void FatoComProtecaoPendente_RecusaSoVinculoNovo()
+    [Fact(DisplayName = "Dado sem a proteção aprovada: vínculo novo é recusado, o existente continua")]
+    public void DadoComProtecaoPendente_RecusaSoVinculoNovo()
     {
-        Dictionary<string, FatoCandidatoView> catalogo = Catalogo(CorRaca() with { ProtecaoAprovada = false });
-        VinculosDeFatos coleta = VinculosDeFatos.De(["COR_RACA"], []);
+        Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca() with { ProtecaoAprovada = false });
+        VinculosDeDados coleta = VinculosDeDados.De(["COR_RACA"], []);
 
-        ConferenciaDeVinculoNovo.Conferir(catalogo, Nenhum, coleta).Error!.Code.Should().Be(VinculoCatalogoErrorCodes.FatoComProtecaoPendente);
+        ConferenciaDeVinculoNovo.Conferir(catalogo, Nenhum, coleta).Error!.Code.Should().Be(VinculoCatalogoErrorCodes.DadoComProtecaoPendente);
         ConferenciaDeVinculoNovo.Conferir(catalogo, coleta, coleta).IsSuccess.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Valor desativado: condição nova que o cita é recusada; a que já o citava continua")]
     public void ValorDesativado_RecusaSoCitacaoNova()
     {
-        Dictionary<string, FatoCandidatoView> catalogo = Catalogo(CorRaca());
+        Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca());
 
         ConferenciaDeVinculoNovo.Conferir(catalogo, Nenhum, Citando("COR_RACA", "PRETA"))
             .Error!.Code.Should().Be(VinculoCatalogoErrorCodes.ValorDesativado);
@@ -79,8 +79,8 @@ public sealed class DesativacaoNoCatalogoTests
     [Fact(DisplayName = "Regra de derivação nova que contribui valor desativado é recusada; a que já o contribuía continua")]
     public void ValorDesativadoContribuido_RecusaSoRegraNova()
     {
-        Dictionary<string, FatoCandidatoView> catalogo = Catalogo(CorRaca());
-        VinculosDeFatos contribuiPreta = VinculosDeFatos.De([], [], [("COR_RACA", "PRETA")]);
+        Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca());
+        VinculosDeDados contribuiPreta = VinculosDeDados.De([], [], [("COR_RACA", "PRETA")]);
 
         ConferenciaDeVinculoNovo.Conferir(catalogo, Nenhum, contribuiPreta)
             .Error!.Code.Should().Be(VinculoCatalogoErrorCodes.ValorDesativado);
@@ -92,7 +92,7 @@ public sealed class DesativacaoNoCatalogoTests
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Desativação", OrigemCandidatos.InscricaoPropria);
         processo.DefinirItens([CorRacaColetada()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
-        Dictionary<string, FatoCandidatoView> catalogo = Catalogo(CorRaca());
+        Dictionary<string, DadoCandidatoView> catalogo = Catalogo(CorRaca());
 
         ResolvedorValoresSelecionaveisCongelados.Resolver(processo, catalogo).Value!["COR_RACA"]!
             .Select(static v => v.Codigo).Should().Equal("BRANCA", "PARDA");
@@ -104,20 +104,20 @@ public sealed class DesativacaoNoCatalogoTests
             .Select(static v => v.Codigo).Should().Equal("BRANCA", "PRETA", "PARDA");
     }
 
-    private static FatoColetado CorRacaColetada() => FatoColetadoDeTeste.Coletando("COR_RACA", 0)
+    private static DadoColetado CorRacaColetada() => DadoColetadoDeTeste.Coletando("COR_RACA", 0)
         .ComRotulo("Cor ou raça")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .Construir();
 
-    private static FatoColetado BaixaRendaExibidaQuandoPreta() => FatoColetadoDeTeste.Coletando("BAIXA_RENDA", 1)
+    private static DadoColetado BaixaRendaExibidaQuandoPreta() => DadoColetadoDeTeste.Coletando("BAIXA_RENDA", 1)
         .ComRotulo("Baixa renda")
         .ExibidoQuando(ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA"))
         .Construir();
 
-    private static FatoCandidatoView BaixaRendaNoCatalogo() => new(
-        Guid.CreateVersion7(), "BAIXA_RENDA", "Baixa renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-        null, "INSCRICAO", "CAMPO_FORMULARIO:BAIXA_RENDA", null, null, true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+    private static DadoCandidatoView BaixaRendaNoCatalogo() => new(
+        Guid.CreateVersion7(), "BAIXA_RENDA", "Baixa renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        null, "INSCRICAO", "CAMPO_FORMULARIO:BAIXA_RENDA", null, null, true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
     private static DocumentoExigido ExigenciaCondicionadaACorOuRaca(Guid faseId) =>
         DocumentoExigidoDeTeste.Novo()
@@ -128,7 +128,7 @@ public sealed class DesativacaoNoCatalogoTests
             .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
             .Criar().Value!;
 
-    [Fact(DisplayName = "O metadado do fato citado em gatilho congela o mesmo vocabulário: sem o valor desativado que nada cita")]
+    [Fact(DisplayName = "O metadado do dado citado em gatilho congela o mesmo vocabulário: sem o valor desativado que nada cita")]
     public void Metadado_SemValorDesativadoNaoCitado()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Metadado", out Guid faseId);
@@ -136,7 +136,7 @@ public sealed class DesativacaoNoCatalogoTests
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!])
             .IsSuccess.Should().BeTrue();
 
-        MetadadoFatoCongelado metadado = ResolvedorMetadadosFatosCongelados.Resolver(processo, Catalogo(CorRaca())).Value!["COR_RACA"];
+        MetadadoDadoCongelado metadado = ResolvedorMetadadosDadosCongelados.Resolver(processo, Catalogo(CorRaca())).Value!["COR_RACA"];
 
         metadado.ValoresDominio.Should().Equal("BRANCA", "PARDA");
         metadado.ValoresDominioDeclarados!.Select(static v => v.Codigo).Should().Equal("BRANCA", "PARDA");

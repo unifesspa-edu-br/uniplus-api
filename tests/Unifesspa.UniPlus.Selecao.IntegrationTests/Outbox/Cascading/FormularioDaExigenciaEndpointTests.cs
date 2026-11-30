@@ -26,8 +26,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O formulário a que o documento exigido pertence, citado pelo código, pelo HTTP: na fase que divide a
-/// inscrição e a isenção, o gatilho do documento entregue pela inscrição não cita o fato que só o pedido de
-/// isenção, facultativo, coleta; o documento entregue pelo próprio pedido o cita. A condição do gatilho sem fato
+/// inscrição e a isenção, o gatilho do documento entregue pela inscrição não cita o dado que só o pedido de
+/// isenção, facultativo, coleta; o documento entregue pelo próprio pedido o cita. A condição do gatilho sem dado
 /// é recusada com 422 pela conferência do domínio.
 /// </summary>
 [Collection(CascadingCollection.Name)]
@@ -35,14 +35,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Trait("Category", "OutboxCascading")]
 public sealed class FormularioDaExigenciaEndpointTests
 {
-    private const string CampoDoFatoDaCondicao = "regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].fato";
+    private const string CampoDoDadoDaCondicao = "regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado";
 
     private readonly CascadingFixture _fixture;
 
     public FormularioDaExigenciaEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
-    [Fact(DisplayName = "Na fase que divide inscrição e isenção, o documento entregue pela inscrição que cita fato só do pedido de isenção é recusado com 422")]
-    public async Task DefinirDocumentosExigidos_DocumentoDaInscricaoCitaFatoDoPedidoDeIsencao_Recusa()
+    [Fact(DisplayName = "Na fase que divide inscrição e isenção, o documento entregue pela inscrição que cita dado só do pedido de isenção é recusado com 422")]
+    public async Task DefinirDocumentosExigidos_DocumentoDaInscricaoCitaDadoDoPedidoDeIsencao_Recusa()
     {
         (ProcessoSeletivo processo, Guid tipoDocumentoId, string bolsista) = await SemearCenarioAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -53,8 +53,8 @@ public sealed class FormularioDaExigenciaEndpointTests
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
     }
 
-    [Fact(DisplayName = "Na fase que divide inscrição e isenção, o documento entregue pelo próprio pedido de isenção pode citar o fato que ele coleta")]
-    public async Task DefinirDocumentosExigidos_DocumentoDoPedidoDeIsencaoCitaFatoDoPedido_Aceita()
+    [Fact(DisplayName = "Na fase que divide inscrição e isenção, o documento entregue pelo próprio pedido de isenção pode citar o dado que ele coleta")]
+    public async Task DefinirDocumentosExigidos_DocumentoDoPedidoDeIsencaoCitaDadoDoPedido_Aceita()
     {
         (ProcessoSeletivo processo, Guid tipoDocumentoId, string bolsista) = await SemearCenarioAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -124,8 +124,8 @@ public sealed class FormularioDaExigenciaEndpointTests
             ("regrasDeComprovacao[0].documento.momento.faseId", "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo"));
     }
 
-    [Fact(DisplayName = "Fato omitido na condição do gatilho é recusado com 422, no campo do fato da condição, com os índices do pedido")]
-    public async Task DefinirDocumentosExigidos_FatoOmitidoNaCondicao_Retorna422NoCampoDoFato()
+    [Fact(DisplayName = "Dado omitido na condição do gatilho é recusado com 422, no campo do dado da condição, com os índices do pedido")]
+    public async Task DefinirDocumentosExigidos_DadoOmitidoNaCondicao_Retorna422NoCampoDoDado()
     {
         (ProcessoSeletivo processo, Guid tipoDocumentoId, string _) = await SemearCenarioAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -133,19 +133,19 @@ public sealed class FormularioDaExigenciaEndpointTests
         HttpResponseMessage resposta = await PutDocumentosExigidosAsync(
             client, processo.Id, [RegraDoDocumentoComCondicao(new { clausula = 0, operador = "IGUAL", valor = "true" }, tipoDocumentoId, processo)]);
 
-        await RecusaDeObrigatorioDoDominio.ConferirAsync(resposta, CampoDoFatoDaCondicao);
+        await RecusaDeObrigatorioDoDominio.ConferirAsync(resposta, CampoDoDadoDaCondicao);
     }
 
-    [Fact(DisplayName = "Fato null na condição do gatilho dá a mesma resposta do omitido")]
-    public async Task DefinirDocumentosExigidos_FatoNullNaCondicao_DaAMesmaRespostaDoOmitido()
+    [Fact(DisplayName = "Dado null na condição do gatilho dá a mesma resposta do omitido")]
+    public async Task DefinirDocumentosExigidos_DadoNullNaCondicao_DaAMesmaRespostaDoOmitido()
     {
         (ProcessoSeletivo processo, Guid tipoDocumentoId, string _) = await SemearCenarioAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
 
         HttpResponseMessage resposta = await PutDocumentosExigidosAsync(
-            client, processo.Id, [RegraDoDocumentoComCondicao(new { clausula = 0, fato = (string?)null, operador = "IGUAL", valor = "true" }, tipoDocumentoId, processo)]);
+            client, processo.Id, [RegraDoDocumentoComCondicao(new { clausula = 0, dado = (string?)null, operador = "IGUAL", valor = "true" }, tipoDocumentoId, processo)]);
 
-        await RecusaDeObrigatorioDoDominio.ConferirAsync(resposta, CampoDoFatoDaCondicao);
+        await RecusaDeObrigatorioDoDominio.ConferirAsync(resposta, CampoDoDadoDaCondicao);
     }
 
     private static object RegraDoDocumentoComCondicao(object condicao, Guid tipoDocumentoId, ProcessoSeletivo processo) =>
@@ -170,11 +170,11 @@ public sealed class FormularioDaExigenciaEndpointTests
         return await client.SendAsync(request);
     }
 
-    private static object RegraDoDocumentoCondicionadaA(string fato, Guid tipoDocumentoId, Guid faseId, string? formularioCodigo) =>
-        RegraDoDocumentoComMomento(fato, tipoDocumentoId, new { faseId, formularioCodigo });
+    private static object RegraDoDocumentoCondicionadaA(string dado, Guid tipoDocumentoId, Guid faseId, string? formularioCodigo) =>
+        RegraDoDocumentoComMomento(dado, tipoDocumentoId, new { faseId, formularioCodigo });
 
-    private static object RegraDoDocumentoComMomento(string fato, Guid tipoDocumentoId, object momento) =>
-        RegraDoDocumento(new[] { new { clausula = 0, fato, operador = "IGUAL", valor = "true" } }, tipoDocumentoId, momento);
+    private static object RegraDoDocumentoComMomento(string dado, Guid tipoDocumentoId, object momento) =>
+        RegraDoDocumento(new[] { new { clausula = 0, dado, operador = "IGUAL", valor = "true" } }, tipoDocumentoId, momento);
 
     private static object RegraDoDocumento(object[] condicoes, Guid tipoDocumentoId, Guid faseId, string? formularioCodigo) =>
         RegraDoDocumento(condicoes, tipoDocumentoId, new { faseId, formularioCodigo });
@@ -192,12 +192,12 @@ public sealed class FormularioDaExigenciaEndpointTests
         },
     };
 
-    /// <summary>Grava no catálogo o fato da isenção e o tipo de documento; devolve o tipo de documento.</summary>
-    private async Task<Guid> SemearCatalogoAsync(string fato, string codigoDoDocumento)
+    /// <summary>Grava no catálogo o dado da isenção e o tipo de documento; devolve o tipo de documento.</summary>
+    private async Task<Guid> SemearCatalogoAsync(string dado, string codigoDoDocumento)
     {
-        FatoCandidato bolsista = CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(fato, "Bolsista", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "RESULTADO_FINAL", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, "Isenção da taxa", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        DadoCandidato bolsista = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(dado, "Bolsista", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "RESULTADO_FINAL", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, "Isenção da taxa", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         TipoDocumento tipoDocumento = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
             codigoDoDocumento, "Comprovante de bolsa", Descricao: null, Categoria: "IDENTIFICACAO",
             FormatosAceitos: null, TamanhoMaximoMb: null, TipoEquivalente: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
@@ -209,8 +209,8 @@ public sealed class FormularioDaExigenciaEndpointTests
         return tipoDocumento.Id;
     }
 
-    /// <summary>O processo com a fase única dividida entre inscrição e isenção, e o fato que só o pedido de isenção coleta.</summary>
-    private async Task<ProcessoSeletivo> SemearProcessoAsync(string fatoDaIsencao)
+    /// <summary>O processo com a fase única dividida entre inscrição e isenção, e o dado que só o pedido de isenção coleta.</summary>
+    private async Task<ProcessoSeletivo> SemearProcessoAsync(string dadoDaIsencao)
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -218,18 +218,18 @@ public sealed class FormularioDaExigenciaEndpointTests
         {
             Nome = $"Inscrição e isenção na mesma fase {Guid.CreateVersion7()}",
             ColetaSolicitacaoIsencao = true,
-            Complementar = p => ColetarFatoNaIsencao(p, fatoDaIsencao),
+            Complementar = p => ColetarDadoNaIsencao(p, dadoDaIsencao),
         });
         return processo;
     }
 
-    private static void ColetarFatoNaIsencao(ProcessoSeletivo processo, string fato)
+    private static void ColetarDadoNaIsencao(ProcessoSeletivo processo, string dado)
     {
         processo.DefinirFormularioSemConjuntoBasico(
             FormulariosDoProcessoDeTeste.PedidoDeIsencao, processo.CronogramaFases.Single().Id, obrigatorio: false);
-        processo.DefinirFatosColetados(
+        processo.DefinirDadosColetados(
                 FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.PedidoDeIsencao),
-                [FatoColetadoDeTeste.Coletando(fato, 0)
+                [DadoColetadoDeTeste.Coletando(dado, 0)
                     .ComRotulo("Bolsista")
                     .ComObrigatoriedade(Obrigatoriedade.Sempre)
                     .NaSecao(FormularioDeTeste.Secao)

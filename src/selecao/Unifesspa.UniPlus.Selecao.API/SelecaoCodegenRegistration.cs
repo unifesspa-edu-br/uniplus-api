@@ -62,13 +62,13 @@ public static class SelecaoCodegenRegistration
     }
 
     // Mesmo motivo das leituras de atendimento e oferta. Tipo de processo, pesos por área do ENEM, base legal do
-    // FADA e vocabulário de fatos do candidato (validação do predicado de desempate).
+    // FADA e vocabulário de dados do candidato (validação do predicado de desempate).
     private static void OptInDasLeiturasDeClassificacaoEDoTipoDeProcesso(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITipoProcessoReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPesoAreaEnemReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IBaseLegalDoFadaReader>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IFatoCandidatoReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDadoCandidatoReader>();
     }
 
     // Mesmo motivo das leituras de atendimento e oferta. Cadastros que a inscrição congela: tipos e categorias

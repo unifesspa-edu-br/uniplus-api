@@ -3,7 +3,7 @@
   <!--
     Regras sobre fatos do candidato compartilhadas por Configuração e Seleção
     (ADR-0135): predicado em forma normal disjuntiva, validador, motor de
-    derivação e estado resolvido do fato. Lógica pura sobre valores — sem
+    derivação e estado resolvido do dado. Lógica pura sobre valores — sem
     entidade, persistência nem I/O.
 
     Vive em src/shared/ porque os dois módulos a consomem, e um módulo não

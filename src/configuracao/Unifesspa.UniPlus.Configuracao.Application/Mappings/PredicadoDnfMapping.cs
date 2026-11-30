@@ -13,6 +13,6 @@ internal static class PredicadoDnfMapping
         ArgumentNullException.ThrowIfNull(predicado);
         ArgumentNullException.ThrowIfNull(quantidades);
         return [.. predicado.Clausulas.Select(c => (IReadOnlyList<CondicaoDoPredicadoDto>)
-            [.. c.Condicoes.Select(d => new CondicaoDoPredicadoDto(d.Fato, quantidades.Operador(d.Fato, d.Operador), d.Valor))])];
+            [.. c.Condicoes.Select(d => new CondicaoDoPredicadoDto(d.Dado, quantidades.Operador(d.Dado, d.Operador), d.Valor))])];
     }
 }

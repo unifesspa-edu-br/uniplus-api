@@ -2,14 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Importac
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 
-/// <summary>Leiautes fictícios do catálogo de leiautes: o domínio do processo não tem lista fixa de leiaute nem de fato.</summary>
+/// <summary>Leiautes fictícios do catálogo de leiautes: o domínio do processo não tem lista fixa de leiaute nem de dado.</summary>
 internal static class LeiauteDeTeste
 {
     public const string Versao = "v1";
 
-    public static DadoDoArquivo EmTodaLinha(string fato) => new(fato, PresencaDoDadoNoArquivo.EmTodaLinha);
+    public static DadoDoArquivo EmTodaLinha(string dado) => new(dado, PresencaDoDadoNoArquivo.EmTodaLinha);
 
-    public static DadoDoArquivo Opcional(string fato) => new(fato, PresencaDoDadoNoArquivo.Opcional);
+    public static DadoDoArquivo Opcional(string dado) => new(dado, PresencaDoDadoNoArquivo.Opcional);
 
     public static LeiauteDoRelatorio Criar(string codigo, params DadoDoArquivo[] dados) => new(codigo, Versao, $"hash-{codigo}", dados);
 

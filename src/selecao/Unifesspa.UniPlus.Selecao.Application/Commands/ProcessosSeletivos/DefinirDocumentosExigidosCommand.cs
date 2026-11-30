@@ -22,12 +22,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// </summary>
 public sealed record CondicaoGatilhoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] int? Clausula,
-    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Fato,
+    [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Dado,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][AceitaCodigosDe<Operador>] string? Operador,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Valor)
 {
     /// <summary>O caminho do dado do candidato da condição, dentro dela, no pedido.</summary>
-    public const string CaminhoDoFato = "fato";
+    public const string CaminhoDoDado = "dado";
 
     /// <summary>O caminho do valor comparado pela condição, dentro dela, no pedido.</summary>
     public const string CaminhoDoValor = "valor";
@@ -156,10 +156,10 @@ public sealed record RequisitosDoDocumentoInput(
 /// <param name="Indeferimento">A obrigatoriedade, a consequência do indeferimento e as bases legais.</param>
 /// <param name="Requisitos">O que restringe o arquivo enviado.</param>
 /// <param name="Chave">A chave devolvida pela leitura identifica a exigência a preservar.</param>
-/// <param name="FatosComprovados">
-/// Códigos dos fatos do próprio processo que o documento comprova; só eles contam para conferir a proteção do
-/// tipo de documento, e o fato que apenas aciona a exigência pelo gatilho não entra. A publicação recusa a
-/// exigência que ficar menos protegida que o fato mais protegido entre os comprovados.
+/// <param name="DadosComprovados">
+/// Códigos dos dados do próprio processo que o documento comprova; só eles contam para conferir a proteção do
+/// tipo de documento, e o dado que apenas aciona a exigência pelo gatilho não entra. A publicação recusa a
+/// exigência que ficar menos protegida que o dado mais protegido entre os comprovados.
 /// </param>
 public sealed record ItemDocumentoExigidoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] TipoDocumentoDaExigenciaInput? TipoDocumento,
@@ -167,11 +167,11 @@ public sealed record ItemDocumentoExigidoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] AplicabilidadeDaExigenciaInput? Aplicabilidade,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] IndeferimentoDoDocumentoInput? Indeferimento,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] RequisitosDoDocumentoInput? Requisitos,
-    IReadOnlyList<string>? FatosComprovados = null,
+    IReadOnlyList<string>? DadosComprovados = null,
     string? Chave = null)
 {
     /// <summary>O caminho da lista de dados do candidato que o documento comprova no pedido.</summary>
-    public const string CaminhoDosFatosComprovados = "fatosComprovados";
+    public const string CaminhoDosDadosComprovados = "dadosComprovados";
 }
 
 /// <summary>

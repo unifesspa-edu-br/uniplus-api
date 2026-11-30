@@ -179,7 +179,7 @@ public static class ProjecaoDoFormularioDaVersao
     }
 
     // As dependências são as da avaliação da inscrição: cada formulário que a inscrição responde as carrega.
-    private static (DependenciasDaAvaliacaoDto? Fatos, DependenciasDaAvaliacaoDto? Fator) DependenciasDaInscricao(
+    private static (DependenciasDaAvaliacaoDto? Dados, DependenciasDaAvaliacaoDto? Fator) DependenciasDaInscricao(
         ConfiguracaoLida lida, FormularioProcesso formulario)
     {
         if (!FormulariosDaInscricaoNaVersao.De(lida.Configuracao).Any(f => f.Codigo == formulario.Codigo))
@@ -190,7 +190,7 @@ public static class ProjecaoDoFormularioDaVersao
         ConfiguracaoAvaliavel configuracao = ConfiguracaoAvaliavelDoProcesso.DoCongelado(lida.Configuracao, lida.Avaliavel);
         DependenciasDaAvaliacao daAvaliacao = Domain.Services.AvaliacaoDaInscricao.Dependencias(configuracao);
         DependenciasDaAvaliacao doFator = Domain.Services.AvaliacaoDaInscricao.DependenciasDoFator(configuracao, lida.Configuracao.Vagas.Fada);
-        return (new DependenciasDaAvaliacaoDto(daAvaliacao.Fatos, daAvaliacao.Grupos), new DependenciasDaAvaliacaoDto(doFator.Fatos, doFator.Grupos));
+        return (new DependenciasDaAvaliacaoDto(daAvaliacao.Dados, daAvaliacao.Grupos), new DependenciasDaAvaliacaoDto(doFator.Dados, doFator.Grupos));
     }
 
     /// <summary>Chave presente com valor de texto: sucesso. Ausente, nula ou de outro tipo: falha.</summary>

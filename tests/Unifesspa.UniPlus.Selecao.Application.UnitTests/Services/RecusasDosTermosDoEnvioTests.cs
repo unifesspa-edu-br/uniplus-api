@@ -91,7 +91,7 @@ public sealed class RecusasDosTermosDoEnvioTests
         Dictionary<TermoNoFormulario, TermoAdmitido> exigidos = termosObrigatorios.ToDictionary(
             static codigo => new TermoNoFormulario(FormularioDeTeste.CodigoDaInscricao, codigo), static _ => new TermoAdmitido(VersaoFixada, HashFixado));
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             termos: [.. termosObrigatorios.Select(static codigo =>
                 new AvaliacaoTermo(CodigoPrefixadoDe(FormularioDeTeste.CodigoDaInscricao, codigo), Ternario.Verdadeiro, Ternario.Verdadeiro))]);
         PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(

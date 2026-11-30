@@ -21,18 +21,18 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O cenário da consulta administrativa: um processo publicado com os fatos e as exigências que o teste declara, e a
+/// O cenário da consulta administrativa: um processo publicado com os dados e as exigências que o teste declara, e a
 /// inscrição enviada de uma persona, com as respostas e os arquivos. Monta o que a versão congelou sem o codec real.
 /// </summary>
 internal sealed class InscricaoAdministrativaDeTeste
 {
     public const string Hipotese = "CUMPRIMENTO_OBRIGACAO_LEGAL";
 
-    private readonly List<FatoColetado> _fatos = [];
+    private readonly List<DadoColetado> _dados = [];
     private readonly List<OpcaoDoDado> _opcoes = [];
     private readonly List<GrupoColetado> _grupos = [];
     private readonly List<DocumentoExigido> _exigencias = [];
-    private readonly Dictionary<string, FatoDerivadoCongelado> _derivados = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DadoDerivadoCongelado> _derivados = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _respostas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _derivadas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> _ocorrencias = new(StringComparer.Ordinal);
@@ -65,22 +65,22 @@ internal sealed class InscricaoAdministrativaDeTeste
 
     public SituacaoInscricao Situacao { get; }
 
-    public InscricaoAdministrativaDeTeste OpcaoCongelada(string fato, string codigo, string rotulo)
+    public InscricaoAdministrativaDeTeste OpcaoCongelada(string dado, string codigo, string rotulo)
     {
-        Result<OpcaoDoDado> opcao = OpcaoDoDado.Criar(fato, codigo, rotulo, _opcoes.Count);
+        Result<OpcaoDoDado> opcao = OpcaoDoDado.Criar(dado, codigo, rotulo, _opcoes.Count);
         _opcoes.Add(opcao.IsSuccess ? opcao.Value! : throw new InvalidOperationException("Opção inválida."));
         return this;
     }
 
-    public InscricaoAdministrativaDeTeste Fato(
+    public InscricaoAdministrativaDeTeste Dado(
         string codigo, string classificacao, TipoDeCampo tipo, JsonElement? resposta,
         string? secao = "DADOS", int ordem = 0, string? formato = null) =>
-        Fato(codigo, classificacao, tipo, resposta, new MetadadosDoFatoDeTeste { Secao = secao, Ordem = ordem, Formato = formato });
+        Dado(codigo, classificacao, tipo, resposta, new MetadadosDoDadoDeTeste { Secao = secao, Ordem = ordem, Formato = formato });
 
-    public InscricaoAdministrativaDeTeste Fato(
-        string codigo, string classificacao, TipoDeCampo tipo, JsonElement? resposta, MetadadosDoFatoDeTeste metadados)
+    public InscricaoAdministrativaDeTeste Dado(
+        string codigo, string classificacao, TipoDeCampo tipo, JsonElement? resposta, MetadadosDoDadoDeTeste metadados)
     {
-        _fatos.Add(CriarFato(codigo, classificacao, tipo, metadados));
+        _dados.Add(CriarDado(codigo, classificacao, tipo, metadados));
         if (resposta is { } valor)
         {
             _respostas[codigo] = valor;
@@ -88,12 +88,12 @@ internal sealed class InscricaoAdministrativaDeTeste
         return this;
     }
 
-    private static FatoColetado CriarFato(string codigo, string classificacao, TipoDeCampo tipo, MetadadosDoFatoDeTeste metadados)
+    private static DadoColetado CriarDado(string codigo, string classificacao, TipoDeCampo tipo, MetadadosDoDadoDeTeste metadados)
     {
         CopiaDoItemNoCatalogo copia = new(
             metadados.OrigemValores, metadados.Formato ?? (tipo == TipoDeCampo.Texto ? "LIVRE" : null), classificacao, metadados.HipoteseLegal,
-            ProtecaoDoFatoDeTeste.Finalidade, metadados.Descricao ?? $"Descrição de {codigo}", metadados.Componente);
-        Result<FatoColetado> fato = FatoColetadoDeTeste.Coletando(codigo, metadados.Ordem)
+            ProtecaoDoDadoDeTeste.Finalidade, metadados.Descricao ?? $"Descrição de {codigo}", metadados.Componente);
+        Result<DadoColetado> dado = DadoColetadoDeTeste.Coletando(codigo, metadados.Ordem)
             .ComRotulo($"Rótulo de {codigo}")
             .DoTipo(tipo)
             .ComCopia(copia)
@@ -101,7 +101,7 @@ internal sealed class InscricaoAdministrativaDeTeste
             .ComAjuda(metadados.Ajuda)
             .ComRestricoes(metadados.Restricoes)
             .Criar();
-        return fato.IsSuccess ? fato.Value! : throw new InvalidOperationException(string.Join("; ", fato.Errors.Select(e => e.Error.Message)));
+        return dado.IsSuccess ? dado.Value! : throw new InvalidOperationException(string.Join("; ", dado.Errors.Select(e => e.Error.Message)));
     }
 
     /// <summary>Um grupo repetível do formulário, com as ocorrências que o candidato respondeu.</summary>
@@ -115,7 +115,7 @@ internal sealed class InscricaoAdministrativaDeTeste
     public InscricaoAdministrativaDeTeste Derivado(
         string codigo, string nome, TipoDoDado dominio, string classificacao, JsonElement valor, string hipoteseLegal = Hipotese)
     {
-        _derivados[codigo] = new FatoDerivadoCongelado(codigo, nome, $"Descrição de {codigo}", null, dominio, QuantidadeDeValores.ValorUnico, classificacao, hipoteseLegal, "Finalidade");
+        _derivados[codigo] = new DadoDerivadoCongelado(codigo, nome, $"Descrição de {codigo}", null, dominio, QuantidadeDeValores.ValorUnico, classificacao, hipoteseLegal, "Finalidade");
         _derivadas[codigo] = valor;
         return this;
     }
@@ -193,12 +193,12 @@ internal sealed class InscricaoAdministrativaDeTeste
 
         return new EnvelopeReidratado(
             ConfiguracaoDoCenario(formulario), DadosEdital.Criar("001/2027", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(30), Guid.CreateVersion7()).Value!,
-            new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(FatosDerivadosCongelados: _derivados));
+            new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(DadosDerivadosCongelados: _derivados));
     }
 
     private ConfiguracaoPublicada ConfiguracaoDoCenario(FormularioProcesso formulario)
     {
-        FatoColetado[] fatos = [.. _fatos.Select(fato => fato.NoFormulario(formulario))];
+        DadoColetado[] dados = [.. _dados.Select(dado => dado.NoFormulario(formulario))];
         GrupoColetado[] grupos = [.. _grupos.Select(grupo => grupo.NoFormulario(formulario))];
 
         return new ConfiguracaoPublicada(
@@ -207,7 +207,7 @@ internal sealed class InscricaoAdministrativaDeTeste
             new VagasDeclaradas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(ofertaCursoOrigemId: OfertaCursoId)], 1, _processo.Fada is not null,
                 _processo.Fada, null, _processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas(_exigencias, []),
-            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(fatos, grupos), grupos, [formulario], [],
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(dados, grupos), grupos, [formulario], [],
                 _opcoes, [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null);
     }

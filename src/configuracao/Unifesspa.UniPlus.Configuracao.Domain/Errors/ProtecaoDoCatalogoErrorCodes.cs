@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Domain.Errors;
 
 /// <summary>
-/// Recusas do circuito de aprovação da proteção de dados do catálogo de tipos de documento e de fatos do candidato
+/// Recusas do circuito de aprovação da proteção de dados do catálogo de tipos de documento e de dados do candidato
 /// (ADR-0153), comuns aos dois cadastros.
 /// </summary>
 public static class ProtecaoDoCatalogoErrorCodes

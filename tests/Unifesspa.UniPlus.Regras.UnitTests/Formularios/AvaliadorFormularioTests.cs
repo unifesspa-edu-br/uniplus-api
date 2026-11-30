@@ -13,10 +13,10 @@ using static ApoioDaAvaliacaoDoFormulario;
 public class AvaliadorFormularioTests : TestesDeAvaliacao
 {
     [Theory]
-    [InlineData(true, Ternario.Verdadeiro, EstadoFato.Indeterminado)]
-    [InlineData(false, Ternario.Falso, EstadoFato.NaoInformado)]
+    [InlineData(true, Ternario.Verdadeiro, EstadoDado.Indeterminado)]
+    [InlineData(false, Ternario.Falso, EstadoDado.NaoInformado)]
     public void MesmoItem_EhObrigatorioParaUmPerfilEOpcionalParaOutro(
-        bool concorreRenda, Ternario obrigatorioEsperado, EstadoFato estadoSemResposta)
+        bool concorreRenda, Ternario obrigatorioEsperado, EstadoDado estadoSemResposta)
     {
         DefinicaoFormulario formulario = Formulario(
             Item("CONCORRER_RENDA"),
@@ -26,7 +26,7 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
             formulario, Entrada(paginaConcluida: true, ("CONCORRER_RENDA", concorreRenda)));
 
         avaliacao.Itens[1].Obrigatorio.Should().Be(obrigatorioEsperado);
-        avaliacao.Fatos["RENDA_FAMILIAR"].Estado.Should().Be(estadoSemResposta);
+        avaliacao.Dados["RENDA_FAMILIAR"].Estado.Should().Be(estadoSemResposta);
     }
 
     [Theory]
@@ -41,11 +41,11 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
         AvaliacaoFormulario concluida = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true));
         AvaliacaoFormulario emAberto = AvaliarDefinicao(formulario, Entrada(paginaConcluida: false));
 
-        concluida.Fatos["APELIDO"].Estado.Should().Be(EstadoFato.NaoInformado);
+        concluida.Dados["APELIDO"].Estado.Should().Be(EstadoDado.NaoInformado);
         concluida.Itens[1].Visivel.Should().Be(Ternario.Falso, "o opcional em branco não satisfaz a negação por omissão");
-        concluida.Fatos["DETALHE"].Estado.Should().Be(EstadoFato.NaoAplicavel, "a regra seguinte não trava");
-        emAberto.Fatos["APELIDO"].Estado.Should().Be(EstadoFato.Indeterminado, "o não informado só nasce ao concluir a pagina");
-        emAberto.Fatos["DETALHE"].Estado.Should().Be(EstadoFato.Indeterminado);
+        concluida.Dados["DETALHE"].Estado.Should().Be(EstadoDado.NaoAplicavel, "a regra seguinte não trava");
+        emAberto.Dados["APELIDO"].Estado.Should().Be(EstadoDado.Indeterminado, "o não informado só nasce ao concluir a pagina");
+        emAberto.Dados["DETALHE"].Estado.Should().Be(EstadoDado.Indeterminado);
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(
             formulario, Entrada(paginaConcluida: true, ("APELIDO", JsonDocument.Parse(resposta).RootElement)));
 
-        avaliacao.Fatos["APELIDO"].Estado.Should().Be(EstadoFato.NaoInformado);
+        avaliacao.Dados["APELIDO"].Estado.Should().Be(EstadoDado.NaoInformado);
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
 
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true));
 
-        avaliacao.Fatos["DERIVADO"].Estado.Should().Be(EstadoFato.Resolvido);
-        avaliacao.Fatos["DERIVADO"].Valor!.Value.GetArrayLength().Should().Be(0);
+        avaliacao.Dados["DERIVADO"].Estado.Should().Be(EstadoDado.Resolvido);
+        avaliacao.Dados["DERIVADO"].Valor!.Value.GetArrayLength().Should().Be(0);
     }
 
     private static DefinicaoFormulario FormularioComPaginaDoDocumentoEstrangeiro() => new(
@@ -90,7 +90,7 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
             FormularioComPaginaDoDocumentoEstrangeiro(), Entrada(paginaConcluida: true, ("ESTRANGEIRO", false), ("PASSAPORTE", "AB123")));
 
         avaliacao.Itens[1].Visivel.Should().Be(Ternario.Falso);
-        avaliacao.Fatos["PASSAPORTE"].Estado.Should().Be(EstadoFato.NaoAplicavel);
+        avaliacao.Dados["PASSAPORTE"].Estado.Should().Be(EstadoDado.NaoAplicavel);
     }
 
     private static DefinicaoFormulario FormularioComModalidadeDerivadaDePcd() => new(
@@ -110,7 +110,7 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(FormularioComModalidadeDerivadaDePcd(), Entrada(paginaConcluida: false, ("PCD", true)));
 
         avaliacao.Itens[1].Visivel.Should().Be(Ternario.Verdadeiro);
-        avaliacao.Itens.Select(static i => i.FatoCodigo).Should().Equal("PCD", "LAUDO_MEDICO");
+        avaliacao.Itens.Select(static i => i.DadoCodigo).Should().Equal("PCD", "LAUDO_MEDICO");
     }
 
     [Fact(DisplayName = "A avaliação diz de cada seção se ela aparece")]
@@ -172,7 +172,7 @@ public class AvaliadorFormularioTests : TestesDeAvaliacao
 
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true));
 
-        avaliacao.Fatos["A"].Estado.Should().Be(EstadoFato.Indeterminado);
-        avaliacao.Fatos["B"].Estado.Should().Be(EstadoFato.Indeterminado);
+        avaliacao.Dados["A"].Estado.Should().Be(EstadoDado.Indeterminado);
+        avaliacao.Dados["B"].Estado.Should().Be(EstadoDado.Indeterminado);
     }
 }

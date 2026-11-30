@@ -15,13 +15,13 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public sealed class OpcaoPelasCotasDaLeiTests
 {
     private const string AcaoAfirmativaInstitucional = "AC_I";
-    private const string FatoDeficiencia = "PCD";
-    private const string FatoConcorrerComoDeficiente = "CONCORRER_PCD";
+    private const string DadoDeficiencia = "PCD";
+    private const string DadoConcorrerComoDeficiente = "CONCORRER_PCD";
 
-    [Fact(DisplayName = "A reserva para pessoa com deficiência, com os fatos de deficiência e sem citar a opção, tem a forma da ação afirmativa")]
+    [Fact(DisplayName = "A reserva para pessoa com deficiência, com os dados de deficiência e sem citar a opção, tem a forma da ação afirmativa")]
     public void RegraTemAFormaDaAcaoAfirmativa_ReservaParaPessoaComDeficienciaSemCitarAOpcao_Tem()
     {
-        PredicadoDnf regra = Regra(Condicao(FatoDeficiencia, true), Condicao(FatoConcorrerComoDeficiente, true));
+        PredicadoDnf regra = Regra(Condicao(DadoDeficiencia, true), Condicao(DadoConcorrerComoDeficiente, true));
 
         OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(OpcaoPelasCotasDaLei.AcaoAfirmativaQueSeSomaAsCotas, regra)
             .Should().BeTrue();
@@ -30,7 +30,7 @@ public sealed class OpcaoPelasCotasDaLeiTests
     [Fact(DisplayName = "A reserva para pessoa com deficiência que exige não ter optado pelas cotas não tem a forma da ação afirmativa")]
     public void RegraTemAFormaDaAcaoAfirmativa_ReservaParaPessoaComDeficienciaQueExigeNaoTerOptado_NaoTem()
     {
-        PredicadoDnf regra = Regra(Condicao(OpcaoPelasCotasDaLei.Fato, false), Condicao(FatoDeficiencia, true));
+        PredicadoDnf regra = Regra(Condicao(OpcaoPelasCotasDaLei.Dado, false), Condicao(DadoDeficiencia, true));
 
         OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(OpcaoPelasCotasDaLei.AcaoAfirmativaQueSeSomaAsCotas, regra)
             .Should().BeFalse();
@@ -39,7 +39,7 @@ public sealed class OpcaoPelasCotasDaLeiTests
     [Fact(DisplayName = "A reserva para pessoa com deficiência que exige ter optado pelas cotas não tem a forma da ação afirmativa")]
     public void RegraTemAFormaDaAcaoAfirmativa_ReservaParaPessoaComDeficienciaQueExigeTerOptado_NaoTem()
     {
-        PredicadoDnf regra = Regra(Condicao(OpcaoPelasCotasDaLei.Fato, true), Condicao(FatoDeficiencia, true));
+        PredicadoDnf regra = Regra(Condicao(OpcaoPelasCotasDaLei.Dado, true), Condicao(DadoDeficiencia, true));
 
         OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(OpcaoPelasCotasDaLei.AcaoAfirmativaQueSeSomaAsCotas, regra)
             .Should().BeFalse();
@@ -55,8 +55,8 @@ public sealed class OpcaoPelasCotasDaLeiTests
     [Fact(DisplayName = "A ação afirmativa que não se soma às cotas tem a forma só quando recusa a opção pelas cotas")]
     public void RegraTemAFormaDaAcaoAfirmativa_AcaoAfirmativaInstitucional_ExigeNaoTerOptado()
     {
-        PredicadoDnf recusaAOpcao = Regra(Condicao(OpcaoPelasCotasDaLei.Fato, false), Condicao(FatoDeficiencia, true));
-        PredicadoDnf naoCitaAOpcao = Regra(Condicao(FatoDeficiencia, true));
+        PredicadoDnf recusaAOpcao = Regra(Condicao(OpcaoPelasCotasDaLei.Dado, false), Condicao(DadoDeficiencia, true));
+        PredicadoDnf naoCitaAOpcao = Regra(Condicao(DadoDeficiencia, true));
 
         OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(AcaoAfirmativaInstitucional, recusaAOpcao).Should().BeTrue();
         OpcaoPelasCotasDaLei.RegraTemAFormaDaAcaoAfirmativa(AcaoAfirmativaInstitucional, naoCitaAOpcao).Should().BeFalse();
@@ -73,6 +73,6 @@ public sealed class OpcaoPelasCotasDaLeiTests
     private static PredicadoDnf Regra(params CondicaoDnf[] condicoes) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(static c => (0, c))]).Value!;
 
-    private static CondicaoDnf Condicao(string fato, bool valor) =>
-        CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoDnf Condicao(string dado, bool valor) =>
+        CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 }

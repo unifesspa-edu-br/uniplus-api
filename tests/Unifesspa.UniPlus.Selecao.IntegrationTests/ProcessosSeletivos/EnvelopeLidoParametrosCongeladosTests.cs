@@ -20,13 +20,13 @@ public sealed class EnvelopeLidoParametrosCongeladosTests
     public void Reidratar_MetadadoCongelado_ConservaOBindingSemCatalogoVivo()
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
-        MetadadoFatoCongelado metadado = new("COR_RACA", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "INSCRICAO",
+        MetadadoDadoCongelado metadado = new("COR_RACA", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "INSCRICAO",
             "CAMPO_FORMULARIO:COR_RACA", ["VALOR_CONGELADO"], null);
         EntradaCanonicalizacao entrada = EntradaComMetadado(processo, metadado);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(entrada);
         EnvelopeReidratado lido = FidelidadeDoEnvelopeDeTeste.Conferir(processo,
             ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, congelado.Bytes), congelado);
-        lido.DadosDeCatalogo.MetadadosFatosCongelados!["COR_RACA"].Should().BeEquivalentTo(metadado);
+        lido.DadosDeCatalogo.MetadadosDadosCongelados!["COR_RACA"].Should().BeEquivalentTo(metadado);
     }
 
     [Fact]
@@ -63,11 +63,11 @@ public sealed class EnvelopeLidoParametrosCongeladosTests
             Campo("RENDA", 1, TipoDeCampo.EscolhaUnica),
             Campo("CONDICAO_ATENDIMENTO", 2, TipoDeCampo.EscolhaMultipla),
             FormularioDeTeste.CampoDaEdicaoDoEnem(3),
-            Campo(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, 4, TipoDeCampo.SimOuNao),
+            Campo(OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, 4, TipoDeCampo.SimOuNao),
         ], grupos: []).IsSuccess.Should().BeTrue();
 
-    private static FatoColetado Campo(string codigo, int ordem, TipoDeCampo tipo) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComRotulo("Campo de teste").DoTipo(tipo).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
+    private static DadoColetado Campo(string codigo, int ordem, TipoDeCampo tipo) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).ComRotulo("Campo de teste").DoTipo(tipo).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
 
     private static void ConferirValores(IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores)
     {
@@ -80,12 +80,12 @@ public sealed class EnvelopeLidoParametrosCongeladosTests
             ("LACTANTE", "Lactante", 0), (AtendimentoEspecializado.CodigoCondicaoPcd, "Pessoa com deficiência", 1));
         valores.Should().ContainKey("RENDA");
     }
-    private static EntradaCanonicalizacao EntradaComMetadado(ProcessoSeletivo processo, MetadadoFatoCongelado metadado) =>
+    private static EntradaCanonicalizacao EntradaComMetadado(ProcessoSeletivo processo, MetadadoDadoCongelado metadado) =>
         ExemploDeProcessoSeletivoEntrada.Entrada(processo) with
         {
             DadosDeCatalogo = ExemploDeProcessoSeletivoEntrada.Entrada(processo).DadosDeCatalogo with
             {
-                MetadadosFatosCongelados = new Dictionary<string, MetadadoFatoCongelado>(StringComparer.Ordinal) { ["COR_RACA"] = metadado },
+                MetadadosDadosCongelados = new Dictionary<string, MetadadoDadoCongelado>(StringComparer.Ordinal) { ["COR_RACA"] = metadado },
             },
         };
 

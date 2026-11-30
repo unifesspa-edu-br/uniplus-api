@@ -52,14 +52,14 @@ public sealed class FormulariosLeituraPublicaEndpointTests
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    [Fact(DisplayName = "GET público, sem autenticação, retorna 200 com título/termo/fatos para processo publicado")]
-    public async Task Obter_ProcessoPublicado_200ComFormularioEFatos()
+    [Fact(DisplayName = "GET público, sem autenticação, retorna 200 com título/termo/dados para processo publicado")]
+    public async Task Obter_ProcessoPublicado_200ComFormularioEDados()
     {
-        Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(Obter_ProcessoPublicado_200ComFormularioEFatos));
+        Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(Obter_ProcessoPublicado_200ComFormularioEDados));
 
         (await ctx.PutFormularioAsync("Formulário de Inscrição"))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ctx.PutFatosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ctx.PutDadosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ctx.PublicarEEsperarDivulgacaoAsync();
 
         HttpResponseMessage resposta = await ctx.GetFormularioAsync();
@@ -81,21 +81,21 @@ public sealed class FormulariosLeituraPublicaEndpointTests
         root.GetProperty("paginas").EnumerateArray().Select(static e => e.GetProperty("codigo").GetString())
             .Should().Equal(ConjuntoBasicoDaInscricao.CodigoDaSecao, "DADOS", "REVISAO");
         root.GetProperty("termos").GetArrayLength().Should().Be(0);
-        root.GetProperty("pressupostos").GetProperty("fatos").GetArrayLength().Should().Be(0);
+        root.GetProperty("pressupostos").GetProperty("dados").GetArrayLength().Should().Be(0);
     }
 
     private static void ConferirCorRacaDoFormularioPublicado(JsonElement raiz)
     {
         JsonElement root = raiz.GetProperty("formulario");
-        JsonElement fatos = root.GetProperty("coleta").GetProperty("itens");
-        fatos.GetArrayLength().Should().Be(ConjuntoBasicoDaInscricao.Itens.Count);
-        JsonElement fato = fatos.EnumerateArray().Single(static f => f.GetProperty("fatoCodigo").GetString() == "COR_RACA");
-        fato.GetProperty("fatoCodigo").GetString().Should().Be("COR_RACA");
-        JsonElement apresentacao = fato.GetProperty("apresentacao");
+        JsonElement dados = root.GetProperty("coleta").GetProperty("itens");
+        dados.GetArrayLength().Should().Be(ConjuntoBasicoDaInscricao.Itens.Count);
+        JsonElement dado = dados.EnumerateArray().Single(static f => f.GetProperty("dadoCodigo").GetString() == "COR_RACA");
+        dado.GetProperty("dadoCodigo").GetString().Should().Be("COR_RACA");
+        JsonElement apresentacao = dado.GetProperty("apresentacao");
         apresentacao.GetProperty("rotulo").GetString().Should().Be("Cor ou raça");
         apresentacao.GetProperty("tipoDeCampo").GetProperty("codigo").GetString().Should().Be("ESCOLHA_UNICA");
-        fato.GetProperty("paginaCodigo").GetString().Should().Be(ConjuntoBasicoDaInscricao.CodigoDaSecao);
-        fato.TryGetProperty("obrigatoriedade", out _).Should().BeFalse("as regras do campo estão só nas regras do formulário");
+        dado.GetProperty("paginaCodigo").GetString().Should().Be(ConjuntoBasicoDaInscricao.CodigoDaSecao);
+        dado.TryGetProperty("obrigatoriedade", out _).Should().BeFalse("as regras do campo estão só nas regras do formulário");
         ConferirRegraDaCorRaca(root);
     }
 
@@ -103,7 +103,7 @@ public sealed class FormulariosLeituraPublicaEndpointTests
     {
         JsonElement regraDoCampo = root.GetProperty("regras").GetProperty("paginas").EnumerateArray()
             .SelectMany(static e => e.GetProperty("itens").EnumerateArray())
-            .Single(static i => i.GetProperty("fatoCodigo").GetString() == "COR_RACA");
+            .Single(static i => i.GetProperty("dadoCodigo").GetString() == "COR_RACA");
         regraDoCampo.GetProperty("regras").GetProperty("obrigatoriedade").GetProperty("tipo").GetString().Should().Be("SEMPRE");
         regraDoCampo.GetProperty("oferta").GetArrayLength().Should().BePositive("a resposta fora da oferta congelada não vale");
     }
@@ -129,7 +129,7 @@ public sealed class FormulariosLeituraPublicaEndpointTests
         Contexto ctx = await SemearRascunhoAsync(_fixture, cenario);
         Guid fase = await ctx.FaseDeInscricaoAsync();
         (await ctx.PutFormularioAsync("Formulário de Inscrição")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ctx.PutFatosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ctx.PutDadosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ctx.PutFormularioAsync("Dados complementares", codigo: "DADOS_COMPLEMENTARES", faseId: fase, obrigatorio: false))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ctx.PublicarEEsperarDivulgacaoAsync();

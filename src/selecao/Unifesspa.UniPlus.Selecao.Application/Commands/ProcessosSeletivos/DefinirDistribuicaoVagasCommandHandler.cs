@@ -30,13 +30,13 @@ public static class DefinirDistribuicaoVagasCommandHandler
 {
     public static async Task<Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>> Handle(
         DefinirDistribuicaoVagasCommand command, IProcessoSeletivoRepository processoSeletivoRepository, ConfiguracaoDistribuicaoVagasResolver resolvedor,
-        IFatoCandidatoReader fatoCandidatoReader, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        IDadoCandidatoReader dadoCandidatoReader, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
 
         Result<DistribuicaoDefinida> definido = await DefinirNoProcessoAsync(
-            command, processoSeletivoRepository, resolvedor, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+            command, processoSeletivoRepository, resolvedor, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
         return definido.IsFailure
             ? Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>.ValidationFailure(definido.Errors)
             : await PersistirAsync(definido.Value!, unitOfWork, cancellationToken).ConfigureAwait(false);
@@ -62,7 +62,7 @@ public static class DefinirDistribuicaoVagasCommandHandler
         DefinirDistribuicaoVagasCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
         ConfiguracaoDistribuicaoVagasResolver resolvedor,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         CancellationToken cancellationToken)
     {
         Result<ProcessoSeletivo> processo = await ProcessoSeletivoEmEdicao
@@ -78,22 +78,22 @@ public static class DefinirDistribuicaoVagasCommandHandler
             .ResolverTodasAsync(command.DistribuicaoVagas, cancellationToken).ConfigureAwait(false);
         return resolvidas.IsFailure
             ? Result<DistribuicaoDefinida>.ValidationFailure(resolvidas.Errors)
-            : await DefinirAsync(command, processo.Value!, resolvidas.Value!, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+            : await DefinirAsync(command, processo.Value!, resolvidas.Value!, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
     }
 
-    // Uma modalidade retirada da oferta não pode deixar sem valor válido a condição viva sobre qualquer fato cujos
+    // Uma modalidade retirada da oferta não pode deixar sem valor válido a condição viva sobre qualquer dado cujos
     // valores são modalidades — a fonte vem do catálogo, não do código.
     private static async Task<Result<DistribuicaoDefinida>> DefinirAsync(
         DefinirDistribuicaoVagasCommand command,
         ProcessoSeletivo processo,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicoes,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
 
-        IReadOnlyList<FatoCandidatoView> catalogo = await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        Result definido = processo.DefinirDistribuicaoVagas(distribuicoes, VocabularioDeFatos.ComValoresDeModalidade(catalogo));
+        IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
+        Result definido = processo.DefinirDistribuicaoVagas(distribuicoes, VocabularioDeDados.ComValoresDeModalidade(catalogo));
         return definido.IsFailure
             ? Result<DistribuicaoDefinida>.Failure(definido.Error!)
             : Result<DistribuicaoDefinida>.Success(new(processo, QuantidadesDosDadosDoProcesso.DoCatalogo(catalogo)));

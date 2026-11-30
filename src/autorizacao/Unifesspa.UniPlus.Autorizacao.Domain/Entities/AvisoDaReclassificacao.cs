@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 
 /// <summary>
-/// O estado de entrega do aviso de um fato da reclassificação, separado do fato: a unicidade por origem e identificador
-/// do fato garante que cada fato avise uma vez.
+/// O estado de entrega do aviso de um dado da reclassificação, separado do dado: a unicidade por origem e identificador
+/// do dado garante que cada dado avise uma vez.
 /// </summary>
 public sealed class AvisoDaReclassificacao
 {

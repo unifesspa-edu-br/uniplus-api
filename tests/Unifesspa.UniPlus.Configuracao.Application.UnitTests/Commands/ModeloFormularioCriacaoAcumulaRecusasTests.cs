@@ -99,14 +99,14 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
     public async Task Criar_TodasAsFamilias_SaemNaOrdemDasRegras()
     {
         ConteudoDoModeloInput conteudo = Conteudo(
-            ItemNaoLido("CERTIFICADO", 0), Item("FATO_FORA_DO_CATALOGO", 1), ItemSemRotulo("DATA_NASCIMENTO", 2, "DATA"));
+            ItemNaoLido("CERTIFICADO", 0), Item("DADO_FORA_DO_CATALOGO", 1), ItemSemRotulo("DATA_NASCIMENTO", 2, "DATA"));
         CriarModeloFormularioCommand comando = new(" CODIGO RUIM", null, new DescritivoDoModeloInput(null, null, "NAO_EXISTE"), conteudo);
 
         Result<Guid> resultado = await _cenario.CriarAsync(comando);
 
         Campos(resultado).Select(static c => c.Campo).Should().Equal(
             "conteudo.itens[0].regras.obrigatoriedade",
-            "conteudo.itens[1].fatoCodigo",
+            "conteudo.itens[1].dadoCodigo",
             "descritivo.tipoProcessoCodigo",
             "codigo",
             "descritivo.nome",
@@ -117,12 +117,12 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
     [Fact(DisplayName = "Com o conteúdo lido por inteiro, a recusa do catálogo vem antes da de estrutura")]
     public async Task Criar_ConteudoLidoPorInteiro_CatalogoAntesDaEstrutura()
     {
-        ConteudoDoModeloInput conteudo = Conteudo(Item("FATO_FORA_DO_CATALOGO", 0), Montar("CERTIFICADO", 1).NaSecao("OUTRA").Construir());
+        ConteudoDoModeloInput conteudo = Conteudo(Item("DADO_FORA_DO_CATALOGO", 0), Montar("CERTIFICADO", 1).NaSecao("OUTRA").Construir());
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
         Campos(resultado).Select(static c => c.Codigo).Should().ContainInOrder(
-            ItemFormularioErrorCodes.FatoDesconhecido, EstruturaFormularioErrorCodes.ItemForaDeSecao);
+            ItemFormularioErrorCodes.DadoDesconhecido, EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
     [Fact(DisplayName = "A seção dos dados básicos recusada sai antes da recusa de leitura")]
@@ -168,7 +168,7 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
     [Fact]
     public async Task Criar_OpcoesDoDocumentoVazias_RecusaNoCampoDaLista()
     {
-        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO");
+        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO");
         CriarModeloFormularioCommand comando = new("MODELO_INSCRICAO", new DeclaracaoDoModeloInput(ServeAFaseDeInscricao: true, Obrigatorio: true),
             new DescritivoDoModeloInput("Inscrição", null, null), Conteudo(documento));
         Result<Guid> resultado = await _cenario.CriarAsync(comando);
@@ -178,12 +178,12 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
     [Fact]
     public async Task Criar_OpcaoDoDocumentoForaDoCatalogo_RecusaNoCampoDaLista()
     {
-        FatoCandidato fato = CatalogoDeFatosBuilder.Declarado("DOCUMENTO_IDENTIFICACAO", TipoDoDado.Opcao, FonteValoresFato.Catalogo);
+        DadoCandidato dado = CatalogoDeDadosBuilder.Declarado("DOCUMENTO_IDENTIFICACAO", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
         string[] codigos = ["RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"];
-        for (int i = 0; i < codigos.Length; i++) fato.AdicionarValorDominio(codigos[i], codigos[i], i, ativo: true).IsSuccess.Should().BeTrue();
-        CenarioDoHandlerDoModelo.Aprovar(fato);
-        _cenario.Fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([fato]);
-        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "INVALIDO");
+        for (int i = 0; i < codigos.Length; i++) dado.AdicionarValorDominio(codigos[i], codigos[i], i, ativo: true).IsSuccess.Should().BeTrue();
+        CenarioDoHandlerDoModelo.Aprovar(dado);
+        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([dado]);
+        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "INVALIDO");
         CriarModeloFormularioCommand comando = new("MODELO_INSCRICAO", new DeclaracaoDoModeloInput(true, true),
             new DescritivoDoModeloInput("Inscrição", null, null), Conteudo(documento));
         Result<Guid> resultado = await _cenario.CriarAsync(comando);

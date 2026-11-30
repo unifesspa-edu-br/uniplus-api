@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 internal static class ConferenciaDaCidade
 {
     /// <summary>
-    /// Cada violação vai para o campo do payload que ela de fato descreve (camelCase, ADR-0023): sem
+    /// Cada violação vai para o campo do payload que ela de dado descreve (camelCase, ADR-0023): sem
     /// isso, todo erro de cidade seria rotulado com o código IBGE, mesmo quando a causa é o nome ou a UF.
     /// </summary>
     internal static IReadOnlyList<FieldError> Conferir(string? codigoIbge, string? nome, string? uf)

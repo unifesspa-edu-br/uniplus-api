@@ -9,5 +9,5 @@ public sealed record RegraDoFormulario(
     string Caminho, IReadOnlyList<CitacaoDaRegra> Citacoes, string? GrupoProprio, long Posicao, int? OrdemNoGrupo = null)
 {
     /// <summary>Os dados citados, na ordem das citações.</summary>
-    public IEnumerable<string> FatosCitados => Citacoes.Select(static citacao => citacao.Fato);
+    public IEnumerable<string> DadosCitados => Citacoes.Select(static citacao => citacao.Dado);
 }

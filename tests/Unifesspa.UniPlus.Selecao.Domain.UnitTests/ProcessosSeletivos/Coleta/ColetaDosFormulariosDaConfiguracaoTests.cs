@@ -3,9 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 
-using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fatos.ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados.ProcessoComFormulariosEmOrdemNaoCanonicaDeTeste;
 
 /// <summary>A coleta de todos os formulários da configuração, no ponto de uso que a publicação e as conferências compartilham.</summary>
 public sealed class ColetaDosFormulariosDaConfiguracaoTests
@@ -23,11 +23,11 @@ public sealed class ColetaDosFormulariosDaConfiguracaoTests
     [Fact(DisplayName = "Cada coleta traz só os campos do próprio formulário")]
     public void CadaColeta_TrazSoOsCamposDoProprioFormulario()
     {
-        Coleta("HABILITACAO").Produz(FatoDaHabilitacao).Should().BeTrue();
-        Coleta("HABILITACAO").Produz(FatoDaInscricao).Should().BeFalse();
-        Coleta("ISENCAO_TAXA").Produz(FatoDaIsencao).Should().BeTrue();
-        Coleta("ISENCAO_TAXA").Produz(FatoDaHabilitacao).Should().BeFalse();
-        Coleta("INSCRICAO").Produz(FatoDaInscricao).Should().BeTrue();
-        Coleta("INSCRICAO").Produz(FatoDaIsencao).Should().BeFalse();
+        Coleta("HABILITACAO").Produz(DadoDaHabilitacao).Should().BeTrue();
+        Coleta("HABILITACAO").Produz(DadoDaInscricao).Should().BeFalse();
+        Coleta("ISENCAO_TAXA").Produz(DadoDaIsencao).Should().BeTrue();
+        Coleta("ISENCAO_TAXA").Produz(DadoDaHabilitacao).Should().BeFalse();
+        Coleta("INSCRICAO").Produz(DadoDaInscricao).Should().BeTrue();
+        Coleta("INSCRICAO").Produz(DadoDaIsencao).Should().BeFalse();
     }
 }

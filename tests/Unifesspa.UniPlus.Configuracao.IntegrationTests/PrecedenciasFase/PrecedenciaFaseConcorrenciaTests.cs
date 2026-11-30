@@ -35,7 +35,7 @@ using Wolverine;
 /// A janela da corrida real (leitura→INSERT) é curta demais para falhar de
 /// forma confiável de ponta a ponta via HTTP/Wolverine sem um hook de teste
 /// no handler — por isso <see cref="TravarGrafoParaEscritaAsync_BloqueiaSegundaTransacaoAteAPrimeiraLiberar"/>
-/// prova o mecanismo (o advisory lock bloqueia de fato) de forma
+/// prova o mecanismo (o advisory lock bloqueia de dado) de forma
 /// determinística, e <see cref="DuasArestasInversasConcorrentes_NuncaFormamCiclo"/>
 /// cobre o resultado observável de ponta a ponta como rede de segurança.
 /// </remarks>

@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
+using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
 /// Leitura dos grupos de coleta repetíveis, com seus campos e agregados.
@@ -100,7 +100,7 @@ internal static class LeituraDosGrupos
             return PropagarSeHouver(leitor, recusas, path);
         }
 
-        IReadOnlyList<FatoColetado> campos = LeituraDosFatos.LerListaDeFatos(leitor, declaracaoDoGrupo.Subitens, $"{path}.subitens", valoresSelecionaveis, formularios);
+        IReadOnlyList<DadoColetado> campos = LeituraDosDados.LerListaDeDados(leitor, declaracaoDoGrupo.Subitens, $"{path}.subitens", valoresSelecionaveis, formularios);
         return leitor.Falhou
             ? PropagarSeHouver(leitor, [.. recusas, .. declaracaoDoGrupo.RecusasDoGrupoSemOsCampos()], path)
             : CriarOuRecusar(leitor, declaracaoDoGrupo, path, regras, campos, recusas);
@@ -111,7 +111,7 @@ internal static class LeituraDosGrupos
         DeclaracaoDoGrupo declaracaoDoGrupo,
         string path,
         RegrasDoGrupoLidas regras,
-        IReadOnlyList<FatoColetado> campos,
+        IReadOnlyList<DadoColetado> campos,
         IReadOnlyList<FieldError> recusasDasRegras)
     {
         IReadOnlyList<FieldError> anteriores = [.. recusasDasRegras, .. declaracaoDoGrupo.RecusasDosCampos(campos, path)];
@@ -125,7 +125,7 @@ internal static class LeituraDosGrupos
     /// grupo não é criado com formulário desconhecido nem com campos de formulários diferentes.
     /// </summary>
     private static (GrupoColetado? Grupo, IReadOnlyList<FieldError> Recusas) ConferirAForma(
-        DeclaracaoDoGrupo declaracaoDoGrupo, RegrasDoGrupoLidas regras, IReadOnlyList<FatoColetado> campos, IReadOnlyList<FieldError> recusasAnteriores)
+        DeclaracaoDoGrupo declaracaoDoGrupo, RegrasDoGrupoLidas regras, IReadOnlyList<DadoColetado> campos, IReadOnlyList<FieldError> recusasAnteriores)
     {
         if (recusasAnteriores.Count > 0)
         {
@@ -150,7 +150,7 @@ internal static class LeituraDosGrupos
         {
             { } campo when campo.StartsWith("ocorrencias.", StringComparison.Ordinal) || campo.StartsWith("regras.", StringComparison.Ordinal)
                 => LeitorEnvelope.NoProprioItem([causa])[0],
-            { } campo => new FieldError(campo.Replace($".{FatoColetadoInput.CaminhoDasRegras}.", ".", StringComparison.Ordinal), causa.Error),
+            { } campo => new FieldError(campo.Replace($".{DadoColetadoInput.CaminhoDasRegras}.", ".", StringComparison.Ordinal), causa.Error),
             _ => causa,
         })];
 
@@ -210,7 +210,7 @@ internal static class LeituraDosGrupos
             CausasDoGrupoNoDocumento(FormaDoGrupo.ConferirOGrupoSemOsCampos(Codigo, Ordem, Rotulo, Ocorrencias));
 
         /// <summary>O campo de outro formulário só é recusado com o formulário do grupo lido; sem ele, a recusa do formulário já cobre o grupo.</summary>
-        public IEnumerable<FieldError> RecusasDosCampos(IReadOnlyList<FatoColetado> campos, string path) =>
+        public IEnumerable<FieldError> RecusasDosCampos(IReadOnlyList<DadoColetado> campos, string path) =>
             Formulario is { } formulario && campos.Any(campo => campo.FormularioId != formulario.Id)
                 ?
                 [
@@ -242,21 +242,21 @@ internal static class LeituraDosGrupos
     private static DefinicaoAgregado? LerAgregado(LeitorEnvelope leitor, JsonObject agregado, string caminho, GrupoColetado grupo, string? anterior)
     {
         leitor.ExigirChaves(agregado, caminho, "codigo", "codigoDoDadoDoMembro", "operacao");
-        string codigo = leitor.TextoNaoVazio(agregado, "codigo", caminho, LimitesDoEnvelope.Fato);
-        string fatoDeMembro = leitor.TextoNaoVazio(agregado, "codigoDoDadoDoMembro", caminho, LimitesDoEnvelope.Fato);
+        string codigo = leitor.TextoNaoVazio(agregado, "codigo", caminho, LimitesDoEnvelope.Dado);
+        string dadoDeMembro = leitor.TextoNaoVazio(agregado, "codigoDoDadoDoMembro", caminho, LimitesDoEnvelope.Dado);
         OperacaoAgregado operacao = leitor.CodigoDeContrato<OperacaoAgregado>(agregado, "operacao", caminho);
         if (leitor.Falhou)
         {
             return null;
         }
 
-        return DefeitoDoAgregado(fatoDeMembro, codigo, anterior, grupo) is { } defeito
+        return DefeitoDoAgregado(dadoDeMembro, codigo, anterior, grupo) is { } defeito
             ? leitor.Propagar<DefinicaoAgregado?>(new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, $"'{caminho}': {defeito}."))
-            : new DefinicaoAgregado(codigo, grupo.Codigo, fatoDeMembro, operacao);
+            : new DefinicaoAgregado(codigo, grupo.Codigo, dadoDeMembro, operacao);
     }
 
-    private static string? DefeitoDoAgregado(string fatoDeMembro, string codigo, string? anterior, GrupoColetado grupo) =>
-        !grupo.Subitens.Any(s => string.Equals(s.FatoCodigo, fatoDeMembro, StringComparison.Ordinal)) ? "o fato de membro não é campo do grupo"
+    private static string? DefeitoDoAgregado(string dadoDeMembro, string codigo, string? anterior, GrupoColetado grupo) =>
+        !grupo.Subitens.Any(s => string.Equals(s.DadoCodigo, dadoDeMembro, StringComparison.Ordinal)) ? "o dado de membro não é campo do grupo"
             : anterior is not null && string.CompareOrdinal(anterior, codigo) >= 0 ? "os agregados não estão na ordem do código"
             : null;
 }

@@ -84,14 +84,14 @@ public sealed class DefinicoesComunsDoEsquemaDaConfiguracaoTests
     public void Obrigatoriedade_QuandoComPredicadoNulo_Recusa() =>
         CaminhosComErro(Documento("""{ "tipo": "QUANDO", "quando": null }"""), $"{Condicoes}#/$defs/obrigatoriedade").Should().Contain("/quando");
 
-    [Theory(DisplayName = "O fato ou o valor em branco da condição é recusado")]
+    [Theory(DisplayName = "O dado ou o valor em branco da condição é recusado")]
     [InlineData("\"  \"", "\"PA\"", "/codigoDoDado")]
     [InlineData("\"UF\"", "\"  \"", "/valor")]
-    public void Condicao_TextoEmBranco_Recusa(string fato, string valor, string caminho)
+    public void Condicao_TextoEmBranco_Recusa(string dado, string valor, string caminho)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(valor);
-        JsonNode condicao = Documento($$"""{ "codigoDoDado": {{fato}}, "operador": "IGUAL", "valor": {{valor}} }""");
+        JsonNode condicao = Documento($$"""{ "codigoDoDado": {{dado}}, "operador": "IGUAL", "valor": {{valor}} }""");
 
         CaminhosComErro(condicao, $"{Condicoes}#/$defs/condicao").Should().Contain(caminho);
     }

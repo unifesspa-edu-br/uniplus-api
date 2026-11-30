@@ -24,5 +24,5 @@ public sealed record DefinirFadaRequest(
     ReferenciaRegraInput? Regra = null,
     decimal? Fator = null,
     decimal? Teto = null,
-    string? FatoElegibilidadeCodigo = null,
+    string? DadoElegibilidadeCodigo = null,
     BaseLegalDoFadaInput? BaseLegal = null);

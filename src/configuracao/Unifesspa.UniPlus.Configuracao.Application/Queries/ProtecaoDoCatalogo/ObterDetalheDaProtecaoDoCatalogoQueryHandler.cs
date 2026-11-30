@@ -14,21 +14,21 @@ public static class ObterDetalheDaProtecaoDoCatalogoQueryHandler
     public static async Task<Result<DetalheDaProtecaoDoCatalogoDto>> Handle(
         ObterDetalheDaProtecaoDoCatalogoQuery query,
         ITipoDocumentoRepository tipos,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         IAtoDaProtecaoDoCatalogoRepository atos,
         IManifestacaoDaProtecaoRepository manifestacoes,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(tipos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         return query.Cadastro switch
         {
             CadastroDaProtecaoDoCatalogo.TipoDocumento => await DoTipoAsync(
                 await tipos.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false), atos, manifestacoes, cancellationToken).ConfigureAwait(false),
-            CadastroDaProtecaoDoCatalogo.Fato => await DoFatoAsync(
-                await fatos.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false), atos, manifestacoes, cancellationToken).ConfigureAwait(false),
+            CadastroDaProtecaoDoCatalogo.Dado => await DoDadoAsync(
+                await dados.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false), atos, manifestacoes, cancellationToken).ConfigureAwait(false),
             _ => throw new ArgumentOutOfRangeException(nameof(query), query.Cadastro, "Cadastro desconhecido."),
         };
     }
@@ -47,18 +47,18 @@ public static class ObterDetalheDaProtecaoDoCatalogoQueryHandler
         return Result<DetalheDaProtecaoDoCatalogoDto>.Success(tipo.ToDetalheDaProtecao(registrados, vigentes));
     }
 
-    private static async Task<Result<DetalheDaProtecaoDoCatalogoDto>> DoFatoAsync(
-        FatoCandidato? fato, IAtoDaProtecaoDoCatalogoRepository atos, IManifestacaoDaProtecaoRepository manifestacoes, CancellationToken cancellationToken)
+    private static async Task<Result<DetalheDaProtecaoDoCatalogoDto>> DoDadoAsync(
+        DadoCandidato? dado, IAtoDaProtecaoDoCatalogoRepository atos, IManifestacaoDaProtecaoRepository manifestacoes, CancellationToken cancellationToken)
     {
-        if (fato is null)
+        if (dado is null)
         {
-            return Result<DetalheDaProtecaoDoCatalogoDto>.Failure(ItemDaProtecaoNaoEncontrado.Do(CadastroDaProtecaoDoCatalogo.Fato));
+            return Result<DetalheDaProtecaoDoCatalogoDto>.Failure(ItemDaProtecaoNaoEncontrado.Do(CadastroDaProtecaoDoCatalogo.Dado));
         }
 
-        ItemDaProtecao item = new(CadastroDoCatalogo.Fato, fato.Id);
+        ItemDaProtecao item = new(CadastroDoCatalogo.Dado, dado.Id);
         (IReadOnlyList<AtoDaProtecaoDoCatalogo> registrados, ManifestacoesDoCiclo vigentes) =
-            await LerRegistrosAsync(item, fato.Aprovacao.Ciclo, atos, manifestacoes, cancellationToken).ConfigureAwait(false);
-        return Result<DetalheDaProtecaoDoCatalogoDto>.Success(fato.ToDetalheDaProtecao(registrados, vigentes));
+            await LerRegistrosAsync(item, dado.Aprovacao.Ciclo, atos, manifestacoes, cancellationToken).ConfigureAwait(false);
+        return Result<DetalheDaProtecaoDoCatalogoDto>.Success(dado.ToDetalheDaProtecao(registrados, vigentes));
     }
 
     // Os dois registros só acrescentados do item: os atos, de todos os ciclos, e as manifestações do ciclo corrente.

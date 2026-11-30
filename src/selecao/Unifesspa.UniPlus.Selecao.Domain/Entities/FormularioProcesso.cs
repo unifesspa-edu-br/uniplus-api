@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// O formulário do processo, identificado pelo código dentro dele (UNI-REQ-0144): a fase do cronograma
 /// em que é respondido, se é obrigatório, o título, as páginas e o modelo de que partiu. Os itens e os
-/// termos ficam no processo, ligados ao formulário a que pertencem, porque o produtor único de cada fato
+/// termos ficam no processo, ligados ao formulário a que pertencem, porque o produtor único de cada dado
 /// e as condições vivas são regras do processo inteiro.
 /// </summary>
 public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
@@ -113,7 +113,7 @@ public sealed class FormularioProcesso : EntityBase, IParteDoProcesso
     }
 
     /// <summary>Indica se o item é solicitado a todo candidato que responde o formulário.</summary>
-    internal bool PedeATodoCandidato(FatoColetado item) =>
+    internal bool PedeATodoCandidato(DadoColetado item) =>
         item.FormularioId == Id && item.GrupoColetadoId is null && item.SemPrecondicao && item.Obrigatoriedade.Tipo == TipoObrigatoriedade.Sempre
         && !_paginas.Any(e => string.Equals(e.Codigo, item.PaginaCodigo, StringComparison.Ordinal) && e.Exibicao is not null);
 
@@ -172,7 +172,7 @@ public sealed class PaginaDoFormulario : EntityBase
     public string? Aviso { get; private set; }
 
     /// <summary>
-    /// A condição em que a seção aparece, sobre fatos conhecidos antes dela (UNI-REQ-0145); nula
+    /// A condição em que a seção aparece, sobre dados conhecidos antes dela (UNI-REQ-0145); nula
     /// quando a seção sempre aparece. Seção oculta leva os seus itens a não aplicável. O bloco de
     /// sistema não tem exibição condicional.
     /// </summary>
@@ -182,11 +182,11 @@ public sealed class PaginaDoFormulario : EntityBase
 
     public PaginaEstrutura Estrutura => new(Codigo, Ordem, Tipo, Bloco);
 
-    /// <summary>Os fatos que a exibição cita.</summary>
-    public IReadOnlyCollection<string> FatosCitados => Exibicao?.FatosCitados ?? [];
+    /// <summary>Os dados que a exibição cita.</summary>
+    public IReadOnlyCollection<string> DadosCitados => Exibicao?.DadosCitados ?? [];
 
     /// <summary>A página no que o grafo do formulário confere.</summary>
-    public PaginaDoGrafo ParaGrafo() => new(Codigo, Ordem, FatosCitados);
+    public PaginaDoGrafo ParaGrafo() => new(Codigo, Ordem, DadosCitados);
 
     /// <summary>As condições da exibição, para os vínculos e as referências a valor do processo.</summary>
     public IEnumerable<CondicaoDnf> Condicoes => (Exibicao?.Clausulas ?? []).SelectMany(static c => c.Condicoes);

@@ -32,11 +32,11 @@ internal static class LeituraDoCalendario
     /// <remarks>
     /// <para>
     /// <b>Recusa, nunca normaliza.</b> Aparar espaço ou corrigir caixa aqui faria o valor divergir
-    /// dos bytes congelados, e a recanonicalização passaria a recusar um artefato legítimo.
+    /// dos bytes congelados, e a recanonicalização passaria a recusar um artedado legítimo.
     /// </para>
     /// <para>
     /// A ordem canônica é conferida em vez de reordenada, pela mesma razão: o envelope é comparado
-    /// byte a byte, e reordenar em silêncio esconderia um artefato que não foi emitido por este
+    /// byte a byte, e reordenar em silêncio esconderia um artedado que não foi emitido por este
     /// encoder.
     /// </para>
     /// </remarks>
@@ -140,7 +140,7 @@ internal static class LeituraDoCalendario
         }
 
         // A factory normaliza (apara espaço e sobe a UF), porque é o caminho de escrita. Aqui isso aceitaria
-        // em silêncio um artefato que este encoder nunca emitiria; comparar o lido com o normalizado
+        // em silêncio um artedado que este encoder nunca emitiria; comparar o lido com o normalizado
         // mantém o decoder fail-closed sem abrir mão da fonte única de validação.
         return MesmoTextoOriginal(dia.Value!, abrangencia, municipioIbge, municipioNome, uf)
             ? dia.Value
@@ -150,7 +150,7 @@ internal static class LeituraDoCalendario
     private static CalendarioDiasUteisCongelado? CriarCalendario(
         LeitorEnvelope leitor, Guid origemId, string versaoDoCalendario, List<DiaNaoUtilCongelado> congelados)
     {
-        // A ordem do artefato tem de ser a canônica. Criar reordena; comparar antes distingue o envelope
+        // A ordem do artedado tem de ser a canônica. Criar reordena; comparar antes distingue o envelope
         // emitido por este encoder do montado à mão.
         if (!CalendarioDiasUteisCongelado.Ordenar(congelados).SequenceEqual(congelados))
         {
@@ -181,7 +181,7 @@ internal static class LeituraDoCalendario
 
     /// <summary>
     /// Se o dia reconstruído reproduz, caractere a caractere, os textos que estavam no envelope.
-    /// Divergir significa que a factory normalizou algo — e o artefato não era o que este encoder
+    /// Divergir significa que a factory normalizou algo — e o artedado não era o que este encoder
     /// emite.
     /// </summary>
     internal static bool MesmoTextoOriginal(

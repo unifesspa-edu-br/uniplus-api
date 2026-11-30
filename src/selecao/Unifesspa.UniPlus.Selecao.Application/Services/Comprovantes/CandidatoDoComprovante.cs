@@ -7,11 +7,11 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 
 /// <summary>
 /// O titular do comprovante: o nome civil e o nome social vêm das respostas do envio, e o nome social só aparece quando o
-/// candidato optou por ele. Os três fatos do nome ficam no cartão do titular e fora das seções, para não aparecerem duas vezes.
+/// candidato optou por ele. Os três dados do nome ficam no cartão do titular e fora das seções, para não aparecerem duas vezes.
 /// </summary>
 internal static class CandidatoDoComprovante
 {
-    private static readonly string[] FatosDoNome =
+    private static readonly string[] DadosDoNome =
         [ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.DesejaNomeSocial, ConjuntoBasicoDaInscricao.NomeSocial];
 
     public static CandidatoDoComprovanteDto De(InsumosDoComprovante insumos)
@@ -27,9 +27,9 @@ internal static class CandidatoDoComprovante
             insumos.Inscricao.Titular.Cpf.Mascarado);
     }
 
-    /// <summary>As respostas sem os fatos do nome, que o cartão do titular já mostra.</summary>
-    public static Dictionary<string, JsonElement> SemOsFatosDoNome(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        respostas.Where(static r => !FatosDoNome.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+    /// <summary>As respostas sem os dados do nome, que o cartão do titular já mostra.</summary>
+    public static Dictionary<string, JsonElement> SemOsDadosDoNome(IReadOnlyDictionary<string, JsonElement> respostas) =>
+        respostas.Where(static r => !DadosDoNome.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     private static string? Texto(IReadOnlyDictionary<string, JsonElement> respostas, string codigo) =>
         respostas.TryGetValue(codigo, out JsonElement valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;

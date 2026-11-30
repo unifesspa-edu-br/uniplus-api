@@ -6,5 +6,5 @@ using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 public static class CadastrosDaProtecaoDoCatalogo
 {
     public const string TipoDocumento = "TIPO_DOCUMENTO";
-    public const string Fato = CadastrosDoCatalogo.DadoDoCandidato;
+    public const string Dado = CadastrosDoCatalogo.DadoDoCandidato;
 }

@@ -19,13 +19,13 @@ public sealed class CondicaoDnfTests
         return document.RootElement.Clone();
     }
 
-    [Fact(DisplayName = "CondicaoDnf_Rejeita_Fato_Vazio")]
-    public void CondicaoDnf_Rejeita_Fato_Vazio()
+    [Fact(DisplayName = "CondicaoDnf_Rejeita_Dado_Vazio")]
+    public void CondicaoDnf_Rejeita_Dado_Vazio()
     {
         Result<CondicaoDnf> resultado = CondicaoDnf.Criar("   ", Operador.Igual, Json("true"));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("CondicaoDnf.FatoObrigatorio");
+        resultado.Error!.Code.Should().Be("CondicaoDnf.DadoObrigatorio");
     }
 
     [Theory(DisplayName = "CondicaoDnf informada rejeita o operador que não é código declarado")]
@@ -52,7 +52,7 @@ public sealed class CondicaoDnfTests
     [InlineData(Operador.NenhumDe, "[\"BRANCA\"]")]
     public void CondicaoDnf_Aceita_Operadores_Validos(Operador operador, string valorJson)
     {
-        Result<CondicaoDnf> resultado = CondicaoDnf.Criar("FATO", operador, Json(valorJson));
+        Result<CondicaoDnf> resultado = CondicaoDnf.Criar("DADO", operador, Json(valorJson));
 
         resultado.IsSuccess.Should().BeTrue();
     }
@@ -109,7 +109,7 @@ public sealed class CondicaoDnfTests
     [InlineData(Operador.Diferente)]
     public void CondicaoDnf_Escalar_Rejeita_Lista(Operador operador)
     {
-        Result<CondicaoDnf> resultado = CondicaoDnf.Criar("FATO", operador, Json("[1,2]"));
+        Result<CondicaoDnf> resultado = CondicaoDnf.Criar("DADO", operador, Json("[1,2]"));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("CondicaoDnf.FormaIncoerenteComOperador");
@@ -118,7 +118,7 @@ public sealed class CondicaoDnfTests
     [Fact(DisplayName = "CondicaoDnf_Escalar_Rejeita_Objeto")]
     public void CondicaoDnf_Escalar_Rejeita_Objeto()
     {
-        Result<CondicaoDnf> resultado = CondicaoDnf.Criar("FATO", Operador.Igual, Json("{}"));
+        Result<CondicaoDnf> resultado = CondicaoDnf.Criar("DADO", Operador.Igual, Json("{}"));
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("CondicaoDnf.FormaIncoerenteComOperador");

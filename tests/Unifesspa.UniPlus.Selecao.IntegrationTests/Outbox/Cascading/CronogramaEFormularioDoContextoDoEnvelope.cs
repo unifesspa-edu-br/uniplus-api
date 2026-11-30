@@ -47,10 +47,10 @@ internal static class CronogramaEFormularioDoContextoDoEnvelope
     public static Task<HttpResponseMessage> PutCronogramaFasesAsync(this ContextoDoEnvelopeFechado contexto) =>
         contexto.EnviarAsync(HttpMethod.Put, $"{ContextoDoEnvelopeFechado.Rota}/{contexto.ProcessoId}/cronograma-fases", CronogramaDeFases(contexto.Catalogos));
 
-    public static Task<HttpResponseMessage> PutFatosColetadosAsync(this ContextoDoEnvelopeFechado contexto) =>
+    public static Task<HttpResponseMessage> PutDadosColetadosAsync(this ContextoDoEnvelopeFechado contexto) =>
         contexto.EnviarAsync(
             HttpMethod.Put, FormularioDeInscricaoHttp.RotaDosItens(contexto.ProcessoId).ToString(),
-            FormularioDeInscricaoHttp.CorpoDosItens(FatosColetados()));
+            FormularioDeInscricaoHttp.CorpoDosItens(DadosColetados()));
 
     public static Task<HttpResponseMessage> PutRegrasDerivacaoAsync(this ContextoDoEnvelopeFechado contexto) =>
         contexto.EnviarAsync(HttpMethod.Put, $"{ContextoDoEnvelopeFechado.Rota}/{contexto.ProcessoId}/regras-derivacao", RegrasDeDerivacao());

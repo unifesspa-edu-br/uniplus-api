@@ -12,13 +12,13 @@ public sealed class DependenciasDoFormularioTests
             new HashSet<string>(["EGRESSO_ESCOLA_PUBLICA"], StringComparer.Ordinal),
             derivacoes);
 
-    [Theory(DisplayName = "Regra cita campo anterior, fato conhecido antes do formulário ou derivado de fatos anteriores")]
+    [Theory(DisplayName = "Regra cita campo anterior, dado conhecido antes do formulário ou derivado de dados anteriores")]
     [InlineData("COR_RACA", 1, null)]
-    [InlineData("BAIXA_RENDA", 1, RecusaDeCitacao.FatoPosterior)]
+    [InlineData("BAIXA_RENDA", 1, RecusaDeCitacao.DadoPosterior)]
     [InlineData("EGRESSO_ESCOLA_PUBLICA", 0, null)]
     [InlineData("MODALIDADE", 2, null)]
-    [InlineData("MODALIDADE", 1, RecusaDeCitacao.FatoPosterior)]
-    [InlineData("FAIXA_ETARIA", 2, RecusaDeCitacao.FatoNaoConhecido)]
+    [InlineData("MODALIDADE", 1, RecusaDeCitacao.DadoPosterior)]
+    [InlineData("FAIXA_ETARIA", 2, RecusaDeCitacao.DadoNaoConhecido)]
     public void Conferir(string citado, int posicaoDoCitante, RecusaDeCitacao? recusa)
     {
         DependenciasDoFormulario dependencias = Dependencias(new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
@@ -29,18 +29,18 @@ public sealed class DependenciasDoFormularioTests
         dependencias.Conferir(citado, posicaoDoCitante).Should().Be(recusa);
     }
 
-    [Fact(DisplayName = "Derivado que depende de fato desconhecido ou de si mesmo não é conhecido")]
+    [Fact(DisplayName = "Derivado que depende de dado desconhecido ou de si mesmo não é conhecido")]
     public void Conferir_DerivadoSemDependenciasConhecidas_NaoConhecido()
     {
         DependenciasDoFormulario dependencias = Dependencias(new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
             ["A"] = ["COR_RACA", "B"],
             ["B"] = ["A"],
-            ["C"] = ["COR_RACA", "FATO_DE_OUTRO_FORMULARIO"],
+            ["C"] = ["COR_RACA", "DADO_DE_OUTRO_FORMULARIO"],
         });
 
-        dependencias.Conferir("A", DependenciasDoFormulario.PosicaoDosTermos).Should().Be(RecusaDeCitacao.FatoNaoConhecido);
-        dependencias.Conferir("C", DependenciasDoFormulario.PosicaoDosTermos).Should().Be(RecusaDeCitacao.FatoNaoConhecido);
+        dependencias.Conferir("A", DependenciasDoFormulario.PosicaoDosTermos).Should().Be(RecusaDeCitacao.DadoNaoConhecido);
+        dependencias.Conferir("C", DependenciasDoFormulario.PosicaoDosTermos).Should().Be(RecusaDeCitacao.DadoNaoConhecido);
     }
 
     [Fact(DisplayName = "Termo cita campo de qualquer ordem, inclusive a maior possível")]

@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
-/// O que a aplicação do modelo fez além de copiar: os fatos trazidos para a inscrição ou nela mantidos, as
+/// O que a aplicação do modelo fez além de copiar: os dados trazidos para a inscrição ou nela mantidos, as
 /// partes que o catálogo mudou depois da composição do modelo e saíram da cópia, e as derivações copiadas
 /// do catálogo ou mantidas como o processo já as tinha.
 /// </summary>

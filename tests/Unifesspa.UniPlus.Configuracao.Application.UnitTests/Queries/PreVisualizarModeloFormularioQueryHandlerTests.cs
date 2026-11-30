@@ -36,18 +36,18 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
     private static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
 
     private readonly IModeloFormularioRepository _repository = Substitute.For<IModeloFormularioRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly ICondicaoAtendimentoRepository _condicoes = Substitute.For<ICondicaoAtendimentoRepository>();
     private readonly IRecursoAcessibilidadeRepository _recursos = Substitute.For<IRecursoAcessibilidadeRepository>();
     private readonly ITipoDeficienciaRepository _tiposDeficiencia = Substitute.For<ITipoDeficienciaRepository>();
     private readonly IBaseLegalDoFadaRepository _basesDoFada = Substitute.For<IBaseLegalDoFadaRepository>();
-    private readonly FatoCandidato _certificado = Declarado("CERTIFICADO");
+    private readonly DadoCandidato _certificado = Declarado("CERTIFICADO");
     private readonly OpcoesDoCadastroInstitucional _cadastro;
 
     public PreVisualizarModeloFormularioQueryHandlerTests()
     {
         _cadastro = new OpcoesDoCadastroInstitucional(_condicoes, _recursos, _tiposDeficiencia, _basesDoFada);
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_certificado]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_certificado]);
     }
 
     [Fact(DisplayName = "O pressuposto simulado decide a exibição; sem ele, a exibição fica indeterminada")]
@@ -58,7 +58,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         PreVisualizacaoDoModeloDto com = await PreVisualizarAsync(modelo, pressupostos: new() { ["CONCLUSAO_REGULAR"] = true });
         PreVisualizacaoDoModeloDto sem = await PreVisualizarAsync(modelo);
 
-        com.Itens.Single().Should().BeEquivalentTo(new { FatoCodigo = "CERTIFICADO", PaginaCodigo = "DADOS", Visivel = "VERDADEIRO", Obrigatorio = "VERDADEIRO" });
+        com.Itens.Single().Should().BeEquivalentTo(new { DadoCodigo = "CERTIFICADO", PaginaCodigo = "DADOS", Visivel = "VERDADEIRO", Obrigatorio = "VERDADEIRO" });
         sem.Itens.Single().Visivel.Should().Be("INDETERMINADO");
     }
 
@@ -87,19 +87,19 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
     [Fact(DisplayName = "O derivado por regra do catálogo é resolvido com as respostas e decide a exibição")]
     public async Task Handle_DerivadoDoCatalogo_DecideAExibicao()
     {
-        FatoCandidato perfil = CriacaoDoFato.CriarDerivadoDoAdministrador(
-            new DescritivoDoFato("PERFIL", "Perfil", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, null, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
-        perfil.DefinirRegrasPadrao([RegraDerivacao.CriarBooleana(Quando("CERTIFICADO", true))], new CatalogoDeFatos([_certificado, perfil], []))
+        DadoCandidato perfil = CriacaoDoDado.CriarDerivadoDoAdministrador(
+            new DescritivoDoDado("PERFIL", "Perfil", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, null, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
+        perfil.DefinirRegrasPadrao([RegraDerivacao.CriarBooleana(Quando("CERTIFICADO", true))], new CatalogoDeDados([_certificado, perfil], []))
             .IsSuccess.Should().BeTrue();
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([_certificado, perfil]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([_certificado, perfil]);
         ModeloFormulario modelo = Modelo(
             [Item("CERTIFICADO", 0), Item("DECLARACAO", 1, exibicao: Quando("PERFIL", true))],
             derivacoes: new(StringComparer.Ordinal) { ["PERFIL"] = ["CERTIFICADO"] });
 
         PreVisualizacaoDoModeloDto resultado = await PreVisualizarAsync(modelo, respostas: new() { ["CERTIFICADO"] = true });
 
-        resultado.Itens.Single(static i => i.FatoCodigo == "DECLARACAO").Visivel.Should().Be("VERDADEIRO");
+        resultado.Itens.Single(static i => i.DadoCodigo == "DECLARACAO").Visivel.Should().Be("VERDADEIRO");
     }
 
     [Fact(DisplayName = "O termo aparece conforme as respostas")]
@@ -118,7 +118,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
     public async Task Handle_ModeloInexistente_RecusaNaoEncontrado()
     {
         Kernel.Results.Result<PreVisualizacaoDoModeloDto> resultado = await PreVisualizarModeloFormularioQueryHandler.Handle(
-            new PreVisualizarModeloFormularioQuery(Guid.NewGuid(), new(null, null, null)), _repository, _fatos, _cadastro, CancellationToken.None);
+            new PreVisualizarModeloFormularioQuery(Guid.NewGuid(), new(null, null, null)), _repository, _dados, _cadastro, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ModeloFormulario.NaoEncontrado");
@@ -133,14 +133,14 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
 
         GrupoPreVisualizadoDto grupo = resultado.Grupos.Should().ContainSingle().Which;
         grupo.ContagemValida.Should().BeTrue();
-        grupo.Ocorrencias.Select(static o => (o.Id, o.Itens.Single(static i => i.FatoCodigo == "DECLARACAO_RURAL").Visivel))
+        grupo.Ocorrencias.Select(static o => (o.Id, o.Itens.Single(static i => i.DadoCodigo == "DECLARACAO_RURAL").Visivel))
             .Should().Equal(("m1", "VERDADEIRO"), ("m2", "FALSO"));
     }
 
     [Fact(DisplayName = "A resposta fora das opções que o catálogo oferta não vale, como no formulário apresentado que o front interpreta")]
     public async Task Handle_RespostaForaDaOferta_NaoVale()
     {
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_certificado, CorComAmarelaDesativada()]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_certificado, CorComAmarelaDesativada()]);
         ModeloFormulario modelo = Modelo([
             Item("COR_RACA", 0, TipoDeCampo.EscolhaUnica),
             Item("CERTIFICADO", 1, exibicao: Quando("COR_RACA", "AMARELA")),
@@ -148,7 +148,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
 
         PreVisualizacaoDoModeloDto resultado = await PreVisualizarAsync(modelo, respostas: new() { ["COR_RACA"] = "AMARELA" });
 
-        resultado.Itens.Single(static i => i.FatoCodigo == "CERTIFICADO").Visivel.Should().NotBe(
+        resultado.Itens.Single(static i => i.DadoCodigo == "CERTIFICADO").Visivel.Should().NotBe(
             "VERDADEIRO", "o valor desativado no catálogo não é ofertado, e a resposta com ele é descartada");
     }
 
@@ -156,7 +156,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
     public async Task Handle_RespostaForaDoCadastroInstitucional_NaoVale()
     {
         _condicoes.ListarVivosParaLeituraAsync(Arg.Any<CancellationToken>()).Returns([CondicaoAtendimentoEspecializado.Criar("TEA", "Autismo", null).Value!]);
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_certificado, Declarado("CONDICAO_ATENDIMENTO", TipoDoDado.Opcao, FonteValoresFato.OpcoesDoProcesso)]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_certificado, Declarado("CONDICAO_ATENDIMENTO", TipoDoDado.Opcao, FonteValoresDado.OpcoesDoProcesso)]);
         ModeloFormulario modelo = Modelo([
             Item("CONDICAO_ATENDIMENTO", 0, TipoDeCampo.EscolhaUnica),
             Item("CERTIFICADO", 1, exibicao: Quando("CONDICAO_ATENDIMENTO", "TEA")),
@@ -165,8 +165,8 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         PreVisualizacaoDoModeloDto dentro = await PreVisualizarAsync(modelo, respostas: new() { ["CONDICAO_ATENDIMENTO"] = "TEA" });
         PreVisualizacaoDoModeloDto fora = await PreVisualizarAsync(modelo, respostas: new() { ["CONDICAO_ATENDIMENTO"] = "OUTRA" });
 
-        dentro.Itens.Single(static i => i.FatoCodigo == "CERTIFICADO").Visivel.Should().Be("VERDADEIRO");
-        fora.Itens.Single(static i => i.FatoCodigo == "CERTIFICADO").Visivel.Should().NotBe("VERDADEIRO");
+        dentro.Itens.Single(static i => i.DadoCodigo == "CERTIFICADO").Visivel.Should().Be("VERDADEIRO");
+        fora.Itens.Single(static i => i.DadoCodigo == "CERTIFICADO").Visivel.Should().NotBe("VERDADEIRO");
     }
 
     [Fact(DisplayName = "A pré-visualização diz de cada seção se ela aparece e as opções vigentes do campo de escolha")]
@@ -181,7 +181,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         PreVisualizacaoDoModeloDto resultado = await PreVisualizarAsync(modelo, respostas: new() { ["CERTIFICADO"] = true });
 
         resultado.Secoes.Should().ContainSingle().Which.Should().Be(new SecaoPreVisualizadaDto("DADOS", "VERDADEIRO"));
-        resultado.Itens.Single(static i => i.FatoCodigo == "SITUACAO").Opcoes.Should().BeEquivalentTo(
+        resultado.Itens.Single(static i => i.DadoCodigo == "SITUACAO").Opcoes.Should().BeEquivalentTo(
             new OpcoesPreVisualizadasDto(["COM_CERTIFICADO"], true));
     }
 
@@ -198,7 +198,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ModeloFormulario.OcorrenciaSimuladaInvalida");
-        await _fatos.DidNotReceiveWithAnyArgs().ListarTodosAsync(default);
+        await _dados.DidNotReceiveWithAnyArgs().ListarTodosAsync(default);
     }
 
     private async Task<PreVisualizacaoDoModeloDto> PreVisualizarAsync(
@@ -221,7 +221,7 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         _repository.ObterPorIdParaLeituraAsync(modelo.Id, Arg.Any<CancellationToken>()).Returns(modelo);
         return PreVisualizarModeloFormularioQueryHandler.Handle(
             new PreVisualizarModeloFormularioQuery(modelo.Id, new(Json(respostas), null, Json(pressupostos), grupos)),
-            _repository, _fatos, _cadastro, CancellationToken.None);
+            _repository, _dados, _cadastro, CancellationToken.None);
     }
 
     private static Dictionary<string, JsonElement>? Json(Dictionary<string, object>? valores) =>
@@ -242,14 +242,14 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         return modelo.Value!;
     }
 
-    private static ItemDoModelo Item(string fato, int ordem, TipoDeCampo tipo = TipoDeCampo.SimOuNao, PredicadoDnf? exibicao = null) =>
-        new(fato, ordem, "DADOS", new ApresentacaoDoCampo(fato, tipo), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
+    private static ItemDoModelo Item(string dado, int ordem, TipoDeCampo tipo = TipoDeCampo.SimOuNao, PredicadoDnf? exibicao = null) =>
+        new(dado, ordem, "DADOS", new ApresentacaoDoCampo(dado, tipo), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
 
-    private static ItemDoModelo Subitem(string fato, int ordem, PredicadoDnf? exibicao = null) =>
-        new(fato, ordem, null, new ApresentacaoDoCampo(fato, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
+    private static ItemDoModelo Subitem(string dado, int ordem, PredicadoDnf? exibicao = null) =>
+        new(dado, ordem, null, new ApresentacaoDoCampo(dado, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
 
-    private static PredicadoDnf Quando(string fato, object valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
+    private static PredicadoDnf Quando(string dado, object valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 
     private static GrupoDoModelo ComposicaoFamiliar(int minimo, int maximo) => new(
         "COMPOSICAO_FAMILIAR", 1, "DADOS", "Composição familiar", new OcorrenciasDoGrupo(minimo, maximo, IncluiCandidato: false),
@@ -262,16 +262,16 @@ public sealed class PreVisualizarModeloFormularioQueryHandlerTests
         new OcorrenciaRecebida("m2", Json(new() { ["TRABALHA_NO_CAMPO"] = false })),
     ];
 
-    private static FatoCandidato CorComAmarelaDesativada()
+    private static DadoCandidato CorComAmarelaDesativada()
     {
-        FatoCandidato cor = Declarado("COR_RACA", TipoDoDado.Opcao, FonteValoresFato.Catalogo);
+        DadoCandidato cor = Declarado("COR_RACA", TipoDoDado.Opcao, FonteValoresDado.Catalogo);
         cor.AdicionarValorDominio("PRETA", "Preta", 0, ativo: true).IsSuccess.Should().BeTrue();
         cor.AdicionarValorDominio("AMARELA", "Amarela", 1, ativo: false).IsSuccess.Should().BeTrue();
         return cor;
     }
 
-    private static FatoCandidato Declarado(string codigo, TipoDoDado dominio = TipoDoDado.SimOuNao, FonteValoresFato? fonte = null) =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, codigo, "Descrição do fato."),
-            new DefinicaoDoFato(dominio, QuantidadeDeValores.ValorUnico, fonte, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
+    private static DadoCandidato Declarado(string codigo, TipoDoDado dominio = TipoDoDado.SimOuNao, FonteValoresDado? fonte = null) =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, codigo, "Descrição do dado."),
+            new DefinicaoDoDado(dominio, QuantidadeDeValores.ValorUnico, fonte, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
 }

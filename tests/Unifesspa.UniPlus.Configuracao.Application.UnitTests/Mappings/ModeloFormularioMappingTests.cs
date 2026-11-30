@@ -232,8 +232,8 @@ public sealed class ModeloFormularioMappingTests
             [new FaixaNumerica(0, 10), new OpcoesDasRespostas(["COR_RACA"])],
             new Impedimento(Quando("BAIXA_RENDA", false), "Renda acima do limite")));
 
-    private static ItemDoModelo ItemMinimo(string fatoCodigo, int ordem) =>
-        new(fatoCodigo, ordem, null, new ApresentacaoDoCampo("Pergunta", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
+    private static ItemDoModelo ItemMinimo(string dadoCodigo, int ordem) =>
+        new(dadoCodigo, ordem, null, new ApresentacaoDoCampo("Pergunta", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
 
     private static GrupoDoModelo GrupoCompleto() => new(
         "FAMILIA", 2, "DADOS", "Composição familiar", new OcorrenciasDoGrupo(1, 5, true),
@@ -284,17 +284,17 @@ public sealed class ModeloFormularioMappingTests
         EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").ComDescricao("Dados do candidato").ComAviso("Confira os dados")
             .ExibidaQuando(QuandoNaEntrada("QUILOMBOLA", true)).Construir();
 
-    private static FatoColetadoInput ItemCompletoNaEntrada() =>
-        EntradaDoFatoColetadoDeTeste.Coletando("RENDA", 1)
+    private static DadoColetadoInput ItemCompletoNaEntrada() =>
+        EntradaDoDadoColetadoDeTeste.Coletando("RENDA", 1)
             .ComRotulo("Renda familiar").DoTipo("NUMERO").ComAjuda("Some a renda de todos").PedindoConfirmacao().NaSecao("DADOS")
             .ExibidoQuando(QuandoNaEntrada("QUILOMBOLA", true))
             .ComObrigatoriedade("QUANDO", QuandoNaEntrada("BAIXA_RENDA", true))
-            .ComRestricoes(new RestricaoValorInput("FAIXA_NUMERICA", 0, 10), new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Fatos: ["COR_RACA"]))
+            .ComRestricoes(new RestricaoValorInput("FAIXA_NUMERICA", 0, 10), new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Dados: ["COR_RACA"]))
             .ComImpedimento(new ImpedimentoInput(QuandoNaEntrada("BAIXA_RENDA", false), "Renda acima do limite"))
             .Construir();
 
-    private static FatoColetadoInput ItemMinimoNaEntrada(string fatoCodigo, int ordem) =>
-        EntradaDoFatoColetadoDeTeste.Coletando(fatoCodigo, ordem).ComRotulo("Pergunta").ComRestricoes().Construir();
+    private static DadoColetadoInput ItemMinimoNaEntrada(string dadoCodigo, int ordem) =>
+        EntradaDoDadoColetadoDeTeste.Coletando(dadoCodigo, ordem).ComRotulo("Pergunta").ComRestricoes().Construir();
 
     private static GrupoColetadoInput GrupoCompletoNaEntrada() =>
         EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA", 2).ComRotulo("Composição familiar").NaSecao("DADOS")
@@ -318,9 +318,9 @@ public sealed class ModeloFormularioMappingTests
         new IndeferimentoDoGrupoDeDocumentosDoModeloInput("RETIRA_A_MODALIDADE", [new BaseLegalDoModeloInput("Lei 12.711/2012", "NACIONAL", "VIGENTE", "Art. 3")]),
         [DocumentoCompletoNaEntrada(), DocumentoCompletoNaEntrada() with { TipoDocumentoCodigo = "RG" }]);
 
-    private static PredicadoDnf Quando(string fato, bool valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
+    private static PredicadoDnf Quando(string dado, bool valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 
-    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> QuandoNaEntrada(string fato, bool valor) =>
-        [[new CondicaoPrecondicaoInput(fato, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> QuandoNaEntrada(string dado, bool valor) =>
+        [[new CondicaoPrecondicaoInput(dado, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
 }

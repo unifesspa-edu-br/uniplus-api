@@ -22,22 +22,22 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class MunicipiosDaProvaPresencialTests
 {
-    private const FonteValoresFato Fonte = FonteValoresFato.MunicipiosProvaPresencial;
+    private const FonteValoresDado Fonte = FonteValoresDado.MunicipiosProvaPresencial;
     private const string Codigo = "CIDADE_DE_PROVA";
 
     [Fact]
     public void Origem_FonteDaProva_MapeiaParaOCodigoDeContrato()
     {
-        VocabularioDeFatos.OrigemValores(Fato()).Should().Be(OrigemValoresColeta.MunicipiosDaProvaPresencial);
+        VocabularioDeDados.OrigemValores(Dado()).Should().Be(OrigemValoresColeta.MunicipiosDaProvaPresencial);
         OrigemValoresColeta.MunicipiosDaProvaPresencial.Codigo().Should().Be("MUNICIPIOS_DA_PROVA_PRESENCIAL");
-        VocabularioDeFatos.Classificar(Fato()).Should().Be(TipoDominioFato.CategoricoDinamico);
+        VocabularioDeDados.Classificar(Dado()).Should().Be(TipoDominioDado.CategoricoDinamico);
     }
 
     [Fact]
     public void DominiosDinamicos_MunicipiosDeclarados_AdmiteSomenteAOferta()
     {
         ProcessoSeletivo processo = ProcessoComMunicipios();
-        DominioDeValores dominio = VocabularioDeFatos.DominiosDinamicos(processo, [Fato()])[Codigo];
+        DominioDeValores dominio = VocabularioDeDados.DominiosDinamicos(processo, [Dado()])[Codigo];
         dominio.Contem("1504208").Should().BeTrue();
         dominio.Contem("1505536").Should().BeFalse();
     }
@@ -48,7 +48,7 @@ public sealed class MunicipiosDaProvaPresencialTests
         ProcessoSeletivo processo = ProcessoComMunicipios();
         CopiarNomes(processo);
         ColetarCidade(processo);
-        Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado = ResolvedorValoresSelecionaveisCongelados.Resolver(processo, new Dictionary<string, FatoCandidatoView> { [Codigo] = Fato() });
+        Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado = ResolvedorValoresSelecionaveisCongelados.Resolver(processo, new Dictionary<string, DadoCandidatoView> { [Codigo] = Dado() });
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value![Codigo]!.Select(static v => (v.Codigo, v.Descricao, v.Ordem)).Should().Equal(
             ("1504208", "Marabá/PA", 0), ("1508407", "Xinguara/PA", 1), ("1502152", "Canaã dos Carajás/PA", 2));
@@ -59,10 +59,10 @@ public sealed class MunicipiosDaProvaPresencialTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         ColetarCidade(processo);
-        Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado = ResolvedorValoresSelecionaveisCongelados.Resolver(processo, new Dictionary<string, FatoCandidatoView> { [Codigo] = Fato() });
+        Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado = ResolvedorValoresSelecionaveisCongelados.Resolver(processo, new Dictionary<string, DadoCandidatoView> { [Codigo] = Dado() });
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value![Codigo].Should().BeEmpty();
-        VocabularioDeFatos.DominiosDinamicos(processo, [Fato()])[Codigo].Contem("1504208").Should().BeFalse();
+        VocabularioDeDados.DominiosDinamicos(processo, [Dado()])[Codigo].Contem("1504208").Should().BeFalse();
     }
 
     private static ProcessoSeletivo NovoProcesso() => ProcessosDeTeste.SemConfiguracao("Processo de prova", OrigemCandidatos.InscricaoPropria);
@@ -87,12 +87,12 @@ public sealed class MunicipiosDaProvaPresencialTests
     }
 
     private static void ColetarCidade(ProcessoSeletivo processo) =>
-        processo.DefinirItens([FatoColetadoDeTeste.Coletando(Codigo, 0).DoTipo(TipoDeCampo.EscolhaUnica)
+        processo.DefinirItens([DadoColetadoDeTeste.Coletando(Codigo, 0).DoTipo(TipoDeCampo.EscolhaUnica)
             .ComOrigem(OrigemValoresColeta.MunicipiosDaProvaPresencial).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
-    private static FatoCandidatoView Fato() => new(
+    private static DadoCandidatoView Dado() => new(
         Guid.CreateVersion7(), Codigo, "Cidade de prova", "Cidade de prova",
-        CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-        null, "INSCRICAO", $"CAMPO_FORMULARIO:{Codigo}", null, CodigoComRotulo<FonteValoresFato>.De(Fonte), true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
-        CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+        CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        null, "INSCRICAO", $"CAMPO_FORMULARIO:{Codigo}", null, CodigoComRotulo<FonteValoresDado>.De(Fonte), true, CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
+        CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 }

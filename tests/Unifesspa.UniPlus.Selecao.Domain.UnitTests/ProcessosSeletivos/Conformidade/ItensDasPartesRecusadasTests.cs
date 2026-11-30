@@ -24,7 +24,7 @@ public sealed class ItensDasPartesRecusadasTests
         ("/fada/x", DimensaoConformidade.Fada),
         ("/provaPresencial/x", DimensaoConformidade.ProvaPresencial),
         ("/opcoesDeCurso/0", DimensaoConformidade.DistribuicaoVagas),
-        ("/formularios/0", DimensaoConformidade.ColetaDeFatos),
+        ("/formularios/0", DimensaoConformidade.ColetaDeDados),
         ("/motivosDeDecisao/0", DimensaoConformidade.Cronograma),
         ("/classificacao/x", DimensaoConformidade.Classificacao),
         ("/cronograma/fases/0", DimensaoConformidade.Cronograma),

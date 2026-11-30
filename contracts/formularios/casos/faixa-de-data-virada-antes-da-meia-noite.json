@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "DATA_HOJE",
+            "dadoCodigo": "DATA_HOJE",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -20,7 +20,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "ENVIO",
                     "data": null,
@@ -41,7 +41,7 @@
             "formato": null
           },
           {
-            "fatoCodigo": "DATA_AMANHA",
+            "dadoCodigo": "DATA_AMANHA",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -54,7 +54,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "ENVIO",
                     "data": null,
@@ -96,14 +96,14 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "DATA_HOJE",
+        "dadoCodigo": "DATA_HOJE",
         "estado": "RESOLVIDO",
         "regras": {
           "restricoesVioladas": []
         }
       },
       {
-        "fatoCodigo": "DATA_AMANHA",
+        "dadoCodigo": "DATA_AMANHA",
         "regras": {
           "restricoesVioladas": [
             "FAIXA_DE_DATA"

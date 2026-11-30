@@ -18,7 +18,7 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.TiposFase.ApoioDosE
 
 /// <summary>
 /// Os sinalizadores do tipo de fase pelo HTTP: a ordem das recusas do POST e o carimbo de
-/// alteração do PUT, que só muda quando algum sinalizador mudou de fato.
+/// alteração do PUT, que só muda quando algum sinalizador mudou de dado.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class TipoFaseSinalizadoresEndpointTests

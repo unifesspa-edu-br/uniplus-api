@@ -19,7 +19,7 @@ public sealed class ConferenciaDaObrigatoriedadeDosFormulariosTests
 
     private static FormularioNoDocumento Formulario(string codigo, Guid fase, bool obrigatorio) => new(Codigo(codigo), fase, obrigatorio);
 
-    private static FatosDaExecucao ComEnvio(params string[] codigos) => new()
+    private static DadosDaExecucao ComEnvio(params string[] codigos) => new()
     {
         Instante = FaseDaRetificacaoDeTeste.Instante,
         FasesIniciadas = FasesIniciadas.Nenhuma,

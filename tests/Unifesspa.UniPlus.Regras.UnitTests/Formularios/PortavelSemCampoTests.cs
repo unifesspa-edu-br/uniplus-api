@@ -20,18 +20,18 @@ public sealed class PortavelSemCampoTests
           "paginas": [{
             "codigo": "DADOS",
             "exibicao": null,
-            "itens": [{ "fatoCodigo": "RENDA", "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } }, "oferta": ["A"], "formato": null }],
+            "itens": [{ "dadoCodigo": "RENDA", "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } }, "oferta": ["A"], "formato": null }],
             "grupos": [{
               "codigo": "FAMILIA",
               "ocorrencias": { "minimo": 0, "incluiCandidato": false, "maximo": 3 },
               "regras": { "obrigatoriedade": { "tipo": "NUNCA" } },
-              "subitens": [{ "fatoCodigo": "NOME", "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } } }]
+              "subitens": [{ "dadoCodigo": "NOME", "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } } }]
             }]
           }],
           "termos": [{ "codigo": "TERMO_A", "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } } }],
           "derivacoes": [
-            { "fatoCodigo": "DERIVADO_SIM", "booleano": true, "regras": [{ "quando": [], "contribui": "X" }] },
-            { "fatoCodigo": "DERIVADO_COD", "booleano": false, "regras": [{ "quando": [], "contribui": "X" }] }
+            { "dadoCodigo": "DERIVADO_SIM", "booleano": true, "regras": [{ "quando": [], "contribui": "X" }] },
+            { "dadoCodigo": "DERIVADO_COD", "booleano": false, "regras": [{ "quando": [], "contribui": "X" }] }
           ],
           "agregados": []
         }

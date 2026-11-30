@@ -17,9 +17,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescumprimento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -102,7 +102,7 @@ public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
         processo.DefinirFada(
-            aplica: true, configuracao: ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", HashFixo), fator: 1.2m, teto: null, fatoElegibilidadeCodigo: FormularioDeTeste.FatoBooleanoDaInscricao, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [("1504208", "Marabá", "PA")])).Value!).IsSuccess.Should().BeTrue();
+            aplica: true, configuracao: ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", HashFixo), fator: 1.2m, teto: null, dadoElegibilidadeCodigo: FormularioDeTeste.DadoBooleanoDaInscricao, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [("1504208", "Marabá", "PA")])).Value!).IsSuccess.Should().BeTrue();
         Guid faseId = processo.CronogramaFases.Single().Id;
         processo.DefinirDocumentosExigidos(
             [RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaGeralComConsequencia(faseId, "COMPROVANTE_RESIDENCIA_CONVENIO", "Comprovante de residência no município do convênio", "FADA", "RETIRA_O_ACRESCIMO"), 0).Value!]).IsSuccess.Should().BeTrue();
@@ -120,8 +120,8 @@ public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
         Guid faseId = processo.CronogramaFases.Single().Id;
         processo.DefinirDocumentosExigidos(
             [RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaCondicionalPorFaixaEtariaComConsequencia(faseId, "DECLARACAO_MAIORIDADE", "Declaração de maioridade", "PESSOAL", "ELIMINA_DO_PROCESSO"), 0).Value!]).IsSuccess.Should().BeTrue();
-        processo.DefinirReferenciaTemporalFatos(
-            ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, faseId).Value!)
+        processo.DefinirReferenciaTemporalDados(
+            ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, faseId).Value!)
             .IsSuccess.Should().BeTrue();
 
         return processo;
@@ -129,7 +129,7 @@ public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
 
     // O gatilho desta exigência é inteiramente sobre FAIXA_ETARIA — nenhuma condição
     // sobre MODALIDADE. Antes da correção, ModalidadesAlcancadasPor avaliava o gatilho
-    // com um dicionário de fatos só com MODALIDADE; a condição de FAIXA_ETARIA (fato
+    // com um dicionário de dados só com MODALIDADE; a condição de FAIXA_ETARIA (dado
     // ausente) avaliava como falsa (PredicadoDnf.Avaliar), reprovando a cláusula
     // inteira e escondendo QUALQUER modalidade da conferência CA-05 — publicaria incoerente.
     [Fact(DisplayName = "CA-05 (5/5 — gatilho não-modal): ELIMINA condicionado só a FAIXA_ETARIA (nenhuma condição de MODALIDADE) ainda é incoerente com RETIRA_A_MODALIDADE")]
@@ -192,7 +192,7 @@ public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
         RegraDeComprovacao item = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!;
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, "RETIRA_O_ACRESCIMO"), 0, [BaseLegalDaComprovacao.Criar("Lei 12.711/2012", TipoAbrangencia.Federal, StatusBaseLegal.Resolvido, null).Value!], [item]).Value!;
         processo.DefinirDocumentosExigidos([grupo]).IsSuccess.Should().BeTrue();
-        FieldError[] causas = [.. CoerenciaDaConsequenciaDoDescumprimento.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas))];
+        FieldError[] causas = [.. CoerenciaDaConsequenciaDoDescumprimento.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas))];
         causas.Select(causa => causa.Error.Code).Should().Equal("ConsequenciasDoDescumprimento.AcrescimoNaoOferecido", "ConsequenciasDoDescumprimento.AcrescimoNaoOferecido");
         causas.Select(causa => causa.Field).Should().Equal("documentosExigidos.exigencias[0].consequenciaDoDescumprimento", "documentosExigidos.regrasDeComprovacao[0].consequenciaDoDescumprimento");
     }
@@ -205,7 +205,7 @@ public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, consequenciaDoDescumprimento, [BaseLegalResolvidaQualquer()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static DocumentoExigido ExigenciaCondicionalPorFaixaEtariaComConsequencia(
@@ -217,6 +217,6 @@ public sealed class ProcessoSeletivoPublicarCoerenciaDaConsequenciaTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, "FAIXA_ETARIA", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, consequenciaDoDescumprimento, [BaseLegalResolvidaQualquer()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 }

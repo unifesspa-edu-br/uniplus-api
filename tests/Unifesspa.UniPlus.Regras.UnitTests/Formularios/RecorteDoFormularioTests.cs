@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// O formulário sai com as regras dele e só com elas: as derivações que ele cita,
-/// com o que elas citam, e os fatos de outro formulário como pressupostos — e avalia como a definição
-/// do processo inteiro, quando os pressupostos chegam como fatos conhecidos (ADR-0139).
+/// com o que elas citam, e os dados de outro formulário como pressupostos — e avalia como a definição
+/// do processo inteiro, quando os pressupostos chegam como dados conhecidos (ADR-0139).
 /// </summary>
 public sealed class RecorteDoFormularioTests
 {
@@ -25,10 +25,10 @@ public sealed class RecorteDoFormularioTests
 
         recorte.Regras.Paginas!.Select(static e => e.Codigo).Should().Equal("HABILITACAO:DOCUMENTOS");
         recorte.Regras.Termos!.Select(static t => t.Codigo).Should().Equal("HABILITACAO:VERACIDADE");
-        recorte.Regras.Derivacoes!.Select(static d => d.FatoCodigo).Should().BeEquivalentTo(
+        recorte.Regras.Derivacoes!.Select(static d => d.DadoCodigo).Should().BeEquivalentTo(
             ["ESCOLA_PUBLICA", "EGRESSO_REDE_PUBLICA"], "a derivação citada leva junto a derivação de que ela depende");
         recorte.Pressupostos.Should().Equal(
-            ["MODALIDADE_CONVOCACAO", "TIPO_ESCOLA"], "a resposta da inscrição e o fato do sistema chegam como já conhecidos");
+            ["MODALIDADE_CONVOCACAO", "TIPO_ESCOLA"], "a resposta da inscrição e o dado do sistema chegam como já conhecidos");
     }
 
     [Theory(DisplayName = "O recorte avalia como o processo inteiro com os pressupostos conhecidos")]
@@ -38,7 +38,7 @@ public sealed class RecorteDoFormularioTests
     public void Recorte_AvaliaComoOProcessoInteiro(string tipoEscola, string modalidade)
     {
         DefinicaoFormulario processo = Processo();
-        Dictionary<string, FatoResolvido> conhecidos = ConhecidosDaConvocacao(tipoEscola, modalidade);
+        Dictionary<string, DadoResolvido> conhecidos = ConhecidosDaConvocacao(tipoEscola, modalidade);
 
         Result<AvaliacaoFormulario> doRecorte = RecorteDoFormulario.De(processo, Habilitacao).Regras.Avaliar(Entrada(new(StringComparer.Ordinal), conhecidos));
         AvaliacaoFormulario doProcesso = AvaliadorFormulario.Avaliar(processo, Entrada(
@@ -50,10 +50,10 @@ public sealed class RecorteDoFormularioTests
         Serializar(doRecorte.Value!.Termos).Should().Be(Serializar(doProcesso.Termos.Where(static t => t.Codigo.StartsWith(Habilitacao, StringComparison.Ordinal))));
     }
 
-    private static Dictionary<string, FatoResolvido> ConhecidosDaConvocacao(string tipoEscola, string modalidade) => new(StringComparer.Ordinal)
+    private static Dictionary<string, DadoResolvido> ConhecidosDaConvocacao(string tipoEscola, string modalidade) => new(StringComparer.Ordinal)
     {
-        ["TIPO_ESCOLA"] = FatoResolvido.Resolvido(Json(tipoEscola)),
-        ["MODALIDADE_CONVOCACAO"] = FatoResolvido.Resolvido(Json(modalidade)),
+        ["TIPO_ESCOLA"] = DadoResolvido.Resolvido(Json(tipoEscola)),
+        ["MODALIDADE_CONVOCACAO"] = DadoResolvido.Resolvido(Json(modalidade)),
     };
 
     [Fact(DisplayName = "A oferta de valores sai só para os campos do formulário")]
@@ -117,7 +117,7 @@ public sealed class RecorteDoFormularioTests
 
         recorte.Regras.Paginas!.Select(static e => e.Codigo).Should().Equal("DOCUMENTOS");
         recorte.Regras.Termos!.Select(static t => t.Codigo).Should().Equal("VERACIDADE");
-        recorte.Regras.Derivacoes!.Select(static d => d.FatoCodigo).Should().Equal("ESCOLA_PUBLICA");
+        recorte.Regras.Derivacoes!.Select(static d => d.DadoCodigo).Should().Equal("ESCOLA_PUBLICA");
         recorte.Pressupostos.Should().Equal("TIPO_ESCOLA");
     }
 
@@ -147,24 +147,24 @@ public sealed class RecorteDoFormularioTests
         new DefinicaoTermo("HABILITACAO:VERACIDADE", null, Obrigatoriedade.Quando(Quando("ESCOLA_PUBLICA", true))),
     ];
 
-    private static DerivacaoDoFato[] DerivacoesDoProcesso() =>
+    private static DerivacaoDoDado[] DerivacoesDoProcesso() =>
     [
         Booleana("ESCOLA_PUBLICA", Quando("TIPO_ESCOLA", "PUBLICA")),
         Booleana("EGRESSO_REDE_PUBLICA", Quando("ESCOLA_PUBLICA", true)),
         Booleana("NAO_CITADO", Quando("TIPO_ESCOLA", "PRIVADA")),
     ];
 
-    private static DerivacaoDoFato Booleana(string fato, PredicadoDnf quando)
+    private static DerivacaoDoDado Booleana(string dado, PredicadoDnf quando)
     {
         RegraDerivacao regra = RegraDerivacao.CriarBooleana(quando);
-        return DerivacaoDoFato.CriarBooleana(fato, [regra], regra.FatosCitados).Value!;
+        return DerivacaoDoDado.CriarBooleana(dado, [regra], regra.DadosCitados).Value!;
     }
 
-    private static PredicadoDnf Quando(string fato, object valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, Json(valor)).Value!)]).Value!;
+    private static PredicadoDnf Quando(string dado, object valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, Json(valor)).Value!)]).Value!;
 
     private static EntradaAvaliacaoFormulario Entrada(
-        Dictionary<string, JsonElement> respostas, Dictionary<string, FatoResolvido> conhecidos) =>
+        Dictionary<string, JsonElement> respostas, Dictionary<string, DadoResolvido> conhecidos) =>
         new(respostas, new HashSet<string>(StringComparer.Ordinal), conhecidos, Envio: null);
 
     private static JsonElement Json(object valor) => JsonSerializer.SerializeToElement(valor);

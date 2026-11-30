@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Quem guarda o conjunto básico de dados do candidato (UNI-REQ-0151) quando a inscrição tem mais de um
-/// formulário: cada fato é coletado por um só formulário do processo, e o conjunto fica em um só dos
+/// formulário: cada dado é coletado por um só formulário do processo, e o conjunto fica em um só dos
 /// formulários da inscrição. A falta de dado básico nos formulários da inscrição é recusa da publicação, e não desta regra.
 /// </summary>
 public static class ConjuntoBasicoNaInscricao
@@ -34,5 +34,5 @@ public static class ConjuntoBasicoNaInscricao
 
     private static bool TemDadoBasico(ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado) =>
         configuracao.Coleta.FormularioDe(declarado.Codigo) is { } formulario
-        && configuracao.Coleta.Itens.Any(item => item.FormularioId == formulario.Id && ConjuntoBasicoDaInscricao.Fatos.Contains(item.FatoCodigo));
+        && configuracao.Coleta.Itens.Any(item => item.FormularioId == formulario.Id && ConjuntoBasicoDaInscricao.Dados.Contains(item.DadoCodigo));
 }

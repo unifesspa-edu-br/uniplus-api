@@ -17,7 +17,7 @@
       "properties": {
         "codigoDoDado": {
           "title": "Dado",
-          "description": "Código do fato que a condição examina, de 1 a 50 caracteres (o limite do armazenamento), com ao menos um caractere que não seja espaço.",
+          "description": "Código do dado que a condição examina, de 1 a 50 caracteres (o limite do armazenamento), com ao menos um caractere que não seja espaço.",
           "type": "string",
           "minLength": 1,
           "maxLength": 50,
@@ -25,7 +25,7 @@
         },
         "operador": {
           "title": "Operador",
-          "description": "Operador de comparação entre o fato e o valor.",
+          "description": "Operador de comparação entre o dado e o valor.",
           "enum": [
             "ALGUM_DE",
             "DIFERENTE",

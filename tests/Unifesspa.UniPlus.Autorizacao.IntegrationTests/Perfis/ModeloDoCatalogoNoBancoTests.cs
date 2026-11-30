@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
-/// <summary>O que o modelo e o banco garantem sozinhos sobre o catálogo gravado e os fatos da reclassificação.</summary>
+/// <summary>O que o modelo e o banco garantem sozinhos sobre o catálogo gravado e os dados da reclassificação.</summary>
 [Collection(AutorizacaoEndpointCollection.Name)]
 [SuppressMessage(
     "Performance",
@@ -82,16 +82,16 @@ public sealed class ModeloDoCatalogoNoBancoTests : PerfilEndpointTestBase
         gravada.Should().BeEquivalentTo(ComposicaoDaGovernanca.Esperada);
     }
 
-    [Fact(DisplayName = "Os fatos da reclassificação são só de acréscimo: evidência forense, sem soft delete")]
-    public void Fatos_SaoSoDeAcrescimo()
+    [Fact(DisplayName = "Os dados da reclassificação são só de acréscimo: evidência forense, sem soft delete")]
+    public void Dados_SaoSoDeAcrescimo()
     {
-        Type[] fatos =
+        Type[] dados =
         [
             typeof(ReclassificacaoDaPermissao), typeof(LiberacaoDaReclassificacao),
             typeof(BaseDaPermissaoNaConcessao), typeof(DivergenciaDaGovernanca),
         ];
 
-        fatos.Should().OnlyContain(t => typeof(IForensicEntity).IsAssignableFrom(t));
+        dados.Should().OnlyContain(t => typeof(IForensicEntity).IsAssignableFrom(t));
     }
 
     [Fact(DisplayName = "O catálogo da aplicação grava uma linha por permissão, com classe, escopo e reserva")]

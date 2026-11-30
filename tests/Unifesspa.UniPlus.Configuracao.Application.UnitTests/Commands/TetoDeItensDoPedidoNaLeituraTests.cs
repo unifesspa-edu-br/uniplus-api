@@ -25,7 +25,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     [Fact(DisplayName = "O pedido com 201 itens e um deles recusado na leitura devolve a recusa do excesso e a do item")]
     public void Ler_DuzentosEUmItensComUmRecusado_RecusaOExcessoEOItem()
     {
-        FatoColetadoInput[] itens = [.. Itens(201)];
+        DadoColetadoInput[] itens = [.. Itens(201)];
         itens[7] = ItemNaoLido("CERTIFICADO", 7);
 
         (string Campo, string Codigo)[] recusas = DaLeituraComOConteudo(new ConteudoDoModeloInput(null, itens, [], [], []), out ConteudoLido lido);
@@ -107,7 +107,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
         ]);
     }
 
-    [Fact(DisplayName = "Com 201 itens e um item lido com exibição que cita o próprio fato, saem o excesso e a autorreferência")]
+    [Fact(DisplayName = "Com 201 itens e um item lido com exibição que cita o próprio dado, saem o excesso e a autorreferência")]
     public async Task Criar_DuzentosEUmItensComExibicaoAutorreferente_RecusaOExcessoEAAutorreferencia()
     {
         Result<Guid> resultado = await _cenario.CriarAsync(
@@ -118,10 +118,10 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
             ("conteudo.itens[5].regras.exibicao", ItemFormularioErrorCodes.RegraAutorreferente));
     }
 
-    [Fact(DisplayName = "Com 201 campos num grupo lido e um de fato desconhecido, saem o excesso e a recusa do catálogo na posição do campo")]
-    public async Task Criar_GrupoLidoComDuzentosEUmCamposEFatoDesconhecido_RecusaOExcessoEOCatalogo()
+    [Fact(DisplayName = "Com 201 campos num grupo lido e um de dado desconhecido, saem o excesso e a recusa do catálogo na posição do campo")]
+    public async Task Criar_GrupoLidoComDuzentosEUmCamposEDadoDesconhecido_RecusaOExcessoEOCatalogo()
     {
-        FatoColetadoInput[] campos = [.. Enumerable.Range(0, 200).Select(static posicao => Campo("DECLARA_IRPF_MEMBRO_FAMILIA", posicao)), Campo("FATO_FORA_DO_CATALOGO", 200)];
+        DadoColetadoInput[] campos = [.. Enumerable.Range(0, 200).Select(static posicao => Campo("DECLARA_IRPF_MEMBRO_FAMILIA", posicao)), Campo("DADO_FORA_DO_CATALOGO", 200)];
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10)
             .ComObrigatoriedade("SEMPRE").ComCampos(campos).Construir();
 
@@ -130,11 +130,11 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
         Campos(resultado).Should().Contain(
         [
             ("conteudo.itens", ItemFormularioErrorCodes.ItensEmExcesso),
-            ("conteudo.grupos[0].subitens[200].fatoCodigo", ItemFormularioErrorCodes.FatoDesconhecido),
+            ("conteudo.grupos[0].subitens[200].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido),
         ]);
     }
 
-    [Fact(DisplayName = "Com 201 itens e um pressuposto igual ao fato de um item lido, saem o excesso e o pressuposto que também é item")]
+    [Fact(DisplayName = "Com 201 itens e um pressuposto igual ao dado de um item lido, saem o excesso e o pressuposto que também é item")]
     public async Task Criar_DuzentosEUmItensEPressupostoQueEItem_RecusaOExcessoEOPressuposto()
     {
         ConteudoDoModeloInput conteudo = Conteudo([.. Itens(201)]) with { Pressupostos = ["CERTIFICADO"] };
@@ -145,14 +145,14 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
         Campos(resultado).Count(static c => c.Codigo == ItemFormularioErrorCodes.ItensEmExcesso).Should().Be(1);
     }
 
-    private static FatoColetadoInput[] ComItemNaPosicao(FatoColetadoInput item)
+    private static DadoColetadoInput[] ComItemNaPosicao(DadoColetadoInput item)
     {
-        FatoColetadoInput[] itens = [.. Itens(201)];
+        DadoColetadoInput[] itens = [.. Itens(201)];
         itens[item.Ordem.GetValueOrDefault()] = item;
         return itens;
     }
 
-    private static IEnumerable<FatoColetadoInput> Itens(int quantidade) =>
+    private static IEnumerable<DadoColetadoInput> Itens(int quantidade) =>
         Enumerable.Range(0, quantidade).Select(static ordem => Item("CERTIFICADO", ordem));
 
     private static GrupoColetadoInput Grupo(string codigo, int ordem, int campos) =>

@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// Os textos de cada parte do conteúdo do modelo que vão para o banco, com o campo de cada um no caminho da
 /// escrita: o conteúdo é um documento jsonb, e o que o Postgres recusaria é conferido por <see cref="TextoGravavel"/>.
 /// Cada função recebe só os valores da parte, para servir à parte lida e à parte que a leitura recusou. Os textos
-/// dentro de condição e de valor de regra entram junto com os fatos que citam.
+/// dentro de condição e de valor de regra entram junto com os dados que citam.
 /// </summary>
 public static class TextosDoConteudoDoModelo
 {
@@ -33,7 +33,7 @@ public static class TextosDoConteudoDoModelo
     /// </summary>
     public static IEnumerable<(string Campo, string? Texto)> DoCampo(
         string caminho,
-        string? fatoCodigo,
+        string? dadoCodigo,
         string? paginaCodigo,
         string? rotulo,
         string? ajuda,
@@ -42,11 +42,11 @@ public static class TextosDoConteudoDoModelo
     {
         ArgumentNullException.ThrowIfNull(regras);
 
-        string apresentacao = $"{caminho}.{FatoColetadoInput.CaminhoDaApresentacao}";
-        string caminhoDasRegras = $"{caminho}.{FatoColetadoInput.CaminhoDasRegras}";
+        string apresentacao = $"{caminho}.{DadoColetadoInput.CaminhoDaApresentacao}";
+        string caminhoDasRegras = $"{caminho}.{DadoColetadoInput.CaminhoDasRegras}";
         return new (string, string?)[]
         {
-            ($"{caminho}.fatoCodigo", fatoCodigo), ($"{caminho}.paginaCodigo", paginaCodigo),
+            ($"{caminho}.dadoCodigo", dadoCodigo), ($"{caminho}.paginaCodigo", paginaCodigo),
             ($"{apresentacao}.rotulo", rotulo), ($"{caminho}.formato", formato), ($"{apresentacao}.ajuda", ajuda),
         }
         .Concat(DasRegrasDoCampo(caminhoDasRegras, regras.Exibicao, regras.Obrigatoriedade?.Predicado, regras.Restricoes, regras.Impedimento));
@@ -98,7 +98,7 @@ public static class TextosDoConteudoDoModelo
             documento.TipoDocumentoCodigo,
             documento.Quando,
             documento.Requisitos.TextosDasReferencias(caminho),
-            documento.PorOpcao is { } porOpcao ? DaExigenciaPorOpcao(caminho, porOpcao.FatoCodigo, porOpcao.Exceto) : [],
+            documento.PorOpcao is { } porOpcao ? DaExigenciaPorOpcao(caminho, porOpcao.DadoCodigo, porOpcao.Exceto) : [],
             DoIndeferimento(caminho, documento.Indeferimento.ConsequenciaDoDescumprimento, documento.Indeferimento.BasesLegais));
     }
 
@@ -107,11 +107,11 @@ public static class TextosDoConteudoDoModelo
     /// quando a opção ao lado é nula.
     /// </summary>
     /// <param name="caminho">O caminho do documento.</param>
-    public static IEnumerable<(string Campo, string? Texto)> DaExigenciaPorOpcao(string caminho, string? fatoCodigo, IReadOnlyList<string?> exceto)
+    public static IEnumerable<(string Campo, string? Texto)> DaExigenciaPorOpcao(string caminho, string? dadoCodigo, IReadOnlyList<string?> exceto)
     {
         ArgumentNullException.ThrowIfNull(exceto);
 
-        return exceto.Select((valor, j) => ($"{caminho}.porOpcao.exceto[{j}]", valor)).Prepend(($"{caminho}.porOpcao.fatoCodigo", fatoCodigo));
+        return exceto.Select((valor, j) => ($"{caminho}.porOpcao.exceto[{j}]", valor)).Prepend(($"{caminho}.porOpcao.dadoCodigo", dadoCodigo));
     }
 
     /// <summary>
@@ -160,14 +160,14 @@ public static class TextosDoConteudoDoModelo
     {
         OpcoesPermitidas opcoes => opcoes.Entradas.SelectMany((e, k) => e.Valores.Select(v => ($"{campo}.entradas[{k}].valores", (string?)v))
             .Concat(DoPredicado($"{campo}.entradas[{k}].quando", e.Quando))),
-        OpcoesDasRespostas respostas => respostas.Fatos.Select(f => ($"{campo}.fatos", (string?)f)),
-        MunicipiosDaUf daUf => [($"{campo}.fatos", daUf.FatoUf)],
+        OpcoesDasRespostas respostas => respostas.Dados.Select(f => ($"{campo}.dados", (string?)f)),
+        MunicipiosDaUf daUf => [($"{campo}.dados", daUf.DadoUf)],
         _ => [],
     };
 
     private static IEnumerable<(string Campo, string? Texto)> DoPredicado(string campo, PredicadoDnf? predicado) =>
         (predicado?.Clausulas ?? []).SelectMany(static c => c.Condicoes)
-            .SelectMany(c => new[] { (campo, (string?)c.Fato) }.Concat(DoValor(c.Valor).Select(v => (campo, (string?)v))));
+            .SelectMany(c => new[] { (campo, (string?)c.Dado) }.Concat(DoValor(c.Valor).Select(v => (campo, (string?)v))));
 
     private static IEnumerable<string> DoValor(JsonElement valor) => valor.ValueKind switch
     {

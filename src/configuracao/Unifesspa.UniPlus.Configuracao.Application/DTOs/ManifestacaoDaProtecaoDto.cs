@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Configuracao.Application.DTOs;
 
 /// <summary>
-/// Um evento de manifestação técnica sobre a proteção de um tipo de documento ou fato do candidato (UNI-REQ-0373). O
+/// Um evento de manifestação técnica sobre a proteção de um tipo de documento ou dado do candidato (UNI-REQ-0373). O
 /// nome de quem se manifestou é o que o token trazia no instante; o identificador da pessoa fica registrado e não sai
 /// na resposta.
 /// </summary>

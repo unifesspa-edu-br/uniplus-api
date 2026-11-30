@@ -106,7 +106,7 @@ public sealed class DefinirCriteriosDesempateCommandHandlerTests
 
         result.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.CriteriosDesempateEmExcesso");
         await cenario.RegraCatalogoReader.DidNotReceiveWithAnyArgs().ListarPorTipoAsync(default, default);
-        await cenario.FatoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await cenario.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 
     [Fact(DisplayName = "O catálogo é lido antes de travar o processo para a mutação")]
@@ -137,7 +137,7 @@ public sealed class DefinirCriteriosDesempateCommandHandlerTests
             ("criterios[0].regra.codigo", "CriterioDesempate.RegraNaoEncontrada"),
             ("criterios[1].parametros.etapaRef", "CriterioDesempate.EtapaRefObrigatorio"),
             ("criterios[2].parametros.idadeMinima", "CriterioDesempate.IdadeMinimaObrigatoria"),
-            ("criterios[3].parametros.operador", "CriterioDesempate.PredicadoFatoIncompleto"));
+            ("criterios[3].parametros.operador", "CriterioDesempate.PredicadoDadoIncompleto"));
     }
 
     [Fact(DisplayName = "Ordem duplicada entre um critério recusado e um válido também é acusada")]

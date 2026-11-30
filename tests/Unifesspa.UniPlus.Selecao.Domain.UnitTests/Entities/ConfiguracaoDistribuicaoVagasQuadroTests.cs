@@ -74,7 +74,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsSuccess.Should().BeTrue("no ramo federal a suplementar acresce ao VO_base, e a igualdade do quadro já vem da calculadora");
         resultado.Value!.TotalDeVagasDoEdital.Should().Be(55);
@@ -91,7 +91,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { ModalidadesAdmitidas = RolLei12711, OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { ModalidadesAdmitidas = RolLei12711, OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue("AC_PCD não está no rol de nove da regra pura — só a variação -COM-AC-PCD o admite");
         resultado.Errors.Should().Contain(e =>
@@ -110,7 +110,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711ComAcPcd(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { ModalidadesAdmitidas = RolLei12711ComAcPcd, OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { ModalidadesAdmitidas = RolLei12711ComAcPcd, OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsSuccess.Should().BeTrue(
             "sem EhRegraFederal cobrindo a variação, ela cairia no ramo que materializa quadro vazio sem erro");
@@ -140,7 +140,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 99999, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = AsOitoFederaisMaisAc() },
-            new FatosDaOfertaNoCadastro { VagasAnuaisAutorizadas = 40, OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { VagasAnuaisAutorizadas = 40, OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue(
             "o certame que ultrapassa o teto publica mais vagas do que o e-MEC autoriza para a oferta");
@@ -152,7 +152,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = AsOitoFederaisMaisAc() },
-            new FatosDaOfertaNoCadastro { VagasAnuaisAutorizadas = 40, OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { VagasAnuaisAutorizadas = 40, OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsSuccess.Should().BeTrue("o teto é o limite, e alcançá-lo é legítimo");
     }
@@ -164,7 +164,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
         // o que confrontar, e recusar equivaleria a tratar a lacuna como zero.
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 99999, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = AsOitoFederaisMaisAc() },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsSuccess.Should().BeTrue();
     }
@@ -206,7 +206,7 @@ public sealed class ConfiguracaoDistribuicaoVagasQuadroTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), RegraDeAjuste = RegraAjuste(), AjusteDoQuadro = new ParametrosReduzirDe("AC"), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue(
             "acrescer seria o sistema criar vaga que ninguém autorizou — quem configura fecha a conta");

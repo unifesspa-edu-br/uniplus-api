@@ -13,10 +13,10 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 /// <remarks>
 /// <para>
-/// As modalidades federais e a ampla concorrência são fato legal fixo, não configurável: a
+/// As modalidades federais e a ampla concorrência são dado legal fixo, não configurável: a
 /// invariante da distribuição de vagas as exige por comparação ordinal quando o edital aplica a
 /// regra da Lei 12.711. Sem seed, cada edital as digita à mão, e um erro de grafia só falharia na
-/// publicação. Semeá-las por <c>HasData</c> (mesmo mecanismo de <see cref="FatoCandidatoSeed"/>) as
+/// publicação. Semeá-las por <c>HasData</c> (mesmo mecanismo de <see cref="DadoCandidatoSeed"/>) as
 /// torna presentes desde a migração.
 /// </para>
 /// <para>
@@ -71,7 +71,7 @@ public static class ModalidadeSeed
         "Res. Unifesspa 532/2021-CONSEPE, art. 2º "
         + "(vagas por acréscimo para candidatos indígenas e quilombolas)";
 
-    // Prefixo determinístico próprio do catálogo de modalidades (distinto de fato/valor de domínio).
+    // Prefixo determinístico próprio do catálogo de modalidades (distinto de dado/valor de domínio).
     private static Guid SeedId(int n) => Guid.Parse($"70da1000-0000-7000-8000-{n:D12}");
 
     /// <summary>As doze modalidades semeadas, na ordem canônica.</summary>

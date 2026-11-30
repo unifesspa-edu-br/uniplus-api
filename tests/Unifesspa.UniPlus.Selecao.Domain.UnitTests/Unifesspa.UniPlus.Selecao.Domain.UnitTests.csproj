@@ -41,15 +41,15 @@
     <Compile Include="../Shared/ConfiguracaoPublicadaDeTeste.cs" Link="ConfiguracaoPublicadaDeTeste.cs" />
     <Compile Include="../Shared/ArquivosDeModeloDeTeste.cs" Link="ArquivosDeModeloDeTeste.cs" />
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
-    <Compile Include="../Shared/FatosDeModalidadeDeTeste.cs" Link="FatosDeModalidadeDeTeste.cs" />
+    <Compile Include="../Shared/DadosDeModalidadeDeTeste.cs" Link="DadosDeModalidadeDeTeste.cs" />
     <Compile Include="../Shared/Cenarios/DocumentoExigidoBuilder.cs" Link="Cenarios/DocumentoExigidoBuilder.cs" />
     <Compile Include="../Shared/Cenarios/DataDeReferenciaBuilder.cs" Link="Cenarios/DataDeReferenciaBuilder.cs" />
     <Compile Include="../Shared/Cenarios/PrazoDeEmissaoBuilder.cs" Link="Cenarios/PrazoDeEmissaoBuilder.cs" />
     <Compile Include="../Shared/Cenarios/ValidadeDoDocumentoBuilder.cs" Link="Cenarios/ValidadeDoDocumentoBuilder.cs" />
     <Compile Include="../Shared/ProtecaoDoDocumentoDeTeste.cs" Link="ProtecaoDoDocumentoDeTeste.cs" />
     <Compile Include="../Shared/CatalogoDoConjuntoBasico.cs" Link="CatalogoDoConjuntoBasico.cs" />
-    <Compile Include="../Shared/ProtecaoDoFatoDeTeste.cs" Link="ProtecaoDoFatoDeTeste.cs" />
-    <Compile Include="../Shared/FatoColetadoDeTeste.cs" Link="FatoColetadoDeTeste.cs" />
+    <Compile Include="../Shared/ProtecaoDoDadoDeTeste.cs" Link="ProtecaoDoDadoDeTeste.cs" />
+    <Compile Include="../Shared/DadoColetadoDeTeste.cs" Link="DadoColetadoDeTeste.cs" />
     <Compile Include="../Shared/OpcoesDoDadoDeTeste.cs" Link="OpcoesDoDadoDeTeste.cs" />
     <Compile Include="../Shared/GrupoColetadoDeTeste.cs" Link="GrupoColetadoDeTeste.cs" />
     <Compile Include="../Shared/ExibicaoDeTeste.cs" Link="ExibicaoDeTeste.cs" />
@@ -62,7 +62,7 @@
     <Compile Include="../Shared/CenarioDeCongelamento.cs" Link="CenarioDeCongelamento.cs" />
     <Compile Include="../Shared/CadastrosDeTeste.cs" Link="CadastrosDeTeste.cs" />
     <Compile Include="../Shared/TiposDeAtoCongeladosDeTeste.cs" Link="TiposDeAtoCongeladosDeTeste.cs" />
-    <Compile Include="../Shared/FatosDerivadosCongeladosDeTeste.cs" Link="FatosDerivadosCongeladosDeTeste.cs" />
+    <Compile Include="../Shared/DadosDerivadosCongeladosDeTeste.cs" Link="DadosDerivadosCongeladosDeTeste.cs" />
     <Compile Include="../Shared/MotivosDeDecisaoDoProcessoDeTeste.cs" Link="MotivosDeDecisaoDoProcessoDeTeste.cs" />
     <Compile Include="../Shared/MotivosDaHomologacaoDeTeste.cs" Link="MotivosDaHomologacaoDeTeste.cs" />
     <Compile Include="../Shared/MotivosDaIsencaoDeTeste.cs" Link="MotivosDaIsencaoDeTeste.cs" />

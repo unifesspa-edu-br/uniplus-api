@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 
 /// <summary>
-/// A manifestação técnica do Gestor de proteção de dados na proteção do catálogo de tipos de documento e de fatos do candidato
+/// A manifestação técnica do Gestor de proteção de dados na proteção do catálogo de tipos de documento e de dados do candidato
 /// pelo host real (UNI-REQ-0373, ADR-0163): quem tem a permissão de se manifestar registra o parecer num item com
 /// aprovação solicitada, sem decidir.
 /// </summary>
@@ -152,7 +152,7 @@ public sealed class ManifestacaoDaProtecaoEndpointTests : ManifestacaoDaProtecao
         Guid id = await SolicitadoAsync(client, "DADO_DO_CANDIDATO");
         (await ManifestarAsync(client, Kevin, "DADO_DO_CANDIDATO", id, "RECOMENDA_NAO_USO")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await EditarFatoAsync(client, id)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EditarDadoAsync(client, id)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         JsonElement detalhe = await DetalheAsync(client, "DADO_DO_CANDIDATO", id);
         (detalhe.GetProperty("aprovacao").GetProperty("ciclo").GetInt32(), detalhe.GetProperty("manifestacoesVigentes").GetArrayLength()).Should().Be((1, 1));
@@ -169,13 +169,13 @@ public sealed class ManifestacaoDaProtecaoEndpointTests : ManifestacaoDaProtecao
         (await ManifestarAsync(client, Kevin, "DADO_DO_CANDIDATO", id, "RECOMENDA_NAO_USO")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await DecidirComoAsync(client, Betina, "DADO_DO_CANDIDATO", id, decisao, "O dado é sensível.", recomendada)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        (await EditarFatoAsync(client, id)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EditarDadoAsync(client, id)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         JsonElement detalhe = await DetalheAsync(client, "DADO_DO_CANDIDATO", id);
         (detalhe.GetProperty("aprovacao").GetProperty("ciclo").GetInt32(), detalhe.GetProperty("manifestacoesVigentes").GetArrayLength()).Should().Be((2, 0));
         (await HistoricoAsync(client, Kevin, "DADO_DO_CANDIDATO", id)).Should().ContainSingle().Which.GetProperty("situacao").GetString().Should().Be("ENCERRADA");
     }
 
-    private static Task<HttpResponseMessage> EditarFatoAsync(HttpClient client, Guid id) =>
-        Enviar(client, HttpMethod.Put, $"{Fatos}/{id}", Isabella, new { nome = $"{Marca()} Renda familiar", descricao = "Renda bruta declarada pelo candidato." });
+    private static Task<HttpResponseMessage> EditarDadoAsync(HttpClient client, Guid id) =>
+        Enviar(client, HttpMethod.Put, $"{Dados}/{id}", Isabella, new { nome = $"{Marca()} Renda familiar", descricao = "Renda bruta declarada pelo candidato." });
 }

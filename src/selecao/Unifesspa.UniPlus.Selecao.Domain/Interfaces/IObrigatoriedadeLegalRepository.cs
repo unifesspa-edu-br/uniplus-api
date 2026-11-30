@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Filtros admin da listagem de regras. <c>VigentesEm</c>, quando presente, exclui as regras não vigentes nesse dia;
-/// o dia não entra no resumo do cursor, só o fato de filtrar. O código do tipo de processo vazio equivale a não filtrar.
+/// o dia não entra no resumo do cursor, só o dado de filtrar. O código do tipo de processo vazio equivale a não filtrar.
 /// </summary>
 public sealed record FiltroDasObrigatoriedadesLegais(string? TipoProcessoCodigo, CategoriaObrigatoriedade? Categoria, DateOnly? VigentesEm);
 

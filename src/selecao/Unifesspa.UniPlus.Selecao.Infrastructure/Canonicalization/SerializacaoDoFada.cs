@@ -29,7 +29,7 @@ internal static class SerializacaoDoFada
             ["regra"] = EscritaCanonica.SerializarReferenciaRegra(fada.Regra),
             ["fator"] = HashCanonicalComputer.SerializeDecimalCanonical(fada.Fator, EscritaCanonica.EscalaPadrao),
             ["teto"] = fada.Teto is { } teto ? HashCanonicalComputer.SerializeDecimalCanonical(teto, EscritaCanonica.EscalaPadrao) : null,
-            ["codigoDoDadoDeElegibilidade"] = fada.FatoElegibilidadeCodigo,
+            ["codigoDoDadoDeElegibilidade"] = fada.DadoElegibilidadeCodigo,
         };
 
     private static void AcrescentarBaseLegalCongelada(JsonObject json, ConfiguracaoDoFada fada)

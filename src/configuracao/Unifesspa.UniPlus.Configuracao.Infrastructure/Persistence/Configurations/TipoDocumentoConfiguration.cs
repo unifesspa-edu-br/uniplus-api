@@ -94,7 +94,7 @@ public sealed class TipoDocumentoConfiguration
         builder.Property(t => t.TamanhoMaximoMb);
         builder.Property(t => t.TipoEquivalente).HasMaxLength(TipoEquivalenteMaxLength);
 
-        // Proteção do documento (ADR-0081, ADR-0136): obrigatória em todo tipo, como no fato.
+        // Proteção do documento (ADR-0081, ADR-0136): obrigatória em todo tipo, como no dado.
         builder.Property(t => t.ClassificacaoProtecao)
             .HasMaxLength(ColunaDaClassificacao.MaxLength)
             .IsRequired();
@@ -112,7 +112,7 @@ public sealed class TipoDocumentoConfiguration
         });
         builder.Navigation(t => t.Aprovacao).IsRequired();
 
-        // Concorrência otimista pela coluna de sistema xmin (como o fato): a decisão do Representante do controlador e
+        // Concorrência otimista pela coluna de sistema xmin (como o dado): a decisão do Representante do controlador e
         // o aceite não gravam por cima de uma edição concorrente que devolveu o tipo a pendente com outra
         // classificação.
         builder.Property<uint>("Version").IsRowVersion();

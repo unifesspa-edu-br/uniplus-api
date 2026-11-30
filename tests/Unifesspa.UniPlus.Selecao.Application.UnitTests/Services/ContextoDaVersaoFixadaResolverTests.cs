@@ -151,7 +151,7 @@ public sealed class ContextoDaVersaoFixadaResolverTests
         [.. avaliacao.Modalidades.Itens.Select(static m => m.Codigo)];
 
     private static string[] CodigosDaDerivada(ResultadoDaAvaliacaoDaInscricao avaliacao) =>
-        [.. (RespostaDeCampo.Codigos(avaliacao.Formulario.Fatos[AvaliacaoDaInscricao.FatoDaModalidade].Valor!.Value) ?? []).Order(StringComparer.Ordinal)];
+        [.. (RespostaDeCampo.Codigos(avaliacao.Formulario.Dados[AvaliacaoDaInscricao.DadoDaModalidade].Valor!.Value) ?? []).Order(StringComparer.Ordinal)];
 
     private static async Task<Result<ContextoDaVersaoFixada>> ResolverAsync(
         int numeroDeOpcoes, Guid? primeira, Guid? segunda, string[] ofertaA, string[] ofertaB)
@@ -214,10 +214,10 @@ public sealed class ContextoDaVersaoFixadaResolverTests
 new EntradaDaAvaliacaoDaInscricao(
                 new Dictionary<string, JsonElement>(StringComparer.Ordinal)
                 {
-                    [OfertasDeTeste.FatoDaAcaoAfirmativa] = JsonSerializer.SerializeToElement(OfertasDeTeste.ValorDaAcaoAfirmativa),
+                    [OfertasDeTeste.DadoDaAcaoAfirmativa] = JsonSerializer.SerializeToElement(OfertasDeTeste.ValorDaAcaoAfirmativa),
                 },
                 new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),
-                new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+                new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
                 new HashSet<string>(StringComparer.Ordinal),
                 Envio: null, Apresentacoes: EntradaDaAvaliacaoDaInscricao.SemApresentacoes,
                 NaFaseDaInscricao: true);

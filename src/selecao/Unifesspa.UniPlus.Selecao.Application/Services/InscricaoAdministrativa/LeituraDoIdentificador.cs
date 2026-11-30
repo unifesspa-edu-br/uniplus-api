@@ -26,9 +26,9 @@ public sealed class LeituraDoIdentificador
         _inscricoes = inscricoes;
     }
 
-    /// <summary>O valor do campo, formatado como CPF quando o fato tem esse formato; falha com o erro do campo não encontrado.</summary>
+    /// <summary>O valor do campo, formatado como CPF quando o dado tem esse formato; falha com o erro do campo não encontrado.</summary>
     public async Task<Result<CampoReveladoDto>> RevelarAsync(
-        VinculoDaInscricao vinculo, string fatoCodigo, string? ocorrencia, CancellationToken cancellationToken)
+        VinculoDaInscricao vinculo, string dadoCodigo, string? ocorrencia, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(vinculo);
 
@@ -38,7 +38,7 @@ public sealed class LeituraDoIdentificador
             return Result<CampoReveladoDto>.Failure(envelope.Error!);
         }
 
-        IdentificadorLocalizado? localizado = await LocalizarAsync(vinculo.Id, envelope.Value!, fatoCodigo, ocorrencia, cancellationToken)
+        IdentificadorLocalizado? localizado = await LocalizarAsync(vinculo.Id, envelope.Value!, dadoCodigo, ocorrencia, cancellationToken)
             .ConfigureAwait(false);
 
         return localizado is null
@@ -47,12 +47,12 @@ public sealed class LeituraDoIdentificador
     }
 
     private async Task<IdentificadorLocalizado?> LocalizarAsync(
-        Guid inscricaoId, EnvelopeReidratado envelope, string fatoCodigo, string? ocorrencia, CancellationToken cancellationToken)
+        Guid inscricaoId, EnvelopeReidratado envelope, string dadoCodigo, string? ocorrencia, CancellationToken cancellationToken)
     {
-        foreach (CampoIdentificador candidato in FatosDaVersao.De(envelope).Identificadores(fatoCodigo, emGrupo: ocorrencia is not null))
+        foreach (CampoIdentificador candidato in DadosDaVersao.De(envelope).Identificadores(dadoCodigo, emGrupo: ocorrencia is not null))
         {
             RespostaIdentificadora? resposta = await _inscricoes
-                .LocalizarIdentificadorAsync(inscricaoId, candidato.FatoCodigo, candidato.GrupoCodigo, ocorrencia, cancellationToken)
+                .LocalizarIdentificadorAsync(inscricaoId, candidato.DadoCodigo, candidato.GrupoCodigo, ocorrencia, cancellationToken)
                 .ConfigureAwait(false);
             if (resposta is not null)
             {
@@ -69,7 +69,7 @@ public sealed class LeituraDoIdentificador
 
         return string.IsNullOrWhiteSpace(bruto)
             ? Result<CampoReveladoDto>.Failure(ErrosDoCampoDaInscricao.NaoEncontrado)
-            : Result<CampoReveladoDto>.Success(new CampoReveladoDto(localizado.Campo.FatoCodigo, Formatado(localizado.Campo, bruto)));
+            : Result<CampoReveladoDto>.Success(new CampoReveladoDto(localizado.Campo.DadoCodigo, Formatado(localizado.Campo, bruto)));
     }
 
     private static string Formatado(CampoIdentificador campo, string bruto) =>

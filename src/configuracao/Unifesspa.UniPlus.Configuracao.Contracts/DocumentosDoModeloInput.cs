@@ -10,16 +10,16 @@ using Unifesspa.UniPlus.Regras.Enums;
 public sealed record BaseLegalDoModeloInput(string Referencia, [property: AceitaCodigosDe<TipoAbrangencia>] string Abrangencia, [property: AceitaCodigosDe<StatusBaseLegal>] string Situacao, string? Observacao = null);
 
 /// <summary>
-/// O documento exigido uma vez por opção que o processo oferece para o fato, salvo as listadas em
+/// O documento exigido uma vez por opção que o processo oferece para o dado, salvo as listadas em
 /// <paramref name="Exceto"/>: cada cópia vale para quem declarou aquela opção.
 /// </summary>
-public sealed record ExigenciaPorOpcaoInput(string FatoCodigo, IReadOnlyList<string?>? Exceto = null);
+public sealed record ExigenciaPorOpcaoInput(string DadoCodigo, IReadOnlyList<string?>? Exceto = null);
 
 /// <summary>
 /// Um documento do conjunto padrão do modelo: tipo do catálogo e tipo de fase pelo código,
-/// condições sobre fatos no formato das exibições (ausentes, vale para todo candidato), indeferimento e requisitos.
+/// condições sobre dados no formato das exibições (ausentes, vale para todo candidato), indeferimento e requisitos.
 /// A aplicação do modelo copia o conjunto para os documentos exigidos do processo;
-/// com <paramref name="PorOpcao"/>, uma cópia por opção que o processo oferece para o fato.
+/// com <paramref name="PorOpcao"/>, uma cópia por opção que o processo oferece para o dado.
 /// </summary>
 public sealed record DocumentoExigidoDoModeloInput(
     string FaseCodigo,

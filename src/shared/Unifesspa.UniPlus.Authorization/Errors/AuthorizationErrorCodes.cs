@@ -41,7 +41,7 @@ public static class AuthorizationErrorCodes
     public const string ResourceContextResourceTipoForaDaConvencao = "Authorization.ResourceContext.ResourceTipoForaDaConvencao";
     public const string ResourceContextSensibilidadeInvalida = "Authorization.ResourceContext.SensibilidadeInvalida";
     public const string ResourceContextEscopoInvalido = "Authorization.ResourceContext.EscopoInvalido";
-    public const string ResourceContextFatoInvalido = "Authorization.ResourceContext.FatoInvalido";
+    public const string ResourceContextDadoInvalido = "Authorization.ResourceContext.DadoInvalido";
     public const string ResourceContextOcorrenciaInvalida = "Authorization.ResourceContext.OcorrenciaInvalida";
     public const string VinculosDaBancaInvalidos = "Authorization.VinculosDaBanca.Invalidos";
 

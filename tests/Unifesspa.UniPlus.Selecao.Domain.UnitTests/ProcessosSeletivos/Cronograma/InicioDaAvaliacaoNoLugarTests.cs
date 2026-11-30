@@ -22,8 +22,8 @@ public sealed class InicioDaAvaliacaoNoLugarTests
     {
         FaseDaVersaoPublicada fase = UmaFase(codigo);
         DateTimeOffset registro = InicioDoPeriodo.AddDays(diasDoRegistro);
-        FatosDoInicioDasFases fatos = SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), registro)] };
-        InicioDasFases inicio = Inicio([VersaoDaFase(fase)], fatos);
+        DadosDoInicioDasFases dados = SemDados with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), registro)] };
+        InicioDasFases inicio = Inicio([VersaoDaFase(fase)], dados);
         DateTimeOffset primeiro = registro < InicioDoPeriodo ? registro : InicioDoPeriodo;
 
         inicio.FasesProdutoras(primeiro.AddTicks(-1)).Should().BeEmpty();
@@ -36,7 +36,7 @@ public sealed class InicioDaAvaliacaoNoLugarTests
     public void FaseSemRegistro_ComecaNoInicioDoPeriodo(string codigo)
     {
         FaseDaVersaoPublicada fase = UmaFase(codigo);
-        InicioDasFases inicio = Inicio([VersaoDaFase(fase)], SemFatos);
+        InicioDasFases inicio = Inicio([VersaoDaFase(fase)], SemDados);
 
         inicio.FasesProdutoras(InicioDoPeriodo.AddTicks(-1)).Should().BeEmpty();
         inicio.FasesProdutoras(InicioDoPeriodo).Should().ContainSingle().Which.Should().Be(fase.TipoFaseOrigemId);
@@ -45,7 +45,7 @@ public sealed class InicioDaAvaliacaoNoLugarTests
     [Fact(DisplayName = "Sem fase nem registro a avaliação não começou, mesmo no maior instante")]
     public void SemFaseNemRegistro_NaoComecou()
     {
-        HashSet<Guid> produtoras = Inicio([], SemFatos).FasesProdutoras(DateTimeOffset.MaxValue);
+        HashSet<Guid> produtoras = Inicio([], SemDados).FasesProdutoras(DateTimeOffset.MaxValue);
         FasesIniciadas iniciadas = new([], fasesProdutoras: produtoras);
 
         produtoras.Should().BeEmpty();

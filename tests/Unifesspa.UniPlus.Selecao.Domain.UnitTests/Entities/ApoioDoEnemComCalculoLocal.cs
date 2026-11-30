@@ -39,7 +39,7 @@ internal static class ApoioDoEnemComCalculoLocal
         IReadOnlyList<GrupoPesoAreaEnemCongelado>? quadro = null)
     {
         ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota();
-        processo.DefinirDistribuicaoVagas(ofertas, FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas(ofertas, DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoEnemLocal(quadro ?? QuadroPesoAreaEnemDeTeste.Completo()))
             .IsSuccess.Should().BeTrue();
         // Classificação baseada em ENEM exige ao menos uma edição admitida — sem
@@ -56,8 +56,8 @@ internal static class ApoioDoEnemComCalculoLocal
     private static readonly DateTimeOffset FimDasInscricoes = new(2026, 1, 31, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary>O campo em que o candidato escolhe, na inscrição, a edição do ENEM que a classificação usa.</summary>
-    internal static FatoColetado CampoDaEdicaoDoEnem() =>
-        FatoColetadoDeTeste.Coletando(EdicaoDoEnem.Fato, FormularioDeTeste.PrimeiraOrdemDeInscricao)
+    internal static DadoColetado CampoDaEdicaoDoEnem() =>
+        DadoColetadoDeTeste.Coletando(EdicaoDoEnem.Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Qual edição do ENEM você vai usar?")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

@@ -80,7 +80,7 @@ public sealed class RascunhoDeProcessoSeletivoPersistenciaTests : IClassFixture<
         lido.UpdatedAt.Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "Remover apaga a linha de fato, sem marca de exclusão lógica")]
+    [Fact(DisplayName = "Remover apaga a linha de dado, sem marca de exclusão lógica")]
     public async Task Remover_ApagaALinha()
     {
         Guid id = await SemearRascunhoAsync(_fixture, Guid.CreateVersion7());

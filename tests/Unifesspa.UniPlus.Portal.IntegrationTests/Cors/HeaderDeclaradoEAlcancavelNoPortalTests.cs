@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Portal.IntegrationTests.Infrastructure;
 
 /// <summary>
-/// <b>Todo header que o contrato do Portal promete ao cliente é legível de fato por uma aplicação
+/// <b>Todo header que o contrato do Portal promete ao cliente é legível de dado por uma aplicação
 /// web de outra origem.</b>
 /// </summary>
 /// <remarks>

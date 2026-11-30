@@ -11,9 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// O que o item do formulário copia do fato no catálogo: a origem dos valores, o formato da
+/// O que o item do formulário copia do dado no catálogo: a origem dos valores, o formato da
 /// resposta de texto, a proteção de dados (classificação, hipótese legal e finalidade), a descrição e o componente de
-/// exibição. O catálogo é editável, e o item refaz a cópia enquanto nenhuma versão publicada coletou o fato.
+/// exibição. O catálogo é editável, e o item refaz a cópia enquanto nenhuma versão publicada coletou o dado.
 /// </summary>
 public sealed record CopiaDoItemNoCatalogo(
     OrigemValoresColeta OrigemValores,
@@ -38,14 +38,14 @@ public sealed record CopiaDoItemNoCatalogo(
         {
             // A Seleção só copia o valor já validado pelo catálogo, no vocabulário fechado do Kernel.
             yield return new("classificacaoProtecao", new DomainError(
-                FatoColetadoErrorCodes.ClassificacaoProtecaoInvalida,
+                DadoColetadoErrorCodes.ClassificacaoProtecaoInvalida,
                 "Classificação de proteção de dados fora do vocabulário fechado."));
         }
 
         if (!string.IsNullOrWhiteSpace(ComponenteExibicao) && ComponenteExibicao is { } componente && !CatalogoDe<ComponenteDeExibicao>.TentarObter(componente, out _))
         {
             yield return new("componenteExibicao", new DomainError(
-                FatoColetadoErrorCodes.ComponenteExibicaoInvalido,
+                DadoColetadoErrorCodes.ComponenteExibicaoInvalido,
                 "Componente de exibição fora do vocabulário fechado."));
         }
     }
@@ -66,4 +66,4 @@ public sealed record CopiaDoItemNoCatalogo(
 }
 
 /// <summary>A recusa da cópia que um item ou campo de grupo tirou do catálogo, com o item de origem.</summary>
-public sealed record RecusaDaCopiaDoItem(FatoColetado Item, FieldError Erro);
+public sealed record RecusaDaCopiaDoItem(DadoColetado Item, FieldError Erro);

@@ -43,7 +43,7 @@ public sealed partial class TentativaDeConfirmacao
 
     /// <summary>
     /// A instalação pendente de quem confirma, com o código certo e a tentativa aceita, ou a recusa já gravada. Quem tenta
-    /// sem ter instalação aguardando código não toca a pendência alheia nem consome as tentativas de ninguém: o fato fica
+    /// sem ter instalação aguardando código não toca a pendência alheia nem consome as tentativas de ninguém: o dado fica
     /// registrado e logado com o <c>contaId</c> de quem tentou.
     /// </summary>
     internal async Task<Result<Instalacao>> ConferirAsync(

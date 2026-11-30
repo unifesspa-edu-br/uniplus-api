@@ -40,8 +40,8 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
         bancasRequeridas: []).Value!;
 
     private static void ReferenciarOFimDaFase(ProcessoSeletivo processo, FaseCronograma fase) =>
-        processo.DefinirReferenciaTemporalFatos(
-            ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, fase.Id).Value!)
+        processo.DefinirReferenciaTemporalDados(
+            ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, fase.Id).Value!)
             .IsSuccess.Should().BeTrue();
 
     private static void ExigirDeclaracaoDeMaioridade(ProcessoSeletivo processo, Guid faseId)
@@ -52,20 +52,20 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [GatilhoFaixaEtaria()]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!])
             .IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Pré-canonicalização: referência temporal aponta para fase removida depois — item vermelho e Publicar recusa com ReferenciaTemporalFatosFaseInexistente")]
-    public void PreCanon_ReferenciaTemporalFatosFaseInexistente()
+    [Fact(DisplayName = "Pré-canonicalização: referência temporal aponta para fase removida depois — item vermelho e Publicar recusa com ReferenciaTemporalDadosFaseInexistente")]
+    public void PreCanon_ReferenciaTemporalDadosFaseInexistente()
     {
         ProcessoSeletivo processo = ProcessoComReferenciaAFaseRemovida();
 
         SoEstesItensVermelhos(processo, "referencia_temporal_fase_fora_do_cronograma");
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ReferenciaTemporalFatosFaseInexistente");
+        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ReferenciaTemporalDadosFaseInexistente");
     }
 
     private static FaseCronograma FaseDeHomologacaoNaOrdem2() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
@@ -75,8 +75,8 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
         new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar("RESULTADO_HOMOLOGACAO", PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
-    [Fact(DisplayName = "Pré-canonicalização: referência temporal aponta para fase sem o extremo definido — item vermelho e Publicar recusa com ReferenciaTemporalFatosExtremoAusente")]
-    public void PreCanon_ReferenciaTemporalFatosExtremoAusente()
+    [Fact(DisplayName = "Pré-canonicalização: referência temporal aponta para fase sem o extremo definido — item vermelho e Publicar recusa com ReferenciaTemporalDadosExtremoAusente")]
+    public void PreCanon_ReferenciaTemporalDadosExtremoAusente()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         FaseCronograma faseSemExtremo = FaseDeHomologacaoNaOrdem2();
@@ -90,124 +90,124 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
 
         SoEstesItensVermelhos(processo, "referencia_temporal_extremo_da_fase_ausente");
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ReferenciaTemporalFatosExtremoAusente");
+        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ReferenciaTemporalDadosExtremoAusente");
     }
 
-    [Fact(DisplayName = "Pré-canonicalização: FIM_INSCRICAO sem fase de coleta com Fim definido — item vermelho e Publicar recusa com ReferenciaTemporalFatosFimInscricaoIndisponivel")]
-    public void PreCanon_ReferenciaTemporalFatosFimInscricaoIndisponivel()
+    [Fact(DisplayName = "Pré-canonicalização: FIM_INSCRICAO sem fase de coleta com Fim definido — item vermelho e Publicar recusa com ReferenciaTemporalDadosFimInscricaoIndisponivel")]
+    public void PreCanon_ReferenciaTemporalDadosFimInscricaoIndisponivel()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         Guid faseId = processo.CronogramaFases.Single(static f => !f.ColetaInscricao).Id;
         ExigirDeclaracaoDeMaioridade(processo, faseId);
         // FaseBase() não coleta inscrição — nenhuma fase resolve FIM_INSCRICAO.
-        processo.DefinirReferenciaTemporalFatos(
-            ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimInscricao, null, null).Value!)
+        processo.DefinirReferenciaTemporalDados(
+            ReferenciaTemporalDados.Criar(ReferenciaTipo.FimInscricao, null, null).Value!)
             .IsSuccess.Should().BeTrue();
 
         SoEstesItensVermelhos(processo, "referencia_temporal_fim_inscricao_indisponivel");
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ReferenciaTemporalFatosFimInscricaoIndisponivel");
+        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.ReferenciaTemporalDadosFimInscricaoIndisponivel");
     }
 
-    [Fact(DisplayName = "Pré-canonicalização: regra de derivação cita fato que o processo não coleta nem deriva — item vermelho e Publicar recusa com FatoColetadoErrorCodes.PrecondicaoCitaFatoNaoColetado")]
-    public void PreCanon_RegraDeDerivacaoCitaFatoNaoColetado()
+    [Fact(DisplayName = "Pré-canonicalização: regra de derivação cita dado que o processo não coleta nem deriva — item vermelho e Publicar recusa com DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado")]
+    public void PreCanon_RegraDeDerivacaoCitaDadoNaoColetado()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(
             1, "BOGUS", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
         RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, "X", [condicao]).Value!;
-        ConfiguracaoDerivacaoFato configuracao = ConfiguracaoDerivacaoFato.Criar("D1", [regra]).Value!;
+        ConfiguracaoDerivacaoDado configuracao = ConfiguracaoDerivacaoDado.Criar("D1", [regra]).Value!;
         processo.DefinirRegrasDerivacao([configuracao]).IsSuccess.Should().BeTrue(
-            "a definição isolada só valida forma e unicidade — não conhece o universo de fatos do processo");
+            "a definição isolada só valida forma e unicidade — não conhece o universo de dados do processo");
 
-        SoEstesItensVermelhos(processo, "derivacao_fatos_citados_inexistentes");
+        SoEstesItensVermelhos(processo, "derivacao_dados_citados_inexistentes");
 
-        ExigirPublicacaoRecusada(processo, FatoColetadoErrorCodes.PrecondicaoCitaFatoNaoColetado);
+        ExigirPublicacaoRecusada(processo, DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado);
     }
 
-    [Fact(DisplayName = "Pré-canonicalização: fato coletável CONDICAO_ATENDIMENTO sem nenhuma condição ofertada — item vermelho e Publicar recusa com FatoColetadoSemValoresOfertados")]
-    public void PreCanon_FatoColetadoCondicaoAtendimentoSemValoresOfertados()
+    [Fact(DisplayName = "Pré-canonicalização: dado coletável CONDICAO_ATENDIMENTO sem nenhuma condição ofertada — item vermelho e Publicar recusa com DadoColetadoSemValoresOfertados")]
+    public void PreCanon_DadoColetadoCondicaoAtendimentoSemValoresOfertados()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        // ProcessoConforme já oferta atendimento vazio (sem condições) — só falta o fato coletável.
-        FatoColetado fato = FatoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
+        // ProcessoConforme já oferta atendimento vazio (sem condições) — só falta o dado coletável.
+        DadoColetado dado = DadoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
             .ComRotulo("Você se enquadra em alguma condição de atendimento?")
             .DoTipo(TipoDeCampo.EscolhaMultipla)
             .Construir();
-        processo.DefinirItensNaFaseDaImportacao([fato]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([dado]).IsSuccess.Should().BeTrue();
 
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
-            .Which.Codigo.Should().Be("fato_coletavel_sem_valores_ofertados");
+            .Which.Codigo.Should().Be("dado_coletavel_sem_valores_ofertados");
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.FatoColetadoSemValoresOfertados");
+        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.DadoColetadoSemValoresOfertados");
     }
 
     [Fact(DisplayName = "TIPO_DEFICIENCIA com os tipos do cadastro não depende do atendimento especializado: sem tipo ofertado, o processo publica")]
-    public void FatoColetadoTipoDeficienciaDoCadastro_NaoDependeDoAtendimentoEspecializado()
+    public void DadoColetadoTipoDeficienciaDoCadastro_NaoDependeDoAtendimentoEspecializado()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        FatoColetado fato = FatoColetadoDeTeste.Coletando("TIPO_DEFICIENCIA", 0)
+        DadoColetado dado = DadoColetadoDeTeste.Coletando("TIPO_DEFICIENCIA", 0)
             .ComRotulo("Qual o tipo de deficiência?")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComClassificacao("SENSIVEL")
             .Construir();
-        processo.DefinirItensNaFaseDaImportacao([fato]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([dado]).IsSuccess.Should().BeTrue();
 
-        OpcoesDoProcessoPorDado.OrigemDasOpcoes(processo.Campos.Single(static c => c.FatoCodigo == "TIPO_DEFICIENCIA")).Should().Be(OrigemValoresColeta.Catalogo);
+        OpcoesDoProcessoPorDado.OrigemDasOpcoes(processo.Campos.Single(static c => c.DadoCodigo == "TIPO_DEFICIENCIA")).Should().Be(OrigemValoresColeta.Catalogo);
         Result<VersaoConfiguracao> resultado = Publicar(processo);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
     /// <summary>
-    /// Com a condição PcD ofertada (pré-requisito da ADR-0067) e nenhum tipo de deficiência, só o fato de tipo de
+    /// Com a condição PcD ofertada (pré-requisito da ADR-0067) e nenhum tipo de deficiência, só o dado de tipo de
     /// deficiência fica sem valor para oferecer ao candidato.
     /// </summary>
-    private static FatoColetado FatoDeTipoDeDeficienciaDoProcesso() => FatoColetadoDeTeste.Coletando("TIPO_DEFICIENCIA", 0)
+    private static DadoColetado DadoDeTipoDeDeficienciaDoProcesso() => DadoColetadoDeTeste.Coletando("TIPO_DEFICIENCIA", 0)
         .ComRotulo("Qual o tipo de deficiência?")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
         .Construir();
 
     [Fact(DisplayName = "TIPO_DEFICIENCIA com a origem do processo, copiada antes dos tipos do cadastro, segue com as opções da oferta: sem tipo ofertado, item vermelho e Publicar recusa")]
-    public void PreCanon_FatoColetadoTipoDeficienciaDaOfertaSemValoresOfertados()
+    public void PreCanon_DadoColetadoTipoDeficienciaDaOfertaSemValoresOfertados()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirAtendimentoEspecializado(OfertaComCondicaoPcd()).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([FatoDeTipoDeDeficienciaDoProcesso()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([DadoDeTipoDeDeficienciaDoProcesso()]).IsSuccess.Should().BeTrue();
 
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
-            .Which.Codigo.Should().Be("fato_coletavel_sem_valores_ofertados");
+            .Which.Codigo.Should().Be("dado_coletavel_sem_valores_ofertados");
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.FatoColetadoSemValoresOfertados");
+        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.DadoColetadoSemValoresOfertados");
     }
 
-    private static FatoColetado CampoRecursoAcessibilidade() => FatoColetadoDeTeste.Coletando(AtendimentoEspecializado.FatoRecursoAcessibilidade, 0)
+    private static DadoColetado CampoRecursoAcessibilidade() => DadoColetadoDeTeste.Coletando(AtendimentoEspecializado.DadoRecursoAcessibilidade, 0)
         .ComRotulo("De qual recurso de acessibilidade você vai precisar?")
         .DoTipo(TipoDeCampo.EscolhaMultipla)
         .ComClassificacao("SENSIVEL")
         .Construir();
 
-    [Fact(DisplayName = "Pré-canonicalização: fato coletável RECURSO_ACESSIBILIDADE sem nenhum recurso ofertado — item vermelho e Publicar recusa com FatoColetadoSemValoresOfertados")]
-    public void PreCanon_FatoColetadoRecursoAcessibilidadeSemValoresOfertados()
+    [Fact(DisplayName = "Pré-canonicalização: dado coletável RECURSO_ACESSIBILIDADE sem nenhum recurso ofertado — item vermelho e Publicar recusa com DadoColetadoSemValoresOfertados")]
+    public void PreCanon_DadoColetadoRecursoAcessibilidadeSemValoresOfertados()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        // ProcessoConforme já oferta atendimento vazio (sem recursos) — só falta o fato coletável.
+        // ProcessoConforme já oferta atendimento vazio (sem recursos) — só falta o dado coletável.
         processo.DefinirItensNaFaseDaImportacao([CampoRecursoAcessibilidade()]).IsSuccess.Should().BeTrue();
 
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
-            .Which.Codigo.Should().Be("fato_coletavel_sem_valores_ofertados");
+            .Which.Codigo.Should().Be("dado_coletavel_sem_valores_ofertados");
 
-        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.FatoColetadoSemValoresOfertados");
+        ExigirPublicacaoRecusada(processo, "ProcessoSeletivo.DadoColetadoSemValoresOfertados");
     }
 
-    [Fact(DisplayName = "Fato coletável RECURSO_ACESSIBILIDADE oferece os recursos do atendimento especializado, pelo código, e o processo publica")]
-    public void FatoColetadoRecursoAcessibilidade_OpcoesSaoOsRecursosOfertados()
+    [Fact(DisplayName = "Dado coletável RECURSO_ACESSIBILIDADE oferece os recursos do atendimento especializado, pelo código, e o processo publica")]
+    public void DadoColetadoRecursoAcessibilidade_OpcoesSaoOsRecursosOfertados()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         OfertarSalaDeAmamentacaoELedor(processo);
         processo.DefinirItensNaFaseDaImportacao([CampoRecursoAcessibilidade()]).IsSuccess.Should().BeTrue();
 
-        processo.OpcoesDoProcesso(AtendimentoEspecializado.FatoRecursoAcessibilidade)
+        processo.OpcoesDoProcesso(AtendimentoEspecializado.DadoRecursoAcessibilidade)
             .Select(static o => (o.Codigo, o.Rotulo, o.Ordem))
             .Should().Equal(("LEDOR", "Ledor", 0), ("SALA_AMAMENTACAO", "Sala para amamentação", 1));
 
@@ -242,14 +242,14 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
     }
 
     /// <summary>
-    /// Sobre fato de seleção múltipla, <c>IGUAL</c> é pertinência: o candidato que marca os dois
+    /// Sobre dado de seleção múltipla, <c>IGUAL</c> é pertinência: o candidato que marca os dois
     /// valores satisfaz as duas regras, então valores diferentes não as tornam excludentes.
     /// </summary>
-    [Fact(DisplayName = "Pré-canonicalização: IGUAL a valores diferentes em fato de seleção múltipla não separa cota de ação afirmativa")]
-    public void PreCanon_FatoMultivalorado_NaoProvaExclusao()
+    [Fact(DisplayName = "Pré-canonicalização: IGUAL a valores diferentes em dado de seleção múltipla não separa cota de ação afirmativa")]
+    public void PreCanon_DadoMultivalorado_NaoProvaExclusao()
     {
         ProcessoSeletivo processo = CotaEAcaoAfirmativaPor("CONDICAO_ATENDIMENTO", "A", "B");
-        FatoColetado condicao = FatoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
+        DadoColetado condicao = DadoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
             .ComRotulo("Você se enquadra em alguma condição de atendimento?")
             .DoTipo(TipoDeCampo.EscolhaMultipla)
             .Construir();

@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 /// <summary>
 /// Manifestação e decisão concorrentes no mesmo item, com duas transações reais sobrepostas no PostgreSQL pelo host real
 /// (ADR-0163, UNI-REQ-0374): a manifestação muda a linha do item, condicionada ao mesmo token de concorrência da decisão,
-/// e quem grava depois de a outra ser confirmada perde com conflito, relê e refaz. Vale para o tipo de documento e o fato.
+/// e quem grava depois de a outra ser confirmada perde com conflito, relê e refaz. Vale para o tipo de documento e o dado.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class ManifestacaoEDecisaoConcorrentesTests : ManifestacaoDaProtecaoTestBase

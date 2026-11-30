@@ -48,7 +48,7 @@ internal static class RegrasDasOpcoesDoDado
 
     internal static IEnumerable<FieldError> OrigemDasOpcoesCompativel(string dadoCodigo, DadoDoCatalogoParaOpcoes? dado)
     {
-        if (AtendimentoEspecializado.GereOpcoesDoFato(dadoCodigo))
+        if (AtendimentoEspecializado.GereOpcoesDoDado(dadoCodigo))
         {
             return [Recusa(CampoDoDado, OpcoesDoDadoErrorCodes.GeridasPeloAtendimentoEspecializado, "As opções deste dado vêm do atendimento especializado; defina-as nele.")];
         }
@@ -187,7 +187,7 @@ internal static class RegrasDasOpcoesDoDado
         return SaoEdicoesDoEnem(configurada.DadoCodigo) ? MinimaDasEdicoesDoEnem : configurada.QuantidadeMinimaDeEscolhas ?? 0;
     }
 
-    internal static bool SaoEdicoesDoEnem(string dadoCodigo) => string.Equals(dadoCodigo, EdicoesDoEnem.Fato, StringComparison.Ordinal);
+    internal static bool SaoEdicoesDoEnem(string dadoCodigo) => string.Equals(dadoCodigo, EdicoesDoEnem.Dado, StringComparison.Ordinal);
 
     private static int? AnoDaEdicao(string codigo) =>
         codigo.Length == 4 && codigo.All(char.IsAsciiDigit) ? int.Parse(codigo, NumberStyles.None, CultureInfo.InvariantCulture) : null;

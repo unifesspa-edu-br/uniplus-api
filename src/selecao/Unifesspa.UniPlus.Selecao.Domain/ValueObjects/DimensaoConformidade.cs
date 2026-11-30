@@ -33,7 +33,7 @@ public static class DimensaoConformidade
     public const string TaxaInscricao = "taxa_inscricao";
     public const string ExigenciasDocumentais = "exigencias_documentais";
     public const string CascataRemanejamento = "cascata_remanejamento";
-    public const string ColetaDeFatos = "coleta_de_fatos";
+    public const string ColetaDeDados = "coleta_de_dados";
     public const string Fada = "fada";
     public const string Desempate = "desempate";
     public const string ProvaPresencial = "prova_presencial";
@@ -63,7 +63,7 @@ public static class DimensaoConformidade
         [TaxaInscricao] = "taxaDeInscricao",
         [ExigenciasDocumentais] = "documentosExigidos",
         [CascataRemanejamento] = "ordemDeRemanejamento",
-        [ColetaDeFatos] = "coleta",
+        [ColetaDeDados] = "coleta",
         [Fada] = "fada",
         [ProvaPresencial] = "provaPresencial",
         [ImportacaoDoResultado] = "importacao",
@@ -85,8 +85,8 @@ public static class DimensaoConformidade
         ["provaPresencial"] = ProvaPresencial,
         ["opcoesDeCurso"] = DistribuicaoVagas,
         ["distribuicaoVagas"] = DistribuicaoVagas,
-        ["formularios"] = ColetaDeFatos,
-        ["coleta"] = ColetaDeFatos,
+        ["formularios"] = ColetaDeDados,
+        ["coleta"] = ColetaDeDados,
         ["motivosDeDecisao"] = Cronograma,
         ["classificacao"] = Classificacao,
         ["cronograma"] = Cronograma,

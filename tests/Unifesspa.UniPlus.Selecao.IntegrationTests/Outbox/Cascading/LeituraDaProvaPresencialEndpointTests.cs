@@ -49,7 +49,7 @@ public sealed class LeituraDaProvaPresencialEndpointTests(CascadingFixture fixtu
 
     private static void PedirACidadeDeProvaNaInscricao(ProcessoSeletivo processo)
     {
-        FatoColetado cidade = FatoColetadoDeTeste.Coletando("CIDADE_DE_PROVA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
+        DadoColetado cidade = DadoColetadoDeTeste.Coletando("CIDADE_DE_PROVA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Cidade de prova")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

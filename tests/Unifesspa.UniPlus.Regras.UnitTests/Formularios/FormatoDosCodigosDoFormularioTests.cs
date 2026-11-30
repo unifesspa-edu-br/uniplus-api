@@ -71,13 +71,13 @@ public sealed class FormatoDosCodigosDoFormularioTests
     {
         FormaDoItem.ValidarFormaBasica(new string('A', 50), 0, "Campo").Should().BeEmpty();
         FormaDoItem.ValidarFormaBasica(new string('A', 51), 0, "Campo").Should().ContainSingle()
-            .Which.Error.Code.Should().Be(ItemFormularioErrorCodes.FatoCodigoTamanho);
+            .Which.Error.Code.Should().Be(ItemFormularioErrorCodes.DadoCodigoTamanho);
     }
 
     [Fact]
     public void MesclarItens_PaginaBasicaComEspaco_NaoEhASecaoReservada()
     {
-        FatoColetadoInput item = ConjuntoBasicoDaInscricao.Itens[0] with { PaginaCodigo = " DADOS_BASICOS" };
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens[0] with { PaginaCodigo = " DADOS_BASICOS" };
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([item], [], ConjuntoBasicoDaInscricao.Itens);
         erros.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.DadoBasicoAlterado);
     }
@@ -85,7 +85,7 @@ public sealed class FormatoDosCodigosDoFormularioTests
     [Fact]
     public void Referencia_PaginaBasicaComEspaco_NaoEhASecaoReservada()
     {
-        FatoColetadoInput item = ConjuntoBasicoDaInscricao.Itens[0] with
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens[0] with
         {
             PaginaCodigo = " DADOS_BASICOS",
             Apresentacao = ConjuntoBasicoDaInscricao.Itens[0].Apresentacao! with { Ajuda = "Ajuda diferente" },
@@ -96,7 +96,7 @@ public sealed class FormatoDosCodigosDoFormularioTests
     private static List<FieldError> Recusas(string codigo) =>
     [
         .. FormaDaPagina.Conferir(codigo, 0, TipoPaginaFormulario.Secao, "Título", null, null, false),
-        .. FormaDoGrupo.Conferir(codigo, 0, "Grupo", new OcorrenciasDoGrupo(0, 1, false), [("FATO", null, false)], new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre)),
+        .. FormaDoGrupo.Conferir(codigo, 0, "Grupo", new OcorrenciasDoGrupo(0, 1, false), [("DADO", null, false)], new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre)),
         .. FormaDoTermo.ValidarFormaBasica(codigo, 0),
     ];
 }

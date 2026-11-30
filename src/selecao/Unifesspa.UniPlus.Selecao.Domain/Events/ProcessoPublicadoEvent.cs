@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Events;
 /// Emitido por <see cref="Entities.ProcessoSeletivo.Publicar"/> (congelamento dos parâmetros na publicação, UNI-REQ-0019, Story
 /// #759). Carrega os identificadores forenses completos — <see cref="EditalId"/>,
 /// <see cref="SnapshotPublicacaoId"/> e os hashes — para que qualquer
-/// consumidor (drenado via cascading messages, ADR-0005) tenha o fato
+/// consumidor (drenado via cascading messages, ADR-0005) tenha o dado
 /// completo, sem precisar reconsultar o agregado.
 /// </summary>
 /// <remarks>

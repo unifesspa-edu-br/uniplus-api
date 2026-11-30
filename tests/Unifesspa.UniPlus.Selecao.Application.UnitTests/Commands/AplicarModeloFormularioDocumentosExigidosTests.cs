@@ -44,7 +44,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
             [[new CondicaoPrecondicaoInput("SOLICITA_ATENDIMENTO_ESPECIALIZADO", "IGUAL", JsonSerializer.SerializeToElement(true))]],
             PorOpcao: new ExigenciaPorOpcaoInput("CONDICAO_ATENDIMENTO", ["LACTANTE"]));
 
-    private static DocumentoExigidoDoModeloInput LaudoQueDependeDeUmFatoDerivado() =>
+    private static DocumentoExigidoDoModeloInput LaudoQueDependeDeUmDadoDerivado() =>
         new(
             "INSCRICAO",
             "LAUDO_MEDICO",
@@ -83,7 +83,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         DocumentoExigido laudo = _cenario.Processo.DocumentosExigidos.First(static d => d.TipoDocumentoCodigo == "LAUDO_MEDICO");
         laudo.ExigidoNaFaseId.Should().Be(fase.Id);
         laudo.ConsequenciaDoDescumprimento.Should().Be(Unifesspa.UniPlus.Regras.Enums.ConsequenciaDoDescumprimento.RetiraOAcrescimo);
-        laudo.Condicoes.Select(static c => (c.Fato, c.Clausula)).Should().BeEquivalentTo(
+        laudo.Condicoes.Select(static c => (c.Dado, c.Clausula)).Should().BeEquivalentTo(
             [("SOLICITA_ATENDIMENTO_ESPECIALIZADO", 0), ("CONDICAO_ATENDIMENTO", 0)]);
     }
 
@@ -140,7 +140,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
     {
         _cenario.FaseDoCronograma("INSCRICAO");
         _cenario.DeclararAtendimentoEspecializado();
-        int posicao = _cenario.Catalogo.FindIndex(static fato => fato.Codigo == "CONDICAO_ATENDIMENTO");
+        int posicao = _cenario.Catalogo.FindIndex(static dado => dado.Codigo == "CONDICAO_ATENDIMENTO");
         _cenario.Catalogo[posicao] = _cenario.Catalogo[posicao] with { ValoresDominioDeclarados = [new("PCD", "PcD", 0, true), new("LACTANTE", "Lactante", 1, false)] };
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(ModeloComDocumentos(DocumentoDoModelo("LAUDO_MEDICO", "PCD"), DocumentoDoModelo("LAUDO_MEDICO", "LACTANTE")));
@@ -199,7 +199,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(
             PapelDoFormularioDeTeste.Inscricao,
             [.. ConjuntoBasicoDaInscricao.Itens, Item("SOLICITA_ATENDIMENTO_ESPECIALIZADO", 100), Item("QUILOMBOLA", 101)],
-            documentos: ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(LaudoQueDependeDeUmFatoDerivado())));
+            documentos: ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(LaudoQueDependeDeUmDadoDerivado())));
 
         resultado.IsSuccess.Should().BeTrue(MotivosDaRecusa(resultado));
         resultado.Value!.DerivacoesCopiadas.Should().Contain("FLAG");
@@ -217,7 +217,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         SelecaoDosDocumentosDoModelo.ClausulasOfertadas(quando, ofertados)!.Should().HaveCount(esperadas);
     }
 
-    [Fact(DisplayName = "O documento multiplicado pelas opções do fato entra uma vez por opção ofertada, menos as excetuadas, e cada cópia vale só para quem declarou a opção")]
+    [Fact(DisplayName = "O documento multiplicado pelas opções do dado entra uma vez por opção ofertada, menos as excetuadas, e cada cópia vale só para quem declarou a opção")]
     public void PorOpcaoOfertada_UmaCopiaPorOpcaoOfertadaNaoExcetuada()
     {
         IReadOnlyDictionary<string, DominioDeValores> ofertados = CondicoesDeAtendimentoOfertadas("VISAO_MONOCULAR", "LACTANTE", "PCD");
@@ -226,7 +226,7 @@ public sealed class AplicarModeloFormularioDocumentosExigidosTests
         List<DocumentoExigidoDoModeloInput> copias = [.. SelecaoDosDocumentosDoModelo.PorOpcaoOfertada(laudo, ofertados)];
 
         copias.Should().OnlyContain(static c => c.PorOpcao == null && c.Indeferimento!.Obrigatorio == true);
-        copias.Select(static c => string.Join(" e ", c.Quando!.Single().Select(static k => $"{k.Fato}={k.Valor.GetRawText()}"))).Should().BeEquivalentTo(
+        copias.Select(static c => string.Join(" e ", c.Quando!.Single().Select(static k => $"{k.Dado}={k.Valor.GetRawText()}"))).Should().BeEquivalentTo(
         [
             "SOLICITA_ATENDIMENTO_ESPECIALIZADO=true e CONDICAO_ATENDIMENTO=\"PCD\"",
             "SOLICITA_ATENDIMENTO_ESPECIALIZADO=true e CONDICAO_ATENDIMENTO=\"VISAO_MONOCULAR\"",

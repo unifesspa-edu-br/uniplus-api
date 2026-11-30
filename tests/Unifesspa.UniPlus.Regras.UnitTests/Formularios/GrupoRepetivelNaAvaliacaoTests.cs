@@ -25,20 +25,20 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
             EntradaComGrupo(paginaConcluida: false, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "FILHO")), Ocorrencia("m2", ("PARENTESCO_MEMBRO_FAMILIA", "MAE"))])).Grupos.Single();
 
         avaliacao.Ocorrencias.Select(static o => o.Itens[1].Visivel).Should().Equal(Ternario.Verdadeiro, Ternario.Falso);
-        avaliacao.Ocorrencias.Select(static o => o.Estado).Should().Equal(EstadoFato.Indeterminado, EstadoFato.Resolvido);
-        avaliacao.Estado.Should().Be(EstadoFato.Indeterminado, "o grupo só resolve quando todas as ocorrências resolvem");
+        avaliacao.Ocorrencias.Select(static o => o.Estado).Should().Equal(EstadoDado.Indeterminado, EstadoDado.Resolvido);
+        avaliacao.Estado.Should().Be(EstadoDado.Indeterminado, "o grupo só resolve quando todas as ocorrências resolvem");
     }
 
     [Fact]
-    public void Grupo_OsFatosDeMembroNaoEntramNosFatosDoCandidato()
+    public void Grupo_OsDadosDeMembroNaoEntramNosDadosDoCandidato()
     {
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(
             ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
             EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "MAE"))]));
 
-        avaliacao.Fatos.Should().NotContainKey("PARENTESCO_MEMBRO_FAMILIA");
-        avaliacao.Grupos.Single().Estado.Should().Be(EstadoFato.Resolvido);
-        avaliacao.Grupos.Single().Ocorrencias.Single().Fatos["PARENTESCO_MEMBRO_FAMILIA"].Estado.Should().Be(EstadoFato.Resolvido);
+        avaliacao.Dados.Should().NotContainKey("PARENTESCO_MEMBRO_FAMILIA");
+        avaliacao.Grupos.Single().Estado.Should().Be(EstadoDado.Resolvido);
+        avaliacao.Grupos.Single().Ocorrencias.Single().Dados["PARENTESCO_MEMBRO_FAMILIA"].Estado.Should().Be(EstadoDado.Resolvido);
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: true, ocorrencias)).Grupos.Single();
 
         avaliacao.ContagemValida.Should().Be(valida);
-        avaliacao.Estado.Should().Be(valida ? EstadoFato.Resolvido : EstadoFato.Indeterminado);
+        avaliacao.Estado.Should().Be(valida ? EstadoDado.Resolvido : EstadoDado.Indeterminado);
     }
 
     [Fact]
@@ -69,9 +69,9 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     }
 
     [Theory]
-    [InlineData(0, EstadoFato.Resolvido)]
-    [InlineData(1, EstadoFato.Indeterminado)]
-    public void GrupoObrigatorio_ListaVazia_ResolveSoComMinimoZero(int minimo, EstadoFato esperado)
+    [InlineData(0, EstadoDado.Resolvido)]
+    [InlineData(1, EstadoDado.Indeterminado)]
+    public void GrupoObrigatorio_ListaVazia_ResolveSoComMinimoZero(int minimo, EstadoDado esperado)
     {
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
             ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
@@ -90,13 +90,13 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
             EntradaComGrupo(paginaConcluida, [])).Grupos.Single();
 
         avaliacao.ContagemValida.Should().BeTrue("o opcional aceita zero ocorrência");
-        avaliacao.Estado.Should().Be(EstadoFato.NaoInformado, "a lista vazia é resposta, mesmo com a página aberta");
+        avaliacao.Estado.Should().Be(EstadoDado.NaoInformado, "a lista vazia é resposta, mesmo com a página aberta");
     }
 
     [Theory]
-    [InlineData(true, EstadoFato.NaoInformado)]
-    [InlineData(false, EstadoFato.Indeterminado)]
-    public void GrupoOpcional_SemResposta_SoViraNaoInformadoComAPaginaConcluida(bool paginaConcluida, EstadoFato esperado)
+    [InlineData(true, EstadoDado.NaoInformado)]
+    [InlineData(false, EstadoDado.Indeterminado)]
+    public void GrupoOpcional_SemResposta_SoViraNaoInformadoComAPaginaConcluida(bool paginaConcluida, EstadoDado esperado)
     {
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
             ComGrupo(Grupo(Obrigatoriedade.Nunca, minimo: 0, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
@@ -137,7 +137,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: true, ocorrencias)).Grupos.Single();
 
         avaliacao.OcorrenciaDoCandidatoValida.Should().Be(valida);
-        avaliacao.Estado.Should().Be(valida ? EstadoFato.Resolvido : EstadoFato.Indeterminado);
+        avaliacao.Estado.Should().Be(valida ? EstadoDado.Resolvido : EstadoDado.Indeterminado);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: false, [])).Grupos.Single();
 
         avaliacao.OcorrenciaDoCandidatoValida.Should().BeTrue("a lista vazia não tem ocorrência do candidato a conferir");
-        avaliacao.Estado.Should().Be(EstadoFato.NaoInformado);
+        avaliacao.Estado.Should().Be(EstadoDado.NaoInformado);
     }
 
     private static DefinicaoFormulario FormularioComGrupoExibidoSoParaQuemConcorrePorRenda() => new(
@@ -175,7 +175,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
             EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "MAE"))], ("CONCORRER_RENDA", false))).Grupos.Single();
 
         avaliacao.Visivel.Should().Be(Ternario.Falso);
-        avaliacao.Estado.Should().Be(EstadoFato.NaoAplicavel);
+        avaliacao.Estado.Should().Be(EstadoDado.NaoAplicavel);
         avaliacao.Ocorrencias.Should().BeEmpty();
     }
 
@@ -185,14 +185,14 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     private static DefinicaoFormulario ComGrupo(DefinicaoGrupo grupo) =>
         new([new DefinicaoPagina(Pagina, exibicao: null, [], [grupo])], termos: [], derivacoes: []);
 
-    private static (string Id, (string Fato, object Valor)[] Respostas) Ocorrencia(string id, params (string Fato, object Valor)[] respostas) =>
+    private static (string Id, (string Dado, object Valor)[] Respostas) Ocorrencia(string id, params (string Dado, object Valor)[] respostas) =>
         (id, respostas);
 
     /// <summary>A entrada com as ocorrências do grupo <c>COMPOSICAO</c>, na ordem dada, e as respostas do candidato.</summary>
     private static EntradaAvaliacaoFormulario EntradaComGrupo(
         bool paginaConcluida,
-        IReadOnlyList<(string Id, (string Fato, object Valor)[] Respostas)> ocorrencias,
-        params (string Fato, object Valor)[] respostas) =>
+        IReadOnlyList<(string Id, (string Dado, object Valor)[] Respostas)> ocorrencias,
+        params (string Dado, object Valor)[] respostas) =>
         Entrada(paginaConcluida, respostas) with
         {
             RespostasDosGrupos = new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal)

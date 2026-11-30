@@ -37,7 +37,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// remover um tipo apontado como equivalente por outro <b>não</b> é bloqueado
 /// (CA-04) — o rótulo do outro fica apontando para um código sem alvo vivo.</para>
 /// <para>O tipo declara a proteção do documento que descreve — classificação, finalidade e hipótese
-/// legal, obrigatórias, com as mesmas regras do fato do candidato. O cadastro em si é dado
+/// legal, obrigatórias, com as mesmas regras do dado do candidato. O cadastro em si é dado
 /// institucional sem PII. A remoção é sempre soft-delete e nunca bloqueada por referência.</para>
 /// </remarks>
 public sealed class TipoDocumento : SoftDeletableEntity, IAuditableEntity

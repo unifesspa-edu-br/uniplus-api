@@ -16,7 +16,7 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 /// </summary>
 public sealed class FormularioApresentadoSemCatalogoVivoTests
 {
-    private const string LeitorDoCatalogo = "Unifesspa.UniPlus.Configuracao.Contracts.IFatoCandidatoReader";
+    private const string LeitorDoCatalogo = "Unifesspa.UniPlus.Configuracao.Contracts.IDadoCandidatoReader";
     private const string LeituraDoFormulario = "Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.ObterFormularioApresentadoQueryHandler";
     private const string EscritaDoFormulario = "Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos.DefinirFormularioCommandHandler";
 

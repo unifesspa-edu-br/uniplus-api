@@ -40,7 +40,7 @@ O problema é manter as decisões temporais e de auditoria que ainda são necess
 
 ### Decisões que permanecem vigentes
 
-- Fatos que precisam ser reproduzíveis preservam o estado de governança aplicável no instante da publicação ou do vínculo.
+- Dados que precisam ser reproduzíveis preservam o estado de governança aplicável no instante da publicação ou do vínculo.
 - Mudanças de responsabilidade e de associações institucionais preservam histórico temporal suficiente para reconstruir o contexto passado.
 - Cache e auditoria podem conservar dados e fatos, mas não decidem nem filtram acesso.
 - Operações públicas são declaradas explicitamente por seu contrato; decisões contextuais sobre recursos protegidos seguem a ADR-0078.

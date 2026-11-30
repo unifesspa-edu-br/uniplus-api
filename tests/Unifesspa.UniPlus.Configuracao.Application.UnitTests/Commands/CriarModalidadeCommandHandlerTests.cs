@@ -32,20 +32,20 @@ public sealed class CriarModalidadeCommandHandlerTests
     private static readonly IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>> Incondicional = [];
 
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly IFatoCandidatoRepository _fatoRepository = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dadoRepository = Substitute.For<IDadoCandidatoRepository>();
     private readonly IPrecedenciaFaseRepository _precedenciaRepository = Substitute.For<IPrecedenciaFaseRepository>();
 
     public CriarModalidadeCommandHandlerTests()
     {
-        _fatoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([Fato(OpcaoPelasCotasDaLei.Fato)]);
+        _dadoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([Dado(OpcaoPelasCotasDaLei.Dado)]);
         _precedenciaRepository.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns([]);
     }
 
     private static IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>> OptouPelasCotas(bool optou) =>
-        [[Condicao(OpcaoPelasCotasDaLei.Fato, optou)]];
+        [[Condicao(OpcaoPelasCotasDaLei.Dado, optou)]];
 
-    private static CondicaoDoPredicadoInput Condicao(string fato, bool valor) =>
-        new(fato, "IGUAL", JsonSerializer.SerializeToElement(valor));
+    private static CondicaoDoPredicadoInput Condicao(string dado, bool valor) =>
+        new(dado, "IGUAL", JsonSerializer.SerializeToElement(valor));
 
     private const string CodigoInstitucional = "PSVR_AMPLA";
 
@@ -55,7 +55,7 @@ public sealed class CriarModalidadeCommandHandlerTests
 
     private Task<Result<Guid>> Criar(CriarModalidadeCommand comando) =>
         CriarModalidadeCommandHandler.Handle(
-            comando, _repository, _fatoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
+            comando, _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
     [Fact(DisplayName = "Código livre cria a modalidade, persiste e retorna o Id")]
     public async Task Handle_CodigoLivre_CriaEPersiste()
@@ -349,7 +349,7 @@ public sealed class CriarModalidadeCommandHandlerTests
     {
         Result<Guid> resultado = await CriarModalidadeCommandHandler.Handle(
             new CriarModalidadeCommand(CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, NaturezaLegal: "AMPLA"),
-            _repository, _fatoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
+            _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle()
             .Which.Error.Code.Should().Be(ModalidadeErrorCodes.RegraDeAplicabilidadeObrigatoria);
@@ -395,31 +395,31 @@ public sealed class CriarModalidadeCommandHandlerTests
     [Fact(DisplayName = "A recusa do catálogo se acumula com a do agregado, sem persistir")]
     public async Task Handle_RecusaDoCatalogo_AcumulaComADoAgregado()
     {
-        _fatoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([Fato(OpcaoPelasCotasDaLei.Fato), FatoDesativado("PCD")]);
+        _dadoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([Dado(OpcaoPelasCotasDaLei.Dado), DadoDesativado("PCD")]);
         var comando = new CriarModalidadeCommand(
             CodigoInstitucional, Nome: ModalidadesDeTeste.Nome, Descricao: new string('a', 301), NaturezaLegal: "ACAO_AFIRMATIVA",
             ComposicaoVagas: "SUPLEMENTAR_AO_TOTAL", Remanejamento: new("DESTINO_UNICO", Destino: "AC"),
-            RegraDeAplicabilidade: [[Condicao(OpcaoPelasCotasDaLei.Fato, false), Condicao("PCD", true)]]);
+            RegraDeAplicabilidade: [[Condicao(OpcaoPelasCotasDaLei.Dado, false), Condicao("PCD", true)]]);
 
         Result<Guid> resultado = await Criar(comando);
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain(
-            [ModalidadeErrorCodes.DescricaoTamanho, ModalidadeErrorCodes.RegraCitaFatoDesativado]);
+            [ModalidadeErrorCodes.DescricaoTamanho, ModalidadeErrorCodes.RegraCitaDadoDesativado]);
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.DescricaoTamanho);
-        resultado.Errors.Single(static e => e.Error.Code == ModalidadeErrorCodes.RegraCitaFatoDesativado)
-            .Field.Should().Be("regraDeAplicabilidade[0][1].fato");
+        resultado.Errors.Single(static e => e.Error.Code == ModalidadeErrorCodes.RegraCitaDadoDesativado)
+            .Field.Should().Be("regraDeAplicabilidade[0][1].dado");
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
     }
 
-    private static FatoCandidato Fato(string codigo) =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, codigo, "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Sensivel, "Enquadramento na reserva de vagas.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+    private static DadoCandidato Dado(string codigo) =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, codigo, "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Sensivel, "Enquadramento na reserva de vagas.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
-    private static FatoCandidato FatoDesativado(string codigo)
+    private static DadoCandidato DadoDesativado(string codigo)
     {
-        FatoCandidato fato = Fato(codigo);
-        fato.Desativar();
-        return fato;
+        DadoCandidato dado = Dado(codigo);
+        dado.Desativar();
+        return dado;
     }
 }

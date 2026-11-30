@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 /// <param name="Codigo">O código do formulário.</param>
 /// <param name="Obrigatorio">Se o formulário é obrigatório; o facultativo não é da inscrição.</param>
-/// <param name="Itens">Os códigos dos fatos que o formulário coleta, na ordem.</param>
+/// <param name="Itens">Os códigos dos dados que o formulário coleta, na ordem.</param>
 /// <param name="Termos">Os códigos dos termos que o formulário exige.</param>
 internal sealed record FormularioDaInscricaoDeTeste(string Codigo, bool Obrigatorio, IReadOnlyList<string> Itens, IReadOnlyList<string> Termos)
 {
@@ -41,7 +41,7 @@ internal sealed record FormularioDaInscricaoDeTeste(string Codigo, bool Obrigato
         ConfiguracaoCom(formularios),
         DadosEdital.Criar(
             "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), Guid.CreateVersion7()).Value!,
-        new string('a', 64), "America/Belem", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(FatosDerivadosCongelados: new Dictionary<string, FatoDerivadoCongelado>()));
+        new string('a', 64), "America/Belem", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(DadosDerivadosCongelados: new Dictionary<string, DadoDerivadoCongelado>()));
 
     private static ColetaDeclarada ColetaDosFormularios(FormularioDaInscricaoDeTeste[] formularios, Guid faseDaInscricao, CronogramaDoProcesso cronograma)
     {
@@ -54,7 +54,7 @@ internal sealed record FormularioDaInscricaoDeTeste(string Codigo, bool Obrigato
             [], [], null);
     }
 
-    private IEnumerable<FatoColetado> ItensNo(FormularioProcesso declarado) => Itens.Select((fato, ordem) => Item(fato, ordem).NoFormulario(declarado));
+    private IEnumerable<DadoColetado> ItensNo(FormularioProcesso declarado) => Itens.Select((dado, ordem) => Item(dado, ordem).NoFormulario(declarado));
 
     private IEnumerable<TermoExigidoFormulario> TermosNo(FormularioProcesso declarado) => Termos.Select(termo => Termo(termo, Codigo).NoFormulario(declarado));
 
@@ -65,7 +65,7 @@ internal sealed record FormularioDaInscricaoDeTeste(string Codigo, bool Obrigato
             PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão e aceite", null, null).Value!,
         ]).Value!;
 
-    private static FatoColetado Item(string fato, int ordem) => FatoColetadoDeTeste.Coletando(fato, ordem)
+    private static DadoColetado Item(string dado, int ordem) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .NaSecao(FormularioDeTeste.Secao)

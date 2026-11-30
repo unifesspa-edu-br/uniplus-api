@@ -136,7 +136,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             return Result<CatalogoERecopia>.Failure(conferidos.Error!);
         }
 
-        IReadOnlyList<FieldError> daAprovacao = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, catalogo.TiposVivos, catalogo.Fatos).Errors;
+        IReadOnlyList<FieldError> daAprovacao = ConferenciaDaAprovacaoDaProtecao.Conferir(processo, catalogo.TiposVivos, catalogo.Dados).Errors;
         Result<RecopiadoAoCongelar> recopiado = await recopia.RecopiarAsync(processo, catalogo, origem, conferidos.Value!, cancellationToken).ConfigureAwait(false);
 
         return recopiado.IsFailure
@@ -157,7 +157,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         [
             .. NoDocumento([.. lidos.CausasDaAprovacao, .. daConfiguracao.Errors, .. daOperacao.CausasDosDocumentos], declaracao, origem),
             .. daOperacao.CausasDoPedido,
-            .. NoDocumento([.. daOperacao.CausasDosFatos, .. daOperacao.CausasDosPrazos], declaracao, origem),
+            .. NoDocumento([.. daOperacao.CausasDosDados, .. daOperacao.CausasDosPrazos], declaracao, origem),
             .. daOperacao.CausasDosCiclosNovos,
             .. daOperacao.CausasDoCorte,
         ];
@@ -174,12 +174,12 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
             processo, daOperacao.Documentos.Dados!, ato.Documento.HashSha256!, lidos.Fuso.Id,
             origem.Retificacao, daOperacao.Documentos.Conformidade,
             new DadosDeCatalogoDaConfiguracaoPublicada(
-                MetadadosFatosCongelados: daOperacao.Fatos.Metadados,
-                ValoresSelecionaveisCongelados: daOperacao.Fatos.Valores,
-                AgregadosDosGrupos: daOperacao.Fatos.Agregados,
-                ApresentacaoDosPressupostos: daOperacao.Fatos.Avaliavel!.ApresentacaoDosPressupostos,
+                MetadadosDadosCongelados: daOperacao.Dados.Metadados,
+                ValoresSelecionaveisCongelados: daOperacao.Dados.Valores,
+                AgregadosDosGrupos: daOperacao.Dados.Agregados,
+                ApresentacaoDosPressupostos: daOperacao.Dados.Avaliavel!.ApresentacaoDosPressupostos,
                 TiposDeAtoCongelados: daOperacao.Documentos.TiposDeAto,
-                FatosDerivadosCongelados: lidos.Recopiado.Protecao.FatosDerivados))
+                DadosDerivadosCongelados: lidos.Recopiado.Protecao.DadosDerivados))
         {
             Configuracao = processo.Declaracao([.. lidos.Cadastros.MotivosEscolhidos
                 .QueCompoemAVersao(LugaresDaDecisao.Da(processo.Declaracao())).Select(MotivoDeDecisaoDeclarado.DaEscolha)]),

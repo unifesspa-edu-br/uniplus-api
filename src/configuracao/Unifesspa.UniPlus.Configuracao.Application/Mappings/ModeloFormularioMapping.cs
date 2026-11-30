@@ -48,7 +48,7 @@ public static class ModeloFormularioMapping
     public static IEnumerable<string> DadosCitadosNasCondicoes(this ConteudoDoModelo conteudo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
-        return conteudo.CondicoesDasRegras().Select(static c => c.Fato).Distinct(StringComparer.Ordinal);
+        return conteudo.CondicoesDasRegras().Select(static c => c.Dado).Distinct(StringComparer.Ordinal);
     }
 
     private static PaginaDoFormularioDto PaginaParaLeitura(PaginaDoModelo pagina, QuantidadesDosDadosCitados quantidades) => new(
@@ -56,7 +56,7 @@ public static class ModeloFormularioMapping
         new ApresentacaoDaPaginaDto(pagina.Titulo, pagina.Descricao, pagina.Aviso), pagina.Exibicao is { } exibicao ? LeituraDeRegras.ToDto(exibicao, quantidades) : null);
 
     private static ItemDoModeloDto ItemParaLeitura(ItemDoModelo item, QuantidadesDosDadosCitados quantidades) => new(
-        item.FatoCodigo, item.Ordem, item.PaginaCodigo, item.Apresentacao.ToDto(), item.Regras.ToDto(quantidades));
+        item.DadoCodigo, item.Ordem, item.PaginaCodigo, item.Apresentacao.ToDto(), item.Regras.ToDto(quantidades));
 
     private static TermoDoModeloDto TermoParaLeitura(TermoDoModelo termo, QuantidadesDosDadosCitados quantidades) => new(
         termo.Codigo, termo.Ordem, new VersaoDoTermoDoModeloDto(termo.TermoId, termo.VersaoId), termo.Regras.ToDto(quantidades));
@@ -98,8 +98,8 @@ public static class ModeloFormularioMapping
         pagina.Codigo, pagina.Ordem, pagina.Tipo.Codigo(),
         new ApresentacaoDaPaginaInput(pagina.Titulo, pagina.Descricao, pagina.Aviso), pagina.Bloco?.Codigo(), EntradaDeRegras.ParaEntrada(pagina.Exibicao));
 
-    private static FatoColetadoInput ItemParaEntrada(ItemDoModelo campo) => new(
-        campo.FatoCodigo, campo.Ordem, EntradaDeRegras.ParaEntrada(campo.Apresentacao), EntradaDeRegras.ParaEntrada(campo.Regras), campo.PaginaCodigo);
+    private static DadoColetadoInput ItemParaEntrada(ItemDoModelo campo) => new(
+        campo.DadoCodigo, campo.Ordem, EntradaDeRegras.ParaEntrada(campo.Apresentacao), EntradaDeRegras.ParaEntrada(campo.Regras), campo.PaginaCodigo);
 
     private static TermoExigidoInput TermoParaEntrada(TermoDoModelo termo) => new(
         termo.Codigo, termo.Ordem, new VersaoDoTermoInput(termo.TermoId, termo.VersaoId), EntradaDeRegras.ParaEntrada(termo.Regras));

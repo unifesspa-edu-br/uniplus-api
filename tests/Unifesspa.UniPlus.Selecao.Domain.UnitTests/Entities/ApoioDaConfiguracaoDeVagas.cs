@@ -69,7 +69,7 @@ internal static class ApoioDaConfiguracaoDeVagas
         ConfiguracaoDistribuicaoVagas.Criar(
             Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = vagasOfertadasBase, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regra, Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { ModalidadesAdmitidas = modalidadesAdmitidas, OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { ModalidadesAdmitidas = modalidadesAdmitidas, OfertaCurso = OfertaCursoDeTeste.Medicina });
 
     /// <summary>Quadro fixado no edital que excede em 4 vagas e é reconciliado reduzindo a ampla concorrência.</summary>
     internal static ConfiguracaoDistribuicaoVagas CriarFixadoNoEditalComAjuste()
@@ -82,6 +82,6 @@ internal static class ApoioDaConfiguracaoDeVagas
 
         return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraComAcPcd(), RegraDeAjuste = RegraAjuste(), AjusteDoQuadro = new ParametrosReduzirDe("AC"), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
     }
 }

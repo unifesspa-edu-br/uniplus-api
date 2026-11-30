@@ -21,7 +21,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDeInsc
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessosDeInscricaoDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.PublicacaoDoProcessoDeTeste;
 
-/// <summary>Os números de documento (fatos Identificador, no nível superior e no grupo) da versão fixada de um processo publicado e divulgado: o que as definições das respostas marcam e a cifra do que o rascunho grava. O fato Identificador declarado (RG do candidato e do membro do grupo) é genérico, porque o catálogo semeado da Medicina ainda não declara nenhum fato Identificador próprio; a Medicina continua sendo um caso de validação da regra genérica.</summary>
+/// <summary>Os números de documento (dados Identificador, no nível superior e no grupo) da versão fixada de um processo publicado e divulgado: o que as definições das respostas marcam e a cifra do que o rascunho grava. O dado Identificador declarado (RG do candidato e do membro do grupo) é genérico, porque o catálogo semeado da Medicina ainda não declara nenhum dado Identificador próprio; a Medicina continua sendo um caso de validação da regra genérica.</summary>
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
 public sealed class CifraDosDocumentosDaVersaoFixadaTests
@@ -31,9 +31,9 @@ public sealed class CifraDosDocumentosDaVersaoFixadaTests
     public CifraDosDocumentosDaVersaoFixadaTests(InscricaoDbFixture fixture) => _cenario = new CenarioDeInscricaoPublicada(fixture);
 
     [Fact(DisplayName = "As definições da versão fixada distinguem identificadores e campos com cifra individual")]
-    public async Task Handle_ComProcessoPublicadoEDivulgadoReal_DefinicoesDasRespostasMarcamOsFatosIdentificador()
+    public async Task Handle_ComProcessoPublicadoEDivulgadoReal_DefinicoesDasRespostasMarcamOsDadosIdentificador()
     {
-        ProcessoSeletivo processo = NovoProcessoDeInscricao(nameof(Handle_ComProcessoPublicadoEDivulgadoReal_DefinicoesDasRespostasMarcamOsFatosIdentificador));
+        ProcessoSeletivo processo = NovoProcessoDeInscricao(nameof(Handle_ComProcessoPublicadoEDivulgadoReal_DefinicoesDasRespostasMarcamOsDadosIdentificador));
         await using UniPlusDbContext escrita = _cenario.CriarDbContext();
         (Guid processoId, InscricaoDto iniciar) = await _cenario.PublicarEIniciarAsync(escrita, processo, PersonasDeTeste.FernandaDrumond);
         iniciar.Formulario.Respostas.Keys.Should().Equal(["CPF"]);

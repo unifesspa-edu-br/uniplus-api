@@ -11,7 +11,7 @@ public sealed class EnderecoDaInscricaoRecord
 
     public Guid? OcorrenciaId { get; set; }
 
-    public string FatoCodigo { get; set; } = null!;
+    public string DadoCodigo { get; set; } = null!;
 
     public OrigemDaResposta Origem { get; set; }
 

@@ -70,7 +70,7 @@ public sealed class ItemAusenteNosPedidosDaProtecaoTests
 
         PedidoDeSolicitacao pedido = PedidoDeSolicitacao.Ler(itens);
 
-        pedido.Cadastros.Should().BeEquivalentTo([CadastroDoCatalogo.Fato, CadastroDoCatalogo.TipoDocumento]);
+        pedido.Cadastros.Should().BeEquivalentTo([CadastroDoCatalogo.Dado, CadastroDoCatalogo.TipoDocumento]);
         pedido.Itens.Should().ContainSingle().Which.Item.ItemId.Should().Be(tipoId);
     }
 

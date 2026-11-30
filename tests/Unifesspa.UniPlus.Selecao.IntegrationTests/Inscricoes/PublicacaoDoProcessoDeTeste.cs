@@ -39,10 +39,10 @@ internal static class PublicacaoDoProcessoDeTeste
 
         AcrescentarOpcoesDoProcesso(processo, valoresDoConjuntoBasico);
         return Canonicalizer.Canonicalizar(
-            new EntradaCanonicalizacao(processo, dados, hash64, FusoInstitucional.ZoneId, Retificacao: retificacao, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: valoresDoConjuntoBasico, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+            new EntradaCanonicalizacao(processo, dados, hash64, FusoInstitucional.ZoneId, Retificacao: retificacao, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: valoresDoConjuntoBasico, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
     }
 
-    // Cada fato de seleção do conjunto básico precisa de uma entrada não vazia.
+    // Cada dado de seleção do conjunto básico precisa de uma entrada não vazia.
     private static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> ValoresDoConjuntoBasico()
     {
         return CatalogoDoConjuntoBasico.ComValoresCongelados(new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(StringComparer.Ordinal)
@@ -66,9 +66,9 @@ internal static class PublicacaoDoProcessoDeTeste
     {
         // O campo cujas opções o processo oferta congela essas opções, pela mesma leitura que o
         // resolvedor da publicação usa.
-        foreach (FatoColetado campo in processo.Campos.Where(static c => OpcoesDoProcessoPorDado.OrigemDasOpcoes(c) == OrigemValoresColeta.OpcoesDoProcesso))
+        foreach (DadoColetado campo in processo.Campos.Where(static c => OpcoesDoProcessoPorDado.OrigemDasOpcoes(c) == OrigemValoresColeta.OpcoesDoProcesso))
         {
-            valoresDoConjuntoBasico[campo.FatoCodigo] = [.. processo.OpcoesDoProcesso(campo.FatoCodigo)
+            valoresDoConjuntoBasico[campo.DadoCodigo] = [.. processo.OpcoesDoProcesso(campo.DadoCodigo)
                 .Select(static o => new ValorDominioDeclaradoCongelado(o.Codigo, o.Rotulo, o.Ordem))];
         }
     }

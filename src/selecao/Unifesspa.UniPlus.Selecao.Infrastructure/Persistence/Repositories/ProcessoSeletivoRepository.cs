@@ -107,7 +107,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         carregada = ComDesempateEClassificacao(carregada);
         carregada = ComCronogramaDeFases(carregada);
         carregada = ComDocumentosExigidos(carregada);
-        carregada = ComColetaDeFatos(carregada);
+        carregada = ComColetaDeDados(carregada);
         carregada = ComTermosEFormularios(carregada);
         carregada = ComRegrasDeDerivacao(carregada);
         carregada = ComCascata(carregada);
@@ -160,7 +160,7 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
             .Include(p => p.RegrasDeComprovacao).ThenInclude(n => n.DocumentoExigido)
             .Include(p => p.RegrasDeComprovacao).ThenInclude(n => n.BasesLegais);
 
-    private static IQueryable<ProcessoSeletivo> ComColetaDeFatos(IQueryable<ProcessoSeletivo> query) =>
+    private static IQueryable<ProcessoSeletivo> ComColetaDeDados(IQueryable<ProcessoSeletivo> query) =>
         query
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
             .Include(p => p.GruposColetados).ThenInclude(g => g.Subitens)

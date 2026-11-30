@@ -6,7 +6,7 @@ public sealed record ConfiguracaoDoFadaDto(
     ReferenciaRegraDto Regra,
     decimal Fator,
     decimal? Teto,
-    string? FatoElegibilidadeCodigo,
+    string? DadoElegibilidadeCodigo,
     BaseLegalCongeladaDto BaseLegal);
 
 /// <summary>O snapshot congelado da Base Legal do FADA: o instrumento normativo e os municípios que ele beneficia.</summary>

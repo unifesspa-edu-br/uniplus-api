@@ -74,7 +74,7 @@ public sealed class CanonicalizerEProjecaoPuraTests
         "SerializacaoDoFada",
         "SerializacaoDoCronograma",
         "SerializacaoDoEdital",
-        "SerializacaoDosFatos",
+        "SerializacaoDosDados",
         "SerializacaoDosFormularios",
         "SerializacaoDosPredicados",
     ];

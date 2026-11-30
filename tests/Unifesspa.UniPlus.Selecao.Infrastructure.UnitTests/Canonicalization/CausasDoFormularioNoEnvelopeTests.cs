@@ -168,7 +168,7 @@ public sealed class CausasDoFormularioNoEnvelopeTests
 
     private static JsonArray ExibicaoIncoerente() => new(new JsonArray(new JsonObject
     {
-        ["codigoDoDado"] = "FATO",
+        ["codigoDoDado"] = "DADO",
         ["operador"] = "IGUAL",
         ["valor"] = new JsonArray(ValorFicticio),
     }));

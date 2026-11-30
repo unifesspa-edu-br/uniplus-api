@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public sealed record PaginaDoModelo(
     string Codigo, int Ordem, TipoPaginaFormulario Tipo, BlocoSistema? Bloco, string Titulo, string? Descricao, string? Aviso, PredicadoDnf? Exibicao)
 {
-    public IReadOnlyCollection<string> FatosCitados => Exibicao?.FatosCitados ?? [];
+    public IReadOnlyCollection<string> DadosCitados => Exibicao?.DadosCitados ?? [];
 
     /// <summary>A exibição da página, com o caminho do campo dela na entrada.</summary>
     public IReadOnlyList<PredicadoNaEntrada> Predicados() => [new("exibicao", Exibicao)];

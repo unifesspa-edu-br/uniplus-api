@@ -310,7 +310,7 @@ public sealed class PerfilContencaoTests
         retomada.VersaoQueEntrouId.Should().Be(perfil.VersaoVigente!.Id);
     }
 
-    [Fact(DisplayName = "A trilha segue a ordem dos fatos: cada registro tem posição local crescente")]
+    [Fact(DisplayName = "A trilha segue a ordem dos dados: cada registro tem posição local crescente")]
     public void Trilha_PosicoesLocaisCrescem()
     {
         Perfil perfil = Protegido();
@@ -357,7 +357,7 @@ public sealed class PerfilContencaoTests
         return gestaoPrimeiro ? (gestao, protecao) : (protecao, gestao);
     }
 
-    // As posições locais da trilha, na ordem em que os fatos aconteceram.
+    // As posições locais da trilha, na ordem em que os dados aconteceram.
     private static int[] PosicoesDaTrilha(Perfil perfil)
     {
         SuspensaoDoPerfil suspensao = perfil.Suspensoes.Single();

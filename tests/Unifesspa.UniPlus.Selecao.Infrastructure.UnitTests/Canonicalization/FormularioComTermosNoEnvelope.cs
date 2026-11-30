@@ -40,7 +40,7 @@ internal static class FormularioComTermosNoEnvelope
 
     internal static JsonArray Exibicao() => new(new JsonArray(new JsonObject
     {
-        ["codigoDoDado"] = "FATO",
+        ["codigoDoDado"] = "DADO",
         ["operador"] = "IGUAL",
         ["valor"] = true,
     }));

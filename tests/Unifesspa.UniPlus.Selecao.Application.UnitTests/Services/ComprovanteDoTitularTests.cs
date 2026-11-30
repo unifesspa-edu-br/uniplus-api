@@ -24,10 +24,10 @@ using static ComprovanteDeTeste;
 /// </summary>
 public sealed class ComprovanteDoTitularTests
 {
-    private static string RotuloDoBasico(string fatoCodigo) =>
-        FormularioDeTeste.DadosBasicos().Single(f => f.FatoCodigo == fatoCodigo).Rotulo;
+    private static string RotuloDoBasico(string dadoCodigo) =>
+        FormularioDeTeste.DadosBasicos().Single(f => f.DadoCodigo == dadoCodigo).Rotulo;
 
-    private static List<FatoColetado> BasicosE(params FatoColetado[] outros) => [.. FormularioDeTeste.DadosBasicos(), .. outros];
+    private static List<DadoColetado> BasicosE(params DadoColetado[] outros) => [.. FormularioDeTeste.DadosBasicos(), .. outros];
 
     [Fact(DisplayName = "O cabeçalho copia a posição do comprovante e o envio, e o rótulo do item é o da versão")]
     public void Montar_Cabecalho_CopiaPosicaoEEnvio()
@@ -87,8 +87,8 @@ public sealed class ComprovanteDoTitularTests
             PersonasDeTeste.NomeFernandaDrumond, NomeSocial: null, UsaNomeSocial: false, cpf.Mascarado));
     }
 
-    [Fact(DisplayName = "Os três fatos do nome ficam só no cartão e não se repetem nas seções")]
-    public void Montar_FatosDoNome_NaoSeRepetemNasSecoes()
+    [Fact(DisplayName = "Os três dados do nome ficam só no cartão e não se repetem nas seções")]
+    public void Montar_DadosDoNome_NaoSeRepetemNasSecoes()
     {
         Inscricao inscricao = UmaInscricao();
         ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(
@@ -184,7 +184,7 @@ public sealed class ComprovanteDoTitularTests
 
     private static GrupoColetado GrupoDeComposicao()
     {
-        FatoColetado parentesco = FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
+        DadoColetado parentesco = DadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
             .DeTexto("LIVRE")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

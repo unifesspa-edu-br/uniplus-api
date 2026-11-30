@@ -14,7 +14,7 @@ using Xunit;
 /// do <b>conteúdo</b> da configuração, nunca da ordem em que as coleções não ordenadas chegam ao
 /// agregado. Permutar a ordem de entrada de etapas, do atendimento especializado (condições, recursos e
 /// tipos de deficiência), distribuição de vagas e ofertas, critérios de desempate, cronograma de
-/// fases (inclusive as bancas requeridas de uma fase), fatos coletados, regras de derivação (a
+/// fases (inclusive as bancas requeridas de uma fase), dados coletados, regras de derivação (a
 /// lista externa, as regras internas de uma configuração e as condições dentro de uma regra),
 /// destinos da cascata de remanejamento (dentro de uma mesma origem) e as regras de comprovação e os itens dos grupos — sem mudar nenhum valor — SHALL produzir os mesmos bytes
 /// canônicos e o mesmo hash.
@@ -32,7 +32,7 @@ using Xunit;
 /// (<c>CondicaoOrigemId</c>/<c>RecursoOrigemId</c>/<c>TipoDeficienciaOrigemId</c>)
 /// — a segunda camada da política de ordenação, não a chave de conteúdo (ADR-0109 D9, a terceira e
 /// última camada, reservada a coleções sem identidade de negócio nenhuma). As duas entram nesta
-/// prova (a pré-condição correspondente confere que a permutação de fato inverte a ordem de
+/// prova (a pré-condição correspondente confere que a permutação de dado inverte a ordem de
 /// entrada de cada uma).
 /// </para>
 /// <para>
@@ -107,7 +107,7 @@ public sealed class EnvelopeCanonicoPermutacaoTests
     }
 
     /// <summary>
-    /// Pré-condição POR COLEÇÃO: sem provar que a permutação alterou DE FATO a ordem de entrada
+    /// Pré-condição POR COLEÇÃO: sem provar que a permutação alterou DE DADO a ordem de entrada
     /// DAQUELA coleção especificamente, uma coleção que o <c>permutar</c> não conseguisse inverter
     /// (por exemplo, porque o agregado a reordena na entrada) passaria por vacuidade — a
     /// comparação de bytes ao final compararia um envelope com ele mesmo, sob outro nome, e a
@@ -122,7 +122,7 @@ public sealed class EnvelopeCanonicoPermutacaoTests
         ConferirInversao(direto, permutado, "da distribuição de vagas por oferta",
             static p => p.DistribuicaoVagas.Select(static d => d.OfertaCursoOrigemId));
         ConferirInversaoDoCronograma(direto, permutado);
-        ConferirInversaoDosFatosEDaDerivacao(direto, permutado);
+        ConferirInversaoDosDadosEDaDerivacao(direto, permutado);
     }
 
     private static void ConferirInversao<T>(
@@ -179,16 +179,16 @@ public sealed class EnvelopeCanonicoPermutacaoTests
     /// <c>Ordem</c>/<c>Clausula</c> num factory futuro) passaria pela comparação de bytes ao final
     /// por vacuidade, sem que a lacuna aparecesse.
     /// </summary>
-    private static void ConferirInversaoDosFatosEDaDerivacao(ProcessoSeletivo direto, ProcessoSeletivo permutado)
+    private static void ConferirInversaoDosDadosEDaDerivacao(ProcessoSeletivo direto, ProcessoSeletivo permutado)
     {
         ConferirInversao(direto, permutado, "da lista de configurações de derivação",
-            static p => p.RegrasDerivacao.Select(static c => c.CodigoFato));
+            static p => p.RegrasDerivacao.Select(static c => c.CodigoDado));
         ConferirInversao(direto, permutado, "das condições aninhadas da regra que contribui COTISTA",
-            static p => RegraCotista(p).Condicoes.Select(static c => c.Fato));
+            static p => RegraCotista(p).Condicoes.Select(static c => c.Dado));
     }
 
-    private static ConfiguracaoDerivacaoFato DerivacaoDoRegimeDeIngresso(ProcessoSeletivo processo) =>
-        processo.RegrasDerivacao.Single(static c => c.CodigoFato == "REGIME_INGRESSO");
+    private static ConfiguracaoDerivacaoDado DerivacaoDoRegimeDeIngresso(ProcessoSeletivo processo) =>
+        processo.RegrasDerivacao.Single(static c => c.CodigoDado == "REGIME_INGRESSO");
 
     private static RegraDerivacaoConfigurada RegraCotista(ProcessoSeletivo processo) =>
         DerivacaoDoRegimeDeIngresso(processo).Regras.Single(static r => r.Contribui == "COTISTA");
@@ -210,7 +210,7 @@ public sealed class EnvelopeCanonicoPermutacaoTests
         bytesPermutado.Bytes.Should().Equal(bytesDireto.Bytes,
             "o envelope depende só do conteúdo — permutar a ordem de entrada de etapas, atendimento especializado, " +
             "distribuição/ofertas, critérios de desempate, cronograma de fases (inclusive as bancas requeridas " +
-            "de uma fase), fatos coletados, regras de derivação (a lista externa, as regras internas de uma " +
+            "de uma fase), dados coletados, regras de derivação (a lista externa, as regras internas de uma " +
             "configuração e as condições dentro de uma regra), destinos da cascata e as regras de comprovação " +
             "não muda um único byte");
         PerfilCanonicoV1.Instancia.HashHex(bytesPermutado.Bytes)

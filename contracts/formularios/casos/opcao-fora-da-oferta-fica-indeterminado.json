@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "TIPO_ENDERECO",
+            "dadoCodigo": "TIPO_ENDERECO",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -42,7 +42,7 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "TIPO_ENDERECO",
+        "dadoCodigo": "TIPO_ENDERECO",
         "estado": "INDETERMINADO"
       }
     ]

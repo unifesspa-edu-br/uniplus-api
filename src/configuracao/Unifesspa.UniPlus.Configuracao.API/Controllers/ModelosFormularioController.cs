@@ -178,7 +178,7 @@ public sealed class ModelosFormularioController : ControllerBase
 
     /// <summary>
     /// Cadastra o modelo desativado; ele entra na escolha de processos novos pela ativação. O código
-    /// e a declaração — se serve à fase de inscrição e se é obrigatório — são imutáveis; o conteúdo é conferido contra o catálogo de fatos, de termos e de
+    /// e a declaração — se serve à fase de inscrição e se é obrigatório — são imutáveis; o conteúdo é conferido contra o catálogo de dados, de termos e de
     /// tipos de processo.
     /// </summary>
     [HttpPost("admin/modelos-formulario")]

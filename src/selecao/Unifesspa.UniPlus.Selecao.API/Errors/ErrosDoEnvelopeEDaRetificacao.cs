@@ -30,14 +30,14 @@ internal static class ErrosDoEnvelopeEDaRetificacao
     [
         // O If-Match da inscrição que a gramática da RFC 9110 recusa: 400, antes de a operação ser tentada.
         new("Precondicao.Malformada", new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.precondicao_malformada", "If-Match sintaticamente inválido (RFC 9110 §8.8.3)")),
-        // Fatos das versões publicadas (UNI-REQ-0144): o candidato pode ter preenchido um formulário
-        // em qualquer versão publicada, então a retificação não usa, de outro formulário, fato que não foi
-        // coletado em todas elas, e não retira da inscrição o fato que ela já coletava.
-        new("Retificacao.FatoAusenteDeVersaoPublicada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.retificacao.fato_ausente_de_versao_publicada", "Fato de outro formulário não coletado em todas as versões publicadas")),
-        new("Retificacao.FatoJaColetadoRemovido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.retificacao.fato_ja_coletado_removido", "A retificação não retira da inscrição fato que ela já coleta")),
-        // O candidato pode ter respondido o fato em qualquer versão publicada: a retificação não troca
+        // Dados das versões publicadas (UNI-REQ-0144): o candidato pode ter preenchido um formulário
+        // em qualquer versão publicada, então a retificação não usa, de outro formulário, dado que não foi
+        // coletado em todas elas, e não retira da inscrição o dado que ela já coletava.
+        new("Retificacao.DadoAusenteDeVersaoPublicada", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.retificacao.dado_ausente_de_versao_publicada", "Dado de outro formulário não coletado em todas as versões publicadas")),
+        new("Retificacao.DadoJaColetadoRemovido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.retificacao.dado_ja_coletado_removido", "A retificação não retira da inscrição dado que ela já coleta")),
+        // O candidato pode ter respondido o dado em qualquer versão publicada: a retificação não troca
         // o eixo que a versão publicada congelou, e a mudança vale para processo novo.
-        new("Retificacao.EixoDoFatoJaColetadoAlterado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.retificacao.eixo_do_fato_ja_coletado_alterado", "A retificação não troca o eixo de fato já coletado por versão publicada")),
+        new("Retificacao.EixoDoDadoJaColetadoAlterado", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.retificacao.eixo_do_dado_ja_coletado_alterado", "A retificação não troca o eixo de dado já coletado por versão publicada")),
         // A allowlist que falha FECHADA: só o rascunho aceita mutação da configuração, e todo estado
         // novo nasce imutável por omissão.
         new("ProcessoSeletivo.MutacaoForaDeEstadoEditavel", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.mutacao_fora_de_estado_editavel", "O processo não está em um estado que aceite mutação da configuração")),

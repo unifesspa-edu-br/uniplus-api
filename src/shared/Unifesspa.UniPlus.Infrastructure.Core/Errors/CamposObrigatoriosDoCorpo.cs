@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 /// <para>
 /// O ASP.NET trata a propriedade de tipo de referência não anulável como se tivesse
 /// <c>[Required]</c>. Depois que o corpo é lido, a propriedade vazia reprova no <c>ModelState</c>
-/// com uma chave que nomeia o caminho C# (<c>[0].Documento.Condicoes[0].Fato</c>), e a resposta
+/// com uma chave que nomeia o caminho C# (<c>[0].Documento.Condicoes[0].Dado</c>), e a resposta
 /// padrão do framework sai fora do envelope da ADR-0023.
 /// </para>
 /// <para>

@@ -58,20 +58,20 @@ public sealed class ObterFormularioApresentadoDoRascunhoTests
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Habilitação do rascunho");
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("CONDICAO_DA_HABILITACAO", 0).DoTipo(TipoDeCampo.SimOuNao).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+            [DadoColetadoDeTeste.Coletando("CONDICAO_DA_HABILITACAO", 0).DoTipo(TipoDeCampo.SimOuNao).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
         Result<FormularioApresentadoDoProcessoDto> daHabilitacao = await ObterAsync(processo, CodigoDaHabilitacao, CondicaoDaHabilitacaoNoCatalogo());
 
         daHabilitacao.IsSuccess.Should().BeTrue(daHabilitacao.Error?.Message);
         daHabilitacao.Value!.Codigo.Should().Be(CodigoDaHabilitacao);
-        daHabilitacao.Value.Formulario.Coleta.Itens.Select(static i => i.FatoCodigo).Should().Equal("CONDICAO_DA_HABILITACAO");
+        daHabilitacao.Value.Formulario.Coleta.Itens.Select(static i => i.DadoCodigo).Should().Equal("CONDICAO_DA_HABILITACAO");
     }
 
     [Fact(DisplayName = "O rascunho apresenta a data resolvida para a faixa etária citada")]
     public async Task Handle_FaixaEtariaCitada_ApresentaDataResolvida()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Data do rascunho", out Guid fase);
-        processo.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
+        processo.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
         CondicaoGatilho condicao = CondicaoGatilho.Criar(0, "FAIXA_ETARIA", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!;
         DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo().NaFase(fase)
             .ComTipo("DECLARACAO_MAIORIDADE", "Declaração de maioridade", "PESSOAL")
@@ -98,19 +98,19 @@ public sealed class ObterFormularioApresentadoDoRascunhoTests
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
 
-    private static FatoCandidatoView CondicaoDaHabilitacaoNoCatalogo() => CatalogoDoConjuntoBasico.Fatos.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with
+    private static DadoCandidatoView CondicaoDaHabilitacaoNoCatalogo() => CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with
     {
         Codigo = "CONDICAO_DA_HABILITACAO",
         Binding = "CAMPO_FORMULARIO:CONDICAO_DA_HABILITACAO",
     };
 
     private static Task<Result<FormularioApresentadoDoProcessoDto>> ObterAsync(
-        ProcessoSeletivo processo, string formularioCodigo, params FatoCandidatoView[] fatosDoCatalogo)
+        ProcessoSeletivo processo, string formularioCodigo, params DadoCandidatoView[] dadosDoCatalogo)
     {
         IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
         repositorio.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(fatosDoCatalogo));
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(dadosDoCatalogo));
 
         return ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
             new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, formularioCodigo), repositorio, catalogo, new ResolvedorFusoDeTeste(), CancellationToken.None);

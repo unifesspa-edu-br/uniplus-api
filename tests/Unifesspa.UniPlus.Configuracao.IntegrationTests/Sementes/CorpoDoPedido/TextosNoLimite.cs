@@ -22,12 +22,12 @@ internal static class TextosNoLimite
         where TEnum : struct, Enum =>
         CatalogoDe<TEnum>.Todos().Select(static c => c.Codigo).MaxBy(static c => c.Length)!;
 
-    public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Predicado(DimensoesDasSementesDoModelo dimensoes, int tamanhoDoFato) =>
+    public static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Predicado(DimensoesDasSementesDoModelo dimensoes, int tamanhoDoDado) =>
     [
         .. Enumerable.Range(0, dimensoes.Clausulas).Select(clausula =>
-            (IReadOnlyList<CondicaoPrecondicaoInput>)[.. Enumerable.Range(0, dimensoes.Condicoes).Select(condicao => Condicao(tamanhoDoFato, clausula * 100 + condicao))]),
+            (IReadOnlyList<CondicaoPrecondicaoInput>)[.. Enumerable.Range(0, dimensoes.Condicoes).Select(condicao => Condicao(tamanhoDoDado, clausula * 100 + condicao))]),
     ];
 
-    private static CondicaoPrecondicaoInput Condicao(int tamanhoDoFato, int indice) =>
-        new(Codigo(tamanhoDoFato, indice), Operador.Igual.Codigo(), JsonSerializer.SerializeToElement(Codigo(tamanhoDoFato, indice)));
+    private static CondicaoPrecondicaoInput Condicao(int tamanhoDoDado, int indice) =>
+        new(Codigo(tamanhoDoDado, indice), Operador.Igual.Codigo(), JsonSerializer.SerializeToElement(Codigo(tamanhoDoDado, indice)));
 }

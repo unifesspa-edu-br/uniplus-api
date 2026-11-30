@@ -148,7 +148,7 @@ Regras comuns:
 | `formulario.schema.json` | `etapas` | `paginas` |
 | `formulario.schema.json` e `item-do-formulario.schema.json` | `etapaCodigo` | `paginaCodigo` |
 | `item-do-formulario.schema.json` | `precondicao` | `exibicao` |
-| `coleta.schema.json` | `referenciaTemporalFatos` | `referenciaTemporalDosDados` |
+| `coleta.schema.json` | `referenciaTemporalDados` | `referenciaTemporalDosDados` |
 | `documento.schema.json` | `bonusRegional` | `fada` |
 | arquivo do esquema | `bonus-regional.schema.json` | `fada.schema.json` |
 | `fada.schema.json` | `fatoElegibilidadeCodigo` | `codigoDoDadoDeElegibilidade` |

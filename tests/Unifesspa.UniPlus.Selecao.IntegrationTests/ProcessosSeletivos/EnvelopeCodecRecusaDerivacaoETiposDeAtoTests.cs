@@ -12,13 +12,13 @@ using Xunit;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AdulteracaoDeEnvelopeDeTeste;
 
 /// <summary>
-/// A coleta de fatos, a derivação e o grafo conjunto (Story #928), e as classificações congeladas dos tipos
-/// de ato e dos fatos derivados: o que o decoder recusa por ser forma ou vocabulário que o encoder nunca
+/// A coleta de dados, a derivação e o grafo conjunto (Story #928), e as classificações congeladas dos tipos
+/// de ato e dos dados derivados: o que o decoder recusa por ser forma ou vocabulário que o encoder nunca
 /// emite.
 /// </summary>
 public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
 {
-    // ── Coleta de fatos / derivação / grafo conjunto (Story #928, §7.4) ──
+    // ── Coleta de dados / derivação / grafo conjunto (Story #928, §7.4) ──
 
     [Fact(DisplayName = "Versão do interpretador de derivação desconhecida é recusada")]
     public void VersaoInterpretadorDesconhecida_Recusa()
@@ -67,10 +67,10 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
         {
-            // RENDA é o fato com pré-condição; troca-a por um DNF vazio, que o decoder colapsaria para
+            // RENDA é o dado com pré-condição; troca-a por um DNF vazio, que o decoder colapsaria para
             // "sem pré-condição" — uma forma que o encoder jamais emite (a ausência de condição é null).
             JsonObject renda = envelope["dadosDosFormularios"]!.AsArray()
-                .Single(fato => fato!["codigoDoDado"]!.GetValue<string>() == "RENDA")!.AsObject();
+                .Single(dado => dado!["codigoDoDado"]!.GetValue<string>() == "RENDA")!.AsObject();
             renda["exibicao"] = clausulaVazia ? new JsonArray(new JsonArray()) : new JsonArray();
         });
 
@@ -86,7 +86,7 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
         {
             AcrescentarFormularioSemTermosAntesDaInscricao(envelope, "HABILITACAO");
-            FatoColetadoPorCodigo(envelope, "RENDA")["formularioCodigo"] = "HABILITACAO";
+            DadoColetadoPorCodigo(envelope, "RENDA")["formularioCodigo"] = "HABILITACAO";
         });
 
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
@@ -145,8 +145,8 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
-    [Fact(DisplayName = "Fato derivado congelado com classificação fora do vocabulário: recusa, e não uma proteção inventada")]
-    public void FatoDerivadoComClassificacaoForaDoVocabulario_Recusa()
+    [Fact(DisplayName = "Dado derivado congelado com classificação fora do vocabulário: recusa, e não uma proteção inventada")]
+    public void DadoDerivadoComClassificacaoForaDoVocabulario_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
             envelope["dadosCalculados"]!.AsArray()[0]!.AsObject()["classificacaoProtecao"] = "SECRETO");
@@ -155,11 +155,11 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
-    [Theory(DisplayName = "Fato derivado congelado com domínio, cardinalidade ou hipótese legal fora do vocabulário: recusa")]
+    [Theory(DisplayName = "Dado derivado congelado com domínio, cardinalidade ou hipótese legal fora do vocabulário: recusa")]
     [InlineData("tipo")]
     [InlineData("quantidadeDeValores")]
     [InlineData("hipoteseLegal")]
-    public void FatoDerivadoComTokenForaDoVocabulario_Recusa(string chave)
+    public void DadoDerivadoComTokenForaDoVocabulario_Recusa(string chave)
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
             envelope["dadosCalculados"]!.AsArray()[0]!.AsObject()[chave] = "INVENTADO");
@@ -168,8 +168,8 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
-    [Fact(DisplayName = "Fato coletado congelado com hipótese legal fora do vocabulário: recusa")]
-    public void FatoColetadoComHipoteseLegalForaDoVocabulario_Recusa()
+    [Fact(DisplayName = "Dado coletado congelado com hipótese legal fora do vocabulário: recusa")]
+    public void DadoColetadoComHipoteseLegalForaDoVocabulario_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
             envelope["dadosDosFormularios"]!.AsArray()[0]!.AsObject()["hipoteseLegal"] = "INVENTADA");
@@ -178,8 +178,8 @@ public sealed class EnvelopeCodecRecusaDerivacaoETiposDeAtoTests
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
     }
 
-    [Fact(DisplayName = "Fato derivado congelado sem a hipótese legal no envelope: recusa, e não 'sem hipótese' por omissão")]
-    public void FatoDerivadoSemHipoteseLegal_Recusa()
+    [Fact(DisplayName = "Dado derivado congelado sem a hipótese legal no envelope: recusa, e não 'sem hipótese' por omissão")]
+    public void DadoDerivadoSemHipoteseLegal_Recusa()
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
             envelope["dadosCalculados"]!.AsArray()[0]!.AsObject().Remove("hipoteseLegal"));

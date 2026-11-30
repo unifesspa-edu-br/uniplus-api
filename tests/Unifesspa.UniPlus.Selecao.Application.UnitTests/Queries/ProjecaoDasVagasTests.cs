@@ -37,7 +37,7 @@ public sealed class ProjecaoDasVagasTests
         ConfiguracaoDistribuicaoVagas configuracao = DistribuicaoDaLeiDeCotas(
             ReferenciaRegra.De(codigoCongelado, versaoCongelada, new string('c', 64)));
 
-        ConfiguracaoDistribuicaoVagasDto dto = ProjecaoDasVagas.ProjetarDistribuicao(configuracao, QuantidadesDeTeste.DeUmValor(OpcaoPelasCotasDaLei.Fato));
+        ConfiguracaoDistribuicaoVagasDto dto = ProjecaoDasVagas.ProjetarDistribuicao(configuracao, QuantidadesDeTeste.DeUmValor(OpcaoPelasCotasDaLei.Dado));
 
         dto.RamoDaDistribuicao.Should().Be(ModoDeMontagemDoQuadroDeVagas.LeiDeCotas.Codigo());
         dto.RegraDistribuicao.Codigo.Should().Be(codigoCongelado);
@@ -52,7 +52,7 @@ public sealed class ProjecaoDasVagasTests
                 RegraDeDistribuicao = regraDistribuicao,
                 Modalidades = [NovaModalidade(ModalidadesFederaisLei12711.Ac, NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas, 50)],
             },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoDaLeiDeCotas(ReferenciaRegra regraDistribuicao) =>
         ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
@@ -65,7 +65,7 @@ public sealed class ProjecaoDasVagasTests
                 ReferenciaDemografica = ReferenciaReservaDemograficaSnapshot.Criar(Guid.CreateVersion7(), "2022", 50m, 10m, 10m, "Censo 2022").Value!,
                 Modalidades = ModalidadesDaLeiDeCotas(),
             },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static List<ModalidadeSelecionada> ModalidadesDaLeiDeCotas() =>
     [

@@ -62,10 +62,10 @@ public sealed class FormulariosPorCodigoNaConfiguracaoTests
             .IsSuccess.Should().BeTrue();
         processo.DefinirItens([Item("CERTIFICADO", 7), Item("DIPLOMA", 3)], PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
-        IReadOnlyList<FatoColetado> ordenados = [.. OrdemDaConfiguracao.Campos([.. processo.Campos.Reverse()], processo.Formularios)];
+        IReadOnlyList<DadoColetado> ordenados = [.. OrdemDaConfiguracao.Campos([.. processo.Campos.Reverse()], processo.Formularios)];
 
         Guid habilitacao = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id;
-        ordenados.Take(2).Select(static f => f.FatoCodigo).Should().Equal("DIPLOMA", "CERTIFICADO");
+        ordenados.Take(2).Select(static f => f.DadoCodigo).Should().Equal("DIPLOMA", "CERTIFICADO");
         ordenados.Take(2).Should().OnlyContain(f => f.FormularioId == habilitacao, "HABILITACAO vem antes de INSCRICAO na ordem ordinal");
         ordenados.Skip(2).Select(static f => f.Ordem).Should().BeInAscendingOrder();
     }
@@ -73,9 +73,9 @@ public sealed class FormulariosPorCodigoNaConfiguracaoTests
     [Fact(DisplayName = "Os campos de um mesmo grupo saem na ordem do campo")]
     public void CamposDoGrupo_OrdenaPelaOrdemDoCampo()
     {
-        FatoColetado[] campos = [Item("RENDA", 2), Item("PARENTESCO_MEMBRO_FAMILIA", 0), Item("NOME_DO_MEMBRO", 1)];
+        DadoColetado[] campos = [Item("RENDA", 2), Item("PARENTESCO_MEMBRO_FAMILIA", 0), Item("NOME_DO_MEMBRO", 1)];
 
-        OrdemDaConfiguracao.CamposDoGrupo(campos).Select(static c => c.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
+        OrdemDaConfiguracao.CamposDoGrupo(campos).Select(static c => c.DadoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
     }
 
     [Fact(DisplayName = "O item sem seção, no formulário que as exige, é recusado na publicação")]
@@ -84,7 +84,7 @@ public sealed class FormulariosPorCodigoNaConfiguracaoTests
         (ProcessoSeletivo processo, FaseCronograma fase) = ProcessoComFormularioDaInscricao();
         processo.DefinirFormulario(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Habilitacao, fase.Id), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [Item("DIPLOMA", 0, pagina: null)], null)
+        processo.DefinirDadosColetados(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), [Item("DIPLOMA", 0, pagina: null)], null)
             .IsSuccess.Should().BeTrue();
 
         DomainError? recusa = PendenciasDosFormularios.PendenciaDosItensForaDeSecao(processo.Declaracao());

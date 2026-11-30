@@ -36,14 +36,14 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
     [InlineData(" MODALIDADE")]
     [InlineData("MODALIDADE ")]
     [InlineData("modalidade")]
-    public async Task Handle_CodigoDeFatoDiferenteDoCatalogo_Recusa(string codigo)
+    public async Task Handle_CodigoDeDadoDiferenteDoCatalogo_Recusa(string codigo)
     {
         ProcessoSeletivo processo = ProcessoBase();
         Mocks mocks = NovosMocks(processo, processo.Id);
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
             [new ConfiguracaoDerivacaoInput(codigo, [new RegraDerivacaoInput(0, null, "AC")])]));
 
-        resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoFato.FatoDesconhecido");
+        resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoDado.DadoDesconhecido");
         resultado.Error.Message.Should().NotContain(codigo);
         processo.RegrasDerivacao.Should().BeEmpty();
     }
@@ -75,11 +75,11 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         ]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.RegrasDerivacao.Should().ContainSingle(c => c.CodigoFato == Derivado);
+        processo.RegrasDerivacao.Should().ContainSingle(c => c.CodigoDado == Derivado);
         await mocks.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Fato alvo fora do vocabulário é recusado como desconhecido")]
+    [Fact(DisplayName = "Dado alvo fora do vocabulário é recusado como desconhecido")]
     public async Task Handle_AlvoDesconhecido_Retorna422()
     {
         ProcessoSeletivo processo = ProcessoBase();
@@ -90,10 +90,10 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoFato.FatoDesconhecido");
+        resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoDado.DadoDesconhecido");
     }
 
-    [Fact(DisplayName = "Fato alvo declarado (não derivável) é recusado")]
+    [Fact(DisplayName = "Dado alvo declarado (não derivável) é recusado")]
     public async Task Handle_AlvoDeclarado_RetornaNaoDerivavel()
     {
         ProcessoSeletivo processo = ProcessoBase();
@@ -104,19 +104,19 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoFato.FatoNaoDerivavel");
+        resultado.Error!.Code.Should().Be("ConfiguracaoDerivacaoDado.DadoNaoDerivavel");
         resultado.Error.Message.Should().NotContain("COR_RACA");
     }
 
-    [Theory(DisplayName = "O domínio do fato no catálogo decide a forma das regras: o booleano não contribui código e o categórico, mesmo de fonte não enumerável, contribui")]
+    [Theory(DisplayName = "O domínio do dado no catálogo decide a forma das regras: o booleano não contribui código e o categórico, mesmo de fonte não enumerável, contribui")]
     [InlineData(TipoDoDado.SimOuNao, null, null)]
-    [InlineData(TipoDoDado.SimOuNao, "INDIGENA", "ConfiguracaoDerivacaoFato.ContribuicaoIncoerenteComODominio")]
-    [InlineData(TipoDoDado.Opcao, null, "ConfiguracaoDerivacaoFato.ContribuicaoIncoerenteComODominio")]
+    [InlineData(TipoDoDado.SimOuNao, "INDIGENA", "ConfiguracaoDerivacaoDado.ContribuicaoIncoerenteComODominio")]
+    [InlineData(TipoDoDado.Opcao, null, "ConfiguracaoDerivacaoDado.ContribuicaoIncoerenteComODominio")]
     public async Task Handle_ContribuicaoConformeODominioDoDerivado_AceitaOuRecusa(TipoDoDado dominio, string? contribui, string? recusa)
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
-        PrepararFatoDerivado(mocks, dominio);
+        PrepararDadoDerivado(mocks, dominio);
         DefinirRegrasDerivacaoCommand command = new(processo.Id,
             [new ConfiguracaoDerivacaoInput("INDIGENA_DECLARADO",
                 [new RegraDerivacaoInput(0, [[Condicao("COR_RACA", "IGUAL", "INDIGENA")]], contribui)])]);
@@ -127,29 +127,29 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         resultado.Error?.Message.Should().NotContain("INDIGENA_DECLARADO");
     }
 
-    private static void PrepararFatoDerivado(Mocks mocks, TipoDoDado dominio)
+    private static void PrepararDadoDerivado(Mocks mocks, TipoDoDado dominio)
     {
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
         [
             .. VocabularioSeed(),
-            FatoDerivadoDoCatalogo("INDIGENA_DECLARADO", "Indígena declarado", dominio, QuantidadeDeValores.ValorUnico, null, [], dominio == TipoDoDado.SimOuNao ? null : FonteValoresFato.UnidadesFederativas),
+            DadoDerivadoDoCatalogo("INDIGENA_DECLARADO", "Indígena declarado", dominio, QuantidadeDeValores.ValorUnico, null, [], dominio == TipoDoDado.SimOuNao ? null : FonteValoresDado.UnidadesFederativas),
         ]));
     }
 
     [Theory(DisplayName = "Derivado de fonte global contribui valor do catálogo; o desativado é recusado como desativado e o desconhecido como fora do domínio")]
     [InlineData("EJA", null)]
     [InlineData("PROFICIENCIA", VinculoCatalogoErrorCodes.ValorDesativado)]
-    [InlineData("XYZ", "RegrasDerivacaoFato.ContribuiForaDoDominio")]
+    [InlineData("XYZ", "RegrasDerivacaoDado.ContribuiForaDoDominio")]
     public async Task Handle_DerivadoDeFonteGlobal_ContribuiSoValorVigente(string contribui, string? recusa)
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
         [
             .. VocabularioSeed(),
-            FatoDerivadoDoCatalogo(
+            DadoDerivadoDoCatalogo(
                 "FORMA_CONCLUSAO", "Forma de conclusão", TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, ["EJA", "PROFICIENCIA"],
-                [new FatoValorDominioViewItem("EJA", "EJA", 0, true), new FatoValorDominioViewItem("PROFICIENCIA", "Proficiência", 1, false)], FonteValoresFato.Catalogo),
+                [new DadoValorDominioViewItem("EJA", "EJA", 0, true), new DadoValorDominioViewItem("PROFICIENCIA", "Proficiência", 1, false)], FonteValoresDado.Catalogo),
         ]));
 
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
@@ -158,21 +158,21 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         resultado.Error?.Code.Should().Be(recusa, resultado.Error?.Message);
     }
 
-    [Theory(DisplayName = "A modalidade do candidato e a opção pelas cotas da lei são recusadas na forma do código do fato")]
+    [Theory(DisplayName = "A modalidade do candidato e a opção pelas cotas da lei são recusadas na forma do código do dado")]
     [InlineData("MODALIDADE")]
     [InlineData("OPTOU_PELAS_COTAS_DA_LEI")]
-    public async Task Handle_DerivacaoDaOferta_Recusa(string codigoFato)
+    public async Task Handle_DerivacaoDaOferta_Recusa(string codigoDado)
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
 
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
-            [new ConfiguracaoDerivacaoInput(codigoFato, [new RegraDerivacaoInput(0, null, "AC")])]));
+            [new ConfiguracaoDerivacaoInput(codigoDado, [new RegraDerivacaoInput(0, null, "AC")])]));
 
         resultado.IsFailure.Should().BeTrue("as duas saem das modalidades ofertadas");
-        resultado.Errors.Should().ContainSingle(e => e.Field == "configuracoes[0].codigoFato")
+        resultado.Errors.Should().ContainSingle(e => e.Field == "configuracoes[0].codigoDado")
             .Which.Error.Code.Should().Be(ProcessoSeletivoErrorCodes.DerivacaoDaOferta);
-        resultado.Errors.Should().ContainSingle("o fato da oferta não é conferido contra o catálogo como alvo");
+        resultado.Errors.Should().ContainSingle("o dado da oferta não é conferido contra o catálogo como alvo");
     }
 
     [Fact(DisplayName = "Com cota da lei ofertada, a derivação do operador pode citar o egresso que a oferta supre pela regra do sistema")]
@@ -185,13 +185,13 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         Result resultado = await HandleAsync(mocks, new DefinirRegrasDerivacaoCommand(processo.Id,
             [ConfigDerivado(
                 new RegraDerivacaoInput(0, null, "AC"),
-                new RegraDerivacaoInput(1, [[Condicao(OrigemEscolar.FatoEgresso, "IGUAL", true)]], "AC_PCD"))]));
+                new RegraDerivacaoInput(1, [[Condicao(OrigemEscolar.DadoEgresso, "IGUAL", true)]], "AC_PCD"))]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    [Fact(DisplayName = "Condição 'quando' que cita fato não disponível na configuração é recusada")]
-    public async Task Handle_QuandoCitaFatoIndisponivel_Recusa()
+    [Fact(DisplayName = "Condição 'quando' que cita dado não disponível na configuração é recusada")]
+    public async Task Handle_QuandoCitaDadoIndisponivel_Recusa()
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
@@ -203,10 +203,10 @@ public sealed class DefinirRegrasDerivacaoCommandHandlerTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("PredicadoDnf.FatoNaoColetadoPeloProcesso");
+        resultado.Error!.Code.Should().Be("PredicadoDnf.DadoNaoColetadoPeloProcesso");
     }
 
-    [Fact(DisplayName = "Condição 'quando' com operador incompatível com o domínio do fato citado é recusada")]
+    [Fact(DisplayName = "Condição 'quando' com operador incompatível com o domínio do dado citado é recusada")]
     public async Task Handle_QuandoOperadorIncompativel_Recusa()
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();

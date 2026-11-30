@@ -25,12 +25,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class SerializacaoDoEdital
 {
-    internal static JsonArray SerializarApresentacaoDosPressupostos(IReadOnlyDictionary<string, ApresentacaoDoFato>? apresentacao) =>
-        new([.. (apresentacao ?? new Dictionary<string, ApresentacaoDoFato>(StringComparer.Ordinal)).Values
-            .OrderBy(static a => a.FatoCodigo, StringComparer.Ordinal)
+    internal static JsonArray SerializarApresentacaoDosPressupostos(IReadOnlyDictionary<string, ApresentacaoDoDado>? apresentacao) =>
+        new([.. (apresentacao ?? new Dictionary<string, ApresentacaoDoDado>(StringComparer.Ordinal)).Values
+            .OrderBy(static a => a.DadoCodigo, StringComparer.Ordinal)
             .Select(static a => (JsonNode?)new JsonObject
             {
-                ["codigoDoDado"] = a.FatoCodigo,
+                ["codigoDoDado"] = a.DadoCodigo,
                 ["rotulo"] = HashCanonicalComputer.NormalizeNfc(a.Rotulo),
                 ["tipoDeCampo"] = a.TipoDeCampo?.Codigo(),
             })]);

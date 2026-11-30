@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
-/// O apoio dos testes da manifestação técnica na proteção do catálogo de tipos de documento e de fatos do candidato
+/// O apoio dos testes da manifestação técnica na proteção do catálogo de tipos de documento e de dados do candidato
 /// (ADR-0163): além de Isabella, que mantém os cadastros, e de Betina e Caroline, Representantes do controlador, Kevin
 /// e Lúcia são Gestores de proteção de dados.
 /// </summary>
@@ -26,9 +26,9 @@ public abstract class ManifestacaoDaProtecaoTestBase : HistoricoDaProtecaoTestBa
     }
 
     /// <summary>A rota do cadastro no detalhe e no histórico da proteção.</summary>
-    private protected static string Rota(string cadastro) => cadastro == "DADO_DO_CANDIDATO" ? "fatos" : "tipos-documento";
+    private protected static string Rota(string cadastro) => cadastro == "DADO_DO_CANDIDATO" ? "dados" : "tipos-documento";
 
-    /// <summary>A classificação com que os itens destes testes nascem: o fato pessoal, o tipo interno.</summary>
+    /// <summary>A classificação com que os itens destes testes nascem: o dado pessoal, o tipo interno.</summary>
     private protected static string Classificacao(string cadastro) => cadastro == "DADO_DO_CANDIDATO" ? "PESSOAL" : "INTERNO";
 
     private protected async Task PrepararTodosAsync()
@@ -46,7 +46,7 @@ public abstract class ManifestacaoDaProtecaoTestBase : HistoricoDaProtecaoTestBa
     private protected static async Task<Guid> SolicitadoAsync(HttpClient client, string cadastro)
     {
         Guid id = cadastro == "DADO_DO_CANDIDATO"
-            ? await CadastrarFatoAsync(client, $"{Marca()} Renda familiar bruta")
+            ? await CadastrarDadoAsync(client, $"{Marca()} Renda familiar bruta")
             : await CadastrarTipoAsync(client, $"{Marca()} Laudo médico complementar");
         (await SolicitarAsync(client, Isabella, cadastro, id)).StatusCode.Should().Be(HttpStatusCode.OK);
         return id;
@@ -65,7 +65,7 @@ public abstract class ManifestacaoDaProtecaoTestBase : HistoricoDaProtecaoTestBa
         DecidirAsync(client, Betina, decisao with { Lida = lida });
 
     private protected static Task<HttpResponseMessage> AceitarAsync(HttpClient client, string cadastro, Guid id) =>
-        Enviar(client, HttpMethod.Post, $"{(cadastro == "DADO_DO_CANDIDATO" ? Fatos : Tipos)}/{id}/aceite-da-recomendacao", Isabella);
+        Enviar(client, HttpMethod.Post, $"{(cadastro == "DADO_DO_CANDIDATO" ? Dados : Tipos)}/{id}/aceite-da-recomendacao", Isabella);
 
     private protected static async Task<JsonElement> DetalheAsync(HttpClient client, string cadastro, Guid id, Persona? quem = null)
     {

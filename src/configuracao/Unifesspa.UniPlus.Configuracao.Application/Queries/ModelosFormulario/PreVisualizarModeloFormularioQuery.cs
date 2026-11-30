@@ -19,8 +19,8 @@ using Unifesspa.UniPlus.Regras.Serializacao;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// As respostas simuladas da pré-visualização: as do formulário, por fato; as páginas dadas como
-/// concluídas; os pressupostos, os fatos da inscrição que o modelo cita; e as ocorrências de cada grupo
+/// As respostas simuladas da pré-visualização: as do formulário, por dado; as páginas dadas como
+/// concluídas; os pressupostos, os dados da inscrição que o modelo cita; e as ocorrências de cada grupo
 /// repetível, pela identidade de cada uma.
 /// </summary>
 public sealed record PreVisualizacaoDoModeloInput(
@@ -46,25 +46,25 @@ public static class PreVisualizarModeloFormularioQueryHandler
     public static async Task<Result<PreVisualizacaoDoModeloDto>> Handle(
         PreVisualizarModeloFormularioQuery query,
         IModeloFormularioRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         OpcoesDoCadastroInstitucional cadastro,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoRepository);
+        ArgumentNullException.ThrowIfNull(dadoRepository);
         ArgumentNullException.ThrowIfNull(cadastro);
 
         ModeloFormulario? modelo = await repository.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false);
         return modelo is null
             ? Result<PreVisualizacaoDoModeloDto>.Failure(new DomainError(ModeloFormularioErrorCodes.NaoEncontrado, "Modelo de formulário não encontrado."))
-            : await PreVisualizarAsync(modelo, query.Simulacao ?? new(null, null, null), fatoRepository, cadastro, cancellationToken).ConfigureAwait(false);
+            : await PreVisualizarAsync(modelo, query.Simulacao ?? new(null, null, null), dadoRepository, cadastro, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<PreVisualizacaoDoModeloDto>> PreVisualizarAsync(
         ModeloFormulario modelo,
         PreVisualizacaoDoModeloInput entrada,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         OpcoesDoCadastroInstitucional cadastro,
         CancellationToken cancellationToken)
     {
@@ -75,8 +75,8 @@ public static class PreVisualizarModeloFormularioQueryHandler
             return Result<PreVisualizacaoDoModeloDto>.ValidationFailure(erros);
         }
 
-        IReadOnlyList<FatoCandidato> fatos = await fatoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
-        SimulacaoDoModelo simulacao = await SimulacaoDoModelo.MontarAsync(modelo, fatos, cadastro, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoCandidato> dados = await dadoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
+        SimulacaoDoModelo simulacao = await SimulacaoDoModelo.MontarAsync(modelo, dados, cadastro, cancellationToken).ConfigureAwait(false);
         return Result<PreVisualizacaoDoModeloDto>.Success(Projetar(Avaliar(simulacao, entrada, ocorrencias), simulacao.Conteudo));
     }
 
@@ -87,7 +87,7 @@ public static class PreVisualizarModeloFormularioQueryHandler
             new EntradaAvaliacaoFormulario(
                 simulacao.RespostasDentroDaOferta(entrada.Respostas ?? new Dictionary<string, JsonElement>()),
                 new HashSet<string>(entrada.PaginasConcluidas ?? [], StringComparer.Ordinal),
-                RespostaDeCampo.ComoFatosConhecidos(entrada.Pressupostos),
+                RespostaDeCampo.ComoDadosConhecidos(entrada.Pressupostos),
                 Envio: null,
                 OcorrenciasDentroDaOferta(simulacao, ocorrencias)));
 
@@ -100,30 +100,30 @@ public static class PreVisualizarModeloFormularioQueryHandler
 
     private static PreVisualizacaoDoModeloDto Projetar(AvaliacaoFormulario avaliacao, ConteudoDoModelo conteudo)
     {
-        Dictionary<string, ItemDoModelo> itemPorFato = conteudo.Campos().ToDictionary(static i => i.FatoCodigo, StringComparer.Ordinal);
+        Dictionary<string, ItemDoModelo> itemPorDado = conteudo.Campos().ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
         return new PreVisualizacaoDoModeloDto(
-            [.. avaliacao.Itens.Select(i => Item(i, itemPorFato))],
+            [.. avaliacao.Itens.Select(i => Item(i, itemPorDado))],
             [.. avaliacao.Termos.Select(static t => new TermoPreVisualizadoDto(t.Codigo, t.Visivel.Codigo(), t.Obrigatorio.Codigo()))],
-            [.. avaliacao.Grupos.Select(g => Grupo(g, itemPorFato))],
+            [.. avaliacao.Grupos.Select(g => Grupo(g, itemPorDado))],
             [.. avaliacao.Paginas.Select(static e => new SecaoPreVisualizadaDto(e.Codigo, e.Visivel.Codigo()))]);
     }
 
-    private static GrupoPreVisualizadoDto Grupo(AvaliacaoGrupo grupo, Dictionary<string, ItemDoModelo> itemPorFato) => new(
+    private static GrupoPreVisualizadoDto Grupo(AvaliacaoGrupo grupo, Dictionary<string, ItemDoModelo> itemPorDado) => new(
         grupo.Codigo,
         grupo.PaginaCodigo,
         grupo.Visivel.Codigo(),
         grupo.Obrigatorio.Codigo(),
         grupo.ContagemValida,
         grupo.OcorrenciaDoCandidatoValida,
-        [.. grupo.Ocorrencias.Select(o => new OcorrenciaPreVisualizadaDto(o.Id, [.. o.Itens.Select(i => Item(i, itemPorFato))]))]);
+        [.. grupo.Ocorrencias.Select(o => new OcorrenciaPreVisualizadaDto(o.Id, [.. o.Itens.Select(i => Item(i, itemPorDado))]))]);
 
-    private static ItemPreVisualizadoDto Item(AvaliacaoItem item, Dictionary<string, ItemDoModelo> itemPorFato) => new(
-        item.FatoCodigo,
+    private static ItemPreVisualizadoDto Item(AvaliacaoItem item, Dictionary<string, ItemDoModelo> itemPorDado) => new(
+        item.DadoCodigo,
         item.PaginaCodigo,
         item.Visivel.Codigo(),
         item.Obrigatorio.Codigo(),
         [.. item.RestricoesVioladas.Select(static r => r.Tipo.Codigo())],
         item.Impedido.Codigo(),
-        itemPorFato[item.FatoCodigo].Regras.Impedimento?.Mensagem,
+        itemPorDado[item.DadoCodigo].Regras.Impedimento?.Mensagem,
         item.Opcoes is { } opcoes ? new OpcoesPreVisualizadasDto(opcoes.Codigos, opcoes.Definitivas) : null);
 }

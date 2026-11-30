@@ -6,11 +6,11 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 /// Os cadastros que a aplicação de um modelo de formulário consulta. Guarda só as portas, e o handler o recebe pronto.
 /// </summary>
 public sealed class CadastrosDaAplicacaoDoModelo(
-    IFatoCandidatoReader fatos,
+    IDadoCandidatoReader dados,
     ITermoConsentimentoReader termos,
     CadastrosDosDocumentosExigidos documentos)
 {
-    internal IFatoCandidatoReader Fatos { get; } = fatos;
+    internal IDadoCandidatoReader Dados { get; } = dados;
 
     internal ITermoConsentimentoReader Termos { get; } = termos;
 

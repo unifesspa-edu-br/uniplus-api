@@ -30,19 +30,19 @@ public class ImpedimentoTests : TestesDeAvaliacao
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(FormularioComVinculoImpeditivo(), new EntradaAvaliacaoFormulario(
             RespostasDoVinculo(parfor, exibido, licenciatura),
             new HashSet<string>(StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             Envio: null));
 
-        avaliacao.Itens.Single(static i => i.FatoCodigo == "VINCULO_PARFOR").Impedido.Should().Be(impedido);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "VINCULO_PARFOR").Impedido.Should().Be(impedido);
     }
 
     [Fact(DisplayName = "A citação da resposta do próprio campo não é dependência do item")]
-    public void FatosCitados_ImpedimentoNaoDependeDoProprioCampo()
+    public void DadosCitados_ImpedimentoNaoDependeDoProprioCampo()
     {
         DefinicaoItem item = new("VINCULO_PARFOR", null, Obrigatoriedade.Sempre, [],
             new Impedimento(Predicado(("VINCULO_PARFOR", true), ("LICENCIATURA", true)), Mensagem));
 
-        item.FatosCitados.Should().Equal("LICENCIATURA");
+        item.DadosCitados.Should().Equal("LICENCIATURA");
     }
 
     [Fact(DisplayName = "Impedimento em campo de texto, com cláusula sem o próprio campo e sem mensagem é recusado pelos três motivos")]
@@ -164,19 +164,19 @@ public class ImpedimentoTests : TestesDeAvaliacao
         return respostas;
     }
 
-    private static List<FieldError> ConferirCampo(string fato, TipoDeCampo tipo, string? formato, Impedimento impedimento) =>
+    private static List<FieldError> ConferirCampo(string dado, TipoDeCampo tipo, string? formato, Impedimento impedimento) =>
         FormaDoItem.Conferir(
-            fato,
+            dado,
             0,
             ApresentacaoLidaDoCampo.De(new ApresentacaoDoCampo("Rótulo do campo", tipo)),
             formato,
             RegrasLidasDoCampo.De(new RegrasDoCampo(exibicao: null, Obrigatoriedade.Sempre, [], impedimento)));
 
-    private static DefinicaoItem Item(string fato) => new(fato, null, Obrigatoriedade.Nunca, []);
+    private static DefinicaoItem Item(string dado) => new(dado, null, Obrigatoriedade.Nunca, []);
 
-    private static PredicadoDnf Predicado(params (string Fato, object Valor)[] condicoes) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(static c => (0, Condicao(c.Fato, c.Valor)))]).Value!;
+    private static PredicadoDnf Predicado(params (string Dado, object Valor)[] condicoes) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(static c => (0, Condicao(c.Dado, c.Valor)))]).Value!;
 
-    private static CondicaoDnf Condicao(string fato, object valor) =>
-        CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoDnf Condicao(string dado, object valor) =>
+        CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 }

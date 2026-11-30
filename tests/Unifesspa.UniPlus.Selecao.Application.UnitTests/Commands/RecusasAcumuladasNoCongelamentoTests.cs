@@ -26,7 +26,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 /// <summary>
 /// O que a conferência da configuração acumula numa resposta só e o que ela deixa de avaliar: as recusas da configuração,
 /// dos motivos e do edital saem juntas, na ordem da conferência; o anexo recusado e o período informado onde a fase o define não
-/// impedem avaliar a conformidade legal, que lê só o período da fase; o fato que o catálogo não deixa coletar impede avaliar o
+/// impedem avaliar a conformidade legal, que lê só o período da fase; o dado que o catálogo não deixa coletar impede avaliar o
 /// que leria o catálogo sobre ele; o fuso ausente é defeito do ambiente e recusa sozinho.
 /// </summary>
 public sealed class RecusasAcumuladasNoCongelamentoTests
@@ -134,17 +134,17 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         resposta.Error!.Code.Should().Be(CodigoDa(DefeitoDoCongelamento.ConformidadeLegal));
     }
 
-    [Fact(DisplayName = "O fato coletado que o catálogo reclassificou recusa uma vez só, sem os valores, os eixos e a definição que leriam o catálogo sobre ele")]
-    public async Task FatoNaoMaisDeclarado_RecusaSemAsConferenciasQueLeriamOCatalogo()
+    [Fact(DisplayName = "O dado coletado que o catálogo reclassificou recusa uma vez só, sem os valores, os eixos e a definição que leriam o catálogo sobre ele")]
+    public async Task DadoNaoMaisDeclarado_RecusaSemAsConferenciasQueLeriamOCatalogo()
     {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Fato reclassificado");
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Dado reclassificado");
         processo.DefinirItens([ItemDaModalidade()]).IsSuccess.Should().BeTrue();
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo)
-            .ComCatalogoDeFatos(CatalogoComAModalidadeDerivada());
+            .ComCatalogoDeDados(CatalogoComAModalidadeDerivada());
 
         (Result resposta, IEnumerable<object> eventos) = await servicos.PublicarAsync(processo.Id);
 
-        resposta.Errors.Select(static e => e.Error.Code).Should().Equal("ProcessoSeletivo.FatoColetadoNaoMaisDeclarado");
+        resposta.Errors.Select(static e => e.Error.Code).Should().Equal("ProcessoSeletivo.DadoColetadoNaoMaisDeclarado");
         eventos.Should().BeEmpty();
         await servicos.NadaFoiGravadoAsync();
     }
@@ -173,22 +173,22 @@ public sealed class RecusasAcumuladasNoCongelamentoTests
         return resposta;
     }
 
-    private static IFatoCandidatoReader CatalogoComAModalidadeDerivada()
+    private static IDadoCandidatoReader CatalogoComAModalidadeDerivada()
     {
-        FatoCandidatoView modalidade = new(
-            Id: Guid.CreateVersion7(), Codigo: "MODALIDADE", Nome: "Modalidade de concorrência", Descricao: "Descrição do fato.",
-            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ValoresDominio: null, PontoResolucao: "INSCRICAO",
-            Binding: "REGRA_DE_CALCULO:MODALIDADE", ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Modalidade), Ativo: true,
-            ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)),
-            FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[modalidade]));
+        DadoCandidatoView modalidade = new(
+            Id: Guid.CreateVersion7(), Codigo: "MODALIDADE", Nome: "Modalidade de concorrência", Descricao: "Descrição do dado.",
+            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ValoresDominio: null, PontoResolucao: "INSCRICAO",
+            Binding: "REGRA_DE_CALCULO:MODALIDADE", ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Modalidade), Ativo: true,
+            ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
+            FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[modalidade]));
 
         return catalogo;
     }
 
-    private static FatoColetado ItemDaModalidade() =>
-        FatoColetadoDeTeste.Coletando("MODALIDADE", 0)
+    private static DadoColetado ItemDaModalidade() =>
+        DadoColetadoDeTeste.Coletando("MODALIDADE", 0)
             .ComRotulo("Modalidade")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

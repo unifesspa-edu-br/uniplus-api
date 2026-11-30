@@ -105,7 +105,7 @@ public abstract class ProvidenciasNoHostTestBase : PedidosDeConcessaoTestBase
     {
         await using AsyncServiceScope scope = Fixture.Factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database
-            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM autorizacao.avisos_emitidos WHERE fato_id = {providenciaId} AND tipo = {tipo}")
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM autorizacao.avisos_emitidos WHERE dado_id = {providenciaId} AND tipo = {tipo}")
             .SingleAsync();
     }
 

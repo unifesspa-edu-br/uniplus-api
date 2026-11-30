@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// Cria um tipo de deficiência: código (identidade semântica de formato fechado,
 /// único entre vivos — UNI-REQ-0061), nome (rótulo legível, também único entre
 /// vivos), descrição (obrigatória — ADR-0116: serve também como a descrição por
-/// valor do fato <c>TIPO_DEFICIENCIA</c>) e a classificação opcional de
+/// valor do dado <c>TIPO_DEFICIENCIA</c>) e a classificação opcional de
 /// permanência. O código é informado pelo operador — não há geração automática no
 /// backend. O ator de auditoria (<c>created_by</c>) é carimbado server-side via
 /// <c>IUserContext</c>, não no payload.

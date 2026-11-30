@@ -1,7 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// O rótulo que o operador tem quando o fato do candidato é um conjunto de valores. O rótulo de valor único é o que o
+/// O rótulo que o operador tem quando o dado do candidato é um conjunto de valores. O rótulo de valor único é o que o
 /// membro declara em <c>CodigoDeContratoAttribute</c>; o operador que não vale sobre conjunto não declara este.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
@@ -14,6 +14,6 @@ public sealed class RotuloSobreConjuntoAttribute : Attribute
         Rotulo = rotulo;
     }
 
-    /// <summary>O texto que a pessoa lê quando o fato é um conjunto.</summary>
+    /// <summary>O texto que a pessoa lê quando o dado é um conjunto.</summary>
     public string Rotulo { get; }
 }

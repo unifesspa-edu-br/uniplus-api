@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/coleta.schema.json",
-  "title": "Coleta de fatos",
-  "description": "Regras de coleta dos fatos do candidato: a referência temporal e as regras que derivam fatos das respostas.",
+  "title": "Coleta de dados",
+  "description": "Regras de coleta dos dados do candidato: a referência temporal e as regras que derivam dados das respostas.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -11,7 +11,7 @@
     },
     "calculosDosDados": {
       "title": "Regras de derivação",
-      "description": "Regras que derivam o valor de um fato do catálogo a partir de outros fatos. Cada fato derivado aparece uma vez. A derivação da modalidade não entra aqui: vem da oferta.",
+      "description": "Regras que derivam o valor de um dado do catálogo a partir de outros dados. Cada dado derivado aparece uma vez. A derivação da modalidade não entra aqui: vem da oferta.",
       "type": "array",
       "items": {
         "type": "object",
@@ -21,8 +21,8 @@
         ],
         "properties": {
           "codigoDoDado": {
-            "title": "Fato derivado",
-            "description": "Código do fato derivado no catálogo, de 1 a 50 caracteres.",
+            "title": "Dado derivado",
+            "description": "Código do dado derivado no catálogo, de 1 a 50 caracteres.",
             "type": "string",
             "minLength": 1,
             "maxLength": 50,
@@ -38,7 +38,7 @@
               "properties": {
                 "contribui": {
                   "title": "Valor contribuído",
-                  "description": "Valor que a regra atribui ao fato quando vale, de até 60 caracteres.",
+                  "description": "Valor que a regra atribui ao dado quando vale, de até 60 caracteres.",
                   "type": [
                     "string",
                     "null"
@@ -105,8 +105,8 @@
   },
   "$defs": {
     "referenciaTemporalDosDados": {
-      "title": "Referência temporal dos fatos",
-      "description": "Instante a partir do qual se avaliam os fatos que dependem de data, como a idade do candidato. A fase citada é a do cronograma deste documento.",
+      "title": "Referência temporal dos dados",
+      "description": "Instante a partir do qual se avaliam os dados que dependem de data, como a idade do candidato. A fase citada é a do cronograma deste documento.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

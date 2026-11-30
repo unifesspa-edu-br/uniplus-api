@@ -69,13 +69,13 @@ internal sealed record CampoDeGrupoNaoLido(int Grupo, int Posicao, ItemDoModelo 
 /// O que a leitura guarda das partes que recusou, para que as recusas do catálogo saiam junto das da leitura: o campo que
 /// ela recusou, pelo dado que coleta, e o dado das opções de cada documento recusado, como vieram no pedido.
 /// </summary>
-internal sealed record PartesNaoLidas(IReadOnlyList<CampoNaoLido> Campos, IReadOnlyList<string> FatosPorOpcaoDeDocumentos);
+internal sealed record PartesNaoLidas(IReadOnlyList<CampoNaoLido> Campos, IReadOnlyList<string> DadosPorOpcaoDeDocumentos);
 
 /// <summary>Onde está um campo no pedido: a posição na lista de itens, ou a do campo e a do grupo que o contém.</summary>
 internal readonly record struct LugarDoCampo(int Posicao, int? NoGrupo = null);
 
 /// <summary>Um campo que a leitura recusou, com o caminho, o dado que coleta e o lugar no pedido.</summary>
-internal sealed record CampoNaoLido(string Caminho, string FatoCodigo, LugarDoCampo Lugar)
+internal sealed record CampoNaoLido(string Caminho, string DadoCodigo, LugarDoCampo Lugar)
 {
     public bool DeGrupo => Lugar.NoGrupo is not null;
 }

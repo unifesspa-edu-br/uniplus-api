@@ -9,11 +9,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// foram lidos: o compilador recusa esquecer um deles.
 /// </summary>
 /// <param name="Configuracao">O edital, as etapas, as vagas, a classificação e o cronograma.</param>
-/// <param name="Documentos">Os documentos exigidos, os formulários e os metadados dos fatos.</param>
+/// <param name="Documentos">Os documentos exigidos, os formulários e os metadados dos dados.</param>
 /// <param name="Publicacao">A divulgação, a taxa, a localidade, o calendário e o identificador legível.</param>
 /// <param name="Retificacao">O bloco de retificação, quando o envelope o carrega.</param>
 /// <param name="RegrasSemGrupo">As regras de comprovação que não pertencem a um grupo.</param>
-/// <param name="Coleta">Os fatos coletados, os grupos e a derivação.</param>
+/// <param name="Coleta">Os dados coletados, os grupos e a derivação.</param>
 internal sealed record BlocosDoEnvelope(
     BlocosDaConfiguracao Configuracao,
     BlocosDosDocumentos Documentos,

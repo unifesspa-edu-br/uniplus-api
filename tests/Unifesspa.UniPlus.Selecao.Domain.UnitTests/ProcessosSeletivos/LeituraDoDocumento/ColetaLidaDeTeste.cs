@@ -43,9 +43,9 @@ internal static class ColetaLidaDeTeste
 
     internal static DadoDoCandidatoCitado Dado(string codigo, TipoDoDado tipo, bool copiaCompleta = true) =>
         new(
-            new FatoDoCatalogo(
-                codigo, codigo, tipo, QuantidadeDeValores.ValorUnico, OrigemFato.Declarado, $"CAMPO_FORMULARIO:{codigo}", null, EscopoFato.Candidato, true, [], false),
-            copiaCompleta ? ProtecaoDoFatoDeTeste.Copia() : ProtecaoDoFatoDeTeste.Copia() with { HipoteseLegal = string.Empty });
+            new DadoDoCatalogo(
+                codigo, codigo, tipo, QuantidadeDeValores.ValorUnico, OrigemDado.Declarado, $"CAMPO_FORMULARIO:{codigo}", null, EscopoDado.Candidato, true, [], false),
+            copiaCompleta ? ProtecaoDoDadoDeTeste.Copia() : ProtecaoDoDadoDeTeste.Copia() with { HipoteseLegal = string.Empty });
 
     internal static VersaoTermoEscolhida Termo(string codigo, int numero) =>
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), codigo, numero, "Declaração de veracidade", "Declaro que as informações são verdadeiras.", "Lei nº 9.784/1999", FormaAceite.RegistroSemEnderecoIp, new string('a', 64));

@@ -23,13 +23,13 @@ internal static class ItensDoFormularioNoDocumento
     public static IEnumerable<ItemNoDocumento> EmOrdemDoDocumento(ProcessoSeletivo processo) =>
         De(processo).SelectMany(static f => f.Itens.Concat(f.Grupos.SelectMany(static g => g.Campos)));
 
-    /// <summary>O caminho no documento de cada fato coletado do processo, pelo código do fato: cada fato é coletado por um só formulário.</summary>
-    public static IReadOnlyDictionary<string, string> CaminhosPorFato(ProcessoSeletivo processo)
+    /// <summary>O caminho no documento de cada dado coletado do processo, pelo código do dado: cada dado é coletado por um só formulário.</summary>
+    public static IReadOnlyDictionary<string, string> CaminhosPorDado(ProcessoSeletivo processo)
     {
         Dictionary<string, string> caminhos = new(StringComparer.Ordinal);
         foreach (ItemNoDocumento campo in EmOrdemDoDocumento(processo))
         {
-            caminhos.TryAdd(campo.Item.FatoCodigo, campo.Caminho);
+            caminhos.TryAdd(campo.Item.DadoCodigo, campo.Caminho);
         }
 
         return caminhos;
@@ -38,7 +38,7 @@ internal static class ItensDoFormularioNoDocumento
     private static FormularioComOsSeusItens DoFormulario(ProcessoSeletivo processo, FormularioProcesso formulario, int posicaoDoFormulario)
     {
         string caminho = $"formularios[{posicaoDoFormulario}]";
-        FatoColetado[] itens = [.. processo.FatosColetados.Where(i => i.FormularioId == formulario.Id)];
+        DadoColetado[] itens = [.. processo.DadosColetados.Where(i => i.FormularioId == formulario.Id)];
         GrupoColetado[] grupos = [.. processo.GruposColetados.Where(g => g.FormularioId == formulario.Id)];
 
         return new(
@@ -56,7 +56,7 @@ internal static class ItensDoFormularioNoDocumento
 internal sealed record FormularioComOsSeusItens(IReadOnlyList<ItemNoDocumento> Itens, IReadOnlyList<GrupoNoDocumento> Grupos);
 
 /// <summary>O campo coletado e o caminho dele no documento.</summary>
-internal sealed record ItemNoDocumento(FatoColetado Item, string Caminho);
+internal sealed record ItemNoDocumento(DadoColetado Item, string Caminho);
 
 /// <summary>O grupo repetível, o caminho dele e os campos que coleta, cada um com o seu caminho.</summary>
 internal sealed record GrupoNoDocumento(GrupoColetado Grupo, string Caminho, IReadOnlyList<ItemNoDocumento> Campos);

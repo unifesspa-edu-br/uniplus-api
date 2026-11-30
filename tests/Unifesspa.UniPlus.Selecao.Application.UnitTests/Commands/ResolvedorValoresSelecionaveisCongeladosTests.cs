@@ -19,9 +19,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Os valores que o candidato pode escolher em cada fato de seleção coletado. A oferta vazia de um fato de
-/// escopo-processo é recusa da conferência da configuração (<c>ProcessoSeletivo.FatoColetadoSemValoresOfertados</c>), que
-/// a conferência julga antes de canonicalizar; o resolvedor só recusa o fato do catálogo sem valor vigente.
+/// Os valores que o candidato pode escolher em cada dado de seleção coletado. A oferta vazia de um dado de
+/// escopo-processo é recusa da conferência da configuração (<c>ProcessoSeletivo.DadoColetadoSemValoresOfertados</c>), que
+/// a conferência julga antes de canonicalizar; o resolvedor só recusa o dado do catálogo sem valor vigente.
 /// </summary>
 public sealed class ResolvedorValoresSelecionaveisCongeladosTests
 {
@@ -29,49 +29,49 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
         "PS Resolvedor", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
         UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static FatoCandidatoView FatoCategoricoDeEscopoProcesso(string codigo) => new(
+    private static DadoCandidatoView DadoCategoricoDeEscopoProcesso(string codigo) => new(
         Id: Guid.CreateVersion7(),
         Codigo: codigo,
         Nome: codigo,
-        Descricao: "Descrição do fato.",
+        Descricao: "Descrição do dado.",
         Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao),
-        Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
+        Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
         Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
         ValoresDominio: null,
         PontoResolucao: "INSCRICAO",
         Binding: $"CAMPO_FORMULARIO:{codigo}",
-        ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+        ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
-    private static Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> ResolverOsFatos(ProcessoSeletivo processo, params string[] fatos) =>
+    private static Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> ResolverOsDados(ProcessoSeletivo processo, params string[] dados) =>
         ResolvedorValoresSelecionaveisCongelados.Resolver(
-            processo, fatos.ToDictionary(static f => f, FatoCategoricoDeEscopoProcesso, StringComparer.Ordinal));
+            processo, dados.ToDictionary(static f => f, DadoCategoricoDeEscopoProcesso, StringComparer.Ordinal));
 
-    private static IReadOnlyList<ValorDominioDeclaradoCongelado>? ValoresCongeladosDe(ProcessoSeletivo processo, FatoCandidatoView fato) =>
+    private static IReadOnlyList<ValorDominioDeclaradoCongelado>? ValoresCongeladosDe(ProcessoSeletivo processo, DadoCandidatoView dado) =>
         ResolvedorValoresSelecionaveisCongelados.Resolver(
-            processo, new Dictionary<string, FatoCandidatoView>(StringComparer.Ordinal) { [fato.Codigo] = fato }).Value![fato.Codigo];
+            processo, new Dictionary<string, DadoCandidatoView>(StringComparer.Ordinal) { [dado.Codigo] = dado }).Value![dado.Codigo];
 
-    private static void ColetarNaHabilitacao(ProcessoSeletivo processo, params FatoColetado[] fatos) =>
-        processo.DefinirItens(fatos, papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+    private static void ColetarNaHabilitacao(ProcessoSeletivo processo, params DadoColetado[] dados) =>
+        processo.DefinirItens(dados, papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
-    private static FatoColetado CampoDeSelecaoComOpcoesDoProcesso(string codigo, int ordem, string rotulo) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado CampoDeSelecaoComOpcoesDoProcesso(string codigo, int ordem, string rotulo) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ComRotulo(rotulo)
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
             .Construir();
 
-    [Fact(DisplayName = "Resolver congela, para fato de fonte do processo, as opções que o processo declarou, na ordem declarada")]
-    public void Resolver_FatoDeFonteDoProcesso_CongelaAsOpcoesDeclaradas()
+    [Fact(DisplayName = "Resolver congela, para dado de fonte do processo, as opções que o processo declarou, na ordem declarada")]
+    public void Resolver_DadoDeFonteDoProcesso_CongelaAsOpcoesDeclaradas()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        ColetarNaHabilitacao(processo, CampoDeSelecaoComOpcoesDoProcesso("FATO_OPCAO_DE_TESTE", 0, "Fato de opção do processo"));
+        ColetarNaHabilitacao(processo, CampoDeSelecaoComOpcoesDoProcesso("DADO_OPCAO_DE_TESTE", 0, "Dado de opção do processo"));
         processo.DefinirOpcoesSemLimites(
-            "FATO_OPCAO_DE_TESTE",
-            [OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
-             OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
+            "DADO_OPCAO_DE_TESTE",
+            [OpcaoDoDado.Criar("DADO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
+             OpcaoDoDado.Criar("DADO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
 
-        IReadOnlyList<ValorDominioDeclaradoCongelado>? valores = ValoresCongeladosDe(processo, FatoCategoricoDeEscopoProcesso("FATO_OPCAO_DE_TESTE"));
+        IReadOnlyList<ValorDominioDeclaradoCongelado>? valores = ValoresCongeladosDe(processo, DadoCategoricoDeEscopoProcesso("DADO_OPCAO_DE_TESTE"));
 
         valores!.Select(static v => v.Codigo).Should().Equal("2025", "2024");
         valores![0].Descricao.Should().Be("Opção 2025");
@@ -80,7 +80,7 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
     private static ProcessoSeletivo ProcessoComListaDeEsperaFormadaPelaFonte(string[] opcoesDaFonte)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        FatoColetado listaDeEspera = FatoColetadoDeTeste.Coletando("OPCAO_LISTA_ESPERA", 1)
+        DadoColetado listaDeEspera = DadoColetadoDeTeste.Coletando("OPCAO_LISTA_ESPERA", 1)
             .ComRotulo("Lista de espera")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
@@ -110,7 +110,7 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
         ProcessoSeletivo processo = ProcessoComListaDeEsperaFormadaPelaFonte(opcoesDaFonte);
 
         Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado =
-            ResolverOsFatos(processo, "OPCAO_CURSO_1", "OPCAO_LISTA_ESPERA");
+            ResolverOsDados(processo, "OPCAO_CURSO_1", "OPCAO_LISTA_ESPERA");
 
         if (aceita)
         {
@@ -123,12 +123,12 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
         }
     }
 
-    [Fact(DisplayName = "Resolver congela, para fato de fonte dos municípios do FADA, os municípios da área em ordem de nome")]
-    public void Resolver_FatoDosMunicipiosDoFada_CongelaOsMunicipiosDaArea()
+    [Fact(DisplayName = "Resolver congela, para dado de fonte dos municípios do FADA, os municípios da área em ordem de nome")]
+    public void Resolver_DadoDosMunicipiosDoFada_CongelaOsMunicipiosDaArea()
     {
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirFada(aplica: true, configuracao: ConfiguracaoDoFada.Criar(RegrasDoCatalogoDeTeste.FadaMultiplicativo.Referencia(), 1.20m, null, null, new BaseLegalCongelada(Guid.NewGuid(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [("1505536", "Parauapebas", "PA"), ("1504208", "Marabá", "PA"), ("1500131", "Água Azul do Norte", "PA")])).Value!).IsSuccess.Should().BeTrue();
-        ColetarNaHabilitacao(processo, FatoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
+        ColetarNaHabilitacao(processo, DadoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
             .ComRotulo("Município")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -136,20 +136,20 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
             .Construir());
 
         IReadOnlyList<ValorDominioDeclaradoCongelado>? valores = ValoresCongeladosDe(
-            processo, FatoCategoricoDeEscopoProcesso("MUNICIPIO_EM_AREA_FADA") with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.MunicipiosDoFada) });
+            processo, DadoCategoricoDeEscopoProcesso("MUNICIPIO_EM_AREA_FADA") with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.MunicipiosDoFada) });
 
         valores!.Select(static v => (v.Codigo, v.Descricao)).Should().Equal(
             ("1500131", "Água Azul do Norte/PA"), ("1504208", "Marabá/PA"), ("1505536", "Parauapebas/PA"));
     }
 
-    [Fact(DisplayName = "Resolver congela, para fato de fonte das UFs do Geo, as 27 UFs pela sigla, em ordem de nome")]
-    public void Resolver_FatoDasUfsDoGeo_CongelaAsVinteESeteUfs()
+    [Fact(DisplayName = "Resolver congela, para dado de fonte das UFs do Geo, as 27 UFs pela sigla, em ordem de nome")]
+    public void Resolver_DadoDasUfsDoGeo_CongelaAsVinteESeteUfs()
     {
         ProcessoSeletivo processo = NovoProcesso();
         ColetarNaHabilitacao(processo, CampoDeUfDeNascimento());
 
         IReadOnlyList<ValorDominioDeclaradoCongelado>? valores = ValoresCongeladosDe(
-            processo, FatoCategoricoDeEscopoProcesso("NATURALIDADE_UF") with { Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.UnidadesFederativas) });
+            processo, DadoCategoricoDeEscopoProcesso("NATURALIDADE_UF") with { Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.UnidadesFederativas) });
 
         valores.Should().HaveCount(27);
         valores!.Take(4).Select(static v => (v.Codigo, v.Descricao)).Should().Equal(("AC", "Acre"), ("AL", "Alagoas"), ("AP", "Amapá"), ("AM", "Amazonas"));
@@ -162,7 +162,7 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("TIPO_DEFICIENCIA", 0)
+            [DadoColetadoDeTeste.Coletando("TIPO_DEFICIENCIA", 0)
                 .ComRotulo("Tipo de deficiência")
                 .DoTipo(TipoDeCampo.EscolhaMultipla)
                 .ComClassificacao("SENSIVEL")
@@ -171,13 +171,13 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
         return processo;
     }
 
-    private static Dictionary<string, FatoCandidatoView> CatalogoComTiposDeDeficiencia(bool soTiposRemovidos) =>
+    private static Dictionary<string, DadoCandidatoView> CatalogoComTiposDeDeficiencia(bool soTiposRemovidos) =>
         new(StringComparer.Ordinal)
         {
-            ["TIPO_DEFICIENCIA"] = FatoCategoricoDeEscopoProcesso("TIPO_DEFICIENCIA") with
+            ["TIPO_DEFICIENCIA"] = DadoCategoricoDeEscopoProcesso("TIPO_DEFICIENCIA") with
             {
-                FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.TiposDeDeficiencia),
-                ValoresDominioDeclarados = soTiposRemovidos ? [new FatoValorDominioViewItem("TEA", "Transtorno do espectro autista", 0, Ativo: false)] : null,
+                FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.TiposDeDeficiencia),
+                ValoresDominioDeclarados = soTiposRemovidos ? [new DadoValorDominioViewItem("TEA", "Transtorno do espectro autista", 0, Ativo: false)] : null,
             },
         };
 
@@ -192,9 +192,9 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, CatalogoComTiposDeDeficiencia(soTiposRemovidos));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.FatoColetadoSemValoresOfertados");
+        resultado.Error!.Code.Should().Be("ProcessoSeletivo.DadoColetadoSemValoresOfertados");
         resultado.Error.Message.Should().Contain("cadastro de tipos de deficiência");
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("formularios[0].itens[0].fatoCodigo");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("formularios[0].itens[0].dadoCodigo");
     }
 
     [Fact(DisplayName = "Resolver recusa os campos na ordem do documento, e não na ordem em que o processo os guarda")]
@@ -206,7 +206,7 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, CatalogoSemValores("CAMPO_A", "CAMPO_B"));
 
         resultado.Errors.Select(static e => e.Field).Should().Equal(
-            "formularios[0].itens[0].fatoCodigo", "formularios[0].itens[1].fatoCodigo");
+            "formularios[0].itens[0].dadoCodigo", "formularios[0].itens[1].dadoCodigo");
         resultado.Errors.Select(static e => e.Error.Message).Should().SatisfyRespectively(
             static primeira => primeira.Should().Contain("'CAMPO_B'"),
             static segunda => segunda.Should().Contain("'CAMPO_A'"));
@@ -221,12 +221,12 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
         return processo;
     }
 
-    private static FatoColetado CampoDeSelecao(string codigo, int ordem) => FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado CampoDeSelecao(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .Construir();
 
-    private static Dictionary<string, FatoCandidatoView> CatalogoSemValores(params string[] fatos) =>
-        fatos.ToDictionary(static f => f, static f => FatoCategoricoDeEscopoProcesso(f) with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo) }, StringComparer.Ordinal);
+    private static Dictionary<string, DadoCandidatoView> CatalogoSemValores(params string[] dados) =>
+        dados.ToDictionary(static f => f, static f => DadoCategoricoDeEscopoProcesso(f) with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo) }, StringComparer.Ordinal);
 
     [Fact(DisplayName = "Resolver devolve lista vazia para CONDICAO_ATENDIMENTO sem nenhuma condição ofertada: a recusa é da conferência da configuração")]
     public void Resolver_CondicaoAtendimentoSemOferta_Recusa()
@@ -236,7 +236,7 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
             .IsSuccess.Should().BeTrue();
         ColetarNaHabilitacao(processo, CampoDeCondicaoDeAtendimento());
 
-        Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado = ResolverOsFatos(processo, "CONDICAO_ATENDIMENTO");
+        Result<IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>> resultado = ResolverOsDados(processo, "CONDICAO_ATENDIMENTO");
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!["CONDICAO_ATENDIMENTO"].Should().BeEmpty();
@@ -252,19 +252,19 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
         ColetarNaHabilitacao(processo, CampoDeCondicaoDeAtendimento());
 
         IReadOnlyList<ValorDominioDeclaradoCongelado>? valores =
-            ValoresCongeladosDe(processo, FatoCategoricoDeEscopoProcesso("CONDICAO_ATENDIMENTO"));
+            ValoresCongeladosDe(processo, DadoCategoricoDeEscopoProcesso("CONDICAO_ATENDIMENTO"));
 
         valores.Should().ContainSingle(v => v.Codigo == "PCD");
     }
 
-    private static FatoColetado CampoDeUfDeNascimento() => FatoColetadoDeTeste.Coletando("NATURALIDADE_UF", 0)
+    private static DadoColetado CampoDeUfDeNascimento() => DadoColetadoDeTeste.Coletando("NATURALIDADE_UF", 0)
         .ComRotulo("UF de nascimento")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComOrigem(OrigemValoresColeta.UnidadesFederativas)
         .Construir();
 
-    private static FatoColetado CampoDeCondicaoDeAtendimento() => FatoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
+    private static DadoColetado CampoDeCondicaoDeAtendimento() => DadoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
         .ComRotulo("Condição de atendimento")
         .DoTipo(TipoDeCampo.EscolhaMultipla)
         .Construir();

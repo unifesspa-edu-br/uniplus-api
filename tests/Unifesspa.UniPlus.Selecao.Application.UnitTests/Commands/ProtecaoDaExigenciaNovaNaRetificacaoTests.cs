@@ -16,7 +16,7 @@ public sealed class ProtecaoDaExigenciaNovaNaRetificacaoTests
     [Fact(DisplayName = "A exigência nova do mesmo tipo reclassificado usa a proteção pessoal atual, sem herdar a sensível da exigência anterior")]
     public void Montar_ExigenciaNovaDoMesmoTipo_UsaProtecaoAtual()
     {
-        ProcessoSeletivo processo = FatoCitadoDeTeste.ProcessoQueColetaOFato(comItemNovo: false);
+        ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(comItemNovo: false);
         DocumentoExigido nova = processo.DocumentosExigidos.Single();
         TipoDocumentoView tipoAtual = TipoPessoal(nova);
         CongeladoNaVersaoVigente anterior = VersaoComOutraExigenciaDoTipo(nova.TipoDocumentoOrigemId);
@@ -38,5 +38,5 @@ public sealed class ProtecaoDaExigenciaNovaNaRetificacaoTests
         {
             [Guid.CreateVersion7()] = new(tipoId, ProtecaoDoDocumentoDeTeste.De(ClassificacaoDeProtecao.Sensivel)),
         },
-        new Dictionary<string, FatoDerivadoCongelado>());
+        new Dictionary<string, DadoDerivadoCongelado>());
 }

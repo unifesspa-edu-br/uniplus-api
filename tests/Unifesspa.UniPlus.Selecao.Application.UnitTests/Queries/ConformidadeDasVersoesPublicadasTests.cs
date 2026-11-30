@@ -34,7 +34,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
         processo.DefinirItens([Item("DADO_NOVO", 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [ItemQueCitaDadoNovo()]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [ItemQueCitaDadoNovo()]).IsSuccess.Should().BeTrue();
 
         ConformidadeProcessoSeletivoDto resultado = await AvaliarAsync(processo, publicada, falhaNoHistorico: false);
 
@@ -94,7 +94,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
     }
 
     [Fact]
-    public async Task Handle_FatoPublicadoRemovido_ItemPendente()
+    public async Task Handle_DadoPublicadoRemovido_ItemPendente()
     {
         ProcessoSeletivo processo = ProcessosDoPainelDeConformidade.ComTodosOsItensObrigatorios();
         processo.DefinirItens([Item("DADO_PUBLICADO", 0)]).IsSuccess.Should().BeTrue();
@@ -103,25 +103,25 @@ public sealed class ConformidadeDasVersoesPublicadasTests
 
         ConformidadeProcessoSeletivoDto resultado = await AvaliarAsync(processo, publicada, false);
 
-        resultado.Itens.Should().ContainSingle(i => i.Codigo == "formulario_fato_ja_coletado_removido").Which.Ok.Should().BeFalse();
+        resultado.Itens.Should().ContainSingle(i => i.Codigo == "formulario_dado_ja_coletado_removido").Which.Ok.Should().BeFalse();
     }
 
     [Fact]
-    public async Task Handle_HistoricoIlegivel_ItemDoFatoRemovidoPendente()
+    public async Task Handle_HistoricoIlegivel_ItemDoDadoRemovidoPendente()
     {
         ProcessoSeletivo processo = ProcessosDoPainelDeConformidade.ComTodosOsItensObrigatorios();
         ConformidadeProcessoSeletivoDto resultado = await AvaliarAsync(processo, ConfiguracaoPublicadaDeTeste.DoProcesso(processo), true);
 
-        resultado.Itens.Should().ContainSingle(i => i.Codigo == "formulario_fato_ja_coletado_removido").Which.Ok.Should().BeFalse();
+        resultado.Itens.Should().ContainSingle(i => i.Codigo == "formulario_dado_ja_coletado_removido").Which.Ok.Should().BeFalse();
     }
 
     [Fact]
-    public async Task Handle_AntesDaPrimeiraPublicacao_ItemDoFatoRemovidoConforme()
+    public async Task Handle_AntesDaPrimeiraPublicacao_ItemDoDadoRemovidoConforme()
     {
         ProcessoSeletivo processo = ProcessosDoPainelDeConformidade.ComTodosOsItensObrigatorios();
         ConformidadeProcessoSeletivoDto resultado = await AvaliarAsync(processo, ConfiguracaoPublicadaDeTeste.DoProcesso(processo), false, semVersao: true);
 
-        resultado.Itens.Should().ContainSingle(i => i.Codigo == "formulario_fato_ja_coletado_removido").Which.Ok.Should().BeTrue();
+        resultado.Itens.Should().ContainSingle(i => i.Codigo == "formulario_dado_ja_coletado_removido").Which.Ok.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoComCitacao(out FaseCronograma habilitacao)
@@ -132,7 +132,7 @@ public sealed class ConformidadeDasVersoesPublicadasTests
         processo.DefinirItens([Item("DADO_NOVO", 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [ItemQueCitaDadoNovo()]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [ItemQueCitaDadoNovo()]).IsSuccess.Should().BeTrue();
         return processo;
     }
 
@@ -152,10 +152,10 @@ public sealed class ConformidadeDasVersoesPublicadasTests
         new PublicacoesDaFase([ProdutoDaFase.Criar("HABILITACAO", PapelDaPublicacaoPrevista.Definitivo)], null),
         bancasRequeridas: []).Value!;
 
-    private static FatoColetado Item(string codigo, int ordem) => FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado Item(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir();
 
-    private static FatoColetado ItemQueCitaDadoNovo() => FatoColetadoDeTeste.Coletando("COMPROVANTE", 0)
+    private static DadoColetado ItemQueCitaDadoNovo() => DadoColetadoDeTeste.Coletando("COMPROVANTE", 0)
         .ExibidoQuando(ExibicaoDeTeste.Quando("DADO_NOVO", Operador.Igual, true)).NaSecao(FormularioDeTeste.Secao).Construir();
 
     private static async Task<ConformidadeProcessoSeletivoDto> AvaliarAsync(

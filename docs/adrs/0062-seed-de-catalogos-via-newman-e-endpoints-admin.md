@@ -249,7 +249,7 @@ devem refletir o novo vocabulário e os paths atualizados.
 
 A decisão original vale para **dado que a instituição administra**. Não vale para **vocabulário
 normativo**, e a prática divergiu disso desde julho de 2026: `Modalidade`, `PrecedenciaFase`,
-`FatoCandidato`, `FatoValorDominio`, `CategoriaDocumento` e `TipoDocumento` são materializados por
+`DadoCandidato`, `DadoValorDominio`, `CategoriaDocumento` e `TipoDocumento` são materializados por
 `HasData` em migration. A ADR seguia `accepted` dizendo o contrário, e quem lia a decisão e o
 código encontrava duas respostas para a mesma pergunta.
 
@@ -273,7 +273,7 @@ julgar o quanto uma falta dói.
 
 ### A quarta linha, e por que ela não é exceção ao critério
 
-`FatoCandidato` e `FatoValorDominio` são **append-only e não têm CRUD**: o controller expõe apenas
+`DadoCandidato` e `DadoValorDominio` são **append-only e não têm CRUD**: o controller expõe apenas
 `GET fatos-candidato` e `GET fatos-candidato/{codigo}`, e a [ADR-0116](0116-origem-ponto-resolucao-binding-fato-valor-dominio.md)
 determina que reclassificar um fato se faz por migration de seed. Exigir "update via API" desses
 catálogos mandaria usar um caminho que não existe.
@@ -315,7 +315,7 @@ preservado — não relaxado.
 
 **Seed em migration** — lista fechada, e é a que importa manter atualizada:
 
-`Modalidade`, `FatoCandidato`, `FatoValorDominio`, `CategoriaDocumento`, `PrecedenciaFase`,
+`Modalidade`, `DadoCandidato`, `DadoValorDominio`, `CategoriaDocumento`, `PrecedenciaFase`,
 `RegraCatalogo`, `TipoDocumento`, `TipoEtapa`, `TipoProcesso` e `TipoFase`.
 
 `RegraCatalogo` tem regime próprio dentro do grupo: além de não ter CRUD — `RegrasCatalogoController`
@@ -429,7 +429,7 @@ Esta emenda fixa o critério de **por onde o dado entra**; o procedimento de cor
 no princípio e detalhado à parte.
 
 **A proibição é do catálogo administrável, não da migration.** Nos catálogos de fato —
-`FatoCandidato` e `FatoValorDominio` — a migration de seed é o único caminho de escrita que existe,
+`DadoCandidato` e `DadoValorDominio` — a migration de seed é o único caminho de escrita que existe,
 e reclassificar um fato exige alterar a linha: é o que a
 [ADR-0116](0116-origem-ponto-resolucao-binding-fato-valor-dominio.md) determina, e `INSERT … ON
 CONFLICT DO NOTHING` não faria. Ali o `UPDATE` em migration é legítimo, porque não há operador cuja

@@ -107,13 +107,13 @@ public sealed class RecusasDaSimulacaoSemCadastroEndpointTests
     private static object Pagina(string codigo, params object?[] itens) =>
         new { codigo, exibicao = (object?)null, itens, grupos = Array.Empty<object>() };
 
-    private static object ItemValido(string fato) => Item(fato, "SEMPRE");
+    private static object ItemValido(string dado) => Item(dado, "SEMPRE");
 
-    private static object ItemInvalido(string fato) => Item(fato, "QUANDO");
+    private static object ItemInvalido(string dado) => Item(dado, "QUANDO");
 
-    private static object Item(string fato, string obrigatoriedade) => new
+    private static object Item(string dado, string obrigatoriedade) => new
     {
-        fatoCodigo = fato,
+        dadoCodigo = dado,
         regras = new
         {
             exibicao = (object?)null,

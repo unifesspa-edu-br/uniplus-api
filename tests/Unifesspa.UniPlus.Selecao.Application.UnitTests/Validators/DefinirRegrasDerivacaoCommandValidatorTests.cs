@@ -63,8 +63,8 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Configuracoes");
     }
 
-    [Fact(DisplayName = "Passa com código do fato vazio no validator — a rejeição é do agregado (ConfiguracaoDerivacaoFato.Criar)")]
-    public void Aceita_CodigoFatoVazioNoValidator()
+    [Fact(DisplayName = "Passa com código do dado vazio no validator — a rejeição é do agregado (ConfiguracaoDerivacaoDado.Criar)")]
+    public void Aceita_CodigoDadoVazioNoValidator()
     {
         ValidationResult result = Validator.Validate(new DefinirRegrasDerivacaoCommand(
             Guid.CreateVersion7(), [new ConfiguracaoDerivacaoInput("", [new RegraDerivacaoInput(0, null, "AC")])]));
@@ -72,7 +72,7 @@ public sealed class DefinirRegrasDerivacaoCommandValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Passa sem regra alguma no validator — a rejeição é do agregado (ConfiguracaoDerivacaoFato.Criar)")]
+    [Fact(DisplayName = "Passa sem regra alguma no validator — a rejeição é do agregado (ConfiguracaoDerivacaoDado.Criar)")]
     public void Aceita_SemRegrasNoValidator()
     {
         ValidationResult result = Validator.Validate(new DefinirRegrasDerivacaoCommand(

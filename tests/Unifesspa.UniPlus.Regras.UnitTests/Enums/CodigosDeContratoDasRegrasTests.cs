@@ -17,15 +17,15 @@ public sealed class CodigosDeContratoDasRegrasTests
                 [Ternario.Falso] = "FALSO",
             });
 
-    [Fact(DisplayName = "Cada estado de fato tem o código que o contrato publica")]
-    public void Codigo_DeCadaEstadoDeFato_EOQueOContratoPublica() =>
-        Enum.GetValues<EstadoFato>().ToDictionary(static v => v, static v => v.Codigo())
-            .Should().Equal(new Dictionary<EstadoFato, string>
+    [Fact(DisplayName = "Cada estado de dado tem o código que o contrato publica")]
+    public void Codigo_DeCadaEstadoDeDado_EOQueOContratoPublica() =>
+        Enum.GetValues<EstadoDado>().ToDictionary(static v => v, static v => v.Codigo())
+            .Should().Equal(new Dictionary<EstadoDado, string>
             {
-                [EstadoFato.Indeterminado] = "INDETERMINADO",
-                [EstadoFato.NaoAplicavel] = "NAO_APLICAVEL",
-                [EstadoFato.Resolvido] = "RESOLVIDO",
-                [EstadoFato.NaoInformado] = "NAO_INFORMADO",
+                [EstadoDado.Indeterminado] = "INDETERMINADO",
+                [EstadoDado.NaoAplicavel] = "NAO_APLICAVEL",
+                [EstadoDado.Resolvido] = "RESOLVIDO",
+                [EstadoDado.NaoInformado] = "NAO_INFORMADO",
             });
 
     [Fact(DisplayName = "Cada resultado ternário tem o rótulo de negócio")]
@@ -38,15 +38,15 @@ public sealed class CodigosDeContratoDasRegrasTests
                 [Ternario.Falso] = "Falso",
             });
 
-    [Fact(DisplayName = "Cada estado de fato tem o rótulo de negócio")]
-    public void Rotulo_DeCadaEstadoDeFato_EODeNegocio() =>
-        Enum.GetValues<EstadoFato>().ToDictionary(static v => v, static v => v.Rotulo())
-            .Should().Equal(new Dictionary<EstadoFato, string>
+    [Fact(DisplayName = "Cada estado de dado tem o rótulo de negócio")]
+    public void Rotulo_DeCadaEstadoDeDado_EODeNegocio() =>
+        Enum.GetValues<EstadoDado>().ToDictionary(static v => v, static v => v.Rotulo())
+            .Should().Equal(new Dictionary<EstadoDado, string>
             {
-                [EstadoFato.Indeterminado] = "Indeterminado",
-                [EstadoFato.NaoAplicavel] = "Não se aplica",
-                [EstadoFato.Resolvido] = "Resolvido",
-                [EstadoFato.NaoInformado] = "Não informado",
+                [EstadoDado.Indeterminado] = "Indeterminado",
+                [EstadoDado.NaoAplicavel] = "Não se aplica",
+                [EstadoDado.Resolvido] = "Resolvido",
+                [EstadoDado.NaoInformado] = "Não informado",
             });
 
     [Fact(DisplayName = "Cada operador tem o número e o código que o contrato publica")]

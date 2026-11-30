@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Regras.Errors;
 /// <summary>Códigos de recusa da forma de um item do formulário, no processo e no modelo.</summary>
 public static class ItemFormularioErrorCodes
 {
-    public const string FatoCodigoObrigatorio = "ItemFormulario.FatoCodigoObrigatorio";
-    public const string FatoCodigoTamanho = "ItemFormulario.FatoCodigoTamanho";
+    public const string DadoCodigoObrigatorio = "ItemFormulario.DadoCodigoObrigatorio";
+    public const string DadoCodigoTamanho = "ItemFormulario.DadoCodigoTamanho";
     public const string OrdemInvalida = "ItemFormulario.OrdemInvalida";
     public const string RotuloObrigatorio = "ItemFormulario.RotuloObrigatorio";
     public const string RotuloTamanho = "ItemFormulario.RotuloTamanho";
@@ -16,8 +16,8 @@ public static class ItemFormularioErrorCodes
     public const string RestricaoIncoerente = "ItemFormulario.RestricaoIncoerente";
     public const string OpcionalQueAlimentaRegra = "ItemFormulario.OpcionalQueAlimentaRegra";
     public const string TipoDeCampoIncoerenteComDominio = "ItemFormulario.TipoDeCampoIncoerenteComDominio";
-    public const string FatoDesconhecido = "ItemFormulario.FatoDesconhecido";
-    public const string FatoNaoColetavel = "ItemFormulario.FatoNaoColetavel";
+    public const string DadoDesconhecido = "ItemFormulario.DadoDesconhecido";
+    public const string DadoNaoColetavel = "ItemFormulario.DadoNaoColetavel";
     public const string ItensEmExcesso = "ItemFormulario.ItensEmExcesso";
     public const string OpcoesDeOutroDominio = "ItemFormulario.OpcoesDeOutroDominio";
     public const string MunicipioSemUf = "ItemFormulario.MunicipioSemUf";
@@ -44,14 +44,14 @@ public static class GrupoFormularioErrorCodes
     public const string CampoComImpedimento = "GrupoFormulario.CampoComImpedimento";
 }
 
-/// <summary>Códigos de recusa de vínculo novo a fato ou valor desativado, ou a fato sem a proteção aprovada, no processo e no modelo.</summary>
+/// <summary>Códigos de recusa de vínculo novo a dado ou valor desativado, ou a dado sem a proteção aprovada, no processo e no modelo.</summary>
 public static class VinculoCatalogoErrorCodes
 {
-    public const string FatoDesativado = "VinculoCatalogo.FatoDesativado";
+    public const string DadoDesativado = "VinculoCatalogo.DadoDesativado";
     public const string ValorDesativado = "VinculoCatalogo.ValorDesativado";
 
-    /// <summary>Vínculo novo a fato cuja proteção de dados ainda não foi aprovada pela proteção de dados (ADR-0153).</summary>
-    public const string FatoComProtecaoPendente = "VinculoCatalogo.FatoComProtecaoPendente";
+    /// <summary>Vínculo novo a dado cuja proteção de dados ainda não foi aprovada pela proteção de dados (ADR-0153).</summary>
+    public const string DadoComProtecaoPendente = "VinculoCatalogo.DadoComProtecaoPendente";
 }
 
 /// <summary>Códigos de recusa da forma de um termo exigido pelo formulário, no processo e no modelo.</summary>

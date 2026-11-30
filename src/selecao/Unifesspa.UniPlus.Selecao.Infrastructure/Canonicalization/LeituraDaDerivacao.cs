@@ -16,20 +16,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
+using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
-/// Leitura das regras de derivação de fatos e conferência do bloco de fatos contra o congelado.
+/// Leitura das regras de derivação de dados e conferência do bloco de dados contra o congelado.
 /// </summary>
 internal static class LeituraDaDerivacao
 {
     /// <summary>
     /// As regras de derivação, reconstruídas nos três níveis por
-    /// <see cref="ConfiguracaoDerivacaoFato.Criar"/>, <see cref="RegraDerivacaoConfigurada.Criar"/> e
+    /// <see cref="ConfiguracaoDerivacaoDado.Criar"/>, <see cref="RegraDerivacaoConfigurada.Criar"/> e
     /// <see cref="CondicaoRegraDerivacao.Criar"/> (forma revalidada; Ids novos). A regra âncora tem
     /// <c>quando</c> nulo.
     /// </summary>
-    internal static IReadOnlyList<ConfiguracaoDerivacaoFato> LerRegrasDerivacao(LeitorEnvelope leitor, JsonObject payload)
+    internal static IReadOnlyList<ConfiguracaoDerivacaoDado> LerRegrasDerivacao(LeitorEnvelope leitor, JsonObject payload)
     {
         JsonArray array = leitor.Array(payload, "calculosDosDados", "$");
         if (leitor.Falhou)
@@ -40,20 +40,20 @@ internal static class LeituraDaDerivacao
         return LeituraDeItens.Ler(leitor, array, "calculosDosDados", LerConfiguracaoDeDerivacao) ?? [];
     }
 
-    private static ConfiguracaoDerivacaoFato? LerConfiguracaoDeDerivacao(LeitorEnvelope leitor, JsonObject item, string path)
+    private static ConfiguracaoDerivacaoDado? LerConfiguracaoDeDerivacao(LeitorEnvelope leitor, JsonObject item, string path)
     {
         leitor.ExigirChaves(item, path, "codigoDoDado", "regras");
 
-        string codigoFato = leitor.TextoNaoVazio(item, "codigoDoDado", path, LimitesDoEnvelope.Fato);
+        string codigoDado = leitor.TextoNaoVazio(item, "codigoDoDado", path, LimitesDoEnvelope.Dado);
         if (leitor.Falhou)
         {
             return null;
         }
 
-        return ConstruirConfiguracao(leitor, item, path, codigoFato);
+        return ConstruirConfiguracao(leitor, item, path, codigoDado);
     }
 
-    private static ConfiguracaoDerivacaoFato? ConstruirConfiguracao(LeitorEnvelope leitor, JsonObject item, string path, string codigoFato)
+    private static ConfiguracaoDerivacaoDado? ConstruirConfiguracao(LeitorEnvelope leitor, JsonObject item, string path, string codigoDado)
     {
         IReadOnlyList<RegraDerivacaoConfigurada> regras = LerRegrasDaDerivacao(leitor, item, path);
         if (leitor.Falhou)
@@ -61,8 +61,8 @@ internal static class LeituraDaDerivacao
             return null;
         }
 
-        Result<ConfiguracaoDerivacaoFato> config = ConfiguracaoDerivacaoFato.Criar(codigoFato, regras);
-        return config.IsFailure ? leitor.Propagar<ConfiguracaoDerivacaoFato?>([.. config.Errors.Select(static causa => causa.Field == "codigoFato"
+        Result<ConfiguracaoDerivacaoDado> config = ConfiguracaoDerivacaoDado.Criar(codigoDado, regras);
+        return config.IsFailure ? leitor.Propagar<ConfiguracaoDerivacaoDado?>([.. config.Errors.Select(static causa => causa.Field == "codigoDado"
             ? LeitorEnvelope.NoProprioItem([causa])[0] : causa)], path) : config.Value;
     }
 
@@ -83,7 +83,7 @@ internal static class LeituraDaDerivacao
         leitor.ExigirChaves(item, path, "ordem", "contribui", "quando");
 
         int ordem = leitor.Inteiro(item, "ordem", path);
-        string? contribui = leitor.TextoOpcional(item, "contribui", path, LimitesDoEnvelope.Fato);
+        string? contribui = leitor.TextoOpcional(item, "contribui", path, LimitesDoEnvelope.Dado);
         if (leitor.Falhou)
         {
             return null;
@@ -135,7 +135,7 @@ internal static class LeituraDaDerivacao
         List<CondicaoRegraDerivacao> condicoes = [];
         foreach ((int clausula, CondicaoDnf condicao) in linhas)
         {
-            Result<CondicaoRegraDerivacao> criada = CondicaoRegraDerivacao.Criar(clausula, condicao.Fato, condicao.Operador, condicao.Valor);
+            Result<CondicaoRegraDerivacao> criada = CondicaoRegraDerivacao.Criar(clausula, condicao.Dado, condicao.Operador, condicao.Valor);
             if (criada.IsFailure)
             {
                 return leitor.Propagar<List<CondicaoRegraDerivacao>?>(criada.Errors, caminho);
@@ -146,16 +146,16 @@ internal static class LeituraDaDerivacao
     }
 
     /// <summary>
-    /// Recusa fail-closed do bloco de coleta/derivação (congelamento dos parâmetros na publicação, UNI-REQ-0019): um envelope válido nunca declara fato
-    /// duplicado, grava derivação que a oferta define, cita fato inexistente, fecha ciclo, nem
+    /// Recusa fail-closed do bloco de coleta/derivação (congelamento dos parâmetros na publicação, UNI-REQ-0019): um envelope válido nunca declara dado
+    /// duplicado, grava derivação que a oferta define, cita dado inexistente, fecha ciclo, nem
     /// congela um grafo/modalidades que não reproduzem o recomputado. Um envelope adulterado que o
     /// faça é recusado como malformado — o grafo conjunto ignora deliberadamente referências ausentes
     /// (projeta só o que existe), então o testemunho por si só não prova a completude do vocabulário
     /// citado; estas checagens fecham o que o grafo não prova. Devolve <see langword="null"/> quando o
     /// bloco é íntegro.
     /// </summary>
-    internal static DomainError? ValidarBlocoDeFatosEDerivacao(
-        BlocoDeFatosEDerivacao bloco,
+    internal static DomainError? ValidarBlocoDeDadosEDerivacao(
+        BlocoDeDadosEDerivacao bloco,
         IReadOnlyList<DocumentoExigido> documentosExigidos,
         IReadOnlyList<FormularioProcesso> formularios,
         IReadOnlyList<TermoExigidoFormulario> termos,
@@ -166,33 +166,33 @@ internal static class LeituraDaDerivacao
         HashSet<string> codigosDeGrupo = new(StringComparer.Ordinal);
 
         // A derivação cita item ou derivado, nunca campo de grupo repetível, que existe por ocorrência.
-        HashSet<string> universo = new(bloco.Fatos.Select(static f => f.FatoCodigo), StringComparer.Ordinal);
+        HashSet<string> universo = new(bloco.Dados.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
 
         // As regras da oferta não são conferidas aqui: no resultado importado elas não são avaliadas, e a
         // publicação já as conferiu.
-        IReadOnlyList<ConfiguracaoDerivacaoFato> efetivas = DerivacoesDaOferta.Efetivas(bloco.RegrasDerivacao, distribuicao);
+        IReadOnlyList<ConfiguracaoDerivacaoDado> efetivas = DerivacoesDaOferta.Efetivas(bloco.RegrasDerivacao, distribuicao);
         return ConferirVersaoDoInterpretador(bloco.VersaoInterpretador)
-            ?? ConferenciaDoVocabularioDeFatos.ConferirCodigosEOrdens(bloco, coletados, codigosDeGrupo)
-            ?? ConferenciaDoVocabularioDeFatos.ConferirDerivados(bloco.RegrasDerivacao, coletados, codigosDeGrupo, universo)
-            ?? ConferenciaDoVocabularioDeFatos.ConferirCitacoes(bloco.RegrasDerivacao, efetivas, universo)
+            ?? ConferenciaDoVocabularioDeDados.ConferirCodigosEOrdens(bloco, coletados, codigosDeGrupo)
+            ?? ConferenciaDoVocabularioDeDados.ConferirDerivados(bloco.RegrasDerivacao, coletados, codigosDeGrupo, universo)
+            ?? ConferenciaDoVocabularioDeDados.ConferirCitacoes(bloco.RegrasDerivacao, efetivas, universo)
             ?? ConferirTestemunhos(bloco, efetivas, documentosExigidos, formularios, termos, distribuicao, payload);
     }
 
     // A leitura exige a versão corrente da semântica de cálculo, a única que este sistema resolve.
     private static DomainError? ConferirVersaoDoInterpretador(string versaoInterpretador) =>
-        string.Equals(versaoInterpretador, CalculoDosFatosDerivados.VersaoSemantica, StringComparison.Ordinal)
+        string.Equals(versaoInterpretador, CalculoDosDadosDerivados.VersaoSemantica, StringComparison.Ordinal)
             ? null
             : Malformado(
                 "'versaoDasRegrasDeCalculo' desconhecida — este sistema resolve a semântica "
-                + $"'{CalculoDosFatosDerivados.VersaoSemantica}'.");
+                + $"'{CalculoDosDadosDerivados.VersaoSemantica}'.");
 
     private static DomainError Malformado(string mensagem) => new(ErrosCodecEnvelope.EnvelopeMalformado, mensagem);
 
     // Aciclicidade do grafo conjunto e testemunho: o grafo e as modalidades congelados têm de
     // reproduzir exatamente o recomputado das partes reidratadas, byte a byte, pela mesma projeção.
     private static DomainError? ConferirTestemunhos(
-        BlocoDeFatosEDerivacao bloco,
-        IReadOnlyList<ConfiguracaoDerivacaoFato> efetivas,
+        BlocoDeDadosEDerivacao bloco,
+        IReadOnlyList<ConfiguracaoDerivacaoDado> efetivas,
         IReadOnlyList<DocumentoExigido> documentosExigidos,
         IReadOnlyList<FormularioProcesso> formularios,
         IReadOnlyList<TermoExigidoFormulario> termos,
@@ -200,7 +200,7 @@ internal static class LeituraDaDerivacao
         JsonObject payload)
     {
         Result<GrafoDependenciaConjunta> grafo =
-            GrafoDependenciaConjunta.Construir(bloco.Fatos, efetivas, documentosExigidos, formularios, termos, bloco.Grupos);
+            GrafoDependenciaConjunta.Construir(bloco.Dados, efetivas, documentosExigidos, formularios, termos, bloco.Grupos);
         if (grafo.IsFailure)
         {
             return grafo.Error;
@@ -212,12 +212,12 @@ internal static class LeituraDaDerivacao
     private static DomainError? ConferirGrafoEModalidades(
         JsonObject payload, GrafoDependenciaConjunta grafo, IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao)
     {
-        if (DivergeDoCongelado(payload, "dependenciasEntreItens", SerializacaoDosFatos.SerializarGrafoDependencia(grafo)))
+        if (DivergeDoCongelado(payload, "dependenciasEntreItens", SerializacaoDosDados.SerializarGrafoDependencia(grafo)))
         {
             return Malformado("'dependenciasEntreItens' congelado não reproduz o grafo recomputado das partes reidratadas.");
         }
 
-        return DivergeDoCongelado(payload, "modalidadesOfertadas", SerializacaoDosFatos.SerializarModalidadesOfertadas(distribuicao))
+        return DivergeDoCongelado(payload, "modalidadesOfertadas", SerializacaoDosDados.SerializarModalidadesOfertadas(distribuicao))
             ? Malformado("'modalidadesOfertadas' congelado não reproduz o conjunto recomputado da distribuição.")
             : null;
     }

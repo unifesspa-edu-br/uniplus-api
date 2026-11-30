@@ -19,13 +19,13 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
     [Fact]
     public void Conferir_ItemForaDaEstruturaDoFormulario_NaoRepeteValor()
     {
-        const string valor = "EXEMPLO_FATO_FORA_DA_SECAO";
+        const string valor = "EXEMPLO_DADO_FORA_DA_SECAO";
         JsonObject documento = Documento(valor);
         (IReadOnlyList<FormularioProcesso> formularios, FormulariosDoDocumento doDocumento, LeitorEnvelope leitor) = LerFormularios(documento);
-        (IReadOnlyList<FatoColetado> fatos, Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores) = LeituraDosFatos.LerFatosColetados(leitor, documento, doDocumento);
+        (IReadOnlyList<DadoColetado> dados, Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores) = LeituraDosDados.LerDadosColetados(leitor, documento, doDocumento);
         leitor.Falhou.Should().BeFalse();
         documento.ToJsonString().Should().Contain(valor);
-        Result<EnvelopeReidratado> resultado = CoerenciaEntreBlocos.Conferir(Blocos(fatos, valores, formularios), null!, documento);
+        Result<EnvelopeReidratado> resultado = CoerenciaEntreBlocos.Conferir(Blocos(dados, valores, formularios), null!, documento);
         ConferirErroSemExporValor(resultado, valor, "itens não correspondem à estrutura");
     }
 
@@ -34,10 +34,10 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
     {
         const string valor = "INSCRICAO";
         JsonObject documento = FormularioComTermosNoEnvelope.Documento();
-        documento["dadosDosFormularios"] = new JsonArray(ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Fato("EXEMPLO_FATO", 0));
+        documento["dadosDosFormularios"] = new JsonArray(ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Dado("EXEMPLO_DADO", 0));
         (_, FormulariosDoDocumento doDocumento, LeitorEnvelope leitor) = LerFormularios(documento);
 
-        LeituraDosFatos.LerFatosColetados(leitor, documento, doDocumento);
+        LeituraDosDados.LerDadosColetados(leitor, documento, doDocumento);
 
         FieldError causa = leitor.Falha<object>().Errors.Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be("EnvelopeCodec.EnvelopeMalformado");
@@ -65,10 +65,10 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         JsonObject formulario = FormularioComTermosNoEnvelope.Formulario("INSCRICAO");
         formulario["paginas"]!.AsArray().Insert(0, FormularioComTermosNoEnvelope.Pagina("PAGINA", 0, "SECAO", null));
         formulario["paginas"]![1]!["ordem"] = 1;
-        JsonObject fato = ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Fato("EDICOES_DO_ENEM", 0);
-        fato["rotulo"] = valor;
+        JsonObject dado = ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Dado("EDICOES_DO_ENEM", 0);
+        dado["rotulo"] = valor;
         JsonObject documento = FormularioComTermosNoEnvelope.Documento(formulario);
-        documento["dadosDosFormularios"] = new JsonArray(fato);
+        documento["dadosDosFormularios"] = new JsonArray(dado);
         ConferirRecusa(documento, valor, "a edição do ENEM exige classificação pelo ENEM");
     }
 
@@ -77,10 +77,10 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         documento.ToJsonString().Should().Contain(valor);
         LeitorEnvelope leitor = new();
         (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) = LeituraDosFormularios.LerFormularios(leitor, documento, FormulariosDoDocumentoDeTeste.SemFases);
-        (IReadOnlyList<FatoColetado> fatos, Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores) = LeituraDosFatos.LerFatosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.De(formularios));
+        (IReadOnlyList<DadoColetado> dados, Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores) = LeituraDosDados.LerDadosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.De(formularios));
         leitor.Falhou.Should().BeFalse();
-        PrepararTestemunhos(documento, fatos, formularios, termos);
-        BlocosDoEnvelope blocos = Blocos(fatos, valores, formularios) with { Configuracao = Configuracao() };
+        PrepararTestemunhos(documento, dados, formularios, termos);
+        BlocosDoEnvelope blocos = Blocos(dados, valores, formularios) with { Configuracao = Configuracao() };
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(Guid.NewGuid(), Congelado(blocos.Configuracao.HashDocumento), Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
         Result<EnvelopeReidratado> resultado = CoerenciaEntreBlocos.Conferir(blocos, versao, documento);
         ConferirErroSemExporValor(resultado, valor, mensagem);
@@ -107,13 +107,13 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         return new(snapshot.Bytes, snapshot.SchemaVersion, snapshot.AlgoritmoHash, hashDocumento);
     }
 
-    private static void PrepararTestemunhos(JsonObject documento, IReadOnlyList<FatoColetado> fatos,
+    private static void PrepararTestemunhos(JsonObject documento, IReadOnlyList<DadoColetado> dados,
         IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos)
     {
-        Result<GrafoDependenciaConjunta> grafo = GrafoDependenciaConjunta.Construir(fatos, [], [], formularios, termos);
+        Result<GrafoDependenciaConjunta> grafo = GrafoDependenciaConjunta.Construir(dados, [], [], formularios, termos);
         grafo.IsSuccess.Should().BeTrue();
-        documento["dependenciasEntreItens"] = SerializacaoDosFatos.SerializarGrafoDependencia(grafo.Value!);
-        documento["modalidadesOfertadas"] = SerializacaoDosFatos.SerializarModalidadesOfertadas([]);
+        documento["dependenciasEntreItens"] = SerializacaoDosDados.SerializarGrafoDependencia(grafo.Value!);
+        documento["modalidadesOfertadas"] = SerializacaoDosDados.SerializarModalidadesOfertadas([]);
     }
 
     private static BlocosDaConfiguracao Configuracao() => new()
@@ -131,10 +131,10 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         CronogramaFases = [],
     };
 
-    private static JsonObject Documento(string codigoDoFato)
+    private static JsonObject Documento(string codigoDoDado)
     {
         JsonObject documento = FormularioComTermosNoEnvelope.Documento(FormularioComTermosNoEnvelope.Formulario("INSCRICAO"));
-        documento["dadosDosFormularios"] = new JsonArray(ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Fato(codigoDoFato, 0));
+        documento["dadosDosFormularios"] = new JsonArray(ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Dado(codigoDoDado, 0));
         return documento;
     }
 
@@ -145,31 +145,31 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         return (formularios, FormulariosDoDocumentoDeTeste.De(formularios), leitor);
     }
 
-    private static BlocosDoEnvelope Blocos(IReadOnlyList<FatoColetado> fatos,
+    private static BlocosDoEnvelope Blocos(IReadOnlyList<DadoColetado> dados,
         Dictionary<string, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.Abstractions.ValorDominioDeclaradoCongelado>?> valores,
-        IReadOnlyList<FormularioProcesso> formularios) => new(null!, Documentos(formularios), null!, null, [], Coleta(fatos, valores));
+        IReadOnlyList<FormularioProcesso> formularios) => new(null!, Documentos(formularios), null!, null, [], Coleta(dados, valores));
 
     private static BlocosDosDocumentos Documentos(IReadOnlyList<FormularioProcesso> formularios) => new()
     {
         Conformidade = null,
         DocumentosExigidos = [],
-        ReferenciaTemporalFatos = null,
-        MetadadosFatosCongelados = null,
+        ReferenciaTemporalDados = null,
+        MetadadosDadosCongelados = null,
         Formularios = formularios,
         TermosExigidos = [],
     };
 
-    private static BlocosDeColeta Coleta(IReadOnlyList<FatoColetado> fatos,
+    private static BlocosDeColeta Coleta(IReadOnlyList<DadoColetado> dados,
         Dictionary<string, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.Abstractions.ValorDominioDeclaradoCongelado>?> valores) => new()
         {
-            FatosColetados = fatos,
+            DadosColetados = dados,
             ValoresSelecionaveis = valores,
             GruposColetados = [],
             AgregadosDosGrupos = [],
             RegrasDerivacao = [],
-            VersaoInterpretador = CalculoDosFatosDerivados.VersaoSemantica,
-            ApresentacaoDosPressupostos = new Dictionary<string, Unifesspa.UniPlus.Regras.Formularios.ApresentacaoDoFato>(),
+            VersaoInterpretador = CalculoDosDadosDerivados.VersaoSemantica,
+            ApresentacaoDosPressupostos = new Dictionary<string, Unifesspa.UniPlus.Regras.Formularios.ApresentacaoDoDado>(),
             TiposDeAtoCongelados = new Dictionary<string, Unifesspa.UniPlus.Selecao.Application.Abstractions.TipoDeAtoCongelado>(),
-            FatosDerivadosCongelados = new Dictionary<string, Unifesspa.UniPlus.Selecao.Application.Abstractions.FatoDerivadoCongelado>(),
+            DadosDerivadosCongelados = new Dictionary<string, Unifesspa.UniPlus.Selecao.Application.Abstractions.DadoDerivadoCongelado>(),
         };
 }

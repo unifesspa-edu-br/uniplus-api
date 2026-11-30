@@ -108,7 +108,7 @@ public sealed class ConsequenciasDosFormulariosTests
         ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Habilitacao, ConsequenciaDoDescumprimento.RetiraOAcrescimo);
         ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(
             ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", HashFixo), 1.2m, null,
-            FormularioDeTeste.FatoBooleanoDaInscricao, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA", "PORTARIA", "Portaria", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
+            FormularioDeTeste.DadoBooleanoDaInscricao, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA", "PORTARIA", "Portaria", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
         processo.DefinirFada(true, fada).IsSuccess.Should().BeTrue();
 
         ConsequenciasDosFormularios.Acrescimo(processo.Declaracao(), Cronograma(processo.Declaracao())).Should().BeEmpty();
@@ -119,7 +119,7 @@ public sealed class ConsequenciasDosFormulariosTests
     {
         ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Habilitacao, ConsequenciaDoDescumprimento.RetiraAModalidade);
 
-        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Fatos(processo), Cronograma(processo.Declaracao())).Should().ContainSingle()
+        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Dados(processo), Cronograma(processo.Declaracao())).Should().ContainSingle()
             .Which.Field.Should().Be("formularios[0].consequenciaDaFaltaDeEnvio");
     }
 
@@ -131,7 +131,7 @@ public sealed class ConsequenciasDosFormulariosTests
         ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Habilitacao, ConsequenciaDoDescumprimento.RetiraAModalidade);
         ExigirNoFormulario(processo, PapelDoFormularioDeTeste.Habilitacao, codigo);
 
-        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Fatos(processo), Cronograma(processo.Declaracao())).Any().Should().Be(recusa);
+        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Dados(processo), Cronograma(processo.Declaracao())).Any().Should().Be(recusa);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class ConsequenciasDosFormulariosTests
         DocumentoExigido geral = DocumentoGeral(fase, obrigatorio: false, consequencia: null, papel: PapelDoFormularioDeTeste.Habilitacao);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(geral, 0).Value!]).IsSuccess.Should().BeTrue();
 
-        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Fatos(processo), Cronograma(processo.Declaracao())).Should().ContainSingle()
+        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Dados(processo), Cronograma(processo.Declaracao())).Should().ContainSingle()
             .Which.Field.Should().Be("formularios[0].consequenciaDaFaltaDeEnvio");
     }
 
@@ -153,7 +153,7 @@ public sealed class ConsequenciasDosFormulariosTests
         ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Habilitacao, ConsequenciaDoDescumprimento.RetiraAModalidade);
         ExigirNoFormulario(processo, PapelDoFormularioDeTeste.Inscricao, "LB_PPI");
 
-        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Fatos(processo), Cronograma(processo.Declaracao())).Should().ContainSingle();
+        ConsequenciasDosFormularios.SemModalidade(processo.Declaracao(), Dados(processo), Cronograma(processo.Declaracao())).Should().ContainSingle();
     }
 
     [Theory]
@@ -165,7 +165,7 @@ public sealed class ConsequenciasDosFormulariosTests
         ConsequenciasDaRetiradaDaModalidadeTests.RetirarAmplaDaOferta(processo);
         ExigirNoFormulario(processo, PapelDoFormularioDeTeste.Habilitacao, codigo);
 
-        ConsequenciasDosFormularios.SemAmpla(processo.Declaracao(), Fatos(processo), Cronograma(processo.Declaracao())).Any().Should().Be(recusa);
+        ConsequenciasDosFormularios.SemAmpla(processo.Declaracao(), Dados(processo), Cronograma(processo.Declaracao())).Any().Should().Be(recusa);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class ConsequenciasDosFormulariosTests
         ProcessoSeletivo processo = ProcessoCom(PapelDoFormularioDeTeste.Habilitacao, ConsequenciaDoDescumprimento.RetiraAModalidade);
         ExigirNoFormulario(processo, PapelDoFormularioDeTeste.Habilitacao, "LB_PPI");
 
-        ConsequenciasDosFormularios.SemAmpla(processo.Declaracao(), Fatos(processo), Cronograma(processo.Declaracao())).Should().BeEmpty();
+        ConsequenciasDosFormularios.SemAmpla(processo.Declaracao(), Dados(processo), Cronograma(processo.Declaracao())).Should().BeEmpty();
     }
 
     [Fact]

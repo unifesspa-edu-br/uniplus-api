@@ -11,7 +11,7 @@ public sealed class ConferenciaDosFormulariosComEnvioTests
 {
     private static CodigoDoFormulario Codigo(string valor) => CodigoDoFormulario.Criar(valor).Value!;
 
-    private static FatosDaExecucao ComEnvio(params string[] codigos) => new()
+    private static DadosDaExecucao ComEnvio(params string[] codigos) => new()
     {
         Instante = FaseDaRetificacaoDeTeste.Instante,
         FasesIniciadas = FasesIniciadas.Nenhuma,

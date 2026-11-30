@@ -78,9 +78,9 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
             .Should().ContainSingle("a composição familiar não aparece a quem se declarou branco").Which.Situacao.Should().Be("NAO_EXIGIDO");
         ConferirQueORgEOPassaporteSaoAlternativas(previa);
         FormularioSimuladoDto inscricao = previa.Formularios.Single(static f => f.Codigo == "INSCRICAO");
-        inscricao.Itens.Single(static i => i.FatoCodigo == "RG_NUMERO").Visivel.Codigo.Should().Be("FALSO");
-        inscricao.Itens.Single(static i => i.FatoCodigo == "NATURALIDADE_UF").Visivel.Codigo.Should().Be("FALSO");
-        inscricao.Itens.Single(static i => i.FatoCodigo == "CPF").Obrigatorio.Codigo.Should().Be("VERDADEIRO");
+        inscricao.Itens.Single(static i => i.DadoCodigo == "RG_NUMERO").Visivel.Codigo.Should().Be("FALSO");
+        inscricao.Itens.Single(static i => i.DadoCodigo == "NATURALIDADE_UF").Visivel.Codigo.Should().Be("FALSO");
+        inscricao.Itens.Single(static i => i.DadoCodigo == "CPF").Obrigatorio.Codigo.Should().Be("VERDADEIRO");
     }
 
     private static void ConferirQueORgEOPassaporteSaoAlternativas(PreVisualizacaoDoProcessoDto previa)
@@ -158,18 +158,18 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
     {
         const string Mensagem = "Quem tem vínculo com o PARFOR não pode se inscrever neste processo.";
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PSIQ 2027");
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicos(), VinculoParforComImpedimento(Mensagem)])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicos(), VinculoParforComImpedimento(Mensagem)])
             .IsSuccess.Should().BeTrue();
 
         Result<PreVisualizacaoDoProcessoDto> resultado = await HandleAsync(
             new(new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["VINCULO_PARFOR"] = Json(vinculo) }, null, null, null), processo);
 
-        resultado.Value!.Formularios.Single(static f => f.Codigo == "INSCRICAO").Itens.Single(static i => i.FatoCodigo == "VINCULO_PARFOR")
+        resultado.Value!.Formularios.Single(static f => f.Codigo == "INSCRICAO").Itens.Single(static i => i.DadoCodigo == "VINCULO_PARFOR")
             .Should().BeEquivalentTo(new { Impedido = new { Codigo = impedido }, MensagemDoImpedimento = Mensagem });
     }
 
-    private static FatoColetado VinculoParforComImpedimento(string mensagem) =>
-        FatoColetadoDeTeste.Coletando("VINCULO_PARFOR", FormularioDeTeste.PrimeiraOrdemDeInscricao)
+    private static DadoColetado VinculoParforComImpedimento(string mensagem) =>
+        DadoColetadoDeTeste.Coletando("VINCULO_PARFOR", FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Vínculo com o PARFOR")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .NaSecao(FormularioDeTeste.Secao)
@@ -265,11 +265,11 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
         FaseCronograma fase = FaseDaHabilitacao();
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], []).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [ComposicaoFamiliar(minimoDaComposicao)]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [ComposicaoFamiliar(minimoDaComposicao)]).IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas(
             [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(
                 PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, Json("INDIGENA")).Value!)]).Value!)],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirDocumentosExigidos(DocumentosDaHabilitacaoDeMedicina(fase.Id)).IsSuccess.Should().BeTrue();
 
         return processo;
@@ -289,12 +289,12 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
         .ExibidoQuando(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("COR_RACA", Operador.AlgumDe, Json(new[] { "PRETA", "PARDA", "INDIGENA" })).Value!)]).Value!)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComCampos(
-            FatoColetadoDeTeste.Coletando("CATEGORIA_RENDA_MEMBRO_FAMILIA", 0)
+            DadoColetadoDeTeste.Coletando("CATEGORIA_RENDA_MEMBRO_FAMILIA", 0)
                 .ComRotulo("Categoria de renda")
                 .DoTipo(TipoDeCampo.EscolhaUnica)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
                 .Construir(),
-            FatoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1)
+            DadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1)
                 .ComRotulo("Menor sob guarda")
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
                 .Construir())
@@ -324,28 +324,28 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
         .NoFormulario(PapelDoFormularioDeTeste.Habilitacao)
         .Criar().Value!;
 
-    private static CondicaoGatilho Condicao(int clausula, string fato, Operador operador, object valor) =>
-        CondicaoGatilho.Criar(clausula, fato, operador, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoGatilho Condicao(int clausula, string dado, Operador operador, object valor) =>
+        CondicaoGatilho.Criar(clausula, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
 
     /// <summary>O catálogo com o conjunto básico, a modalidade da convocação, os campos de membro, o agregado da renda e o vínculo com o PARFOR.</summary>
-    private static IFatoCandidatoReader Leitor()
+    private static IDadoCandidatoReader Leitor()
     {
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
         leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
         [
-            .. CadastrosVivos.FatosDeModalidade(),
+            .. CadastrosVivos.DadosDeModalidade(),
             Membro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, ["URBANO", "RURAL"]),
             Membro("MENOR_SOB_GUARDA", TipoDoDado.SimOuNao, null),
-            new(Guid.CreateVersion7(), "VINCULO_PARFOR", "Vínculo com o PARFOR", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
-                "CAMPO_FORMULARIO:VINCULO_PARFOR", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
-            new(Guid.CreateVersion7(), "CATEGORIAS_RENDA_FAMILIA", "Categorias de renda da família", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
-                null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+            new(Guid.CreateVersion7(), "VINCULO_PARFOR", "Vínculo com o PARFOR", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
+                "CAMPO_FORMULARIO:VINCULO_PARFOR", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
+            new(Guid.CreateVersion7(), "CATEGORIAS_RENDA_FAMILIA", "Categorias de renda da família", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
+                null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
         ]));
         return leitor;
     }
 
-    private static FatoCandidatoView Membro(string codigo, TipoDoDado dominio, IReadOnlyList<string>? valores) => new(
-        Guid.CreateVersion7(), codigo, codigo, "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(dominio), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), valores, "HABILITACAO", $"CAMPO_FORMULARIO:{codigo}",
-        valores?.Select(static (v, ordem) => new FatoValorDominioViewItem(v, v, ordem, true)).ToList(), valores is null ? null : CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo),
-        Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
+    private static DadoCandidatoView Membro(string codigo, TipoDoDado dominio, IReadOnlyList<string>? valores) => new(
+        Guid.CreateVersion7(), codigo, codigo, "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(dominio), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), valores, "HABILITACAO", $"CAMPO_FORMULARIO:{codigo}",
+        valores?.Select(static (v, ordem) => new DadoValorDominioViewItem(v, v, ordem, true)).ToList(), valores is null ? null : CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo),
+        Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoDado>.De(CatalogoDe<EscopoDado>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
 }

@@ -37,14 +37,14 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         processo.DefinirClassificacao(ApoioDoEnemComCalculoLocal.ClassificacaoEnemLocal(QuadroPesoAreaEnemDeTeste.Completo()))
             .IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesSemLimites(
-                EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!])
+                EdicaoDoEnem.Dado, [OpcaoDoDado.Criar(EdicaoDoEnem.Dado, "2026", "ENEM 2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
         return processo;
     }
 
-    private static FatoColetado CampoDaEdicao(
+    private static DadoColetado CampoDaEdicao(
         Obrigatoriedade? obrigatoriedade = null, PredicadoDnf? exibicao = null, string secao = FormularioDeTeste.Secao) =>
-        FatoColetadoDeTeste.Coletando(EdicaoDoEnem.Fato, FormularioDeTeste.PrimeiraOrdemDeInscricao)
+        DadoColetadoDeTeste.Coletando(EdicaoDoEnem.Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Qual edição do ENEM você vai usar?")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(obrigatoriedade ?? Obrigatoriedade.Sempre)
@@ -151,7 +151,7 @@ public sealed class EdicaoDoEnemNaInscricaoTests
 
         processo.DefinirClassificacao(ClassificacaoImportadaSemEnem()).IsSuccess.Should().BeTrue();
 
-        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().BeEmpty();
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Voltar à classificação baseada em ENEM exige declarar as edições de novo")]
@@ -166,12 +166,12 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         ItemOk(processo, ItemDasEdicoes).Should().BeFalse();
     }
 
-    private static FatoColetado ApelidoExibidoQuandoAEdicaoE2026() =>
-        FatoColetadoDeTeste.Coletando("APELIDO", FormularioDeTeste.PrimeiraOrdemDeInscricao + 1)
+    private static DadoColetado ApelidoExibidoQuandoAEdicaoE2026() =>
+        DadoColetadoDeTeste.Coletando("APELIDO", FormularioDeTeste.PrimeiraOrdemDeInscricao + 1)
             .ComRotulo("Apelido")
             .DeTexto("LIVRE")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ExibidoQuando(ExibicaoDeTeste.Quando(EdicaoDoEnem.Fato, Operador.Igual, "2026"))
+            .ExibidoQuando(ExibicaoDeTeste.Quando(EdicaoDoEnem.Dado, Operador.Igual, "2026"))
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
 
@@ -186,21 +186,21 @@ public sealed class EdicaoDoEnemNaInscricaoTests
 
         resultado.Errors.Should().ContainSingle(e =>
             e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
-        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().ContainSingle();
     }
 
     [Fact]
     public void DefinirClassificacao_EdicaoCitadaPorRegraDeDerivacao_Recusa()
     {
         ProcessoSeletivo processo = ProcessoDoEnem();
-        CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, EdicaoDoEnem.Fato, Operador.Igual, JsonSerializer.SerializeToElement("2026")).Value!;
+        CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, EdicaoDoEnem.Dado, Operador.Igual, JsonSerializer.SerializeToElement("2026")).Value!;
         RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, "SIM", [condicao]).Value!;
-        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoFato.Criar("RESULTADO", [regra]).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoDado.Criar("RESULTADO", [regra]).Value!]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirClassificacao(ClassificacaoImportadaSemEnem());
 
         resultado.Errors.Should().ContainSingle(e => e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
-        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().ContainSingle();
     }
 
     [Fact]
@@ -209,12 +209,12 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         ProcessoSeletivo processo = ProcessoDoEnem();
         CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, "AGREGADO_ENEM", Operador.Igual, JsonSerializer.SerializeToElement("2026")).Value!;
         RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, "SIM", [condicao]).Value!;
-        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoFato.Criar("RESULTADO", [regra]).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoDado.Criar("RESULTADO", [regra]).Value!]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirClassificacao(ClassificacaoImportadaSemEnem(), ["AGREGADO_ENEM"]);
 
         resultado.Errors.Should().ContainSingle(e => e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
-        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().ContainSingle();
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class EdicaoDoEnemNaInscricaoTests
     {
         ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoEnemLocal(
             [ApoioConformidadePublicabilidadeEstrutural.OfertaAmpla(10, ApoioConformidadePublicabilidadeEstrutural.GrupoTecnologica)]);
-        LimitesDeEscolhasDoDado limites = LimitesDeEscolhasDoDado.Criar(EdicaoDoEnem.Fato, 1, 2);
+        LimitesDeEscolhasDoDado limites = LimitesDeEscolhasDoDado.Criar(EdicaoDoEnem.Dado, 1, 2);
         LimitesDeEscolhasDoDado outros = LimitesDeEscolhasDoDado.Criar("OUTRO", 1, 2);
 
         Result<PlanoDaClassificacao> plano = RegrasDaClassificacao.Planejar(processo.Declaracao(), ClassificacaoImportadaSemEnem(), [limites, outros], []);

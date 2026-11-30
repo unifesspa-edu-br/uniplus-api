@@ -15,15 +15,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>As causas das consequências declaradas, compartilhadas pela conferência e pelo painel.</summary>
 internal static class CoerenciaDaConsequenciaDoDescumprimento
 {
-    internal static IEnumerable<FieldError> Causas(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IEnumerable<FieldError> Causas(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
         .. ConsequenciasDosFormularios.Facultativos(configuracao),
         .. ConsequenciasDosFormularios.DaInscricao(configuracao, cronograma),
         .. AcrescimosNaoOferecidos(configuracao, cronograma, etapas),
-        .. RetiradasSemModalidadeEmQuestao(configuracao, fatos, cronograma, etapas),
-        .. CoerenciaDasExigencias(configuracao, fatos),
-        .. CoerenciaDosGrupos(configuracao, fatos),
-        .. RetiradasSemAmpla(configuracao, fatos, cronograma, etapas),
+        .. RetiradasSemModalidadeEmQuestao(configuracao, dados, cronograma, etapas),
+        .. CoerenciaDasExigencias(configuracao, dados),
+        .. CoerenciaDosGrupos(configuracao, dados),
+        .. RetiradasSemAmpla(configuracao, dados, cronograma, etapas),
         .. SemAmplaDasModalidades(configuracao),
     ];
 
@@ -35,20 +35,20 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
         .. AcrescimoDosGrupos(configuracao),
     ];
 
-    private static IEnumerable<FieldError> RetiradasSemModalidadeEmQuestao(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    private static IEnumerable<FieldError> RetiradasSemModalidadeEmQuestao(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
-        .. ConsequenciasDosFormularios.SemModalidade(configuracao, fatos, cronograma),
-        .. ConsequenciasDasBancas.SemModalidade(configuracao, fatos, cronograma, etapas),
-        .. SemModalidadeDasExigencias(configuracao, fatos),
-        .. SemModalidadeDosGrupos(configuracao, fatos),
+        .. ConsequenciasDosFormularios.SemModalidade(configuracao, dados, cronograma),
+        .. ConsequenciasDasBancas.SemModalidade(configuracao, dados, cronograma, etapas),
+        .. SemModalidadeDasExigencias(configuracao, dados),
+        .. SemModalidadeDosGrupos(configuracao, dados),
     ];
 
-    private static IEnumerable<FieldError> RetiradasSemAmpla(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    private static IEnumerable<FieldError> RetiradasSemAmpla(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
-        .. ConsequenciasDosFormularios.SemAmpla(configuracao, fatos, cronograma),
-        .. ConsequenciasDasBancas.SemAmpla(configuracao, fatos, cronograma, etapas),
-        .. SemAmplaDasExigencias(configuracao, fatos),
-        .. SemAmplaDosGrupos(configuracao, fatos),
+        .. ConsequenciasDosFormularios.SemAmpla(configuracao, dados, cronograma),
+        .. ConsequenciasDasBancas.SemAmpla(configuracao, dados, cronograma, etapas),
+        .. SemAmplaDasExigencias(configuracao, dados),
+        .. SemAmplaDosGrupos(configuracao, dados),
     ];
 
     internal static IEnumerable<FieldError> AcrescimoDasExigencias(ConfiguracaoDeclarada configuracao) =>
@@ -60,27 +60,27 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
         Grupos(configuracao).Where(par => !Recusada(configuracao, par.Caminho) && AcrescimoNaoOferecido(configuracao, par.Grupo.ConsequenciaDoDescumprimento))
             .Select(par => Acrescimo($"{par.Caminho}.consequenciaDoDescumprimento", "O grupo"));
 
-    internal static IEnumerable<FieldError> CoerenciaDasExigencias(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
+    internal static IEnumerable<FieldError> CoerenciaDasExigencias(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
         configuracao.Origem.NaOrdemDeOrigem("documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
-            .SelectMany(indice => CoerenciaDaExigencia(configuracao, fatos, indice));
+            .SelectMany(indice => CoerenciaDaExigencia(configuracao, dados, indice));
 
-    internal static IEnumerable<FieldError> CoerenciaDosGrupos(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
-        Grupos(configuracao).SelectMany(par => CoerenciaDoGrupo(configuracao, fatos, par.Grupo, par.Caminho));
+    internal static IEnumerable<FieldError> CoerenciaDosGrupos(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
+        Grupos(configuracao).SelectMany(par => CoerenciaDoGrupo(configuracao, dados, par.Grupo, par.Caminho));
 
-    internal static IEnumerable<FieldError> SemModalidadeDasExigencias(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
-        ExigenciasComRetirada(configuracao).Where(par => SemModalidade(configuracao, modalidade => par.Exigencia.PodeAlcancarModalidade(modalidade, fatos)))
+    internal static IEnumerable<FieldError> SemModalidadeDasExigencias(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
+        ExigenciasComRetirada(configuracao).Where(par => SemModalidade(configuracao, modalidade => par.Exigencia.PodeAlcancarModalidade(modalidade, dados)))
             .Select(par => SemModalidade(par.Caminho));
 
-    internal static IEnumerable<FieldError> SemModalidadeDosGrupos(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
-        GruposComRetirada(configuracao).Where(par => SemModalidade(configuracao, modalidade => par.Grupo.PodeAlcancarModalidade(modalidade, fatos)))
+    internal static IEnumerable<FieldError> SemModalidadeDosGrupos(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
+        GruposComRetirada(configuracao).Where(par => SemModalidade(configuracao, modalidade => par.Grupo.PodeAlcancarModalidade(modalidade, dados)))
             .Select(par => SemModalidade($"{par.Caminho}.consequenciaDoDescumprimento"));
 
-    internal static IEnumerable<FieldError> SemAmplaDasExigencias(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
-        ExigenciasComRetirada(configuracao).Where(par => SemAmpla(configuracao, modalidade => par.Exigencia.PodeAlcancarModalidade(modalidade, fatos)))
+    internal static IEnumerable<FieldError> SemAmplaDasExigencias(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
+        ExigenciasComRetirada(configuracao).Where(par => SemAmpla(configuracao, modalidade => par.Exigencia.PodeAlcancarModalidade(modalidade, dados)))
             .Select(par => SemAmpla(par.Caminho));
 
-    internal static IEnumerable<FieldError> SemAmplaDosGrupos(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos) =>
-        GruposComRetirada(configuracao).Where(par => SemAmpla(configuracao, modalidade => par.Grupo.PodeAlcancarModalidade(modalidade, fatos)))
+    internal static IEnumerable<FieldError> SemAmplaDosGrupos(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
+        GruposComRetirada(configuracao).Where(par => SemAmpla(configuracao, modalidade => par.Grupo.PodeAlcancarModalidade(modalidade, dados)))
             .Select(par => SemAmpla($"{par.Caminho}.consequenciaDoDescumprimento"));
 
     private static IEnumerable<(DocumentoExigido Exigencia, string Caminho)> ExigenciasComRetirada(ConfiguracaoDeclarada configuracao) =>
@@ -119,25 +119,25 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
     internal static FieldError SemAmpla(string campo) => new(campo, new DomainError(
         "ConsequenciasDoDescumprimento.RetiraAModalidadeSemAmplaConcorrencia", "A retirada da modalidade exige ampla concorrência na oferta."));
 
-    private static IEnumerable<FieldError> CoerenciaDaExigencia(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, int indice)
+    private static IEnumerable<FieldError> CoerenciaDaExigencia(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, int indice)
     {
         DocumentoExigido exigencia = configuracao.Exigencias.DocumentosExigidos[indice];
         if (exigencia.ConsequenciaDoDescumprimento is not { } consequencia || Recusada(configuracao, $"documentosExigidos.exigencias[{indice}]") || Recusada(configuracao, "distribuicaoVagas"))
         {
             return [];
         }
-        return Modalidades(configuracao).Where(modalidade => exigencia.PodeAlcancarModalidade(modalidade.Codigo, fatos))
+        return Modalidades(configuracao).Where(modalidade => exigencia.PodeAlcancarModalidade(modalidade.Codigo, dados))
             .Where(modalidade => Incoerente(consequencia, modalidade))
             .Select(modalidade => Incoerencia($"documentosExigidos.exigencias[{indice}].consequenciaDoDescumprimento", "DocumentoExigido", modalidade));
     }
 
-    private static IEnumerable<FieldError> CoerenciaDoGrupo(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, RegraDeComprovacao grupo, string caminho)
+    private static IEnumerable<FieldError> CoerenciaDoGrupo(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, RegraDeComprovacao grupo, string caminho)
     {
         if (grupo.ConsequenciaDoDescumprimento is not { } consequencia || Recusada(configuracao, caminho) || Recusada(configuracao, "distribuicaoVagas"))
         {
             return [];
         }
-        return Modalidades(configuracao).Where(modalidade => grupo.PodeAlcancarModalidade(modalidade.Codigo, fatos))
+        return Modalidades(configuracao).Where(modalidade => grupo.PodeAlcancarModalidade(modalidade.Codigo, dados))
             .Where(modalidade => Incoerente(consequencia, modalidade))
             .Select(modalidade => Incoerencia($"{caminho}.consequenciaDoDescumprimento", "RegraDeComprovacao", modalidade));
     }

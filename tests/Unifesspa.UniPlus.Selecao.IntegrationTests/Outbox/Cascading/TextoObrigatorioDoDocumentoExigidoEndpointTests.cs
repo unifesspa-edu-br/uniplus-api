@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using System.Text.Json.Nodes;
 
 /// <summary>
-/// O <c>PUT /processos-seletivos/{id}/documentos-exigidos</c> com o fato ou o valor da condição do gatilho, ou a referência, a
+/// O <c>PUT /processos-seletivos/{id}/documentos-exigidos</c> com o dado ou o valor da condição do gatilho, ou a referência, a
 /// abrangência ou a situação da base legal, omitidos, nulos ou em branco: 422 no campo, um item por campo, na mesma resposta
 /// das demais recusas do pedido, e nada gravado.
 /// </summary>
@@ -14,14 +14,14 @@ public sealed class TextoObrigatorioDoDocumentoExigidoEndpointTests(CascadingFix
     private const string AbrangenciaObrigatoria = "uniplus.selecao.documento_exigido_base_legal.abrangencia_obrigatoria";
     private const string SituacaoObrigatoria = "uniplus.selecao.documento_exigido_base_legal.situacao_obrigatoria";
 
-    [Theory(DisplayName = "O fato ou o valor da condição, omitido, nulo ou em branco, é recusado no campo, sem gravar nada")]
-    [InlineData("fato", "omitido")]
-    [InlineData("fato", "nulo")]
-    [InlineData("fato", "em branco")]
+    [Theory(DisplayName = "O dado ou o valor da condição, omitido, nulo ou em branco, é recusado no campo, sem gravar nada")]
+    [InlineData("dado", "omitido")]
+    [InlineData("dado", "nulo")]
+    [InlineData("dado", "em branco")]
     [InlineData("valor", "omitido")]
     [InlineData("valor", "nulo")]
     [InlineData("valor", "em branco")]
-    public async Task Condicao_SemFatoOuValor_RecusaOCampo(string campo, string situacao)
+    public async Task Condicao_SemDadoOuValor_RecusaOCampo(string campo, string situacao)
     {
         CenarioDoDocumentoExigido cenario = await CenarioDoDocumentoExigido.SemearAsync(ambiente);
         JsonObject regra = cenario.Regra();
@@ -30,17 +30,17 @@ public sealed class TextoObrigatorioDoDocumentoExigidoEndpointTests(CascadingFix
         await cenario.ExigirRecusaSemGravarAsync(regra, (CenarioDoDocumentoExigido.CampoDaCondicao(campo), CenarioDoDocumentoExigido.Obrigatorio));
     }
 
-    [Fact(DisplayName = "O fato e o valor da condição omitidos são recusados na mesma resposta, um item por campo")]
-    public async Task Condicao_SemFatoNemValor_RecusaOsDoisCampos()
+    [Fact(DisplayName = "O dado e o valor da condição omitidos são recusados na mesma resposta, um item por campo")]
+    public async Task Condicao_SemDadoNemValor_RecusaOsDoisCampos()
     {
         CenarioDoDocumentoExigido cenario = await CenarioDoDocumentoExigido.SemearAsync(ambiente);
         JsonObject regra = cenario.Regra();
-        Condicao(regra).Remove("fato");
+        Condicao(regra).Remove("dado");
         Condicao(regra).Remove("valor");
 
         await cenario.ExigirRecusaSemGravarAsync(
             regra,
-            (CenarioDoDocumentoExigido.CampoDaCondicao("fato"), CenarioDoDocumentoExigido.Obrigatorio),
+            (CenarioDoDocumentoExigido.CampoDaCondicao("dado"), CenarioDoDocumentoExigido.Obrigatorio),
             (CenarioDoDocumentoExigido.CampoDaCondicao("valor"), CenarioDoDocumentoExigido.Obrigatorio));
     }
 

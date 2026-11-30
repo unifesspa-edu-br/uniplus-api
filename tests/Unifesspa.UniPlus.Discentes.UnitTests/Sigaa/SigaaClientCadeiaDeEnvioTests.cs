@@ -65,7 +65,7 @@ public sealed class SigaaClientCadeiaDeEnvioTests : IDisposable
     /// Prova a ordem da cadeia, e não há como provar isso com uma recusa de token: a política de repetição não
     /// considera recusa de autorização uma falha repetível, então ela nem chega a repetir, e a segunda autenticação
     /// viria só do manipulador de autenticação — que faria o mesmo estando por dentro ou por fora.
-    /// O cenário que distingue as duas ordens é uma falha que a política DE FATO repete, com o token vencendo entre
+    /// O cenário que distingue as duas ordens é uma falha que a política DE DADO repete, com o token vencendo entre
     /// as tentativas. Com a autenticação por dentro, a segunda tentativa reentra nela, percebe o vencimento e
     /// renova. Com ela por fora, o cabeçalho teria sido carimbado uma única vez antes de a política começar, e
     /// nenhuma renovação aconteceria.

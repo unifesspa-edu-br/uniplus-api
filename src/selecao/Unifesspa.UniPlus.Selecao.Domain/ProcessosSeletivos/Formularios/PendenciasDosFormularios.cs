@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -23,19 +23,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class PendenciasDosFormularios
 {
     /// <summary>
-    /// O fato que os formulários da inscrição já coletavam continua coletado por eles, no mesmo papel: quem se inscreveu
+    /// O dado que os formulários da inscrição já coletavam continua coletado por eles, no mesmo papel: quem se inscreveu
     /// numa versão anterior o informou, e os outros formulários e as versões seguintes contam com ele (UNI-REQ-0144).
     /// Sem versão publicada, nada foi coletado ainda.
     /// </summary>
-    internal static DomainError? PendenciaDeFatoJaColetadoRemovido(ConfiguracaoDeclarada configuracao, HistoricoDasVersoesPublicadas historico)
+    internal static DomainError? PendenciaDeDadoJaColetadoRemovido(ConfiguracaoDeclarada configuracao, HistoricoDasVersoesPublicadas historico)
     {
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
-        return historico.Falha ?? (historico.Fatos?.PrimeiroDaInscricaoQueDeixaDeSerColetado(
+        return historico.Falha ?? (historico.Dados?.PrimeiroDaInscricaoQueDeixaDeSerColetado(
             configuracao.Coleta.Itens.Where(f => f.FormularioId is { } id && daInscricao.Contains(id)),
             configuracao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && daInscricao.Contains(id))) is { } retirado
             ? new DomainError(
-                RetificacaoErrorCodes.FatoJaColetadoRemovido,
-                $"O fato '{retirado}' já é coletado pelos formulários da inscrição do edital publicado: a retificação não o retira deles nem o passa de item para campo de grupo, ou de um grupo para outro.")
+                RetificacaoErrorCodes.DadoJaColetadoRemovido,
+                $"O dado '{retirado}' já é coletado pelos formulários da inscrição do edital publicado: a retificação não o retira deles nem o passa de item para campo de grupo, ou de um grupo para outro.")
             : null);
     }
 
@@ -106,8 +106,8 @@ public static class PendenciasDosFormularios
             return null;
         }
 
-        HashSet<string> coletados = FatosColetadosNaSecaoDosDadosBasicos(configuracao);
-        int faltam = ConjuntoBasicoDaInscricao.Fatos.Count(f => !coletados.Contains(f));
+        HashSet<string> coletados = DadosColetadosNaSecaoDosDadosBasicos(configuracao);
+        int faltam = ConjuntoBasicoDaInscricao.Dados.Count(f => !coletados.Contains(f));
         return faltam == 0
             ? null
             : new DomainError(
@@ -115,13 +115,13 @@ public static class PendenciasDosFormularios
                 $"Os formulários da inscrição não coletam {faltam} dos dados básicos do candidato. Grave de novo o formulário e, depois, os itens dele: a gravação repõe a seção dos dados básicos.");
     }
 
-    private static HashSet<string> FatosColetadosNaSecaoDosDadosBasicos(ConfiguracaoDeclarada configuracao)
+    private static HashSet<string> DadosColetadosNaSecaoDosDadosBasicos(ConfiguracaoDeclarada configuracao)
     {
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
         return new(
             configuracao.Coleta.Itens.Where(f => f.FormularioId is { } id && daInscricao.Contains(id)
                     && string.Equals(f.PaginaCodigo, ConjuntoBasicoDaInscricao.CodigoDaSecao, StringComparison.Ordinal))
-                .Select(static f => f.FatoCodigo),
+                .Select(static f => f.DadoCodigo),
             StringComparer.Ordinal);
     }
 
@@ -149,19 +149,19 @@ public static class PendenciasDosFormularios
 
     private static bool PedeAEdicaoDoEnem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
         configuracao.Coleta.ItensDo(formulario).Any(item =>
-            string.Equals(item.FatoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal) && formulario.PedeATodoCandidato(item));
+            string.Equals(item.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal) && formulario.PedeATodoCandidato(item));
 
     /// <summary>
     /// A edição do ENEM só existe com classificação baseada em ENEM: nenhum formulário a coleta fora
     /// disso, nem em grupo. Estática para que o codec confira o envelope pela mesma regra.
     /// </summary>
     public static DomainError? EdicaoDoEnemSemClassificacaoEnem(
-        IEnumerable<FatoColetado> campos, ConfiguracaoClassificacao? classificacao)
+        IEnumerable<DadoColetado> campos, ConfiguracaoClassificacao? classificacao)
     {
         ArgumentNullException.ThrowIfNull(campos);
 
         return classificacao is not { BaseadoEmEnem: true }
-            && campos.Any(static f => string.Equals(f.FatoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))
+            && campos.Any(static f => string.Equals(f.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
             ? new DomainError(
                 FormularioProcessoErrorCodes.EdicaoDoEnemSemClassificacaoEnem,
                 "Um formulário pede a edição do ENEM, mas a classificação do processo não usa as notas do ENEM: retire o campo da edição ou declare a classificação baseada em ENEM.")

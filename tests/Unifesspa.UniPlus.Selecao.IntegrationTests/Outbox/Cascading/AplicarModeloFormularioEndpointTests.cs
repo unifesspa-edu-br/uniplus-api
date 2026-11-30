@@ -27,7 +27,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// A aplicação do modelo de formulário a um formulário do processo, citado pelo código, pelo HTTP, contra o
 /// Postgres (UNI-REQ-0144): a cópia grava o formulário com a origem e é por valor — editar o modelo depois não
-/// muda o processo —, o fato que passa de um formulário para outro respeita os índices únicos da coleta, e o
+/// muda o processo —, o dado que passa de um formulário para outro respeita os índices únicos da coleta, e o
 /// formulário que o processo não tem é recusado.
 /// </summary>
 [Collection(CascadingCollection.Name)]
@@ -55,15 +55,15 @@ public sealed class AplicarModeloFormularioEndpointTests
         await EditarModeloAsync(modeloId, Conteudo("QUILOMBOLA", "PCD"));
 
         ProcessoSeletivo processo = await LerProcessoAsync(processoId);
-        processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("QUILOMBOLA");
+        processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().Equal("QUILOMBOLA");
         processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Inscricao)!.ModeloDeOrigem!.Id.Should().Be(modeloId);
         ExigirItensLigadosAoFormularioDaInscricao(processo);
     }
 
-    [Fact(DisplayName = "O fato de um formulário passa para o formulário da inscrição na mesma gravação, sem colidir nos índices únicos")]
-    public async Task AplicarModelo_FatoDeOutroFormulario_MudaDeFormularioNaMesmaGravacao()
+    [Fact(DisplayName = "O dado de um formulário passa para o formulário da inscrição na mesma gravação, sem colidir nos índices únicos")]
+    public async Task AplicarModelo_DadoDeOutroFormulario_MudaDeFormularioNaMesmaGravacao()
     {
-        Guid processoId = await SemearProcessoAsync(nameof(AplicarModelo_FatoDeOutroFormulario_MudaDeFormularioNaMesmaGravacao), comFormularioComplementar: true);
+        Guid processoId = await SemearProcessoAsync(nameof(AplicarModelo_DadoDeOutroFormulario_MudaDeFormularioNaMesmaGravacao), comFormularioComplementar: true);
         (await AplicarAsync(processoId, await SemearModeloAsync(DeOutraFase, "QUILOMBOLA"), FormularioComplementar)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         HttpResponseMessage resposta = await AplicarAsync(processoId, await SemearModeloAsync(DeclaracaoDoFormulario.DaInscricao, "QUILOMBOLA"), FormulariosDoProcessoDeTeste.Inscricao);
@@ -71,8 +71,8 @@ public sealed class AplicarModeloFormularioEndpointTests
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         ProcessoSeletivo processo = await LerProcessoAsync(processoId);
         Guid formularioDaInscricao = processo.FormularioDoCodigo(FormulariosDoProcessoDeTeste.Inscricao)!.Id;
-        processo.FatosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.FormularioId.Should().Be(formularioDaInscricao);
-        processo.FormularioDoCodigo(FormularioComplementar).Should().NotBeNull("o outro formulário continua, só sem o fato");
+        processo.DadosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.FormularioId.Should().Be(formularioDaInscricao);
+        processo.FormularioDoCodigo(FormularioComplementar).Should().NotBeNull("o outro formulário continua, só sem o dado");
         processo.CamposDoFormulario(FormularioComplementar).Should().BeEmpty();
     }
 
@@ -146,9 +146,9 @@ public sealed class AplicarModeloFormularioEndpointTests
 
         reaplicado.StatusCode.Should().Be(HttpStatusCode.OK, await reaplicado.Content.ReadAsStringAsync());
         ProcessoSeletivo processo = await LerProcessoAsync(processoId);
-        processo.GruposColetados.Should().ContainSingle().Which.Subitens.Should().ContainSingle().Which.FatoCodigo.Should().Be("DECLARA_IRPF_MEMBRO_FAMILIA");
+        processo.GruposColetados.Should().ContainSingle().Which.Subitens.Should().ContainSingle().Which.DadoCodigo.Should().Be("DECLARA_IRPF_MEMBRO_FAMILIA");
         ExigirItensLigadosAoFormularioDaInscricao(processo);
-        processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("QUILOMBOLA");
+        processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().Equal("QUILOMBOLA");
     }
 
     private static void ExigirItensLigadosAoFormularioDaInscricao(ProcessoSeletivo processo)
@@ -183,7 +183,7 @@ public sealed class AplicarModeloFormularioEndpointTests
         return processo.Id;
     }
 
-    private Task<Guid> SemearModeloAsync(DeclaracaoDoFormulario declaracao, params string[] fatos) => SemearModeloAsync(declaracao, Conteudo(fatos));
+    private Task<Guid> SemearModeloAsync(DeclaracaoDoFormulario declaracao, params string[] dados) => SemearModeloAsync(declaracao, Conteudo(dados));
 
     private async Task<Guid> SemearModeloAsync(DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo)
     {
@@ -199,14 +199,14 @@ public sealed class AplicarModeloFormularioEndpointTests
         return modelo.Id;
     }
 
-    private static ConteudoDoModelo Conteudo(params string[] fatos) => new(
+    private static ConteudoDoModelo Conteudo(params string[] dados) => new(
         "Formulário",
         [
             new("DADOS", 0, TipoPaginaFormulario.Secao, null, "Dados", null, null, null),
             new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão e aceite", null, null, null),
         ],
-        [.. fatos.Select(static (fato, ordem) => new ItemDoModelo(
-            fato, ordem, "DADOS", new ApresentacaoDoCampo(fato, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])))],
+        [.. dados.Select(static (dado, ordem) => new ItemDoModelo(
+            dado, ordem, "DADOS", new ApresentacaoDoCampo(dado, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])))],
         [],
         [], []);
 

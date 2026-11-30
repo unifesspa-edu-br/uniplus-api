@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.ConteudosDoModeloDeTeste;
 
-/// <summary>O que o conteúdo do modelo enumera das próprias regras: os campos, os fatos que elas citam e as condições.</summary>
+/// <summary>O que o conteúdo do modelo enumera das próprias regras: os campos, os dados que elas citam e as condições.</summary>
 public sealed class ConteudoDoModeloRegrasTests
 {
     [Fact(DisplayName = "Os campos do modelo são os itens e, depois deles, os campos de cada grupo")]
@@ -24,14 +24,14 @@ public sealed class ConteudoDoModeloRegrasTests
             Grupos = [Grupo("COMPOSICAO", 0, null, Item("DECLARA_IRPF_MEMBRO_FAMILIA"), Item("SEM_RENDA_MEMBRO_FAMILIA", 1)), Grupo("DEPENDENTES", 1, null, Item("PARENTESCO_MEMBRO_FAMILIA"))],
         };
 
-        conteudo.Campos().Select(static c => c.FatoCodigo).Should().Equal("RENDA", "COR_RACA", "DECLARA_IRPF_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "PARENTESCO_MEMBRO_FAMILIA");
+        conteudo.Campos().Select(static c => c.DadoCodigo).Should().Equal("RENDA", "COR_RACA", "DECLARA_IRPF_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "PARENTESCO_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "O modelo sem itens nem grupos não tem campos")]
     public void Campos_ModeloSemItensNemGrupos_Vazio() => Vazio.Campos().Should().BeEmpty();
 
-    [Fact(DisplayName = "Os fatos citados vêm dos campos, dos campos de grupo, dos grupos, das paginas, dos termos e dos documentos")]
-    public void FatosCitados_ReuneTodasAsOrigens()
+    [Fact(DisplayName = "Os dados citados vêm dos campos, dos campos de grupo, dos grupos, das paginas, dos termos e dos documentos")]
+    public void DadosCitados_ReuneTodasAsOrigens()
     {
         ConteudoDoModelo conteudo = Vazio with
         {
@@ -42,19 +42,19 @@ public sealed class ConteudoDoModeloRegrasTests
             ConjuntoDeDocumentos = Conjunto(Documento("LAUDO", Quando("DO_DOCUMENTO"))),
         };
 
-        conteudo.FatosCitados().Should().Equal("DO_ITEM", "DO_CAMPO_DE_GRUPO", "DO_GRUPO", "DA_PAGINA", "DO_TERMO", "DO_DOCUMENTO");
+        conteudo.DadosCitados().Should().Equal("DO_ITEM", "DO_CAMPO_DE_GRUPO", "DO_GRUPO", "DA_PAGINA", "DO_TERMO", "DO_DOCUMENTO");
     }
 
-    [Fact(DisplayName = "O documento multiplicado por opção cita também o fato das opções")]
-    public void FatosCitados_DocumentoPorOpcao_CitaOFatoDasOpcoes()
+    [Fact(DisplayName = "O documento multiplicado por opção cita também o dado das opções")]
+    public void DadosCitados_DocumentoPorOpcao_CitaODadoDasOpcoes()
     {
         ConteudoDoModelo conteudo = Vazio with { ConjuntoDeDocumentos = Conjunto(Documento("LAUDO", porOpcao: new("MODALIDADE", []))) };
 
-        conteudo.FatosCitados().Should().Equal("MODALIDADE");
+        conteudo.DadosCitados().Should().Equal("MODALIDADE");
     }
 
-    [Fact(DisplayName = "O documento dentro de grupo conta como o avulso: o fato da condição e o das opções entram nos fatos citados")]
-    public void FatosCitados_DocumentoDeGrupo_CitaOsFatosDele()
+    [Fact(DisplayName = "O documento dentro de grupo conta como o avulso: o dado da condição e o das opções entram nos dados citados")]
+    public void DadosCitados_DocumentoDeGrupo_CitaOsDadosDele()
     {
         ConteudoDoModelo conteudo = Vazio with
         {
@@ -63,7 +63,7 @@ public sealed class ConteudoDoModeloRegrasTests
                 GrupoDeDocumentos(null, Documento("CPF", Quando("DO_SEGUNDO_GRUPO")))),
         };
 
-        conteudo.FatosCitados().Should().Equal("DO_PRIMEIRO", "MODALIDADE", "DO_SEGUNDO_GRUPO");
+        conteudo.DadosCitados().Should().Equal("DO_PRIMEIRO", "MODALIDADE", "DO_SEGUNDO_GRUPO");
     }
 
     [Fact(DisplayName = "A condição do documento de grupo é condição de regra do modelo, depois da do documento avulso")]
@@ -73,11 +73,11 @@ public sealed class ConteudoDoModeloRegrasTests
             [Documento("LAUDO", Quando("DO_AVULSO"))],
             [GrupoDeDocumentos(2, Documento("RG", Quando("DO_DOCUMENTO_DE_GRUPO")))]);
 
-        (Vazio with { ConjuntoDeDocumentos = conjunto }).CondicoesDasRegras().Select(static c => c.Fato).Should().Equal("DO_AVULSO", "DO_DOCUMENTO_DE_GRUPO");
+        (Vazio with { ConjuntoDeDocumentos = conjunto }).CondicoesDasRegras().Select(static c => c.Dado).Should().Equal("DO_AVULSO", "DO_DOCUMENTO_DE_GRUPO");
     }
 
-    [Fact(DisplayName = "O modelo sem regras não cita fato")]
-    public void FatosCitados_SemRegras_Vazio() => (Vazio with { Itens = [Item("RENDA")] }).FatosCitados().Should().BeEmpty();
+    [Fact(DisplayName = "O modelo sem regras não cita dado")]
+    public void DadosCitados_SemRegras_Vazio() => (Vazio with { Itens = [Item("RENDA")] }).DadosCitados().Should().BeEmpty();
 
     private static ItemDoModelo CampoComRegras() => Item("CERTIFICADO", exibicao: Quando("DA_EXIBICAO_DO_CAMPO"))
         .ComObrigatoriedade(Obrigatoriedade.Quando(Quando("DA_OBRIGATORIEDADE_DO_CAMPO")))
@@ -102,9 +102,9 @@ public sealed class ConteudoDoModeloRegrasTests
     [Fact(DisplayName = "As condições vêm das regras de campos, campos de grupo, grupos, paginas, termos e documentos, nessa ordem")]
     public void CondicoesDasRegras_ReuneTodasAsOrigensNaOrdem()
     {
-        IEnumerable<string> fatos = ConteudoComRegrasEmTodasAsOrigens().CondicoesDasRegras().Select(static c => c.Fato);
+        IEnumerable<string> dados = ConteudoComRegrasEmTodasAsOrigens().CondicoesDasRegras().Select(static c => c.Dado);
 
-        fatos.Should().Equal(
+        dados.Should().Equal(
             "DA_EXIBICAO_DO_CAMPO",
             "DA_OBRIGATORIEDADE_DO_CAMPO",
             "DO_IMPEDIMENTO",
@@ -129,7 +129,7 @@ public sealed class ConteudoDoModeloRegrasTests
 
         IEnumerable<CondicaoDnf> condicoes = (Vazio with { Itens = [Item("RENDA", exibicao: composto)] }).CondicoesDasRegras();
 
-        condicoes.Select(static c => (c.Fato, c.Operador)).Should().Equal(("A", Operador.Igual), ("B", Operador.Diferente), ("C", Operador.Igual));
+        condicoes.Select(static c => (c.Dado, c.Operador)).Should().Equal(("A", Operador.Igual), ("B", Operador.Diferente), ("C", Operador.Igual));
     }
 
     [Fact(DisplayName = "A condição das opções permitidas de um campo é condição de regra, com o operador e o valor")]
@@ -140,7 +140,7 @@ public sealed class ConteudoDoModeloRegrasTests
 
         CondicaoDnf condicao = (Vazio with { Itens = [campo] }).CondicoesDasRegras().Should().ContainSingle().Subject;
 
-        condicao.Fato.Should().Be("TIPO_ESCOLA");
+        condicao.Dado.Should().Be("TIPO_ESCOLA");
         condicao.Operador.Should().Be(Operador.Diferente);
         condicao.Valor.GetString().Should().Be("PRIVADA");
     }
@@ -152,9 +152,9 @@ public sealed class ConteudoDoModeloRegrasTests
             .ComRestricoes([new OpcoesPermitidas([new OpcoesCondicionadas(Quando("DAS_OPCOES"), ["A"])])])
             .ComImpedimento(new Impedimento(Quando("DO_IMPEDIMENTO"), "Não pode."));
 
-        IEnumerable<string> fatos = (Vazio with { Itens = [comOpcoes, Item("RENDA", 1, Quando("DO_SEGUNDO"))] }).CondicoesDasRegras().Select(static c => c.Fato);
+        IEnumerable<string> dados = (Vazio with { Itens = [comOpcoes, Item("RENDA", 1, Quando("DO_SEGUNDO"))] }).CondicoesDasRegras().Select(static c => c.Dado);
 
-        fatos.Should().Equal("DA_EXIBICAO", "DO_IMPEDIMENTO", "DAS_OPCOES", "DO_SEGUNDO");
+        dados.Should().Equal("DA_EXIBICAO", "DO_IMPEDIMENTO", "DAS_OPCOES", "DO_SEGUNDO");
     }
 
     [Fact(DisplayName = "A opção permitida sem condição não é condição de regra")]

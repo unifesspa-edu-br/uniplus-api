@@ -7,7 +7,7 @@ internal sealed class UnicidadeDaColeta(
 {
     private readonly HashSet<int> _ordens = [];
     private readonly HashSet<string> _codigosDeGrupo = new(StringComparer.Ordinal);
-    internal Dictionary<string, ItemDoGrafo> Fatos { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, ItemDoGrafo> Dados { get; } = new(StringComparer.Ordinal);
 
     private DomainError? ConferirItens(IEnumerable<ItemDoGrafo> itens)
     {
@@ -23,9 +23,9 @@ internal sealed class UnicidadeDaColeta(
 
     private DomainError? ConferirItem(ItemDoGrafo item)
     {
-        if (!Fatos.TryAdd(item.FatoCodigo, item))
+        if (!Dados.TryAdd(item.DadoCodigo, item))
         {
-            return FatoDuplicado(item.FatoCodigo);
+            return DadoDuplicado(item.DadoCodigo);
         }
         return _ordens.Add(item.Ordem) ? null : OrdemDuplicada(item.Ordem);
     }
@@ -45,10 +45,10 @@ internal sealed class UnicidadeDaColeta(
 
     private DomainError? ConferirGrupo(GrupoDoGrafo grupo)
     {
-        if (Fatos.ContainsKey(grupo.Codigo) || derivacoes.ContainsKey(grupo.Codigo)
+        if (Dados.ContainsKey(grupo.Codigo) || derivacoes.ContainsKey(grupo.Codigo)
             || conhecidosAntes.Contains(grupo.Codigo) || !_codigosDeGrupo.Add(grupo.Codigo))
         {
-            return FatoDuplicado(grupo.Codigo);
+            return DadoDuplicado(grupo.Codigo);
         }
 
         if (!_ordens.Add(grupo.Ordem))
@@ -74,10 +74,10 @@ internal sealed class UnicidadeDaColeta(
 
     private DomainError? ConferirSubitem(GrupoDoGrafo grupo, ItemDoGrafo subitem, HashSet<int> ordens)
     {
-        if (_codigosDeGrupo.Contains(subitem.FatoCodigo) || derivacoes.ContainsKey(subitem.FatoCodigo)
-            || !Fatos.TryAdd(subitem.FatoCodigo, subitem))
+        if (_codigosDeGrupo.Contains(subitem.DadoCodigo) || derivacoes.ContainsKey(subitem.DadoCodigo)
+            || !Dados.TryAdd(subitem.DadoCodigo, subitem))
         {
-            return FatoDuplicado(subitem.FatoCodigo);
+            return DadoDuplicado(subitem.DadoCodigo);
         }
         return ordens.Add(subitem.Ordem) ? null : new DomainError(GrafoFormularioErrorCodes.OrdemDuplicada,
             $"A ordem {subitem.Ordem} é usada por mais de um campo do grupo '{grupo.Codigo}' — a ordem dentro do grupo precisa ser total.");
@@ -86,8 +86,8 @@ internal sealed class UnicidadeDaColeta(
     internal DomainError? Conferir(IReadOnlyList<ItemDoGrafo> itens, IReadOnlyList<GrupoDoGrafo> grupos) =>
         ConferirItens(itens) ?? ConferirGrupos(grupos);
 
-    private static DomainError FatoDuplicado(string codigo) =>
-        new(GrafoFormularioErrorCodes.FatoDuplicado, $"O código '{codigo}' aparece mais de uma vez no formulário, entre fatos e grupos.");
+    private static DomainError DadoDuplicado(string codigo) =>
+        new(GrafoFormularioErrorCodes.DadoDuplicado, $"O código '{codigo}' aparece mais de uma vez no formulário, entre dados e grupos.");
 
     private static DomainError OrdemDuplicada(int ordem) =>
         new(GrafoFormularioErrorCodes.OrdemDuplicada, $"A ordem {ordem} é usada por mais de um item ou grupo — a ordem de coleta precisa ser total.");

@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Mocks, processo e fatos de teste partilhados pelos testes do handler que define os documentos exigidos.
+/// Mocks, processo e dados de teste partilhados pelos testes do handler que define os documentos exigidos.
 /// </summary>
 internal static class ApoioDosDocumentosExigidos
 {
@@ -41,7 +41,7 @@ internal static class ApoioDosDocumentosExigidos
     internal sealed record Mocks(
         IProcessoSeletivoRepository Repository,
         ITipoDocumentoReader TipoDocumentoReader,
-        IFatoCandidatoReader FatoCandidatoReader,
+        IDadoCandidatoReader DadoCandidatoReader,
         IModeloDeDocumentoRepository Modelos,
         IUnitOfWork UnitOfWork);
 
@@ -53,7 +53,7 @@ internal static class ApoioDosDocumentosExigidos
         return new Mocks(
             repository,
             Substitute.For<ITipoDocumentoReader>(),
-            Substitute.For<IFatoCandidatoReader>(),
+            Substitute.For<IDadoCandidatoReader>(),
             Substitute.For<IModeloDeDocumentoRepository>(),
             Substitute.For<IUnitOfWork>());
     }
@@ -69,7 +69,7 @@ internal static class ApoioDosDocumentosExigidos
         DefinirDocumentosExigidosCommandHandler.Handle(
             command,
             mocks.Repository,
-            new CadastrosDosDocumentosExigidos(mocks.TipoDocumentoReader, mocks.FatoCandidatoReader, mocks.Modelos),
+            new CadastrosDosDocumentosExigidos(mocks.TipoDocumentoReader, mocks.DadoCandidatoReader, mocks.Modelos),
             mocks.UnitOfWork,
             CancellationToken.None);
 
@@ -84,30 +84,30 @@ internal static class ApoioDosDocumentosExigidos
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
-    // Os valores são os tipos do cadastro de tipos de deficiência, que o catálogo entrega como valores do fato.
-    internal static FatoCandidatoView FatoTipoDeficiencia() => new(
-        Guid.CreateVersion7(), "TIPO_DEFICIENCIA", "Tipo de deficiência", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+    // Os valores são os tipos do cadastro de tipos de deficiência, que o catálogo entrega como valores do dado.
+    internal static DadoCandidatoView DadoTipoDeficiencia() => new(
+        Guid.CreateVersion7(), "TIPO_DEFICIENCIA", "Tipo de deficiência", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
         ["DEFICIENCIA_VISUAL", "TEA"], "INSCRICAO", "CAMPO_FORMULARIO:TIPO_DEFICIENCIA",
-        [new FatoValorDominioViewItem("DEFICIENCIA_VISUAL", "Deficiência visual", 0, Ativo: true),
-         new FatoValorDominioViewItem("TEA", "Transtorno do espectro autista", 1, Ativo: true)],
-        CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.TiposDeDeficiencia), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("SENSIVEL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+        [new DadoValorDominioViewItem("DEFICIENCIA_VISUAL", "Deficiência visual", 0, Ativo: true),
+         new DadoValorDominioViewItem("TEA", "Transtorno do espectro autista", 1, Ativo: true)],
+        CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.TiposDeDeficiencia), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("SENSIVEL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
     /// <summary>
-    /// Faz o processo coletar o fato, que é o que torna um gatilho sobre ele resolvível.
+    /// Faz o processo coletar o dado, que é o que torna um gatilho sobre ele resolvível.
     ///
-    /// Sem isto, a exigência condicionada nunca se aplicaria a candidato nenhum — o fato
+    /// Sem isto, a exigência condicionada nunca se aplicaria a candidato nenhum — o dado
     /// ficaria indeterminado para sempre, e a exigência pendente. O comando recusa por isso.
     /// </summary>
-    internal static void ColetarFato(ProcessoSeletivo processo, string codigo, TipoDeCampo tipoDeCampo = TipoDeCampo.EscolhaUnica)
+    internal static void ColetarDado(ProcessoSeletivo processo, string codigo, TipoDeCampo tipoDeCampo = TipoDeCampo.EscolhaUnica)
     {
-        FatoColetado fato = FatoColetadoDeTeste.Coletando(codigo, 0).DoTipo(tipoDeCampo).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
-        processo.DefinirItens([fato]).IsSuccess.Should().BeTrue();
+        DadoColetado dado = DadoColetadoDeTeste.Coletando(codigo, 0).DoTipo(tipoDeCampo).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
+        processo.DefinirItens([dado]).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>Processo com o grupo da composição familiar no formulário, e o catálogo com o campo de membro.</summary>
     internal static (ProcessoSeletivo Processo, FaseCronograma Fase, Mocks Mocks, Guid TipoDocumentoId) ProcessoComComposicaoFamiliar()
     {
-        CenarioDaExigencia cenario = ProcessoComUmaFase([FatoMaiorIdadeDoMembro()]);
+        CenarioDaExigencia cenario = ProcessoComUmaFase([DadoMaiorIdadeDoMembro()]);
         cenario.Processo.DefinirItens([], grupos: [GrupoDaComposicaoFamiliar()]).IsSuccess.Should().BeTrue();
 
         return (cenario.Processo, cenario.Fase, cenario.Mocks, cenario.TipoDocumentoId);
@@ -117,18 +117,18 @@ internal static class ApoioDosDocumentosExigidos
         GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(FatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
 
-    private static FatoCandidatoView FatoMaiorIdadeDoMembro() =>
-        new(Guid.CreateVersion7(), "DECLARA_IRPF_MEMBRO_FAMILIA", "Declara imposto de renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-            null, "INSCRICAO", "CAMPO_FORMULARIO:DECLARA_IRPF_MEMBRO_FAMILIA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
+    private static DadoCandidatoView DadoMaiorIdadeDoMembro() =>
+        new(Guid.CreateVersion7(), "DECLARA_IRPF_MEMBRO_FAMILIA", "Declara imposto de renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+            null, "INSCRICAO", "CAMPO_FORMULARIO:DECLARA_IRPF_MEMBRO_FAMILIA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoDado>.De(CatalogoDe<EscopoDado>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
 
     /// <summary>O formulário da exigência fica na última fase do cronograma, que é a fase das exigências desses testes.</summary>
     internal static (ProcessoSeletivo Processo, Mocks Mocks, Guid TipoDocumentoId) ProcessoComAmplaConcorrencia(params FaseCronograma[] fases)
     {
         ProcessoSeletivo processo = NovoProcesso("PS Convocação");
-        processo.DefinirDistribuicaoVagas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia()], FatosDeModalidadeDeTeste.DoCatalogo)
+        processo.DefinirDistribuicaoVagas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia()], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases(fases, []).IsSuccess.Should().BeTrue();
         DeclararOFormularioDaExigencia(processo, processo.CronogramaFases.OrderBy(static f => f.Ordem).Last().Id);
@@ -136,8 +136,8 @@ internal static class ApoioDosDocumentosExigidos
         Mocks mocks = NovosMocks(processo, processo.Id);
         Guid tipoDocumentoId = Guid.CreateVersion7();
         ConfigurarTipoDeDocumento(mocks, tipoDocumentoId);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com(CadastrosVivos.FatosDeModalidade()));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com(CadastrosVivos.DadosDeModalidade()));
         return (processo, mocks, tipoDocumentoId);
     }
 
@@ -187,14 +187,14 @@ internal static class ApoioDosDocumentosExigidos
         return new CenarioDaExigencia(processo, fase, NovosMocks(processo, processo.Id), Guid.CreateVersion7());
     }
 
-    /// <summary>O leitor de tipos devolve o tipo de documento; o de fatos, o catálogo, quando ele é informado.</summary>
-    internal static CenarioDaExigencia ProcessoComUmaFase(IReadOnlyList<FatoCandidatoView>? catalogoDeFatos = null)
+    /// <summary>O leitor de tipos devolve o tipo de documento; o de dados, o catálogo, quando ele é informado.</summary>
+    internal static CenarioDaExigencia ProcessoComUmaFase(IReadOnlyList<DadoCandidatoView>? catalogoDeDados = null)
     {
         CenarioDaExigencia cenario = ProcessoComUmaFaseSemLeitoresConfigurados();
         ConfigurarTipoDeDocumento(cenario.Mocks, cenario.TipoDocumentoId);
-        if (catalogoDeFatos is not null)
+        if (catalogoDeDados is not null)
         {
-            cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(catalogoDeFatos).Select(static fato => fato.PontoResolucao == "RESULTADO_FINAL" ? fato with { PontoResolucao = "INSCRICAO" } : fato).ToList());
+            cenario.Mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(catalogoDeDados).Select(static dado => dado.PontoResolucao == "RESULTADO_FINAL" ? dado with { PontoResolucao = "INSCRICAO" } : dado).ToList());
         }
 
         return cenario;

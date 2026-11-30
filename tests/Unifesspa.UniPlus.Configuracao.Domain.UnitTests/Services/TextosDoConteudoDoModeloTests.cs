@@ -20,7 +20,7 @@ public sealed class TextosDoConteudoDoModeloTests
 {
     private static readonly JsonElement ValorEmTexto = JsonSerializer.SerializeToElement("VALOR");
 
-    private static PredicadoDnf Condicao(string fato = "FATO") => Quando(fato, Operador.Igual, ValorEmTexto);
+    private static PredicadoDnf Condicao(string dado = "DADO") => Quando(dado, Operador.Igual, ValorEmTexto);
 
     private static RegrasLidasDoCampo SemRegras => new(null, Obrigatoriedade.Sempre, [], null);
 
@@ -31,7 +31,7 @@ public sealed class TextosDoConteudoDoModeloTests
         new Impedimento(Condicao("RENDA"), "Mensagem"));
 
     private static DocumentoExigidoDoModelo DocumentoCompleto => Documento(
-        "CERTIDAO", Condicao("RENDA"), new ExigenciaPorOpcao("OPCAO_FATO", ["EXCETO"]), RequisitosAPartirDasFases("FASE_PRAZO", "FASE_VALIDADE"))
+        "CERTIDAO", Condicao("RENDA"), new ExigenciaPorOpcao("OPCAO_DADO", ["EXCETO"]), RequisitosAPartirDasFases("FASE_PRAZO", "FASE_VALIDADE"))
         with
     {
         Indeferimento = new IndeferimentoDoDocumentoDoModelo(true, "CONSEQUENCIA", [new BaseLegalDoModelo("REF", "ABRANGENCIA", "SITUACAO", null)]),
@@ -66,10 +66,10 @@ public sealed class TextosDoConteudoDoModeloTests
             TextosDoConteudoDoModelo.DoCampo("itens[1]", "RENDA", "DADOS", "Rótulo", "Ajuda", "FORMATO", ComTodasAsRegras);
 
         Campos(textos).Should().Equal(
-            "itens[1].fatoCodigo", "itens[1].paginaCodigo", "itens[1].apresentacao.rotulo", "itens[1].formato", "itens[1].apresentacao.ajuda",
+            "itens[1].dadoCodigo", "itens[1].paginaCodigo", "itens[1].apresentacao.rotulo", "itens[1].formato", "itens[1].apresentacao.ajuda",
             "itens[1].regras.exibicao", "itens[1].regras.exibicao",
             "itens[1].regras.obrigatoriedade.predicado", "itens[1].regras.obrigatoriedade.predicado",
-            "itens[1].regras.restricoes[0].fatos",
+            "itens[1].regras.restricoes[0].dados",
             "itens[1].regras.impedimento.quando", "itens[1].regras.impedimento.quando", "itens[1].regras.impedimento.mensagem");
         Valores(textos).Should().Equal(
             "RENDA", "DADOS", "Rótulo", "FORMATO", "Ajuda", "ANTERIOR", "VALOR", "OBRIGA", "VALOR", "UF_RESPONDIDA", "RENDA", "VALOR", "Mensagem");
@@ -78,13 +78,13 @@ public sealed class TextosDoConteudoDoModeloTests
     [Fact(DisplayName = "No campo, a regra recusada na leitura chega nula e não tem texto, e a posição da restrição lida segue a do pedido")]
     public void DoCampo_ComRegrasRecusadas_SoTemOsTextosLidos()
     {
-        RegrasLidasDoCampo regras = new(null, null, [null, new OpcoesDasRespostas(["FATO_DA_OPCAO"])], null);
+        RegrasLidasDoCampo regras = new(null, null, [null, new OpcoesDasRespostas(["DADO_DA_OPCAO"])], null);
 
         IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DoCampo("itens[0]", null, null, null, null, null, regras);
 
         Campos(textos).Should().Equal(
-            "itens[0].fatoCodigo", "itens[0].paginaCodigo", "itens[0].apresentacao.rotulo", "itens[0].formato", "itens[0].apresentacao.ajuda",
-            "itens[0].regras.restricoes[1].fatos");
+            "itens[0].dadoCodigo", "itens[0].paginaCodigo", "itens[0].apresentacao.rotulo", "itens[0].formato", "itens[0].apresentacao.ajuda",
+            "itens[0].regras.restricoes[1].dados");
     }
 
     [Fact(DisplayName = "As opções permitidas têm os valores e a condição de cada entrada")]
@@ -108,9 +108,9 @@ public sealed class TextosDoConteudoDoModeloTests
     public void DoCampo_ValorEmLista_TemCadaTexto()
     {
         JsonElement valor = JsonSerializer.SerializeToElement(new[] { "UM", "DOIS" });
-        RegrasLidasDoCampo regras = SemRegras with { Exibicao = Quando("FATO", Operador.AlgumDe, valor) };
+        RegrasLidasDoCampo regras = SemRegras with { Exibicao = Quando("DADO", Operador.AlgumDe, valor) };
 
-        Valores(TextosDoConteudoDoModelo.DoCampo("itens[0]", "F", "P", "R", null, null, regras).Skip(5)).Should().Equal("FATO", "UM", "DOIS");
+        Valores(TextosDoConteudoDoModelo.DoCampo("itens[0]", "F", "P", "R", null, null, regras).Skip(5)).Should().Equal("DADO", "UM", "DOIS");
     }
 
     [Fact(DisplayName = "O grupo tem a página, o rótulo e os textos da exibição e da obrigatoriedade, no caminho das regras do grupo")]
@@ -152,12 +152,12 @@ public sealed class TextosDoConteudoDoModeloTests
             "d[0].faseCodigo", "d[0].tipoDocumentoCodigo",
             "d[0].quando", "d[0].quando",
             "d[0].requisitos.prazoDeEmissao.referencia.faseCodigo", "d[0].requisitos.validade.referencia.faseCodigo",
-            "d[0].porOpcao.fatoCodigo", "d[0].porOpcao.exceto[0]",
+            "d[0].porOpcao.dadoCodigo", "d[0].porOpcao.exceto[0]",
             "d[0].indeferimento.consequenciaDoDescumprimento",
             "d[0].indeferimento.basesLegais[0].referencia", "d[0].indeferimento.basesLegais[0].abrangencia",
             "d[0].indeferimento.basesLegais[0].situacao", "d[0].indeferimento.basesLegais[0].observacao");
         Valores(textos).Should().Equal(
-            "INSCRICAO", "CERTIDAO", "RENDA", "VALOR", "FASE_PRAZO", "FASE_VALIDADE", "OPCAO_FATO", "EXCETO", "CONSEQUENCIA",
+            "INSCRICAO", "CERTIDAO", "RENDA", "VALOR", "FASE_PRAZO", "FASE_VALIDADE", "OPCAO_DADO", "EXCETO", "CONSEQUENCIA",
             "REF", "ABRANGENCIA", "SITUACAO", null);
     }
 
@@ -200,12 +200,12 @@ public sealed class TextosDoConteudoDoModeloTests
             "g[0].indeferimento.basesLegais[1].situacao", "g[0].indeferimento.basesLegais[1].observacao");
     }
 
-    [Fact(DisplayName = "A exigência por opção tem o fato e cada opção excetuada na posição que veio, inclusive depois de uma nula")]
+    [Fact(DisplayName = "A exigência por opção tem o dado e cada opção excetuada na posição que veio, inclusive depois de uma nula")]
     public void DaExigenciaPorOpcao_OpcaoNula_MantemAPosicaoDasDemais()
     {
-        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DaExigenciaPorOpcao("d[0]", "FATO", [null, "OPCAO"]);
+        IEnumerable<(string Campo, string? Texto)> textos = TextosDoConteudoDoModelo.DaExigenciaPorOpcao("d[0]", "DADO", [null, "OPCAO"]);
 
-        Campos(textos).Should().Equal("d[0].porOpcao.fatoCodigo", "d[0].porOpcao.exceto[0]", "d[0].porOpcao.exceto[1]");
-        Valores(textos).Should().Equal("FATO", null, "OPCAO");
+        Campos(textos).Should().Equal("d[0].porOpcao.dadoCodigo", "d[0].porOpcao.exceto[0]", "d[0].porOpcao.exceto[1]");
+        Valores(textos).Should().Equal("DADO", null, "OPCAO");
     }
 }

@@ -250,6 +250,6 @@ public sealed class ExportacaoDoRascunhoTests
         exigencia["classificacaoProtecao"]!.GetValue<string>().Should().Be(classificacao);
         exigencia["finalidadeTratamento"]!.GetValue<string>().Should().Be(tipo.FinalidadeTratamento);
         exigencia["hipoteseLegal"]!.GetValue<string>().Should().Be(tipo.HipoteseLegal);
-        exigencia["fatosComprovados"].Should().BeNull();
+        exigencia["dadosComprovados"].Should().BeNull();
     }
 }

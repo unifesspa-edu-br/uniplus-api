@@ -34,7 +34,7 @@ internal sealed class FormularioASubmeterDeTeste
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
 
-    public FormularioASubmeterDeTeste(IReadOnlyList<FatoColetado> itens, IReadOnlyList<GrupoColetado>? grupos, Action<ProcessoSeletivo>? ajustar = null)
+    public FormularioASubmeterDeTeste(IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado>? grupos, Action<ProcessoSeletivo>? ajustar = null)
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao, VersaoTermoEscolhida termo) = MontarVersaoComItemObrigatorioETermo(itens, grupos, ajustar);
@@ -64,13 +64,13 @@ internal sealed class FormularioASubmeterDeTeste
     private Dictionary<string, JsonElement> MesclarRespostas(IReadOnlyDictionary<string, JsonElement> respostas)
     {
         Dictionary<string, JsonElement> todas = new(_pedido.Respostas!, StringComparer.Ordinal);
-        foreach (string fato in Ausentes)
+        foreach (string dado in Ausentes)
         {
-            todas.Remove(fato);
+            todas.Remove(dado);
         }
-        foreach ((string fato, JsonElement valor) in respostas)
+        foreach ((string dado, JsonElement valor) in respostas)
         {
-            todas[fato] = valor;
+            todas[dado] = valor;
         }
         return todas;
     }

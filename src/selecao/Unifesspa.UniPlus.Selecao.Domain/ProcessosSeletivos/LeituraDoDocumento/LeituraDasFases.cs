@@ -24,7 +24,7 @@ internal static class LeituraDasFases
 
     private static FaseLida LerReferencia(FaseLida lida, FaseNoDocumento fase, FasesLidas adotadas)
     {
-        ParteLida<ReferenciaTemporalFatos> referencia = ReferenciaTemporalLida.Ler(fase.ReferenciaTemporalDosDados, adotadas, "referenciaTemporalDosDados");
+        ParteLida<ReferenciaTemporalDados> referencia = ReferenciaTemporalLida.Ler(fase.ReferenciaTemporalDosDados, adotadas, "referenciaTemporalDosDados");
         lida.Fase?.DefinirReferenciaTemporalDosDados(referencia.Valor);
         return lida with
         {

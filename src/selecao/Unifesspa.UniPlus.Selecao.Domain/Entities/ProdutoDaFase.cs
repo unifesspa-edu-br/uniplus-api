@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 /// </para>
 /// <para>
 /// <b>Declara intenção, nunca estado.</b> O produto diz o que a fase publicará; não guarda
-/// se já foi publicado, quando, nem por quem — isso é fato, e vive no ato registrado em
+/// se já foi publicado, quando, nem por quem — isso é dado, e vive no ato registrado em
 /// Publicações. Estado mutável dentro do snapshot congelado faria a mesma
 /// <c>VersaoConfiguracao</c> significar coisas diferentes em momentos diferentes, que é o
 /// que o regime append-only existe para impedir.

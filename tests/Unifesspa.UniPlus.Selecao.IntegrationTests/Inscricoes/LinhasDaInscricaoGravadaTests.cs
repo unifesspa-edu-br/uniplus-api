@@ -20,7 +20,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDaInsc
 
 /// <summary>
 /// As linhas filhas da inscrição (respostas, ocorrências de grupo, endereços e aceites) ficam na coluna do tipo com a
-/// origem (ADR-0141), a regravação as sincroniza sem colidir no índice único, a remoção as apaga e a consulta por fato
+/// origem (ADR-0141), a regravação as sincroniza sem colidir no índice único, a remoção as apaga e a consulta por dado
 /// e valor usa índice.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -32,7 +32,7 @@ public sealed class LinhasDaInscricaoGravadaTests
         FROM selecao.respostas_da_inscricao WHERE inscricao_id = @id
         """;
 
-    private const string PlanoDaConsultaPorFatoEValor = """
+    private const string PlanoDaConsultaPorDadoEValor = """
         SET enable_seqscan = off;
         EXPLAIN SELECT inscricao_id FROM selecao.respostas_da_inscricao
         WHERE codigo_do_dado = 'CONCORRER_RENDA' AND valor_sim_ou_nao = true
@@ -89,11 +89,11 @@ public sealed class LinhasDaInscricaoGravadaTests
         relida.Formulario.Preenchimento.Grupos["COMPOSICAO_FAMILIAR"][1].Respostas["RG_NUMERO"].GetString().Should().Be("rg-membro-3");
     }
 
-    [Fact(DisplayName = "A consulta de candidatos por fato e valor usa índice, sem operador JSON")]
-    public async Task ConsultaPorFatoEValor_UsaIndice()
+    [Fact(DisplayName = "A consulta de candidatos por dado e valor usa índice, sem operador JSON")]
+    public async Task ConsultaPorDadoEValor_UsaIndice()
     {
         await using NpgsqlConnection conexao = await _cenario.AbrirConexaoAsync();
-        await using NpgsqlCommand comando = new(PlanoDaConsultaPorFatoEValor, conexao);
+        await using NpgsqlCommand comando = new(PlanoDaConsultaPorDadoEValor, conexao);
         List<string> plano = [];
         await using NpgsqlDataReader leitor = await comando.ExecuteReaderAsync();
         while (await leitor.ReadAsync())

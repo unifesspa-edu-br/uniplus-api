@@ -16,10 +16,10 @@ public static class InscricaoErrorCodes
     public const string DocumentoObrigatorioEmVerificacao = "Inscricao.DocumentoObrigatorioEmVerificacao";
     public const string RespostaInvalida = "Inscricao.RespostaInvalida";
     public const string DataForaDaFaixa = "Inscricao.DataForaDaFaixa";
-    public const string FatoForaDoFormulario = "Inscricao.FatoForaDoFormulario";
+    public const string DadoForaDoFormulario = "Inscricao.DadoForaDoFormulario";
     public const string GrupoForaDoFormulario = "Inscricao.GrupoForaDoFormulario";
-    public const string FatoForaDoGrupo = "Inscricao.FatoForaDoGrupo";
-    public const string FatoSoDeGrupo = "Inscricao.FatoSoDeGrupo";
+    public const string DadoForaDoGrupo = "Inscricao.DadoForaDoGrupo";
+    public const string DadoSoDeGrupo = "Inscricao.DadoSoDeGrupo";
     public const string GrupoMalFormado = "Inscricao.GrupoMalFormado";
     public const string AceiteMalFormado = "Inscricao.AceiteMalFormado";
     public const string AceiteRepetido = "Inscricao.AceiteRepetido";

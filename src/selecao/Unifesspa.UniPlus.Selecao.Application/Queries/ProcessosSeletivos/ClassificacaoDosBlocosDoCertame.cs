@@ -53,7 +53,7 @@ public static class ClassificacaoDosBlocosDoCertame
     /// <summary>
     /// Blocos que não atravessam a fronteira pública. São o critério que decide o resultado do
     /// certame, a mecânica de distribuição e remanejamento, as regras documentais com o grafo de
-    /// dependência entre fatos, e os parâmetros do interpretador de regras — nada que o cidadão
+    /// dependência entre dados, e os parâmetros do interpretador de regras — nada que o cidadão
     /// precise ler para se inscrever, e boa parte do que a instituição não publica num endereço
     /// anônimo.
     /// </summary>

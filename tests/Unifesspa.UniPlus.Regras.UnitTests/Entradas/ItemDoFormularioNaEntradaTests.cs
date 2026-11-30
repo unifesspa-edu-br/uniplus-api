@@ -25,7 +25,7 @@ public sealed class ItemDoFormularioNaEntradaTests
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);
 
         resultado.Errors.Select(static erro => erro.Error.Code).Should().Equal(
-            "CondicaoDnf.FatoObrigatorio", "CondicaoDnf.OperadorInvalido");
+            "CondicaoDnf.DadoObrigatorio", "CondicaoDnf.OperadorInvalido");
     }
 
     [Fact(DisplayName = "A apresentação do domínio vai à entrada com o tipo de campo no código canônico")]
@@ -54,7 +54,7 @@ public sealed class ItemDoFormularioNaEntradaTests
 
         entrada.Exibicao.Should().BeNull();
         entrada.Obrigatoriedade!.Tipo.Should().Be("QUANDO");
-        entrada.Obrigatoriedade.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Fato.Should().Be("ANTERIOR");
+        entrada.Obrigatoriedade.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Dado.Should().Be("ANTERIOR");
         entrada.Restricoes.Should().ContainSingle().Which.Tipo.Should().Be("TAMANHO_TEXTO");
         entrada.Impedimento.Should().BeNull();
     }

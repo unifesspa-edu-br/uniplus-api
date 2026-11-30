@@ -85,7 +85,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
             [new VersaoTermoConsentimentoView(termoId, versaoId, "CONSULTA", 1, "Consulta", "Autorizo.", "Lei 12.711/2012", FormaAceite.RegistroComEnderecoIp, new string('b', 64))]);
         TermoExigidoInput termo = EntradaDoTermoExigidoDeTeste.Exigindo("CONSULTA").DaVersao(termoId, versaoId)
             .ExibidoQuando([[new CondicaoPrecondicaoInput("FAIXA_ETARIA", "MAIOR_IGUAL", JsonSerializer.SerializeToElement(18))]]).Construir();
-        FatoColetadoInput[] itens = coletaDataDeNascimento ? [Item("QUILOMBOLA", 0), Item("DATA_NASCIMENTO", 1, "DATA")] : [Item("QUILOMBOLA", 0)];
+        DadoColetadoInput[] itens = coletaDataDeNascimento ? [Item("QUILOMBOLA", 0), Item("DATA_NASCIMENTO", 1, "DATA")] : [Item("QUILOMBOLA", 0)];
 
         // Na habilitação, que não tem a seção do conjunto básico, a data de nascimento é coletada só se o modelo a pede.
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(
@@ -102,10 +102,10 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        _cenario.Processo.GruposColetados.Single().Subitens.Single().FatoCodigo.Should().Be("DECLARA_IRPF_MEMBRO_FAMILIA");
+        _cenario.Processo.GruposColetados.Single().Subitens.Single().DadoCodigo.Should().Be("DECLARA_IRPF_MEMBRO_FAMILIA");
     }
 
-    [Fact(DisplayName = "Grupo com campo de fato desativado sai da cópia inteiro e volta no relatório")]
+    [Fact(DisplayName = "Grupo com campo de dado desativado sai da cópia inteiro e volta no relatório")]
     public async Task Handle_GrupoComCampoDesativado_DescartaOGrupo()
     {
         ModeloFormularioView modelo = Modelo(
@@ -113,7 +113,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
 
-        resultado.Value!.Descartados.Should().BeEquivalentTo([new ParteDescartadaDto("GRUPO", "COMPOSICAO_FAMILIAR", "FATO_DESATIVADO")]);
+        resultado.Value!.Descartados.Should().BeEquivalentTo([new ParteDescartadaDto("GRUPO", "COMPOSICAO_FAMILIAR", "DADO_DESATIVADO")]);
         _cenario.Processo.GruposColetados.Should().BeEmpty();
     }
 
@@ -130,7 +130,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
         resultado.Value!.DerivacoesCopiadas.Should().Equal("PERFIL");
     }
 
-    [Fact(DisplayName = "Item de fato desativado e termo de versão removida saem da cópia e voltam no relatório")]
+    [Fact(DisplayName = "Item de dado desativado e termo de versão removida saem da cópia e voltam no relatório")]
     public async Task Handle_PartesQueOCatalogoMudou_DescartaERelata()
     {
         TermoExigidoInput termo = EntradaDoTermoExigidoDeTeste.Exigindo("LGPD").DaVersao(Guid.NewGuid(), Guid.NewGuid()).Construir();
@@ -140,27 +140,27 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Descartados.Should().BeEquivalentTo(
-            [new ParteDescartadaDto("ITEM", "BAIXA_RENDA", "FATO_DESATIVADO"), new ParteDescartadaDto("TERMO", "LGPD", "VERSAO_DE_TERMO_REMOVIDA")]);
-        _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("QUILOMBOLA");
+            [new ParteDescartadaDto("ITEM", "BAIXA_RENDA", "DADO_DESATIVADO"), new ParteDescartadaDto("TERMO", "LGPD", "VERSAO_DE_TERMO_REMOVIDA")]);
+        _cenario.Processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().Equal("QUILOMBOLA");
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O fato desativado que o processo já coleta não é vínculo novo e fica na cópia")]
-    public async Task Handle_FatoDesativadoJaColetado_Mantem()
+    [Fact(DisplayName = "O dado desativado que o processo já coleta não é vínculo novo e fica na cópia")]
+    public async Task Handle_DadoDesativadoJaColetado_Mantem()
     {
-        _cenario.Processo.DefinirItens([FatoBooleanoJaColetado("BAIXA_RENDA", "Baixa renda")]).IsSuccess.Should().BeTrue();
+        _cenario.Processo.DefinirItens([DadoBooleanoJaColetado("BAIXA_RENDA", "Baixa renda")]).IsSuccess.Should().BeTrue();
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("BAIXA_RENDA", 0)]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Descartados.Should().BeEmpty();
-        _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("BAIXA_RENDA");
+        _cenario.Processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().Equal("BAIXA_RENDA");
     }
 
     [Fact(DisplayName = "O que o item descartado cita não pede derivação nem distribuição de vagas")]
     public async Task Handle_ItemDescartadoQueCitaDerivado_AplicaSemExigirDerivacao()
     {
-        FatoColetadoInput descartado = ItemQueCita(Item("BAIXA_RENDA", 1), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
+        DadoColetadoInput descartado = ItemQueCita(Item("BAIXA_RENDA", 1), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0), descartado]));
 
@@ -181,7 +181,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
     [Fact(DisplayName = "A recusa do estado final aponta o termo pela posição no modelo, depois de um descarte")]
     public async Task Handle_RecusaDoAgregadoDepoisDeDescarte_ApontaAPosicaoNoModelo()
     {
-        _cenario.Processo.DefinirItens([FatoBooleanoJaColetado("CERTIFICADO", "Certificado")], papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();
+        _cenario.Processo.DefinirItens([DadoBooleanoJaColetado("CERTIFICADO", "Certificado")], papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();
         Guid termoId = Guid.NewGuid();
         Guid versaoId = Guid.NewGuid();
         _cenario.Termos.ListarVersoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())

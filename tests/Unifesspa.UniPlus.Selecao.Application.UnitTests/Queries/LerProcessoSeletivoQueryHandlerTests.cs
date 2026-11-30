@@ -80,7 +80,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
     public async Task QuemNaoConfigura_NaoDependeDoCatalogoNemDoEnvelope()
     {
         (ProcessoSeletivo processo, IProcessoSeletivoRepository repositorio) = ProcessoComDadoCitado(comVersaoVigente: true);
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
         IRegistroCodecsEnvelope codecs = CodecsQueFalham();
 
         Result<ProcessoSeletivoDto> resultado = await LerAsync(processo, repositorio, ResultadoDoAcesso.IdentidadeIncompleta, catalogo, codecs);
@@ -143,7 +143,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
     {
         CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, "COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!;
         RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, "LB_PPI", [condicao]).Value!;
-        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA", [regra]).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA", [regra]).Value!]).IsSuccess.Should().BeTrue();
     }
 
     private static VersaoConfiguracao VersaoVigente(ProcessoSeletivo processo) => VersaoConfiguracao.Abrir(
@@ -159,7 +159,7 @@ public sealed class LerProcessoSeletivoQueryHandlerTests
 
     private static Task<Result<ProcessoSeletivoDto>> LerAsync(
         ProcessoSeletivo processo, IProcessoSeletivoRepository repositorio, ResultadoDoAcesso acesso,
-        IFatoCandidatoReader catalogo, IRegistroCodecsEnvelope codecs)
+        IDadoCandidatoReader catalogo, IRegistroCodecsEnvelope codecs)
     {
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.PodeAsync(default!, default, default).ReturnsForAnyArgs(acesso);

@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// Quando um item ou um termo do formulário é obrigatório: sempre, nunca, ou quando um predicado
-/// sobre os fatos de que ele pode depender é verdadeiro (UNI-REQ-0145). A obrigatoriedade é do
-/// item, nunca do fato: o mesmo fato pode ser obrigatório num formulário e opcional em outro, e
+/// sobre os dados de que ele pode depender é verdadeiro (UNI-REQ-0145). A obrigatoriedade é do
+/// item, nunca do dado: o mesmo dado pode ser obrigatório num formulário e opcional em outro, e
 /// obrigatório para um candidato e opcional para outro.
 /// </summary>
 public sealed record Obrigatoriedade
@@ -42,14 +42,14 @@ public sealed record Obrigatoriedade
         return new(TipoObrigatoriedade.Quando, predicado);
     }
 
-    /// <summary>Os fatos citados pelo predicado — vazio em <see cref="Sempre"/> e <see cref="Nunca"/>.</summary>
-    public IReadOnlyCollection<string> FatosCitados => Predicado?.FatosCitados ?? [];
+    /// <summary>Os dados citados pelo predicado — vazio em <see cref="Sempre"/> e <see cref="Nunca"/>.</summary>
+    public IReadOnlyCollection<string> DadosCitados => Predicado?.DadosCitados ?? [];
 
-    public Ternario Avaliar(IReadOnlyDictionary<string, FatoResolvido> fatos) => Tipo switch
+    public Ternario Avaliar(IReadOnlyDictionary<string, DadoResolvido> dados) => Tipo switch
     {
         TipoObrigatoriedade.Sempre => Ternario.Verdadeiro,
         TipoObrigatoriedade.Nunca => Ternario.Falso,
-        TipoObrigatoriedade.Quando => Predicado!.Avaliar(fatos),
+        TipoObrigatoriedade.Quando => Predicado!.Avaliar(dados),
         _ => throw new InvalidOperationException($"Obrigatoriedade desconhecida: {Tipo}."),
     };
 }

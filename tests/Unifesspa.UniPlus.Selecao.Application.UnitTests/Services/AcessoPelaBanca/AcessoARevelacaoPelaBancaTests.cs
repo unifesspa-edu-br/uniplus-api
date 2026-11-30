@@ -30,7 +30,7 @@ public sealed class AcessoARevelacaoPelaBancaTests
     private static readonly string Revelar = PermissaoSelecao.DadosIdentificadoresRevelar.Codigo;
 
     private readonly InscricaoAdministrativaDeTeste _cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-        .Fato("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, null, formato: "CPF");
+        .Dado("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, null, formato: "CPF");
 
     private readonly Guid _banca = Guid.CreateVersion7();
     private readonly Guid _etapa = Guid.CreateVersion7();
@@ -48,7 +48,7 @@ public sealed class AcessoARevelacaoPelaBancaTests
         await ExigiuAAvaliacaoNaUnidadeDaFaseAsync(erick);
         await erick.Verificador.Received(1).ExigirAsync(
             Arg.Is<PermissionRequirement>(r => r.Permissao == Revelar),
-            Arg.Is<ResourceContext?>(r => r!.FatoCodigo == "CPF" && r.UnidadeProprietariaId == _fase.UnidadeId),
+            Arg.Is<ResourceContext?>(r => r!.DadoCodigo == "CPF" && r.UnidadeProprietariaId == _fase.UnidadeId),
             Arg.Any<CancellationToken>());
     }
 

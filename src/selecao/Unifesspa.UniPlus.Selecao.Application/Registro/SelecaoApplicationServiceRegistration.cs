@@ -307,7 +307,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDoContextoDeContagemDePrazos>();
         services.AddScoped<LeituraDasRegrasCitadasNaConfiguracao>();
         services.AddScoped<LeituraDasPrecedenciasDosCadastros>();
-        services.AddScoped<LeituraDosFatosDaExecucao>();
+        services.AddScoped<LeituraDosDadosDaExecucao>();
         services.AddScoped<ComparacaoComAVersaoBase>();
         services.AddScoped<ConferenciaDasCondicoesDaRetificacao>();
         services.AddScoped<MontagemDoCongelamento>();

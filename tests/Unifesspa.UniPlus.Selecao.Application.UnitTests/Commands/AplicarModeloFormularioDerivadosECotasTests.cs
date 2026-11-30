@@ -26,7 +26,7 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     [Fact(DisplayName = "O derivado que a cópia cita recebe as regras padrão do catálogo; o já configurado fica como está")]
     public async Task Handle_DerivadoCitado_CopiaOuMantem()
     {
-        FatoColetadoInput exibido = ItemQueCita(Item("CERTIFICADO", 1), "PERFIL", "ALGUM_DE", new[] { "A" });
+        DadoColetadoInput exibido = ItemQueCita(Item("CERTIFICADO", 1), "PERFIL", "ALGUM_DE", new[] { "A" });
 
         Result<AplicacaoDeModeloDto> copia = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0), exibido]));
         Result<AplicacaoDeModeloDto> reaplicacao = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0), exibido]));
@@ -34,13 +34,13 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
         copia.IsSuccess.Should().BeTrue(copia.Error?.Message);
         copia.Value!.DerivacoesCopiadas.Should().Equal("PERFIL");
         reaplicacao.Value!.DerivacoesMantidas.Should().Equal("PERFIL");
-        _cenario.Processo.RegrasDerivacao.Should().ContainSingle().Which.CodigoFato.Should().Be("PERFIL");
+        _cenario.Processo.RegrasDerivacao.Should().ContainSingle().Which.CodigoDado.Should().Be("PERFIL");
     }
 
     [Fact(DisplayName = "O derivado booleano citado é copiado com as regras padrão, que não contribuem código")]
     public async Task Handle_DerivadoBooleanoCitado_CopiaAsRegrasPadrao()
     {
-        FatoColetadoInput porFlag = ItemQueCita(Item("CERTIFICADO", 1), "FLAG", "IGUAL", true);
+        DadoColetadoInput porFlag = ItemQueCita(Item("CERTIFICADO", 1), "FLAG", "IGUAL", true);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0), porFlag]));
 
@@ -51,7 +51,7 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     [Fact(DisplayName = "Derivado sem regra padrão nem configuração é recusado")]
     public async Task Handle_DerivadoSemRegra_Recusa()
     {
-        FatoColetadoInput porSemRegra = ItemQueCita(Item("CERTIFICADO", 1, "ESCOLHA_UNICA"), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
+        DadoColetadoInput porSemRegra = ItemQueCita(Item("CERTIFICADO", 1, "ESCOLHA_UNICA"), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0), porSemRegra]));
 
@@ -65,8 +65,8 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     [Fact(DisplayName = "Com duas derivações citadas, a recusa da segunda aponta o campo do modelo, com o dado nomeado pelo catálogo e o código fora do campo")]
     public async Task Handle_DuasDerivacoesASegundaSemRegra_RecusaNoCampoDoModelo()
     {
-        FatoColetadoInput porPerfil = ItemQueCita(Item("CERTIFICADO", 1), "PERFIL", "ALGUM_DE", new[] { "A" });
-        FatoColetadoInput porSemRegra = ItemQueCita(Item("QUILOMBOLA", 0, "ESCOLHA_UNICA"), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
+        DadoColetadoInput porPerfil = ItemQueCita(Item("CERTIFICADO", 1), "PERFIL", "ALGUM_DE", new[] { "A" });
+        DadoColetadoInput porSemRegra = ItemQueCita(Item("QUILOMBOLA", 0, "ESCOLHA_UNICA"), "SEM_REGRA", "ALGUM_DE", new[] { "X" });
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [porSemRegra, porPerfil]));
 
@@ -79,8 +79,8 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     [Fact(DisplayName = "Os valores desativados no catálogo citados nas regras são recusados juntos, como vínculo novo")]
     public async Task Handle_ValoresDesativadosNasRegras_RecusaTodos()
     {
-        FatoColetadoInput porAmarela = ItemQueCita(Item("QUILOMBOLA", 1), "COR_RACA", "IGUAL", "AMARELA");
-        FatoColetadoInput porIndigena = ItemQueCita(Item("CERTIFICADO", 2), "COR_RACA", "IGUAL", "INDIGENA");
+        DadoColetadoInput porAmarela = ItemQueCita(Item("QUILOMBOLA", 1), "COR_RACA", "IGUAL", "AMARELA");
+        DadoColetadoInput porIndigena = ItemQueCita(Item("CERTIFICADO", 2), "COR_RACA", "IGUAL", "INDIGENA");
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(
             PapelDoFormularioDeTeste.Habilitacao, Modelo(PapelDoFormularioDeTeste.Habilitacao, [Item("COR_RACA", 0, "ESCOLHA_UNICA"), porAmarela, porIndigena]));
@@ -91,7 +91,7 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     [Fact(DisplayName = "A modalidade citada pela regra padrão de um derivado também pede a distribuição de vagas antes")]
     public async Task Handle_ModalidadePelaRegraPadrao_PedeADistribuicao()
     {
-        FatoColetadoInput porCotista = ItemQueCita(Item("QUILOMBOLA", 1), "COTISTA", "ALGUM_DE", new[] { "SIM" });
+        DadoColetadoInput porCotista = ItemQueCita(Item("QUILOMBOLA", 1), "COTISTA", "ALGUM_DE", new[] { "SIM" });
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0), porCotista]));
 
@@ -101,7 +101,7 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     [Fact(DisplayName = "Modelo que cita a modalidade num processo sem distribuição de vagas pede a distribuição antes")]
     public async Task Handle_ModalidadeSemDistribuicaoDeVagas_PedeADistribuicao()
     {
-        FatoColetadoInput porModalidade = ItemQueCita(Item("QUILOMBOLA", 1), "MODALIDADE", "ALGUM_DE", new[] { "AC" });
+        DadoColetadoInput porModalidade = ItemQueCita(Item("QUILOMBOLA", 1), "MODALIDADE", "ALGUM_DE", new[] { "AC" });
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0), porModalidade]));
 
@@ -112,14 +112,14 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     public async Task Handle_OpcaoPelasCotasSemCotaOfertada_Recusa()
     {
         _cenario.Ofertar(Ofertada("AC", NaturezaLegalModalidade.Ampla, PredicadoDnf.SemClausula));
-        FatoColetadoInput porOpcao = ItemQueCita(Item("QUILOMBOLA", 1), OpcaoPelasCotasDaLei.Fato, "IGUAL", true);
+        DadoColetadoInput porOpcao = ItemQueCita(Item("QUILOMBOLA", 1), OpcaoPelasCotasDaLei.Dado, "IGUAL", true);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0), porOpcao]));
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain(AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada);
         FieldError recusa = resultado.Errors.Single(static e => e.Error.Code == AplicacaoDeModeloErrorCodes.SemCotaDaLeiOfertada);
         recusa.Field.Should().EndWith("modelo");
-        recusa.Origem.Should().Be(OpcaoPelasCotasDaLei.Fato);
+        recusa.Origem.Should().Be(OpcaoPelasCotasDaLei.Dado);
         recusa.Error.Message.Should().NotContain("OPTOU_PELAS_COTAS_DA_LEI").And.Contain("'Optou'").And.Contain("opção pelas cotas da lei");
         _cenario.Processo.RegrasDerivacao.Should().BeEmpty();
     }
@@ -129,15 +129,15 @@ public sealed class AplicarModeloFormularioDerivadosECotasTests
     {
         _cenario.Ofertar(
             Ofertada("AC", NaturezaLegalModalidade.Ampla, PredicadoDnf.SemClausula),
-            Ofertada("LI_EP", NaturezaLegalModalidade.CotaReservada, Quando(OpcaoPelasCotasDaLei.Fato, true)));
-        FatoColetadoInput porOpcao = ItemQueCita(Item("QUILOMBOLA", 2), OpcaoPelasCotasDaLei.Fato, "IGUAL", true);
+            Ofertada("LI_EP", NaturezaLegalModalidade.CotaReservada, Quando(OpcaoPelasCotasDaLei.Dado, true)));
+        DadoColetadoInput porOpcao = ItemQueCita(Item("QUILOMBOLA", 2), OpcaoPelasCotasDaLei.Dado, "IGUAL", true);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(
-            PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0), Item(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, 1), porOpcao]));
+            PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0), Item(OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, 1), porOpcao]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.DerivacoesMantidas.Should().Contain(OpcaoPelasCotasDaLei.Fato);
-        resultado.Value.DerivacoesCopiadas.Should().Equal(OrigemEscolar.FatoEgresso);
-        _cenario.Processo.RegrasDerivacao.Select(static r => r.CodigoFato).Should().Equal(OrigemEscolar.FatoEgresso);
+        resultado.Value!.DerivacoesMantidas.Should().Contain(OpcaoPelasCotasDaLei.Dado);
+        resultado.Value.DerivacoesCopiadas.Should().Equal(OrigemEscolar.DadoEgresso);
+        _cenario.Processo.RegrasDerivacao.Select(static r => r.CodigoDado).Should().Equal(OrigemEscolar.DadoEgresso);
     }
 }

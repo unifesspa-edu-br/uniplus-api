@@ -43,7 +43,7 @@ internal static class ProcessoConformeFactory
                 modalidade ?? AmplaConcorrencia(regraDeAplicabilidade),
             ]
             },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static EtapaProcesso EtapaDaProvaObjetiva(string faseCodigo) =>
         EtapaProcesso.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
@@ -66,7 +66,7 @@ internal static class ProcessoConformeFactory
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         DefinirFaseEtapaEAtendimento(processo, fase);
-        processo.DefinirDistribuicaoVagas([Oferta(regraDeAplicabilidade: regraDeAplicabilidade)], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([Oferta(regraDeAplicabilidade: regraDeAplicabilidade)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         DefinirClassificacaoImportada(processo);
         DefinirTaxa(processo, declararTaxa);
         DeclaracoesObrigatoriasDeTeste.Declarar(processo, declararFada, desempate: comDesempate, opcoesDeCurso: declararOpcoesDeCurso);

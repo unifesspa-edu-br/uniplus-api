@@ -14,15 +14,15 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// Processos de duas ofertas de curso com conjuntos de modalidades diferentes: a ampla (<c>AC</c>)
-/// vale para todos, e cada modalidade de ação afirmativa, para quem responde o fato dado com o valor
+/// vale para todos, e cada modalidade de ação afirmativa, para quem responde o dado dado com o valor
 /// dado. Monta a configuração publicada diretamente, sem passar pela configuração do processo.
 /// </summary>
 internal static class OfertasDeTeste
 {
     public const string ModalidadeDaAmpla = "AC";
 
-    /// <summary>O fato e o valor que fazem valer as modalidades de ação afirmativa dos testes.</summary>
-    public const string FatoDaAcaoAfirmativa = "SEXO";
+    /// <summary>O dado e o valor que fazem valer as modalidades de ação afirmativa dos testes.</summary>
+    public const string DadoDaAcaoAfirmativa = "SEXO";
 
     public const string ValorDaAcaoAfirmativa = "FEMININO";
 
@@ -32,7 +32,7 @@ internal static class OfertasDeTeste
     public static ConfiguracaoDistribuicaoVagas DistribuicaoDoCurso(Guid ofertaCursoId, string cursoNome, params string[] codigos) =>
         ConfiguracaoDistribuicaoVagas.Criar(ofertaCursoId,
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10 * codigos.Length, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegrasDoCatalogoDeTeste.DistribuicaoInstitucional.Referencia(), Modalidades = [.. codigos.Select(Modalidade)] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = CopiaDaOfertaDeCurso.Criar($"OFERTA_{ofertaCursoId.ToString("N")[..12].ToUpperInvariant()}", cursoNome, "Bacharelado", "Campus Universitário de Marabá", ["MATUTINO"]).Value! }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = CopiaDaOfertaDeCurso.Criar($"OFERTA_{ofertaCursoId.ToString("N")[..12].ToUpperInvariant()}", cursoNome, "Bacharelado", "Campus Universitário de Marabá", ["MATUTINO"]).Value! }).Value!;
 
     /// <summary>A mesma configuração, com a distribuição de vagas dada no lugar da que ela tinha.</summary>
     public static ConfiguracaoPublicada ComDistribuicao(ConfiguracaoPublicada configuracao, params ConfiguracaoDistribuicaoVagas[] distribuicao) =>
@@ -54,7 +54,7 @@ internal static class OfertasDeTeste
             RegraDeAplicabilidade = codigo == ModalidadeDaAmpla
                 ? PredicadoDnf.SemClausula
                 : PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(
-                    FatoDaAcaoAfirmativa, Operador.Igual, JsonSerializer.SerializeToElement(ValorDaAcaoAfirmativa)).Value!)]).Value!,
+                    DadoDaAcaoAfirmativa, Operador.Igual, JsonSerializer.SerializeToElement(ValorDaAcaoAfirmativa)).Value!)]).Value!,
             BaseLegal = "base legal"
         }, 10).Value!;
 }

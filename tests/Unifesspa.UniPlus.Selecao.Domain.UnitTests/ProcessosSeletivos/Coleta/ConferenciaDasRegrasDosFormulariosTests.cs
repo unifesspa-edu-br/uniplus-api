@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 
@@ -23,12 +23,12 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
 
     private readonly FaseCronograma _matricula = FaseDeTeste.Criar(8, "MATRICULA", organizadaEmChamadas: false);
 
-    private ConhecimentoDosFatos Conhecimento(params ColetaDoFormulario[] coletas) =>
-        new(coletas, CatalogoDosFatosCitados.Vazio, [_inscricao, _habilitacao]);
+    private ConhecimentoDosDados Conhecimento(params ColetaDoFormulario[] coletas) =>
+        new(coletas, CatalogoDosDadosCitados.Vazio, [_inscricao, _habilitacao]);
 
-    private ConhecimentoDosFatos ConhecimentoComDerivados(
+    private ConhecimentoDosDados ConhecimentoComDerivados(
         Dictionary<string, IReadOnlyCollection<string>> derivados, params ColetaDoFormulario[] coletas) =>
-        new(coletas, new CatalogoDosFatosCitados(new Dictionary<string, string>(), [], derivados), [_inscricao, _habilitacao]);
+        new(coletas, new CatalogoDosDadosCitados(new Dictionary<string, string>(), [], derivados), [_inscricao, _habilitacao]);
 
     private static ColetaDoFormulario ComRegras(FormularioDeclarado formulario, IReadOnlyList<ItemDoGrafo> itens, params RegraDoFormulario[] regras) =>
         new ColetaDoFormulario(formulario, itens, [], [], []) with { Regras = regras };
@@ -36,13 +36,13 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     private static ColetaDoFormulario Com(FormularioDeclarado formulario, params ItemDoGrafo[] itens) =>
         new ColetaDoFormulario(formulario, itens, [], [], []).ComAsRegrasDoGrafo();
 
-    private static ItemDoGrafo Item(string fato, int ordem, params string[] citados) => new(fato, ordem, null, citados);
+    private static ItemDoGrafo Item(string dado, int ordem, params string[] citados) => new(dado, ordem, null, citados);
 
     private static IEnumerable<(string Campo, string Codigo)> Causas(IEnumerable<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field!, recusa.Error.Code));
 
     [Fact(DisplayName = "A regra que cita dado do próprio formulário, anterior a ela, é aceita")]
-    public void CitaFatoDoProprioFormulario_Aceita()
+    public void CitaDadoDoProprioFormulario_Aceita()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
 
@@ -50,7 +50,7 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     }
 
     [Fact(DisplayName = "A regra que cita dado de formulário obrigatório já alcançado é aceita")]
-    public void CitaFatoDeFormularioAlcancado_Aceita()
+    public void CitaDadoDeFormularioAlcancado_Aceita()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
         FormularioDeclarado habilitacao = ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao);
@@ -60,13 +60,13 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     }
 
     [Fact(DisplayName = "O dado desconhecido é recusado no campo da condição que o cita, sem repeti-lo no texto")]
-    public void CitaFatoDesconhecido_RecusaNoCampoDaCondicao()
+    public void CitaDadoDesconhecido_RecusaNoCampoDaCondicao()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
 
         FieldError recusa = ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(Com(inscricao, Item("cota", 1, "dado_desconhecido")))).Single();
 
-        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Field.Should().Be("formularios[0].itens[0].exibicao[0][0].codigoDoDado");
         recusa.Origem.Should().Be("dado_desconhecido");
         recusa.Error.Message.Should().NotContain("dado_desconhecido");
@@ -85,8 +85,8 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
             });
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(coleta))).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido),
-            ("formularios[0].itens[0].obrigatoriedade.quando[1][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido));
+            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
+            ("formularios[0].itens[0].obrigatoriedade.quando[1][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
     [Fact(DisplayName = "A citação cruzada entre dois formulários da mesma fase é recusada dos dois lados")]
@@ -97,21 +97,21 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(Com(a, Item("x", 1, "y")), Com(b, Item("y", 1, "x"))))
             .Where(static recusa => recusa.Error.Code != GrafoFormularioErrorCodes.GrafoComCiclo)).Should().Equal(
-                ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido),
-                ("formularios[1].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido));
+                ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
+                ("formularios[1].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
     [Fact(DisplayName = "O dado que só fica conhecido numa fase posterior à do formulário é recusado como posterior")]
-    public void CitaFatoDeFasePosterior_Recusa()
+    public void CitaDadoDeFasePosterior_Recusa()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
-        ConhecimentoDosFatos conhecimento = new(
+        ConhecimentoDosDados conhecimento = new(
             [Com(inscricao, Item("cota", 1, "resultado_da_banca"))],
-            new CatalogoDosFatosCitados(new Dictionary<string, string> { ["resultado_da_banca"] = "HABILITACAO" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
+            new CatalogoDosDadosCitados(new Dictionary<string, string> { ["resultado_da_banca"] = "HABILITACAO" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
             [_inscricao, _habilitacao]);
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(conhecimento)).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoPosterior));
+            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     [Fact(DisplayName = "O campo que cita campo posterior do mesmo formulário é recusado como posterior")]
@@ -120,7 +120,7 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(Com(inscricao, Item("cota", 1, "origem_escolar"), Item("origem_escolar", 2))))).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoPosterior));
+            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     [Fact(DisplayName = "O campo de grupo que cita campo posterior do próprio grupo é recusado, e o que cita campo anterior é aceito")]
@@ -130,7 +130,7 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
         GrupoDoGrafo grupo = new("dependentes", 1, null, [], [new ItemDoGrafo("nome", 1, null, ["idade"]), new ItemDoGrafo("idade", 2, null, []), new ItemDoGrafo("sobrenome", 3, null, ["nome"])]);
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(new ColetaDoFormulario(inscricao, [], [grupo], [], []).ComAsRegrasDoGrafo()))).Should().Equal(
-            ("formularios[0].grupos[0].subitens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoPosterior));
+            ("formularios[0].grupos[0].subitens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoPosterior));
     }
 
     [Fact(DisplayName = "As regras dos campos do formulário em ciclo são uma recusa do formulário, que traz o caminho do ciclo")]
@@ -150,12 +150,12 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     public void CicloPorDerivado_CortaSoACitacaoQueDependeDoGrafo()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
-        ConhecimentoDosFatos conhecimento = ConhecimentoComDerivados(
+        ConhecimentoDosDados conhecimento = ConhecimentoComDerivados(
             new() { ["primeiro"] = ["segundo"], ["segundo"] = ["primeiro"] },
             Com(inscricao, Item("renda", 1, "primeiro", "dado_desconhecido")));
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(conhecimento)).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][1].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido),
+            ("formularios[0].itens[0].exibicao[0][1].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
             ("formularios[0]", GrafoFormularioErrorCodes.GrafoComCiclo));
     }
 
@@ -163,12 +163,12 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     public void CicloComDerivadoIndependenteDeDadoDesconhecido_AcumulaAsDuasCausas()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
-        ConhecimentoDosFatos conhecimento = ConhecimentoComDerivados(
+        ConhecimentoDosDados conhecimento = ConhecimentoComDerivados(
             new() { ["primeiro"] = ["segundo"], ["segundo"] = ["primeiro"], ["renda_per_capita"] = ["dado_desconhecido"] },
             Com(inscricao, Item("renda", 1, "primeiro", "renda_per_capita")));
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(conhecimento)).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][1].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido),
+            ("formularios[0].itens[0].exibicao[0][1].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
             ("formularios[0]", GrafoFormularioErrorCodes.GrafoComCiclo));
     }
 
@@ -176,12 +176,12 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     public void DerivadoComDependenciaDesconhecida_SemCiclo_Recusa()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
-        ConhecimentoDosFatos conhecimento = ConhecimentoComDerivados(
+        ConhecimentoDosDados conhecimento = ConhecimentoComDerivados(
             new() { ["renda_per_capita"] = ["dado_desconhecido"] },
             Com(inscricao, Item("cota", 1, "renda_per_capita")));
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(conhecimento)).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido));
+            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
     [Fact(DisplayName = "O ciclo que passa pela exibição da seção do próprio campo é recusado")]
@@ -213,22 +213,22 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     {
         FormularioDeclarado pedidoA = ColetaDeTeste.Facultativo("PEDIDO_A", _inscricao);
         FormularioDeclarado pedidoB = ColetaDeTeste.Facultativo("PEDIDO_B", _inscricao);
-        ColetaDoFormulario a = Com(pedidoA, Item("renda_a", 1)) with { FatoDaEscolhaDeFundamentos = "fundamento" };
-        ColetaDoFormulario b = Com(pedidoB, Item("renda_b", 1, "fundamento")) with { FatoDaEscolhaDeFundamentos = "fundamento" };
+        ColetaDoFormulario a = Com(pedidoA, Item("renda_a", 1)) with { DadoDaEscolhaDeFundamentos = "fundamento" };
+        ColetaDoFormulario b = Com(pedidoB, Item("renda_b", 1, "fundamento")) with { DadoDaEscolhaDeFundamentos = "fundamento" };
 
         ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(a, b)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A exibição de seção e a condição de termo também citam só dados conhecidos, cada uma no seu caminho")]
-    public void SecaoETermo_CitamSoFatosConhecidos()
+    public void SecaoETermo_CitamSoDadosConhecidos()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
         ColetaDoFormulario coleta = new ColetaDoFormulario(
             inscricao, [Item("origem_escolar", 1)], [], [new PaginaDoGrafo("DADOS", 1, ["origem_escolar", "desconhecido_a"])], [new TermoDoGrafo("TERMO", ["desconhecido_b"])]).ComAsRegrasDoGrafo();
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(coleta))).Should().Equal(
-            ("formularios[0].paginas[0].exibicao[0][1].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido),
-            ("formularios[0].termos[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoNaoConhecido));
+            ("formularios[0].paginas[0].exibicao[0][1].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido),
+            ("formularios[0].termos[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoNaoConhecido));
     }
 
     [Fact(DisplayName = "O campo de grupo repetível só é citado dentro do próprio grupo")]
@@ -239,7 +239,7 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
         ColetaDoFormulario coleta = new ColetaDoFormulario(inscricao, [Item("cota", 2, "nome")], [grupo], [], []).ComAsRegrasDoGrafo();
 
         Causas(ConferenciaDasRegrasDosFormularios.Conferir(Conhecimento(coleta))).Should().Equal(
-            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo));
+            ("formularios[0].itens[0].exibicao[0][0].codigoDoDado", GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo));
     }
 
     [Fact(DisplayName = "O formulário sem fase no cronograma não recebe recusa de citação")]
@@ -251,15 +251,15 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
     }
 
     [Fact(DisplayName = "O dado conhecido só em fase posterior, citado pelo segundo formulário, aponta o item pela posição, sem os códigos")]
-    public void CitaFatoPosterior_ApontaOSegundoFormularioPelaPosicao()
+    public void CitaDadoPosterior_ApontaOSegundoFormularioPelaPosicao()
     {
-        ConhecimentoDosFatos conhecimento = ConhecimentoComRendaSoNaMatricula(
+        ConhecimentoDosDados conhecimento = ConhecimentoComRendaSoNaMatricula(
             Com(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), Item("ORIGEM_ESCOLAR", 1)),
             Com(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Item("CARTEIRA", 1, "RENDA_PER_CAPITA")));
 
         FieldError recusa = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 
-        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
         recusa.Field.Should().Be("formularios[1].itens[0].exibicao[0][0].codigoDoDado");
         recusa.Field.Should().NotContain("HABILITACAO").And.NotContain("RENDA_PER_CAPITA").And.NotContain("CARTEIRA");
         recusa.Origem.Should().Be("RENDA_PER_CAPITA");
@@ -271,7 +271,7 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
         OrigemNoDocumento origem = OrigemComInscricaoAntesDeHabilitacao();
         ColetaDoFormulario inscricao = Com(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), Item("ORIGEM_ESCOLAR", 1, "RENDA_PER_CAPITA"));
         ColetaDoFormulario habilitacao = Com(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Item("CARTEIRA", 1));
-        ConhecimentoDosFatos conhecimento = ConhecimentoComRendaSoNaMatricula(inscricao, habilitacao) with { Origem = origem };
+        ConhecimentoDosDados conhecimento = ConhecimentoComRendaSoNaMatricula(inscricao, habilitacao) with { Origem = origem };
 
         FieldError recusa = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Single();
 
@@ -285,7 +285,7 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
         OrigemNoDocumento origem = OrigemComInscricaoAntesDeHabilitacao();
         ColetaDoFormulario inscricao = Com(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), Item("ORIGEM_ESCOLAR", 1, "DESCONHECIDO_A"));
         ColetaDoFormulario habilitacao = Com(ColetaDeTeste.Obrigatorio("HABILITACAO", _habilitacao), Item("CARTEIRA", 1, "DESCONHECIDO_B"));
-        ConhecimentoDosFatos conhecimento = ConhecimentoComRendaSoNaMatricula(inscricao, habilitacao) with { Origem = origem };
+        ConhecimentoDosDados conhecimento = ConhecimentoComRendaSoNaMatricula(inscricao, habilitacao) with { Origem = origem };
 
         ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Select(static recusa => recusa.Origem)
             .Should().Equal("DESCONHECIDO_B", "DESCONHECIDO_A");
@@ -326,9 +326,9 @@ public sealed class ConferenciaDasRegrasDosFormulariosTests
         OrigemNoDocumento.DaLista(
             "formularios", [("HABILITACAO", 0), ("INSCRICAO", 1)], static codigos => codigos.OrderByDescending(static codigo => codigo, StringComparer.Ordinal), []);
 
-    private ConhecimentoDosFatos ConhecimentoComRendaSoNaMatricula(params ColetaDoFormulario[] coletas) =>
+    private ConhecimentoDosDados ConhecimentoComRendaSoNaMatricula(params ColetaDoFormulario[] coletas) =>
         new(
             coletas,
-            new CatalogoDosFatosCitados(new Dictionary<string, string> { ["RENDA_PER_CAPITA"] = "MATRICULA" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
+            new CatalogoDosDadosCitados(new Dictionary<string, string> { ["RENDA_PER_CAPITA"] = "MATRICULA" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
             [_inscricao, _habilitacao, _matricula]);
 }

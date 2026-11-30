@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// Configuração EF Core de <see cref="PrecedenciaFase"/> — a tabela
 /// <c>precedencias_entre_fases</c> (UNI-REQ-0139, story #851). CRUD-administrado (como
 /// <c>TipoFase</c>) e <b>seed-governado</b> (como <c>RegraCatalogo</c>/
-/// <c>FatoCandidato</c>): as quatro arestas estruturais de §3.3 são materializadas
+/// <c>DadoCandidato</c>): as quatro arestas estruturais de §3.3 são materializadas
 /// via <c>HasData</c>, e o CRUD admin continua disponível para
 /// acrescentar novas arestas.
 /// </summary>

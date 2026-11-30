@@ -25,41 +25,41 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     [Fact(DisplayName = "O campo não lido de um grupo com a ajuda acima de 1000 caracteres é recusado na posição do grupo e do campo")]
     public void Ler_CampoNaoLidoDeGrupoComAjudaLonga_RecusaNaPosicaoDoCampo()
     {
-        FatoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 1).NaSecao(null).ComObrigatoriedade("INEXISTENTE").ComAjuda(AjudaLonga).Construir();
+        DadoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 1).NaSecao(null).ComObrigatoriedade("INEXISTENTE").ComAjuda(AjudaLonga).Construir();
 
         DaLeitura(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(Campo("SEM_RENDA_MEMBRO_FAMILIA", 0), naoLido)] }).Should().Equal(
             ("grupos[0].subitens[1].regras.obrigatoriedade", "ModeloFormulario.ObrigatoriedadeInvalida"),
             ("grupos[0].subitens[1].apresentacao.ajuda", "ItemFormulario.AjudaTamanho"));
     }
 
-    [Fact(DisplayName = "O campo lido de um grupo recusado com fato desconhecido é recusado pelo catálogo na posição do campo")]
-    public async Task Criar_CampoLidoDeGrupoRecusadoComFatoDesconhecido_RecusaNoCatalogo()
+    [Fact(DisplayName = "O campo lido de um grupo recusado com dado desconhecido é recusado pelo catálogo na posição do campo")]
+    public async Task Criar_CampoLidoDeGrupoRecusadoComDadoDesconhecido_RecusaNoCatalogo()
     {
-        FatoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComObrigatoriedade("INEXISTENTE").Construir();
-        ConteudoDoModeloInput conteudo = Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(naoLido, Campo("FATO_FORA_DO_CATALOGO", 1))] };
+        DadoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComObrigatoriedade("INEXISTENTE").Construir();
+        ConteudoDoModeloInput conteudo = Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(naoLido, Campo("DADO_FORA_DO_CATALOGO", 1))] };
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
-        Campos(resultado).Should().Contain(("conteudo.grupos[0].subitens[1].fatoCodigo", ItemFormularioErrorCodes.FatoDesconhecido));
+        Campos(resultado).Should().Contain(("conteudo.grupos[0].subitens[1].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido));
     }
 
     [Fact(DisplayName = "O campo lido do grupo recusado fica fora do conteúdo e dentro da conferência no catálogo")]
     public void Ler_GrupoRecusado_GuardaOsCamposLidosForaDoConteudo()
     {
-        FatoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComObrigatoriedade("INEXISTENTE").Construir();
+        DadoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComObrigatoriedade("INEXISTENTE").Construir();
 
         DaLeituraComOConteudo(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(naoLido, Campo("SEM_RENDA_MEMBRO_FAMILIA", 1))] }, out ConteudoLido lido);
 
         lido.Grupos.Lidos.Should().BeEmpty();
-        lido.Grupos.CamposDeGruposNaoLidos.Select(static c => (c.Caminho, c.Campo.FatoCodigo)).Should().Equal(("grupos[0].subitens[1]", "SEM_RENDA_MEMBRO_FAMILIA"));
+        lido.Grupos.CamposDeGruposNaoLidos.Select(static c => (c.Caminho, c.Campo.DadoCodigo)).Should().Equal(("grupos[0].subitens[1]", "SEM_RENDA_MEMBRO_FAMILIA"));
         lido.ParaConteudo().Grupos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O documento lido de um grupo de documentos recusado é recusado pelo catálogo com a condição que cita fato desconhecido")]
+    [Fact(DisplayName = "O documento lido de um grupo de documentos recusado é recusado pelo catálogo com a condição que cita dado desconhecido")]
     public async Task Criar_DocumentoLidoDeGrupoRecusado_ConfereNoCatalogo()
     {
         DocumentoExigidoDoModeloInput documento = new(
-            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando("FATO_FORA_DO_CATALOGO", true));
+            "INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando("DADO_FORA_DO_CATALOGO", true));
         GrupoDeDocumentosDoModeloInput grupo = new(1, new("DESCONHECIDA", []), [documento]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(
@@ -69,23 +69,23 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
             campo!.StartsWith("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando", StringComparison.Ordinal));
     }
 
-    [Fact(DisplayName = "O catálogo recusa na ordem do pedido: o fato desconhecido do campo do grupo zero, recusado, sai antes do grupo um, lido")]
+    [Fact(DisplayName = "O catálogo recusa na ordem do pedido: o dado desconhecido do campo do grupo zero, recusado, sai antes do grupo um, lido")]
     public async Task Criar_GrupoZeroRecusadoEGrupoUmLido_CatalogoNaOrdemDoPedido()
     {
-        GrupoColetadoInput recusado = GrupoNomeado("PRIMEIRO", 1, "INEXISTENTE", Campo("FATO_FORA_DO_CATALOGO", 0));
-        GrupoColetadoInput lido = GrupoNomeado("SEGUNDO", 2, "SEMPRE", Campo("OUTRO_FATO_FORA_DO_CATALOGO", 0));
+        GrupoColetadoInput recusado = GrupoNomeado("PRIMEIRO", 1, "INEXISTENTE", Campo("DADO_FORA_DO_CATALOGO", 0));
+        GrupoColetadoInput lido = GrupoNomeado("SEGUNDO", 2, "SEMPRE", Campo("OUTRO_DADO_FORA_DO_CATALOGO", 0));
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [recusado, lido] });
 
-        Campos(resultado).Where(static c => c.Codigo == ItemFormularioErrorCodes.FatoDesconhecido).Select(static c => c.Campo).Should().Equal(
-            "conteudo.grupos[0].subitens[0].fatoCodigo", "conteudo.grupos[1].subitens[0].fatoCodigo");
+        Campos(resultado).Where(static c => c.Codigo == ItemFormularioErrorCodes.DadoDesconhecido).Select(static c => c.Campo).Should().Equal(
+            "conteudo.grupos[0].subitens[0].dadoCodigo", "conteudo.grupos[1].subitens[0].dadoCodigo");
     }
 
-    [Fact(DisplayName = "O catálogo recusa na ordem do pedido: o fato desconhecido do documento do grupo zero, recusado, sai antes do grupo um, lido")]
+    [Fact(DisplayName = "O catálogo recusa na ordem do pedido: o dado desconhecido do documento do grupo zero, recusado, sai antes do grupo um, lido")]
     public async Task Criar_GrupoDeDocumentosZeroRecusadoEUmLido_CatalogoNaOrdemDoPedido()
     {
-        GrupoDeDocumentosDoModeloInput recusado = new(1, new("DESCONHECIDA", []), [DocumentoComFatoForaDoCatalogo("FATO_FORA_DO_CATALOGO")]);
-        GrupoDeDocumentosDoModeloInput lido = new(1, null, [DocumentoComFatoForaDoCatalogo("OUTRO_FATO_FORA_DO_CATALOGO")]);
+        GrupoDeDocumentosDoModeloInput recusado = new(1, new("DESCONHECIDA", []), [DocumentoComDadoForaDoCatalogo("DADO_FORA_DO_CATALOGO")]);
+        GrupoDeDocumentosDoModeloInput lido = new(1, null, [DocumentoComDadoForaDoCatalogo("OUTRO_DADO_FORA_DO_CATALOGO")]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(
             Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([], [recusado, lido]) });
@@ -95,14 +95,14 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
                 "conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0]", "conteudo.conjuntoDeDocumentos.gruposDeDocumentos[1].documentos[0]");
     }
 
-    private static DocumentoExigidoDoModeloInput DocumentoComFatoForaDoCatalogo(string fato) =>
-        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando(fato, true));
+    private static DocumentoExigidoDoModeloInput DocumentoComDadoForaDoCatalogo(string dado) =>
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando(dado, true));
 
-    private static GrupoColetadoInput GrupoNomeado(string codigo, int ordem, string obrigatoriedade, FatoColetadoInput campo) =>
+    private static GrupoColetadoInput GrupoNomeado(string codigo, int ordem, string obrigatoriedade, DadoColetadoInput campo) =>
         EntradaDoGrupoColetadoDeTeste.Compondo(codigo, ordem).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10)
             .ComObrigatoriedade(obrigatoriedade).ComCampos(campo).Construir();
 
-    private static GrupoColetadoInput Grupo(params FatoColetadoInput[] campos) =>
+    private static GrupoColetadoInput Grupo(params DadoColetadoInput[] campos) =>
         EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10)
             .ComObrigatoriedade("SEMPRE").ComCampos(campos).Construir();
 }

@@ -164,8 +164,8 @@ internal static class SerializacaoDosFormularios
         FaixaNumerica faixa => new JsonObject { ["minimo"] = LimiteDaFaixa(faixa.Minimo), ["maximo"] = LimiteDaFaixa(faixa.Maximo) },
         TamanhoTexto tamanho => new JsonObject { ["minimo"] = tamanho.Minimo, ["maximo"] = tamanho.Maximo },
         OpcoesPermitidas opcoes => new JsonObject { ["entradas"] = SerializarEntradasPermitidas(opcoes) },
-        OpcoesDasRespostas respostas => new JsonObject { ["codigosDosDados"] = EscritaCanonica.CodigosEmOrdem(respostas.Fatos) },
-        MunicipiosDaUf daUf => new JsonObject { ["codigosDosDados"] = EscritaCanonica.CodigosEmOrdem([daUf.FatoUf]) },
+        OpcoesDasRespostas respostas => new JsonObject { ["codigosDosDados"] = EscritaCanonica.CodigosEmOrdem(respostas.Dados) },
+        MunicipiosDaUf daUf => new JsonObject { ["codigosDosDados"] = EscritaCanonica.CodigosEmOrdem([daUf.DadoUf]) },
         FaixaDeData faixaDeData => new JsonObject
         {
             ["dataMinima"] = RestricaoValorJson.ParaJson(faixaDeData.Minima),

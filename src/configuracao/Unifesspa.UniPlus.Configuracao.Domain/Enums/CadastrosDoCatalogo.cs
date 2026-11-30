@@ -11,7 +11,7 @@ public static class CadastrosDoCatalogo
     private static readonly Dictionary<CadastroDoCatalogo, string> ParaToken = new()
     {
         [CadastroDoCatalogo.TipoDocumento] = "TIPO_DOCUMENTO",
-        [CadastroDoCatalogo.Fato] = DadoDoCandidato,
+        [CadastroDoCatalogo.Dado] = DadoDoCandidato,
     };
 
     private static readonly Dictionary<string, CadastroDoCatalogo> DeToken =

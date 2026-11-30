@@ -32,7 +32,7 @@ Ler antes de começar:
 - `docs/adrs/0003-wolverine-como-backbone-cqrs.md` (emenda 2026-06-26) + `docs/adrs/0004-*`
   (outbox transacional — invariante de atomicidade write+evento)
 
-## Fatos já levantados (verificar — é o estado atual do código)
+## Dados já levantados (verificar — é o estado atual do código)
 
 - 6 UoW registradas via lambda opaca, forwarding da interface para o MESMO DbContext
   (o DbContext implementa a interface UoW). Arquivos:

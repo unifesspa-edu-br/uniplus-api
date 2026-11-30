@@ -27,7 +27,7 @@ using static ApoioDaDefinicaoDasRegrasDeDerivacao;
 
 /// <summary>
 /// Acumulação das recusas (ADR-0125) do <see cref="DefinirRegrasDerivacaoCommandHandler"/>: forma, semântica e
-/// coerência com o domínio do fato, cada grupo na ordem do pedido, e o corte só do que depende do dado recusado.
+/// coerência com o domínio do dado, cada grupo na ordem do pedido, e o corte só do que depende do dado recusado.
 /// </summary>
 public sealed class DefinirRegrasDerivacaoAcumulacaoTests
 {
@@ -42,7 +42,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.Errors.Select(e => e.Field).Should().BeEquivalentTo(
-            ["configuracoes[0].codigoFato", "configuracoes[1].regras[0].ordem", "configuracoes[1].regras[0].contribui"]);
+            ["configuracoes[0].codigoDado", "configuracoes[1].regras[0].ordem", "configuracoes[1].regras[0].contribui"]);
     }
 
     [Fact(DisplayName = "ADR-0125: operador desconhecido e ordem inválida da mesma regra saem juntos, cada um no campo próprio")]
@@ -75,7 +75,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("configuracoes[0].regras[0].quando[0][0].operador", "PredicadoDnf.OperadorIncompativelComDominio"),
-            ("configuracoes[0].regras[1].quando[0][0].fato", "PredicadoDnf.FatoNaoColetadoPeloProcesso"));
+            ("configuracoes[0].regras[1].quando[0][0].dado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"));
     }
 
     [Fact(DisplayName = "ADR-0125: a forma inválida de uma regra corta a semântica dela, mas não esconde a recusa de outra regra")]
@@ -107,7 +107,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
 
         Result resultado = await HandleAsync(mocks, command);
 
-        resultado.Errors.Should().ContainSingle(e => e.Field == "configuracoes[1].codigoFato");
+        resultado.Errors.Should().ContainSingle(e => e.Field == "configuracoes[1].codigoDado");
         processo.RegrasDerivacao.Should().BeEmpty();
         await mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -126,10 +126,10 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.Errors.Select(e => e.Field).Should().Equal(
-            "configuracoes[1].codigoFato", "configuracoes[0].regras[0].quando[0][0].operador");
+            "configuracoes[1].codigoDado", "configuracoes[0].regras[0].quando[0][0].operador");
     }
 
-    [Fact(DisplayName = "ADR-0125: a recusa do fato alvo sai antes da coerência de outra configuração, no campo próprio de cada uma")]
+    [Fact(DisplayName = "ADR-0125: a recusa do dado alvo sai antes da coerência de outra configuração, no campo próprio de cada uma")]
     public async Task Handle_CoerenciaDaPrimeiraEAlvoDesconhecidoDaSegunda_AlvoSaiPrimeiro()
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
@@ -143,12 +143,12 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            ("configuracoes[1].codigoFato", "ConfiguracaoDerivacaoFato.FatoDesconhecido"),
-            ("configuracoes[0].regras", "ConfiguracaoDerivacaoFato.ContribuicaoIncoerenteComODominio"));
+            ("configuracoes[1].codigoDado", "ConfiguracaoDerivacaoDado.DadoDesconhecido"),
+            ("configuracoes[0].regras", "ConfiguracaoDerivacaoDado.ContribuicaoIncoerenteComODominio"));
     }
 
-    [Fact(DisplayName = "O fato alvo desconhecido e o não derivável são recusados no campo do código do fato da própria configuração")]
-    public async Task Handle_AlvoDesconhecidoENaoDerivavel_RecusadosNoCodigoDoFato()
+    [Fact(DisplayName = "O dado alvo desconhecido e o não derivável são recusados no campo do código do dado da própria configuração")]
+    public async Task Handle_AlvoDesconhecidoENaoDerivavel_RecusadosNoCodigoDoDado()
     {
         ProcessoSeletivo processo = ProcessoComModalidadeAcEColeta();
         Mocks mocks = NovosMocks(processo, processo.Id);
@@ -162,7 +162,7 @@ public sealed class DefinirRegrasDerivacaoAcumulacaoTests
         Result resultado = await HandleAsync(mocks, command);
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
-            ("configuracoes[1].codigoFato", "ConfiguracaoDerivacaoFato.FatoDesconhecido"),
-            ("configuracoes[2].codigoFato", "ConfiguracaoDerivacaoFato.FatoNaoDerivavel"));
+            ("configuracoes[1].codigoDado", "ConfiguracaoDerivacaoDado.DadoDesconhecido"),
+            ("configuracoes[2].codigoDado", "ConfiguracaoDerivacaoDado.DadoNaoDerivavel"));
     }
 }

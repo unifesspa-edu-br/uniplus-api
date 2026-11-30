@@ -20,35 +20,35 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
     /// a cópia congelada.
     /// </summary>
     /// <remarks>
-    /// Duas cláusulas só valem juntas se nenhum fato é exigido com valores incompatíveis nelas. A prova
-    /// de incompatibilidade é conservadora — o mesmo fato escalar com <c>IGUAL</c> a valores
+    /// Duas cláusulas só valem juntas se nenhum dado é exigido com valores incompatíveis nelas. A prova
+    /// de incompatibilidade é conservadora — o mesmo dado escalar com <c>IGUAL</c> a valores
     /// diferentes, ou <c>IGUAL</c> e <c>DIFERENTE</c> ao mesmo valor —, e o que ela não prova conta
-    /// como derivável junto. Fato multivalorado (seleção múltipla) ou derivado categórico não é
+    /// como derivável junto. Dado multivalorado (seleção múltipla) ou derivado categórico não é
     /// tratado como escalar: sobre ele <c>IGUAL</c> é pertinência, e o mesmo candidato pode conter os
     /// dois valores. O derivado booleano é escalar.
     /// A regra sem cláusula, como a da ampla concorrência, vale sempre.
     /// </remarks>
     internal static DomainError? PendenciaDaExclusividadeEntreCotaEAcaoAfirmativa(ConfiguracaoDeclarada configuracao) =>
-        PrimeiroParQuePodeValerJunto(RegrasDaDistribuicaoDeVagas.ModalidadesOfertadas(configuracao), FatosMultivalorados(configuracao)) is { } par
+        PrimeiroParQuePodeValerJunto(RegrasDaDistribuicaoDeVagas.ModalidadesOfertadas(configuracao), DadosMultivalorados(configuracao)) is { } par
             ? RecusaDoPar(par.Cota, par.AcaoAfirmativa)
             : null;
 
-    private static HashSet<string> FatosMultivalorados(ConfiguracaoDeclarada configuracao) =>
+    private static HashSet<string> DadosMultivalorados(ConfiguracaoDeclarada configuracao) =>
     [
         .. configuracao.Coleta.Itens
             .Where(static f => f.TipoDeCampo == TipoDeCampo.EscolhaMultipla)
-            .Select(static f => f.FatoCodigo),
-        .. configuracao.DerivacoesEfetivas().Where(static c => !c.Booleano).Select(static c => c.CodigoFato),
+            .Select(static f => f.DadoCodigo),
+        .. configuracao.DerivacoesEfetivas().Where(static c => !c.Booleano).Select(static c => c.CodigoDado),
     ];
 
     private static (ModalidadeSelecionada Cota, ModalidadeSelecionada AcaoAfirmativa)? PrimeiroParQuePodeValerJunto(
-        List<ModalidadeSelecionada> ofertadas, HashSet<string> fatosMultivalorados)
+        List<ModalidadeSelecionada> ofertadas, HashSet<string> dadosMultivalorados)
     {
         foreach (ModalidadeSelecionada cota in ofertadas.Where(static m => m.NaturezaLegal == NaturezaLegalModalidade.CotaReservada))
         {
             foreach (ModalidadeSelecionada acaoAfirmativa in ofertadas.Where(static m => m.NaturezaLegal == NaturezaLegalModalidade.AcaoAfirmativa && !OpcaoPelasCotasDaLei.SeSomaAsCotas(m.Codigo)))
             {
-                if (PodemValerJuntas(cota.RegraDeAplicabilidade, acaoAfirmativa.RegraDeAplicabilidade, fatosMultivalorados))
+                if (PodemValerJuntas(cota.RegraDeAplicabilidade, acaoAfirmativa.RegraDeAplicabilidade, dadosMultivalorados))
                 {
                     return (cota, acaoAfirmativa);
                 }
@@ -65,8 +65,8 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
         + $"à reserva de vagas para pessoa com deficiência ({OpcaoPelasCotasDaLei.AcaoAfirmativaQueSeSomaAsCotas}); "
         + "a regra das demais ações afirmativas precisa recusar os candidatos atendidos pelas cotas da lei.");
 
-    internal static bool PodemValerJuntas(PredicadoDnf primeiro, PredicadoDnf segundo, IReadOnlySet<string> fatosMultivalorados) =>
-        ClausulasDe(primeiro).Any(a => ClausulasDe(segundo).Any(b => !Incompativeis(a, b, fatosMultivalorados)));
+    internal static bool PodemValerJuntas(PredicadoDnf primeiro, PredicadoDnf segundo, IReadOnlySet<string> dadosMultivalorados) =>
+        ClausulasDe(primeiro).Any(a => ClausulasDe(segundo).Any(b => !Incompativeis(a, b, dadosMultivalorados)));
 
     internal static IEnumerable<IReadOnlyList<CondicaoDnf>> ClausulasDe(PredicadoDnf predicado) =>
         predicado.Clausulas.Count == 0 ? [[]] : predicado.Clausulas.Select(static c => c.Condicoes);
@@ -74,12 +74,12 @@ internal static class ExclusividadeEntreCotaEAcaoAfirmativa
     internal static bool Incompativeis(
         IReadOnlyList<CondicaoDnf> primeira,
         IReadOnlyList<CondicaoDnf> segunda,
-        IReadOnlySet<string> fatosMultivalorados) =>
+        IReadOnlySet<string> dadosMultivalorados) =>
         primeira.Any(a => segunda.Any(b =>
-            string.Equals(a.Fato, b.Fato, StringComparison.Ordinal)
+            string.Equals(a.Dado, b.Dado, StringComparison.Ordinal)
             && (a.Operador, b.Operador) switch
             {
-                (Operador.Igual, Operador.Igual) => !fatosMultivalorados.Contains(a.Fato) && ValoresDistintos(a, b),
+                (Operador.Igual, Operador.Igual) => !dadosMultivalorados.Contains(a.Dado) && ValoresDistintos(a, b),
                 (Operador.Igual, Operador.Diferente) or (Operador.Diferente, Operador.Igual) => MesmoValor(a, b),
                 _ => false,
             }));

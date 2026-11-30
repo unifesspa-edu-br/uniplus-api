@@ -123,13 +123,13 @@ public sealed class AprovacaoDaProtecaoCicloTests
         tipo.Aprovacao.Ciclo.Should().Be(new CicloDaAprovacao(3));
     }
 
-    [Fact(DisplayName = "No fato, editar o descritivo do item devolvido abre o ciclo seguinte e encerra a manifestação; no solicitado, não")]
-    public void Fato_EditarODescritivo()
+    [Fact(DisplayName = "No dado, editar o descritivo do item devolvido abre o ciclo seguinte e encerra a manifestação; no solicitado, não")]
+    public void Dado_EditarODescritivo()
     {
-        FatoCandidato devolvido = FatoSolicitado();
+        DadoCandidato devolvido = DadoSolicitado();
         devolvido.DevolverProtecao("Dado desnecessário.", TipoDocumentoNaAprovacaoBuilder.Helena, Instante);
-        FatoCandidato solicitado = FatoSolicitado();
-        ManifestacoesDoCiclo.De(new ItemDaProtecao(CadastroDoCatalogo.Fato, solicitado.Id), CicloDaAprovacao.Primeiro, [])
+        DadoCandidato solicitado = DadoSolicitado();
+        ManifestacoesDoCiclo.De(new ItemDaProtecao(CadastroDoCatalogo.Dado, solicitado.Id), CicloDaAprovacao.Primeiro, [])
             .Registrar(solicitado.Aprovacao, CicloDaAprovacao.Primeiro, RecomendaAjuste(), Kevin, Instante);
 
         devolvido.AlterarDescritivo("Renda familiar", "Renda bruta declarada.", null).IsSuccess.Should().BeTrue();
@@ -139,13 +139,13 @@ public sealed class AprovacaoDaProtecaoCicloTests
         (solicitado.Aprovacao.Ciclo, solicitado.Aprovacao.ManifestacaoDesfavoravelVigente).Should().Be((CicloDaAprovacao.Primeiro, true));
     }
 
-    private static FatoCandidato FatoSolicitado()
+    private static DadoCandidato DadoSolicitado()
     {
-        FatoCandidato fato = CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("TEM_RENDA", "Tem renda", "Se o candidato tem renda."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, TipoDocumentoNaAprovacaoBuilder.Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
-        fato.SolicitarAprovacaoDaProtecao(TipoDocumentoNaAprovacaoBuilder.Isabella, TipoDocumentoNaAprovacaoBuilder.Segunda);
-        return fato;
+        DadoCandidato dado = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("TEM_RENDA", "Tem renda", "Se o candidato tem renda."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, TipoDocumentoNaAprovacaoBuilder.Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        dado.SolicitarAprovacaoDaProtecao(TipoDocumentoNaAprovacaoBuilder.Isabella, TipoDocumentoNaAprovacaoBuilder.Segunda);
+        return dado;
     }
 
     private static TipoDocumento Construir(SituacaoDaAprovacao situacao) => situacao == SituacaoDaAprovacao.Devolvida

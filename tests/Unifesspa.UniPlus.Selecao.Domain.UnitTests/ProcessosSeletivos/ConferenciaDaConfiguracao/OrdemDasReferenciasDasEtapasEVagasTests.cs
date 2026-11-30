@@ -142,17 +142,17 @@ public sealed class OrdemDasReferenciasDasEtapasEVagasTests
     private static CadastrosDaConfiguracao CadastrosComNomes(Guid primeira, Guid segunda)
     {
         CadastrosDaConfiguracao padrao = Unifesspa.UniPlus.Testes.Compartilhado.CadastrosDeTeste.Padrao;
-        return new(padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos,
+        return new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
             padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos)
-        { NomesDasFases = new Dictionary<Guid, string> { [primeira] = "Inscrição", [segunda] = "Classificação" }, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosFatos = padrao.CatalogoDosFatos };
+        { NomesDasFases = new Dictionary<Guid, string> { [primeira] = "Inscrição", [segunda] = "Classificação" }, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosDados = padrao.CatalogoDosDados };
     }
 
     private static CadastrosDaConfiguracao CadastrosComNome(Guid id, string nome)
     {
         CadastrosDaConfiguracao padrao = Unifesspa.UniPlus.Testes.Compartilhado.CadastrosDeTeste.Padrao;
-        return new(padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos,
+        return new(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
             padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos)
-        { NomesDasFases = new Dictionary<Guid, string> { [id] = nome }, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosFatos = padrao.CatalogoDosFatos };
+        { NomesDasFases = new Dictionary<Guid, string> { [id] = nome }, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosDados = padrao.CatalogoDosDados };
     }
 
     private static ConfiguracaoDeclarada ConfiguracaoComOrdemDeEntradaDiferente()

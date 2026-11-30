@@ -16,7 +16,7 @@ internal static class ApoioDosItensAcimaDoTeto
     internal static ConfiguracaoDeclarada ComItensAcimaDoTeto(ProcessoSeletivo processo)
     {
         ConfiguracaoDeclarada raiz = processo.Declaracao();
-        FatoColetado[] excedentes = ItensVinculadosAoFormulario(processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!, FormaDoItem.MaximoDeItens + 1);
+        DadoColetado[] excedentes = ItensVinculadosAoFormulario(processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!, FormaDoItem.MaximoDeItens + 1);
 
         return new ConfiguracaoDeclarada(
             raiz.Identidade, raiz.Cronograma, raiz.Avaliacao, raiz.Vagas, raiz.Exigencias, ColetaComItens(raiz.Coleta, excedentes), raiz.DivulgacaoETaxa)
@@ -28,18 +28,18 @@ internal static class ApoioDosItensAcimaDoTeto
         };
     }
 
-    private static ColetaDeclarada ColetaComItens(ColetaDeclarada coleta, FatoColetado[] itens) => new(
+    private static ColetaDeclarada ColetaComItens(ColetaDeclarada coleta, DadoColetado[] itens) => new(
         [.. coleta.Campos, .. itens], coleta.GruposColetados, coleta.Formularios, coleta.TermosExigidos,
-        coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+        coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
 
-    private static FatoColetado[] ItensVinculadosAoFormulario(FormularioProcesso formulario, int quantidade)
+    private static DadoColetado[] ItensVinculadosAoFormulario(FormularioProcesso formulario, int quantidade)
     {
-        FatoColetado[] itens = [.. Enumerable.Range(0, quantidade).Select(static i => FatoColetadoDeTeste.Coletando($"FATO_{i}", FormularioDeTeste.PrimeiraOrdemDeInscricao + i)
+        DadoColetado[] itens = [.. Enumerable.Range(0, quantidade).Select(static i => DadoColetadoDeTeste.Coletando($"DADO_{i}", FormularioDeTeste.PrimeiraOrdemDeInscricao + i)
             .ComRotulo("Campo")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .NaSecao(FormularioDeTeste.Secao)
             .Construir())];
-        foreach (FatoColetado item in itens)
+        foreach (DadoColetado item in itens)
         {
             item.VincularFormulario(formulario);
         }

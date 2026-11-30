@@ -127,18 +127,18 @@ public sealed class ModeloFormularioAdminEndpointTests
         (await StatusAsync(client, HttpMethod.Get, $"{Base}?serveAFaseDeInscricao=talvez")).Should().Be(HttpStatusCode.BadRequest);
     }
 
-    [Fact(DisplayName = "Item de fato derivado é recusado pela conferência contra o catálogo")]
-    public async Task Criar_ItemDeFatoDerivado_Retorna422()
+    [Fact(DisplayName = "Item de dado derivado é recusado pela conferência contra o catálogo")]
+    public async Task Criar_ItemDeDadoDerivado_Retorna422()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
 
-        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Post, Base, Habilitacao(CodigoUnico(), fatoDoPrimeiroItem: "MODALIDADE"));
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Post, Base, Habilitacao(CodigoUnico(), dadoDoPrimeiroItem: "MODALIDADE"));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         using JsonDocument problema = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         problema.RootElement.GetProperty("errors").EnumerateArray()
             .Select(static e => (e.GetProperty("field").GetString(), e.GetProperty("code").GetString()))
-            .Should().Contain(("conteudo.itens[0].fatoCodigo", "uniplus.item_formulario.fato_nao_coletavel"));
+            .Should().Contain(("conteudo.itens[0].dadoCodigo", "uniplus.item_formulario.dado_nao_coletavel"));
     }
 
     [Fact(DisplayName = "Edição recusada pelo catálogo não grava nada do que trazia")]
@@ -193,7 +193,7 @@ public sealed class ModeloFormularioAdminEndpointTests
         using HttpClient client = _fixture.Factory.CreateClient();
         JsonNode corpo = JsonSerializer.SerializeToNode(Habilitacao(CodigoUnico()))!;
         GrupoColetadoInput comOcorrencias = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").ComObrigatoriedade("SEMPRE")
-            .ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir()).Construir();
+            .ComCampos(EntradaDoDadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir()).Construir();
         GrupoColetadoInput grupo = comOcorrencias with { Ocorrencias = new OcorrenciasDoGrupoInput(null, false, 0) };
         corpo["conteudo"]!["grupos"] = new JsonArray(JsonSerializer.SerializeToNode(grupo));
 
@@ -273,9 +273,9 @@ public sealed class ModeloFormularioAdminEndpointTests
         lido["declaracao"]!["serveAFaseDeInscricao"]!.GetValue<bool>().Should().BeFalse();
         lido["declaracao"]!["obrigatorio"]!.GetValue<bool>().Should().BeTrue();
         JsonNode condicao = lido["conteudo"]!["itens"]![1]!["regras"]!["exibicao"]![0]![0]!;
-        condicao["fato"]!.GetValue<string>().Should().Be("QUILOMBOLA");
+        condicao["dado"]!.GetValue<string>().Should().Be("QUILOMBOLA");
         condicao["operador"]!["codigo"]!.GetValue<string>().Should().Be("IGUAL");
-        condicao["operador"]!["rotulo"]!.GetValue<string>().Should().Be(OperadoresDoFato.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        condicao["operador"]!["rotulo"]!.GetValue<string>().Should().Be(OperadoresDoDado.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         condicao["valor"]!.GetValue<bool>().Should().BeTrue();
     }
 

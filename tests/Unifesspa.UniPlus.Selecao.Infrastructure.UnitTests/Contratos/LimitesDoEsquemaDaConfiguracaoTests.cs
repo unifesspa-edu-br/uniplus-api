@@ -42,10 +42,10 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
         (nameof(LimitesDoEnvelope.TipoAtoCodigo), LimitesDoEnvelope.TipoAtoCodigo, Comuns, "/$defs/publicacaoPrevista/properties/atoCodigo", true),
         (nameof(LimitesDoEnvelope.RegraCodigo), LimitesDoEnvelope.RegraCodigo, Comuns, "/$defs/referenciaDeRegra/properties/codigo", true),
         (nameof(LimitesDoEnvelope.RegraVersao), LimitesDoEnvelope.RegraVersao, Comuns, "/$defs/referenciaDeRegra/properties/versao", true),
-        (nameof(LimitesDoEnvelope.Fato), LimitesDoEnvelope.Fato, Condicoes, "/$defs/condicao/properties/codigoDoDado", true),
+        (nameof(LimitesDoEnvelope.Dado), LimitesDoEnvelope.Dado, Condicoes, "/$defs/condicao/properties/codigoDoDado", true),
         (nameof(LimitesDoEnvelope.ObservacaoBaseLegal), LimitesDoEnvelope.ObservacaoBaseLegal, Condicoes, "/$defs/baseLegal/properties/observacao", true),
         (nameof(LimitesDoEnvelope.TipoDocumentoCodigo), LimitesDoEnvelope.TipoDocumentoCodigo, Exigencia, "/tipoDocumentoCodigo", true),
-        (nameof(LimitesDoEnvelope.Fato) + " (dados comprovados)", LimitesDoEnvelope.Fato, Exigencia, "/dadosComprovados/items", true),
+        (nameof(LimitesDoEnvelope.Dado) + " (dados comprovados)", LimitesDoEnvelope.Dado, Exigencia, "/dadosComprovados/items", true),
         (nameof(LimitesDoEnvelope.TipoDocumentoNome), LimitesDoEnvelope.TipoDocumentoNome, Exigencia, "/tipoDocumentoNome", true),
         (nameof(LimitesDoEnvelope.TipoDocumentoCategoria), LimitesDoEnvelope.TipoDocumentoCategoria, Exigencia, "/tipoDocumentoCategoria", true),
         (nameof(LimitesDoEnvelope.FinalidadeTratamento), LimitesDoEnvelope.FinalidadeTratamento, Exigencia, "/finalidadeTratamento", true),
@@ -76,7 +76,7 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
         (nameof(LimitesDoEnvelope.CodigoModeloDeFormulario), LimitesDoEnvelope.CodigoModeloDeFormulario, Formulario, "/properties/modeloOrigemCodigo", true),
         (nameof(LimitesDoEnvelope.AjudaDoCampo), LimitesDoEnvelope.AjudaDoCampo, Item, "/properties/ajuda", true),
         (nameof(LimitesDoEnvelope.MensagemDoImpedimento), LimitesDoEnvelope.MensagemDoImpedimento, Item, "/$defs/impedimento/properties/mensagem", true),
-        (nameof(FormaDoItem.FatoCodigoMaxLength), FormaDoItem.FatoCodigoMaxLength, Item, "/properties/codigoDoDado", true),
+        (nameof(FormaDoItem.DadoCodigoMaxLength), FormaDoItem.DadoCodigoMaxLength, Item, "/properties/codigoDoDado", true),
         (nameof(FormaDoItem.RotuloMaxLength), FormaDoItem.RotuloMaxLength, Item, "/properties/rotulo", true),
         (nameof(FormaDoItem.RotuloMaxLength) + " (opção)", FormaDoItem.RotuloMaxLength, Item, "/$defs/opcao/properties/rotulo", true),
         (nameof(FormaDoCabecalho.TituloMaxLength), FormaDoCabecalho.TituloMaxLength, Formulario, "/properties/titulo", true),
@@ -114,7 +114,7 @@ public sealed class LimitesDoEsquemaDaConfiguracaoTests
     [Fact]
     public void CodigosDoFormulario_LimitesDoContrato_SaoOsDoDominio()
     {
-        FormaDoItem.FatoCodigoMaxLength.Should().Be(50);
+        FormaDoItem.DadoCodigoMaxLength.Should().Be(50);
         MaximoDoEsquema(Item, "/properties/codigoDoDado").Should().Be(50);
         FormaDaPagina.CodigoMaxLength.Should().Be(60);
         FormaDoGrupo.CodigoMaxLength.Should().Be(60);

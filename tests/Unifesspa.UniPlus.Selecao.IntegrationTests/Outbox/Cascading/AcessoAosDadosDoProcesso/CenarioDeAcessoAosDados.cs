@@ -20,8 +20,8 @@ internal sealed record CenarioDeAcessoAosDados(
     public string RotaDoDetalhe(Guid inscricaoId) =>
         $"{RotaDaLista()}/{inscricaoId}";
 
-    public string RotaDaRevelacao(Guid inscricaoId, string fatoCodigo, string? ocorrencia = null) =>
-        $"{RotaDoDetalhe(inscricaoId)}/campos/{fatoCodigo}/revelacao"
+    public string RotaDaRevelacao(Guid inscricaoId, string dadoCodigo, string? ocorrencia = null) =>
+        $"{RotaDoDetalhe(inscricaoId)}/campos/{dadoCodigo}/revelacao"
         + (ocorrencia is null ? string.Empty : $"?ocorrencia={ocorrencia}");
 
     public string RotaDoAcessoDoArquivo(Guid inscricaoId, Guid arquivoId) =>

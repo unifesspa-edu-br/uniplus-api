@@ -14,7 +14,7 @@ namespace Unifesspa.UniPlus.Publicacoes.Infrastructure.HealthChecks;
 /// </para>
 /// <para>
 /// Homologação e produção ligam pelo <c>uniplus-infra</c>, que é onde a afirmação "este ambiente
-/// recebe o catálogo pelo bootstrap" pertence — ela é fato de implantação, não de código.
+/// recebe o catálogo pelo bootstrap" pertence — ela é dado de implantação, não de código.
 /// </para>
 /// </remarks>
 internal sealed class CatalogoDeTiposAtoOptions

@@ -94,7 +94,7 @@ public sealed class SalvamentoDoRascunho(ConferenciaDoEnderecoDaInscricao confer
             DerivadosDoSistemaInscricao.ComOsDerivados(pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(
             pedido.Inscricao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas),
             InscricaoRequestMapper.ParaAvaliacao(pedido.Inscricao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             new HashSet<string>(StringComparer.Ordinal),
             pedido.Envio,
             EntradaDaAvaliacaoDaInscricao.SemApresentacoes,
@@ -109,10 +109,10 @@ public sealed class SalvamentoDoRascunho(ConferenciaDoEnderecoDaInscricao confer
     [
         .. avaliacao.Itens
             .Where(static item => item.RestricoesVioladas.Count > 0)
-            .Select(item => RecusaDaResposta.De(item.FatoCodigo, item, diaDoEnvio)),
+            .Select(item => RecusaDaResposta.De(item.DadoCodigo, item, diaDoEnvio)),
         .. avaliacao.Grupos
             .SelectMany(grupo => grupo.Ocorrencias.SelectMany(ocorrencia => ocorrencia.Itens
                 .Where(static item => item.RestricoesVioladas.Count > 0)
-                .Select(item => RecusaDaResposta.De($"{grupo.Codigo}.{ocorrencia.Id}.{item.FatoCodigo}", item, diaDoEnvio)))),
+                .Select(item => RecusaDaResposta.De($"{grupo.Codigo}.{ocorrencia.Id}.{item.DadoCodigo}", item, diaDoEnvio)))),
     ];
 }

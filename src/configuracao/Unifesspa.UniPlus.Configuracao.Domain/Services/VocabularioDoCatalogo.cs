@@ -13,68 +13,68 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O que um predicado sobre fatos do catálogo sabe avaliar, na Configuração: o descritor de cada fato
+/// O que um predicado sobre dados do catálogo sabe avaliar, na Configuração: o descritor de cada dado
 /// citável e o domínio dos categóricos cujos valores o catálogo não enumera. Compartilhado pelas regras
 /// padrão dos derivados e pelos modelos de formulário, que conferem as regras contra o mesmo catálogo.
 /// </summary>
 public static class VocabularioDoCatalogo
 {
     /// <summary>
-    /// Os fatos que um predicado sabe avaliar: booleano, numérico e categórico do candidato; o
+    /// Os dados que um predicado sabe avaliar: booleano, numérico e categórico do candidato; o
     /// categórico global só quando já tem valores. É o vocabulário das regras padrão dos derivados,
-    /// que não citam fato de membro de grupo.
+    /// que não citam dado de membro de grupo.
     /// </summary>
-    public static Dictionary<string, DescritorFatoCandidato> Descritores(IEnumerable<FatoCandidato> fatos) =>
-        Descritores(fatos, static fato => fato.Escopo == EscopoFato.Candidato);
+    public static Dictionary<string, DescritorDadoCandidato> Descritores(IEnumerable<DadoCandidato> dados) =>
+        Descritores(dados, static dado => dado.Escopo == EscopoDado.Candidato);
 
     /// <summary>
-    /// O vocabulário das regras do formulário: o do candidato e os fatos de membro de grupo, que o
+    /// O vocabulário das regras do formulário: o do candidato e os dados de membro de grupo, que o
     /// campo do grupo cita na mesma ocorrência. A citação de membro fora do grupo é do grafo do
     /// formulário.
     /// </summary>
-    public static Dictionary<string, DescritorFatoCandidato> DescritoresDoFormulario(IEnumerable<FatoCandidato> fatos) =>
-        Descritores(fatos, static _ => true);
+    public static Dictionary<string, DescritorDadoCandidato> DescritoresDoFormulario(IEnumerable<DadoCandidato> dados) =>
+        Descritores(dados, static _ => true);
 
-    private static Dictionary<string, DescritorFatoCandidato> Descritores(IEnumerable<FatoCandidato> fatos, Func<FatoCandidato, bool> noVocabulario)
+    private static Dictionary<string, DescritorDadoCandidato> Descritores(IEnumerable<DadoCandidato> dados, Func<DadoCandidato, bool> noVocabulario)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        Dictionary<string, FatoCandidato> porCodigo = PorCodigo(fatos);
-        Dictionary<string, DescritorFatoCandidato> vocabulario = new(StringComparer.Ordinal);
-        foreach (FatoCandidato fato in porCodigo.Values.Where(noVocabulario))
+        ArgumentNullException.ThrowIfNull(dados);
+        Dictionary<string, DadoCandidato> porCodigo = PorCodigo(dados);
+        Dictionary<string, DescritorDadoCandidato> vocabulario = new(StringComparer.Ordinal);
+        foreach (DadoCandidato dado in porCodigo.Values.Where(noVocabulario))
         {
-            if (DescritorDe(fato, porCodigo) is { } descritor)
+            if (DescritorDe(dado, porCodigo) is { } descritor)
             {
-                vocabulario[fato.Codigo] = descritor;
+                vocabulario[dado.Codigo] = descritor;
             }
         }
 
         return vocabulario;
     }
 
-    private static DescritorFatoCandidato? DescritorDe(FatoCandidato fato, IReadOnlyDictionary<string, FatoCandidato> porCodigo)
+    private static DescritorDadoCandidato? DescritorDe(DadoCandidato dado, IReadOnlyDictionary<string, DadoCandidato> porCodigo)
     {
-        if (TipoNoVocabulario(fato) is not { } tipo)
+        if (TipoNoVocabulario(dado) is not { } tipo)
         {
             return null;
         }
 
-        IReadOnlyList<string>? valores = tipo == TipoDominioFato.CategoricoEstatico
-            ? [.. ValoresDe(fato, porCodigo).Select(static valor => valor.Codigo)]
+        IReadOnlyList<string>? valores = tipo == TipoDominioDado.CategoricoEstatico
+            ? [.. ValoresDe(dado, porCodigo).Select(static valor => valor.Codigo)]
             : null;
-        return DescritorFatoCandidato.Criar(fato.Codigo, tipo, valores) is { IsSuccess: true } descritor ? descritor.Value : null;
+        return DescritorDadoCandidato.Criar(dado.Codigo, tipo, valores) is { IsSuccess: true } descritor ? descritor.Value : null;
     }
 
     /// <summary>
-    /// O domínio do fato na matriz de operadores das regras, ou nulo quando o fato não é citável em regra configurada
+    /// O domínio do dado na matriz de operadores das regras, ou nulo quando o dado não é citável em regra configurada
     /// (texto, data e endereço).
     /// </summary>
-    public static TipoDominioFato? TipoNoVocabulario(FatoCandidato fato) =>
-        fato switch
+    public static TipoDominioDado? TipoNoVocabulario(DadoCandidato dado) =>
+        dado switch
         {
-            { Dominio: TipoDoDado.SimOuNao } => TipoDominioFato.Booleano,
-            { Dominio: TipoDoDado.Numerico } => TipoDominioFato.Numerico,
-            { Dominio: TipoDoDado.Opcao, FonteValores: FonteValoresFato.Catalogo } => TipoDominioFato.CategoricoEstatico,
-            { Dominio: TipoDoDado.Opcao } => TipoDominioFato.CategoricoDinamico,
+            { Dominio: TipoDoDado.SimOuNao } => TipoDominioDado.Booleano,
+            { Dominio: TipoDoDado.Numerico } => TipoDominioDado.Numerico,
+            { Dominio: TipoDoDado.Opcao, FonteValores: FonteValoresDado.Catalogo } => TipoDominioDado.CategoricoEstatico,
+            { Dominio: TipoDoDado.Opcao } => TipoDominioDado.CategoricoDinamico,
             _ => null,
         };
 
@@ -87,151 +87,151 @@ public static class VocabularioDoCatalogo
     /// Os tipos de deficiência vivem em outro cadastro, e a Seleção confere contra ele o código que a
     /// regra cita quando aplica o modelo.
     /// </summary>
-    public static Dictionary<string, DominioDeValores> DominiosDinamicos(IEnumerable<FatoCandidato> fatos)
+    public static Dictionary<string, DominioDeValores> DominiosDinamicos(IEnumerable<DadoCandidato> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         Dictionary<string, DominioDeValores> dominios = new(StringComparer.Ordinal);
-        foreach (FatoCandidato fato in fatos.Where(static fato => fato.Dominio == TipoDoDado.Opcao))
+        foreach (DadoCandidato dado in dados.Where(static dado => dado.Dominio == TipoDoDado.Opcao))
         {
-            if (DominioPelaFonte(fato.FonteValores) is { } dominio)
+            if (DominioPelaFonte(dado.FonteValores) is { } dominio)
             {
-                dominios[fato.Codigo] = dominio;
+                dominios[dado.Codigo] = dominio;
             }
         }
 
         return dominios;
     }
 
-    private static DominioDeValores? DominioPelaFonte(FonteValoresFato? fonte) =>
+    private static DominioDeValores? DominioPelaFonte(FonteValoresDado? fonte) =>
         fonte switch
         {
-            FonteValoresFato.UnidadesFederativas => DominioDeValores.Enumerado(ReferenciaCidadeGeo.Ufs),
-            FonteValoresFato.Municipios => DominioDeValores.PorFormato(ReferenciaCidadeGeo.EhCodigoMunicipioValido),
-            FonteValoresFato.OpcoesDoProcesso or FonteValoresFato.Modalidade or FonteValoresFato.MunicipiosDoFada
-                or FonteValoresFato.TiposDeDeficiencia or FonteValoresFato.MunicipiosProvaPresencial
+            FonteValoresDado.UnidadesFederativas => DominioDeValores.Enumerado(ReferenciaCidadeGeo.Ufs),
+            FonteValoresDado.Municipios => DominioDeValores.PorFormato(ReferenciaCidadeGeo.EhCodigoMunicipioValido),
+            FonteValoresDado.OpcoesDoProcesso or FonteValoresDado.Modalidade or FonteValoresDado.MunicipiosDoFada
+                or FonteValoresDado.TiposDeDeficiencia or FonteValoresDado.MunicipiosProvaPresencial
                 => DominioDeValores.PorFormato(static _ => true),
             _ => null,
         };
 
     /// <summary>
-    /// Como cada fato citado e não perguntado se apresenta: o nome e o tipo de campo que o domínio
+    /// Como cada dado citado e não perguntado se apresenta: o nome e o tipo de campo que o domínio
     /// admite. O código que o catálogo não tem fica de fora.
     /// </summary>
-    public static Dictionary<string, ApresentacaoDoFato> ApresentacaoDos(IEnumerable<FatoCandidato> fatos, IEnumerable<string> codigos)
+    public static Dictionary<string, ApresentacaoDoDado> ApresentacaoDos(IEnumerable<DadoCandidato> dados, IEnumerable<string> codigos)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(codigos);
-        Dictionary<string, FatoCandidato> porCodigo = PorCodigo(fatos);
+        Dictionary<string, DadoCandidato> porCodigo = PorCodigo(dados);
         return codigos
             .Where(porCodigo.ContainsKey)
             .Distinct(StringComparer.Ordinal)
             .ToDictionary(static codigo => codigo, codigo => Apresentacao(porCodigo[codigo]), StringComparer.Ordinal);
     }
 
-    private static ApresentacaoDoFato Apresentacao(FatoCandidato fato) =>
-        ApresentacaoDoFato.DoCatalogo(
-            fato.Codigo,
-            fato.Nome,
-            fato.Dominio,
-            fato.Cardinalidade,
-            fato.FonteValores);
+    private static ApresentacaoDoDado Apresentacao(DadoCandidato dado) =>
+        ApresentacaoDoDado.DoCatalogo(
+            dado.Codigo,
+            dado.Nome,
+            dado.Dominio,
+            dado.Cardinalidade,
+            dado.FonteValores);
 
-    /// <summary>O catálogo como as regras do formulário o conferem, por código (<see cref="FatoDoCatalogo"/>).</summary>
-    public static Dictionary<string, FatoDoCatalogo> ParaRegras(IEnumerable<FatoCandidato> fatos)
+    /// <summary>O catálogo como as regras do formulário o conferem, por código (<see cref="DadoDoCatalogo"/>).</summary>
+    public static Dictionary<string, DadoDoCatalogo> ParaRegras(IEnumerable<DadoCandidato> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        Dictionary<string, FatoCandidato> porCodigo = PorCodigo(fatos);
-        return porCodigo.Values.ToDictionary(static fato => fato.Codigo, fato => FatoParaRegras(fato, porCodigo), StringComparer.Ordinal);
+        ArgumentNullException.ThrowIfNull(dados);
+        Dictionary<string, DadoCandidato> porCodigo = PorCodigo(dados);
+        return porCodigo.Values.ToDictionary(static dado => dado.Codigo, dado => DadoParaRegras(dado, porCodigo), StringComparer.Ordinal);
     }
 
-    private static FatoDoCatalogo FatoParaRegras(FatoCandidato fato, IReadOnlyDictionary<string, FatoCandidato> porCodigo) =>
+    private static DadoDoCatalogo DadoParaRegras(DadoCandidato dado, IReadOnlyDictionary<string, DadoCandidato> porCodigo) =>
         new(
-            fato.Codigo,
-            fato.Nome,
-            fato.Dominio,
-            fato.Cardinalidade,
-            fato.Origem,
-            fato.Binding,
-            fato.FonteValores,
-            fato.Escopo,
-            fato.Ativo,
-            [.. ValoresDe(fato, porCodigo).Select(static valor => new ValorDoCatalogo(valor.Codigo, valor.Descricao, valor.Ativo))],
-            fato.Aprovacao.EstaAprovada);
+            dado.Codigo,
+            dado.Nome,
+            dado.Dominio,
+            dado.Cardinalidade,
+            dado.Origem,
+            dado.Binding,
+            dado.FonteValores,
+            dado.Escopo,
+            dado.Ativo,
+            [.. ValoresDe(dado, porCodigo).Select(static valor => new ValorDoCatalogo(valor.Codigo, valor.Descricao, valor.Ativo))],
+            dado.Aprovacao.EstaAprovada);
 
     /// <summary>
-    /// Os valores do fato: os próprios, ou, no agregado sobre grupo repetível, os do fato de membro
+    /// Os valores do dado: os próprios, ou, no agregado sobre grupo repetível, os do dado de membro
     /// que ele resume (ADR-0138) — o agregado não tem valores próprios. A regra única para quem lê o
-    /// domínio efetivo de um fato: o vocabulário, a conferência das regras e o contrato que a Seleção
-    /// lê. A manutenção do administrador mostra o que cada fato guarda; os valores do agregado são
-    /// mantidos no fato de membro.
+    /// domínio efetivo de um dado: o vocabulário, a conferência das regras e o contrato que a Seleção
+    /// lê. A manutenção do administrador mostra o que cada dado guarda; os valores do agregado são
+    /// mantidos no dado de membro.
     /// </summary>
-    public static IReadOnlyCollection<FatoValorDominio> ValoresDe(FatoCandidato fato, IReadOnlyDictionary<string, FatoCandidato> porCodigo)
+    public static IReadOnlyCollection<DadoValorDominio> ValoresDe(DadoCandidato dado, IReadOnlyDictionary<string, DadoCandidato> porCodigo)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(porCodigo);
-        return fato.FatoDeMembroAgregado is { } membro && porCodigo.TryGetValue(membro, out FatoCandidato? doMembro)
+        return dado.DadoDeMembroAgregado is { } membro && porCodigo.TryGetValue(membro, out DadoCandidato? doMembro)
             ? doMembro.ValoresDominioDeclarados
-            : fato.ValoresDominioDeclarados;
+            : dado.ValoresDominioDeclarados;
     }
 
     /// <summary>
     /// Os agregados do catálogo sobre os grupos do modelo: os que agregam um campo de algum grupo, com
-    /// a operação que o domínio do fato de membro dá (ADR-0138), em ordem de código.
+    /// a operação que o domínio do dado de membro dá (ADR-0138), em ordem de código.
     /// </summary>
-    public static IReadOnlyList<DefinicaoAgregado> AgregadosDosGrupos(IEnumerable<FatoCandidato> fatos, IEnumerable<GrupoDoModelo> grupos)
+    public static IReadOnlyList<DefinicaoAgregado> AgregadosDosGrupos(IEnumerable<DadoCandidato> dados, IEnumerable<GrupoDoModelo> grupos)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(grupos);
-        Dictionary<string, FatoCandidato> porCodigo = PorCodigo(fatos);
+        Dictionary<string, DadoCandidato> porCodigo = PorCodigo(dados);
         Dictionary<string, string> grupoDoCampo = grupos
-            .SelectMany(static grupo => grupo.Subitens.Select(subitem => (Campo: subitem.FatoCodigo, Grupo: grupo.Codigo)))
+            .SelectMany(static grupo => grupo.Subitens.Select(subitem => (Campo: subitem.DadoCodigo, Grupo: grupo.Codigo)))
             .ToDictionary(static campoEGrupo => campoEGrupo.Campo, static campoEGrupo => campoEGrupo.Grupo, StringComparer.Ordinal);
         return [.. porCodigo.Values
-            .Where(fato => fato.FatoDeMembroAgregado is { } membro && grupoDoCampo.ContainsKey(membro) && porCodigo.ContainsKey(membro))
-            .OrderBy(static fato => fato.Codigo, StringComparer.Ordinal)
-            .Select(fato => (Agregado: fato.Codigo, Membro: fato.FatoDeMembroAgregado!,
-                Operacao: AgregadoDeGrupo.OperacaoDoDominio(porCodigo[fato.FatoDeMembroAgregado!].Dominio)))
+            .Where(dado => dado.DadoDeMembroAgregado is { } membro && grupoDoCampo.ContainsKey(membro) && porCodigo.ContainsKey(membro))
+            .OrderBy(static dado => dado.Codigo, StringComparer.Ordinal)
+            .Select(dado => (Agregado: dado.Codigo, Membro: dado.DadoDeMembroAgregado!,
+                Operacao: AgregadoDeGrupo.OperacaoDoDominio(porCodigo[dado.DadoDeMembroAgregado!].Dominio)))
             .Where(static definicao => definicao.Operacao is not null)
             .Select(definicao => new DefinicaoAgregado(definicao.Agregado, grupoDoCampo[definicao.Membro], definicao.Membro, definicao.Operacao!.Value))];
     }
 
     /// <summary>
     /// As opções que o catálogo oferece a cada campo de seleção do modelo, na ordem de apresentação: os
-    /// valores ativos do fato — os do fato de membro, no agregado — ou as UFs. Nulas quando as opções
+    /// valores ativos do dado — os do dado de membro, no agregado — ou as UFs. Nulas quando as opções
     /// só existem no processo (as que ele declara, as modalidades, os municípios do FADA) ou vêm do
     /// Geo pela UF, e nos campos que não são categóricos.
     /// </summary>
-    public static Dictionary<string, IReadOnlyList<ValorSelecionavel>?> OpcoesDoModelo(IEnumerable<FatoCandidato> fatos, ConteudoDoModelo conteudo)
+    public static Dictionary<string, IReadOnlyList<ValorSelecionavel>?> OpcoesDoModelo(IEnumerable<DadoCandidato> dados, ConteudoDoModelo conteudo)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(conteudo);
-        Dictionary<string, FatoCandidato> porCodigo = PorCodigo(fatos);
+        Dictionary<string, DadoCandidato> porCodigo = PorCodigo(dados);
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = new(StringComparer.Ordinal);
-        foreach (string campo in conteudo.Campos().Select(static item => item.FatoCodigo))
+        foreach (string campo in conteudo.Campos().Select(static item => item.DadoCodigo))
         {
-            opcoes[campo] = porCodigo.TryGetValue(campo, out FatoCandidato? fato) ? OpcoesDoCatalogo(fato, porCodigo) : null;
+            opcoes[campo] = porCodigo.TryGetValue(campo, out DadoCandidato? dado) ? OpcoesDoCatalogo(dado, porCodigo) : null;
         }
 
         return opcoes;
     }
 
-    private static List<ValorSelecionavel>? OpcoesDoCatalogo(FatoCandidato fato, IReadOnlyDictionary<string, FatoCandidato> porCodigo)
+    private static List<ValorSelecionavel>? OpcoesDoCatalogo(DadoCandidato dado, IReadOnlyDictionary<string, DadoCandidato> porCodigo)
     {
-        if (fato.Dominio != TipoDoDado.Opcao)
+        if (dado.Dominio != TipoDoDado.Opcao)
         {
             return null;
         }
 
-        return fato.FonteValores switch
+        return dado.FonteValores switch
         {
-            FonteValoresFato.Catalogo => OpcoesDosValoresAtivos(fato, porCodigo),
-            FonteValoresFato.UnidadesFederativas => OpcoesDasUnidadesFederativas(),
+            FonteValoresDado.Catalogo => OpcoesDosValoresAtivos(dado, porCodigo),
+            FonteValoresDado.UnidadesFederativas => OpcoesDasUnidadesFederativas(),
             _ => null,
         };
     }
 
-    private static List<ValorSelecionavel> OpcoesDosValoresAtivos(FatoCandidato fato, IReadOnlyDictionary<string, FatoCandidato> porCodigo) =>
-        [.. ValoresDe(fato, porCodigo)
+    private static List<ValorSelecionavel> OpcoesDosValoresAtivos(DadoCandidato dado, IReadOnlyDictionary<string, DadoCandidato> porCodigo) =>
+        [.. ValoresDe(dado, porCodigo)
             .Where(static valor => valor.Ativo)
             .OrderBy(static valor => valor.Ordem)
             .ThenBy(static valor => valor.Codigo, StringComparer.Ordinal)
@@ -252,24 +252,24 @@ public static class VocabularioDoCatalogo
             .ToDictionary(static campo => campo.Key, static campo => (IReadOnlySet<string>)campo.Value!.Select(static valor => valor.Codigo).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
-    private static Dictionary<string, FatoCandidato> PorCodigo(IEnumerable<FatoCandidato> fatos) =>
-        fatos.ToDictionary(static fato => fato.Codigo, StringComparer.Ordinal);
+    private static Dictionary<string, DadoCandidato> PorCodigo(IEnumerable<DadoCandidato> dados) =>
+        dados.ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal);
 
     /// <summary>
-    /// As dependências de cada derivado que o catálogo sabe derivar: os fatos citados pelas regras
+    /// As dependências de cada derivado que o catálogo sabe derivar: os dados citados pelas regras
     /// padrão do derivado por regra, e os declarados pelo mecanismo do derivado do sistema. O derivado
     /// por regra sem regra padrão não entra — quem o deriva é o processo.
     /// </summary>
-    public static Dictionary<string, IReadOnlyCollection<string>> Derivacoes(IEnumerable<FatoCandidato> fatos) =>
-        DerivadosDoSistema.ComAsDoSistema(DerivacoesDosFatos(fatos).Select(static derivacao => KeyValuePair.Create(derivacao.CodigoFato, derivacao.DependenciasDeclaradas)));
+    public static Dictionary<string, IReadOnlyCollection<string>> Derivacoes(IEnumerable<DadoCandidato> dados) =>
+        DerivadosDoSistema.ComAsDoSistema(DerivacoesDosDados(dados).Select(static derivacao => KeyValuePair.Create(derivacao.CodigoDado, derivacao.DependenciasDeclaradas)));
 
-    /// <summary>O formato da resposta de cada fato de texto, em token canônico.</summary>
-    public static Dictionary<string, string> Formatos(IEnumerable<FatoCandidato> fatos)
+    /// <summary>O formato da resposta de cada dado de texto, em token canônico.</summary>
+    public static Dictionary<string, string> Formatos(IEnumerable<DadoCandidato> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        return fatos
-            .Where(static fato => fato.Formato is not null)
-            .ToDictionary(static fato => fato.Codigo, static fato => fato.Formato!.Value.Codigo(), StringComparer.Ordinal);
+        ArgumentNullException.ThrowIfNull(dados);
+        return dados
+            .Where(static dado => dado.Formato is not null)
+            .ToDictionary(static dado => dado.Codigo, static dado => dado.Formato!.Value.Codigo(), StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -277,20 +277,20 @@ public static class VocabularioDoCatalogo
     /// regra, booleano ou categórico, com as dependências citadas por elas. O catálogo as conferiu ao
     /// gravá-las, então uma recusa aqui é defeito.
     /// </summary>
-    public static IReadOnlyList<DerivacaoDoFato> DerivacoesDosFatos(IEnumerable<FatoCandidato> fatos)
+    public static IReadOnlyList<DerivacaoDoDado> DerivacoesDosDados(IEnumerable<DadoCandidato> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        return [.. fatos
-            .Where(static fato => fato.RegrasPadrao.Count > 0 && VinculoDeFato.Usa(fato.Binding, MecanismoDoVinculo.RegraDeDerivacao))
-            .Select(static fato =>
+        ArgumentNullException.ThrowIfNull(dados);
+        return [.. dados
+            .Where(static dado => dado.RegrasPadrao.Count > 0 && VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao))
+            .Select(static dado =>
             {
-                string[] dependencias = [.. fato.RegrasPadrao.SelectMany(static regra => regra.FatosCitados).Distinct(StringComparer.Ordinal)];
-                Result<DerivacaoDoFato> derivacao = fato.Dominio == TipoDoDado.SimOuNao
-                    ? DerivacaoDoFato.CriarBooleana(fato.Codigo, fato.RegrasPadrao, dependencias)
-                    : DerivacaoDoFato.Criar(fato.Codigo, fato.RegrasPadrao, dependencias, [.. fato.ValoresDominioDeclarados.Select(static valor => valor.Codigo)]);
+                string[] dependencias = [.. dado.RegrasPadrao.SelectMany(static regra => regra.DadosCitados).Distinct(StringComparer.Ordinal)];
+                Result<DerivacaoDoDado> derivacao = dado.Dominio == TipoDoDado.SimOuNao
+                    ? DerivacaoDoDado.CriarBooleana(dado.Codigo, dado.RegrasPadrao, dependencias)
+                    : DerivacaoDoDado.Criar(dado.Codigo, dado.RegrasPadrao, dependencias, [.. dado.ValoresDominioDeclarados.Select(static valor => valor.Codigo)]);
                 return derivacao.IsSuccess
                     ? derivacao.Value!
-                    : throw new InvalidOperationException($"As regras padrão gravadas de '{fato.Codigo}' não formam uma derivação: {derivacao.Error!.Message}");
+                    : throw new InvalidOperationException($"As regras padrão gravadas de '{dado.Codigo}' não formam uma derivação: {derivacao.Error!.Message}");
             })];
     }
 }

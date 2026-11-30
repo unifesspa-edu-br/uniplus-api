@@ -94,9 +94,9 @@ public sealed class ModalidadeEndpointTests
     private static void ConferirRegraDeAplicabilidadeDaCota(JsonElement regra)
     {
         JsonElement condicao = regra.EnumerateArray().Single().EnumerateArray().Single();
-        condicao.GetProperty("fato").GetString().Should().Be("OPTOU_PELAS_COTAS_DA_LEI");
+        condicao.GetProperty("dado").GetString().Should().Be("OPTOU_PELAS_COTAS_DA_LEI");
         condicao.GetProperty("operador").GetProperty("codigo").GetString().Should().Be("IGUAL");
-        condicao.GetProperty("operador").GetProperty("rotulo").GetString().Should().Be(OperadoresDoFato.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        condicao.GetProperty("operador").GetProperty("rotulo").GetString().Should().Be(OperadoresDoDado.Rotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         condicao.GetProperty("valor").GetBoolean().Should().BeTrue();
     }
 
@@ -365,7 +365,7 @@ public sealed class ModalidadeEndpointTests
         (await LerCodigoDeErro(response)).Should().Be("uniplus.configuracao.modalidade.regra_de_aplicabilidade_obrigatoria");
     }
 
-    [Fact(DisplayName = "POST com regra que cita fato de texto retorna 422 com o código do fato não citável")]
+    [Fact(DisplayName = "POST com regra que cita dado de texto retorna 422 com o código do dado não citável")]
     public async Task Criar_RegraCitaTexto_Retorna422()
     {
         CorpoDaModalidade corpo = CotaPpi() with { Codigo = CodigoUnico(), RegraDeAplicabilidade = RegraQueCitaTexto() };
@@ -374,23 +374,23 @@ public sealed class ModalidadeEndpointTests
         HttpResponseMessage response = await EnviarPostAdmin(client, corpo);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await LerCodigoDeErro(response)).Should().Be("uniplus.configuracao.modalidade.regra_cita_fato_nao_citavel");
+        (await LerCodigoDeErro(response)).Should().Be("uniplus.configuracao.modalidade.regra_cita_dado_nao_citavel");
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         doc.RootElement.GetProperty("errors").EnumerateArray().Single().GetProperty("field").GetString()
-            .Should().Be("regraDeAplicabilidade[0][1].fato");
+            .Should().Be("regraDeAplicabilidade[0][1].dado");
     }
 
     private static readonly object[] Incondicional = [];
 
     private static object[] OptouPelasCotas() =>
-        [new object[] { new { fato = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true } }];
+        [new object[] { new { dado = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true } }];
 
     private static object[] RegraQueCitaTexto() =>
     [
         new object[]
         {
-            new { fato = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true },
-            new { fato = "NOME", operador = "IGUAL", valor = "VALOR_DE_TESTE" },
+            new { dado = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true },
+            new { dado = "NOME", operador = "IGUAL", valor = "VALOR_DE_TESTE" },
         },
     ];
 

@@ -19,7 +19,7 @@ public sealed class OperadorNoEnvelopeTests
     }
 
     private static JsonObject Item(string operador) =>
-        (JsonObject)JsonNode.Parse($$"""{"exibicao":[[{"codigoDoDado":"FATO","operador":{{operador}},"valor":true}]]}""")!;
+        (JsonObject)JsonNode.Parse($$"""{"exibicao":[[{"codigoDoDado":"DADO","operador":{{operador}},"valor":true}]]}""")!;
 
     [Theory(DisplayName = "O envelope escreve cada operador pelo código declarado")]
     [InlineData(Operador.Igual, "IGUAL", "true")]
@@ -28,7 +28,7 @@ public sealed class OperadorNoEnvelopeTests
     [InlineData(Operador.Diferente, "DIFERENTE", "true")]
     public void SerializarDnf_Operador_EscrevePeloCodigo(Operador operador, string codigo, string valor)
     {
-        JsonNode item = SerializacaoDosPredicados.SerializarDnf([(0, "FATO", operador, Valor(valor))])![0]![0]!;
+        JsonNode item = SerializacaoDosPredicados.SerializarDnf([(0, "DADO", operador, Valor(valor))])![0]![0]!;
         item["operador"]!.GetValue<string>().Should().Be(codigo);
         item["contexto"]!["operadorRotulo"]!.GetValue<string>().Should().Be(operador.Rotulo());
         item["valor"]!.ToJsonString().Should().Be(valor);
@@ -39,7 +39,7 @@ public sealed class OperadorNoEnvelopeTests
     [InlineData(Operador.NenhumDe, "NENHUM_DE")]
     public void SerializarDnf_OperadorDeLista_EscrevePeloCodigo(Operador operador, string codigo)
     {
-        JsonNode item = SerializacaoDosPredicados.SerializarDnf([(0, "FATO", operador, Valor("[\"A\"]"))])![0]![0]!;
+        JsonNode item = SerializacaoDosPredicados.SerializarDnf([(0, "DADO", operador, Valor("[\"A\"]"))])![0]![0]!;
         item["operador"]!.GetValue<string>().Should().Be(codigo);
         item["contexto"]!["operadorRotulo"]!.GetValue<string>().Should().Be(operador.Rotulo());
         item["valor"]!.ToJsonString().Should().Be("[\"A\"]");
@@ -50,7 +50,7 @@ public sealed class OperadorNoEnvelopeTests
     {
         LeitorEnvelope leitor = new();
 
-        IReadOnlyList<(int Clausula, string Fato, Operador Operador, JsonElement Valor)> linhas = LeituraDasCondicoes.LerDnf(leitor, Item("\"DIFERENTE\""), "exibicao", "item");
+        IReadOnlyList<(int Clausula, string Dado, Operador Operador, JsonElement Valor)> linhas = LeituraDasCondicoes.LerDnf(leitor, Item("\"DIFERENTE\""), "exibicao", "item");
 
         leitor.Falhou.Should().BeFalse();
         linhas.Select(static l => l.Operador).Should().Equal(Operador.Diferente);

@@ -4,12 +4,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// Uma regra da derivação de um fato: quando o predicado <see cref="Quando"/> é verdadeiro, a regra
+/// Uma regra da derivação de um dado: quando o predicado <see cref="Quando"/> é verdadeiro, a regra
 /// contribui o código <see cref="Contribui"/> para o conjunto derivado (Story #927).
 /// </summary>
 /// <remarks>
 /// <para>
-/// O <see cref="Quando"/> é um predicado em forma normal disjuntiva no vocabulário fechado de fatos —
+/// O <see cref="Quando"/> é um predicado em forma normal disjuntiva no vocabulário fechado de dados —
 /// sem referência a outra regra, sem construção fora do schema. A regra <b>incondicional</b> (âncora)
 /// tem <see cref="Quando"/> com <b>DNF vazio</b>: sem cláusula alguma, resolve verdadeiro sempre.
 /// </para>
@@ -32,7 +32,7 @@ public sealed record RegraDerivacao
     public PredicadoDnf Quando { get; }
 
     /// <summary>
-    /// O código de valor do domínio do fato que a regra contribui quando ativa; nulo na regra de
+    /// O código de valor do domínio do dado que a regra contribui quando ativa; nulo na regra de
     /// derivado booleano, em que a regra ativa contribui verdadeiro (ADR-0136).
     /// </summary>
     public string? Contribui { get; }
@@ -48,7 +48,7 @@ public sealed record RegraDerivacao
         {
             return Result<RegraDerivacao>.Failure(new DomainError(
                 RegraDerivacaoErrorCodes.ContribuiObrigatorio,
-                "Uma regra de derivação precisa contribuir um código de valor do domínio do fato."));
+                "Uma regra de derivação precisa contribuir um código de valor do domínio do dado."));
         }
 
         return Result<RegraDerivacao>.Success(new RegraDerivacao(quando, contribui.Trim()));
@@ -62,17 +62,17 @@ public sealed record RegraDerivacao
     }
 
     /// <summary>
-    /// Avalia se a regra está ativa contra os fatos resolvidos. A âncora (DNF vazio) é sempre
+    /// Avalia se a regra está ativa contra os dados resolvidos. A âncora (DNF vazio) é sempre
     /// verdadeira; as demais delegam ao avaliador do predicado.
     /// </summary>
-    public Ternario AvaliarQuando(IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    public Ternario AvaliarQuando(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
-        ArgumentNullException.ThrowIfNull(fatosResolvidos);
-        return EhAncora ? Ternario.Verdadeiro : Quando.Avaliar(fatosResolvidos);
+        ArgumentNullException.ThrowIfNull(dadosResolvidos);
+        return EhAncora ? Ternario.Verdadeiro : Quando.Avaliar(dadosResolvidos);
     }
 
-    /// <summary>Os códigos de fato citados no predicado da regra, sem repetição.</summary>
-    public IReadOnlyCollection<string> FatosCitados => Quando.FatosCitados;
+    /// <summary>Os códigos de dado citados no predicado da regra, sem repetição.</summary>
+    public IReadOnlyCollection<string> DadosCitados => Quando.DadosCitados;
 }
 
 /// <summary>Códigos de erro de <see cref="RegraDerivacao"/>.</summary>

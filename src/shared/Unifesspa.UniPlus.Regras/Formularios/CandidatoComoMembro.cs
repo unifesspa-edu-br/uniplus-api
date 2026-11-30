@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 
-using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
+using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>
 /// O grupo repetível que inclui o próprio candidato entre os membros, como a composição familiar
@@ -16,7 +16,7 @@ using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Re
 /// </summary>
 public static class CandidatoComoMembro
 {
-    public const string FatoParentesco = "PARENTESCO_MEMBRO_FAMILIA";
+    public const string DadoParentesco = "PARENTESCO_MEMBRO_FAMILIA";
     public const string ProprioCandidato = "PROPRIO_CANDIDATO";
 
     /// <summary>
@@ -34,7 +34,7 @@ public static class CandidatoComoMembro
             return [.. RecusasDoMinimo(minimo)];
         }
 
-        int indice = subitens.ToList().FindIndex(static s => string.Equals(s.FatoCodigo, FatoParentesco, StringComparison.Ordinal));
+        int indice = subitens.ToList().FindIndex(static s => string.Equals(s.DadoCodigo, DadoParentesco, StringComparison.Ordinal));
         return [.. RecusasDoMinimo(minimo), .. indice < 0 ? RecusasDoParentescoAusente() : RecusasDoParentesco(indice, subitens[indice])];
     }
 
@@ -42,7 +42,7 @@ public static class CandidatoComoMembro
         minimo is < 1 ? [Recusa($"{GrupoColetadoInput.CaminhoDasOcorrencias}.minimo", "O grupo que inclui o candidato tem ao menos uma ocorrência: a do próprio candidato.")] : [];
 
     private static IEnumerable<FieldError> RecusasDoParentescoAusente() =>
-        [Recusa("subitens", $"O grupo que inclui o candidato pede o parentesco ({FatoParentesco}) em cada ocorrência.")];
+        [Recusa("subitens", $"O grupo que inclui o candidato pede o parentesco ({DadoParentesco}) em cada ocorrência.")];
 
     private static IEnumerable<FieldError> RecusasDoParentesco(int indice, CampoDoMembro parentesco) =>
     [
@@ -58,7 +58,7 @@ public static class CandidatoComoMembro
     private static IEnumerable<FieldError> RecusasDasOpcoes(int indice, IReadOnlyList<RestricaoValor> restricoes) =>
         restricoes.Any(static r => !AdmiteSempreOProprioCandidato(r))
             ? [Recusa(
-                $"subitens[{indice}].{FatoColetadoInput.CaminhoDasRegras}.restricoes",
+                $"subitens[{indice}].{DadoColetadoInput.CaminhoDasRegras}.restricoes",
                 $"As opções de parentesco do grupo que inclui o candidato admitem sempre o próprio candidato ({ProprioCandidato}).")]
             : [];
 
@@ -85,7 +85,7 @@ public static class CandidatoComoMembro
     {
         ArgumentNullException.ThrowIfNull(respostas);
 
-        return respostas.TryGetValue(FatoParentesco, out JsonElement parentesco)
+        return respostas.TryGetValue(DadoParentesco, out JsonElement parentesco)
             && parentesco.ValueKind == JsonValueKind.String
             && parentesco.GetString() == ProprioCandidato;
     }

@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
+using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
 /// Leitura das restrições de valor de um item: faixa numérica, tamanho de texto, opções permitidas, municípios da UF e faixa de data.
@@ -62,8 +62,8 @@ internal static class LeituraDasRestricoes
         TipoRestricaoValor.FaixaNumerica => LerFaixa(leitor, bloco, pathRestricao),
         TipoRestricaoValor.TamanhoTexto => LerTamanho(leitor, bloco, pathRestricao),
         TipoRestricaoValor.OpcoesPermitidas => LerOpcoesPermitidas(leitor, bloco, pathRestricao),
-        TipoRestricaoValor.OpcoesDasRespostas => LerFatosDaRestricao(leitor, bloco, pathRestricao, RestricoesDeValor.DasRespostas),
-        TipoRestricaoValor.MunicipiosDaUf => LerFatosDaRestricao(leitor, bloco, pathRestricao, RestricoesDeValor.DaUf),
+        TipoRestricaoValor.OpcoesDasRespostas => LerDadosDaRestricao(leitor, bloco, pathRestricao, RestricoesDeValor.DasRespostas),
+        TipoRestricaoValor.MunicipiosDaUf => LerDadosDaRestricao(leitor, bloco, pathRestricao, RestricoesDeValor.DaUf),
         TipoRestricaoValor.FaixaDeData => LerFaixaDeData(leitor, bloco, pathRestricao),
         _ => leitor.Recusar<Result<RestricaoValor>?>($"'{pathRestricao}.tipo' não é um tipo de restrição de valor."),
     };
@@ -175,13 +175,13 @@ internal static class LeituraDasRestricoes
         JsonObject entrada = leitor.ItemObjeto(entradas, indice, $"{path}.entradas");
         string pathEntrada = $"{path}.entradas[{indice}]";
         leitor.ExigirChaves(entrada, pathEntrada, "quando", "valores");
-        IReadOnlyList<(int Clausula, string Fato, Operador Operador, JsonElement Valor)> quando = LeituraDasCondicoes.LerDnf(leitor, entrada, "quando", pathEntrada);
+        IReadOnlyList<(int Clausula, string Dado, Operador Operador, JsonElement Valor)> quando = LeituraDasCondicoes.LerDnf(leitor, entrada, "quando", pathEntrada);
         IReadOnlyList<string> valores = leitor.Textos(entrada, "valores", pathEntrada);
         return leitor.Falhou ? null : MontarEntradaDeOpcoes(quando, valores);
     }
 
     private static Result<(PredicadoDnf? Quando, IReadOnlyCollection<string> Valores)> MontarEntradaDeOpcoes(
-        IReadOnlyList<(int Clausula, string Fato, Operador Operador, JsonElement Valor)> quando, IReadOnlyList<string> valores)
+        IReadOnlyList<(int Clausula, string Dado, Operador Operador, JsonElement Valor)> quando, IReadOnlyList<string> valores)
     {
         Result<PredicadoDnf?> predicado = LeituraDasCondicoes.PredicadoOpcional(quando);
         return predicado.IsFailure
@@ -189,12 +189,12 @@ internal static class LeituraDasRestricoes
             : Result<(PredicadoDnf?, IReadOnlyCollection<string>)>.Success((predicado.Value, valores));
     }
 
-    /// <summary>A restrição que cita fatos — as opções formadas pelas respostas ou os municípios da UF.</summary>
-    internal static Result<RestricaoValor>? LerFatosDaRestricao(
+    /// <summary>A restrição que cita dados — as opções formadas pelas respostas ou os municípios da UF.</summary>
+    internal static Result<RestricaoValor>? LerDadosDaRestricao(
         LeitorEnvelope leitor, JsonObject bloco, string path, Func<IReadOnlyCollection<string>, Result<RestricaoValor>> montar)
     {
         leitor.ExigirChaves(bloco, path, "tipo", "codigosDosDados");
-        IReadOnlyList<string> fatos = leitor.Textos(bloco, "codigosDosDados", path);
-        return leitor.Falhou ? null : montar(fatos);
+        IReadOnlyList<string> dados = leitor.Textos(bloco, "codigosDosDados", path);
+        return leitor.Falhou ? null : montar(dados);
     }
 }

@@ -1,0 +1,303 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+
+/// <summary>
+/// O que os formulários do processo coletaram nas versões publicadas do edital, lido na abertura
+/// da retificação (UNI-REQ-0144). Cada formulário fixa a versão no nascimento do rascunho do
+/// candidato (UNI-REQ-0084), então quem já preencheu um formulário pode tê-lo feito em qualquer
+/// versão em que ele existia: só o dado coletado em todas elas é garantido para quem vem depois.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Os dados produzidos por um formulário numa versão são os itens, os grupos e os campos de grupo
+/// dele, quando a versão o tem. Os campos de grupo entram porque o agregado sobre
+/// grupo repetível depende do dado de membro.
+/// </para>
+/// <para>
+/// A versão base é a última, a vigente quando a retificação parte. A inscrição guarda dela também o papel
+/// de cada dado, item ou campo de qual grupo, que a retificação não muda.
+/// </para>
+/// <para>
+/// As regras de derivação das versões não entram: o derivado usado por um formulário é calculado
+/// pela versão dele, a da retificação; o que varia entre as versões é só quais dados o formulário
+/// anterior coletou.
+/// </para>
+/// </remarks>
+public sealed class DadosDasVersoesPublicadas
+{
+    private readonly SortedDictionary<CodigoDoFormulario, SortedSet<string>> _garantidos;
+    private readonly SortedDictionary<string, SortedSet<string>> _gruposDaInscricaoNaBase;
+    private readonly Dictionary<string, HashSet<EixosDoItemCongelado>> _eixosDosItens;
+    private readonly Dictionary<string, HashSet<EixosDoMetadadoCongelado>> _eixosDosMetadados;
+    private readonly Dictionary<string, HashSet<string>> _operacoesDosAgregados;
+
+    private DadosDasVersoesPublicadas(
+        SortedDictionary<CodigoDoFormulario, SortedSet<string>> garantidos,
+        SortedSet<string> itensDaInscricaoNaBase,
+        SortedDictionary<string, SortedSet<string>> gruposDaInscricaoNaBase,
+        Dictionary<string, HashSet<EixosDoItemCongelado>> eixosDosItens,
+        Dictionary<string, HashSet<EixosDoMetadadoCongelado>> eixosDosMetadados,
+        Dictionary<string, HashSet<string>> operacoesDosAgregados)
+    {
+
+        _garantidos = garantidos;
+        ItensDaInscricaoNaBase = itensDaInscricaoNaBase;
+        _gruposDaInscricaoNaBase = gruposDaInscricaoNaBase;
+        _eixosDosItens = eixosDosItens;
+        DadosJaColetados = eixosDosItens.Keys.ToHashSet(StringComparer.Ordinal);
+        _eixosDosMetadados = eixosDosMetadados;
+        _operacoesDosAgregados = operacoesDosAgregados;
+    }
+
+    /// <summary>
+    /// Por dado coletado em alguma versão publicada, os eixos que cada versão congelou no item,
+    /// sem repetição: o item do dado num grupo repetível entra como o de qualquer outro.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyCollection<EixosDoItemCongelado>> EixosDosItens =>
+        _eixosDosItens.ToDictionary(static par => par.Key, static par => (IReadOnlyCollection<EixosDoItemCongelado>)par.Value, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Os eixos que as versões publicadas congelaram no item do dado. A retificação só aceita o item igual a
+    /// todos eles, então, sem divergência entre as versões, qualquer um serve de fonte do que o item
+    /// regravado copia.
+    /// </summary>
+    public bool TentarObterEixosDoItem(string dadoCodigo, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out EixosDoItemCongelado? eixos)
+    {
+        eixos = _eixosDosItens.TryGetValue(dadoCodigo, out HashSet<EixosDoItemCongelado>? congelados) ? congelados.FirstOrDefault() : null;
+        return eixos is not null;
+    }
+
+    /// <summary>Os dados que alguma versão publicada coletou, em item ou em campo de grupo.</summary>
+    public IReadOnlySet<string> DadosJaColetados { get; }
+
+    /// <summary>Por dado citado por condição de documento exigido, os eixos que as versões congelaram dele.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyCollection<EixosDoMetadadoCongelado>> EixosDosMetadados =>
+        _eixosDosMetadados.ToDictionary(static par => par.Key, static par => (IReadOnlyCollection<EixosDoMetadadoCongelado>)par.Value, StringComparer.Ordinal);
+
+    /// <summary>Por agregado, as operações que as versões congelaram.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyCollection<string>> OperacoesDosAgregados =>
+        _operacoesDosAgregados.ToDictionary(static par => par.Key, static par => (IReadOnlyCollection<string>)par.Value, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Por código de formulário que existiu em alguma versão, os dados que ele coletou em todas as
+    /// versões em que existia.
+    /// </summary>
+    public IReadOnlyDictionary<CodigoDoFormulario, IReadOnlySet<string>> Garantidos =>
+        _garantidos.ToDictionary(static par => par.Key, static par => (IReadOnlySet<string>)par.Value);
+
+    /// <summary>Os itens que os formulários da inscrição coletam na versão base.</summary>
+    public IReadOnlySet<string> ItensDaInscricaoNaBase { get; }
+
+    /// <summary>Os grupos que os formulários da inscrição coletam na versão base, cada um com os códigos dos seus campos.</summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>> GruposDaInscricaoNaBase =>
+        _gruposDaInscricaoNaBase.ToDictionary(static par => par.Key, static par => (IReadOnlySet<string>)par.Value, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Lê as versões publicadas, da primeira à base, que é a última. <paramref name="congeladoPorVersao"/>
+    /// traz, na mesma ordem, o que cada uma congelou além dos itens: é obrigatório para que a guarda
+    /// de eixo do metadado e da operação do agregado nunca fique sem ser alimentada em silêncio.
+    /// </summary>
+    public static DadosDasVersoesPublicadas De(
+        IReadOnlyList<ConfiguracaoPublicada> versoes, IReadOnlyList<EixosDeVersaoPublicada> congeladoPorVersao)
+    {
+        ConferirVersoes(versoes, congeladoPorVersao);
+        ConfiguracaoPublicada versaoBase = versoes[^1];
+        return new DadosDasVersoesPublicadas(GarantidosDasVersoes(versoes),
+            ItensDaInscricao(versaoBase), GruposDaInscricao(versaoBase),
+            EixosDosItensDasVersoes(versoes),
+            PorChave(congeladoPorVersao.SelectMany(static v => v.Metadados)),
+            PorChave(congeladoPorVersao.SelectMany(static v => v.OperacaoDosAgregados)));
+    }
+
+    private static void ConferirVersoes(IReadOnlyList<ConfiguracaoPublicada> versoes, IReadOnlyList<EixosDeVersaoPublicada> congeladoPorVersao)
+    {
+        ArgumentNullException.ThrowIfNull(versoes);
+        ArgumentNullException.ThrowIfNull(congeladoPorVersao);
+        if (congeladoPorVersao.Count != versoes.Count)
+        {
+            throw new ArgumentException("O congelado de cada versão publicada é informado, na mesma ordem das versões.", nameof(congeladoPorVersao));
+        }
+
+        if (versoes.Count == 0)
+        {
+            throw new ArgumentException("A retificação é aberta sobre ao menos uma versão publicada.", nameof(versoes));
+        }
+    }
+
+    /// <summary>Os formulários da inscrição da versão: os obrigatórios ligados a uma fase que coleta inscrição, pelas fases que ela congelou.</summary>
+    private static HashSet<Guid> IdsDosFormulariosDaInscricao(ConfiguracaoPublicada versao)
+    {
+        HashSet<CodigoDoFormulario> codigos = [.. FormulariosDaInscricao
+            .De(versao.Coleta.FormulariosDeclarados, versao.Cronograma.CronogramaFases).Select(static f => f.Codigo)];
+        return [.. versao.Coleta.Formularios.Where(f => codigos.Contains(f.Codigo)).Select(static f => f.Id)];
+    }
+
+    private static SortedSet<string> ItensDaInscricao(ConfiguracaoPublicada versao)
+    {
+        HashSet<Guid> formularios = IdsDosFormulariosDaInscricao(versao);
+        return new SortedSet<string>(
+            versao.Coleta.Itens.Where(f => f.FormularioId is { } id && formularios.Contains(id)).Select(static f => f.DadoCodigo), StringComparer.Ordinal);
+    }
+
+    private static SortedDictionary<string, SortedSet<string>> GruposDaInscricao(ConfiguracaoPublicada versao)
+    {
+        HashSet<Guid> formularios = IdsDosFormulariosDaInscricao(versao);
+        return new(
+            versao.Coleta.GruposColetados.Where(g => g.FormularioId is { } id && formularios.Contains(id))
+                .ToDictionary(static g => g.Codigo, static g => new SortedSet<string>(g.Subitens.Select(static s => s.DadoCodigo), StringComparer.Ordinal)),
+            StringComparer.Ordinal);
+    }
+
+    private static SortedDictionary<CodigoDoFormulario, SortedSet<string>> GarantidosDasVersoes(IReadOnlyList<ConfiguracaoPublicada> versoes)
+    {
+        SortedDictionary<CodigoDoFormulario, SortedSet<string>> garantidos = new(CodigoDoFormulario.OrdemOrdinal);
+        foreach (ConfiguracaoPublicada versao in versoes)
+        {
+            AcumularGarantidos(versao, garantidos);
+        }
+        return garantidos;
+    }
+
+    private static void AcumularGarantidos(ConfiguracaoPublicada versao, SortedDictionary<CodigoDoFormulario, SortedSet<string>> garantidos)
+    {
+        foreach (FormularioProcesso formulario in versao.Coleta.Formularios)
+        {
+            SortedSet<string> produzidos = Produzidos(versao, formulario);
+            if (garantidos.TryGetValue(formulario.Codigo, out SortedSet<string>? acumulado))
+            {
+                acumulado.IntersectWith(produzidos);
+            }
+            else
+            {
+                garantidos[formulario.Codigo] = produzidos;
+            }
+        }
+    }
+
+    private static Dictionary<string, HashSet<EixosDoItemCongelado>> EixosDosItensDasVersoes(IReadOnlyList<ConfiguracaoPublicada> versoes)
+    {
+        Dictionary<string, HashSet<EixosDoItemCongelado>> eixos = new(StringComparer.Ordinal);
+        foreach (DadoColetado item in versoes.SelectMany(static v => v.Coleta.Campos))
+        {
+            Acrescentar(eixos, item.DadoCodigo, EixosDoItemCongelado.De(item));
+        }
+        return eixos;
+    }
+
+    private static Dictionary<string, HashSet<T>> PorChave<T>(IEnumerable<KeyValuePair<string, T>> pares)
+    {
+        Dictionary<string, HashSet<T>> acumulados = new(StringComparer.Ordinal);
+        foreach ((string chave, T valor) in pares)
+        {
+            Acrescentar(acumulados, chave, valor);
+        }
+        return acumulados;
+    }
+
+    private static void Acrescentar<T>(Dictionary<string, HashSet<T>> destino, string chave, T valor)
+    {
+        if (!destino.TryGetValue(chave, out HashSet<T>? existentes))
+        {
+            destino[chave] = existentes = [];
+        }
+
+        existentes.Add(valor);
+    }
+
+    /// <summary>
+    /// Se o dado produzido pelo formulário do código foi coletado por ele em todas as versões publicadas em que
+    /// existia. O código sem formulário em nenhuma versão garante o que produz: o formulário dele nasce nesta
+    /// retificação, e ninguém o preencheu antes.
+    /// </summary>
+    public bool Garante(CodigoDoFormulario formulario, string dado)
+    {
+        ArgumentNullException.ThrowIfNull(formulario);
+
+        return !_garantidos.TryGetValue(formulario, out SortedSet<string>? garantidos) || garantidos.Contains(dado);
+    }
+
+    /// <summary>
+    /// O primeiro dado que a inscrição coletava na versão base e que os itens e os grupos dados
+    /// deixam de coletar no mesmo papel: o item continua item, e o campo de grupo continua no grupo
+    /// de mesmo código. Nulo quando todos continuam.
+    /// </summary>
+    public string? PrimeiroDaInscricaoQueDeixaDeSerColetado(IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+        ArgumentNullException.ThrowIfNull(grupos);
+
+        HashSet<string> itensColetados = new(itens.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
+        Dictionary<string, HashSet<string>> camposPorGrupo = grupos.ToDictionary(
+            static g => g.Codigo, static g => new HashSet<string>(g.Subitens.Select(static s => s.DadoCodigo), StringComparer.Ordinal), StringComparer.Ordinal);
+
+        if (ItensDaInscricaoNaBase.FirstOrDefault(item => !itensColetados.Contains(item)) is { } item)
+        {
+            return item;
+        }
+
+        return PrimeiroDoGrupoQueDeixaDeSerColetado(camposPorGrupo);
+    }
+
+    private string? PrimeiroDoGrupoQueDeixaDeSerColetado(Dictionary<string, HashSet<string>> camposPorGrupo)
+    {
+        foreach ((string grupo, SortedSet<string> campos) in _gruposDaInscricaoNaBase)
+        {
+            if (!camposPorGrupo.TryGetValue(grupo, out HashSet<string>? enviados))
+            {
+                return grupo;
+            }
+
+            if (campos.FirstOrDefault(campo => !enviados.Contains(campo)) is { } campo)
+            {
+                return campo;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Cada dado já coletado cujo metadado, e cada agregado cuja operação, a versão nova congelaria diferente do que alguma versão
+    /// publicada congelou: primeiro os metadados e depois os agregados, cada grupo na ordem de entrada, uma troca por dado.
+    /// Recebe o que a versão nova vai congelar, nunca o catálogo vivo: o dado que a versão nova não cita numa condição não é
+    /// comparado.
+    /// </summary>
+    public IReadOnlyList<TrocaDeEixo> EixosCongeladosTrocados(
+        IReadOnlyDictionary<string, EixosDoMetadadoCongelado> metadados, IReadOnlyDictionary<string, string> operacaoDosAgregados)
+    {
+        ArgumentNullException.ThrowIfNull(metadados);
+        ArgumentNullException.ThrowIfNull(operacaoDosAgregados);
+
+        return
+        [
+            .. metadados.Select(par => TrocaDoMetadado(par.Key, par.Value)).OfType<TrocaDeEixo>(),
+            .. operacaoDosAgregados.Select(par => TrocaDaOperacao(par.Key, par.Value)).OfType<TrocaDeEixo>(),
+        ];
+    }
+
+    private TrocaDeEixo? TrocaDoMetadado(string dado, EixosDoMetadadoCongelado novo) =>
+        _eixosDosItens.ContainsKey(dado) && _eixosDosMetadados.TryGetValue(dado, out HashSet<EixosDoMetadadoCongelado>? publicados)
+            ? publicados.Select(publicado => TrocaDeEixo.Primeira(dado, publicado.Eixos(), novo.Eixos())).OfType<TrocaDeEixo>().FirstOrDefault()
+            : null;
+
+    private TrocaDeEixo? TrocaDaOperacao(string agregado, string novo) =>
+        _operacoesDosAgregados.TryGetValue(agregado, out HashSet<string>? publicadas)
+        && publicadas.FirstOrDefault(publicada => !string.Equals(publicada, novo, StringComparison.Ordinal)) is { } diferente
+            ? new TrocaDeEixo(agregado, "operação do agregado", diferente, DeAgregado: true)
+            : null;
+
+    /// <summary>Os itens, os grupos e os campos de grupo que o formulário coleta na versão.</summary>
+    private static SortedSet<string> Produzidos(ConfiguracaoPublicada versao, FormularioProcesso formulario)
+    {
+        IEnumerable<GrupoColetado> grupos = versao.Coleta.GruposColetados.Where(g => g.FormularioId == formulario.Id);
+        return new SortedSet<string>(
+            versao.Coleta.Itens.Where(f => f.FormularioId == formulario.Id).Select(static f => f.DadoCodigo)
+                .Concat(grupos.Select(static g => g.Codigo))
+                .Concat(grupos.SelectMany(static g => g.Subitens).Select(static s => s.DadoCodigo)),
+            StringComparer.Ordinal);
+    }
+}

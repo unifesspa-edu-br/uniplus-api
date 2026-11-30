@@ -18,7 +18,7 @@ public static class CriarModeloFormularioCommandHandler
     public static async Task<Result<Guid>> Handle(
         CriarModeloFormularioCommand command,
         IModeloFormularioRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         ITermoConsentimentoReader termoReader,
         ITipoProcessoReader tipoProcessoReader,
         IUnitOfWork unitOfWork,
@@ -26,12 +26,12 @@ public static class CriarModeloFormularioCommandHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoRepository);
+        ArgumentNullException.ThrowIfNull(dadoRepository);
         ArgumentNullException.ThrowIfNull(termoReader);
         ArgumentNullException.ThrowIfNull(tipoProcessoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        EscritaDoModelo escrita = new(fatoRepository, termoReader, tipoProcessoReader);
+        EscritaDoModelo escrita = new(dadoRepository, termoReader, tipoProcessoReader);
         Result<ModeloFormulario> novo = await ConferirECriarAsync(command, escrita, cancellationToken).ConfigureAwait(false);
         return novo.IsFailure
             ? Result<Guid>.ValidationFailure(novo.Errors)
@@ -54,7 +54,7 @@ public static class CriarModeloFormularioCommandHandler
 }
 
 /// <summary>
-/// Como a criação, com o modelo gravado como referência: o vínculo a fato, valor ou tipo de
+/// Como a criação, com o modelo gravado como referência: o vínculo a dado, valor ou tipo de
 /// processo desativado só é recusado quando é novo (ADR-0136).
 /// </summary>
 public static class AtualizarModeloFormularioCommandHandler
@@ -62,7 +62,7 @@ public static class AtualizarModeloFormularioCommandHandler
     public static Task<Result> Handle(
         AtualizarModeloFormularioCommand command,
         IModeloFormularioRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         ITermoConsentimentoReader termoReader,
         ITipoProcessoReader tipoProcessoReader,
         IUnitOfWork unitOfWork,
@@ -70,12 +70,12 @@ public static class AtualizarModeloFormularioCommandHandler
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoRepository);
+        ArgumentNullException.ThrowIfNull(dadoRepository);
         ArgumentNullException.ThrowIfNull(termoReader);
         ArgumentNullException.ThrowIfNull(tipoProcessoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        EscritaDoModelo escrita = new(fatoRepository, termoReader, tipoProcessoReader);
+        EscritaDoModelo escrita = new(dadoRepository, termoReader, tipoProcessoReader);
         return GravacaoDoModelo.MutarAsync(
             command.Id, modelo => ConferirEAtualizarAsync(command, modelo, escrita, cancellationToken), repository, unitOfWork, cancellationToken);
     }

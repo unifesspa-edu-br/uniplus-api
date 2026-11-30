@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <summary>
 /// O instante em que o comando age, lido uma só vez do relógio, e o dia civil dele no fuso institucional.
 /// </summary>
-/// <param name="Instante">O instante do comando: na publicação e na retificação, a vigência da versão, o registro do ato do processo, o ato no registro central e a divulgação do certame, e o instante em que a retificação confere os prazos e monta os fatos; na leitura de um documento, o instante único dos cadastros lidos.</param>
+/// <param name="Instante">O instante do comando: na publicação e na retificação, a vigência da versão, o registro do ato do processo, o ato no registro central e a divulgação do certame, e o instante em que a retificação confere os prazos e monta os dados; na leitura de um documento, o instante único dos cadastros lidos.</param>
 /// <param name="Dia">O dia civil de <paramref name="Instante"/> no fuso institucional, o dia em que o tipo de ato vigora.</param>
 public readonly record struct InstanteDoComando(DateTimeOffset Instante, DateOnly Dia);
 

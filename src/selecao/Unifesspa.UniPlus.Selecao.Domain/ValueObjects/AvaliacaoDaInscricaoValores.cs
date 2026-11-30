@@ -24,7 +24,7 @@ public sealed record ConfiguracaoAvaliavel(
     DefinicaoFormulario Definicao,
     IReadOnlyDictionary<string, IReadOnlySet<string>> Ofertas,
     RegrasDeComprovacaoDaVersao RegrasDeComprovacao,
-    IReadOnlyCollection<FatoColetado> Campos,
+    IReadOnlyCollection<DadoColetado> Campos,
     IReadOnlyCollection<GrupoColetado> Grupos,
     IReadOnlyCollection<ModalidadeSelecionada> ModalidadesOfertadas,
     IReadOnlyCollection<FaseCronograma> Fases,
@@ -47,7 +47,7 @@ public sealed record ConfiguracaoAvaliavel(
 
 /// <summary>
 /// O que o candidato respondeu e o que se sabe dele de fora do formulário: as respostas e os grupos;
-/// os fatos já conhecidos — os pressupostos e os derivados do sistema que se conseguiu apurar —; e as
+/// os dados já conhecidos — os pressupostos e os derivados do sistema que se conseguiu apurar —; e as
 /// páginas dadas como concluídas, que decidem se o opcional em branco é não informado; e o instante
 /// em que as respostas são gravadas, de que dependem os limites de data relativos a ele — nulo na
 /// pré-visualização, que não grava. <see cref="NaFaseDaInscricao"/> diz que quem avalia é o candidato,
@@ -58,7 +58,7 @@ public sealed record ConfiguracaoAvaliavel(
 public sealed record EntradaDaAvaliacaoDaInscricao(
     IReadOnlyDictionary<string, JsonElement> Respostas,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>> Grupos,
-    IReadOnlyDictionary<string, FatoResolvido> FatosConhecidos,
+    IReadOnlyDictionary<string, DadoResolvido> DadosConhecidos,
     IReadOnlySet<string> PaginasConcluidas,
     EnvioDasRespostas? Envio,
     IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresentacoes,
@@ -71,9 +71,9 @@ public sealed record EntradaDaAvaliacaoDaInscricao(
     /// <summary>
     /// Monta a entrada entregando às regras o município sempre pelo código. A inscrição enviada guarda o município com o
     /// nome conferido, e as regras comparam o código como texto: por aqui o objeto gravado nunca chega a elas, nas
-    /// respostas, nos subitens de grupo nem nos fatos já conhecidos.
+    /// respostas, nos subitens de grupo nem nos dados já conhecidos.
     /// </summary>
-    /// <param name="definicoes">A definição de cada resposta e de cada fato conhecido, pelo código do fato; diz quais são município.</param>
+    /// <param name="definicoes">A definição de cada resposta e de cada dado conhecido, pelo código do dado; diz quais são município.</param>
     public static EntradaDaAvaliacaoDaInscricao Montar(
         IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, EntradaDaAvaliacaoDaInscricao entrada)
     {
@@ -81,13 +81,13 @@ public sealed record EntradaDaAvaliacaoDaInscricao(
         ArgumentNullException.ThrowIfNull(entrada);
         ArgumentNullException.ThrowIfNull(entrada.Respostas, nameof(entrada));
         ArgumentNullException.ThrowIfNull(entrada.Grupos, nameof(entrada));
-        ArgumentNullException.ThrowIfNull(entrada.FatosConhecidos, nameof(entrada));
+        ArgumentNullException.ThrowIfNull(entrada.DadosConhecidos, nameof(entrada));
         return entrada with
         {
             Respostas = ComoCodigos(definicoes, entrada.Respostas),
             Grupos = entrada.Grupos.ToDictionary(static g => g.Key,
                 g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => new OcorrenciaRespondida(o.Id, ComoCodigos(definicoes, o.Respostas)))], StringComparer.Ordinal),
-            FatosConhecidos = entrada.FatosConhecidos.ToDictionary(static f => f.Key,
+            DadosConhecidos = entrada.DadosConhecidos.ToDictionary(static f => f.Key,
                 f => ComoCodigo(definicoes, f.Key, f.Value), StringComparer.Ordinal),
         };
     }
@@ -97,9 +97,9 @@ public sealed record EntradaDaAvaliacaoDaInscricao(
         valores.ToDictionary(static v => v.Key,
             v => EhMunicipio(definicoes, v.Key) ? ValorDeMunicipio.ComoCodigo(v.Value) : v.Value, StringComparer.Ordinal);
 
-    private static FatoResolvido ComoCodigo(IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, string codigo, FatoResolvido fato) =>
-        EhMunicipio(definicoes, codigo) && fato is { Estado: EstadoFato.Resolvido, Valor: { } valor }
-            ? FatoResolvido.Resolvido(ValorDeMunicipio.ComoCodigo(valor)) : fato;
+    private static DadoResolvido ComoCodigo(IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, string codigo, DadoResolvido dado) =>
+        EhMunicipio(definicoes, codigo) && dado is { Estado: EstadoDado.Resolvido, Valor: { } valor }
+            ? DadoResolvido.Resolvido(ValorDeMunicipio.ComoCodigo(valor)) : dado;
 
     private static bool EhMunicipio(IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, string codigo) =>
         definicoes.TryGetValue(codigo, out DefinicaoDaResposta? definicao) && definicao.EhMunicipio;
@@ -192,7 +192,7 @@ public sealed record ModalidadeDeConcorrencia(string Codigo, string Nome, int Or
 /// Uma resposta que falta para fechar a avaliação: o campo — ou o grupo — que o formulário pergunta,
 /// com o rótulo e a seção em que ele está.
 /// </summary>
-public sealed record PendenciaDaAvaliacao(string FatoCodigo, string Rotulo, string? SecaoCodigo);
+public sealed record PendenciaDaAvaliacao(string DadoCodigo, string Rotulo, string? SecaoCodigo);
 
 /// <summary>
 /// O documento diante do candidato, sua situação e os grupos de comprovação que o contêm.
@@ -215,6 +215,6 @@ public sealed record GrupoDeComprovacao(Guid GrupoId, FormaDeComprovacao Forma, 
 
 /// <summary>
 /// Os códigos que o formulário pergunta e de que a avaliação depende: os campos — os subitens de grupo
-/// como <c>GRUPO.FATO</c> — e os grupos cujas ocorrências mudam a avaliação. Só códigos, nunca regra.
+/// como <c>GRUPO.DADO</c> — e os grupos cujas ocorrências mudam a avaliação. Só códigos, nunca regra.
 /// </summary>
-public sealed record DependenciasDaAvaliacao(IReadOnlyList<string> Fatos, IReadOnlyList<string> Grupos);
+public sealed record DependenciasDaAvaliacao(IReadOnlyList<string> Dados, IReadOnlyList<string> Grupos);

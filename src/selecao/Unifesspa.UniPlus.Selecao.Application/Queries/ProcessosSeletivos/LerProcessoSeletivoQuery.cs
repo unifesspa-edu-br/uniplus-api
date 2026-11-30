@@ -39,7 +39,7 @@ public static class LerProcessoSeletivoQueryHandler
         IProcessoSeletivoRepository processos,
         ICertameDivulgadoRepository certameDivulgado,
         IVerificadorDeAcesso verificador,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IRegistroCodecsEnvelope registroCodecs,
         CancellationToken cancellationToken)
     {
@@ -54,7 +54,7 @@ public static class LerProcessoSeletivoQueryHandler
         bool configura = await AcessoAoProcesso.ConfiguraAsync(verificador, estado.UnidadeId, query.Id, cancellationToken).ConfigureAwait(false);
         return configura
             ? await ObterProcessoSeletivoQueryHandler
-                .Handle(new ObterProcessoSeletivoQuery(query.Id), processos, fatoCandidatoReader, registroCodecs, cancellationToken)
+                .Handle(new ObterProcessoSeletivoQuery(query.Id), processos, dadoCandidatoReader, registroCodecs, cancellationToken)
                 .ConfigureAwait(false)
             : await LerIdentificacaoAsync(query.Id, certameDivulgado, processos, cancellationToken).ConfigureAwait(false);
     }

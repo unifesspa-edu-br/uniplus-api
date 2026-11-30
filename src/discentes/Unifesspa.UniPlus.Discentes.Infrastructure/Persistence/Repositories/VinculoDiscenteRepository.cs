@@ -92,7 +92,7 @@ public sealed class VinculoDiscenteRepository : IVinculoDiscenteRepository
     /// que decide o custo da sincronização inteira: o CPF só é decifrado quando alguém pede
     /// o vínculo como domínio. Comparando aqui os registros como estão guardados, uma
     /// execução diária de dezenas de milhares de linhas não decifra nenhum CPF — apenas
-    /// cifra os poucos que de fato mudaram.
+    /// cifra os poucos que de dado mudaram.
     /// </para>
     /// <para>
     /// Quem não está no lote não é tocado. Uma execução que só alcançou parte das páginas

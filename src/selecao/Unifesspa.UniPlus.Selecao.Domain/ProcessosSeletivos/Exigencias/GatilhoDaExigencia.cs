@@ -22,7 +22,7 @@ public sealed record GatilhoDaExigencia(
         [
             .. Condicoes
                 .GroupBy(static condicao => condicao.Clausula)
-                .SelectMany(clausula => clausula.Select((condicao, posicao) => (CampoDaCondicao(clausula.Key, posicao), condicao.Fato))),
+                .SelectMany(clausula => clausula.Select((condicao, posicao) => (CampoDaCondicao(clausula.Key, posicao), condicao.Dado))),
         ];
 
     private string CampoDaCondicao(int clausula, int posicao) =>

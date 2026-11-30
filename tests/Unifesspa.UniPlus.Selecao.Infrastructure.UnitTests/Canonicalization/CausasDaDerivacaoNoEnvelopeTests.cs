@@ -45,8 +45,8 @@ public sealed class CausasDaDerivacaoNoEnvelopeTests
         LeituraDaDerivacao.LerRegrasDerivacao(leitor, documento);
         IReadOnlyList<FieldError> causas = leitor.Falha<object>().Errors;
         causas.Should().HaveCount(2);
-        ConferirCausaNoDocumento.Conferir(documento, causas[0], "calculosDosDados[0].regras", "ConfiguracaoDerivacaoFato.OrdemRegraDuplicada", "A ordem de uma regra é usada por mais de uma regra na mesma derivação.");
-        ConferirCausaNoDocumento.Conferir(documento, causas[1], "calculosDosDados[0].regras", "ConfiguracaoDerivacaoFato.RegrasComESemCodigo", "As regras de uma derivação contribuem código todas, no derivado categórico, ou nenhuma, no derivado booleano.");
+        ConferirCausaNoDocumento.Conferir(documento, causas[0], "calculosDosDados[0].regras", "ConfiguracaoDerivacaoDado.OrdemRegraDuplicada", "A ordem de uma regra é usada por mais de uma regra na mesma derivação.");
+        ConferirCausaNoDocumento.Conferir(documento, causas[1], "calculosDosDados[0].regras", "ConfiguracaoDerivacaoDado.RegrasComESemCodigo", "As regras de uma derivação contribuem código todas, no derivado categórico, ou nenhuma, no derivado booleano.");
         causas.Should().OnlyContain(causa => !causa.Error.Message.Contains("VALOR_FICTICIO_X") && !causa.Field!.Contains("VALOR_FICTICIO_X"));
     }
 }

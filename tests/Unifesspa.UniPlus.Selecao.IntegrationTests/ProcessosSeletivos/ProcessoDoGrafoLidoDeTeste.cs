@@ -33,7 +33,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
         Aceita(processo.DefinirCronogramaFases(grafo.Cronograma.CronogramaFases, []));
         Aceita(processo.DefinirEtapas(grafo.Avaliacao.Etapas));
         Aceita(processo.DefinirAtendimentoEspecializado(grafo.Vagas.AtendimentoEspecializado!));
-        Aceita(processo.DefinirDistribuicaoVagas(grafo.Vagas.DistribuicaoVagas, FatosDeModalidadeDeTeste.DoCatalogo));
+        Aceita(processo.DefinirDistribuicaoVagas(grafo.Vagas.DistribuicaoVagas, DadosDeModalidadeDeTeste.DoCatalogo));
         if (grafo.Vagas.NumeroDeOpcoesDeCurso is { } numero)
         {
             Aceita(processo.DefinirOpcoesDeCurso(numero));
@@ -92,19 +92,19 @@ internal static class ProcessoDoGrafoLidoDeTeste
 
     private static void DefinirColeta(ProcessoSeletivo processo, ColetaDoFormularioLido coleta)
     {
-        Aceita(processo.DefinirFatosColetados(coleta.Formulario.Codigo, coleta.Itens, coleta.Grupos));
+        Aceita(processo.DefinirDadosColetados(coleta.Formulario.Codigo, coleta.Itens, coleta.Grupos));
         Aceita(processo.DefinirTermosDoFormulario(coleta.Formulario.Codigo, coleta.Termos));
     }
 
     private sealed record ColetaDoFormularioLido(
         FormularioProcesso Formulario,
-        IReadOnlyList<FatoColetado> Itens,
+        IReadOnlyList<DadoColetado> Itens,
         IReadOnlyList<GrupoColetado> Grupos,
         IReadOnlyList<TermoExigidoFormulario> Termos);
 
     private static void DefinirExigenciasEContagemDePrazo(ProcessoSeletivo processo, ConfiguracaoPublicada grafo)
     {
-        Aceita(processo.DefinirReferenciaTemporalFatos(grafo.Coleta.ReferenciaTemporalFatos));
+        Aceita(processo.DefinirReferenciaTemporalDados(grafo.Coleta.ReferenciaTemporalDados));
         Aceita(processo.DefinirDocumentosExigidos([.. grafo.Exigencias.RegrasDeComprovacao.Where(n => n.RegraQueContemId is null)]));
         if (grafo.Cronograma.AlgoritmoContagemPrazo is { } algoritmo)
         {

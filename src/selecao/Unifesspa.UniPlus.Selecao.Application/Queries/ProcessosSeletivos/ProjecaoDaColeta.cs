@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Regras.Leituras;
 
 /// <summary>
 /// Projeta para o contrato REST o que o processo coleta e exige do candidato: os formulários com seus
-/// fatos, grupos e termos, as regras de derivação, as opções declaradas e os documentos exigidos com as
+/// dados, grupos e termos, as regras de derivação, as opções declaradas e os documentos exigidos com as
 /// regras de comprovação.
 /// </summary>
 internal static class ProjecaoDaColeta
@@ -43,7 +43,7 @@ internal static class ProjecaoDaColeta
 
     internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.RegrasDerivacao.OrderBy(static c => c.CodigoFato, StringComparer.Ordinal).Select(c => ProjetarDerivacao(c, quantidades))];
+        [.. processo.RegrasDerivacao.OrderBy(static c => c.CodigoDado, StringComparer.Ordinal).Select(c => ProjetarDerivacao(c, quantidades))];
 
     internal static IReadOnlyList<DocumentoExigidoDto> ProjetarDocumentosExigidos(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
@@ -79,7 +79,7 @@ internal static class ProjecaoDaColeta
 
     private static ColetaDoFormularioDto ProjetarColeta(
         ProcessoSeletivo processo, Guid formularioId, QuantidadesDosDadosCitados quantidades) => new(
-        [.. processo.FatosColetados.Where(f => f.FormularioId == formularioId).Select(f => ProjetarFato(processo, f, quantidades))],
+        [.. processo.DadosColetados.Where(f => f.FormularioId == formularioId).Select(f => ProjetarDado(processo, f, quantidades))],
         [.. processo.GruposColetados.Where(g => g.FormularioId == formularioId).Select(g => ProjetarGrupo(processo, g, quantidades))]);
 
     private static GrupoColetadoDto ProjetarGrupo(
@@ -87,51 +87,51 @@ internal static class ProjecaoDaColeta
         g.Codigo, g.Ordem, g.PaginaCodigo, g.Rotulo,
         new OcorrenciasDoGrupoDto(g.Minimo, g.IncluiCandidato, g.Maximo),
         new ExibicaoEObrigatoriedadeDto(g.Exibicao?.ToDto(quantidades), g.Obrigatoriedade.ToDto(quantidades)),
-        [.. g.Subitens.Select(s => ProjetarFato(processo, s, quantidades))]);
+        [.. g.Subitens.Select(s => ProjetarDado(processo, s, quantidades))]);
 
-    private static FatoColetadoDto ProjetarFato(
-        ProcessoSeletivo processo, FatoColetado fato, QuantidadesDosDadosCitados quantidades) => new(
-        fato.FatoCodigo,
-        fato.Ordem,
-        fato.PaginaCodigo,
-        new ApresentacaoDoCampoDto(fato.Rotulo, CodigoComRotulo<TipoDeCampo>.De(fato.TipoDeCampo), fato.Ajuda, fato.PedirConfirmacao),
-        ProjetarRegras(fato, quantidades),
-        fato.Formato,
-        ProjetarOpcoesDoFato(processo, fato));
+    private static DadoColetadoDto ProjetarDado(
+        ProcessoSeletivo processo, DadoColetado dado, QuantidadesDosDadosCitados quantidades) => new(
+        dado.DadoCodigo,
+        dado.Ordem,
+        dado.PaginaCodigo,
+        new ApresentacaoDoCampoDto(dado.Rotulo, CodigoComRotulo<TipoDeCampo>.De(dado.TipoDeCampo), dado.Ajuda, dado.PedirConfirmacao),
+        ProjetarRegras(dado, quantidades),
+        dado.Formato,
+        ProjetarOpcoesDoDado(processo, dado));
 
-    private static RegrasDoCampoDto ProjetarRegras(FatoColetado fato, QuantidadesDosDadosCitados quantidades) => new(
-        ProjetarPredicado(fato.Precondicoes, quantidades, static c => (c.Clausula, c.Fato, c.Operador, c.Valor),
+    private static RegrasDoCampoDto ProjetarRegras(DadoColetado dado, QuantidadesDosDadosCitados quantidades) => new(
+        ProjetarPredicado(dado.Precondicoes, quantidades, static c => (c.Clausula, c.Dado, c.Operador, c.Valor),
             static (f, o, v) => new CondicaoPrecondicaoDto(f, o, v)),
-        fato.Obrigatoriedade.ToDto(quantidades),
-        [.. fato.Restricoes.Select(r => r.ToDto(quantidades))],
-        fato.Impedimento?.ToDto(quantidades));
+        dado.Obrigatoriedade.ToDto(quantidades),
+        [.. dado.Restricoes.Select(r => r.ToDto(quantidades))],
+        dado.Impedimento?.ToDto(quantidades));
 
-    private static IReadOnlyList<OpcaoDoProcessoDto>? ProjetarOpcoesDoFato(ProcessoSeletivo processo, FatoColetado fato) =>
-        OpcoesDoProcessoPorDado.OrigemDasOpcoes(fato) == OrigemValoresColeta.OpcoesDoProcesso
-            ? [.. processo.OpcoesDoProcesso(fato.FatoCodigo).Select(ProjetarOpcao)] : null;
+    private static IReadOnlyList<OpcaoDoProcessoDto>? ProjetarOpcoesDoDado(ProcessoSeletivo processo, DadoColetado dado) =>
+        OpcoesDoProcessoPorDado.OrigemDasOpcoes(dado) == OrigemValoresColeta.OpcoesDoProcesso
+            ? [.. processo.OpcoesDoProcesso(dado.DadoCodigo).Select(ProjetarOpcao)] : null;
 
     private static OpcaoDoProcessoDto ProjetarOpcao(OpcaoDoProcesso opcao) => new(opcao.Codigo, opcao.Rotulo, opcao.Ordem);
 
-    private static ConfiguracaoDerivacaoDto ProjetarDerivacao(ConfiguracaoDerivacaoFato config, QuantidadesDosDadosCitados quantidades) => new(
-        config.CodigoFato,
+    private static ConfiguracaoDerivacaoDto ProjetarDerivacao(ConfiguracaoDerivacaoDado config, QuantidadesDosDadosCitados quantidades) => new(
+        config.CodigoDado,
         [.. config.Regras.Select(r => ProjetarRegraDeDerivacao(r, quantidades))]);
 
     private static RegraDerivacaoDto ProjetarRegraDeDerivacao(RegraDerivacaoConfigurada regra, QuantidadesDosDadosCitados quantidades) => new(
         regra.Ordem,
         regra.Contribui,
-        ProjetarPredicado(regra.Condicoes, quantidades, static c => (c.Clausula, c.Fato, c.Operador, c.Valor),
+        ProjetarPredicado(regra.Condicoes, quantidades, static c => (c.Clausula, c.Dado, c.Operador, c.Valor),
             static (f, o, v) => new CondicaoDerivacaoDto(f, o, v)));
 
     /// <summary>
     /// Projeta um predicado relacional (linhas com ordinal de cláusula) na forma normal disjuntiva
     /// tipada: agrupa por cláusula na ordem do ordinal, e dentro de cada cláusula ordena por
-    /// conteúdo (fato, operador, valor) para um round-trip determinístico. Ausência de condição é
+    /// conteúdo (dado, operador, valor) para um round-trip determinístico. Ausência de condição é
     /// <see langword="null"/>, nunca uma lista vazia — a projeção reflete o contrato de escrita.
     /// </summary>
     private static IReadOnlyList<IReadOnlyList<TCondicao>>? ProjetarPredicado<TLinha, TCondicao>(
         IReadOnlyCollection<TLinha> linhas,
         QuantidadesDosDadosCitados quantidades,
-        Func<TLinha, (int Clausula, string Fato, Operador Operador, JsonElement Valor)> extrair,
+        Func<TLinha, (int Clausula, string Dado, Operador Operador, JsonElement Valor)> extrair,
         Func<string, CodigoComRotulo<Operador>, JsonElement, TCondicao> criar)
     {
         if (linhas.Count == 0)
@@ -144,17 +144,17 @@ internal static class ProjecaoDaColeta
             .GroupBy(static c => c.Clausula)
             .OrderBy(static g => g.Key)
             .Select(g => (IReadOnlyList<TCondicao>)[.. g
-                .OrderBy(static c => c.Fato, StringComparer.Ordinal)
+                .OrderBy(static c => c.Dado, StringComparer.Ordinal)
                 .ThenBy(static c => c.Operador.Codigo(), StringComparer.Ordinal)
                 .ThenBy(static c => c.Valor.GetRawText(), StringComparer.Ordinal)
-                .Select(c => criar(c.Fato, quantidades.Operador(c.Fato, c.Operador), c.Valor))])];
+                .Select(c => criar(c.Dado, quantidades.Operador(c.Dado, c.Operador), c.Valor))])];
     }
 
     // Sem a referência temporal, um FIM_FASE ou DATA_ESPECIFICA salvo desapareceria do agregado, e o
     // formulário de edição podia sobrescrevê-lo ou removê-lo sem querer ao pré-preencher com um estado
     // que não reflete o persistido.
-    internal static ReferenciaTemporalFatosDto? ProjetarReferenciaTemporal(ReferenciaTemporalFatos? referencia) =>
-        referencia is null ? null : new ReferenciaTemporalFatosDto(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data, referencia.FaseId);
+    internal static ReferenciaTemporalDadosDto? ProjetarReferenciaTemporal(ReferenciaTemporalDados? referencia) =>
+        referencia is null ? null : new ReferenciaTemporalDadosDto(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data, referencia.FaseId);
 
     private static DocumentoExigidoDto ProjetarDocumento(DocumentoExigido documento, QuantidadesDosDadosCitados quantidades) => new(
         documento.Id,
@@ -169,7 +169,7 @@ internal static class ProjecaoDaColeta
         new IndeferimentoDoDocumentoDto(
             documento.Obrigatorio, ProjetarConsequencia(documento.ConsequenciaDoDescumprimento), [.. documento.BasesLegais.OrderBy(b => b.Id).Select(ProjetarBaseLegal)]),
         ProjetarRequisitos(documento),
-        [.. documento.FatosComprovados])
+        [.. documento.DadosComprovados])
     { Chave = documento.Chave.Valor };
 
     private static MomentoDaExigenciaDto ProjetarMomento(DocumentoExigido documento) => new(
@@ -232,7 +232,7 @@ internal static class ProjecaoDaColeta
     private static CondicaoGatilhoDto ProjetarCondicaoDoGatilho(CondicaoGatilho condicao, QuantidadesDosDadosCitados quantidades) => new(
         condicao.Id,
         condicao.Clausula,
-        condicao.Fato,
-        quantidades.Operador(condicao.Fato, condicao.Operador),
+        condicao.Dado,
+        quantidades.Operador(condicao.Dado, condicao.Operador),
         condicao.Valor.GetRawText());
 }

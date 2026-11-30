@@ -27,11 +27,11 @@ internal sealed record PedidoDeSolicitacao(
     /// Todas as recusas do pedido depois da leitura: a forma de cada item e a de cada item completo que não veio entre os
     /// pendentes lidos, na posição em que foi pedido.
     /// </summary>
-    public IReadOnlyList<FieldError> RecusasAposALeitura(IReadOnlySet<Guid> tiposLidos, IReadOnlySet<Guid> fatosLidos) =>
+    public IReadOnlyList<FieldError> RecusasAposALeitura(IReadOnlySet<Guid> tiposLidos, IReadOnlySet<Guid> dadosLidos) =>
     [
         .. Recusas,
         .. Itens
-            .Where(i => !(i.Item.Cadastro == CadastroDoCatalogo.TipoDocumento ? tiposLidos : fatosLidos).Contains(i.Item.ItemId))
+            .Where(i => !(i.Item.Cadastro == CadastroDoCatalogo.TipoDocumento ? tiposLidos : dadosLidos).Contains(i.Item.ItemId))
             .Select(static i => ItemNaoPendente(i.Indice)),
     ];
 

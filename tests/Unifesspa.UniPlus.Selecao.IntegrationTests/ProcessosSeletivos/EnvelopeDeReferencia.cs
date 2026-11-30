@@ -26,8 +26,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// entradas que o canonicalizam: conforme, com as dimensões reais preenchidas.
 /// </summary>
 /// <remarks>
-/// A cobertura da exigência documental rica, dos metadados de fatos e da referência temporal
-/// existe para que a fixture exercite de fato a serialização das exigências, das condições de
+/// A cobertura da exigência documental rica, dos metadados de dados e da referência temporal
+/// existe para que a fixture exercite de dado a serialização das exigências, das condições de
 /// gatilho, das bases legais, do prazo de emissão e da validade — uma <c>exigencias[]</c> sempre
 /// vazia não provaria nada sobre a forma.
 /// </remarks>
@@ -54,7 +54,7 @@ internal static class EnvelopeDeReferencia
 
         DefinirVagasEClassificacao(processo);
         FaseCronograma fase = DefinirCronogramaEEtapas(processo, comBancasExigidasNaPublicacao);
-        DefinirDocumentosEFatos(processo, fase);
+        DefinirDocumentosEDados(processo, fase);
         DefinirFormularioEDerivacao(processo);
         DefinirTaxaDeInscricao(processo);
         return processo;
@@ -67,14 +67,14 @@ internal static class EnvelopeDeReferencia
         documentoEditalId: DocumentoFixo).Value!;
 
     /// <summary>
-    /// Metadado dos fatos citados na condição de gatilho do documento de referência
-    /// (congelamento dos parâmetros na publicação, UNI-REQ-0019) — exercita <c>metadadosFatos</c> com DOIS itens reais.
+    /// Metadado dos dados citados na condição de gatilho do documento de referência
+    /// (congelamento dos parâmetros na publicação, UNI-REQ-0019) — exercita <c>metadadosDados</c> com DOIS itens reais.
     /// MODALIDADE é derivado e de escopo-processo (ADR-0116): seus valores vêm da oferta congelada,
     /// então <c>valoresDominio</c> e <c>valoresDominioDeclarados</c> são nulos. COR_RACA é categórico
-    /// ESTÁTICO: <c>valoresDominioDeclarados</c> é populado — a variante que, sem este fato no
+    /// ESTÁTICO: <c>valoresDominioDeclarados</c> é populado — a variante que, sem este dado no
     /// gatilho, não teria cobertura alguma na golden fixture.
     /// </summary>
-    internal static Dictionary<string, MetadadoFatoCongelado> MetadadosFatosDeReferencia() =>
+    internal static Dictionary<string, MetadadoDadoCongelado> MetadadosDadosDeReferencia() =>
         new(StringComparer.Ordinal)
         {
             ["MODALIDADE"] = MetadadoDaModalidade(),
@@ -82,9 +82,9 @@ internal static class EnvelopeDeReferencia
         };
 
     /// <summary>
-    /// Os valores selecionáveis dos dois fatos coletados do processo de referência (COR_RACA,
+    /// Os valores selecionáveis dos dois dados coletados do processo de referência (COR_RACA,
     /// RENDA — ambos <c>ESCOLHA_UNICA</c>) — totalidade exigida pelo encoder (D1-ter).
-    /// COR_RACA reusa o MESMO vocabulário dos metadados: é o mesmo fato do catálogo, congelado nos dois blocos.
+    /// COR_RACA reusa o MESMO vocabulário dos metadados: é o mesmo dado do catálogo, congelado nos dois blocos.
     /// </summary>
     internal static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> ValoresSelecionaveisDeReferencia() =>
         CatalogoDoConjuntoBasico.ComValoresCongelados(new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(StringComparer.Ordinal)
@@ -100,13 +100,13 @@ internal static class EnvelopeDeReferencia
     internal static EntradaCanonicalizacao EntradaDeReferencia(
         ProcessoSeletivo processo,
         DadosEdital dados,
-        IReadOnlyDictionary<string, MetadadoFatoCongelado>? metadados = null,
+        IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadados = null,
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? valoresSelecionaveis = null) =>
-        new(processo, dados, HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosFatosCongelados: metadados, ValoresSelecionaveisCongelados: valoresSelecionaveis,
-            TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao));
+        new(processo, dados, HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: metadados, ValoresSelecionaveisCongelados: valoresSelecionaveis,
+            TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
 
     internal static SnapshotCanonico CanonicalizarReferencia() =>
-        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferencia(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosFatosCongelados: MetadadosFatosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), ApresentacaoDosPressupostos: ExemploDeProcessoSeletivoEntrada.ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferencia()), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferencia(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), ApresentacaoDosPressupostos: ExemploDeProcessoSeletivoEntrada.ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferencia()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     /// <summary>
     /// O agregado de referência COM a cascata de remanejamento configurada — a matriz
@@ -116,7 +116,7 @@ internal static class EnvelopeDeReferencia
     /// <c>presente:true</c> do bloco <c>ordemDeRemanejamento</c>.
     /// </summary>
     internal static SnapshotCanonico CanonicalizarReferenciaComCascata() =>
-        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferenciaComCascata(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosFatosCongelados: MetadadosFatosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferenciaComCascata()), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(ProcessoDeReferenciaComCascata(), DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(ProcessoDeReferenciaComCascata()), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     internal static JsonObject EnvelopeComoObjeto() =>
         JsonNode.Parse(Encoding.UTF8.GetString(CanonicalizarReferencia().Bytes))!.AsObject();
@@ -151,7 +151,7 @@ internal static class EnvelopeDeReferencia
         processo.DefinirAtendimentoEspecializado(
             AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
 
-        processo.DefinirDistribuicaoVagas([DistribuicaoDeReferencia()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([DistribuicaoDeReferencia()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
         processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {
@@ -174,18 +174,18 @@ internal static class EnvelopeDeReferencia
 
     // Com o documento de referência gatado pela modalidade do candidato, derivada da única
     // ofertada, o snapshot fecha as QUATRO classes de aresta do grafo conjunto (§7.4):
-    // produção (campo→fato), pré-condição (COR_RACA gata RENDA), derivação (RENDA→REGIME_DE_VAGA)
+    // produção (campo→dado), pré-condição (COR_RACA gata RENDA), derivação (RENDA→REGIME_DE_VAGA)
     // e gatilho (MODALIDADE→exigência).
-    private static void DefinirDocumentosEFatos(ProcessoSeletivo processo, FaseCronograma fase)
+    private static void DefinirDocumentosEDados(ProcessoSeletivo processo, FaseCronograma fase)
     {
         processo.DefinirDocumentosExigidosNosFormulariosMinimos(
             [RegraDeComprovacao.CriarRegraDeDocumento(DocumentoExigidoDeReferencia(fase.Id), 0).Value!])
             .IsSuccess.Should().BeTrue();
 
-        processo.DefinirReferenciaTemporalFatos(
-            ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
+        processo.DefinirReferenciaTemporalDados(
+            ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
 
-        processo.DefinirItens([FatoCorRaca(), FatoRendaGatadoPelaCorRaca()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([DadoCorRaca(), DadoRendaGatadoPelaCorRaca()]).IsSuccess.Should().BeTrue();
     }
 
     // O formulário de inscrição (UNI-REQ-0086) traz título e um termo exigido: a
@@ -197,7 +197,7 @@ internal static class EnvelopeDeReferencia
             .IsSuccess.Should().BeTrue();
 
         processo.DefinirRegrasDerivacao([
-            ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA", [
+            ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA", [
                 RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!,
                 RegraDerivacaoConfigurada.Criar(1, "AC", [
                     CondicaoRegraDerivacao.Criar(0, "RENDA", Operador.Igual, JsonSerializer.SerializeToElement("ATE_1_SM")).Value!,
@@ -215,15 +215,15 @@ internal static class EnvelopeDeReferencia
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
     }
 
-    private static FatoColetado FatoCorRaca() =>
-        FatoColetadoDeTeste.Coletando("COR_RACA", 0)
+    private static DadoColetado DadoCorRaca() =>
+        DadoColetadoDeTeste.Coletando("COR_RACA", 0)
             .ComRotulo("Cor ou raça")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
 
-    private static FatoColetado FatoRendaGatadoPelaCorRaca() =>
-        FatoColetadoDeTeste.Coletando("RENDA", 1)
+    private static DadoColetado DadoRendaGatadoPelaCorRaca() =>
+        DadoColetadoDeTeste.Coletando("RENDA", 1)
             .ComRotulo("Faixa de renda familiar")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -244,7 +244,7 @@ internal static class EnvelopeDeReferencia
     /// golden fixture congele a serialização completa do item.
     /// </summary>
     /// <remarks>
-    /// O gatilho cita DOIS fatos na mesma cláusula (AND): <c>MODALIDADE</c> (categórico
+    /// O gatilho cita DOIS dados na mesma cláusula (AND): <c>MODALIDADE</c> (categórico
     /// derivado/escopo-processo) e <c>COR_RACA</c> (categórico ESTÁTICO — <c>valoresDominioDeclarados</c>
     /// populado). Sem o segundo, a variante populada daquele bloco não teria cobertura alguma.
     /// </remarks>
@@ -256,7 +256,7 @@ internal static class EnvelopeDeReferencia
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [GatilhoDaModalidade(), GatilhoDaCorRaca()]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, "ELIMINA_DO_PROCESSO", [BaseLegalDaResolucao()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPdfComTetoEJpegSemTeto(), 5_000_000, ModeloDeDeclaracaoDeResidencia(), PrazoDeNoventaDias(), ValidadeNoFimDasInscricoes()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static PrazoDeEmissao PrazoDeNoventaDias() => new PrazoDeEmissaoBuilder().Construir();
@@ -281,25 +281,25 @@ internal static class EnvelopeDeReferencia
     internal static ConfiguracaoDistribuicaoVagas DistribuicaoDeReferencia() =>
         ConfiguracaoDistribuicaoVagas.Criar(OfertaCursoFixa,
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "a"), Modalidades = [ModalidadeAmplaDeReferencia()] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static ModalidadeSelecionada ModalidadeAmplaDeReferencia() =>
         ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { Id = ModalidadeFixa, RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
 
-    private static MetadadoFatoCongelado MetadadoDaModalidade() => new(
+    private static MetadadoDadoCongelado MetadadoDaModalidade() => new(
         Codigo: "MODALIDADE",
         Dominio: TipoDoDado.Opcao,
-        Origem: OrigemFato.Calculado,
+        Origem: OrigemDado.Calculado,
         Cardinalidade: QuantidadeDeValores.VariosValores,
         PontoResolucao: "INSCRICAO",
         Binding: "REGRA_DE_CALCULO:MODALIDADE",
         ValoresDominio: null,
         ValoresDominioDeclarados: null);
 
-    private static MetadadoFatoCongelado MetadadoDaCorRaca() => new(
+    private static MetadadoDadoCongelado MetadadoDaCorRaca() => new(
         Codigo: "COR_RACA",
         Dominio: TipoDoDado.Opcao,
-        Origem: OrigemFato.Declarado,
+        Origem: OrigemDado.Declarado,
         Cardinalidade: QuantidadeDeValores.ValorUnico,
         PontoResolucao: "INSCRICAO",
         Binding: "CAMPO_FORMULARIO:COR_RACA",

@@ -98,16 +98,16 @@ public sealed class ResourceContextTests
         resultado.Value.ChamadaId.Should().BeNull();
     }
 
-    [Fact(DisplayName = "O campo do registro alvo leva o código do fato e a ocorrência, e mantém o resto do resource")]
-    public void ComCampo_FatoEOcorrencia_LevaOsDoisEMantemOResource()
+    [Fact(DisplayName = "O campo do registro alvo leva o código do dado e a ocorrência, e mantém o resto do resource")]
+    public void ComCampo_DadoEOcorrencia_LevaOsDoisEMantemOResource()
     {
         ResourceContext resource = ComOsTresEscopos(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
 
         ResourceContext comCampo = resource.ComCampo("CPF", "membro-1").Value!;
 
-        (comCampo.FatoCodigo, comCampo.Ocorrencia).Should().Be(("CPF", "membro-1"));
-        comCampo.Should().BeEquivalentTo(resource, opcoes => opcoes.Excluding(c => c.FatoCodigo).Excluding(c => c.Ocorrencia));
-        (resource.FatoCodigo, resource.Ocorrencia).Should().Be(((string?)null, (string?)null));
+        (comCampo.DadoCodigo, comCampo.Ocorrencia).Should().Be(("CPF", "membro-1"));
+        comCampo.Should().BeEquivalentTo(resource, opcoes => opcoes.Excluding(c => c.DadoCodigo).Excluding(c => c.Ocorrencia));
+        (resource.DadoCodigo, resource.Ocorrencia).Should().Be(((string?)null, (string?)null));
     }
 
     [Fact(DisplayName = "O campo fora de grupo que se repete não leva ocorrência")]
@@ -115,18 +115,18 @@ public sealed class ResourceContextTests
     {
         ResourceContext comCampo = ResourceContext.From("inscricao", ClassificacaoDeProtecao.Identificador).Value!.ComCampo("CPF", null).Value!;
 
-        comCampo.FatoCodigo.Should().Be("CPF");
+        comCampo.DadoCodigo.Should().Be("CPF");
         comCampo.Ocorrencia.Should().BeNull();
     }
 
-    [Theory(DisplayName = "Código do fato vazio ou em branco é recusado")]
+    [Theory(DisplayName = "Código do dado vazio ou em branco é recusado")]
     [InlineData("")]
     [InlineData(" ")]
-    public void ComCampo_FatoEmBranco_Recusa(string fatoCodigo)
+    public void ComCampo_DadoEmBranco_Recusa(string dadoCodigo)
     {
-        Result<ResourceContext> resultado = ResourceContext.From("inscricao", ClassificacaoDeProtecao.Interno).Value!.ComCampo(fatoCodigo, null);
+        Result<ResourceContext> resultado = ResourceContext.From("inscricao", ClassificacaoDeProtecao.Interno).Value!.ComCampo(dadoCodigo, null);
 
-        resultado.Error!.Code.Should().Be(AuthorizationErrorCodes.ResourceContextFatoInvalido);
+        resultado.Error!.Code.Should().Be(AuthorizationErrorCodes.ResourceContextDadoInvalido);
     }
 
     [Theory(DisplayName = "Ocorrência informada e em branco é recusada")]

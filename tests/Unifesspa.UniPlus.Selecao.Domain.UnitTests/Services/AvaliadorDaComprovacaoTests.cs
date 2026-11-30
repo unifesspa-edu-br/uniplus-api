@@ -21,7 +21,7 @@ public sealed class AvaliadorDaComprovacaoTests
     [Fact(DisplayName = "A ausência das regras é erro de programação")]
     public void Resolver_RegrasNulas_Lanca()
     {
-        Action resolver = () => AvaliadorDaComprovacao.Resolver(null!, SemFatos, SemApresentacoes);
+        Action resolver = () => AvaliadorDaComprovacao.Resolver(null!, SemDados, SemApresentacoes);
 
         resolver.Should().Throw<ArgumentNullException>().WithParameterName("regras");
     }
@@ -124,12 +124,12 @@ public sealed class AvaliadorDaComprovacaoTests
     [Fact(DisplayName = "Grupo com todos os itens não exigidos também não é exigido")]
     public void Grupo_TodosNaoAplicaveis_NaoAplicavel()
     {
-        DocumentoExigido a = DocumentoCondicional("FATO_X");
-        DocumentoExigido b = DocumentoCondicional("FATO_X");
+        DocumentoExigido a = DocumentoCondicional("DADO_X");
+        DocumentoExigido b = DocumentoCondicional("DADO_X");
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, null, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(a, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(b, 1).Value!]).Value!;
 
-        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), fatos: Fatos("FATO_X", false));
+        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), dados: Dados("DADO_X", false));
 
         resultado.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.NaoExigida);
     }
@@ -138,15 +138,15 @@ public sealed class AvaliadorDaComprovacaoTests
     public void Grupo_MaximoAtingivelMenorQueN_Impossivel()
     {
         DocumentoExigido cumprida = DocumentoGeral();
-        DocumentoExigido naoAplicavel1 = DocumentoCondicional("FATO_X");
-        DocumentoExigido naoAplicavel2 = DocumentoCondicional("FATO_X");
+        DocumentoExigido naoAplicavel1 = DocumentoCondicional("DADO_X");
+        DocumentoExigido naoAplicavel2 = DocumentoCondicional("DADO_X");
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(cumprida, 0).Value!,
              RegraDeComprovacao.CriarRegraDeDocumento(naoAplicavel1, 1).Value!,
              RegraDeComprovacao.CriarRegraDeDocumento(naoAplicavel2, 2).Value!]).Value!;
 
         Result<ResultadoDaComprovacao> resultado = Resolver(
-            Regras(regraSemGrupo), fatos: Fatos("FATO_X", false), apresentacoes: Apresenta(cumprida));
+            Regras(regraSemGrupo), dados: Dados("DADO_X", false), apresentacoes: Apresenta(cumprida));
 
         resultado.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.SemPossibilidadeDeCumprimento);
     }
@@ -154,44 +154,44 @@ public sealed class AvaliadorDaComprovacaoTests
     [Fact(DisplayName = "Regra de documento que aguarda dados mantém a espera do grupo")]
     public void Grupo_RegraQueAguardaDados_MantemPendente()
     {
-        DocumentoExigido indeterminada = DocumentoCondicional("FATO_X");
+        DocumentoExigido indeterminada = DocumentoCondicional("DADO_X");
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, null, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(indeterminada, 0).Value!]).Value!;
 
-        // FATO_X ausente do dicionário de fatos resolvidos — Ternario.Indeterminado.
+        // DADO_X ausente do dicionário de dados resolvidos — Ternario.Indeterminado.
         Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo));
 
         resultado.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.AguardandoDados);
     }
 
-    [Fact(DisplayName = "Fato ausente e fato não aplicável produzem situações distintas")]
-    public void RegraDeDocumento_FatoAusenteVersusNaoAplicavel_EstadosOpostos()
+    [Fact(DisplayName = "Dado ausente e dado não aplicável produzem situações distintas")]
+    public void RegraDeDocumento_DadoAusenteVersusNaoAplicavel_EstadosOpostos()
     {
         RegraDeComprovacao regraSemGrupo = GrupoComDocumentoCondicional("CONCORRER_PCD");
 
-        // Ausente do dicionário: nada se sabe sobre o fato, a exigência segue pendente.
-        Result<ResultadoDaComprovacao> comFatoAusente = Resolver(Regras(regraSemGrupo));
+        // Ausente do dicionário: nada se sabe sobre o dado, a exigência segue pendente.
+        Result<ResultadoDaComprovacao> comDadoAusente = Resolver(Regras(regraSemGrupo));
 
         // Declarado não-aplicável: a pré-condição do campo é falsa, a exigência está resolvida
         // como não-exigida — e o candidato não é cobrado por um documento que não lhe cabe.
-        Dictionary<string, FatoResolvido> naoAplicavel = FatoNaoAplicavel("CONCORRER_PCD");
-        Result<ResultadoDaComprovacao> comFatoNaoAplicavel = Resolver(Regras(regraSemGrupo), naoAplicavel);
+        Dictionary<string, DadoResolvido> naoAplicavel = DadoNaoAplicavel("CONCORRER_PCD");
+        Result<ResultadoDaComprovacao> comDadoNaoAplicavel = Resolver(Regras(regraSemGrupo), naoAplicavel);
 
-        comFatoAusente.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.AguardandoDados);
-        comFatoNaoAplicavel.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(
+        comDadoAusente.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.AguardandoDados);
+        comDadoNaoAplicavel.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(
             SituacaoDaComprovacao.NaoExigida,
-            "a ausência do fato é pendência; a inaplicabilidade declarada é resposta definitiva");
+            "a ausência do dado é pendência; a inaplicabilidade declarada é resposta definitiva");
     }
 
     [Fact(DisplayName = "Grupo que exige todos os itens desconsidera item não exigido")]
     public void GrupoDeTodos_AlternativaNaoAplicavelIgnorada()
     {
         DocumentoExigido a = DocumentoGeral();
-        DocumentoExigido b = DocumentoCondicional("FATO_X");
+        DocumentoExigido b = DocumentoCondicional("DADO_X");
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(a, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(b, 1).Value!]).Value!;
 
-        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), fatos: Fatos("FATO_X", false), apresentacoes: Apresenta(a));
+        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), dados: Dados("DADO_X", false), apresentacoes: Apresenta(a));
 
         resultado.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.Cumprida);
     }
@@ -201,18 +201,18 @@ public sealed class AvaliadorDaComprovacaoTests
     [InlineData(true, "LACTANTE", SituacaoDaComprovacao.NaoExigida, SituacaoDaComprovacao.PendenteDeComprovacao)]
     [InlineData(true, "PESSOA_IDOSA", SituacaoDaComprovacao.NaoExigida, SituacaoDaComprovacao.NaoExigida)]
     [InlineData(false, "PCD", SituacaoDaComprovacao.NaoExigida, SituacaoDaComprovacao.NaoExigida)]
-    public void RegraDeDocumento_DocumentosDoAtendimentoEspecializado_SaoExigidosPeloFato(
+    public void RegraDeDocumento_DocumentosDoAtendimentoEspecializado_SaoExigidosPeloDado(
         bool solicita, string condicao, SituacaoDaComprovacao laudo, SituacaoDaComprovacao certidao)
     {
         RegraDeComprovacao regraDeLaudo = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoDeAtendimento("LAUDO_MEDICO", "PCD", "DISLEXIA"), 0).Value!;
         RegraDeComprovacao regraDeCertidao = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoDeAtendimento("CERTIDAO_NASCIMENTO", "LACTANTE"), 1).Value!;
-        Dictionary<string, FatoResolvido> fatos = new(StringComparer.Ordinal)
+        Dictionary<string, DadoResolvido> dados = new(StringComparer.Ordinal)
         {
-            ["SOLICITA_ATENDIMENTO_ESPECIALIZADO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(solicita)),
-            ["CONDICAO_ATENDIMENTO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(new[] { condicao })),
+            ["SOLICITA_ATENDIMENTO_ESPECIALIZADO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(solicita)),
+            ["CONDICAO_ATENDIMENTO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(new[] { condicao })),
         };
 
-        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraDeLaudo, regraDeCertidao), fatos);
+        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraDeLaudo, regraDeCertidao), dados);
 
         resultado.Value!.SituacoesPorRegra[regraDeLaudo.Id].Should().Be(laudo);
         resultado.Value!.SituacoesPorRegra[regraDeCertidao.Id].Should().Be(certidao);
@@ -223,14 +223,14 @@ public sealed class AvaliadorDaComprovacaoTests
     {
         DocumentoExigido a = DocumentoGeral();
         DocumentoExigido cumprida = DocumentoGeral();
-        DocumentoExigido naoAplicavel = DocumentoCondicional("FATO_X");
+        DocumentoExigido naoAplicavel = DocumentoCondicional("DADO_X");
         RegraDeComprovacao grupoSemPossibilidadeDeCumprimento = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(cumprida, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(naoAplicavel, 1).Value!]).Value!;
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(a, 0).Value!, grupoSemPossibilidadeDeCumprimento]).Value!;
 
         Result<ResultadoDaComprovacao> resultado = Resolver(
-            Regras(regraSemGrupo), fatos: Fatos("FATO_X", false), apresentacoes: Apresenta(a, cumprida));
+            Regras(regraSemGrupo), dados: Dados("DADO_X", false), apresentacoes: Apresenta(a, cumprida));
 
         resultado.Value!.SituacoesPorRegra[grupoSemPossibilidadeDeCumprimento.Id].Should().Be(SituacaoDaComprovacao.SemPossibilidadeDeCumprimento);
         resultado.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.SemPossibilidadeDeCumprimento);
@@ -245,13 +245,13 @@ public sealed class AvaliadorDaComprovacaoTests
             })]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, "RETIRA_O_ACRESCIMO", []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
-    private static Dictionary<string, FatoResolvido> FatoNaoAplicavel(string codigo) =>
-        new(StringComparer.Ordinal) { [codigo] = FatoResolvido.NaoAplicavel() };
+    private static Dictionary<string, DadoResolvido> DadoNaoAplicavel(string codigo) =>
+        new(StringComparer.Ordinal) { [codigo] = DadoResolvido.NaoAplicavel() };
 
-    private static RegraDeComprovacao GrupoComDocumentoCondicional(string fato) =>
+    private static RegraDeComprovacao GrupoComDocumentoCondicional(string dado) =>
         RegraDeComprovacao.CriarGrupo(
-            new(FormaDeComprovacao.QuantidadeMinimaDeItens, null, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(DocumentoCondicional(fato), 0).Value!]).Value!;
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, null, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(DocumentoCondicional(dado), 0).Value!]).Value!;
 
 }

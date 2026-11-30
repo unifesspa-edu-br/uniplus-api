@@ -18,24 +18,24 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// A publicação e a retificação recopiam do catálogo só o fato que nenhuma versão publicada coletou;
-/// o já coletado não é recopiado, mas o campo dele segue coerente com o fato do catálogo.
+/// A publicação e a retificação recopiam do catálogo só o dado que nenhuma versão publicada coletou;
+/// o já coletado não é recopiado, mas o campo dele segue coerente com o dado do catálogo.
 /// </summary>
 public sealed class ReconferenciaDasCopiasDoItemTests
 {
-    private static FatoCandidatoView Fato(string codigo) => CatalogoDoConjuntoBasico.Fatos.Single(f => f.Codigo == codigo);
+    private static DadoCandidatoView Dado(string codigo) => CatalogoDoConjuntoBasico.Dados.Single(f => f.Codigo == codigo);
 
-    private static IReadOnlyList<FatoCandidatoView> CatalogoCom(string codigo, Func<FatoCandidatoView, FatoCandidatoView> altera) =>
+    private static IReadOnlyList<DadoCandidatoView> CatalogoCom(string codigo, Func<DadoCandidatoView, DadoCandidatoView> altera) =>
         CatalogoComAlteracoes((codigo, altera));
 
-    private static IReadOnlyList<FatoCandidatoView> CatalogoComAlteracoes(
-        params (string Codigo, Func<FatoCandidatoView, FatoCandidatoView> Altera)[] alteracoes) =>
-        [.. CatalogoDoConjuntoBasico.Fatos.Select(f => alteracoes.FirstOrDefault(a => a.Codigo == f.Codigo).Altera?.Invoke(f) ?? f)];
+    private static IReadOnlyList<DadoCandidatoView> CatalogoComAlteracoes(
+        params (string Codigo, Func<DadoCandidatoView, DadoCandidatoView> Altera)[] alteracoes) =>
+        [.. CatalogoDoConjuntoBasico.Dados.Select(f => alteracoes.FirstOrDefault(a => a.Codigo == f.Codigo).Altera?.Invoke(f) ?? f)];
 
-    private static FatoColetado Texto(string codigo, int ordem, string formato) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).DeTexto(formato).Construir();
+    private static DadoColetado Texto(string codigo, int ordem, string formato) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).DeTexto(formato).Construir();
 
-    private static HashSet<string> Coletados(params string[] fatos) => new(fatos, StringComparer.Ordinal);
+    private static HashSet<string> Coletados(params string[] dados) => new(dados, StringComparer.Ordinal);
 
     private static ProcessoSeletivo ProcessoConforme() => ProcessoSeletivoConformeBuilder.Criar("PS Cópias do item", out _);
 
@@ -47,10 +47,10 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         return processo;
     }
 
-    private static FatoColetado ItemDe(ProcessoSeletivo processo, string codigo) =>
-        processo.FatosColetados.Single(f => f.FatoCodigo == codigo);
+    private static DadoColetado ItemDe(ProcessoSeletivo processo, string codigo) =>
+        processo.DadosColetados.Single(f => f.DadoCodigo == codigo);
 
-    private static IReadOnlyList<FatoCandidatoView> SemAPretaEmCorRaca(IReadOnlyList<FatoCandidatoView> catalogo) =>
+    private static IReadOnlyList<DadoCandidatoView> SemAPretaEmCorRaca(IReadOnlyList<DadoCandidatoView> catalogo) =>
         [.. catalogo.Select(static f => f.Codigo != "COR_RACA" ? f : f with
         {
             ValoresDominio = [.. f.ValoresDominio!.Where(static v => v != "PRETA")],
@@ -60,31 +60,31 @@ public sealed class ReconferenciaDasCopiasDoItemTests
     private static PredicadoDnf QuandoCorRacaEPreta() => PredicadoDnf.CriarDeCondicoesAgrupadas(
         [(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, System.Text.Json.JsonSerializer.SerializeToElement("PRETA")).Value!)]).Value!;
 
-    private static FatoCandidatoView FatoDeFormularioNovo(string codigo, string nome, string? escopo = null) => Fato("DESEJA_NOME_SOCIAL") with
+    private static DadoCandidatoView DadoDeFormularioNovo(string codigo, string nome, string? escopo = null) => Dado("DESEJA_NOME_SOCIAL") with
     {
         Id = Guid.CreateVersion7(),
         Codigo = codigo,
         Nome = nome,
         Binding = $"CAMPO_FORMULARIO:{codigo}",
-        Escopo = escopo is null ? Fato("DESEJA_NOME_SOCIAL").Escopo : CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter(escopo)),
+        Escopo = escopo is null ? Dado("DESEJA_NOME_SOCIAL").Escopo : CodigoComRotulo<EscopoDado>.De(CatalogoDe<EscopoDado>.Obter(escopo)),
     };
 
-    [Fact(DisplayName = "O fato que nenhuma versão publicada coletou é recopiado; o já coletado fica como está")]
-    public void Aplicar_FatoJaColetadoNaoERecopiado()
+    [Fact(DisplayName = "O dado que nenhuma versão publicada coletou é recopiado; o já coletado fica como está")]
+    public void Aplicar_DadoJaColetadoNaoERecopiado()
     {
         ProcessoSeletivo processo = ProcessoComCpfERgNumero();
 
-        ReconferenciaDeTeste.Aplicar(processo, CatalogoDoConjuntoBasico.Fatos, Coletados("RG_NUMERO")).IsSuccess.Should().BeTrue();
+        ReconferenciaDeTeste.Aplicar(processo, CatalogoDoConjuntoBasico.Dados, Coletados("RG_NUMERO")).IsSuccess.Should().BeTrue();
 
         ItemDe(processo, "CPF").ClassificacaoProtecao.Should().Be("IDENTIFICADOR");
-        ItemDe(processo, "RG_NUMERO").ClassificacaoProtecao.Should().Be("PESSOAL", "o fato já coletado segue a guarda da retificação contra troca de eixo");
+        ItemDe(processo, "RG_NUMERO").ClassificacaoProtecao.Should().Be("PESSOAL", "o dado já coletado segue a guarda da retificação contra troca de eixo");
     }
 
-    [Fact(DisplayName = "A hipótese legal e a finalidade são recopiadas do catálogo com a classificação, enquanto nenhuma versão publicada coletou o fato")]
+    [Fact(DisplayName = "A hipótese legal e a finalidade são recopiadas do catálogo com a classificação, enquanto nenhuma versão publicada coletou o dado")]
     public void Aplicar_RecopiaAHipoteseLegalEAFinalidade()
     {
         ProcessoSeletivo processo = ProcessoComCpfERgNumero();
-        IReadOnlyList<FatoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Fatos.Select(static f => f.Codigo is "CPF" or "RG_NUMERO"
+        IReadOnlyList<DadoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Dados.Select(static f => f.Codigo is "CPF" or "RG_NUMERO"
             ? f with { HipoteseLegal = CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter("EXECUCAO_POLITICAS_PUBLICAS")), FinalidadeTratamento = "Finalidade nova do catálogo." }
             : f)];
 
@@ -92,14 +92,14 @@ public sealed class ReconferenciaDasCopiasDoItemTests
 
         ItemDe(processo, "CPF").HipoteseLegal.Should().Be("EXECUCAO_POLITICAS_PUBLICAS");
         ItemDe(processo, "CPF").FinalidadeTratamento.Should().Be("Finalidade nova do catálogo.");
-        ItemDe(processo, "RG_NUMERO").HipoteseLegal.Should().Be(ProtecaoDoFatoDeTeste.HipoteseLegal, "o fato já coletado mantém o que a versão publicada congelou");
-        ItemDe(processo, "RG_NUMERO").FinalidadeTratamento.Should().Be(ProtecaoDoFatoDeTeste.Finalidade, ProtecaoDoFatoDeTeste.Descricao);
+        ItemDe(processo, "RG_NUMERO").HipoteseLegal.Should().Be(ProtecaoDoDadoDeTeste.HipoteseLegal, "o dado já coletado mantém o que a versão publicada congelou");
+        ItemDe(processo, "RG_NUMERO").FinalidadeTratamento.Should().Be(ProtecaoDoDadoDeTeste.Finalidade, ProtecaoDoDadoDeTeste.Descricao);
     }
 
-    [Fact(DisplayName = "O fato já coletado cujo catálogo mudou de forma incompatível é recusado, orientando desfazer a correção")]
-    public void Aplicar_FatoJaColetadoIncoerente_Recusa()
+    [Fact(DisplayName = "O dado já coletado cujo catálogo mudou de forma incompatível é recusado, orientando desfazer a correção")]
+    public void Aplicar_DadoJaColetadoIncoerente_Recusa()
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = CatalogoCom("DESEJA_NOME_SOCIAL", static f => f with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) });
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoCom("DESEJA_NOME_SOCIAL", static f => f with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) });
 
         Result resposta = ReconferenciaDeTeste.Aplicar(ProcessoConforme(), catalogo, Coletados("DESEJA_NOME_SOCIAL"));
 
@@ -111,7 +111,7 @@ public sealed class ReconferenciaDasCopiasDoItemTests
     [Fact(DisplayName = "A recusa de coerência traz a causa real do campo, inclusive a fonte de valores")]
     public void Aplicar_IncoerenciaPorFonte_NomeiaAFonte()
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = CatalogoCom("RG_UF", static f => f with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios) });
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoCom("RG_UF", static f => f with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios) });
 
         Result resposta = ReconferenciaDeTeste.Aplicar(ProcessoConforme(), catalogo, null);
 
@@ -119,19 +119,19 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         resposta.Error!.Message.Should().Contain("fonte de valores 'MUNICIPIOS'").And.Contain("Regrave o item");
     }
 
-    [Fact(DisplayName = "A restrição de opções que cita valor que o fato deixou de ter é recusada")]
+    [Fact(DisplayName = "A restrição de opções que cita valor que o dado deixou de ter é recusada")]
     public void Aplicar_RestricaoDeOpcoesForaDoDominio_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        FatoColetado corRaca = FatoColetadoDeTeste.Coletando("COR_RACA", 0)
+        DadoColetado corRaca = DadoColetadoDeTeste.Coletando("COR_RACA", 0)
             .ComRotulo("Cor ou raça")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComRestricoes(new OpcoesPermitidas([new OpcoesCondicionadas(null, ["BRANCA", "PRETA"])]))
             .Construir();
         processo.DefinirItens([corRaca]).IsSuccess.Should().BeTrue();
-        ReconferenciaDeTeste.Aplicar(processo, CatalogoDoConjuntoBasico.Fatos, null).IsSuccess.Should().BeTrue("o domínio atual tem os dois valores");
+        ReconferenciaDeTeste.Aplicar(processo, CatalogoDoConjuntoBasico.Dados, null).IsSuccess.Should().BeTrue("o domínio atual tem os dois valores");
 
-        Result resposta = ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(CatalogoDoConjuntoBasico.Fatos), null);
+        Result resposta = ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(CatalogoDoConjuntoBasico.Dados), null);
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Error!.Message.Should().Contain("Cor ou raça");
@@ -140,9 +140,9 @@ public sealed class ReconferenciaDasCopiasDoItemTests
     [Fact(DisplayName = "A recusa junta todos os itens incoerentes no mesmo lote, cada um no caminho do próprio item, pela posição dele no documento")]
     public void Aplicar_VariosItensIncoerentes_AcumulaTodasAsRecusas()
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = CatalogoComAlteracoes(
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoComAlteracoes(
             ("DESEJA_NOME_SOCIAL", static f => f with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) }),
-            ("RG_UF", static f => f with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios) }));
+            ("RG_UF", static f => f with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios) }));
 
         Result resposta = ReconferenciaDeTeste.Aplicar(ProcessoConforme(), catalogo, null);
 
@@ -153,11 +153,11 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         resposta.Errors.Select(static e => e.Error.Message).Should().Contain(m => m.Contains("fonte de valores 'MUNICIPIOS'"));
     }
 
-    [Fact(DisplayName = "O predicado de obrigatoriedade que cita valor que o fato deixou de ter é recusado, como na gravação do item")]
+    [Fact(DisplayName = "O predicado de obrigatoriedade que cita valor que o dado deixou de ter é recusado, como na gravação do item")]
     public void Aplicar_PredicadoDeObrigatoriedadeComValorRemovido_Recusa()
     {
         ProcessoSeletivo processo = ProcessoComItemObrigatorioQuandoCorRacaEPreta();
-        IReadOnlyList<FatoCandidatoView> vigente = CatalogoDoConjuntoBasico.Com([FatoDeFormularioNovo("TEM_RENDA", "Tem renda?")]);
+        IReadOnlyList<DadoCandidatoView> vigente = CatalogoDoConjuntoBasico.Com([DadoDeFormularioNovo("TEM_RENDA", "Tem renda?")]);
         ReconferenciaDeTeste.Aplicar(processo, vigente, null).IsSuccess.Should().BeTrue("o domínio atual tem PRETA");
 
         Result resposta = ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(vigente), null);
@@ -165,14 +165,14 @@ public sealed class ReconferenciaDasCopiasDoItemTests
         resposta.IsFailure.Should().BeTrue();
         resposta.Errors.Should().Contain(static e => e.Field != null && e.Field.EndsWith("predicadoObrigatoriedade", StringComparison.Ordinal));
         ReconferenciaDeTeste.Aplicar(processo, SemAPretaEmCorRaca(vigente), Coletados("TEM_RENDA")).IsSuccess
-            .Should().BeTrue("o fato já coletado só tem o campo conferido");
+            .Should().BeTrue("o dado já coletado só tem o campo conferido");
     }
 
-    [Fact(DisplayName = "A exibição do grupo que cita valor que o fato deixou de ter é recusada, como na gravação do grupo")]
+    [Fact(DisplayName = "A exibição do grupo que cita valor que o dado deixou de ter é recusada, como na gravação do grupo")]
     public void Aplicar_ExibicaoDoGrupoComValorRemovido_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        IReadOnlyList<FatoCandidatoView> vigente = CatalogoDoConjuntoBasico.Com([FatoDeFormularioNovo("MENOR_SOB_GUARDA", "Menor sob guarda", "MEMBRO_GRUPO")]);
+        IReadOnlyList<DadoCandidatoView> vigente = CatalogoDoConjuntoBasico.Com([DadoDeFormularioNovo("MENOR_SOB_GUARDA", "Menor sob guarda", "MEMBRO_GRUPO")]);
         DefinirGrupoExibidoQuandoCorRacaEPreta(processo);
         ReconferenciaDeTeste.Aplicar(processo, vigente, null).IsSuccess.Should().BeTrue("o domínio atual tem PRETA");
 
@@ -186,7 +186,7 @@ public sealed class ReconferenciaDasCopiasDoItemTests
     private static ProcessoSeletivo ProcessoComItemObrigatorioQuandoCorRacaEPreta()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        FatoColetado item = FatoColetadoDeTeste.Coletando("TEM_RENDA", 100)
+        DadoColetado item = DadoColetadoDeTeste.Coletando("TEM_RENDA", 100)
             .ComRotulo("Tem renda?")
             .ComObrigatoriedade(Obrigatoriedade.Quando(QuandoCorRacaEPreta()))
             .Construir();
@@ -198,18 +198,18 @@ public sealed class ReconferenciaDasCopiasDoItemTests
 
     private static void DefinirGrupoExibidoQuandoCorRacaEPreta(ProcessoSeletivo processo)
     {
-        FatoColetado[] itens = [.. processo.FatosColetados.Where(f => f.FormularioId == processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id)];
+        DadoColetado[] itens = [.. processo.DadosColetados.Where(f => f.FormularioId == processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id)];
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", itens.Max(static f => f.Ordem) + 1)
             .NaSecao(itens.First().PaginaCodigo)
             .ComOcorrencias(0, 10)
             .ExibidoQuando(QuandoCorRacaEPreta())
-            .ComCampos(FatoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 0).ComRotulo("Menor sob guarda").Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 0).ComRotulo("Menor sob guarda").Construir())
             .Construir();
-        Result definido = processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [grupo]);
+        Result definido = processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [grupo]);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
 
-    private static void DefinirItemNaHabilitacao(ProcessoSeletivo processo, FatoColetado item)
+    private static void DefinirItemNaHabilitacao(ProcessoSeletivo processo, DadoColetado item)
     {
         Result definido = processo.DefinirItens([item], papel: PapelDoFormularioDeTeste.Habilitacao);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
@@ -219,9 +219,9 @@ public sealed class ReconferenciaDasCopiasDoItemTests
     public void Aplicar_ItensIncoerentesEmDoisFormularios_CaminhosDistintos()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        DefinirItemNaHabilitacao(processo, FatoColetadoDeTeste.Coletando("SITUACAO_EXTRA", 0).ComRotulo("Situação extra").Construir());
-        IReadOnlyList<FatoCandidatoView> catalogo = [
-            .. CatalogoDoConjuntoBasico.Com([FatoDeFormularioNovo("SITUACAO_EXTRA", "Situação extra")])
+        DefinirItemNaHabilitacao(processo, DadoColetadoDeTeste.Coletando("SITUACAO_EXTRA", 0).ComRotulo("Situação extra").Construir());
+        IReadOnlyList<DadoCandidatoView> catalogo = [
+            .. CatalogoDoConjuntoBasico.Com([DadoDeFormularioNovo("SITUACAO_EXTRA", "Situação extra")])
                 .Select(static f => f.Codigo is "DESEJA_NOME_SOCIAL" or "SITUACAO_EXTRA" ? f with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) } : f),
         ];
 
@@ -238,9 +238,9 @@ public sealed class ReconferenciaDasCopiasDoItemTests
     {
         ProcessoSeletivo processo = ProcessoConforme();
         string antes = ItemDe(processo, "CPF").ClassificacaoProtecao;
-        IReadOnlyList<FatoCandidatoView> catalogo = CatalogoComAlteracoes(
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoComAlteracoes(
             ("CPF", static f => f with { ClassificacaoProtecao = CodigoComRotulo<ClassificacaoDeProtecao>.De(ClassificacaoDeProtecao.Publico) }),
-            ("RG_UF", static f => f with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios) }));
+            ("RG_UF", static f => f with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios) }));
         antes.Should().NotBe("PUBLICO", "pré-condição: há cópia a refazer");
 
         Result resposta = ReconferenciaDeTeste.Aplicar(processo, catalogo, null);

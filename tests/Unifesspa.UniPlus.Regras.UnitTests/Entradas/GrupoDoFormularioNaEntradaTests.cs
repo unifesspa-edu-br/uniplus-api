@@ -30,6 +30,6 @@ public sealed class GrupoDoFormularioNaEntradaTests
 
         entrada.Exibicao.Should().BeNull();
         entrada.Obrigatoriedade!.Tipo.Should().Be("QUANDO");
-        entrada.Obrigatoriedade.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Fato.Should().Be("ANTERIOR");
+        entrada.Obrigatoriedade.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Dado.Should().Be("ANTERIOR");
     }
 }

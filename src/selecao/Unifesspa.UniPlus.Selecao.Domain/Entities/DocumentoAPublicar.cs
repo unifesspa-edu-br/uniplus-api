@@ -62,7 +62,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// Chave da cópia gravada, só na confirmação — <see langword="null"/> enquanto pendente. Nunca é
     /// alvo de URL pré-assinada de PUT (essas só apontam para <see cref="ObjectKey"/>): a cópia do
     /// conteúdo já validado para esta chave, feita no mesmo passo de <see cref="Confirmar"/>, é o
-    /// que torna o documento confirmado imutável de fato — sem ela, o titular da URL de envio
+    /// que torna o documento confirmado imutável de dado — sem ela, o titular da URL de envio
     /// poderia sobrescrever o conteúdo até o TTL expirar, mesmo com o registro já confirmado.
     /// </summary>
     public string? ObjectKeyConfirmado { get; private set; }

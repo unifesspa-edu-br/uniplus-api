@@ -43,7 +43,7 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
     public async Task Componente_Declarado_SaiPeloCodigo()
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("RENDA_FAMILIAR_PER_CAPITA", "PESSOAL", TipoDeCampo.Numero, JsonSerializer.SerializeToElement(1234.56m), new MetadadosDoFatoDeTeste
+            .Dado("RENDA_FAMILIAR_PER_CAPITA", "PESSOAL", TipoDeCampo.Numero, JsonSerializer.SerializeToElement(1234.56m), new MetadadosDoDadoDeTeste
             {
                 Componente = "MOEDA",
             });
@@ -60,7 +60,7 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
     public async Task Opcao_SaiComCodigoERotulo()
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("COR_RACA", "PESSOAL", TipoDeCampo.EscolhaUnica, Texto("PARDA"));
+            .Dado("COR_RACA", "PESSOAL", TipoDeCampo.EscolhaUnica, Texto("PARDA"));
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, ComDadosPessoais());
 
@@ -75,7 +75,7 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
     public async Task Opcao_ComponenteDeExibicao_PreservaValorCongelado(string? componente, string codigoComponente)
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("SITUACAO_TESTE", "PESSOAL", TipoDeCampo.EscolhaUnica, Texto("EM_ANALISE"), new MetadadosDoFatoDeTeste { Componente = componente })
+            .Dado("SITUACAO_TESTE", "PESSOAL", TipoDeCampo.EscolhaUnica, Texto("EM_ANALISE"), new MetadadosDoDadoDeTeste { Componente = componente })
             .OpcaoCongelada("SITUACAO_TESTE", "EM_ANALISE", "Em análise");
 
         ItemDeRespostaDto item = ItensDe(await ConsultarDto(cenario, ComDadosPessoais())).Single();
@@ -91,7 +91,7 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
     public async Task Uf_SaiPeloNome(string valor)
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("NATURALIDADE_UF", "PESSOAL", TipoDeCampo.EscolhaUnica, Texto(valor), new MetadadosDoFatoDeTeste
+            .Dado("NATURALIDADE_UF", "PESSOAL", TipoDeCampo.EscolhaUnica, Texto(valor), new MetadadosDoDadoDeTeste
             {
                 OrigemValores = OrigemValoresColeta.UnidadesFederativas,
             });
@@ -116,7 +116,7 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
         RotuloDe(dto.Derivados.Single()).Should().Be("Salvador");
     }
 
-    [Fact(DisplayName = "Fato derivado sai pelo nome, pela classificação e pelo tipo que a publicação congelou; o derivado sem aprovação fica de fora")]
+    [Fact(DisplayName = "Dado derivado sai pelo nome, pela classificação e pelo tipo que a publicação congelou; o derivado sem aprovação fica de fora")]
     public async Task Derivado_SaiPeloQueAPublicacaoCongelou()
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
@@ -134,8 +134,8 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
     public async Task Secao_SaiComOTituloCongelado()
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("NOME", "PESSOAL", TipoDeCampo.Texto, Texto("Fernanda"), secao: "DADOS", ordem: 0)
-            .Fato("ANTIGO", "PESSOAL", TipoDeCampo.Texto, Texto("a"), secao: "SECAO_QUE_A_VERSAO_NAO_TEM", ordem: 1);
+            .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, Texto("Fernanda"), secao: "DADOS", ordem: 0)
+            .Dado("ANTIGO", "PESSOAL", TipoDeCampo.Texto, Texto("a"), secao: "SECAO_QUE_A_VERSAO_NAO_TEM", ordem: 1);
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, ComDadosPessoais());
 
@@ -150,7 +150,7 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
 
     private static InscricaoAdministrativaDeTeste CenarioComMunicipio(JsonElement salvador) =>
         new InscricaoAdministrativaDeTeste(PersonasDeTeste.ErickIsaacRamos)
-            .Fato("NATURALIDADE_MUNICIPIO", "PESSOAL", TipoDeCampo.Municipio, salvador, new MetadadosDoFatoDeTeste
+            .Dado("NATURALIDADE_MUNICIPIO", "PESSOAL", TipoDeCampo.Municipio, salvador, new MetadadosDoDadoDeTeste
             {
                 Restricoes = [new MunicipiosDaUf("NATURALIDADE_UF")],
             })
@@ -162,17 +162,17 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
             .NaSecao("DADOS")
             .ComRotulo("Locais")
             .ComOcorrencias(0, null)
-            .ComCampos(FatoColetadoDeTeste.Coletando("LOCAL_MUNICIPIO", 0)
+            .ComCampos(DadoColetadoDeTeste.Coletando("LOCAL_MUNICIPIO", 0)
                 .ComRotulo("Município do local")
                 .DoTipo(TipoDeCampo.Municipio)
-                .ComCopia(ProtecaoDoFatoDeTeste.Copia() with { HipoteseLegal = InscricaoAdministrativaDeTeste.Hipotese, Descricao = "Município do local" })
+                .ComCopia(ProtecaoDoDadoDeTeste.Copia() with { HipoteseLegal = InscricaoAdministrativaDeTeste.Hipotese, Descricao = "Município do local" })
                 .ComRestricoes(new MunicipiosDaUf("NATURALIDADE_UF"))
                 .Construir())
             .Construir();
     private static InscricaoAdministrativaDeTeste ComAjudaEDescricao()
     {
         return new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("NOME", "PESSOAL", TipoDeCampo.Texto, Texto("Fernanda"), new MetadadosDoFatoDeTeste
+            .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, Texto("Fernanda"), new MetadadosDoDadoDeTeste
             {
                 Ajuda = "Digite o nome como no documento",
                 Descricao = "Nome civil do candidato",

@@ -14,11 +14,11 @@ public sealed class SqlDasSementesTests
     private static string[] Registrado(string arquivo) =>
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Sementes", "Fixtures", arquivo));
 
-    [Fact(DisplayName = "A semente do PSR Medicina 2027 grava o tipo de processo, os termos com a versão promovida e os fatos com os valores, como registrado")]
-    public void TipoTermosEFatos_GravamOQueEstaRegistrado()
+    [Fact(DisplayName = "A semente do PSR Medicina 2027 grava o tipo de processo, os termos com a versão promovida e os dados com os valores, como registrado")]
+    public void TipoTermosEDados_GravamOQueEstaRegistrado()
     {
-        SementePsrMedicina2027.ComandosDoTipoTermosEFatos().Select(static c => c.Texto)
-            .Should().Equal(Registrado("psr-medicina-2027-tipo-termos-e-fatos.sql"));
+        SementePsrMedicina2027.ComandosDoTipoTermosEDados().Select(static c => c.Texto)
+            .Should().Equal(Registrado("psr-medicina-2027-tipo-termos-e-dados.sql"));
     }
 
     [Fact(DisplayName = "A semente do PSR Medicina 2027 grava os modelos de inscrição e de habilitação, ativos e com o conteúdo serializado, como registrado")]

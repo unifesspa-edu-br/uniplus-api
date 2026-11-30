@@ -21,12 +21,12 @@ public sealed class ExclusividadeEntreCotaEAcaoAfirmativaTests
 {
     private const string AcQuilombola = "AC_Q";
 
-    private static readonly PredicadoDnf CotaDaLei = Exige((OpcaoPelasCotasDaLei.Fato, true));
+    private static readonly PredicadoDnf CotaDaLei = Exige((OpcaoPelasCotasDaLei.Dado, true));
     private static readonly PredicadoDnf CotaDaLeiParaPessoaComDeficiencia =
-        Exige((OpcaoPelasCotasDaLei.Fato, true), ("PCD", true), ("CONCORRER_PCD", true));
+        Exige((OpcaoPelasCotasDaLei.Dado, true), ("PCD", true), ("CONCORRER_PCD", true));
     private static readonly PredicadoDnf ReservaParaPessoaComDeficiencia = Exige(("PCD", true), ("CONCORRER_PCD", true));
     private static readonly PredicadoDnf RegraAntigaDaReserva =
-        Exige((OpcaoPelasCotasDaLei.Fato, false), ("PCD", true), ("CONCORRER_PCD", true));
+        Exige((OpcaoPelasCotasDaLei.Dado, false), ("PCD", true), ("CONCORRER_PCD", true));
 
     [Fact(DisplayName = "A reserva para pessoa com deficiência junto das cotas da lei deixa o item verde, e o processo publica")]
     public void ReservaParaPessoaComDeficienciaJuntoDasCotas_ItemVerdeEPublica()

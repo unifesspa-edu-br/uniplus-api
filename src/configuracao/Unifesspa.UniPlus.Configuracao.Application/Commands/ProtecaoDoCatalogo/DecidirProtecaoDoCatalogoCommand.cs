@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// A decisão do Representante do controlador sobre a proteção de dados de um tipo de documento ou fato do candidato que
+/// A decisão do Representante do controlador sobre a proteção de dados de um tipo de documento ou dado do candidato que
 /// está numa solicitação (ADR-0153): aprova a proteção declarada, recomenda o ajuste indicando a classificação correta,
 /// ou a devolve com a justificativa.
 /// </summary>

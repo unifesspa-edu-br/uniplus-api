@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// A conferência do item do formulário contra o fato do catálogo, uma só para a gravação do item e
+/// A conferência do item do formulário contra o dado do catálogo, uma só para a gravação do item e
 /// para a reconferência ao congelar: a coerência do campo e a semântica da pré-condição, do
 /// predicado de obrigatoriedade, das restrições e do impedimento contra o vocabulário e os
 /// domínios do catálogo. Acumula toda violação independente (ADR-0125).
@@ -20,9 +20,9 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 internal static class ConferenciaDoItemNoCatalogo
 {
     /// <summary>O caminho da exibição do item, onde se aponta a recusa da forma e a da semântica dela.</summary>
-    public static readonly string CaminhoDaExibicao = $"{FatoColetadoInput.CaminhoDasRegras}.exibicao";
+    public static readonly string CaminhoDaExibicao = $"{DadoColetadoInput.CaminhoDasRegras}.exibicao";
 
-    private static readonly string RegrasNoItem = $"{FatoColetadoInput.CaminhoDasRegras}.";
+    private static readonly string RegrasNoItem = $"{DadoColetadoInput.CaminhoDasRegras}.";
 
     private static readonly (string NasRegras, string NoItemPlano)[] CamposPlanosDoItem =
         [("exibicao", "precondicao"), ("obrigatoriedade.predicado", "predicadoObrigatoriedade")];
@@ -32,44 +32,44 @@ internal static class ConferenciaDoItemNoCatalogo
     private static readonly (string NasRegras, string NoGrupoPlano)[] CamposPlanosDoGrupo =
         [("exibicao", "exibicao"), ("obrigatoriedade.predicado", "predicadoObrigatoriedade")];
 
-    /// <summary>A coerência do tipo de campo com domínio, cardinalidade e fonte de valores do fato.</summary>
-    public static DomainError? Coerencia(FatoCandidatoView fato, TipoDeCampo tipoDeCampo)
+    /// <summary>A coerência do tipo de campo com domínio, cardinalidade e fonte de valores do dado.</summary>
+    public static DomainError? Coerencia(DadoCandidatoView dado, TipoDeCampo tipoDeCampo)
     {
-        ArgumentNullException.ThrowIfNull(fato);
-        return CoerenciaDoCampo.Validar(fato.Codigo, tipoDeCampo, fato.DominioValor, fato.CardinalidadeValor, fato.FonteValoresValor);
+        ArgumentNullException.ThrowIfNull(dado);
+        return CoerenciaDoCampo.Validar(dado.Codigo, tipoDeCampo, dado.DominioValor, dado.CardinalidadeValor, dado.FonteValoresValor);
     }
 
     /// <summary>
-    /// A semântica das regras do item contra o catálogo. <paramref name="fatosDaPrecondicao"/> são os
-    /// fatos que a pré-condição cita, inclusive quando a forma dela foi recusada e não há predicado.
+    /// A semântica das regras do item contra o catálogo. <paramref name="dadosDaPrecondicao"/> são os
+    /// dados que a pré-condição cita, inclusive quando a forma dela foi recusada e não há predicado.
     /// </summary>
     public static List<FieldError> Semantica(
-        FatoCandidatoView fato, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, IEnumerable<string> fatosDaPrecondicao, ContextoDoCatalogo contexto)
+        DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, IEnumerable<string> dadosDaPrecondicao, ContextoDoCatalogo contexto)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(regras);
-        ArgumentNullException.ThrowIfNull(fatosDaPrecondicao);
+        ArgumentNullException.ThrowIfNull(dadosDaPrecondicao);
         ArgumentNullException.ThrowIfNull(contexto);
         return
         [
-            .. SemanticaDasRegras(fato, tipoDeCampo, regras, contexto).Select(static erro => erro.NoCaminhoDe(FatoColetadoInput.CaminhoDasRegras)),
-            .. RecusaDeAtributoDoCandidato(fatosDaPrecondicao.Concat(FatosDasRegrasSemExibicao(regras)), contexto),
+            .. SemanticaDasRegras(dado, tipoDeCampo, regras, contexto).Select(static erro => erro.NoCaminhoDe(DadoColetadoInput.CaminhoDasRegras)),
+            .. RecusaDeAtributoDoCandidato(dadosDaPrecondicao.Concat(DadosDasRegrasSemExibicao(regras)), contexto),
         ];
     }
 
-    private static IEnumerable<FieldError> SemanticaDasRegras(FatoCandidatoView fato, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto) =>
+    private static IEnumerable<FieldError> SemanticaDasRegras(DadoCandidatoView dado, TipoDeCampo tipoDeCampo, RegrasDoCampo regras, ContextoDoCatalogo contexto) =>
     [
         .. SemanticaDoPredicado("exibicao", regras.Exibicao, contexto),
         .. SemanticaDoPredicado("obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
         .. ConferenciaNoCatalogo.SemanticaDasRestricoes(
-            contexto.FatosDasRegras[fato.Codigo], tipoDeCampo, regras.Restricoes, contexto.FatosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos),
+            contexto.DadosDasRegras[dado.Codigo], tipoDeCampo, regras.Restricoes, contexto.DadosDasRegras, contexto.Vocabulario, contexto.DominiosDinamicos),
         .. SemanticaDoPredicado("impedimento.quando", regras.Impedimento?.Quando, contexto),
     ];
 
-    private static IEnumerable<string> FatosDasRegrasSemExibicao(RegrasDoCampo regras) =>
-        regras.Obrigatoriedade.FatosCitados
-            .Concat(regras.Restricoes.SelectMany(static r => r.FatosCitados))
-            .Concat(regras.Impedimento?.FatosCitados ?? []);
+    private static IEnumerable<string> DadosDasRegrasSemExibicao(RegrasDoCampo regras) =>
+        regras.Obrigatoriedade.DadosCitados
+            .Concat(regras.Restricoes.SelectMany(static r => r.DadosCitados))
+            .Concat(regras.Impedimento?.DadosCitados ?? []);
 
     /// <summary>O predicado, quando há, confere com o vocabulário e os domínios do catálogo; a recusa aponta a regra.</summary>
     private static IEnumerable<FieldError> SemanticaDoPredicado(string regra, PredicadoDnf? predicado, ContextoDoCatalogo contexto) =>
@@ -80,7 +80,7 @@ internal static class ConferenciaDoItemNoCatalogo
 
     /// <summary>As regras não citam atributo do candidato, que não se responde; a recusa é do campo inteiro.</summary>
     private static IEnumerable<FieldError> RecusaDeAtributoDoCandidato(IEnumerable<string> citados, ContextoDoCatalogo contexto) =>
-        VocabularioDeFatos.CitacaoDeAtributoDoCandidato(citados, contexto.Fatos) is { } atributo ? [new(string.Empty, atributo)] : [];
+        VocabularioDeDados.CitacaoDeAtributoDoCandidato(citados, contexto.Dados) is { } atributo ? [new(string.Empty, atributo)] : [];
 
     /// <summary>
     /// A semântica da exibição e da obrigatoriedade do grupo contra o catálogo e a recusa de citar
@@ -94,7 +94,7 @@ internal static class ConferenciaDoItemNoCatalogo
         [
             .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.exibicao", regras.Exibicao, contexto),
             .. SemanticaDoPredicado($"{GrupoColetadoInput.CaminhoDasRegras}.obrigatoriedade.predicado", regras.Obrigatoriedade.Predicado, contexto),
-            .. RecusaDeAtributoDoCandidato(regras.FatosCitados, contexto),
+            .. RecusaDeAtributoDoCandidato(regras.DadosCitados, contexto),
         ];
     }
 
@@ -116,27 +116,27 @@ internal static class ConferenciaDoItemNoCatalogo
             .FirstOrDefault(nasRegras);
 
     /// <summary>
-    /// Confere o item já gravado contra o catálogo de hoje. O fato que alguma versão publicada já
+    /// Confere o item já gravado contra o catálogo de hoje. O dado que alguma versão publicada já
     /// coletou só tem o campo conferido: os valores de domínio nunca saem do catálogo, então as
     /// regras dele não são reconferidas. O item gravado e o envelope guardam o item plano, e a
     /// recusa aponta o campo plano: <c>tipoDeCampo</c>, <c>precondicao</c>,
     /// <c>predicadoObrigatoriedade</c>, <c>restricoes</c> e <c>impedimento</c>.
     /// </summary>
-    public static List<FieldError> DoItemGravado(FatoColetado item, FatoCandidatoView fato, bool jaColetado, ContextoDoCatalogo contexto)
+    public static List<FieldError> DoItemGravado(DadoColetado item, DadoCandidatoView dado, bool jaColetado, ContextoDoCatalogo contexto)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (Coerencia(fato, item.TipoDeCampo) is { } incoerencia)
+        if (Coerencia(dado, item.TipoDeCampo) is { } incoerencia)
         {
             return [new("tipoDeCampo", incoerencia)];
         }
 
-        // O fato que a regra cita e o catálogo não tem é recusado adiante pelo gate dos pressupostos,
+        // O dado que a regra cita e o catálogo não tem é recusado adiante pelo gate dos pressupostos,
         // com a causa certa; a semântica do predicado só trocaria a causa.
-        if (jaColetado || item.FatosCitados.Any(f => !contexto.Fatos.ContainsKey(f)))
+        if (jaColetado || item.DadosCitados.Any(f => !contexto.Dados.ContainsKey(f)))
         {
             return [];
         }
 
-        return [.. Semantica(fato, item.TipoDeCampo, item.Regras, item.Precondicoes.Select(static c => c.Fato), contexto).Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem))];
+        return [.. Semantica(dado, item.TipoDeCampo, item.Regras, item.Precondicoes.Select(static c => c.Dado), contexto).Select(static erro => NoPlano(erro, RegrasNoItem, CamposPlanosDoItem))];
     }
 }

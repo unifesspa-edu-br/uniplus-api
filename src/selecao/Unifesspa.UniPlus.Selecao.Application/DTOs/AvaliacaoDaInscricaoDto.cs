@@ -75,7 +75,7 @@ public sealed record AvaliacaoDaInscricaoDto(
             [.. modalidades.Pendencias.Select(Pendencia)]);
 
     private static PendenciaDaAvaliacaoDto Pendencia(PendenciaDaAvaliacao pendencia) =>
-        new(pendencia.FatoCodigo, pendencia.Rotulo, pendencia.SecaoCodigo);
+        new(pendencia.DadoCodigo, pendencia.Rotulo, pendencia.SecaoCodigo);
 
     private static DocumentoDaInscricaoDto Documento(DocumentoAvaliado avaliado, Func<ModeloDaExigencia, Uri?> enderecoDoModelo, IReadOnlyList<ArquivoDaApresentacaoDto> arquivos)
     {
@@ -128,7 +128,7 @@ public sealed record FaseDosDocumentosDto(
 /// <param name="Situacao">
 /// <c>PENDENTE</c> — se aplica e falta enviar —, <c>SATISFEITA</c> — se aplica e os documentos enviados a atendem —,
 /// <c>PODE_SER_EXIGIDO</c> — uma resposta que ainda falta decide — ou
-/// <c>DEPENDE_DE_FASE_POSTERIOR</c> — decide um fato que só se conhece depois da inscrição.
+/// <c>DEPENDE_DE_FASE_POSTERIOR</c> — decide um dado que só se conhece depois da inscrição.
 /// </param>
 /// <param name="GrupoCodigo">O grupo de membros a que a exigência se liga, uma vez por membro; nulo fora de repetição.</param>
 /// <param name="OcorrenciaId">A ocorrência do grupo a que a exigência se liga; nula quando ainda não se sabe quais membros o grupo tem.</param>
@@ -183,4 +183,4 @@ public sealed record ModalidadesDaInscricaoDto(
 public sealed record ModalidadeDaInscricaoDto(string Codigo, string Nome, int Ordem);
 
 /// <summary>Um campo ou grupo que falta responder, com o rótulo e a seção do formulário em que está.</summary>
-public sealed record PendenciaDaAvaliacaoDto(string FatoCodigo, string Rotulo, string? SecaoCodigo);
+public sealed record PendenciaDaAvaliacaoDto(string DadoCodigo, string Rotulo, string? SecaoCodigo);

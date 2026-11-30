@@ -12,26 +12,26 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 public sealed class CausasDaColetaNoEnvelopeTests
 {
     [Fact]
-    public void LerFatosColetados_OrdemNegativa_ApontaChavePublicada()
+    public void LerDadosColetados_OrdemNegativa_ApontaChavePublicada()
     {
-        JsonObject fato = Fato();
-        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(fato) };
+        JsonObject dado = Dado();
+        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(dado) };
         LeitorEnvelope leitor = new();
-        LeituraDosFatos.LerFatosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
+        LeituraDosDados.LerDadosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
         ConferirCausaNoDocumento.Conferir(documento, leitor.Falha<object>().Errors.Single(), "dadosDosFormularios[0].ordem",
             "ItemFormulario.OrdemInvalida", "A ordem do item não pode ser negativa.");
     }
 
     [Fact]
-    public void LerFatosColetados_ExibicaoAutorreferente_ApontaItem()
+    public void LerDadosColetados_ExibicaoAutorreferente_ApontaItem()
     {
-        JsonObject fato = Fato();
-        fato["ordem"] = 0;
-        fato["exibicao"] = new JsonArray(new JsonArray(CondicoesNoEnvelope.Condicao("IGUAL", JsonValue.Create("SIM"))));
-        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(fato) };
+        JsonObject dado = Dado();
+        dado["ordem"] = 0;
+        dado["exibicao"] = new JsonArray(new JsonArray(CondicoesNoEnvelope.Condicao("IGUAL", JsonValue.Create("SIM"))));
+        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(dado) };
         LeitorEnvelope leitor = new();
-        LeituraDosFatos.LerFatosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
-        ConferirCausaNoDocumento.Conferir(documento, leitor.Falha<object>().Errors.Single(), "dadosDosFormularios[0]", "ItemFormulario.RegraAutorreferente", "A exibição cita o próprio fato.");
+        LeituraDosDados.LerDadosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
+        ConferirCausaNoDocumento.Conferir(documento, leitor.Falha<object>().Errors.Single(), "dadosDosFormularios[0]", "ItemFormulario.RegraAutorreferente", "A exibição cita o próprio dado.");
     }
 
     [Fact]
@@ -56,11 +56,11 @@ public sealed class CausasDaColetaNoEnvelopeTests
         JsonObject bloco = JsonNode.Parse("""{"referenciaTemporalDosDados":{"tipo":"FIM_INSCRICAO","data":"2026-01-01","faseId":"11111111-1111-1111-1111-111111111111"}}""")!.AsObject();
         JsonObject documento = new() { ["documentosExigidos"] = bloco };
         LeitorEnvelope leitor = new();
-        LeituraDosFatos.LerReferenciaTemporalFatosPolitica(leitor, bloco);
+        LeituraDosDados.LerReferenciaTemporalDadosPolitica(leitor, bloco);
         IReadOnlyList<FieldError> causas = leitor.Falha<object>().Errors;
         causas.Should().HaveCount(2);
-        ConferirCausaNoDocumento.Conferir(documento, causas[0], "documentosExigidos.referenciaTemporalDosDados.data", "ReferenciaTemporalFatos.DataIncoerenteComTipo", "A data só é aceita quando o tipo é DATA_ESPECIFICA.");
-        ConferirCausaNoDocumento.Conferir(documento, causas[1], "documentosExigidos.referenciaTemporalDosDados.faseId", "ReferenciaTemporalFatos.FaseIncoerenteComTipo", "A fase só é aceita quando o tipo é INICIO_FASE ou FIM_FASE.");
+        ConferirCausaNoDocumento.Conferir(documento, causas[0], "documentosExigidos.referenciaTemporalDosDados.data", "ReferenciaTemporalDados.DataIncoerenteComTipo", "A data só é aceita quando o tipo é DATA_ESPECIFICA.");
+        ConferirCausaNoDocumento.Conferir(documento, causas[1], "documentosExigidos.referenciaTemporalDosDados.faseId", "ReferenciaTemporalDados.FaseIncoerenteComTipo", "A fase só é aceita quando o tipo é INICIO_FASE ou FIM_FASE.");
     }
     [Fact]
     public void LerGruposColetados_SemSubitens_ApontaColecao()
@@ -80,25 +80,25 @@ public sealed class CausasDaColetaNoEnvelopeTests
         JsonObject bloco = JsonNode.Parse("""{"referenciaTemporalDosDados":{"tipo":"DATA_ESPECIFICA","data":null,"faseId":null}}""")!.AsObject();
         JsonObject documento = new() { ["documentosExigidos"] = bloco };
         LeitorEnvelope leitor = new();
-        LeituraDosFatos.LerReferenciaTemporalFatosPolitica(leitor, bloco);
-        ConferirCausaNoDocumento.Conferir(documento, leitor.Falha<object>().Errors.Single(), "documentosExigidos.referenciaTemporalDosDados.data", "ReferenciaTemporalFatos.DataIncoerenteComTipo", "DATA_ESPECIFICA exige a data.");
+        LeituraDosDados.LerReferenciaTemporalDadosPolitica(leitor, bloco);
+        ConferirCausaNoDocumento.Conferir(documento, leitor.Falha<object>().Errors.Single(), "documentosExigidos.referenciaTemporalDosDados.data", "ReferenciaTemporalDados.DataIncoerenteComTipo", "DATA_ESPECIFICA exige a data.");
     }
 
     [Fact]
-    public void LerFatosColetados_OrdemEFormatoInvalidos_PropagaAmbas()
+    public void LerDadosColetados_OrdemEFormatoInvalidos_PropagaAmbas()
     {
-        JsonObject fato = Fato();
-        fato["formato"] = null;
-        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(fato) };
+        JsonObject dado = Dado();
+        dado["formato"] = null;
+        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(dado) };
         LeitorEnvelope leitor = new();
-        LeituraDosFatos.LerFatosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
+        LeituraDosDados.LerDadosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
         IReadOnlyList<FieldError> causas = leitor.Falha<object>().Errors;
         causas.Should().HaveCount(2);
         ConferirCausaNoDocumento.Conferir(documento, causas[0], "dadosDosFormularios[0].ordem", "ItemFormulario.OrdemInvalida", "A ordem do item não pode ser negativa.");
-        ConferirCausaNoDocumento.Conferir(documento, causas[1], "dadosDosFormularios[0].formato", "ItemFormulario.FormatoIncoerente", "O campo de texto tem o formato do fato no catálogo, com no máximo 30 caracteres; os demais campos não têm formato.");
+        ConferirCausaNoDocumento.Conferir(documento, causas[1], "dadosDosFormularios[0].formato", "ItemFormulario.FormatoIncoerente", "O campo de texto tem o formato do dado no catálogo, com no máximo 30 caracteres; os demais campos não têm formato.");
     }
 
-    private static JsonObject Fato() => JsonNode.Parse("""
+    private static JsonObject Dado() => JsonNode.Parse("""
         {"ajuda":null,"classificacaoProtecao":"PESSOAL","codigoDoDado":"DADO","componenteExibicao":null,
         "descricao":"Descrição","exibicao":null,"formularioCodigo":"INSCRICAO","finalidadeTratamento":"Finalidade",
         "formato":"LIVRE","hipoteseLegal":"CUMPRIMENTO_OBRIGACAO_LEGAL","impedimento":null,

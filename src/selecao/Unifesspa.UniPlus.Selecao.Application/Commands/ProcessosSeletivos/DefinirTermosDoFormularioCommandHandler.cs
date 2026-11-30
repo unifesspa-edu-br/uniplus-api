@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 /// <summary>
 /// Confere a forma de todos os termos antes de qualquer leitura externa e acumula as recusas por
 /// termo (ADR-0125). Depois resolve as versões no catálogo de termos e valida as condições contra
-/// os fatos que o processo coleta ou deriva, os mesmos com que o formulário as avalia.
+/// os dados que o processo coleta ou deriva, os mesmos com que o formulário as avalia.
 /// </summary>
 public static class DefinirTermosDoFormularioCommandHandler
 {
@@ -29,14 +29,14 @@ public static class DefinirTermosDoFormularioCommandHandler
     public static async Task<Result> Handle(
         DefinirTermosDoFormularioCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         ITermoConsentimentoReader termoConsentimentoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(termoConsentimentoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
@@ -44,13 +44,13 @@ public static class DefinirTermosDoFormularioCommandHandler
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirAsync(command, obtido.Value!, fatoCandidatoReader, termoConsentimentoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirAsync(command, obtido.Value!, dadoCandidatoReader, termoConsentimentoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirAsync(
         DefinirTermosDoFormularioCommand command,
         ProcessoSeletivo processo,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         ITermoConsentimentoReader termoConsentimentoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -61,7 +61,7 @@ public static class DefinirTermosDoFormularioCommandHandler
         }
 
         TermosResolvidosNoCatalogo resolvidos =
-            await ResolverNoCatalogoAsync(termos, processo, fatoCandidatoReader, termoConsentimentoReader, cancellationToken).ConfigureAwait(false);
+            await ResolverNoCatalogoAsync(termos, processo, dadoCandidatoReader, termoConsentimentoReader, cancellationToken).ConfigureAwait(false);
         return resolvidos.Erros.Count > 0
             ? Result.ValidationFailure(resolvidos.Erros)
             : await GravarAsync(command, processo, resolvidos, unitOfWork, cancellationToken).ConfigureAwait(false);
@@ -80,7 +80,7 @@ public static class DefinirTermosDoFormularioCommandHandler
     private static async Task<TermosResolvidosNoCatalogo> ResolverNoCatalogoAsync(
         IReadOnlyList<TermoExigidoInput?> entradas,
         ProcessoSeletivo processo,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         ITermoConsentimentoReader termoConsentimentoReader,
         CancellationToken cancellationToken)
     {
@@ -88,21 +88,21 @@ public static class DefinirTermosDoFormularioCommandHandler
         IReadOnlyList<VersaoTermoConsentimentoView> versoes = await termoConsentimentoReader
             .ListarVersoesAsync([.. entradas.OfType<TermoExigidoInput>().Select(static t => t.Termo?.VersaoId).OfType<Guid>().Distinct()], cancellationToken)
             .ConfigureAwait(false);
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false));
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false));
         (List<TermoExigidoFormulario> termos, List<FieldError> erros) =
-            EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), UniversoDeFatos(processo));
+            EscritaDosTermos.Resolver(lidos, contexto, versoes.ToDictionary(static v => v.VersaoId), UniversoDeDados(processo));
         return new TermosResolvidosNoCatalogo(contexto, termos, erros);
     }
 
     /// <summary>
-    /// O formulário avalia a condição do termo com as respostas e os derivados do candidato: o universo são os fatos
+    /// O formulário avalia a condição do termo com as respostas e os derivados do candidato: o universo são os dados
     /// coletados, os derivados por regra do processo e os derivados do sistema cujas dependências o processo coleta.
     /// </summary>
-    private static HashSet<string> UniversoDeFatos(ProcessoSeletivo processo)
+    private static HashSet<string> UniversoDeDados(ProcessoSeletivo processo)
     {
-        HashSet<string> coletados = new(processo.FatosColetados.Select(static f => f.FatoCodigo), StringComparer.Ordinal);
+        HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
         return new(
-            coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoFato)).Concat(VocabularioDeFatos.DerivadosDoSistemaResolvidos(coletados)),
+            coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(coletados)),
             StringComparer.Ordinal);
     }
 
@@ -137,9 +137,9 @@ public static class DefinirTermosDoFormularioCommandHandler
 
     private static Result ConferirVinculoNovo(ProcessoSeletivo processo, TermosResolvidosNoCatalogo resolvidos) =>
         ConferenciaDeVinculoNovo.Conferir(
-            resolvidos.Contexto.Fatos,
+            resolvidos.Contexto.Dados,
             ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeFatos.De([], resolvidos.Termos.SelectMany(static t => t.Condicoes).Select(static c => (c.Fato, c.Valor))));
+            VinculosDeDados.De([], resolvidos.Termos.SelectMany(static t => t.Condicoes).Select(static c => (c.Dado, c.Valor))));
 
     /// <summary>Os termos resolvidos contra o catálogo, o contexto que os conferiu e as recusas de toda a leitura.</summary>
     private sealed record TermosResolvidosNoCatalogo(ContextoDoCatalogo Contexto, List<TermoExigidoFormulario> Termos, List<FieldError> Erros);

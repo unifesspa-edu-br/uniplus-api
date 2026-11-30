@@ -47,7 +47,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     public bool NoMesmoMomentoDaAnterior { get; private set; }
 
     /// <summary>Referência temporal própria da fase, quando declarada.</summary>
-    public ReferenciaTemporalFatos? ReferenciaTemporalDosDados { get; private set; }
+    public ReferenciaTemporalDados? ReferenciaTemporalDosDados { get; private set; }
 
     /// <summary>Id (Guid v7) da <c>TipoFase</c> viva de origem, no momento do congelamento.</summary>
     public Guid TipoFaseOrigemId { get; private set; }
@@ -172,7 +172,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
 
     /// <summary>
     /// Reidrata uma fase de uma <see cref="VersaoConfiguracao"/> congelada, <b>preservando o
-    /// <see cref="EntityBase.Id"/></b>: os documentos exigidos e a referência temporal dos fatos apontam
+    /// <see cref="EntityBase.Id"/></b>: os documentos exigidos e a referência temporal dos dados apontam
     /// para a fase por esse Id, que a reidratação preserva.
     /// </summary>
     /// <remarks>
@@ -251,7 +251,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// </summary>
     /// <remarks>
     /// Recriar a fase trocaria o <c>Id</c> e o <c>CreatedAt</c> de uma fase que nunca deixou de existir, e
-    /// derrubaria as referências por Id (documentos exigidos, referência temporal de fatos). Os produtos
+    /// derrubaria as referências por Id (documentos exigidos, referência temporal de dados). Os produtos
     /// seguem o mesmo cuidado, reconciliados pelo par ato e papel (<see cref="ProdutosPublicados"/>), e as bancas pelo id
     /// (<see cref="ReconciliacaoDasBancas"/>).
     /// </remarks>
@@ -297,7 +297,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     }
 
     /// <summary>Define a referência já resolvida para uma fase do cronograma.</summary>
-    public void DefinirReferenciaTemporalDosDados(ReferenciaTemporalFatos? referencia) => ReferenciaTemporalDosDados = referencia;
+    public void DefinirReferenciaTemporalDosDados(ReferenciaTemporalDados? referencia) => ReferenciaTemporalDosDados = referencia;
 
     private void DefinirCronograma(DecisoesDeCronogramaDaFase cronograma)
     {

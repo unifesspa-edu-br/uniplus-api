@@ -27,11 +27,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 {
-    [Fact(DisplayName = "Fato reclassificado de PESSOAL para IDENTIFICADOR no catálogo publica como IDENTIFICADOR e a resposta é cifrada")]
-    public async Task Handle_FatoReclassificadoNoCatalogo_PublicaComAClassificacaoViva()
+    [Fact(DisplayName = "Dado reclassificado de PESSOAL para IDENTIFICADOR no catálogo publica como IDENTIFICADOR e a resposta é cifrada")]
+    public async Task Handle_DadoReclassificadoNoCatalogo_PublicaComAClassificacaoViva()
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out _);
-        FatoColetado cpf = ReclassificarCpfComoPessoal(processo);
+        DadoColetado cpf = ReclassificarCpfComoPessoal(processo);
 
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
 
@@ -39,13 +39,13 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         cpf.ClassificacaoProtecao.Should().Be("IDENTIFICADOR");
-        DefinicaoDaResposta.De(cpf.TipoDeCampo, cpf.ClassificacaoProtecao, fatoCodigo: "CPF").Cifrada.Should().BeTrue();
+        DefinicaoDaResposta.De(cpf.TipoDeCampo, cpf.ClassificacaoProtecao, dadoCodigo: "CPF").Cifrada.Should().BeTrue();
     }
 
-    private static FatoColetado ReclassificarCpfComoPessoal(ProcessoSeletivo processo)
+    private static DadoColetado ReclassificarCpfComoPessoal(ProcessoSeletivo processo)
     {
-        FatoColetado cpfDoCatalogoAntigo = processo.FatosColetados.Single(static f => f.FatoCodigo == "CPF");
-        FatoColetado cpf = FatoColetadoDeTeste.Coletando("CPF", cpfDoCatalogoAntigo.Ordem)
+        DadoColetado cpfDoCatalogoAntigo = processo.DadosColetados.Single(static f => f.DadoCodigo == "CPF");
+        DadoColetado cpf = DadoColetadoDeTeste.Coletando("CPF", cpfDoCatalogoAntigo.Ordem)
             .ComRotulo(cpfDoCatalogoAntigo.Rotulo)
             .DoTipo(cpfDoCatalogoAntigo.TipoDeCampo)
             .ComFormato(cpfDoCatalogoAntigo.Formato)
@@ -53,15 +53,15 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
             .ComOrigem(cpfDoCatalogoAntigo.OrigemValores)
             .NaSecao(cpfDoCatalogoAntigo.PaginaCodigo)
             .Construir();
-        processo.DefinirItens([.. processo.FatosColetados.Select(f => f.FatoCodigo == "CPF" ? cpf : f)]).IsSuccess.Should().BeTrue();
-        DefinicaoDaResposta.De(cpf.TipoDeCampo, cpf.ClassificacaoProtecao, fatoCodigo: "CPF").Cifrada.Should().BeFalse("a cópia velha não cifra");
+        processo.DefinirItens([.. processo.DadosColetados.Select(f => f.DadoCodigo == "CPF" ? cpf : f)]).IsSuccess.Should().BeTrue();
+        DefinicaoDaResposta.De(cpf.TipoDeCampo, cpf.ClassificacaoProtecao, dadoCodigo: "CPF").Cifrada.Should().BeFalse("a cópia velha não cifra");
         return cpf;
     }
 
     private static void CatalogoComCorRacaDoProcesso(Mocks mocks) =>
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
-            .. CatalogoDoConjuntoBasico.Fatos.Where(static f => f.Codigo != "COR_RACA"),
-            CatalogoDoConjuntoBasico.Fatos.Single(static f => f.Codigo == "COR_RACA") with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso) },
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
+            .. CatalogoDoConjuntoBasico.Dados.Where(static f => f.Codigo != "COR_RACA"),
+            CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "COR_RACA") with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso) },
         ]);
 
     [Fact(DisplayName = "A cópia recopiada do catálogo é a que as verificações avaliam: fonte passada a PROCESSO recusa pela verificação de oferta")]
@@ -74,7 +74,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
 
         resposta.IsFailure.Should().BeTrue();
-        resposta.Error!.Code.Should().Be("ProcessoSeletivo.FatoColetadoSemValoresOfertados");
+        resposta.Error!.Code.Should().Be("ProcessoSeletivo.DadoColetadoSemValoresOfertados");
         resposta.Error.Message.Should().Contain("não declara nenhuma opção");
         mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
     }
@@ -98,7 +98,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     public async Task Handle_BooleanoQueViraCategorico_RecusaOItem()
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out _);
-        FatoColetado item = processo.FatosColetados.Single(static f => f.FatoCodigo == "DESEJA_NOME_SOCIAL");
+        DadoColetado item = processo.DadosColetados.Single(static f => f.DadoCodigo == "DESEJA_NOME_SOCIAL");
         item.TipoDeCampo.Should().Be(TipoDeCampo.SimOuNao);
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
         CatalogoComNomeSocialCategorico(mocks);
@@ -113,13 +113,13 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
     private static void CatalogoComNomeSocialCategorico(Mocks mocks)
     {
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
-            .. CatalogoDoConjuntoBasico.Fatos.Where(static f => f.Codigo != "DESEJA_NOME_SOCIAL"),
-            CatalogoDoConjuntoBasico.Fatos.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) },
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([
+            .. CatalogoDoConjuntoBasico.Dados.Where(static f => f.Codigo != "DESEJA_NOME_SOCIAL"),
+            CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) },
         ]);
     }
 
-    [Fact(DisplayName = "Sem condição de gatilho, MetadadosFatosCongelados é null mesmo com o catálogo consultado")]
+    [Fact(DisplayName = "Sem condição de gatilho, MetadadosDadosCongelados é null mesmo com o catálogo consultado")]
     public async Task Handle_SemCondicaoDeGatilho_MetadadosENulo()
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out _);
@@ -131,24 +131,24 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entradaCapturada.Should().NotBeNull();
-        entradaCapturada!.DadosDeCatalogo.MetadadosFatosCongelados.Should().BeNull(
+        entradaCapturada!.DadosDeCatalogo.MetadadosDadosCongelados.Should().BeNull(
             "nenhuma condição de gatilho existe no processo — nada a congelar, mesmo o catálogo tendo sido lido " +
             "para a verificação de valor inativo");
-        _ = await mocks.FatoCandidatoReader.Received(1).ListarAsync(Arg.Any<CancellationToken>());
+        _ = await mocks.DadoCandidatoReader.Received(1).ListarAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Com condição de gatilho resolvida, MetadadosFatosCongelados carrega o metadado do fato citado")]
-    public async Task Handle_ComCondicaoDeGatilhoResolvida_ResolveMetadadoDoFato()
+    [Fact(DisplayName = "Com condição de gatilho resolvida, MetadadosDadosCongelados carrega o metadado do dado citado")]
+    public async Task Handle_ComCondicaoDeGatilhoResolvida_ResolveMetadadoDoDado()
     {
         // A modalidade do candidato vem da ampla concorrência que o processo oferta.
         ProcessoSeletivo processo = NovoProcessoConforme(out Guid faseId);
-        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, "MODALIDADE"), 0).Value!])
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorDado(faseId, "MODALIDADE"), 0).Value!])
             .IsSuccess.Should().BeTrue();
 
         EntradaCanonicalizacao? entradaCapturada = null;
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo, e => entradaCapturada = e);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[FatoModalidade() with { PontoResolucao = "RESULTADO_FINAL" }]));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[DadoModalidade() with { PontoResolucao = "RESULTADO_FINAL" }]));
 
         (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
 
@@ -159,26 +159,26 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     private static void ConferirMetadadosDaModalidade(EntradaCanonicalizacao? entradaCapturada)
     {
         entradaCapturada.Should().NotBeNull();
-        entradaCapturada!.DadosDeCatalogo.MetadadosFatosCongelados.Should().NotBeNull();
-        entradaCapturada.DadosDeCatalogo.MetadadosFatosCongelados.Should().ContainKey("MODALIDADE");
-        ConferirMetadado(entradaCapturada.DadosDeCatalogo.MetadadosFatosCongelados!["MODALIDADE"]);
+        entradaCapturada!.DadosDeCatalogo.MetadadosDadosCongelados.Should().NotBeNull();
+        entradaCapturada.DadosDeCatalogo.MetadadosDadosCongelados.Should().ContainKey("MODALIDADE");
+        ConferirMetadado(entradaCapturada.DadosDeCatalogo.MetadadosDadosCongelados!["MODALIDADE"]);
     }
 
-    private static void ConferirMetadado(MetadadoFatoCongelado metadado)
+    private static void ConferirMetadado(MetadadoDadoCongelado metadado)
     {
         metadado.Dominio.Should().Be(TipoDoDado.Opcao);
-        metadado.Origem.Should().Be(OrigemFato.Calculado);
+        metadado.Origem.Should().Be(OrigemDado.Calculado);
         metadado.Cardinalidade.Should().Be(QuantidadeDeValores.VariosValores);
         metadado.PontoResolucao.Should().Be("RESULTADO_FINAL");
         metadado.Binding.Should().Be("REGRA_DE_CALCULO:MODALIDADE");
-        metadado.ValoresDominioDeclarados.Should().BeNull("MODALIDADE é escopo-processo — os valores vêm da oferta do processo, não de FatoValorDominio");
+        metadado.ValoresDominioDeclarados.Should().BeNull("MODALIDADE é escopo-processo — os valores vêm da oferta do processo, não de DadoValorDominio");
     }
 
-    [Fact(DisplayName = "A publicação é recusada quando o fato do gatilho ou o tipo da exigência estão sem a proteção aprovada")]
+    [Fact(DisplayName = "A publicação é recusada quando o dado do gatilho ou o tipo da exigência estão sem a proteção aprovada")]
     public async Task Handle_ItemSemProtecaoAprovada_Recusa()
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out Guid faseId);
-        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, "MODALIDADE"), 0).Value!])
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorDado(faseId, "MODALIDADE"), 0).Value!])
             .IsSuccess.Should().BeTrue();
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
         ITipoDocumentoReader tipos = ProtecoesPendentes(mocks);
@@ -186,35 +186,35 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         (Result resposta, IEnumerable<object> eventos) = await HandleAsync(mocks, processo, documento, tipos: tipos);
 
         resposta.Errors.Select(static e => e.Error.Code).Should().BeEquivalentTo(
-            "ProcessoSeletivo.TipoDocumentoComProtecaoPendente", "ProcessoSeletivo.FatoComProtecaoPendente");
+            "ProcessoSeletivo.TipoDocumentoComProtecaoPendente", "ProcessoSeletivo.DadoComProtecaoPendente");
         eventos.Should().BeEmpty();
         mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
     }
 
     private static ITipoDocumentoReader ProtecoesPendentes(Mocks mocks)
     {
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[FatoModalidade() with { PontoResolucao = "RESULTADO_FINAL", ProtecaoAprovada = false }]));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[DadoModalidade() with { PontoResolucao = "RESULTADO_FINAL", ProtecaoAprovada = false }]));
         ITipoDocumentoReader tipos = Substitute.For<ITipoDocumentoReader>();
         tipos.ListarVivosAsync(Arg.Any<CancellationToken>()).Returns([CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { ProtecaoAprovada = false }]);
         return tipos;
     }
 
-    [Fact(DisplayName = "Gatilho que cita fato que o processo deixou de derivar recusa a publicação")]
-    public async Task Handle_GatilhoCitaFatoForaDoProcesso_Recusa()
+    [Fact(DisplayName = "Gatilho que cita dado que o processo deixou de derivar recusa a publicação")]
+    public async Task Handle_GatilhoCitaDadoForaDoProcesso_Recusa()
     {
         const string derivado = "REGIME_DE_VAGA";
         ProcessoSeletivo processo = NovoProcessoConforme(out Guid faseId);
         RemoverDerivacaoReferenciada(processo, faseId, derivado);
 
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[
-                FatoModalidade() with { Codigo = derivado, Binding = $"REGRA_DE_CALCULO:{derivado}", PontoResolucao = "RESULTADO_FINAL" }]));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[
+                DadoModalidade() with { Codigo = derivado, Binding = $"REGRA_DE_CALCULO:{derivado}", PontoResolucao = "RESULTADO_FINAL" }]));
 
         (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
 
-        resposta.Error!.Code.Should().Be("PredicadoDnf.FatoNaoColetadoPeloProcesso");
+        resposta.Error!.Code.Should().Be("PredicadoDnf.DadoNaoColetadoPeloProcesso");
         processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
     }
 
@@ -224,27 +224,27 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         ProcessoSeletivo processo = NovoProcessoConforme(out Guid faseId);
         DefinirExigenciasSobDerivadosRemovidos(processo, faseId, "REGIME_DE_VAGA", "OUTRO_REGIME");
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[
             DerivadoPorRegra("REGIME_DE_VAGA"), DerivadoPorRegra("OUTRO_REGIME")]));
 
         (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
 
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("/documentosExigidos/exigencias/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.FatoNaoColetadoPeloProcesso"),
-            ("/documentosExigidos/exigencias/1/condicoes/0/0/codigoDoDado", "PredicadoDnf.FatoNaoColetadoPeloProcesso"));
+            ("/documentosExigidos/exigencias/0/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
+            ("/documentosExigidos/exigencias/1/condicoes/0/0/codigoDoDado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"));
         processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho);
     }
 
-    private static FatoCandidatoView DerivadoPorRegra(string codigo) =>
-        FatoModalidade() with { Codigo = codigo, Binding = $"REGRA_DE_CALCULO:{codigo}", PontoResolucao = "RESULTADO_FINAL" };
+    private static DadoCandidatoView DerivadoPorRegra(string codigo) =>
+        DadoModalidade() with { Codigo = codigo, Binding = $"REGRA_DE_CALCULO:{codigo}", PontoResolucao = "RESULTADO_FINAL" };
 
     private static void DefinirExigenciasSobDerivadosRemovidos(ProcessoSeletivo processo, Guid faseId, params string[] derivados)
     {
         processo.DefinirRegrasDerivacao(
-            [.. derivados.Select(static derivado => ConfiguracaoDerivacaoFato.Criar(derivado, [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!)])
+            [.. derivados.Select(static derivado => ConfiguracaoDerivacaoDado.Criar(derivado, [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!)])
             .IsSuccess.Should().BeTrue();
         processo.DefinirDocumentosExigidos(
-            [.. derivados.Select((derivado, posicao) => RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, derivado), posicao).Value!)])
+            [.. derivados.Select((derivado, posicao) => RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorDado(faseId, derivado), posicao).Value!)])
             .IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao([]).IsSuccess.Should().BeTrue();
     }
@@ -252,8 +252,8 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
     private static void RemoverDerivacaoReferenciada(ProcessoSeletivo processo, Guid faseId, string derivado)
     {
         processo.DefinirRegrasDerivacao(
-            [ConfiguracaoDerivacaoFato.Criar(derivado, [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!]).IsSuccess.Should().BeTrue();
-        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, derivado), 0).Value!])
+            [ConfiguracaoDerivacaoDado.Criar(derivado, [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorDado(faseId, derivado), 0).Value!])
             .IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao([]).IsSuccess.Should().BeTrue();
     }
@@ -274,24 +274,24 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 
     private static void CatalogoComDependenciaForaDoCronograma(Mocks mocks)
     {
-        FatoCandidatoView temRenda = FatoModalidade() with
+        DadoCandidatoView temRenda = DadoModalidade() with
         {
             Codigo = "TEM_RENDA",
             Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao),
-            Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
+            Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
             Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
             PontoResolucao = "HABILITACAO",
             Binding = "CAMPO_FORMULARIO:TEM_RENDA",
             FonteValores = null,
         };
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[FatoModalidade() with { PontoResolucao = "RESULTADO_FINAL" }, temRenda]));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[DadoModalidade() with { PontoResolucao = "RESULTADO_FINAL" }, temRenda]));
     }
 
     private static void ConfigurarDependenciaDaModalidade(ProcessoSeletivo processo, Guid faseId)
     {
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("TEM_RENDA", 0)
+            [DadoColetadoDeTeste.Coletando("TEM_RENDA", 0)
                 .ComRotulo("Tem renda?")
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
                 .NaSecao(FormularioDeTeste.Secao)
@@ -299,25 +299,25 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         processo.DefinirDistribuicaoVagas(
             [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(PredicadoDnf.CriarDeCondicoesAgrupadas(
                 [(0, CondicaoDnf.Criar("TEM_RENDA", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!)],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
-        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, "MODALIDADE"), 0).Value!])
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorDado(faseId, "MODALIDADE"), 0).Value!])
             .IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Código de fato que não resolve no catálogo aborta a publicação ANTES de canonicalizar")]
-    public async Task Handle_CodigoDeFatoNaoResolve_AbortaAntesDeCanonicalizar()
+    [Fact(DisplayName = "Código de dado que não resolve no catálogo aborta a publicação ANTES de canonicalizar")]
+    public async Task Handle_CodigoDeDadoNaoResolve_AbortaAntesDeCanonicalizar()
     {
         ProcessoSeletivo processo = NovoProcessoConforme(out Guid faseId);
-        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorFato(faseId, "FATO_INEXISTENTE"), 0).Value!])
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaComGatilhoPorDado(faseId, "DADO_INEXISTENTE"), 0).Value!])
             .IsSuccess.Should().BeTrue();
 
-        // O catálogo (D4-bis) não conhece "FATO_INEXISTENTE": NovosMocks traz só o conjunto básico.
+        // O catálogo (D4-bis) não conhece "DADO_INEXISTENTE": NovosMocks traz só o conjunto básico.
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
 
         (Result resposta, IEnumerable<object> eventos) = await HandleAsync(mocks, processo, documento);
 
         resposta.IsFailure.Should().BeTrue();
-        resposta.Error!.Code.Should().Be("ProcessoSeletivo.FatoCongeladoNaoEncontrado");
+        resposta.Error!.Code.Should().Be("ProcessoSeletivo.DadoCongeladoNaoEncontrado");
         _ = mocks.Canonicalizer.DidNotReceive().Canonicalizar(Arg.Any<EntradaCanonicalizacao>());
         eventos.Should().BeEmpty();
         processo.Situacao.Should().Be(SituacaoDoProcessoSeletivo.Rascunho, "a publicação recusada não transita o processo");

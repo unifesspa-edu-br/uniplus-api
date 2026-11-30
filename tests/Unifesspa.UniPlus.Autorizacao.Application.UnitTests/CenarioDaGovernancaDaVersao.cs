@@ -194,7 +194,7 @@ internal sealed class CenarioDaGovernancaDaVersao
         private readonly HashSet<Guid> _ja = [];
 
         public Task<IReadOnlyCollection<Guid>> RegistrarAsync(
-            string tipo, Guid fatoId, IReadOnlyList<Guid> mensagensIds, CancellationToken cancellationToken = default) =>
+            string tipo, Guid dadoId, IReadOnlyList<Guid> mensagensIds, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyCollection<Guid>>([.. mensagensIds.Where(_ja.Add)]);
     }
 

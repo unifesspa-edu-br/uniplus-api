@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Publicacoes.Domain.Errors;
 /// </para>
 /// <para>
 /// Só se valida o <b>formato</b> do hash aqui. Que a versão <c>id</c> exista de
-/// fato com aquele <c>hash</c> é responsabilidade de quem resolve a referência
+/// dado com aquele <c>hash</c> é responsabilidade de quem resolve a referência
 /// no módulo de origem — Publicações a recebe já resolvida, por valor.
 /// </para>
 /// </remarks>

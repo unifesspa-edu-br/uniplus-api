@@ -19,7 +19,7 @@ using static Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed.SqlD
 
 /// <summary>
 /// A configuração do Processo Seletivo Regular Unificado de Medicina 2027 que existe ao subir o
-/// sistema: o tipo de processo, os termos de consentimento da inscrição e os fatos do candidato que
+/// sistema: o tipo de processo, os termos de consentimento da inscrição e os dados do candidato que
 /// os formulários dele coletam e que o catálogo de sistema não tem.
 /// </summary>
 /// <remarks>
@@ -31,7 +31,7 @@ using static Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed.SqlD
 /// </para>
 /// <para>
 /// Os identificadores são fixos, para a inserção ser idempotente e as chaves estrangeiras baterem
-/// em todo ambiente; o prefixo é próprio, distinto do <c>fa70…</c> dos fatos de sistema. O
+/// em todo ambiente; o prefixo é próprio, distinto do <c>fa70…</c> dos dados de sistema. O
 /// conteúdo que o PO ainda não confirmou — valores dos domínios e textos dos termos — é proposta, e a
 /// confirmação chega pela tela.
 /// </para>
@@ -54,10 +54,10 @@ public static class SementePsrMedicina2027
 
     private const string FinalidadeDoFator =
         "Concessão do Fator de Atenuação das Desigualdades de Acesso previsto no edital do processo seletivo.";
-    private const string FinalidadeDoAtendimento = FatoCandidatoSeed.FinalidadeAtendimento;
-    private const string FinalidadeDaEscolaridade = FatoCandidatoSeed.FinalidadeReservaDeVagas;
-    private const string FinalidadeDaHabilitacao = FatoCandidatoSeed.FinalidadeRequisitos;
-    private const string FinalidadeDaFamilia = FatoCandidatoSeed.FinalidadeComposicaoFamiliar;
+    private const string FinalidadeDoAtendimento = DadoCandidatoSeed.FinalidadeAtendimento;
+    private const string FinalidadeDaEscolaridade = DadoCandidatoSeed.FinalidadeReservaDeVagas;
+    private const string FinalidadeDaHabilitacao = DadoCandidatoSeed.FinalidadeRequisitos;
+    private const string FinalidadeDaFamilia = DadoCandidatoSeed.FinalidadeComposicaoFamiliar;
 
     /// <summary>
     /// O identificador fixo da linha <paramref name="n"/> da tabela <paramref name="tabela"/>; cada
@@ -69,7 +69,7 @@ public static class SementePsrMedicina2027
     private const int TabelaTipoProcesso = 1;
     private const int TabelaTermo = 2;
     private const int TabelaVersaoDoTermo = 3;
-    private const int TabelaFato = 4;
+    private const int TabelaDado = 4;
     private const int TabelaValor = 5;
     private const int TabelaModelo = 6;
 
@@ -128,128 +128,128 @@ public static class SementePsrMedicina2027
     ];
 
     /// <summary>
-    /// O que constrói um fato pelas factories do domínio, com o identificador fixo e os valores dele.
-    /// O agregado recebe o catálogo dos fatos já construídos, porque confere o fato de membro.
+    /// O que constrói um dado pelas factories do domínio, com o identificador fixo e os valores dele.
+    /// O agregado recebe o catálogo dos dados já construídos, porque confere o dado de membro.
     /// </summary>
-    internal sealed record FatoDaSemente(
+    internal sealed record DadoDaSemente(
         int N,
-        Func<CatalogoDeFatos, Result<FatoCandidato>> Construir,
+        Func<CatalogoDeDados, Result<DadoCandidato>> Construir,
         IReadOnlyList<(string Codigo, string Descricao)> Valores);
 
     private static (string, string)[] Sem() => [];
 
-    /// <summary>Os fatos que os formulários de Medicina coletam e que o catálogo de sistema não tem.</summary>
-    private static IReadOnlyList<FatoDaSemente> Fatos { get; } =
+    /// <summary>Os dados que os formulários de Medicina coletam e que o catálogo de sistema não tem.</summary>
+    private static IReadOnlyList<DadoDaSemente> Dados { get; } =
     [
         // Inscrição: o Fator de Atenuação das Desigualdades de Acesso, pedido pelo candidato que cursou
         // pelo menos um ano do ensino médio num município da área ou, se concluiu por certificação,
         // residiu num deles no período que o edital fixa (itens 1.5, 1.6 e 13). O endereço atual não
         // conta. Quem recebe o acréscimo é a configuração do processo que decide, citando o pedido.
-        new(11, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("SOLICITA_FATOR_ATENUACAO", "Solicita o Fator de Atenuação das Desigualdades de Acesso", "Se o candidato pede o Fator de Atenuação das Desigualdades de Acesso previsto no edital."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoInscricao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
+        new(11, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("SOLICITA_FATOR_ATENUACAO", "Solicita o Fator de Atenuação das Desigualdades de Acesso", "Se o candidato pede o Fator de Atenuação das Desigualdades de Acesso previsto no edital."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
             Sem()),
-        new(13, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO", "Município de residência para o Fator de Atenuação das Desigualdades de Acesso", "O município da área de abrangência do edital em que o candidato residiu no período que o edital fixa, entre os que o edital lista."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.MunicipiosDoFada, null, PontoInscricao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
+        new(13, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO", "Município de residência para o Fator de Atenuação das Desigualdades de Acesso", "O município da área de abrangência do edital em que o candidato residiu no período que o edital fixa, entre os que o edital lista."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.MunicipiosDoFada, null, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
             Sem()),
-        new(16, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "Município do ensino médio para o Fator de Atenuação das Desigualdades de Acesso", "O município da área de influência do edital em que o candidato cursou pelo menos um ano do ensino médio, entre os que o edital lista."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.MunicipiosDoFada, null, PontoInscricao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
+        new(16, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "Município do ensino médio para o Fator de Atenuação das Desigualdades de Acesso", "O município da área de influência do edital em que o candidato cursou pelo menos um ano do ensino médio, entre os que o edital lista."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.MunicipiosDoFada, null, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
             Sem()),
-        new(17, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("CAMINHO_FATOR_ATENUACAO", "Caminho do Fator de Atenuação das Desigualdades de Acesso", "Por qual vínculo com a área do edital pede o Fator de Atenuação das Desigualdades de Acesso quem concluiu o ensino médio por certificação: o ensino médio cursado ou a residência no período."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo, null, PontoInscricao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
+        new(17, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("CAMINHO_FATOR_ATENUACAO", "Caminho do Fator de Atenuação das Desigualdades de Acesso", "Por qual vínculo com a área do edital pede o Fator de Atenuação das Desigualdades de Acesso quem concluiu o ensino médio por certificação: o ensino médio cursado ou a residência no período."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.Catalogo, null, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDoFator, HipoteseLegal)),
             [(CaminhoPeloEnsinoMedio, "Cursei pelo menos um ano do ensino médio na área"),
              (CaminhoPelaResidencia, "Residi na área no período do edital")]),
 
         // Inscrição: o pedido de atendimento especializado nas etapas presenciais, que abre as
         // perguntas da condição e do recurso, e a descrição da condição que não consta da lista.
         // A saúde que a resposta pode revelar faz dos dois um dado sensível.
-        new(14, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("SOLICITA_ATENDIMENTO_ESPECIALIZADO", "Solicita atendimento especializado", "Se o candidato pede atendimento especializado em alguma etapa presencial do processo seletivo."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoInscricao, EscopoFato.Candidato, ClassificacaoDeProtecao.Sensivel, FinalidadeDoAtendimento, HipoteseLegal)),
+        new(14, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("SOLICITA_ATENDIMENTO_ESPECIALIZADO", "Solicita atendimento especializado", "Se o candidato pede atendimento especializado em alguma etapa presencial do processo seletivo."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Sensivel, FinalidadeDoAtendimento, HipoteseLegal)),
             Sem()),
-        new(15, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "Descrição da outra condição de atendimento", "A condição específica, que não consta da lista, pela qual o candidato pede atendimento especializado."),
-            new DefinicaoDoFato(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, PontoInscricao, EscopoFato.Candidato, ClassificacaoDeProtecao.Sensivel, FinalidadeDoAtendimento, HipoteseLegal)),
+        new(15, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "Descrição da outra condição de atendimento", "A condição específica, que não consta da lista, pela qual o candidato pede atendimento especializado."),
+            new DefinicaoDoDado(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, PontoInscricao, EscopoDado.Candidato, ClassificacaoDeProtecao.Sensivel, FinalidadeDoAtendimento, HipoteseLegal)),
             Sem()),
 
         // Habilitação: o que o edital pede de quem é convocado (itens 9.16, 9.21 e 9.24).
-        new(6, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("CERTIFICADO_EM_EMITIDO", "Certificado de conclusão do ensino médio já emitido", "Se o certificado de conclusão do ensino médio já foi emitido. Sem ele, a habilitação pede a declaração de conclusão e o termo de responsabilidade."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoHabilitacao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDaHabilitacao, HipoteseLegal)),
+        new(6, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("CERTIFICADO_EM_EMITIDO", "Certificado de conclusão do ensino médio já emitido", "Se o certificado de conclusão do ensino médio já foi emitido. Sem ele, a habilitação pede a declaração de conclusão e o termo de responsabilidade."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoHabilitacao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDaHabilitacao, HipoteseLegal)),
             Sem()),
-        new(7, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("HABILITACAO_POR_PROCURADOR", "Habilitação feita por procurador", "Se a habilitação é feita por procurador, que apresenta a procuração e o próprio documento de identificação."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoHabilitacao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDaHabilitacao, HipoteseLegal)),
+        new(7, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("HABILITACAO_POR_PROCURADOR", "Habilitação feita por procurador", "Se a habilitação é feita por procurador, que apresenta a procuração e o próprio documento de identificação."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoHabilitacao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDaHabilitacao, HipoteseLegal)),
             Sem()),
-        new(8, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("VINCULO_OUTRA_IES_PUBLICA_OU_PROUNI", "Vínculo com outra instituição pública de ensino superior ou com o ProUni", "Se o candidato tem matrícula ativa em outra instituição pública de ensino superior ou é bolsista do ProUni."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoHabilitacao, EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDaHabilitacao, HipoteseLegal)),
+        new(8, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("VINCULO_OUTRA_IES_PUBLICA_OU_PROUNI", "Vínculo com outra instituição pública de ensino superior ou com o ProUni", "Se o candidato tem matrícula ativa em outra instituição pública de ensino superior ou é bolsista do ProUni."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, PontoHabilitacao, EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, FinalidadeDaHabilitacao, HipoteseLegal)),
             Sem()),
 
         // Habilitação: a categoria de renda de cada membro da composição familiar (edital, item
         // 9.39.2) e as categorias presentes na família, que os documentos de renda citam.
-        new(9, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("CATEGORIA_RENDA_MEMBRO_FAMILIA", "Categoria de renda", "As fontes de renda do membro da composição familiar, que definem os documentos de renda que ele apresenta."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresFato.Catalogo, null, "INSCRICAO", EscopoFato.MembroGrupo, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
+        new(9, _ => CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("CATEGORIA_RENDA_MEMBRO_FAMILIA", "Categoria de renda", "As fontes de renda do membro da composição familiar, que definem os documentos de renda que ele apresenta."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresDado.Catalogo, null, "INSCRICAO", EscopoDado.MembroGrupo, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
             [("ASSALARIADO", "Assalariado"), ("ATIVIDADE_RURAL", "Atividade rural"),
              ("APOSENTADO_OU_PENSIONISTA", "Aposentado ou pensionista"),
              ("AUTONOMO_OU_PROFISSIONAL_LIBERAL", "Autônomo ou profissional liberal"),
              ("ALUGUEL_OU_ARRENDAMENTO", "Renda de aluguel ou arrendamento"), ("SEM_RENDA", "Sem renda"),
              ("DESEMPREGADO", "Desempregado")]),
-        new(10, catalogo => CriacaoDoFato.CriarAgregadoDoAdministrador(
-            new DescritivoDoFato("CATEGORIAS_RENDA_FAMILIA", "Categorias de renda presentes na família", "As categorias de renda que aparecem entre os membros da composição familiar, calculadas a partir das respostas de cada membro."),
+        new(10, catalogo => CriacaoDoDado.CriarAgregadoDoAdministrador(
+            new DescritivoDoDado("CATEGORIAS_RENDA_FAMILIA", "Categorias de renda presentes na família", "As categorias de renda que aparecem entre os membros da composição familiar, calculadas a partir das respostas de cada membro."),
             "CATEGORIA_RENDA_MEMBRO_FAMILIA",
             catalogo,
-            new DefinicaoDoFato(null, null, null, null, PontoHabilitacao, null, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
+            new DefinicaoDoDado(null, null, null, null, PontoHabilitacao, null, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
             Sem()),
     ];
 
     /// <summary>
-    /// Os comandos SQL que gravam o tipo de processo, os termos e os fatos, na ordem das chaves
+    /// Os comandos SQL que gravam o tipo de processo, os termos e os dados, na ordem das chaves
     /// estrangeiras. Cada inserção ignora a linha que já existe: reaplicar não duplica nem altera.
     /// </summary>
-    internal static IReadOnlyList<ComandoDaSemente> ComandosDoTipoTermosEFatos() =>
+    internal static IReadOnlyList<ComandoDaSemente> ComandosDoTipoTermosEDados() =>
     [
         ComandoDaSemente.SemItem(ComandoDoTipoProcesso()),
         .. Termos.SelectMany(static t => SqlDaSemente.ComandosDoTermo(t, Declaracao)),
-        .. ComandosDosFatos(Fatos).Select(ComandoDaSemente.SemItem),
+        .. ComandosDosDados(Dados).Select(ComandoDaSemente.SemItem),
     ];
 
     /// <summary>
-    /// Os comandos que gravam os fatos e os valores deles, construídos pelas factories do domínio:
-    /// o fato ou o valor que o domínio recusa lança, em vez de virar linha que a API não aceita.
+    /// Os comandos que gravam os dados e os valores deles, construídos pelas factories do domínio:
+    /// o dado ou o valor que o domínio recusa lança, em vez de virar linha que a API não aceita.
     /// </summary>
-    internal static IReadOnlyList<string> ComandosDosFatos(IReadOnlyList<FatoDaSemente> fatos) =>
+    internal static IReadOnlyList<string> ComandosDosDados(IReadOnlyList<DadoDaSemente> dados) =>
     [
-        .. Construir(fatos).Where(static c => c.Fato.Codigo != "CATEGORIA_RENDA_MEMBRO_FAMILIA").SelectMany(static c =>
-            new[] { ComandoDoFato(Id(TabelaFato, c.Semente.N), c.Fato) }.Concat(c.Fato.ValoresDominioDeclarados.Select((valor, i) =>
-                ComandoDoValor(Id(TabelaValor, (c.Semente.N * 100) + i + 1), Id(TabelaFato, c.Semente.N), valor)))),
+        .. Construir(dados).Where(static c => c.Dado.Codigo != "CATEGORIA_RENDA_MEMBRO_FAMILIA").SelectMany(static c =>
+            new[] { ComandoDoDado(Id(TabelaDado, c.Semente.N), c.Dado) }.Concat(c.Dado.ValoresDominioDeclarados.Select((valor, i) =>
+                ComandoDoValor(Id(TabelaValor, (c.Semente.N * 100) + i + 1), Id(TabelaDado, c.Semente.N), valor)))),
     ];
 
-    /// <summary>Os fatos construídos pelas factories do domínio, na ordem, cada um com os valores dele.</summary>
-    private static List<(FatoDaSemente Semente, FatoCandidato Fato)> Construir(IReadOnlyList<FatoDaSemente> fatos)
+    /// <summary>Os dados construídos pelas factories do domínio, na ordem, cada um com os valores dele.</summary>
+    private static List<(DadoDaSemente Semente, DadoCandidato Dado)> Construir(IReadOnlyList<DadoDaSemente> dados)
     {
-        List<(FatoDaSemente, FatoCandidato)> construidos = [];
-        foreach (FatoDaSemente semente in fatos)
+        List<(DadoDaSemente, DadoCandidato)> construidos = [];
+        foreach (DadoDaSemente semente in dados)
         {
-            CatalogoDeFatos catalogo = new([.. construidos.Select(static c => c.Item2)], []);
-            FatoCandidato fato = Declaracao.Exigir(semente.Construir(catalogo), $"fato {semente.N}");
-            AdicionarValores(fato, semente.Valores);
-            construidos.Add((semente, fato));
+            CatalogoDeDados catalogo = new([.. construidos.Select(static c => c.Item2)], []);
+            DadoCandidato dado = Declaracao.Exigir(semente.Construir(catalogo), $"dado {semente.N}");
+            AdicionarValores(dado, semente.Valores);
+            construidos.Add((semente, dado));
         }
 
         return construidos;
     }
 
-    private static void AdicionarValores(FatoCandidato fato, IReadOnlyList<(string Codigo, string Descricao)> valores)
+    private static void AdicionarValores(DadoCandidato dado, IReadOnlyList<(string Codigo, string Descricao)> valores)
     {
         for (int ordem = 0; ordem < valores.Count; ordem++)
         {
             (string codigo, string descricao) = valores[ordem];
-            Declaracao.Exigir(fato.AdicionarValorDominio(codigo, descricao, ordem, ativo: true), $"valor {codigo} de {fato.Codigo}");
+            Declaracao.Exigir(dado.AdicionarValorDominio(codigo, descricao, ordem, ativo: true), $"valor {codigo} de {dado.Codigo}");
         }
     }
 
@@ -284,19 +284,19 @@ public static class SementePsrMedicina2027
     private static IReadOnlyDictionary<string, IReadOnlyCollection<string>> DerivacoesDaInscricao { get; } =
         new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
-            [OrigemEscolar.FatoEgresso] = [.. OrigemEscolar.DependenciasDoEgresso],
-            [OpcaoPelasCotasDaLei.Fato] = [.. OpcaoPelasCotasDaLei.DependenciasDaOpcao],
+            [OrigemEscolar.DadoEgresso] = [.. OrigemEscolar.DependenciasDoEgresso],
+            [OpcaoPelasCotasDaLei.Dado] = [.. OpcaoPelasCotasDaLei.DependenciasDaOpcao],
         };
 
     /// <summary>
-    /// O formato da resposta de cada fato de texto que o modelo de inscrição coleta, os de sistema e os
+    /// O formato da resposta de cada dado de texto que o modelo de inscrição coleta, os de sistema e os
     /// desta semente, como a escrita do modelo o lê do catálogo.
     /// </summary>
     private static Dictionary<string, string> FormatosDoCatalogo() =>
-        FatoCandidatoSeed.Itens
+        DadoCandidatoSeed.Itens
             .Where(static f => f.Formato is not null)
             .ToDictionary(static f => f.Codigo, static f => f.Formato!.Value.Codigo(), StringComparer.Ordinal)
-            .Concat(VocabularioDoCatalogo.Formatos(Construir(Fatos).Select(static c => c.Fato)))
+            .Concat(VocabularioDoCatalogo.Formatos(Construir(Dados).Select(static c => c.Dado)))
             .ToDictionary(StringComparer.Ordinal);
 
     private static ComandoDaSemente ComandoDoModelo(
@@ -319,24 +319,24 @@ public static class SementePsrMedicina2027
             ("descricao", Texto(tipo.Descricao)), ("ativo", Logico(tipo.Ativo)), ("created_at", Momento(Declaracao.Instante)));
     }
 
-    private static string ComandoDoFato(Guid id, FatoCandidato fato) =>
-        Inserir("dados_do_candidato", "id", [.. ColunasDoFato(id, fato), .. ColunasDaAprovacao(fato.Aprovacao)]);
+    private static string ComandoDoDado(Guid id, DadoCandidato dado) =>
+        Inserir("dados_do_candidato", "id", [.. ColunasDoDado(id, dado), .. ColunasDaAprovacao(dado.Aprovacao)]);
 
-    private static (string Coluna, string Valor)[] ColunasDoFato(Guid id, FatoCandidato fato) =>
+    private static (string Coluna, string Valor)[] ColunasDoDado(Guid id, DadoCandidato dado) =>
     [
-        ("id", Uuid(id)), ("codigo", Texto(fato.Codigo)), ("nome", Texto(fato.Nome)), ("descricao", Texto(fato.Descricao)),
-        ("tipo", Texto(fato.Dominio.Codigo())),
-        ("origem", Texto(fato.Origem.Codigo())),
-        ("quantidade_de_valores", Texto(fato.Cardinalidade.Codigo())),
-        ("fonte_das_opcoes", Texto(fato.FonteValores?.Codigo())),
-        ("formato", Texto(fato.Formato?.Codigo())),
-        ("fase_de_disponibilidade", Texto(fato.PontoResolucao)), ("fonte_do_valor", Texto(fato.Binding)),
-        ("escopo", Texto(fato.Escopo.Codigo())),
-        ("classificacao_protecao", Texto(ClassificacoesDeProtecao.ParaTokenCanonico(fato.ClassificacaoProtecao))),
-        ("finalidade_tratamento", Texto(fato.FinalidadeTratamento)),
-        ("hipotese_legal", Texto(fato.HipoteseLegal.Codigo())),
-        ("semeado_pelo_sistema", Logico(fato.SemeadoPeloSistema)), ("ativo", Logico(fato.Ativo)), ("regras_padrao", "'[]'::jsonb"),
-        ("dependencias", ListaDeTexto(fato.Dependencias)), ("created_at", Momento(Declaracao.Instante)),
+        ("id", Uuid(id)), ("codigo", Texto(dado.Codigo)), ("nome", Texto(dado.Nome)), ("descricao", Texto(dado.Descricao)),
+        ("tipo", Texto(dado.Dominio.Codigo())),
+        ("origem", Texto(dado.Origem.Codigo())),
+        ("quantidade_de_valores", Texto(dado.Cardinalidade.Codigo())),
+        ("fonte_das_opcoes", Texto(dado.FonteValores?.Codigo())),
+        ("formato", Texto(dado.Formato?.Codigo())),
+        ("fase_de_disponibilidade", Texto(dado.PontoResolucao)), ("fonte_do_valor", Texto(dado.Binding)),
+        ("escopo", Texto(dado.Escopo.Codigo())),
+        ("classificacao_protecao", Texto(ClassificacoesDeProtecao.ParaTokenCanonico(dado.ClassificacaoProtecao))),
+        ("finalidade_tratamento", Texto(dado.FinalidadeTratamento)),
+        ("hipotese_legal", Texto(dado.HipoteseLegal.Codigo())),
+        ("semeado_pelo_sistema", Logico(dado.SemeadoPeloSistema)), ("ativo", Logico(dado.Ativo)), ("regras_padrao", "'[]'::jsonb"),
+        ("dependencias", ListaDeTexto(dado.Dependencias)), ("created_at", Momento(Declaracao.Instante)),
     ];
 
     private static (string Coluna, string Valor)[] ColunasDaAprovacao(AprovacaoDaProtecao aprovacao) =>
@@ -347,9 +347,9 @@ public static class SementePsrMedicina2027
         ("protecao_manifestacoes_no_ciclo", aprovacao.ManifestacoesNoCiclo.ToString(CultureInfo.InvariantCulture)),
     ];
 
-    private static string ComandoDoValor(Guid id, Guid fatoId, FatoValorDominio valor) =>
+    private static string ComandoDoValor(Guid id, Guid dadoId, DadoValorDominio valor) =>
         Inserir("opcoes_dos_dados", "id",
-            ("id", Uuid(id)), ("dado_do_candidato_id", Uuid(fatoId)), ("codigo", Texto(valor.Codigo)),
+            ("id", Uuid(id)), ("dado_do_candidato_id", Uuid(dadoId)), ("codigo", Texto(valor.Codigo)),
             ("descricao", Texto(valor.Descricao)), ("ordem", valor.Ordem.ToString(CultureInfo.InvariantCulture)),
             ("ativo", Logico(valor.Ativo)), ("created_at", Momento(Declaracao.Instante)));
 }

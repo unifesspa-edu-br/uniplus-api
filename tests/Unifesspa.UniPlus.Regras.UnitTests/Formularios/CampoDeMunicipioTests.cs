@@ -14,11 +14,11 @@ using Unifesspa.UniPlus.Regras.Formularios;
 public sealed class CampoDeMunicipioTests
 {
     [Theory]
-    [InlineData(FonteValoresFato.Municipios, TipoDeCampo.Municipio, true)]
-    [InlineData(FonteValoresFato.Municipios, TipoDeCampo.EscolhaUnica, false)]
-    [InlineData(FonteValoresFato.UnidadesFederativas, TipoDeCampo.Municipio, false)]
-    [InlineData(FonteValoresFato.UnidadesFederativas, TipoDeCampo.EscolhaUnica, true)]
-    public void Coerencia_MunicipioDoGeo_SoNoCampoDeMunicipio(FonteValoresFato fonte, TipoDeCampo tipo, bool coerente) =>
+    [InlineData(FonteValoresDado.Municipios, TipoDeCampo.Municipio, true)]
+    [InlineData(FonteValoresDado.Municipios, TipoDeCampo.EscolhaUnica, false)]
+    [InlineData(FonteValoresDado.UnidadesFederativas, TipoDeCampo.Municipio, false)]
+    [InlineData(FonteValoresDado.UnidadesFederativas, TipoDeCampo.EscolhaUnica, true)]
+    public void Coerencia_MunicipioDoGeo_SoNoCampoDeMunicipio(FonteValoresDado fonte, TipoDeCampo tipo, bool coerente) =>
         (CoerenciaDoCampo.Validar("CAMPO", tipo, TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, fonte) is null).Should().Be(coerente);
 
     [Fact]

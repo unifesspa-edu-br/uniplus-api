@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -69,7 +69,7 @@ public static class RegrasDasExigencias
     private static IReadOnlyList<FieldError> RecusasDaRepeticaoPorGrupo(
         ConfiguracaoDeclarada configuracao, IReadOnlyList<RegraDeComprovacao> regras, IReadOnlyList<string> caminhosDasRegras) =>
         ConferenciaDaRepeticaoPorGrupo.Conferir(
-            ConhecimentoDosFatos.Da(configuracao, CatalogoDosFatosCitados.Vazio), RepeticaoDaExigencia.DasRegras(regras, caminhosDasRegras));
+            ConhecimentoDosDados.Da(configuracao, CatalogoDosDadosCitados.Vazio), RepeticaoDaExigencia.DasRegras(regras, caminhosDasRegras));
 
     // A exigência de fase fora do cronograma não tem fase para comparar com a do formulário: não recebe recusa de formulário. O que cita formulário que ainda não existe é aceito no rascunho.
     private static IReadOnlyList<FieldError> FormularioDasExigenciasNoCronograma(
@@ -115,14 +115,14 @@ public static class RegrasDasExigencias
         return regra?.GrupoDoFormularioParaRepeticao;
     }
 
-    /// <summary>Os fatos dos campos do grupo repetível de código dado; vazio quando o processo não o tem.</summary>
+    /// <summary>Os dados dos campos do grupo repetível de código dado; vazio quando o processo não o tem.</summary>
     public static IReadOnlySet<string> CamposDoGrupo(ConfiguracaoDeclarada configuracao, string? codigoDoGrupo)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
         return new HashSet<string>(
                 configuracao.Coleta.GruposColetados.Where(g => string.Equals(g.Codigo, codigoDoGrupo, StringComparison.Ordinal))
-                    .SelectMany(static g => g.Subitens).Select(static s => s.FatoCodigo),
+                    .SelectMany(static g => g.Subitens).Select(static s => s.DadoCodigo),
                 StringComparer.Ordinal);
     }
 }

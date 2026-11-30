@@ -19,7 +19,7 @@ internal sealed record FadaDeTeste
 
     private decimal? Teto { get; init; }
 
-    private string? FatoElegibilidadeCodigo { get; init; }
+    private string? DadoElegibilidadeCodigo { get; init; }
 
     private BaseLegalDoFadaInput? BaseLegal { get; init; }
 
@@ -33,10 +33,10 @@ internal sealed record FadaDeTeste
 
     public FadaDeTeste ComTeto(decimal? teto) => this with { Teto = teto };
 
-    public FadaDeTeste ComFatoDeElegibilidade(string? codigo) => this with { FatoElegibilidadeCodigo = codigo };
+    public FadaDeTeste ComDadoDeElegibilidade(string? codigo) => this with { DadoElegibilidadeCodigo = codigo };
 
     public FadaDeTeste ComBaseLegal(Guid baseLegalId) => this with { BaseLegal = new(baseLegalId) };
 
     public DefinirFadaCommand Construir() =>
-        new(ProcessoSeletivoId, Aplica, Regra, Fator, Teto, FatoElegibilidadeCodigo, BaseLegal);
+        new(ProcessoSeletivoId, Aplica, Regra, Fator, Teto, DadoElegibilidadeCodigo, BaseLegal);
 }

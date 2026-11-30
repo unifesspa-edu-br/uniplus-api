@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
 /// Onde a leitura de uma inscrição deposita as respostas, cada uma no lugar que a linha manda: as informadas da raiz, as
-/// derivadas, as de cada ocorrência de grupo — e a definição de cada fato, que a primeira linha lida do fato decide.
+/// derivadas, as de cada ocorrência de grupo — e a definição de cada dado, que a primeira linha lida do dado decide.
 /// </summary>
 internal sealed class RespostasLidasDaInscricao
 {
@@ -34,21 +34,21 @@ internal sealed class RespostasLidasDaInscricao
 
     public IReadOnlyDictionary<string, DefinicaoDaResposta> Definicoes => _definicoes;
 
-    public void AcrescentarFato(
-        Guid? ocorrenciaId, OrigemDaResposta origem, string fatoCodigo, JsonElement valor, DefinicaoDaResposta definicao)
+    public void AcrescentarDado(
+        Guid? ocorrenciaId, OrigemDaResposta origem, string dadoCodigo, JsonElement valor, DefinicaoDaResposta definicao)
     {
-        Destino(ocorrenciaId, origem)[fatoCodigo] = valor;
-        _definicoes.TryAdd(fatoCodigo, definicao);
+        Destino(ocorrenciaId, origem)[dadoCodigo] = valor;
+        _definicoes.TryAdd(dadoCodigo, definicao);
     }
 
     public void AcrescentarEndereco(EnderecoDaInscricaoRecord endereco)
     {
         ArgumentNullException.ThrowIfNull(endereco);
 
-        AcrescentarFato(
+        AcrescentarDado(
             endereco.OcorrenciaId,
             endereco.Origem,
-            endereco.FatoCodigo,
+            endereco.DadoCodigo,
             EnderecoGravadoDaInscricao.Declarado(endereco).ParaJson(),
             new DefinicaoDaResposta(TipoDoValorDeResposta.Endereco, Multivalorado: false, Identificador: false));
     }

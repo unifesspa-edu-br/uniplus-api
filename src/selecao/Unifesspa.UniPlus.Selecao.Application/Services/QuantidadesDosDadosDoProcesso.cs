@@ -24,7 +24,7 @@ internal static class QuantidadesDosDadosDoProcesso
     public static async Task<Result<QuantidadesDosDadosCitados>> DoProcessoAsync(
         ProcessoSeletivo processo,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IRegistroCodecsEnvelope registroCodecs,
         CancellationToken cancellationToken)
     {
@@ -35,7 +35,7 @@ internal static class QuantidadesDosDadosDoProcesso
         VersaoConfiguracao? vigente = await processoSeletivoRepository.ObterVersaoAtualAsync(processo.Id, cancellationToken).ConfigureAwait(false);
         return vigente is null
             ? Result<QuantidadesDosDadosCitados>.Success(
-                await DoCatalogoAsync(fatoCandidatoReader, FatosCitadosNoProcesso.De(processo), cancellationToken).ConfigureAwait(false))
+                await DoCatalogoAsync(dadoCandidatoReader, DadosCitadosNoProcesso.De(processo), cancellationToken).ConfigureAwait(false))
             : DaVersaoVigente(vigente, registroCodecs);
     }
 
@@ -49,19 +49,19 @@ internal static class QuantidadesDosDadosDoProcesso
 
     /// <summary>Do catálogo vivo, só dos dados citados.</summary>
     public static async Task<QuantidadesDosDadosCitados> DoCatalogoAsync(
-        IFatoCandidatoReader fatoCandidatoReader, IEnumerable<string> dadosCitados, CancellationToken cancellationToken)
+        IDadoCandidatoReader dadoCandidatoReader, IEnumerable<string> dadosCitados, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(dadosCitados);
 
         string[] codigos = [.. dadosCitados.Distinct(StringComparer.Ordinal)];
         return codigos.Length == 0
             ? new(new Dictionary<string, QuantidadeDeValores>())
-            : new(await fatoCandidatoReader.ListarQuantidadesPorCodigoAsync(codigos, cancellationToken).ConfigureAwait(false));
+            : new(await dadoCandidatoReader.ListarQuantidadesPorCodigoAsync(codigos, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Do catálogo que o comando de rascunho já leu, sem nova leitura.</summary>
-    public static QuantidadesDosDadosCitados DoCatalogo(IEnumerable<FatoCandidatoView> catalogo)
+    public static QuantidadesDosDadosCitados DoCatalogo(IEnumerable<DadoCandidatoView> catalogo)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         return new(catalogo.ToDictionary(static f => f.Codigo, static f => f.CardinalidadeValor, StringComparer.Ordinal));
@@ -76,16 +76,16 @@ internal static class QuantidadesDosDadosDoProcesso
         ArgumentNullException.ThrowIfNull(envelope);
 
         return new(DosItensColetados(envelope)
-            .Concat(envelope.DadosDeCatalogo.FatosDerivadosCongelados!.Select(static d => KeyValuePair.Create(d.Key, d.Value.Cardinalidade)))
-            .Concat((envelope.DadosDeCatalogo.MetadadosFatosCongelados ?? new Dictionary<string, MetadadoFatoCongelado>())
+            .Concat(envelope.DadosDeCatalogo.DadosDerivadosCongelados!.Select(static d => KeyValuePair.Create(d.Key, d.Value.Cardinalidade)))
+            .Concat((envelope.DadosDeCatalogo.MetadadosDadosCongelados ?? new Dictionary<string, MetadadoDadoCongelado>())
                 .Select(static m => KeyValuePair.Create(m.Key, m.Value.Cardinalidade)))
             .GroupBy(static par => par.Key, StringComparer.Ordinal)
             .ToDictionary(static g => g.Key, static g => g.First().Value, StringComparer.Ordinal));
     }
 
     private static IEnumerable<KeyValuePair<string, QuantidadeDeValores>> DosItensColetados(EnvelopeReidratado envelope) =>
-        ItensColetados(envelope).Select(static i => KeyValuePair.Create(i.FatoCodigo, CoerenciaDoCampo.QuantidadeDoCampo(i.TipoDeCampo)));
+        ItensColetados(envelope).Select(static i => KeyValuePair.Create(i.DadoCodigo, CoerenciaDoCampo.QuantidadeDoCampo(i.TipoDeCampo)));
 
-    private static IEnumerable<FatoColetado> ItensColetados(EnvelopeReidratado envelope) =>
+    private static IEnumerable<DadoColetado> ItensColetados(EnvelopeReidratado envelope) =>
         envelope.Configuracao.Coleta.Itens.Concat(envelope.Configuracao.Coleta.GruposColetados.SelectMany(static g => g.Subitens));
 }

@@ -60,7 +60,7 @@ internal sealed partial record RegraCopiadaDoModelo(RegraDeComprovacaoInformada 
 
     private static bool EhDadoDoDocumentoDoPedido(string resto) =>
         resto.StartsWith("." + AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes, StringComparison.Ordinal)
-        || resto.StartsWith("." + ItemDocumentoExigidoInput.CaminhoDosFatosComprovados, StringComparison.Ordinal);
+        || resto.StartsWith("." + ItemDocumentoExigidoInput.CaminhoDosDadosComprovados, StringComparison.Ordinal);
 
     private string DoItem(int item) => item < CaminhosDosItens.Count ? CaminhosDosItens[item] : Caminho;
 

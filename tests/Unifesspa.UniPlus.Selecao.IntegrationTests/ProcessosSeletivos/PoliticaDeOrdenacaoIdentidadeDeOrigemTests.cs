@@ -123,21 +123,21 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
         ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(Montar(cronogramaFases: [fase]))))
             ["cronogramaFases"]!["fases"]![0]!["bancasRequeridas"]!.AsArray();
 
-    [Fact(DisplayName = "dadosDosFormularios: Ordem governa sobre o conteúdo (FatoCodigo) — oráculo de sequência exata")]
-    public void FatosColetados_OrdemGovernaSobreConteudo()
+    [Fact(DisplayName = "dadosDosFormularios: Ordem governa sobre o conteúdo (DadoCodigo) — oráculo de sequência exata")]
+    public void DadosColetados_OrdemGovernaSobreConteudo()
     {
-        FatoColetado fatoZeta = FatoColetadoDeTeste.Coletando("ZETA_FATO", 0).ComRotulo("Rótulo Zeta").Construir();
-        FatoColetado fatoAlfa = FatoColetadoDeTeste.Coletando("ALFA_FATO", 1).ComRotulo("Rótulo Alfa").Construir();
+        DadoColetado dadoZeta = DadoColetadoDeTeste.Coletando("ZETA_DADO", 0).ComRotulo("Rótulo Zeta").Construir();
+        DadoColetado dadoAlfa = DadoColetadoDeTeste.Coletando("ALFA_DADO", 1).ComRotulo("Rótulo Alfa").Construir();
 
-        new[] { fatoZeta, fatoAlfa }.OrderBy(static f => f.FatoCodigo, StringComparer.Ordinal).Select(static f => f.FatoCodigo)
-            .Should().Equal(["ALFA_FATO", "ZETA_FATO"]);
+        new[] { dadoZeta, dadoAlfa }.OrderBy(static f => f.DadoCodigo, StringComparer.Ordinal).Select(static f => f.DadoCodigo)
+            .Should().Equal(["ALFA_DADO", "ZETA_DADO"]);
 
-        ProcessoSeletivo processo = Montar(fatosColetados: [fatoAlfa, fatoZeta]);
+        ProcessoSeletivo processo = Montar(dadosColetados: [dadoAlfa, dadoZeta]);
 
-        JsonArray fatosJson = ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(processo)))["dadosDosFormularios"]!.AsArray();
+        JsonArray dadosJson = ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(processo)))["dadosDosFormularios"]!.AsArray();
 
         // O formulário de inscrição traz também a seção do conjunto básico, que vem antes.
-        fatosJson.Select(static f => f!["codigoDoDado"]!.GetValue<string>()).Where(static c => c is "ZETA_FATO" or "ALFA_FATO").Should().Equal(["ZETA_FATO", "ALFA_FATO"]);
+        dadosJson.Select(static f => f!["codigoDoDado"]!.GetValue<string>()).Where(static c => c is "ZETA_DADO" or "ALFA_DADO").Should().Equal(["ZETA_DADO", "ALFA_DADO"]);
     }
 
     [Fact(DisplayName = "calculosDosDados[].regras: Ordem governa sobre o conteúdo (Contribui) — oráculo de sequência exata")]
@@ -149,7 +149,7 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeOrigemTests
         new[] { regraZeta, regraAlfa }.OrderBy(static r => r.Contribui, StringComparer.Ordinal).Select(static r => r.Contribui)
             .Should().Equal(["ALFA_VALOR", "ZETA_VALOR"]);
 
-        ConfiguracaoDerivacaoFato config = ConfiguracaoDerivacaoFato.Criar("FATO_TESTE", [regraAlfa, regraZeta]).Value!;
+        ConfiguracaoDerivacaoDado config = ConfiguracaoDerivacaoDado.Criar("DADO_TESTE", [regraAlfa, regraZeta]).Value!;
         ProcessoSeletivo processo = Montar(regrasDerivacao: [config]);
 
         JsonArray regrasJson = ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(processo)))["calculosDosDados"]![0]!["regras"]!.AsArray();

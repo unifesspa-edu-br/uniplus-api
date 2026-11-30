@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// <summary>
-/// O fato de sistema e o fato semeado no circuito da proteção do catálogo e o detalhe do item que o Representante do
+/// O dado de sistema e o dado semeado no circuito da proteção do catálogo e o detalhe do item que o Representante do
 /// controlador lê para decidir, pelo host real (ADR-0153).
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
@@ -28,49 +28,49 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
     {
     }
 
-    [Fact(DisplayName = "No fato de sistema a hipótese legal se edita e o deixa pendente; o domínio continua travado")]
-    public async Task FatoDeSistema_ProtecaoEditavelEDefinicaoTravada()
+    [Fact(DisplayName = "No dado de sistema a hipótese legal se edita e o deixa pendente; o domínio continua travado")]
+    public async Task DadoDeSistema_ProtecaoEditavelEDefinicaoTravada()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        JsonElement original = await ObterFatoAsync(client, IdDeQuilombola);
+        JsonElement original = await ObterDadoAsync(client, IdDeQuilombola);
 
-        HttpResponseMessage travada = await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(original, dominio: "TEXTO"));
+        HttpResponseMessage travada = await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original, dominio: "TEXTO"));
         travada.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await travada.Content.ReadAsStringAsync()).Should().Contain("definicao_do_fato_de_sistema_travada");
+        (await travada.Content.ReadAsStringAsync()).Should().Contain("definicao_do_dado_de_sistema_travada");
 
-        HttpResponseMessage editada = await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(original, hipoteseLegal: "EXERCICIO_REGULAR_DE_DIREITOS"));
+        HttpResponseMessage editada = await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original, hipoteseLegal: "EXERCICIO_REGULAR_DE_DIREITOS"));
         editada.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        JsonElement depois = await ObterFatoAsync(client, IdDeQuilombola);
-        (ProtecaoDoFato(depois).GetProperty("hipoteseLegal").GetProperty("codigo").GetString(), ProtecaoDoFato(depois).GetProperty("aprovacao").GetProperty("situacao").GetString()).Should().Be(("EXERCICIO_REGULAR_DE_DIREITOS", "PENDENTE"));
+        JsonElement depois = await ObterDadoAsync(client, IdDeQuilombola);
+        (ProtecaoDoDado(depois).GetProperty("hipoteseLegal").GetProperty("codigo").GetString(), ProtecaoDoDado(depois).GetProperty("aprovacao").GetProperty("situacao").GetString()).Should().Be(("EXERCICIO_REGULAR_DE_DIREITOS", "PENDENTE"));
 
-        (await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    [Fact(DisplayName = "O aceite da recomendação aprova o fato semeado com a classificação indicada, sem mudar o código")]
-    public async Task FatoSemeado_AceitaARecomendacao()
+    [Fact(DisplayName = "O aceite da recomendação aprova o dado semeado com a classificação indicada, sem mudar o código")]
+    public async Task DadoSemeado_AceitaARecomendacao()
     {
         await TornarCarolineRepresentanteAsync();
         using HttpClient client = Fixture.Factory.CreateClient();
-        JsonElement original = await ObterFatoAsync(client, IdDeQuilombola);
-        (await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        JsonElement original = await ObterDadoAsync(client, IdDeQuilombola);
+        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await SolicitarAsync(client, "DADO_DO_CANDIDATO", IdDeQuilombola)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await DecidirAsync(client, "DADO_DO_CANDIDATO", IdDeQuilombola, "AJUSTE_RECOMENDADO", "PESSOAL")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await EnviarAsync(client, HttpMethod.Post, $"{Fatos}/{IdDeQuilombola}/aceite-da-recomendacao")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnviarAsync(client, HttpMethod.Post, $"{Dados}/{IdDeQuilombola}/aceite-da-recomendacao")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        JsonElement aceito = await ObterFatoAsync(client, IdDeQuilombola);
-        (aceito.GetProperty("codigo").GetString(), ProtecaoDoFato(aceito).GetProperty("classificacao").GetProperty("codigo").GetString(), ProtecaoDoFato(aceito).GetProperty("aprovacao").GetProperty("situacao").GetString())
+        JsonElement aceito = await ObterDadoAsync(client, IdDeQuilombola);
+        (aceito.GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("classificacao").GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("aprovacao").GetProperty("situacao").GetString())
             .Should().Be(("QUILOMBOLA", "PESSOAL", "APROVADA"));
-        (await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    [Fact(DisplayName = "O detalhe do fato traz o que ele é, no tipo de mídia do detalhe")]
-    public async Task Detalhe_DoFato_OQueEle()
+    [Fact(DisplayName = "O detalhe do dado traz o que ele é, no tipo de mídia do detalhe")]
+    public async Task Detalhe_DoDado_OQueEle()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        Guid id = await FatoComValoresAsync(client);
+        Guid id = await DadoComValoresAsync(client);
 
-        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Get, $"{Base}/fatos/{id}");
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Get, $"{Base}/dados/{id}");
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.protecao-do-catalogo-detalhe.v1+json");
@@ -81,18 +81,18 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         detalhe.GetProperty("tipoDocumento").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
-    [Fact(DisplayName = "O detalhe do fato traz o domínio e só os valores ativos, na ordem")]
-    public async Task Detalhe_DoFato_ValoresAtivosNaOrdem()
+    [Fact(DisplayName = "O detalhe do dado traz o domínio e só os valores ativos, na ordem")]
+    public async Task Detalhe_DoDado_ValoresAtivosNaOrdem()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        Guid id = await FatoComValoresAsync(client);
+        Guid id = await DadoComValoresAsync(client);
 
-        JsonElement fato = (await (await EnviarAsync(client, HttpMethod.Get, $"{Base}/fatos/{id}")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fato");
+        JsonElement dado = (await (await EnviarAsync(client, HttpMethod.Get, $"{Base}/dados/{id}")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("dado");
 
-        (fato.GetProperty("dominio").GetProperty("codigo").GetString(), fato.GetProperty("cardinalidade").GetProperty("codigo").GetString(), fato.GetProperty("semeadoPeloSistema").GetBoolean())
+        (dado.GetProperty("dominio").GetProperty("codigo").GetString(), dado.GetProperty("cardinalidade").GetProperty("codigo").GetString(), dado.GetProperty("semeadoPeloSistema").GetBoolean())
             .Should().Be(("OPCAO", "VALOR_UNICO", false));
-        fato.GetProperty("valores").EnumerateArray().Select(v => v.GetProperty("codigo").GetString()).Should().Equal("MULHER", "OUTRA");
-        fato.GetProperty("valores")[0].GetProperty("orientacao").GetString().Should().Be("Escolha conforme se identifica.");
+        dado.GetProperty("valores").EnumerateArray().Select(v => v.GetProperty("codigo").GetString()).Should().Equal("MULHER", "OUTRA");
+        dado.GetProperty("valores")[0].GetProperty("orientacao").GetString().Should().Be("Escolha conforme se identifica.");
     }
 
     [Fact(DisplayName = "O detalhe do tipo de documento traz o que é pedido ao candidato")]
@@ -108,14 +108,14 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         JsonElement detalhe = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         (detalhe.GetProperty("tipo").GetString(), detalhe.GetProperty("descricao").GetString(), detalhe.GetProperty("aprovacao").GetProperty("situacao").GetString())
             .Should().Be(("TIPO_DOCUMENTO", "Laudo que atesta a condição de saúde.", "PENDENTE"));
-        detalhe.GetProperty("fato").ValueKind.Should().Be(JsonValueKind.Null);
+        detalhe.GetProperty("dado").ValueKind.Should().Be(JsonValueKind.Null);
         JsonElement tipo = detalhe.GetProperty("tipoDocumento");
         (tipo.GetProperty("categoria").GetString(), tipo.GetProperty("formatosAceitos").GetString(), tipo.GetProperty("tamanhoMaximoMb").GetInt32()).Should().Be(("SAUDE", "PDF", 5));
     }
 
     [Theory(DisplayName = "O detalhe de item inexistente responde 404 com o código do cadastro procurado")]
     [InlineData("tipos-documento", "tipo_documento")]
-    [InlineData("fatos", "fato_candidato")]
+    [InlineData("dados", "dado_candidato")]
     public async Task Detalhe_Inexistente_Retorna404(string cadastro, string assunto)
     {
         await TornarCarolineRepresentanteAsync();
@@ -140,7 +140,7 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
     {
         await TornarCarolineRepresentanteAsync();
         await TornarPauloMantenedorAsync(
-            PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoManter.Codigo, PermissaoConfiguracao.FatosCandidatoConsultar.Codigo);
+            PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoManter.Codigo, PermissaoConfiguracao.DadosCandidatoConsultar.Codigo);
         using HttpClient client = Fixture.Factory.CreateClient();
         Guid id = await CadastrarTipoAsync(client, "INTERNO");
 
@@ -156,21 +156,21 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         return await criar.Content.ReadFromJsonAsync<Guid>();
     }
 
-    // O fato sensível com os valores MULHER e OUTRA ativos e o valor ANTIGA excluído.
-    private async Task<Guid> FatoComValoresAsync(HttpClient client)
+    // O dado sensível com os valores MULHER e OUTRA ativos e o valor ANTIGA excluído.
+    private async Task<Guid> DadoComValoresAsync(HttpClient client)
     {
         await TornarCarolineRepresentanteAsync();
-        Guid id = await CadastrarAsync(client, Fatos, NovoFatoSensivel());
-        (await EnviarAsync(client, HttpMethod.Post, $"{Fatos}/{id}/valores", new { codigo = "OUTRA", descricao = "Outra", ordem = 1 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await EnviarAsync(client, HttpMethod.Post, $"{Fatos}/{id}/valores", new { codigo = "MULHER", descricao = "Mulher", ordem = 0, orientacao = "Escolha conforme se identifica." })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await EnviarAsync(client, HttpMethod.Post, $"{Fatos}/{id}/valores", new { codigo = "ANTIGA", descricao = "Antiga", ordem = 2 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await EnviarAsync(client, HttpMethod.Delete, $"{Fatos}/{id}/valores/ANTIGA")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Guid id = await CadastrarAsync(client, Dados, NovoDadoSensivel());
+        (await EnviarAsync(client, HttpMethod.Post, $"{Dados}/{id}/valores", new { codigo = "OUTRA", descricao = "Outra", ordem = 1 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnviarAsync(client, HttpMethod.Post, $"{Dados}/{id}/valores", new { codigo = "MULHER", descricao = "Mulher", ordem = 0, orientacao = "Escolha conforme se identifica." })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnviarAsync(client, HttpMethod.Post, $"{Dados}/{id}/valores", new { codigo = "ANTIGA", descricao = "Antiga", ordem = 2 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await EnviarAsync(client, HttpMethod.Delete, $"{Dados}/{id}/valores/ANTIGA")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         return id;
     }
 
-    private static object NovoFatoSensivel() => new
+    private static object NovoDadoSensivel() => new
     {
-        codigo = $"FATO_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
+        codigo = $"DADO_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
         nome = "Identidade de gênero",
         descricao = "Como a pessoa se identifica.",
         dominio = "OPCAO",

@@ -23,7 +23,7 @@
             },
             "subitens": [
               {
-                "fatoCodigo": "PARENTESCO_MEMBRO_FAMILIA",
+                "dadoCodigo": "PARENTESCO_MEMBRO_FAMILIA",
                 "regras": {
                   "exibicao": null,
                   "obrigatoriedade": {

@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.DeclaracoesDeModeloDeTeste;
 
-/// <summary>Os pressupostos do modelo (UNI-REQ-0144): fato coletado pela inscrição, fora do formulário que o cita.</summary>
+/// <summary>Os pressupostos do modelo (UNI-REQ-0144): dado coletado pela inscrição, fora do formulário que o cita.</summary>
 public sealed class ModeloFormularioPressupostosTests
 {
     private static readonly Dictionary<string, IReadOnlyCollection<string>> SemDerivacoes = new(StringComparer.Ordinal);
@@ -20,8 +20,8 @@ public sealed class ModeloFormularioPressupostosTests
     private static readonly PaginaDoModelo Dados = new("DADOS", 0, TipoPaginaFormulario.Secao, null, "Dados", null, null, null);
     private static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
 
-    private static ItemDoModelo Item(string fato, int ordem, string? pagina = "DADOS") =>
-        new(fato, ordem, pagina, new ApresentacaoDoCampo(fato, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
+    private static ItemDoModelo Item(string dado, int ordem, string? pagina = "DADOS") =>
+        new(dado, ordem, pagina, new ApresentacaoDoCampo(dado, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
 
     private static ConteudoDoModelo Conteudo(IReadOnlyList<ItemDoModelo> itens, IReadOnlyList<GrupoDoModelo> grupos, params string[] pressupostos) =>
         new("Habilitação", [Dados, Revisao], itens, [], pressupostos, grupos);
@@ -37,7 +37,7 @@ public sealed class ModeloFormularioPressupostosTests
         modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ModeloFormularioErrorCodes.PressupostoNaInscricao);
     }
 
-    [Fact(DisplayName = "Fato não é pressuposto e item do mesmo modelo")]
+    [Fact(DisplayName = "Dado não é pressuposto e item do mesmo modelo")]
     public void PressupostoTambemItem_Recusa()
     {
         Result<ModeloFormulario> modelo = Criar(DeOutraFaseObrigatoria, Conteudo([Item("CONCLUSAO_REGULAR", 0)], [], "CONCLUSAO_REGULAR"));
@@ -45,7 +45,7 @@ public sealed class ModeloFormularioPressupostosTests
         modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ModeloFormularioErrorCodes.PressupostoTambemItem);
     }
 
-    [Fact(DisplayName = "Fato não é pressuposto e campo de grupo do mesmo modelo")]
+    [Fact(DisplayName = "Dado não é pressuposto e campo de grupo do mesmo modelo")]
     public void PressupostoTambemCampoDeGrupo_Recusa()
     {
         GrupoDoModelo composicao = new(

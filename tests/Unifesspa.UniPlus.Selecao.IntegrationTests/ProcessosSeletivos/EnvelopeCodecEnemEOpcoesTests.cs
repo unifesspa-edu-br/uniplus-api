@@ -108,7 +108,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(entrada);
         processo.DefinirItens([]).IsSuccess.Should().BeTrue();
         EnvelopeReidratado lido = Conferir(processo, entrada, congelado);
-        lido.Configuracao.Coleta.OpcoesDeclaradas.Where(o => o.DadoCodigo == "FATO_OPCAO_DE_TESTE")
+        lido.Configuracao.Coleta.OpcoesDeclaradas.Where(o => o.DadoCodigo == "DADO_OPCAO_DE_TESTE")
             .Select(o => (o.Codigo, o.Rotulo, o.Ordem)).Should().Equal(("2025", "Opção 2025", 0), ("2024", "Opção 2024", 1));
     }
 
@@ -132,14 +132,14 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
 
     private static void DefinirOpcoesDeTeste(ProcessoSeletivo processo)
     {
-        processo.DefinirItens([FatoColetadoDeTeste.Coletando("FATO_OPCAO_DE_TESTE", 0)
+        processo.DefinirItens([DadoColetadoDeTeste.Coletando("DADO_OPCAO_DE_TESTE", 0)
             .ComRotulo("Opção de teste")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
             .Construir()]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
-            OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("DADO_OPCAO_DE_TESTE", [OpcaoDoDado.Criar("DADO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
+            OpcaoDoDado.Criar("DADO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
     }
 
 
@@ -174,7 +174,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
         processo.DefinirAtendimentoEspecializado(
             AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
 
-        processo.DefinirDistribuicaoVagas([OfertaDaAreaTecnologica()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([OfertaDaAreaTecnologica()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
         processo.DefinirClassificacao(classificacao).IsSuccess.Should().BeTrue();
 
@@ -208,7 +208,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
                 ModalidadeAmpla(),
             ]
             },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = ("TECNOLOGICA", "Tecnológica"), OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = ("TECNOLOGICA", "Tecnológica"), OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
         return distribuicao;
     }
 
@@ -246,7 +246,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
             DadosDeCatalogo = ExemploDeProcessoSeletivoEntrada.Entrada(processo).DadosDeCatalogo with
             {
                 ValoresSelecionaveisCongelados = CatalogoDoConjuntoBasico.ComValoresCongelados(new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(StringComparer.Ordinal)
-                { ["FATO_OPCAO_DE_TESTE"] = [new("2025", "Opção 2025", 0), new("2024", "Opção 2024", 1)] }),
+                { ["DADO_OPCAO_DE_TESTE"] = [new("2025", "Opção 2025", 0), new("2024", "Opção 2024", 1)] }),
             },
         };
 

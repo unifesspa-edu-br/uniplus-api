@@ -51,7 +51,7 @@ public sealed class SnapshotPublicadoPersistidoTests
         "identificadorLegivel",
         // Grupos repetíveis dos formulários (UNI-REQ-0146) — 30º bloco.
         "gruposDosFormularios",
-        // Rótulo e tipo do catálogo dos fatos que as regras citam e nenhum formulário pergunta — 31º bloco.
+        // Rótulo e tipo do catálogo dos dados que as regras citam e nenhum formulário pergunta — 31º bloco.
         "dadosCitadosSemPergunta",
         // Quantos cursos o candidato escolhe na inscrição, dimensão do processo — 32º bloco.
         "opcoesDeCurso",

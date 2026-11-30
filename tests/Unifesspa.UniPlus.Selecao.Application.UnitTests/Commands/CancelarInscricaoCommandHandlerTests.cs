@@ -30,7 +30,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
     private static readonly Cpf Dono = PersonasDeTeste.KevinCarvalho;
 
-    private static readonly FatoColetado Item = FatoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
+    private static readonly DadoColetado Item = DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
 
     private static IUserContext Usuario(string contaId)
     {

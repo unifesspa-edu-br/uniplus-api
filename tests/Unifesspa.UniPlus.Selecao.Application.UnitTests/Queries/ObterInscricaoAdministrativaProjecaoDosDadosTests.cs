@@ -29,7 +29,7 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
 
         InscricaoAdministrativaDto dto = await ConsultarDto(DeFernanda(), kevin);
 
-        ItensDe(dto).Select(static i => i.FatoCodigo).Should().BeEquivalentTo(["CPF", "NOME"]);
+        ItensDe(dto).Select(static i => i.DadoCodigo).Should().BeEquivalentTo(["CPF", "NOME"]);
         ItemDe(dto, "CPF").Valor!.Value.GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
         JsonSerializer.Serialize(dto).Should().NotContain("BAIXA_VISAO").And.NotContain("TIPO_DEFICIENCIA");
     }
@@ -66,7 +66,7 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     public async Task Identificador_PorConsultarERevelar(string codigo, bool consultar, bool revelar, bool comValor, bool podeRevelar)
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(CpfDeErick)
-            .Fato(codigo, "IDENTIFICADOR", TipoDeCampo.Texto, Texto("FX123456"));
+            .Dado(codigo, "IDENTIFICADOR", TipoDeCampo.Texto, Texto("FX123456"));
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", Permissoes(consultar, revelar));
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, diogo);
@@ -97,7 +97,7 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     public async Task CpfReclassificadoComoPessoal_SaiMascarado()
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("CPF", "PESSOAL", TipoDeCampo.Texto, Texto(PersonasDeTeste.FernandaDrumond.Valor), ordem: 0, formato: "CPF");
+            .Dado("CPF", "PESSOAL", TipoDeCampo.Texto, Texto(PersonasDeTeste.FernandaDrumond.Valor), ordem: 0, formato: "CPF");
         DecisoesDeAcessoDeTeste kevin = new("kevin.carvalho", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, kevin);
@@ -112,14 +112,14 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     public async Task NomeSocialPessoal_SaiSoComDadosPessoais(bool comDadosPessoais)
     {
         InscricaoAdministrativaDeTeste cenario = DeFernanda()
-            .Fato("NOME_SOCIAL", "PESSOAL", TipoDeCampo.Texto, Texto("Ariel Drumond"), ordem: 3);
+            .Dado("NOME_SOCIAL", "PESSOAL", TipoDeCampo.Texto, Texto("Ariel Drumond"), ordem: 3);
         DecisoesDeAcessoDeTeste persona = comDadosPessoais
             ? new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosPessoaisConsultar)
             : new("leandro.viana", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, persona);
 
-        ItensDe(dto).Where(static i => i.FatoCodigo == "NOME_SOCIAL").Select(static i => i.Valor!.Value.GetString()!)
+        ItensDe(dto).Where(static i => i.DadoCodigo == "NOME_SOCIAL").Select(static i => i.Valor!.Value.GetString()!)
             .Should().Equal(comDadosPessoais ? ["Ariel Drumond"] : []);
     }
 
@@ -130,7 +130,7 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
 
         InscricaoAdministrativaDto dto = await ConsultarDto(DeFernanda(), kevin);
 
-        ItensDe(dto).Select(static i => i.FatoCodigo).Should().Equal("NOME");
+        ItensDe(dto).Select(static i => i.DadoCodigo).Should().Equal("NOME");
         JsonSerializer.Serialize(dto).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain(PersonasDeTeste.FernandaDrumond.Mascarado);
     }
 
@@ -141,7 +141,7 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
 
         InscricaoAdministrativaDto dto = await ConsultarDto(DeFernanda(), diogo);
 
-        ItensDe(dto).Should().NotContain(static i => i.FatoCodigo == "CPF");
+        ItensDe(dto).Should().NotContain(static i => i.DadoCodigo == "CPF");
         await diogo.NaoRegistrouAClasseAsync(CodigoIdentificadores);
         await diogo.NaoExigiuAsync(CodigoRevelar);
     }
@@ -162,7 +162,7 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     public async Task Identificador_RespostaVazia_SemItem(string resposta)
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(CpfDeErick)
-            .Fato("PASSAPORTE_NUMERO", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(resposta));
+            .Dado("PASSAPORTE_NUMERO", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(resposta));
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", Permissoes(consultar: true, revelar: true));
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, diogo);
@@ -180,6 +180,6 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
 
         InscricaoAdministrativaDto dto = await ConsultarDto(cenario, diogo);
 
-        dto.Derivados.Select(static i => i.FatoCodigo).Should().Equal("COM_BASE");
+        dto.Derivados.Select(static i => i.DadoCodigo).Should().Equal("COM_BASE");
     }
 }

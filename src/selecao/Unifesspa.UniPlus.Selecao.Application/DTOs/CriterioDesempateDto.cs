@@ -23,7 +23,7 @@ public sealed record CriterioDesempateDto(
 /// <remarks>
 /// <see cref="Valor"/> é o texto JSON canônico do valor da condição — <c>"PRETA"</c> com
 /// aspas, <c>18</c> sem —, o mesmo formato de <c>CondicaoGatilhoDto.Valor</c>: as duas
-/// leituras carregam a mesma tripla (fato, operador, valor), e uma segunda convenção para o
+/// leituras carregam a mesma tripla (dado, operador, valor), e uma segunda convenção para o
 /// mesmo campo obrigaria o cliente a saber de qual das duas ela veio. Round-tripável direto de
 /// volta pelo mesmo PUT.
 /// <para>
@@ -36,7 +36,7 @@ public sealed record CriterioDesempateDto(
 public sealed record ParametrosDoCriterioDesempateDto(
     Guid? EtapaRef,
     int? IdadeMinima,
-    string? Fato,
+    string? Dado,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CodigoComRotulo<Operador>? Operador,
     string? Valor,
     IReadOnlyList<string>? Areas);

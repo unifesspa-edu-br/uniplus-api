@@ -57,7 +57,7 @@ internal static class TextosDaRevisao
             "A versão anterior de um perfil de acesso foi encerrada."),
     ];
 
-    /// <summary>A frase de abertura dos avisos cujo texto depende de como o fato aconteceu.</summary>
+    /// <summary>A frase de abertura dos avisos cujo texto depende de como o dado aconteceu.</summary>
     public static IReadOnlyDictionary<(TipoDeAviso Tipo, FormaDoAviso Forma), string> PorForma { get; } =
         new Dictionary<(TipoDeAviso, FormaDoAviso), string>
         {

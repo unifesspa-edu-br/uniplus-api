@@ -14,7 +14,7 @@ public sealed class CidadeDeProvaNoModeloSemeadoTests
     {
         ConteudoDoModelo modelo = ModelosDaSementePsrMedicina2027.Inscricao(comProva: true);
         PaginaDoModelo secao = modelo.Paginas.Should().ContainSingle(static e => e.Codigo == "CIDADE_DE_PROVA").Which;
-        ItemDoModelo cidade = modelo.Itens.Should().ContainSingle(static i => i.FatoCodigo == "CIDADE_DE_PROVA").Which;
+        ItemDoModelo cidade = modelo.Itens.Should().ContainSingle(static i => i.DadoCodigo == "CIDADE_DE_PROVA").Which;
 
         secao.Exibicao.Should().BeNull();
         cidade.PaginaCodigo.Should().Be(secao.Codigo);
@@ -29,7 +29,7 @@ public sealed class CidadeDeProvaNoModeloSemeadoTests
         ConteudoDoModelo modelo = ModelosDaSementePsrMedicina2027.Inscricao(comProva: false);
 
         modelo.Paginas.Should().NotContain(static e => e.Codigo == "CIDADE_DE_PROVA");
-        modelo.Itens.Should().NotContain(static i => i.FatoCodigo == "CIDADE_DE_PROVA");
+        modelo.Itens.Should().NotContain(static i => i.DadoCodigo == "CIDADE_DE_PROVA");
     }
 
     [Fact]

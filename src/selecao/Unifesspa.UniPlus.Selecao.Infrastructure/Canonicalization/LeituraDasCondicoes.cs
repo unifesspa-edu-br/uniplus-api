@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
+using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
 /// Leitura das condições em forma normal disjuntiva e do que depende delas: obrigatoriedade, impedimento e gatilho das exigências.
@@ -79,7 +79,7 @@ internal static class LeituraDasCondicoes
     private static List<IReadOnlyList<CondicaoPrecondicaoInput>> Clausulas(IReadOnlyList<LinhaDoPredicado> linhas) =>
         linhas.GroupBy(linha => linha.Clausula)
             .Select(grupo => (IReadOnlyList<CondicaoPrecondicaoInput>)grupo
-                .Select(linha => new CondicaoPrecondicaoInput(linha.Fato, linha.Operador.Codigo(), linha.Valor)).ToList())
+                .Select(linha => new CondicaoPrecondicaoInput(linha.Dado, linha.Operador.Codigo(), linha.Valor)).ToList())
             .ToList();
 
     /// <summary>
@@ -111,7 +111,7 @@ internal static class LeituraDasCondicoes
         List<CondicaoGatilho> gatilhos = [];
         foreach ((int clausula, CondicaoDnf condicao) in linhas)
         {
-            Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Fato, condicao.Operador, condicao.Valor);
+            Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Dado, condicao.Operador, condicao.Valor);
             if (gatilho.IsFailure)
             {
                 return leitor.Propagar<IReadOnlyList<CondicaoGatilho>>(gatilho.Errors, caminho);
@@ -143,7 +143,7 @@ internal static class LeituraDasCondicoes
 
     /// <summary>
     /// A resposta que impede a inscrição, congelada no item; sem valor quando o item não tem. A forma — a
-    /// mensagem e as cláusulas sobre o próprio campo — é reconferida por <see cref="FatoColetado.Criar"/>. Nulo
+    /// mensagem e as cláusulas sobre o próprio campo — é reconferida por <see cref="DadoColetado.Criar"/>. Nulo
     /// quando a forma é outra, com a recusa já propagada ao leitor; as recusas de regra voltam no
     /// <see cref="Result{T}"/>, no caminho relativo ao item, para quem junta as causas do item.
     /// </summary>
@@ -181,7 +181,7 @@ internal static class LeituraDasCondicoes
             : leitor.Propagar<Result<Impedimento?>?>(new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, $"'{path}.quando' sem condição."));
 
     /// <summary>
-    /// Um predicado DNF <c>{fato, operador, valor}</c> (pré-condição de fato ou <c>quando</c> de
+    /// Um predicado DNF <c>{dado, operador, valor}</c> (pré-condição de dado ou <c>quando</c> de
     /// regra), na mesma forma do gatilho: array de cláusulas (OU), cada uma array de condições (E).
     /// Ausente/nulo = sem condição. Mesma disciplina de <c>LerCondicaoGatilho</c> —
     /// a factory revalida a forma; código de operador fora do catálogo recusa o envelope.
@@ -249,11 +249,11 @@ internal static class LeituraDasCondicoes
         JsonObject condicao = leitor.ItemObjeto(condicoes, indice, clausulaPath);
         leitor.ExigirChaves(condicao, condicaoPath, "codigoDoDado", "operador", "valor");
 
-        string fato = leitor.TextoNaoVazio(condicao, "codigoDoDado", condicaoPath, LimitesDoEnvelope.Fato);
+        string dado = leitor.TextoNaoVazio(condicao, "codigoDoDado", condicaoPath, LimitesDoEnvelope.Dado);
         Operador operador = LerOperador(leitor, condicao, condicaoPath);
         JsonElement valor = leitor.Valor(condicao, "valor", condicaoPath);
 
-        return leitor.Falhou ? null : (clausula, fato, operador, valor);
+        return leitor.Falhou ? null : (clausula, dado, operador, valor);
     }
 
     /// <summary>

@@ -85,15 +85,15 @@ public static class ProjecaoDoFormularioApresentado
 
     private static ItemPortavel ItemComLimites(ItemPortavel item, Dictionary<string, OpcoesDoDado> opcoes, ColetaDeclarada coleta) => item with
     {
-        Multivalorado = MultivaloradoDoCampo(coleta, item.FatoCodigo),
-        CampoDeEscolha = coleta.Campos.FirstOrDefault(f => f.FatoCodigo == item.FatoCodigo)?.TipoDeCampo
+        Multivalorado = MultivaloradoDoCampo(coleta, item.DadoCodigo),
+        CampoDeEscolha = coleta.Campos.FirstOrDefault(f => f.DadoCodigo == item.DadoCodigo)?.TipoDeCampo
             is TipoDeCampo.EscolhaUnica or TipoDeCampo.EscolhaMultipla or TipoDeCampo.Municipio,
-        QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(item.FatoCodigo, opcoes.GetValueOrDefault(item.FatoCodigo)?.QuantidadeMinimaDeEscolhas),
-        QuantidadeMaximaDeEscolhas = opcoes.GetValueOrDefault(item.FatoCodigo)?.QuantidadeMaximaDeEscolhas,
+        QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(item.DadoCodigo, opcoes.GetValueOrDefault(item.DadoCodigo)?.QuantidadeMinimaDeEscolhas),
+        QuantidadeMaximaDeEscolhas = opcoes.GetValueOrDefault(item.DadoCodigo)?.QuantidadeMaximaDeEscolhas,
     };
 
     private static bool? MultivaloradoDoCampo(ColetaDeclarada coleta, string codigo) =>
-        coleta.Campos.FirstOrDefault(f => f.FatoCodigo == codigo)?.TipoDeCampo switch
+        coleta.Campos.FirstOrDefault(f => f.DadoCodigo == codigo)?.TipoDeCampo switch
         {
             TipoDeCampo.EscolhaMultipla => true,
             TipoDeCampo.EscolhaUnica or TipoDeCampo.Municipio or TipoDeCampo.Texto or TipoDeCampo.SimOuNao => false,
@@ -153,23 +153,23 @@ public static class ProjecaoDoFormularioApresentado
             new OcorrenciasDoGrupoDto(grupo.Minimo, grupo.IncluiCandidato, grupo.Maximo),
             [.. grupo.Subitens.OrderBy(static s => s.Ordem).Select(Campo)]);
 
-        public CampoApresentado Campo(FatoColetado fato) => CampoComLimites(fato) with
+        public CampoApresentado Campo(DadoColetado dado) => CampoComLimites(dado) with
         {
-            QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(fato.FatoCodigo, Opcoes.GetValueOrDefault(fato.FatoCodigo)?.QuantidadeMinimaDeEscolhas),
-            QuantidadeMaximaDeEscolhas = Opcoes.GetValueOrDefault(fato.FatoCodigo)?.QuantidadeMaximaDeEscolhas,
+            QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(dado.DadoCodigo, Opcoes.GetValueOrDefault(dado.DadoCodigo)?.QuantidadeMinimaDeEscolhas),
+            QuantidadeMaximaDeEscolhas = Opcoes.GetValueOrDefault(dado.DadoCodigo)?.QuantidadeMaximaDeEscolhas,
         };
 
-        private CampoApresentado CampoComLimites(FatoColetado fato) => new(
-            fato.FatoCodigo,
-            fato.Ordem,
-            fato.PaginaCodigo,
+        private CampoApresentado CampoComLimites(DadoColetado dado) => new(
+            dado.DadoCodigo,
+            dado.Ordem,
+            dado.PaginaCodigo,
             new ApresentacaoDoCampoDto(
-                fato.Rotulo,
-                CodigoComRotulo<TipoDeCampo>.De(fato.TipoDeCampo),
-                ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoPorFormulario.GetValueOrDefault(fato.FormularioId.GetValueOrDefault()), fato.FatoCodigo, fato.Ajuda),
-                fato.PedirConfirmacao),
-            LeituraDeRegras.FormatoLido(ConjuntoBasicoDaInscricao.FormatoDaResposta(fato.FatoCodigo, fato.Formato)),
-            Valores.GetValueOrDefault(fato.FatoCodigo) is { } doCampo
+                dado.Rotulo,
+                CodigoComRotulo<TipoDeCampo>.De(dado.TipoDeCampo),
+                ConjuntoBasicoDaInscricao.AjudaDoCampo(DeclaracaoPorFormulario.GetValueOrDefault(dado.FormularioId.GetValueOrDefault()), dado.DadoCodigo, dado.Ajuda),
+                dado.PedirConfirmacao),
+            LeituraDeRegras.FormatoLido(ConjuntoBasicoDaInscricao.FormatoDaResposta(dado.DadoCodigo, dado.Formato)),
+            Valores.GetValueOrDefault(dado.DadoCodigo) is { } doCampo
                 ? [.. doCampo.OrderBy(static v => v.Ordem).ThenBy(static v => v.Codigo, StringComparer.Ordinal)
                     .Select(static v => new ValorSelecionavel(v.Codigo, v.Descricao, v.Ordem, v.Orientacao))]
                 : null);

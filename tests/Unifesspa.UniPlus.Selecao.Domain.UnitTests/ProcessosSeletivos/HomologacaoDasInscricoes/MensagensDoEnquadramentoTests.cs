@@ -9,7 +9,7 @@ using Xunit;
 public sealed class MensagensDoEnquadramentoTests
 {
     [Theory]
-    [InlineData("CondicaoDnf.FatoObrigatorio", "Informe o fato da condição.")]
+    [InlineData("CondicaoDnf.DadoObrigatorio", "Informe o dado da condição.")]
     [InlineData("CondicaoDnf.OperadorInvalido", "O operador informado não é reconhecido.")]
     [InlineData("CondicaoDnf.FormaIncoerenteComOperador", "O formato do valor não corresponde ao operador informado.")]
     [InlineData("PredicadoDnf.FormaJsonInvalida", null)]

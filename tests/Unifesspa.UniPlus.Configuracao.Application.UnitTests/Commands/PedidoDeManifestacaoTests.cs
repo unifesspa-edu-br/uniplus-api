@@ -18,7 +18,7 @@ public sealed class PedidoDeManifestacaoTests
 
         PedidoDeManifestacao pedido = PedidoDeManifestacao.Ler(new(new ItemInformado("DADO_DO_CANDIDATO", id), 2, new ConteudoInformado("RECOMENDA_NAO_USO", " O dado é sensível. "))).Value!;
 
-        pedido.Item.Should().Be(new ItemDaProtecao(CadastroDoCatalogo.Fato, id));
+        pedido.Item.Should().Be(new ItemDaProtecao(CadastroDoCatalogo.Dado, id));
         pedido.Ciclo.Should().Be(new CicloDaAprovacao(2));
         (pedido.Conteudo.Parecer, pedido.Conteudo.Texto!.Valor).Should().Be((ParecerDaManifestacao.RecomendaNaoUso, "O dado é sensível."));
     }

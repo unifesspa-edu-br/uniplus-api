@@ -30,7 +30,7 @@ internal static class ApoioDaRegraDeHomologacaoDeTeste
 {
     internal const string CampoDaRegra = "fases[0].regraDeHomologacao";
     internal const string TipoDoRetornoDoInep = "RESULTADO_NO_RETORNO_DO_INEP";
-    internal const string FatoDoVocabulario = "DECLARA_IRPF_MEMBRO_FAMILIA";
+    internal const string DadoDoVocabulario = "DECLARA_IRPF_MEMBRO_FAMILIA";
 
     internal static CondicaoDeHomologacaoInput Condicao(
         string? tipo = TipoDoRetornoDoInep, int? edicao = 2026, string? motivo = "SEM_RESULTADO_INEP",
@@ -41,16 +41,16 @@ internal static class ApoioDaRegraDeHomologacaoDeTeste
     internal static RegraDeHomologacaoInput Regra(string? resultado = AtoDaClassificacao, params AlternativaDeCondicoesInput[] alternativas) =>
         new(resultado, alternativas);
 
-    internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Enquadramento(string fato, bool valor = true) =>
-        [[new CondicaoPrecondicaoInput(fato, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
+    internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Enquadramento(string dado, bool valor = true) =>
+        [[new CondicaoPrecondicaoInput(dado, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
 
-    internal static FatoCandidatoView Fato(string codigo) => new(
-        Guid.CreateVersion7(), codigo, "Declara imposto de renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
-        $"CAMPO_FORMULARIO:{codigo}", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)),
-        FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+    internal static DadoCandidatoView Dado(string codigo) => new(
+        Guid.CreateVersion7(), codigo, "Declara imposto de renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
+        $"CAMPO_FORMULARIO:{codigo}", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)),
+        FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
     internal static CenarioDoCronogramaDeFases Cenario() =>
-        CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao()).ComFatosNoCatalogo(Fato(FatoDoVocabulario));
+        CenarioDoCronogramaDeFases.EmRascunho().ComTipoDeAto(TipoAtoDaClassificacao()).ComDadosNoCatalogo(Dado(DadoDoVocabulario));
     internal static FaseCronogramaInput Fase(CenarioDoCronogramaDeFases cenario, RegraDeHomologacaoInput? regra) =>
         cenario.CadastrarFase(TipoFaseDoResultadoFinal()) with { RegraDeHomologacao = regra };
 

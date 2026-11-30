@@ -37,7 +37,7 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
         ProcessoSeletivo processo = NovoProcesso("Processo ENEM", TiposDeProcessoDeTeste.Sisu);
         ConfiguracaoClassificacao enem = CriarClassificacao(ClassificacaoPonderada(baseadoEmEnem: true));
         processo.DefinirClassificacao(enem).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDoDado(EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado, [OpcaoDoDado.Criar(EdicaoDoEnem.Dado, "2026", "ENEM 2026", 0).Value!], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         await _cenario.PersistirAsync(processo);
         await RetirarEnemAsync(processo.Id);
         await AfirmarRetiradaAsync(processo.Id);
@@ -63,7 +63,7 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
         ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(contexto);
         ProcessoSeletivo processo = (await repository.ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
-        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().BeEmpty();
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Dado).Should().BeEmpty();
         processo.LimitesDeEscolhas.Should().BeEmpty();
     }
 

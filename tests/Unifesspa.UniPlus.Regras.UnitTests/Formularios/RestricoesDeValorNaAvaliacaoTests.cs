@@ -13,10 +13,10 @@ using static ApoioDaAvaliacaoDoFormulario;
 public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
 {
     [Theory]
-    [InlineData("\"MED\"", EstadoFato.Resolvido, 0)]
-    [InlineData("\"ENF\"", EstadoFato.NaoInformado, 1)]
+    [InlineData("\"MED\"", EstadoDado.Resolvido, 0)]
+    [InlineData("\"ENF\"", EstadoDado.NaoInformado, 1)]
     public void OpcaoFormadaPelasRespostas_RespostaForaDasOpcoesNaoVale(
-        string listaDeEspera, EstadoFato estadoEsperado, int violacoes)
+        string listaDeEspera, EstadoDado estadoEsperado, int violacoes)
     {
         DefinicaoFormulario formulario = Formulario(
             Item("CURSOS"),
@@ -29,16 +29,16 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
                 ("CURSOS", new[] { "MED" }),
                 ("LISTA_ESPERA", JsonDocument.Parse(listaDeEspera).RootElement)));
 
-        avaliacao.Fatos["LISTA_ESPERA"].Estado.Should().Be(estadoEsperado);
+        avaliacao.Dados["LISTA_ESPERA"].Estado.Should().Be(estadoEsperado);
         avaliacao.Itens[1].RestricoesVioladas.Should().HaveCount(violacoes);
     }
 
     [Theory]
-    [InlineData("PA", "1504208", EstadoFato.Resolvido, 0)]
-    [InlineData("MA", "1504208", EstadoFato.NaoInformado, 1)]
-    [InlineData(null, "1504208", EstadoFato.NaoInformado, 1)]
-    [InlineData("PA", "9904208", EstadoFato.NaoInformado, 1)]
-    public void MunicipioDaUf_ValeSoComMunicipioDaUfRespondida(string? uf, string municipio, EstadoFato estadoEsperado, int violacoes)
+    [InlineData("PA", "1504208", EstadoDado.Resolvido, 0)]
+    [InlineData("MA", "1504208", EstadoDado.NaoInformado, 1)]
+    [InlineData(null, "1504208", EstadoDado.NaoInformado, 1)]
+    [InlineData("PA", "9904208", EstadoDado.NaoInformado, 1)]
+    public void MunicipioDaUf_ValeSoComMunicipioDaUfRespondida(string? uf, string municipio, EstadoDado estadoEsperado, int violacoes)
     {
         DefinicaoFormulario formulario = Formulario(
             Item("NATURALIDADE_UF", obrigatoriedade: Obrigatoriedade.Nunca),
@@ -49,7 +49,7 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
 
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true, respostas));
 
-        avaliacao.Fatos["NATURALIDADE_MUNICIPIO"].Estado.Should().Be(estadoEsperado);
+        avaliacao.Dados["NATURALIDADE_MUNICIPIO"].Estado.Should().Be(estadoEsperado);
         avaliacao.Itens[1].RestricoesVioladas.Should().HaveCount(violacoes);
     }
 
@@ -66,7 +66,7 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
 
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true, ("CONTATO", resposta)));
 
-        avaliacao.Fatos["CONTATO"].Estado.Should().Be(atende ? EstadoFato.Resolvido : EstadoFato.Indeterminado);
+        avaliacao.Dados["CONTATO"].Estado.Should().Be(atende ? EstadoDado.Resolvido : EstadoDado.Indeterminado);
         avaliacao.Itens[0].RestricoesVioladas.Select(static r => r.Tipo).Should().Equal(
             atende ? [] : [TipoRestricaoValor.FormatoTexto]);
     }
@@ -75,12 +75,12 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
     [InlineData("NOME", "Maria S. Silva", true)]
     [InlineData("NOME", "Madonna", true)]
     [InlineData("NOME_MAE", "Maria S. Silva", false)]
-    public void CampoDeNome_FormatoCongelado_SoConfereForaDoNomeCivil(string fato, string resposta, bool atende)
+    public void CampoDeNome_FormatoCongelado_SoConfereForaDoNomeCivil(string dado, string resposta, bool atende)
     {
         DefinicaoFormulario formulario = Formulario(
-            new DefinicaoItem(fato, null, Obrigatoriedade.Sempre, [], formato: "NOME_PESSOA"));
+            new DefinicaoItem(dado, null, Obrigatoriedade.Sempre, [], formato: "NOME_PESSOA"));
 
-        AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true, (fato, resposta)));
+        AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true, (dado, resposta)));
 
         avaliacao.Itens[0].RestricoesVioladas.Select(static r => r.Tipo).Should().Equal(
             atende ? [] : [TipoRestricaoValor.FormatoTexto]);
@@ -95,7 +95,7 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
 
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: false, ("NATURALIDADE_MUNICIPIO", "1504208")));
 
-        avaliacao.Fatos["NATURALIDADE_MUNICIPIO"].Estado.Should().Be(EstadoFato.Indeterminado);
+        avaliacao.Dados["NATURALIDADE_MUNICIPIO"].Estado.Should().Be(EstadoDado.Indeterminado);
         avaliacao.Itens[1].RestricoesVioladas.Should().BeEmpty();
     }
 
@@ -113,7 +113,7 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
             formulario, Entrada(paginaConcluida: true, ("UF", "PA"), ("MUNICIPIO", "MANAUS")));
 
         avaliacao.Itens[1].RestricoesVioladas.Should().ContainSingle();
-        avaliacao.Fatos["MUNICIPIO"].Estado.Should().Be(EstadoFato.Indeterminado, "o campo é obrigatório e a resposta não vale");
+        avaliacao.Dados["MUNICIPIO"].Estado.Should().Be(EstadoDado.Indeterminado, "o campo é obrigatório e a resposta não vale");
     }
 
     [Theory(DisplayName = "As opções vigentes do campo são as do filtro da resposta anterior; sem ela, ainda não são todas")]
@@ -153,9 +153,9 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
     }
 
     [Theory]
-    [InlineData("\"BRASIL\"", EstadoFato.Resolvido)]
-    [InlineData("\"MARABA\"", EstadoFato.Indeterminado)]
-    public void OpcoesComGrupoAindaIndeterminado_SoPendemPelaOpcaoQueDependeDele(string municipio, EstadoFato esperado)
+    [InlineData("\"BRASIL\"", EstadoDado.Resolvido)]
+    [InlineData("\"MARABA\"", EstadoDado.Indeterminado)]
+    public void OpcoesComGrupoAindaIndeterminado_SoPendemPelaOpcaoQueDependeDele(string municipio, EstadoDado esperado)
     {
         OpcoesPermitidas opcoes = new(
         [
@@ -169,7 +169,7 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(
             formulario, Entrada(paginaConcluida: false, ("LOCAL", JsonDocument.Parse(municipio).RootElement)));
 
-        avaliacao.Fatos["LOCAL"].Estado.Should().Be(esperado);
+        avaliacao.Dados["LOCAL"].Estado.Should().Be(esperado);
         avaliacao.Itens[1].RestricoesVioladas.Should().BeEmpty();
     }
 }

@@ -114,10 +114,10 @@
     "titulo": "Só a seção do formulário tem exibição condicional"
   },
   {
-    "chave": "GrafoFormulario.FatoDuplicado",
+    "chave": "GrafoFormulario.DadoDuplicado",
     "status": 422,
-    "codigo": "uniplus.grafo_formulario.fato_duplicado",
-    "titulo": "O fato aparece mais de uma vez no formulário"
+    "codigo": "uniplus.grafo_formulario.dado_duplicado",
+    "titulo": "O dado aparece mais de uma vez no formulário"
   },
   {
     "chave": "GrafoFormulario.OrdemDuplicada",
@@ -132,33 +132,33 @@
     "titulo": "As regras dos campos formam um ciclo"
   },
   {
-    "chave": "GrafoFormulario.CitaFatoNaoConhecido",
+    "chave": "GrafoFormulario.CitaDadoNaoConhecido",
     "status": 422,
-    "codigo": "uniplus.grafo_formulario.cita_fato_nao_conhecido",
-    "titulo": "Uma regra do formulário cita fato que ele não conhece"
+    "codigo": "uniplus.grafo_formulario.cita_dado_nao_conhecido",
+    "titulo": "Uma regra do formulário cita dado que ele não conhece"
   },
   {
-    "chave": "GrafoFormulario.CitaFatoDeIntegracao",
+    "chave": "GrafoFormulario.CitaDadoDeIntegracao",
     "status": 422,
-    "codigo": "uniplus.grafo_formulario.cita_fato_de_integracao",
+    "codigo": "uniplus.grafo_formulario.cita_dado_de_integracao",
     "titulo": "A regra do formulário cita dado de integração externa"
   },
   {
-    "chave": "GrafoFormulario.CitaFatoPosterior",
+    "chave": "GrafoFormulario.CitaDadoPosterior",
     "status": 422,
-    "codigo": "uniplus.grafo_formulario.cita_fato_posterior",
-    "titulo": "Uma regra do formulário cita fato conhecido só depois dela"
+    "codigo": "uniplus.grafo_formulario.cita_dado_posterior",
+    "titulo": "Uma regra do formulário cita dado conhecido só depois dela"
   },
   {
     "chave": "GrafoFormulario.CitaAtributoDoCandidato",
     "status": 422,
     "codigo": "uniplus.grafo_formulario.cita_atributo_do_candidato",
-    "titulo": "A regra do formulário cita fato calculado de atributos do candidato"
+    "titulo": "A regra do formulário cita dado calculado de atributos do candidato"
   },
   {
-    "chave": "GrafoFormulario.CitaFatoDeMembroForaDoGrupo",
+    "chave": "GrafoFormulario.CitaDadoDeMembroForaDoGrupo",
     "status": 422,
-    "codigo": "uniplus.grafo_formulario.cita_fato_de_membro_fora_do_grupo",
+    "codigo": "uniplus.grafo_formulario.cita_dado_de_membro_fora_do_grupo",
     "titulo": "A regra cita campo de grupo repetível fora do grupo"
   },
   {
@@ -264,16 +264,16 @@
     "titulo": "O campo do grupo não tem impedimento"
   },
   {
-    "chave": "ItemFormulario.FatoCodigoObrigatorio",
+    "chave": "ItemFormulario.DadoCodigoObrigatorio",
     "status": 422,
-    "codigo": "uniplus.item_formulario.fato_codigo_obrigatorio",
-    "titulo": "O código do fato do item é obrigatório"
+    "codigo": "uniplus.item_formulario.dado_codigo_obrigatorio",
+    "titulo": "O código do dado do item é obrigatório"
   },
   {
-    "chave": "ItemFormulario.FatoCodigoTamanho",
+    "chave": "ItemFormulario.DadoCodigoTamanho",
     "status": 422,
-    "codigo": "uniplus.item_formulario.fato_codigo_tamanho",
-    "titulo": "O código do fato do item excede o tamanho máximo"
+    "codigo": "uniplus.item_formulario.dado_codigo_tamanho",
+    "titulo": "O código do dado do item excede o tamanho máximo"
   },
   {
     "chave": "ItemFormulario.OrdemInvalida",
@@ -321,7 +321,7 @@
     "chave": "ItemFormulario.RegraAutorreferente",
     "status": 422,
     "codigo": "uniplus.item_formulario.regra_autorreferente",
-    "titulo": "Uma regra do item cita o próprio fato"
+    "titulo": "Uma regra do item cita o próprio dado"
   },
   {
     "chave": "ItemFormulario.RestricaoIncoerente",
@@ -342,15 +342,15 @@
     "titulo": "O tipo de campo não é coerente com o domínio do dado"
   },
   {
-    "chave": "ItemFormulario.FatoDesconhecido",
+    "chave": "ItemFormulario.DadoDesconhecido",
     "status": 422,
-    "codigo": "uniplus.item_formulario.fato_desconhecido",
+    "codigo": "uniplus.item_formulario.dado_desconhecido",
     "titulo": "O dado do candidato do item não existe no catálogo"
   },
   {
-    "chave": "ItemFormulario.FatoNaoColetavel",
+    "chave": "ItemFormulario.DadoNaoColetavel",
     "status": 422,
-    "codigo": "uniplus.item_formulario.fato_nao_coletavel",
+    "codigo": "uniplus.item_formulario.dado_nao_coletavel",
     "titulo": "O dado do candidato do item não é coletável num campo"
   },
   {
@@ -366,15 +366,15 @@
     "titulo": "As opções vêm de um campo com outra fonte ou outro domínio de valores"
   },
   {
-    "chave": "VinculoCatalogo.FatoDesativado",
+    "chave": "VinculoCatalogo.DadoDesativado",
     "status": 422,
-    "codigo": "uniplus.vinculo_catalogo.fato_desativado",
+    "codigo": "uniplus.vinculo_catalogo.dado_desativado",
     "titulo": "O dado do candidato está desativado no catálogo e não aceita vínculo novo"
   },
   {
-    "chave": "VinculoCatalogo.FatoComProtecaoPendente",
+    "chave": "VinculoCatalogo.DadoComProtecaoPendente",
     "status": 422,
-    "codigo": "uniplus.vinculo_catalogo.fato_com_protecao_pendente",
+    "codigo": "uniplus.vinculo_catalogo.dado_com_protecao_pendente",
     "titulo": "O dado do candidato aguarda a aprovação do Representante do controlador e não aceita vínculo novo"
   },
   {
@@ -444,10 +444,10 @@
     "titulo": "As opções permitidas precisam de valores"
   },
   {
-    "chave": "RestricaoValor.FatosVazios",
+    "chave": "RestricaoValor.DadosVazios",
     "status": 422,
-    "codigo": "uniplus.restricao_valor.fatos_vazios",
-    "titulo": "As opções formadas pelas respostas precisam citar fatos"
+    "codigo": "uniplus.restricao_valor.dados_vazios",
+    "titulo": "As opções formadas pelas respostas precisam citar dados"
   },
   {
     "chave": "RestricaoValor.TipoRepetido",
@@ -474,10 +474,10 @@
     "titulo": "O predicado contém uma condição nula"
   },
   {
-    "chave": "CondicaoDnf.FatoObrigatorio",
+    "chave": "CondicaoDnf.DadoObrigatorio",
     "status": 422,
-    "codigo": "uniplus.condicao_dnf.fato_obrigatorio",
-    "titulo": "O fato da condição é obrigatório"
+    "codigo": "uniplus.condicao_dnf.dado_obrigatorio",
+    "titulo": "O dado da condição é obrigatório"
   },
   {
     "chave": "CondicaoDnf.OperadorInvalido",
@@ -492,34 +492,34 @@
     "titulo": "A forma do valor não é coerente com o operador da condição"
   },
   {
-    "chave": "PredicadoDnf.FatoDesconhecido",
+    "chave": "PredicadoDnf.DadoDesconhecido",
     "status": 422,
-    "codigo": "uniplus.predicado_dnf.fato_desconhecido",
-    "titulo": "O fato da condição não pertence ao vocabulário fechado"
+    "codigo": "uniplus.predicado_dnf.dado_desconhecido",
+    "titulo": "O dado da condição não pertence ao vocabulário fechado"
   },
   {
     "chave": "PredicadoDnf.OperadorIncompativelComDominio",
     "status": 422,
     "codigo": "uniplus.predicado_dnf.operador_incompativel_com_dominio",
-    "titulo": "O operador da condição não é compatível com o domínio do fato"
+    "titulo": "O operador da condição não é compatível com o domínio do dado"
   },
   {
     "chave": "PredicadoDnf.ValorIncompativelComTipo",
     "status": 422,
     "codigo": "uniplus.predicado_dnf.valor_incompativel_com_tipo",
-    "titulo": "O valor da condição não é compatível com o tipo do fato"
+    "titulo": "O valor da condição não é compatível com o tipo do dado"
   },
   {
     "chave": "PredicadoDnf.ValorForaDoDominio",
     "status": 422,
     "codigo": "uniplus.predicado_dnf.valor_fora_do_dominio",
-    "titulo": "O valor da condição não pertence ao domínio declarado do fato"
+    "titulo": "O valor da condição não pertence ao domínio declarado do dado"
   },
   {
-    "chave": "PredicadoDnf.FatoNaoColetadoPeloProcesso",
+    "chave": "PredicadoDnf.DadoNaoColetadoPeloProcesso",
     "status": 422,
-    "codigo": "uniplus.predicado_dnf.fato_nao_coletado_pelo_processo",
-    "titulo": "O fato da condição não é coletado por este processo"
+    "codigo": "uniplus.predicado_dnf.dado_nao_coletado_pelo_processo",
+    "titulo": "O dado da condição não é coletado por este processo"
   },
   {
     "chave": "RegraDerivacao.ContribuiObrigatorio",
@@ -528,10 +528,10 @@
     "titulo": "Uma regra de derivação precisa contribuir um código"
   },
   {
-    "chave": "RegrasDerivacaoFato.ContribuiForaDoDominio",
+    "chave": "RegrasDerivacaoDado.ContribuiForaDoDominio",
     "status": 422,
-    "codigo": "uniplus.regras_derivacao_fato.contribui_fora_do_dominio",
-    "titulo": "Uma regra contribui um código fora do domínio do fato"
+    "codigo": "uniplus.regras_derivacao_dado.contribui_fora_do_dominio",
+    "titulo": "Uma regra contribui um código fora do domínio do dado"
   },
   {
     "chave": "FormularioPortavel.ObrigatoriedadeInvalida",
@@ -576,10 +576,10 @@
     "titulo": "O instante do envio simulado fica fora do calendário que os limites da faixa de data alcançam"
   },
   {
-    "chave": "RegrasDerivacaoFato.DerivacaoAutorreferente",
+    "chave": "RegrasDerivacaoDado.DerivacaoAutorreferente",
     "status": 422,
-    "codigo": "uniplus.regras_derivacao_fato.derivacao_autorreferente",
-    "titulo": "Um fato derivado não pode depender de si mesmo"
+    "codigo": "uniplus.regras_derivacao_dado.derivacao_autorreferente",
+    "titulo": "Um dado derivado não pode depender de si mesmo"
   },
   {
     "chave": "PrazoDeEmissao.EscolhaInvalida",

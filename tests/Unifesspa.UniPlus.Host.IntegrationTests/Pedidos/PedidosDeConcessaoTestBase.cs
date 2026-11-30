@@ -219,7 +219,7 @@ public abstract class PedidosDeConcessaoTestBase
         await ExecutarSqlAsync("DELETE FROM autorizacao.anexos_do_pedido");
         await TermoNoHostDeTeste.ReiniciarAsync(Fixture.Factory.Services);
         await ExecutarSqlAsync("DELETE FROM autorizacao.pedidos_de_concessao");
-        await ApagarFatosDasConcessoesAsync();
+        await ApagarDadosDasConcessoesAsync();
         await ExecutarSqlAsync("DELETE FROM autorizacao.concessoes WHERE origem_tipo = 'PEDIDO' OR perfil_id = ANY({0})", PerfisDeGovernanca);
         await ExpirarVersoesVencidasDeTestesAnterioresAsync();
         Vigente = await TermoNoHostDeTeste.PublicarAsync(Fixture.Factory.Services, "versão do teste");
@@ -248,7 +248,7 @@ public abstract class PedidosDeConcessaoTestBase
     {
         await ExecutarSqlAsync("DELETE FROM autorizacao.decisoes_da_migracao");
         await ExecutarSqlAsync("DELETE FROM autorizacao.migracoes_da_concessao");
-        await ApagarFatosDasConcessoesAsync();
+        await ApagarDadosDasConcessoesAsync();
         await ExecutarSqlAsync("DELETE FROM autorizacao.concessoes WHERE revogada_pela_revisao_id IS NOT NULL");
         await ExecutarSqlAsync("DELETE FROM autorizacao.envios_de_decisoes");
         await ExecutarSqlAsync("DELETE FROM autorizacao.revisoes_das_concessoes");
@@ -258,7 +258,7 @@ public abstract class PedidosDeConcessaoTestBase
     /// Apaga as providências, as liberações e as bases que apontam para as concessões, que as chaves estrangeiras não
     /// deixam para trás.
     /// </summary>
-    private protected async Task ApagarFatosDasConcessoesAsync()
+    private protected async Task ApagarDadosDasConcessoesAsync()
     {
         await ExecutarSqlAsync("DELETE FROM autorizacao.providencias");
         await ExecutarSqlAsync("DELETE FROM autorizacao.liberacoes_da_reclassificacao");

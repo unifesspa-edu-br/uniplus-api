@@ -10,7 +10,7 @@ internal static class PosicaoNaColeta
     internal static long DoTermo(int posicaoDoFormulario, int ordem) => DaOrdem(posicaoDoFormulario, ordem) | (1L << 34) | 1;
 
     internal static long DaSecao(int posicaoDoFormulario, FormularioProcesso formulario, PaginaDoFormulario secao,
-        IEnumerable<FatoColetado> itens, IEnumerable<GrupoColetado> grupos)
+        IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos)
     {
         long ordem = GrafoDoFormulario.PosicaoDaPagina(secao.ParaGrafo(), formulario.Paginas.Select(static e => e.ParaGrafo()),
             itens.Where(i => i.FormularioId == formulario.Id).Select(static i => i.ParaGrafo()),

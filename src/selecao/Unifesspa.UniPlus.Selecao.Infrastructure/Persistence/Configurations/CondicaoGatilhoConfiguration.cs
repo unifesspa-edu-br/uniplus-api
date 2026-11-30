@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// </summary>
 public sealed class CondicaoGatilhoConfiguration : IEntityTypeConfiguration<CondicaoGatilho>
 {
-    private const int FatoMaxLength = FatoDoCatalogo.CodigoMaxLength;
+    private const int DadoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 
     public void Configure(EntityTypeBuilder<CondicaoGatilho> builder)
     {
@@ -28,7 +28,7 @@ public sealed class CondicaoGatilhoConfiguration : IEntityTypeConfiguration<Cond
         builder.Property(c => c.DocumentoExigidoId).HasComment("Identificador do documento exigido ao qual a condição pertence.");
         builder.Property(c => c.Clausula).HasComment("Número da alternativa que reúne condições atendidas em conjunto.");
         builder.Property(c => c.Posicao).HasComment("Posição da condição dentro da alternativa, na ordem em que foi declarada.");
-        builder.Property(c => c.Fato).HasComment("Código do dado do candidato usado na condição. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+        builder.Property(c => c.Dado).HasComment("Código do dado do candidato usado na condição. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
         builder.Property(c => c.Operador).HasComment("Comparação aplicada ao valor.");
         builder.Property(c => c.Valor).HasComment("Valor de comparação da condição, em JSON.");
 
@@ -42,7 +42,7 @@ public sealed class CondicaoGatilhoConfiguration : IEntityTypeConfiguration<Cond
 
         builder.Property(c => c.Clausula).HasColumnName("alternativa").IsRequired();
         builder.Property(c => c.Posicao).IsRequired();
-        builder.Property(c => c.Fato).HasColumnName("codigo_do_dado").HasMaxLength(FatoMaxLength).IsRequired();
+        builder.Property(c => c.Dado).HasColumnName("codigo_do_dado").HasMaxLength(DadoMaxLength).IsRequired();
 
         // A convenção do modelo grava o código declarado no enum (ADR-0176), o mesmo token
         // ALGUM_DE/DIFERENTE/IGUAL/MAIOR_IGUAL/MENOR_IGUAL/NENHUM_DE do wire; aqui só o tamanho da coluna.

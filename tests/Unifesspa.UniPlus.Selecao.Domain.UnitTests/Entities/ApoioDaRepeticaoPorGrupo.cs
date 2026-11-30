@@ -32,7 +32,7 @@ internal static class ApoioDaRepeticaoPorGrupo
     internal static GrupoColetado GrupoDaComposicao() => GrupoColetadoDeTeste.Agrupando(Composicao, 0)
         .ComOcorrencias(1, 10)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(DadoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
     internal static DocumentoExigido Documento(Guid faseId, PapelDoFormularioDeTeste papel) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
@@ -41,7 +41,7 @@ internal static class ApoioDaRepeticaoPorGrupo
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     /// <summary>Processo com inscrição e habilitação, e o grupo da composição familiar no formulário da habilitação.</summary>
@@ -53,7 +53,7 @@ internal static class ApoioDaRepeticaoPorGrupo
         processo.DefinirCronogramaFases([inscricao, habilitacao], []).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas())
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [GrupoDaComposicao()])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [GrupoDaComposicao()])
             .IsSuccess.Should().BeTrue();
         return (processo, inscricao, habilitacao);
     }

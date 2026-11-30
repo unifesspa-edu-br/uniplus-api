@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ConfiguracaoPublicadaDoEnvelope
 {
     internal static ConfiguracaoPublicada Montar(BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> regras,
-        IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoes) => new(
+        IReadOnlyList<DadoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoes) => new(
         Cronograma(blocos), Avaliacao(blocos), Vagas(blocos), Exigencias(blocos, regras), Coleta(blocos, campos, opcoes),
         DivulgacaoETaxa(blocos), blocos.Publicacao.IdentificadorLegivel)
         {
@@ -33,10 +33,10 @@ internal static class ConfiguracaoPublicadaDoEnvelope
     private static ExigenciasDeclaradas Exigencias(BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> regras) => new(
         blocos.Documentos.DocumentosExigidos, regras);
 
-    private static ColetaDeclarada Coleta(BlocosDoEnvelope blocos, IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoes) => ColetaDeclarada.ComOpcoesDosDados(
+    private static ColetaDeclarada Coleta(BlocosDoEnvelope blocos, IReadOnlyList<DadoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoes) => ColetaDeclarada.ComOpcoesDosDados(
         blocos.Coleta.OpcoesDosDados,
         campos, blocos.Coleta.GruposColetados, blocos.Documentos.Formularios, blocos.Documentos.TermosExigidos,
-        blocos.Coleta.RegrasDerivacao, blocos.Documentos.ReferenciaTemporalFatos);
+        blocos.Coleta.RegrasDerivacao, blocos.Documentos.ReferenciaTemporalDados);
 
     private static DivulgacaoETaxaDeclaradas DivulgacaoETaxa(BlocosDoEnvelope blocos) => new(
         blocos.Publicacao.Divulgacao, blocos.Publicacao.TaxaInscricao);

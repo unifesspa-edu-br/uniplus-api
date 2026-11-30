@@ -41,7 +41,7 @@ internal static class ApoioDoConteudoLido
 
     internal static ConteudoDoModeloInput ComPartesRecusadasNoMeio() => new(
         [PaginaValida(), ElementoNulo<PaginaDoFormularioInput>(), PaginaValida() with { Exibicao = PredicadoSemCondicao }, PaginaValida()],
-        [ItemValido(), ElementoNulo<FatoColetadoInput>(), ItemValido()],
+        [ItemValido(), ElementoNulo<DadoColetadoInput>(), ItemValido()],
         [ElementoNulo<TermoExigidoInput>(), TermoValido()],
         [],
         [GrupoValido(), GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("TALVEZ"), null) }, GrupoValido()],
@@ -66,9 +66,9 @@ internal static class ApoioDoConteudoLido
     internal static Recusa[] RecusasDasPaginas() =>
         [Malformada("paginas[0]", EntradaNula), ClausulaVazia("paginas[1].exibicao")];
 
-    internal static FatoColetadoInput[] ItensRecusados() =>
+    internal static DadoColetadoInput[] ItensRecusados() =>
     [
-        ElementoNulo<FatoColetadoInput>(),
+        ElementoNulo<DadoColetadoInput>(),
         Item("CERTIFICADO", 1)
             .ExibidoQuando(PredicadoSemCondicao)
             .ComObrigatoriedade("QUANDO", PredicadoSemCondicao)
@@ -113,7 +113,7 @@ internal static class ApoioDoConteudoLido
         GrupoValido() with
         {
             Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("QUANDO", PredicadoSemCondicao), PredicadoSemCondicao),
-            Subitens = [ElementoNulo<FatoColetadoInput>(), Item("DECLARA_IRPF_MEMBRO_FAMILIA", 1).ExibidoQuando(PredicadoSemCondicao).Construir()],
+            Subitens = [ElementoNulo<DadoColetadoInput>(), Item("DECLARA_IRPF_MEMBRO_FAMILIA", 1).ExibidoQuando(PredicadoSemCondicao).Construir()],
         },
         GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("TALVEZ"), null) },
     ];
@@ -146,7 +146,7 @@ internal static class ApoioDoConteudoLido
         Malformada("conjuntoDeDocumentos.documentosExigidos[1].indeferimento.basesLegais", EntradaNula),
         Malformada("conjuntoDeDocumentos.documentosExigidos[1].faseCodigo", "O documento exigido do modelo precisa informar a fase."),
         Malformada("conjuntoDeDocumentos.documentosExigidos[1].tipoDocumentoCodigo", "O documento exigido do modelo precisa informar o tipo de documento."),
-        Malformada("conjuntoDeDocumentos.documentosExigidos[1].porOpcao.fatoCodigo", "A exigência por opção precisa informar o fato cujas opções a multiplicam."),
+        Malformada("conjuntoDeDocumentos.documentosExigidos[1].porOpcao.dadoCodigo", "A exigência por opção precisa informar o dado cujas opções a multiplicam."),
         Malformada("conjuntoDeDocumentos.documentosExigidos[1].porOpcao.exceto", "A opção excetuada precisa ser um código."),
     ];
 
@@ -156,8 +156,8 @@ internal static class ApoioDoConteudoLido
     internal static PaginaDoModelo PaginaEsperada() =>
         new("DADOS", 0, TipoPaginaFormulario.Secao, null, "Dados", "Descrição", "Aviso", Predicado("CERTIFICADO"));
 
-    internal static FatoColetadoInput ItemValido() =>
-        EntradaDoFatoColetadoDeTeste.Coletando("CPF_RESPONSAVEL")
+    internal static DadoColetadoInput ItemValido() =>
+        EntradaDoDadoColetadoDeTeste.Coletando("CPF_RESPONSAVEL")
             .ComRotulo("CPF do responsável").DoTipo("TEXTO").ComAjuda("Ajuda").PedindoConfirmacao().NaSecao("DADOS")
             .ExibidoQuando(Quando("CERTIFICADO"))
             .ComObrigatoriedade("QUANDO", Quando("DECLARA_IRPF_MEMBRO_FAMILIA"))
@@ -203,13 +203,13 @@ internal static class ApoioDoConteudoLido
             RequisitosDoDocumentoDoModelo.AindaNaoEscolhidos,
             new ExigenciaPorOpcao("CONDICAO", ["OUTRA", "TERCEIRA"]));
 
-    internal static EntradaDoFatoColetadoDeTeste Item(string fato, int ordem) => EntradaDoFatoColetadoDeTeste.Coletando(fato, ordem);
+    internal static EntradaDoDadoColetadoDeTeste Item(string dado, int ordem) => EntradaDoDadoColetadoDeTeste.Coletando(dado, ordem);
 
-    internal static Condicoes Quando(string fato) =>
-        [[new CondicaoPrecondicaoInput(fato, Operador.Igual.Codigo(), JsonSerializer.SerializeToElement(true))]];
+    internal static Condicoes Quando(string dado) =>
+        [[new CondicaoPrecondicaoInput(dado, Operador.Igual.Codigo(), JsonSerializer.SerializeToElement(true))]];
 
-    internal static PredicadoDnf Predicado(string fato) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+    internal static PredicadoDnf Predicado(string dado) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
     internal static Recusa ClausulaVazia(string campo) => ($"{campo}[0]", "ClausulaDnf.ClausulaVazia", ClausulaSemCondicao);
 

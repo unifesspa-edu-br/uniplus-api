@@ -39,10 +39,10 @@ public sealed class RegistroDeAvisosNoBancoTests
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         IRegistroDeAvisos registro = escopo.ServiceProvider.GetRequiredService<IRegistroDeAvisos>();
         await using IDbContextTransaction transacao = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database.BeginTransactionAsync();
-        (Guid primeiro, Guid segundo, Guid terceiro, Guid fato) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        (Guid primeiro, Guid segundo, Guid terceiro, Guid dado) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
 
-        IReadOnlyCollection<Guid> novos = await registro.RegistrarAsync(Tipo, fato, [primeiro, segundo]);
-        IReadOnlyCollection<Guid> sobrepostos = await registro.RegistrarAsync(Tipo, fato, [segundo, terceiro]);
+        IReadOnlyCollection<Guid> novos = await registro.RegistrarAsync(Tipo, dado, [primeiro, segundo]);
+        IReadOnlyCollection<Guid> sobrepostos = await registro.RegistrarAsync(Tipo, dado, [segundo, terceiro]);
 
         novos.Should().Equal(primeiro, segundo);
         sobrepostos.Should().Equal(terceiro);

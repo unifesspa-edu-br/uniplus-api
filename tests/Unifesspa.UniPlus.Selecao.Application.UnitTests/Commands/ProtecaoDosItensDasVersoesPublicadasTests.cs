@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitadoDeTeste;
 
 public sealed class ProtecaoDosItensDasVersoesPublicadasTests
 {
@@ -29,11 +29,11 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
     [Theory(DisplayName = "Retificar conserva a hipótese e a finalidade publicadas e adota a apresentação atual, com uma ou duas versões")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Retificar_FatoJaColetado_ConservaProtecaoPublicadaEAtualizaApresentacao(bool duasVersoes)
+    public async Task Retificar_DadoJaColetado_ConservaProtecaoPublicadaEAtualizaApresentacao(bool duasVersoes)
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         EnvelopeReidratado publicado = await PrepararHistoricoAsync(cenario, duasVersoes);
-        FatoColetado itemPublicado = publicado.Configuracao.Coleta.Itens.Single(static f => f.FatoCodigo == Fato);
+        DadoColetado itemPublicado = publicado.Configuracao.Coleta.Itens.Single(static f => f.DadoCodigo == Dado);
         (string hipotese, string finalidade) = (itemPublicado.HipoteseLegal, itemPublicado.FinalidadeTratamento);
         await CorrigirCatalogoAsync(cenario);
 
@@ -42,23 +42,23 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         hipotese.Should().NotBe(HipoteseAtual);
         finalidade.Should().NotBe(FinalidadeAtual);
-        FatoColetado congelado = cenario.EntradaCanonicalizada!.Processo.FatosColetados.Single(static f => f.FatoCodigo == Fato);
+        DadoColetado congelado = cenario.EntradaCanonicalizada!.Processo.DadosColetados.Single(static f => f.DadoCodigo == Dado);
         (congelado.HipoteseLegal, congelado.FinalidadeTratamento, congelado.Descricao, congelado.ComponenteExibicao)
             .Should().Be((hipotese, finalidade, DescricaoAtual, ComponenteAtual));
     }
 
-    [Fact(DisplayName = "Retificar copia a hipótese, a finalidade e a apresentação atuais do fato ausente das versões publicadas")]
-    public async Task Retificar_FatoNovo_CopiaProtecaoEApresentacaoAtuais()
+    [Fact(DisplayName = "Retificar copia a hipótese, a finalidade e a apresentação atuais do dado ausente das versões publicadas")]
+    public async Task Retificar_DadoNovo_CopiaProtecaoEApresentacaoAtuais()
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(new SituacaoDoFatoCitado { ComItemNovo = true });
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(new SituacaoDoDadoCitado { ComItemNovo = true });
         EnvelopeReidratado publicado = await PrepararHistoricoAsync(cenario, duasVersoes: false);
-        publicado.Configuracao.Coleta.Itens.Should().NotContain(static f => f.FatoCodigo == FatoNovo);
+        publicado.Configuracao.Coleta.Itens.Should().NotContain(static f => f.DadoCodigo == DadoNovo);
         await CorrigirCatalogoAsync(cenario);
 
         (Result resposta, _) = await cenario.RetificarAsync();
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
-        FatoColetado congelado = cenario.EntradaCanonicalizada!.Processo.FatosColetados.Single(static f => f.FatoCodigo == FatoNovo);
+        DadoColetado congelado = cenario.EntradaCanonicalizada!.Processo.DadosColetados.Single(static f => f.DadoCodigo == DadoNovo);
         (congelado.HipoteseLegal, congelado.FinalidadeTratamento, congelado.Descricao, congelado.ComponenteExibicao)
             .Should().Be((HipoteseAtual, FinalidadeAtual, DescricaoAtual, ComponenteAtual));
     }
@@ -74,7 +74,7 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
 
         FieldError causa = resposta.Errors.Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be(CodigoDaRecusaDoEixoAlterado);
-        causa.Error.Message.Should().Contain(Fato).And.Contain("hipótese legal");
+        causa.Error.Message.Should().Contain(Dado).And.Contain("hipótese legal");
         causa.Field.Should().Be("/formularios/0/itens/35");
         eventos.Should().BeEmpty();
         cenario.Processo.DomainEvents.Should().BeEmpty();
@@ -85,12 +85,12 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
     {
         IReadOnlyList<VersaoConfiguracao> versoes = await cenario.Servicos.Repositorio.ObterVersoesAsync(cenario.Processo.Id, CancellationToken.None);
         ProcessoSeletivo antigo = ProcessoSeletivoConformeBuilder.Criar("PS Item publicado");
-        FatoColetado item = FatoColetadoDeTeste.Como(Item(TipoDeCampo.SimOuNao)).ComProtecao(HipoteseAtual, FinalidadeAtual).Construir();
+        DadoColetado item = DadoColetadoDeTeste.Como(Item(TipoDeCampo.SimOuNao)).ComProtecao(HipoteseAtual, FinalidadeAtual).Construir();
         antigo.DefinirItens([item]).IsSuccess.Should().BeTrue();
         EnvelopeReidratado historico = new(
             VersoesPublicadasDeTeste.DoProcesso(antigo),
             vigente.Dados, vigente.HashDocumento, vigente.FusoHorario, null, null,
-            new DadosDeCatalogoDaConfiguracaoPublicada(vigente.DadosDeCatalogo.MetadadosFatosCongelados));
+            new DadosDeCatalogoDaConfiguracaoPublicada(vigente.DadosDeCatalogo.MetadadosDadosCongelados));
         cenario.Servicos.Codecs.Reidratar(versoes[0]).Returns(Result<EnvelopeReidratado>.Success(historico));
     }
 
@@ -118,9 +118,9 @@ public sealed class ProtecaoDosItensDasVersoesPublicadasTests
 
     private static async Task CorrigirCatalogoAsync(CenarioDeRetificacaoPublicada cenario)
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = await cenario.Servicos.CatalogoDeFatos.ListarAsync(CancellationToken.None);
-        cenario.Servicos.CatalogoDeFatos.ListarAsync(Arg.Any<CancellationToken>()).Returns(
-            [.. catalogo.Select(static f => f.Codigo is Fato or FatoNovo ? f with
+        IReadOnlyList<DadoCandidatoView> catalogo = await cenario.Servicos.CatalogoDeDados.ListarAsync(CancellationToken.None);
+        cenario.Servicos.CatalogoDeDados.ListarAsync(Arg.Any<CancellationToken>()).Returns(
+            [.. catalogo.Select(static f => f.Codigo is Dado or DadoNovo ? f with
             {
                 HipoteseLegal = CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(HipoteseAtual)),
                 FinalidadeTratamento = FinalidadeAtual,

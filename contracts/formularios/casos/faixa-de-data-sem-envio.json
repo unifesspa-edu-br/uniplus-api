@@ -1,5 +1,5 @@
 {
-  "descricao": "Sem o envio, o limite contado dele fica indeterminado e o fato fica pendente; a data que já viola o limite fixo viola em definitivo.",
+  "descricao": "Sem o envio, o limite contado dele fica indeterminado e o dado fica pendente; a data que já viola o limite fixo viola em definitivo.",
   "regras": {
     "paginas": [
       {
@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "DATA_A",
+            "dadoCodigo": "DATA_A",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -20,7 +20,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "DATA_FIXA",
                     "data": "2000-01-01",
@@ -41,7 +41,7 @@
             "formato": null
           },
           {
-            "fatoCodigo": "DATA_B",
+            "dadoCodigo": "DATA_B",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -54,7 +54,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "DATA_FIXA",
                     "data": "2000-01-01",
@@ -92,14 +92,14 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "DATA_A",
+        "dadoCodigo": "DATA_A",
         "estado": "INDETERMINADO",
         "regras": {
           "restricoesVioladas": []
         }
       },
       {
-        "fatoCodigo": "DATA_B",
+        "dadoCodigo": "DATA_B",
         "estado": "INDETERMINADO",
         "regras": {
           "restricoesVioladas": [

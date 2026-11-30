@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "PRIMEIRO",
+            "dadoCodigo": "PRIMEIRO",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -25,7 +25,7 @@
             "campoDeEscolha": true
           },
           {
-            "fatoCodigo": "SEGUNDO",
+            "dadoCodigo": "SEGUNDO",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {

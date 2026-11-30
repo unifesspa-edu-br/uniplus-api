@@ -14,7 +14,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 public static class SelecaoEncryptionKeys
 {
     /// <summary>
-    /// Categoria dos números de documento do candidato (CPF e os demais fatos <c>Identificador</c>
+    /// Categoria dos números de documento do candidato (CPF e os demais dados <c>Identificador</c>
     /// declarados — RG, documento do estrangeiro), isolada por módulo conforme a ADR-0121. A chave
     /// criptográfica nunca é compartilhada entre módulos.
     /// </summary>

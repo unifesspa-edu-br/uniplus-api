@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "DETALHE",
+            "dadoCodigo": "DETALHE",
             "regras": {
               "exibicao": [],
               "obrigatoriedade": {
@@ -35,7 +35,7 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "DETALHE",
+        "dadoCodigo": "DETALHE",
         "estado": "NAO_APLICAVEL",
         "regras": {
           "visivel": "FALSO"

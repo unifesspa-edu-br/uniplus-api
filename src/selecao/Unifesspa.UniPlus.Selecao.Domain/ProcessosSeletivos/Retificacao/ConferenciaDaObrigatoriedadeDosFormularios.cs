@@ -17,18 +17,18 @@ public static class ConferenciaDaObrigatoriedadeDosFormularios
     public static ResultadoDaObrigatoriedade Conferir(
         IReadOnlyCollection<FormularioNoDocumento> formulariosDaBase,
         IReadOnlyList<FormularioNoDocumento> formulariosNovos,
-        FatosDaExecucao fatos)
+        DadosDaExecucao dados)
     {
         ArgumentNullException.ThrowIfNull(formulariosDaBase);
         ArgumentNullException.ThrowIfNull(formulariosNovos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         FormularioNoDocumento[] deixaramDeSerObrigatorios = DeixaramDeSerObrigatorios(formulariosDaBase, formulariosNovos);
         HashSet<CodigoDoFormulario> facultativosNaNova = [.. formulariosNovos.Where(static f => !f.Obrigatorio).Select(static f => f.Codigo)];
 
         return new ResultadoDaObrigatoriedade(
-            [.. deixaramDeSerObrigatorios.Where(f => fatos.FormulariosComEnvio.Contains(f.Codigo) && facultativosNaNova.Contains(f.Codigo)).Select(formulario => Recusa(formulario, formulariosNovos))],
-            ConclusoesDecorrentes(deixaramDeSerObrigatorios.Where(f => !fatos.FormulariosComEnvio.Contains(f.Codigo)), formulariosNovos));
+            [.. deixaramDeSerObrigatorios.Where(f => dados.FormulariosComEnvio.Contains(f.Codigo) && facultativosNaNova.Contains(f.Codigo)).Select(formulario => Recusa(formulario, formulariosNovos))],
+            ConclusoesDecorrentes(deixaramDeSerObrigatorios.Where(f => !dados.FormulariosComEnvio.Contains(f.Codigo)), formulariosNovos));
     }
 
     private static FormularioNoDocumento[] DeixaramDeSerObrigatorios(

@@ -22,25 +22,25 @@ internal sealed class AvaliadorDoItem
         _paginaConcluida = paginaConcluida;
         _contexto = contexto;
         _item = item;
-        _visivel = AvaliadorFormulario.E(visibilidadeHerdada, item.Exibicao?.Avaliar(contexto.Fatos) ?? Ternario.Verdadeiro);
-        _obrigatorio = AvaliadorFormulario.ObrigatorioSeVisivel(_visivel, item.Obrigatoriedade, contexto.Fatos);
-        _opcoes = _visivel == Ternario.Falso ? null : item.OpcoesVigentes(contexto.Fatos);
+        _visivel = AvaliadorFormulario.E(visibilidadeHerdada, item.Exibicao?.Avaliar(contexto.Dados) ?? Ternario.Verdadeiro);
+        _obrigatorio = AvaliadorFormulario.ObrigatorioSeVisivel(_visivel, item.Obrigatoriedade, contexto.Dados);
+        _opcoes = _visivel == Ternario.Falso ? null : item.OpcoesVigentes(contexto.Dados);
     }
 
-    internal (FatoResolvido Fato, AvaliacaoItem Avaliacao) Avaliar(JsonElement? resposta)
+    internal (DadoResolvido Dado, AvaliacaoItem Avaliacao) Avaliar(JsonElement? resposta)
     {
         if (_visivel == Ternario.Falso)
         {
-            return Resultado(FatoResolvido.NaoAplicavel(), []);
+            return Resultado(DadoResolvido.NaoAplicavel(), []);
         }
         if (_visivel == Ternario.Indeterminado)
         {
-            return Resultado(FatoResolvido.Indeterminado(), []);
+            return Resultado(DadoResolvido.Indeterminado(), []);
         }
         return AvaliarResposta(resposta);
     }
 
-    private (FatoResolvido Fato, AvaliacaoItem Avaliacao) AvaliarResposta(JsonElement? resposta)
+    private (DadoResolvido Dado, AvaliacaoItem Avaliacao) AvaliarResposta(JsonElement? resposta)
     {
         if (resposta is { } respondida && !RespostaDeCampo.EstaVazia(respondida))
         {
@@ -49,21 +49,21 @@ internal sealed class AvaliadorDoItem
         return ResultadoSemResposta([]);
     }
 
-    private (FatoResolvido Fato, AvaliacaoItem Avaliacao) ConferirResposta(JsonElement resposta)
+    private (DadoResolvido Dado, AvaliacaoItem Avaliacao) ConferirResposta(JsonElement resposta)
     {
         ConferenciaDaResposta conferencia = _item.ConferirResposta(resposta, _contexto);
         return conferencia.Violadas.Count == 0
-            ? Resultado(conferencia.Indeterminada ? FatoResolvido.Indeterminado() : FatoResolvido.Resolvido(resposta), [])
+            ? Resultado(conferencia.Indeterminada ? DadoResolvido.Indeterminado() : DadoResolvido.Resolvido(resposta), [])
             : ResultadoSemResposta(conferencia.Violadas);
     }
 
-    private (FatoResolvido Fato, AvaliacaoItem Avaliacao) ResultadoSemResposta(IReadOnlyList<RestricaoValor> violadas)
+    private (DadoResolvido Dado, AvaliacaoItem Avaliacao) ResultadoSemResposta(IReadOnlyList<RestricaoValor> violadas)
     {
-        FatoResolvido semResposta = RespostaDeCampo.EstadoSemResposta(_obrigatorio, _paginaConcluida) == EstadoFato.NaoInformado
-            ? FatoResolvido.NaoInformado() : FatoResolvido.Indeterminado();
+        DadoResolvido semResposta = RespostaDeCampo.EstadoSemResposta(_obrigatorio, _paginaConcluida) == EstadoDado.NaoInformado
+            ? DadoResolvido.NaoInformado() : DadoResolvido.Indeterminado();
         return Resultado(semResposta, violadas);
     }
 
-    private (FatoResolvido Fato, AvaliacaoItem Avaliacao) Resultado(FatoResolvido fato, IReadOnlyList<RestricaoValor> violadas) =>
-        (fato, new AvaliacaoItem(_item.FatoCodigo, _paginaCodigo, _visivel, _obrigatorio, violadas, _item.Impedido(fato, _contexto.Fatos), _opcoes));
+    private (DadoResolvido Dado, AvaliacaoItem Avaliacao) Resultado(DadoResolvido dado, IReadOnlyList<RestricaoValor> violadas) =>
+        (dado, new AvaliacaoItem(_item.DadoCodigo, _paginaCodigo, _visivel, _obrigatorio, violadas, _item.Impedido(dado, _contexto.Dados), _opcoes));
 }

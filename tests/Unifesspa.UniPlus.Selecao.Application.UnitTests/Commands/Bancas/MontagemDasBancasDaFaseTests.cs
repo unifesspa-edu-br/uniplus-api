@@ -301,7 +301,7 @@ public sealed class MontagemDasBancasDaFaseTests
         TiposDeBanca(),
         Categorias(),
         Substitute.For<IRegraCatalogoReader>(),
-        Substitute.For<IFatoCandidatoReader>()), new ChavesDasBancasDoProcesso());
+        Substitute.For<IDadoCandidatoReader>()), new ChavesDasBancasDoProcesso());
 
     private static ITipoBancaReader TiposDeBanca()
     {

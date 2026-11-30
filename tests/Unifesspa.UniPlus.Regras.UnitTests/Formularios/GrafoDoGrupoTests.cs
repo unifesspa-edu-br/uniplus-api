@@ -22,7 +22,7 @@ public sealed class GrafoDoGrupoTests
             [Item("RENDA", 2, "PARENTESCO_MEMBRO_FAMILIA")],
             [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class GrafoDoGrupoTests
             [],
             [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)), Grupo("BENS", 2, [], Subitem("VALOR", 0, "PARENTESCO_MEMBRO_FAMILIA"))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class GrafoDoGrupoTests
             [],
             [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)), Grupo("BENS", 2, ["PARENTESCO_MEMBRO_FAMILIA"], Subitem("VALOR", 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class GrafoDoGrupoTests
             SemDerivacoes,
             [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class GrafoDoGrupoTests
             SemDerivacoes,
             [new GrupoDoGrafo("COMPOSICAO", 1, "FAMILIA", [], [Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)])]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
     [Fact]
@@ -79,12 +79,12 @@ public sealed class GrafoDoGrupoTests
         DomainError? erro = GrafoDoFormulario.CitacaoInvalida(
             [], [], [new TermoDoGrafo("BANCO_CENTRAL", ["PARENTESCO_MEMBRO_FAMILIA"])], Dependencias([]), [grupo]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
     }
 
     [Theory]
     [InlineData(0, null)]
-    [InlineData(2, GrafoFormularioErrorCodes.CitaFatoPosterior)]
+    [InlineData(2, GrafoFormularioErrorCodes.CitaDadoPosterior)]
     public void ValidarColeta_IdadeDoMembro_DependeDeNascimentoAnterior(int ordem, string? esperado)
     {
         DomainError? erro = Validar([], [Grupo("COMPOSICAO", 1, [],
@@ -96,7 +96,7 @@ public sealed class GrafoDoGrupoTests
 
     [Theory]
     [InlineData(0, null)]
-    [InlineData(2, GrafoFormularioErrorCodes.CitaFatoPosterior)]
+    [InlineData(2, GrafoFormularioErrorCodes.CitaDadoPosterior)]
     public void ValidarColeta_CampoQueCitaOutroCampoDoGrupo_SoAceitaOAnterior(int ordemDoCitado, string? esperado)
     {
         DomainError? erro = Validar(
@@ -109,7 +109,7 @@ public sealed class GrafoDoGrupoTests
 
     [Theory]
     [InlineData(0, null)]
-    [InlineData(2, GrafoFormularioErrorCodes.CitaFatoPosterior)]
+    [InlineData(2, GrafoFormularioErrorCodes.CitaDadoPosterior)]
     public void ValidarColeta_CampoDoGrupoQueCitaItem_SoAceitaOItemAnteriorAoGrupo(int ordemDoItem, string? esperado)
     {
         DomainError? erro = Validar(
@@ -127,7 +127,7 @@ public sealed class GrafoDoGrupoTests
             [Item("CONCORRER_RENDA", 2)],
             [Grupo("COMPOSICAO", 1, ["CONCORRER_RENDA"], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
     [Theory]
@@ -135,19 +135,19 @@ public sealed class GrafoDoGrupoTests
     [InlineData("COMPOSICAO", "IDADE")]
     [InlineData("BENS", "RENDA")]
     [InlineData("BENS", "COMPOSICAO")]
-    public void ValidarColeta_CodigoRepetidoEntreFatosEGrupos_Recusa(string codigoDoSegundoGrupo, string campoDoSegundoGrupo)
+    public void ValidarColeta_CodigoRepetidoEntreDadosEGrupos_Recusa(string codigoDoSegundoGrupo, string campoDoSegundoGrupo)
     {
         DomainError? erro = Validar(
             [Item("RENDA", 0)],
             [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)), Grupo(codigoDoSegundoGrupo, 2, [], Subitem(campoDoSegundoGrupo, 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.FatoDuplicado);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.DadoDuplicado);
     }
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ValidarColeta_GrupoComCodigoDeFatoDerivadoOuPressuposto_Recusa(bool derivado)
+    public void ValidarColeta_GrupoComCodigoDeDadoDerivadoOuPressuposto_Recusa(bool derivado)
     {
         HashSet<string> conhecidosAntes = new(derivado ? [] : ["RENDA_PER_CAPITA"], StringComparer.Ordinal);
         Dictionary<string, IReadOnlyCollection<string>> derivacoes = new(StringComparer.Ordinal);
@@ -159,18 +159,18 @@ public sealed class GrafoDoGrupoTests
         DomainError? erro = GrafoDoFormulario.ValidarColeta(
             [], [], conhecidosAntes, derivacoes, [Grupo("RENDA_PER_CAPITA", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.FatoDuplicado);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.DadoDuplicado);
     }
 
     [Fact]
-    public void ValidarColeta_CampoDoGrupoComCodigoDeFatoDerivado_Recusa()
+    public void ValidarColeta_CampoDoGrupoComCodigoDeDadoDerivado_Recusa()
     {
         Dictionary<string, IReadOnlyCollection<string>> derivacoes = new(StringComparer.Ordinal) { ["RENDA_PER_CAPITA"] = [] };
 
         DomainError? erro = GrafoDoFormulario.ValidarColeta(
             [], [], NenhumConhecidoAntes, derivacoes, [Grupo("COMPOSICAO", 1, [], Subitem("RENDA_PER_CAPITA", 0))]);
 
-        erro!.Code.Should().Be(GrafoFormularioErrorCodes.FatoDuplicado);
+        erro!.Code.Should().Be(GrafoFormularioErrorCodes.DadoDuplicado);
     }
 
     [Fact]
@@ -195,9 +195,9 @@ public sealed class GrafoDoGrupoTests
     private static DependenciasDoFormulario Dependencias(IReadOnlyList<ItemDoGrafo> itens) =>
         GrafoDoFormulario.Dependencias(itens, NenhumConhecidoAntes, SemDerivacoes);
 
-    private static ItemDoGrafo Item(string fato, int ordem, params string[] citados) => new(fato, ordem, null, citados);
+    private static ItemDoGrafo Item(string dado, int ordem, params string[] citados) => new(dado, ordem, null, citados);
 
-    private static ItemDoGrafo Subitem(string fato, int ordem, params string[] citados) => new(fato, ordem, null, citados);
+    private static ItemDoGrafo Subitem(string dado, int ordem, params string[] citados) => new(dado, ordem, null, citados);
 
     private static GrupoDoGrafo Grupo(string codigo, int ordem, string[] citados, params ItemDoGrafo[] subitens) =>
         new(codigo, ordem, null, citados, subitens);

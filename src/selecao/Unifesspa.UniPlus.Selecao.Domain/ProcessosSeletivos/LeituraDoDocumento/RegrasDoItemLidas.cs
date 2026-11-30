@@ -22,7 +22,7 @@ internal sealed record RegrasDoItemLidas(RegrasLidasDoCampo Lidas, IReadOnlyList
     {
         ParteLida<PredicadoDnf> exibicao = CondicoesDoDocumento.Predicado(item.Exibicao, "exibicao");
         (Obrigatoriedade? obrigatoriedade, IReadOnlyList<FieldError> daObrigatoriedade) =
-            CondicoesDoDocumento.Obrigatoriedade(item.Obrigatoriedade, "obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida);
+            CondicoesDoDocumento.Obrigatoriedade(item.Obrigatoriedade, "obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida);
         (IReadOnlyList<RestricaoValor?> restricoes, IReadOnlyList<FieldError> dasRestricoes) = LeituraDasRestricoesDoItem.Ler(item.Restricoes);
         (Impedimento? impedimento, IReadOnlyList<FieldError> doImpedimento) = ImpedimentoDoItem(item.Impedimento);
 

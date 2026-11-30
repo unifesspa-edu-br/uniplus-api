@@ -30,7 +30,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
         ProcessoSeletivo processo = NovoProcesso();
         ConfiguracaoDistribuicaoVagas configuracao = Oferta(Guid.CreateVersion7(), 50, [Ac(50)]);
 
-        Result result = processo.DefinirDistribuicaoVagas([configuracao], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result result = processo.DefinirDistribuicaoVagas([configuracao], DadosDeModalidadeDeTeste.DoCatalogo);
 
         result.IsSuccess.Should().BeTrue();
         processo.DistribuicaoVagas.Should().ContainSingle();
@@ -44,7 +44,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
         ConfiguracaoDistribuicaoVagas ofertaA = Oferta(Guid.CreateVersion7(), 10, [ModalidadeV("RETIRA_A_MODALIDADE", 2), Ac(8)]);
         ConfiguracaoDistribuicaoVagas ofertaB = Oferta(Guid.CreateVersion7(), 10, [ModalidadeV(null, 2), Ac(8)]);
 
-        Result result = processo.DefinirDistribuicaoVagas([ofertaA, ofertaB], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result result = processo.DefinirDistribuicaoVagas([ofertaA, ofertaB], DadosDeModalidadeDeTeste.DoCatalogo);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.AcaoQuandoIndeferidoDivergente");
@@ -57,7 +57,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
         ConfiguracaoDistribuicaoVagas ofertaA = Oferta(Guid.CreateVersion7(), 10, [ModalidadeV(null, 2, Exige("PCD")), Ac(8)]);
         ConfiguracaoDistribuicaoVagas ofertaB = Oferta(Guid.CreateVersion7(), 10, [ModalidadeV(null, 2, Exige("CONCORRER_PCD")), Ac(8)]);
 
-        Result result = processo.DefinirDistribuicaoVagas([ofertaA, ofertaB], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result result = processo.DefinirDistribuicaoVagas([ofertaA, ofertaB], DadosDeModalidadeDeTeste.DoCatalogo);
 
         result.IsFailure.Should().BeTrue("uma modalidade tem uma regra só no processo");
         result.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente);
@@ -68,7 +68,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result result = processo.DefinirDistribuicaoVagas([], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result result = processo.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.DistribuicaoVagasVazia");
@@ -84,7 +84,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
         [
             Oferta(ofertaCursoId, 50, [Ac(50)]),
             Oferta(ofertaCursoId, 50, [Ac(50)]),
-        ], FatosDeModalidadeDeTeste.DoCatalogo);
+        ], DadosDeModalidadeDeTeste.DoCatalogo);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.OfertaCursoDuplicada");
@@ -94,7 +94,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
     public void ConcorrenciaDuplaAplicavel_SemCotaReservada_Falsa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirDistribuicaoVagas([Oferta(Guid.CreateVersion7(), 50, [Ac(50)])], FatosDeModalidadeDeTeste.DoCatalogo);
+        processo.DefinirDistribuicaoVagas([Oferta(Guid.CreateVersion7(), 50, [Ac(50)])], DadosDeModalidadeDeTeste.DoCatalogo);
 
         RegrasDaDistribuicaoDeVagas.ConcorrenciaDuplaAplicavel(processo.Declaracao()).Should().BeFalse();
     }
@@ -107,7 +107,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
         ProcessoSeletivo processo = NovoProcesso();
         ConfiguracaoDistribuicaoVagas distribuicao = Oferta(Guid.CreateVersion7(), 50, [Ac(30), CotaReservadaPpi(20)]);
 
-        processo.DefinirDistribuicaoVagas([distribuicao], FatosDeModalidadeDeTeste.DoCatalogo);
+        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo);
 
         RegrasDaDistribuicaoDeVagas.ConcorrenciaDuplaAplicavel(processo.Declaracao()).Should().BeTrue();
     }
@@ -115,7 +115,7 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
     private static ConfiguracaoDistribuicaoVagas Oferta(Guid ofertaCursoId, int vagasOfertadasBase, IReadOnlyList<ModalidadeSelecionada> modalidades) =>
         ConfiguracaoDistribuicaoVagas.Criar(ofertaCursoId,
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = vagasOfertadasBase, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static ModalidadeSelecionada Ac(int quantidade) => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { BaseLegal = "base legal" }, quantidade).Value!;
 
@@ -124,6 +124,6 @@ public sealed class ProcessoSeletivoDistribuicaoDeVagasTests
 
     private static ModalidadeSelecionada CotaReservadaPpi(int quantidade) => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("LB_PPI", NaturezaLegalModalidade.CotaReservada, ComposicaoVagasModalidade.DentroDaReservaLegal) with { BaseLegal = "Lei 12.711/2012 art. 3º" }, quantidade).Value!;
 
-    private static PredicadoDnf Exige(string fato) => PredicadoDnf.CriarDeCondicoesAgrupadas(
-        [(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+    private static PredicadoDnf Exige(string dado) => PredicadoDnf.CriarDeCondicoesAgrupadas(
+        [(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 }

@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 
 /// <summary>
 /// Conversores do ciclo de aprovação, do parecer e do texto das manifestações técnicas da proteção do catálogo de tipos
-/// de documento e de fatos do candidato (ADR-0163), compartilhados pelo circuito na linha do item, pelo ato e pela
+/// de documento e de dados do candidato (ADR-0163), compartilhados pelo circuito na linha do item, pelo ato e pela
 /// manifestação.
 /// </summary>
 internal static class ManifestacaoDaProtecaoConversores

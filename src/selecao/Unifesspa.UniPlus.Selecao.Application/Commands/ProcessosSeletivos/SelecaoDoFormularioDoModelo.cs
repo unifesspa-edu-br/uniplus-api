@@ -16,10 +16,10 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Copia do modelo os itens, os grupos e as páginas do formulário pelos mesmos resolvedores da escrita
-/// direta. O que o catálogo mudou depois da composição do modelo sai da cópia e volta no relatório; o fato
-/// desativado que o processo já vincula não é vínculo novo e continua (ADR-0136). O fato que outro
+/// direta. O que o catálogo mudou depois da composição do modelo sai da cópia e volta no relatório; o dado
+/// desativado que o processo já vincula não é vínculo novo e continua (ADR-0136). O dado que outro
 /// formulário já coleta segue o par de formulários, porque só os da inscrição são citáveis pelos outros
-/// (UNI-REQ-0144): o formulário da inscrição só puxa o fato de formulário que não é da inscrição, e o que já está
+/// (UNI-REQ-0144): o formulário da inscrição só puxa o dado de formulário que não é da inscrição, e o que já está
 /// num formulário da inscrição sai da cópia, em qualquer formulário.
 /// </summary>
 internal sealed class SelecaoDoFormularioDoModelo
@@ -41,7 +41,7 @@ internal sealed class SelecaoDoFormularioDoModelo
         _formulario = formulario;
         _contexto = contexto;
         _relatorio = relatorio;
-        _vinculados = ReferenciasVivas.Vinculos(configuracao).Fatos;
+        _vinculados = ReferenciasVivas.Vinculos(configuracao).Dados;
         _guardaOConjuntoBasico = ConjuntoBasicoNaInscricao.Guarda(configuracao, formulario.Declarado);
         _coletaAInscricao = configuracao.EhDaInscricao(formulario.Declarado);
         _formulariosDaInscricao = [.. configuracao.DaInscricao().Select(static f => f.Id)];
@@ -65,9 +65,9 @@ internal sealed class SelecaoDoFormularioDoModelo
     // entra como o conjunto básico o define.
     private static (ConteudoDoModeloInput Conteudo, List<FieldError> Recusas) ComConjuntoBasico(ConteudoDoModeloInput conteudo)
     {
-        IReadOnlyList<FatoColetadoInput> itens = conteudo.Itens ?? [];
+        IReadOnlyList<DadoColetadoInput> itens = conteudo.Itens ?? [];
         IReadOnlyList<PaginaDoFormularioInput> paginas = conteudo.Paginas ?? [];
-        (IReadOnlyList<FatoColetadoInput> itensMesclados, IReadOnlyList<GrupoColetadoInput> gruposMesclados, List<FieldError> mescla) =
+        (IReadOnlyList<DadoColetadoInput> itensMesclados, IReadOnlyList<GrupoColetadoInput> gruposMesclados, List<FieldError> mescla) =
             ConjuntoBasicoDaInscricao.MesclarItens(itens, conteudo.Grupos ?? [], ConjuntoBasicoDaInscricao.Referencia(itens));
         (IReadOnlyList<PaginaDoFormularioInput> paginasMescladas, List<FieldError> mesclaDasPaginas) =
             ConjuntoBasicoDaInscricao.MesclarPaginas(paginas, ConjuntoBasicoDaInscricao.SecaoDe(paginas));
@@ -76,10 +76,10 @@ internal sealed class SelecaoDoFormularioDoModelo
             [.. mescla.Concat(mesclaDasPaginas).Select(static e => PosicaoNoModelo.NoModelo(e))]);
     }
 
-    private ItensSelecionados CopiarItens(IReadOnlyList<FatoColetadoInput> itensDoModelo)
+    private ItensSelecionados CopiarItens(IReadOnlyList<DadoColetadoInput> itensDoModelo)
     {
         List<int> indices = [];
-        List<FatoColetadoInput> aCopiar = [];
+        List<DadoColetadoInput> aCopiar = [];
         for (int i = 0; i < itensDoModelo.Count; i++)
         {
             if (ItemEntraNaCopia(itensDoModelo[i]))
@@ -89,38 +89,38 @@ internal sealed class SelecaoDoFormularioDoModelo
             }
         }
 
-        (List<FatoColetado> itens, List<FieldError> errosDosItens) = EscritaDosItens.Resolver(LeituraDosItensDoFormulario.Ler(aCopiar, _contexto), _contexto);
+        (List<DadoColetado> itens, List<FieldError> errosDosItens) = EscritaDosItens.Resolver(LeituraDosItensDoFormulario.Ler(aCopiar, _contexto), _contexto);
         return new ItensSelecionados(itens, indices, aCopiar, [.. errosDosItens.Select(e => PosicaoNoModelo.NoModelo(e, "itens", indices))]);
     }
 
-    private bool ItemEntraNaCopia(FatoColetadoInput item)
+    private bool ItemEntraNaCopia(DadoColetadoInput item)
     {
-        if (DescarteDoCampo(item.FatoCodigo, ConferenciaNoCatalogo.EhColetavel) is { } motivo)
+        if (DescarteDoCampo(item.DadoCodigo, ConferenciaNoCatalogo.EhColetavel) is { } motivo)
         {
-            _relatorio.Descartados.Add(new ParteDescartadaDto(ParteDoModelo.Item, item.FatoCodigo, motivo));
+            _relatorio.Descartados.Add(new ParteDescartadaDto(ParteDoModelo.Item, item.DadoCodigo, motivo));
             return false;
         }
 
         return DecidirCopiaEntreFormularios(item);
     }
 
-    private bool DecidirCopiaEntreFormularios(FatoColetadoInput item)
+    private bool DecidirCopiaEntreFormularios(DadoColetadoInput item)
     {
-        FatoColetado? emOutro = _processo.FatosColetados.FirstOrDefault(f => f.FatoCodigo == item.FatoCodigo && f.FormularioId != _formulario.Id);
-        return emOutro is null || CopiaOFatoDeOutroFormulario(item.FatoCodigo, emOutro);
+        DadoColetado? emOutro = _processo.DadosColetados.FirstOrDefault(f => f.DadoCodigo == item.DadoCodigo && f.FormularioId != _formulario.Id);
+        return emOutro is null || CopiaODadoDeOutroFormulario(item.DadoCodigo, emOutro);
     }
 
-    private bool CopiaOFatoDeOutroFormulario(string fatoCodigo, FatoColetado emOutro)
+    private bool CopiaODadoDeOutroFormulario(string dadoCodigo, DadoColetado emOutro)
     {
-        if (emOutro.FormularioId is { } formularioDoFato && _formulariosDaInscricao.Contains(formularioDoFato))
+        if (emOutro.FormularioId is { } formularioDoDado && _formulariosDaInscricao.Contains(formularioDoDado))
         {
-            _relatorio.Mantidos.Add(fatoCodigo);
+            _relatorio.Mantidos.Add(dadoCodigo);
             return false;
         }
 
         if (_coletaAInscricao)
         {
-            _relatorio.Trazidos.Add(fatoCodigo);
+            _relatorio.Trazidos.Add(dadoCodigo);
         }
 
         return true;
@@ -148,7 +148,7 @@ internal sealed class SelecaoDoFormularioDoModelo
     private bool GrupoEntraNaCopia(GrupoColetadoInput grupo)
     {
         string? motivo = (grupo.Subitens ?? [])
-            .Select(s => DescarteDoCampo(s?.FatoCodigo, ConferenciaNoCatalogo.EhColetavelEmGrupo))
+            .Select(s => DescarteDoCampo(s?.DadoCodigo, ConferenciaNoCatalogo.EhColetavelEmGrupo))
             .FirstOrDefault(static m => m is not null);
         if (motivo is null)
         {
@@ -159,22 +159,22 @@ internal sealed class SelecaoDoFormularioDoModelo
         return false;
     }
 
-    // O motivo de o campo — item ou campo de grupo, conforme o critério de coleta — sair da cópia. O fato
+    // O motivo de o campo — item ou campo de grupo, conforme o critério de coleta — sair da cópia. O dado
     // desativado que o processo já vincula não é vínculo novo e fica.
-    private string? DescarteDoCampo(string? fatoCodigo, Func<FatoDoCatalogo, bool> coletavel)
+    private string? DescarteDoCampo(string? dadoCodigo, Func<DadoDoCatalogo, bool> coletavel)
     {
-        if (fatoCodigo is null || !_contexto.FatosDasRegras.TryGetValue(fatoCodigo, out FatoDoCatalogo? fato) || !coletavel(fato))
+        if (dadoCodigo is null || !_contexto.DadosDasRegras.TryGetValue(dadoCodigo, out DadoDoCatalogo? dado) || !coletavel(dado))
         {
-            return MotivoDoDescarte.FatoNaoColetavel;
+            return MotivoDoDescarte.DadoNaoColetavel;
         }
 
-        return fato.Ativo || _vinculados.Contains(fatoCodigo) ? null : MotivoDoDescarte.FatoDesativado;
+        return dado.Ativo || _vinculados.Contains(dadoCodigo) ? null : MotivoDoDescarte.DadoDesativado;
     }
 }
 
 /// <summary>Os itens que entram na cópia, o índice de cada um no modelo, a entrada que os originou e as recusas.</summary>
 internal sealed record ItensSelecionados(
-    List<FatoColetado> Itens, List<int> IndicesNoModelo, List<FatoColetadoInput> Entradas, List<FieldError> Recusas);
+    List<DadoColetado> Itens, List<int> IndicesNoModelo, List<DadoColetadoInput> Entradas, List<FieldError> Recusas);
 
 /// <summary>Os grupos que entram na cópia, o índice de cada um no modelo, a entrada que os originou e as recusas.</summary>
 internal sealed record GruposSelecionados(

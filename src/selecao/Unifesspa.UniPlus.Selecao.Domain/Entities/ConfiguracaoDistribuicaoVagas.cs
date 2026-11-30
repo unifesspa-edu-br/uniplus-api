@@ -115,26 +115,26 @@ public sealed class ConfiguracaoDistribuicaoVagas : EntityBase, IParteDoProcesso
     /// </summary>
     /// <param name="ofertaCursoOrigemId">A oferta de curso a que a distribuição pertence.</param>
     /// <param name="declarada">O que o admin declara para a oferta, com todos os dados aceitos.</param>
-    /// <param name="fatos">O que os cadastros dizem sobre a oferta; <see langword="null"/> quando não há nenhum.</param>
+    /// <param name="dados">O que os cadastros dizem sobre a oferta; <see langword="null"/> quando não há nenhum.</param>
     /// <exception cref="InvalidOperationException">A declaração traz dado que o cadastro recusou.</exception>
     public static Result<ConfiguracaoDistribuicaoVagas> Criar(
         Guid ofertaCursoOrigemId,
         DistribuicaoDeVagasDeclarada declarada,
-        FatosDaOfertaNoCadastro? fatos = null)
+        DadosDaOfertaNoCadastro? dados = null)
     {
         ArgumentNullException.ThrowIfNull(declarada);
         declarada.ExigirSemRecusados();
-        fatos ??= FatosDaOfertaNoCadastro.Nenhum;
+        dados ??= DadosDaOfertaNoCadastro.Nenhum;
 
         IReadOnlyList<FieldError> recusas =
         [
             .. ConferenciaDaDistribuicaoDeVagas.ConferirForma(declarada),
-            .. ConferirDeclaracao(declarada, fatos),
+            .. ConferirDeclaracao(declarada, dados),
         ];
 
         return recusas.Count > 0
             ? Result<ConfiguracaoDistribuicaoVagas>.ValidationFailure(recusas)
-            : MontarEMaterializar(ofertaCursoOrigemId, declarada, fatos, ConferirGrupoAreaEnem(fatos.GrupoAreaEnem).Value);
+            : MontarEMaterializar(ofertaCursoOrigemId, declarada, dados, ConferirGrupoAreaEnem(dados.GrupoAreaEnem).Value);
     }
 
     /// <summary>
@@ -143,18 +143,18 @@ public sealed class ConfiguracaoDistribuicaoVagas : EntityBase, IParteDoProcesso
     /// recusado na resolução do cadastro.
     /// </summary>
     /// <param name="declarada">O que o admin declara para a oferta.</param>
-    /// <param name="fatos">O que os cadastros dizem sobre a oferta; <see langword="null"/> quando não há nenhum.</param>
+    /// <param name="dados">O que os cadastros dizem sobre a oferta; <see langword="null"/> quando não há nenhum.</param>
     public static IReadOnlyList<FieldError> ConferirDeclaracao(
-        DistribuicaoDeVagasDeclarada declarada, FatosDaOfertaNoCadastro? fatos = null)
+        DistribuicaoDeVagasDeclarada declarada, DadosDaOfertaNoCadastro? dados = null)
     {
         ArgumentNullException.ThrowIfNull(declarada);
-        fatos ??= FatosDaOfertaNoCadastro.Nenhum;
+        dados ??= DadosDaOfertaNoCadastro.Nenhum;
 
         return
         [
-            .. ConferenciaDaDistribuicaoDeVagas.Conferir(declarada, fatos.VagasAnuaisAutorizadas, fatos.ModalidadesAdmitidas),
+            .. ConferenciaDaDistribuicaoDeVagas.Conferir(declarada, dados.VagasAnuaisAutorizadas, dados.ModalidadesAdmitidas),
             .. ConferenciaDasReferenciasEntreModalidades.Conferir(declarada),
-            .. ConferirGrupoAreaEnem(fatos.GrupoAreaEnem).Errors,
+            .. ConferirGrupoAreaEnem(dados.GrupoAreaEnem).Errors,
         ];
     }
 
@@ -176,7 +176,7 @@ public sealed class ConfiguracaoDistribuicaoVagas : EntityBase, IParteDoProcesso
     private static Result<ConfiguracaoDistribuicaoVagas> MontarEMaterializar(
         Guid ofertaCursoOrigemId,
         DistribuicaoDeVagasDeclarada declarada,
-        FatosDaOfertaNoCadastro fatos,
+        DadosDaOfertaNoCadastro dados,
         GrupoAreaEnemSnapshot? grupo)
     {
         Result<QuadroDeVagas> quadro = MontagemDoQuadroDeVagas.Montar(declarada);
@@ -189,18 +189,18 @@ public sealed class ConfiguracaoDistribuicaoVagas : EntityBase, IParteDoProcesso
         return vagas.IsFailure
             ? Result<ConfiguracaoDistribuicaoVagas>.Failure(vagas.Error!)
             : Result<ConfiguracaoDistribuicaoVagas>.Success(
-                Compor(ofertaCursoOrigemId, declarada, fatos, grupo, quadro.Value!, vagas.Value!));
+                Compor(ofertaCursoOrigemId, declarada, dados, grupo, quadro.Value!, vagas.Value!));
     }
 
     private static ConfiguracaoDistribuicaoVagas Compor(
         Guid ofertaCursoOrigemId,
         DistribuicaoDeVagasDeclarada declarada,
-        FatosDaOfertaNoCadastro fatos,
+        DadosDaOfertaNoCadastro dados,
         GrupoAreaEnemSnapshot? grupo,
         QuadroDeVagas quadro,
         List<VagaOfertada> vagas)
     {
-        ConfiguracaoDistribuicaoVagas configuracao = DaDeclaracao(ofertaCursoOrigemId, declarada, fatos, grupo);
+        ConfiguracaoDistribuicaoVagas configuracao = DaDeclaracao(ofertaCursoOrigemId, declarada, dados, grupo);
         configuracao.RegistrarQuadro(quadro, declarada);
         configuracao.Vincular(declarada.Modalidades, vagas);
         return configuracao;
@@ -209,7 +209,7 @@ public sealed class ConfiguracaoDistribuicaoVagas : EntityBase, IParteDoProcesso
     private static ConfiguracaoDistribuicaoVagas DaDeclaracao(
         Guid ofertaCursoOrigemId,
         DistribuicaoDeVagasDeclarada declarada,
-        FatosDaOfertaNoCadastro fatos,
+        DadosDaOfertaNoCadastro dados,
         GrupoAreaEnemSnapshot? grupo) => new()
         {
             OfertaCursoOrigemId = ofertaCursoOrigemId,
@@ -218,7 +218,7 @@ public sealed class ConfiguracaoDistribuicaoVagas : EntityBase, IParteDoProcesso
             RegraAjuste = declarada.RegraDeAjuste,
             ReferenciaDemografica = declarada.ReferenciaDemografica,
             GrupoAreaEnem = grupo,
-            OfertaCurso = fatos.OfertaCurso,
+            OfertaCurso = dados.OfertaCurso,
         };
 
     private static Result<List<VagaOfertada>> MaterializarVagas(

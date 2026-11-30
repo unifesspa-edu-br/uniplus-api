@@ -28,7 +28,7 @@ internal static class ProjecaoDaFaseDoCronograma
             ReferenciaTemporalDosDados = ProjetarReferencia(f.ReferenciaTemporalDosDados, processo.CronogramaFases),
         })];
 
-    private static ReferenciaTemporalDaFaseDto? ProjetarReferencia(ReferenciaTemporalFatos? referencia, IEnumerable<FaseCronograma> fases) =>
+    private static ReferenciaTemporalDaFaseDto? ProjetarReferencia(ReferenciaTemporalDados? referencia, IEnumerable<FaseCronograma> fases) =>
         referencia is null ? null : new(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data,
             fases.FirstOrDefault(f => f.Id == referencia.FaseId)?.TipoFaseOrigemId);
 

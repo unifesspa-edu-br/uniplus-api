@@ -45,7 +45,7 @@ public sealed class InscricaoEquivalenciaTests
         Result resultado = inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(Guid.NewGuid(), null), RespostasInvalidas(), SemGrupos(), []), Admitidas, PrecondicaoIfMatch.DeTags([etag]));
 
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
-            ("DESCONHECIDO", InscricaoErrorCodes.FatoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."),
+            ("DESCONHECIDO", InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."),
             ("CAMPO", InscricaoErrorCodes.ValorForaDoTipo, "A resposta não tem o tipo que o campo pede."),
             ("ofertaCursoId", InscricaoErrorCodes.OfertaForaDoProcesso, "A oferta de curso escolhida não é deste processo seletivo."));
         inscricao.ETag.Should().Be(etag);

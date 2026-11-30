@@ -32,7 +32,7 @@ public sealed class LeituraDaColetaApontandoAPosicaoEnviadaTests
         lida.Origem.PosicaoDeOrigem("formularios[0].itens", 0).Should().Be(0);
         lida.Origem.PosicaoDeOrigem("formularios[1].itens", 0).Should().Be(1);
         lida.Origem.PosicaoDeOrigem("formularios[1].itens", 1).Should().Be(2);
-        Causas(lida).Should().Equal(("/formularios/1/itens/0/codigoDoDado", "ItemFormulario.FatoDesconhecido"));
+        Causas(lida).Should().Equal(("/formularios/1/itens/0/codigoDoDado", "ItemFormulario.DadoDesconhecido"));
     }
 
     [Fact(DisplayName = "A recusa do item aponta a posição enviada dele, e o formulário recusado antes desloca o formulário")]

@@ -47,7 +47,7 @@ public sealed class ModeloDeDocumento : EntityBase, IArquivoEnviado
 
     /// <summary>
     /// Chave da cópia gravada, registrada só na confirmação — nunca alvo de URL pré-assinada de PUT.
-    /// A cópia do conteúdo validado para ela é o que torna o modelo confirmado imutável de fato: a
+    /// A cópia do conteúdo validado para ela é o que torna o modelo confirmado imutável de dado: a
     /// chave de envio segue sobrescrevível até o TTL da URL expirar.
     /// </summary>
     public string? ObjectKeyConfirmado { get; private set; }

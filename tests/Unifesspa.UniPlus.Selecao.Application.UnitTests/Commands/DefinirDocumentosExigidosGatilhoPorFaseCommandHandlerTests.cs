@@ -25,7 +25,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDocumentosExigidos;
 
 /// <summary>
-/// O gatilho da exigência quanto à fase: o fato citado não pode ser resolvido numa fase posterior à da exigência, a regra de documento repetida cita o campo do grupo e a habilitação cita o grupo em que o candidato foi convocado.
+/// O gatilho da exigência quanto à fase: o dado citado não pode ser resolvido numa fase posterior à da exigência, a regra de documento repetida cita o campo do grupo e a habilitação cita o grupo em que o candidato foi convocado.
 /// </summary>
 public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
 {
@@ -43,7 +43,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await HandleAsync(mocks, new DefinirDocumentosExigidosCommand(processo.Id, [regraSemGrupo]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.DocumentosExigidos.Should().ContainSingle(d => d.Condicoes.Any(c => c.Fato == "DECLARA_IRPF_MEMBRO_FAMILIA"));
+        processo.DocumentosExigidos.Should().ContainSingle(d => d.Condicoes.Any(c => c.Dado == "DECLARA_IRPF_MEMBRO_FAMILIA"));
     }
 
     [Fact(DisplayName = "Fora das regras repetidas, o campo do grupo não é citável")]
@@ -55,7 +55,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await HandleAsync(mocks, new DefinirDocumentosExigidosCommand(
             processo.Id, [RegraDeComprovacaoDeTeste.DeDocumento(item).Construir()]));
 
-        resultado.Error!.Code.Should().Be("PredicadoDnf.FatoNaoColetadoPeloProcesso");
+        resultado.Error!.Code.Should().Be("PredicadoDnf.DadoNaoColetadoPeloProcesso");
     }
 
     [Fact(DisplayName = "Repetir por grupo inexistente é recusado pelo grupo, antes do gatilho que cita o campo dele")]
@@ -70,8 +70,8 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         resultado.Error!.Code.Should().Be("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado");
     }
 
-    [Fact(DisplayName = "Gate de fase: condição sobre fato cujo PontoResolucao é uma fase POSTERIOR à da exigência é recusada")]
-    public async Task Handle_GatilhoFatoDeFasePosterior_RetornaErroNomeado()
+    [Fact(DisplayName = "Gate de fase: condição sobre dado cujo PontoResolucao é uma fase POSTERIOR à da exigência é recusada")]
+    public async Task Handle_GatilhoDadoDeFasePosterior_RetornaErroNomeado()
     {
         FaseCronograma inscricao = FaseComOrdemECodigo(1, "INSCRICAO");
         ProcessoSeletivo processo = ProcessoComCronograma(inscricao, FaseComOrdemECodigo(2, "HOMOLOGACAO_INSCRICOES"));
@@ -82,13 +82,13 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await DefinirExigenciaPeloSexoAsync(processo, inscricao.Id, "HOMOLOGACAO_INSCRICOES");
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("DocumentoExigido.FatoResolvidoEmFasePosterior");
+        resultado.Error!.Code.Should().Be("DocumentoExigido.DadoResolvidoEmFasePosterior");
     }
 
-    [Theory(DisplayName = "Gate de fase: condição sobre fato cujo PontoResolucao é a mesma fase ou uma fase ANTERIOR à da exigência é aceita")]
+    [Theory(DisplayName = "Gate de fase: condição sobre dado cujo PontoResolucao é a mesma fase ou uma fase ANTERIOR à da exigência é aceita")]
     [InlineData("INSCRICAO")]
     [InlineData("HOMOLOGACAO_INSCRICOES")]
-    public async Task Handle_GatilhoFatoDeFaseIgualOuAnterior_Aceita(string pontoResolucao)
+    public async Task Handle_GatilhoDadoDeFaseIgualOuAnterior_Aceita(string pontoResolucao)
     {
         FaseCronograma homologacao = FaseComOrdemECodigo(2, "HOMOLOGACAO_INSCRICOES");
         ProcessoSeletivo processo = ProcessoComCronograma(FaseComOrdemECodigo(1, "INSCRICAO"), homologacao);
@@ -100,7 +100,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    [Fact(DisplayName = "Gate de fase: PontoResolucao do fato citado não pertence ao cronograma deste processo é recusado")]
+    [Fact(DisplayName = "Gate de fase: PontoResolucao do dado citado não pertence ao cronograma deste processo é recusado")]
     public async Task Handle_GatilhoComPontoResolucaoForaDoCronograma_RetornaErroNomeado()
     {
         FaseCronograma inscricao = FaseComOrdemECodigo(1, "INSCRICAO");
@@ -127,9 +127,9 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Guid tipoDocumentoId = Guid.CreateVersion7();
         mocks.TipoDocumentoReader.ObterPorIdAsync(tipoDocumentoId, Arg.Any<CancellationToken>())
             .Returns(TipoDocumentoResultado(tipoDocumentoId));
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[FatoSexoComPontoResolucao(pontoResolucaoDoSexo)]));
-        ColetarFato(processo, "SEXO", TipoDeCampo.EscolhaUnica);
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[DadoSexoComPontoResolucao(pontoResolucaoDoSexo)]));
+        ColetarDado(processo, "SEXO", TipoDeCampo.EscolhaUnica);
         DeclararOFormularioDaExigencia(processo, faseDaExigenciaId);
         CondicaoGatilhoInput condicao = new(0, "SEXO", "IGUAL", "\"MASCULINO\"");
         ItemDocumentoExigidoDeTeste item = ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(faseDaExigenciaId, tipoDocumentoId).Condicional(condicao);
@@ -160,9 +160,9 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         resultado.Error!.Code.Should().Be("DocumentoExigido.PontoResolucaoForaDoCronograma");
     }
 
-    private static FatoCandidatoView FatoSexoComPontoResolucao(string pontoResolucao) => new(
-        Guid.CreateVersion7(), "SEXO", "Sexo", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-        ["MASCULINO", "FEMININO", "INTERSEXO"], pontoResolucao, "CAMPO_FORMULARIO:SEXO", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+    private static DadoCandidatoView DadoSexoComPontoResolucao(string pontoResolucao) => new(
+        Guid.CreateVersion7(), "SEXO", "Sexo", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        ["MASCULINO", "FEMININO", "INTERSEXO"], pontoResolucao, "CAMPO_FORMULARIO:SEXO", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
     private static FaseCronograma FaseComOrdemECodigo(int ordem, string codigo) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(

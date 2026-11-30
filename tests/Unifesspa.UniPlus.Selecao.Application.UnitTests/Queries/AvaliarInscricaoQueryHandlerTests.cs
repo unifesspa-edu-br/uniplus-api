@@ -53,7 +53,7 @@ public sealed class AvaliarInscricaoQueryHandlerTests
         AvaliacaoDaInscricaoRequest corpo = new(
             new Dictionary<string, JsonElement>(StringComparer.Ordinal)
             {
-                [OfertasDeTeste.FatoDaAcaoAfirmativa] = JsonSerializer.SerializeToElement(OfertasDeTeste.ValorDaAcaoAfirmativa),
+                [OfertasDeTeste.DadoDaAcaoAfirmativa] = JsonSerializer.SerializeToElement(OfertasDeTeste.ValorDaAcaoAfirmativa),
             }, null, noCorpo);
         Result<AvaliacaoDaInscricaoDto> resultado = await fluxo.AvaliarAsync(new AvaliarInscricaoQuery(ProcessoId, corpo), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

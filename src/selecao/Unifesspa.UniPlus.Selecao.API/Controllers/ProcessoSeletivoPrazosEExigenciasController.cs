@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Configuração do cronograma de fases, dos documentos exigidos, do identificador legível, da localidade, do algoritmo de contagem de prazo, da referência temporal dos fatos e das regras de derivação do processo seletivo.
+/// Configuração do cronograma de fases, dos documentos exigidos, do identificador legível, da localidade, do algoritmo de contagem de prazo, da referência temporal dos dados e das regras de derivação do processo seletivo.
 /// </summary>
 [ApiController]
 [EmiteEsperaEsgotadaPelaTrava]
@@ -169,31 +169,31 @@ public sealed class ProcessoSeletivoPrazosEExigenciasController : ControllerBase
     /// Define (ou remove) a política que vincula <c>FAIXA_ETARIA</c> na publicação. <c>Tipo</c> nulo remove a referência.
     /// </summary>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
-    [HttpPut("{id:guid}/referencia-temporal-fatos")]
+    [HttpPut("{id:guid}/referencia-temporal-dados")]
     [EndpointName("DefinirDataDeReferenciaDosDados")]
     [RequiresIdempotencyKey]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> DefinirReferenciaTemporalFatos(
+    public async Task<IActionResult> DefinirReferenciaTemporalDados(
         Guid id,
-        [FromBody] DefinirReferenciaTemporalFatosRequest request,
+        [FromBody] DefinirReferenciaTemporalDadosRequest request,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         Result resultado = await _commandBus.Send(
-            new DefinirReferenciaTemporalFatosCommand(id, request.Tipo, request.Data, request.FaseId),
+            new DefinirReferenciaTemporalDadosCommand(id, request.Tipo, request.Data, request.FaseId),
             cancellationToken);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
 
     /// <summary>
-    /// Substitui integralmente as regras que derivam os fatos derivados do processo — hoje a
-    /// modalidade de concorrência. Cada configuração traz o fato derivado e a lista de
+    /// Substitui integralmente as regras que derivam os dados derivados do processo — hoje a
+    /// modalidade de concorrência. Cada configuração traz o dado derivado e a lista de
     /// regras <c>{ ordem, contribui, quando? }</c>; a regra incondicional tem <c>quando</c>
-    /// nulo. Só um fato derivado com binding de regra de derivação é alvo válido — para a
+    /// nulo. Só um dado derivado com binding de regra de derivação é alvo válido — para a
     /// modalidade, cada código contribuído tem de ser uma das modalidades ofertadas pelo processo.
     /// Editável só em rascunho; o processo publicado é recusado com <c>422</c>.
     /// </summary>

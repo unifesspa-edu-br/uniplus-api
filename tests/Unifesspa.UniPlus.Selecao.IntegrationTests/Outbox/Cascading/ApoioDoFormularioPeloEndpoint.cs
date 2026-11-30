@@ -119,7 +119,7 @@ internal static class ApoioDoFormularioPeloEndpoint
             return await Client.SendAsync(request).ConfigureAwait(false);
         }
 
-        public async Task<HttpResponseMessage> PutFatosAsync(IReadOnlyList<object> corpo)
+        public async Task<HttpResponseMessage> PutDadosAsync(IReadOnlyList<object> corpo)
         {
             using HttpRequestMessage request = new(
                 HttpMethod.Put,

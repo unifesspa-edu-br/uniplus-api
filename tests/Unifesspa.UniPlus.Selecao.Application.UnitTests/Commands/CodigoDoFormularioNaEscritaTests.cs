@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class CodigoDoFormularioNaEscritaTests
 {
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly IFatoCandidatoReader _catalogo = Substitute.For<IFatoCandidatoReader>();
+    private readonly IDadoCandidatoReader _catalogo = Substitute.For<IDadoCandidatoReader>();
     private readonly IProcessoSeletivoRepository _repository = Substitute.For<IProcessoSeletivoRepository>();
     private readonly ProcessoSeletivo _processo = ProcessoSeletivoConformeBuilder.Criar("PS Código", out Guid _);
 
@@ -75,8 +75,8 @@ public sealed class CodigoDoFormularioNaEscritaTests
     [Fact(DisplayName = "Definir os itens com código fora do formato é recusado como formulário inexistente antes de ler o catálogo")]
     public async Task DefinirItens_CodigoForaDoFormato_RecusaAntesDoCatalogo()
     {
-        Result resultado = await DefinirFatosColetadosCommandHandler.Handle(
-            new DefinirFatosColetadosCommand(_processo.Id, "inscricao", []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
+        Result resultado = await DefinirDadosColetadosCommandHandler.Handle(
+            new DefinirDadosColetadosCommand(_processo.Id, "inscricao", []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain("inscricao");
@@ -99,8 +99,8 @@ public sealed class CodigoDoFormularioNaEscritaTests
     [InlineData("complementar-x")]
     public async Task DefinirItens_CodigoInexistenteOuForaDoFormato_NaoRepeteOCodigo(string codigo)
     {
-        Result resultado = await DefinirFatosColetadosCommandHandler.Handle(
-            new DefinirFatosColetadosCommand(_processo.Id, codigo, []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
+        Result resultado = await DefinirDadosColetadosCommandHandler.Handle(
+            new DefinirDadosColetadosCommand(_processo.Id, codigo, []), _repository, _catalogo, _unitOfWork, CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         resultado.Error.Message.Should().NotContain(codigo);

@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// Contrato HTTP dos vocabulários do resultado de uma regra (<c>Ternario</c>) e do estado de um fato
-/// (<c>EstadoFato</c>): rota, acesso sem autenticação, tipo de mídia, ausência de cache e ordem de declaração.
+/// Contrato HTTP dos vocabulários do resultado de uma regra (<c>Ternario</c>) e do estado de um dado
+/// (<c>EstadoDado</c>): rota, acesso sem autenticação, tipo de mídia, ausência de cache e ordem de declaração.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class VocabulariosDaAvaliacaoDeFormularioEndpointTests
@@ -40,17 +40,17 @@ public sealed class VocabulariosDaAvaliacaoDeFormularioEndpointTests
             ("FALSO", "Falso"));
     }
 
-    [Fact(DisplayName = "GET /vocabularios/estados-de-fato devolve código e rótulo na ordem do enum, sem exigir autenticação nem cabeçalho de cache")]
-    public async Task ListarEstadosFato_DevolveCodigoERotuloNaOrdemDoEnum()
+    [Fact(DisplayName = "GET /vocabularios/estados-de-dado devolve código e rótulo na ordem do enum, sem exigir autenticação nem cabeçalho de cache")]
+    public async Task ListarEstadosDado_DevolveCodigoERotuloNaOrdemDoEnum()
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         HttpResponseMessage response = await client.GetAsync(
-            new Uri("/api/configuracao/vocabularios/estados-de-fato", UriKind.Relative));
+            new Uri("/api/configuracao/vocabularios/estados-de-dado", UriKind.Relative));
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.Should()
-            .Be("application/vnd.uniplus.codigo-estado-de-fato.v1+json");
+            .Be("application/vnd.uniplus.codigo-estado-de-dado.v1+json");
         response.Headers.CacheControl.Should().BeNull();
-        CodigoComRotulo<EstadoFato>[] estados = (await response.Content.ReadFromJsonAsync<CodigoComRotulo<EstadoFato>[]>())!;
+        CodigoComRotulo<EstadoDado>[] estados = (await response.Content.ReadFromJsonAsync<CodigoComRotulo<EstadoDado>[]>())!;
         estados.Select(static e => (e.Codigo, e.Rotulo)).Should().Equal(
             ("INDETERMINADO", "Indeterminado"),
             ("NAO_APLICAVEL", "Não se aplica"),

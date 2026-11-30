@@ -18,7 +18,7 @@ public sealed record PosicaoNoArquivo(int Linha, int? Coluna);
 /// <see langword="null"/> para erros que não são de campo específico (ex.:
 /// "referenciado por registro vivo").
 /// <para>
-/// <see cref="Origem"/> identifica de dentro o que causou a recusa (a regra e o fato citado, por
+/// <see cref="Origem"/> identifica de dentro o que causou a recusa (a regra e o dado citado, por
 /// exemplo) quando o campo e o código não bastam para distinguir duas recusas; não vai para o wire.
 /// </para>
 /// <para>

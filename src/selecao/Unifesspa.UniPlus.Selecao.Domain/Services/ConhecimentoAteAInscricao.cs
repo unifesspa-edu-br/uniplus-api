@@ -10,38 +10,38 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using ValueObjects;
 
 /// <summary>
-/// O que se conhece na fase da inscrição: os fatos que os formulários das fases até ela perguntam, o que se deriva só
-/// disso e o que chega de fora como fato conhecido.
+/// O que se conhece na fase da inscrição: os dados que os formulários das fases até ela perguntam, o que se deriva só
+/// disso e o que chega de fora como dado conhecido.
 /// </summary>
 internal sealed class ConhecimentoAteAInscricao
 {
     private readonly ProducaoDasPaginas _ateAInscricao;
-    private readonly IReadOnlyDictionary<string, FatoResolvido> _fatosConhecidos;
+    private readonly IReadOnlyDictionary<string, DadoResolvido> _dadosConhecidos;
 
-    private ConhecimentoAteAInscricao(ProducaoDasPaginas ateAInscricao, IReadOnlyDictionary<string, FatoResolvido> fatosConhecidos)
+    private ConhecimentoAteAInscricao(ProducaoDasPaginas ateAInscricao, IReadOnlyDictionary<string, DadoResolvido> dadosConhecidos)
     {
         _ateAInscricao = ateAInscricao;
-        _fatosConhecidos = fatosConhecidos;
+        _dadosConhecidos = dadosConhecidos;
     }
 
     internal static ConhecimentoAteAInscricao De(
         ConfiguracaoAvaliavel configuracao,
         IReadOnlyList<CodigoDoFormulario> formulariosAteAInscricao,
-        IReadOnlyDictionary<string, FatoResolvido> fatosConhecidos) =>
+        IReadOnlyDictionary<string, DadoResolvido> dadosConhecidos) =>
         new(
             ProducaoDasPaginas.De(
                 configuracao.Definicao,
                 configuracao.Definicao.Paginas.Where(e => formulariosAteAInscricao.Any(f => DefinicaoDoProcesso.EhDoFormulario(e.Codigo, f)))),
-            fatosConhecidos);
+            dadosConhecidos);
 
     internal bool ConheceOGrupo(string? grupoRepetido) =>
         grupoRepetido is null || _ateAInscricao.Grupos.Contains(grupoRepetido);
 
-    internal bool ConheceOFato(string fato) =>
-        _ateAInscricao.Fechamento([fato]).Pressupostos.All(ConhecePressuposto);
+    internal bool ConheceODado(string dado) =>
+        _ateAInscricao.Fechamento([dado]).Pressupostos.All(ConhecePressuposto);
 
     private bool ConhecePressuposto(string pressuposto) =>
-        _fatosConhecidos.ContainsKey(pressuposto)
+        _dadosConhecidos.ContainsKey(pressuposto)
         || (DerivadosDoSistema.Dependencias.TryGetValue(pressuposto, out IReadOnlyList<string>? dependencias)
             && dependencias.All(_ateAInscricao.Produzidos.Contains));
 }

@@ -27,11 +27,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// regra de desempate nova exige nova variante tipada explícita.
 /// </para>
 /// <para>
-/// <see cref="ParametrosDesempatePredicadoFato"/> reusa literalmente
+/// <see cref="ParametrosDesempatePredicadoDado"/> reusa literalmente
 /// <see cref="CondicaoDnf"/> (ADR-0111) em vez de carregar três
 /// strings soltas — fecha o gap que a modelagem da classificação documentava
-/// (<c>Fato</c> tipado mas não validado contra o vocabulário fechado de
-/// fatos do candidato): <c>CriterioDesempate.Criar</c> confere a
+/// (<c>Dado</c> tipado mas não validado contra o vocabulário fechado de
+/// dados do candidato): <c>CriterioDesempate.Criar</c> confere a
 /// condição contra o vocabulário resolvido do catálogo <c>dados_do_candidato</c>,
 /// fechando a integridade da referência à etapa.
 /// </para>
@@ -40,7 +40,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 [JsonDerivedType(typeof(ParametrosDesempateMaiorNotaEtapa), "maiorNotaEtapa")]
 [JsonDerivedType(typeof(ParametrosDesempateMaiorIdade), "maiorIdade")]
 [JsonDerivedType(typeof(ParametrosDesempateIdoso), "idoso")]
-[JsonDerivedType(typeof(ParametrosDesempatePredicadoFato), "condicaoSobreDado")]
+[JsonDerivedType(typeof(ParametrosDesempatePredicadoDado), "condicaoSobreDado")]
 [JsonDerivedType(typeof(ParametrosDesempateMaiorNotaAreaEnem), "maiorNotaAreaEnem")]
 public abstract record ParametrosCriterioDesempate
 {
@@ -69,8 +69,8 @@ public sealed record ParametrosDesempateIdoso(int IdadeMinima) : ParametrosCrite
         [new("idadeMinima", new DomainError("CriterioDesempate.IdadeMinimaInvalida", "A idade mínima do critério IDOSO deve ser maior que zero."))];
 }
 
-/// <summary>Prioriza quem satisfaz a <see cref="CondicaoDnf"/> sobre um fato do candidato (ADR-0111).</summary>
-public sealed record ParametrosDesempatePredicadoFato(CondicaoDnf Condicao) : ParametrosCriterioDesempate
+/// <summary>Prioriza quem satisfaz a <see cref="CondicaoDnf"/> sobre um dado do candidato (ADR-0111).</summary>
+public sealed record ParametrosDesempatePredicadoDado(CondicaoDnf Condicao) : ParametrosCriterioDesempate
 {
     public override RegraDeDesempate RegraCorrespondente() => RegraDeDesempate.CondicaoSobreDado;
 
@@ -89,24 +89,24 @@ public sealed record ParametrosDesempatePredicadoFato(CondicaoDnf Condicao) : Pa
         Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(dado, operador, valorInformado);
         return condicao.IsFailure
             ? Result<ParametrosCriterioDesempate>.ValidationFailure(condicao.Errors)
-            : Result<ParametrosCriterioDesempate>.Success(new ParametrosDesempatePredicadoFato(condicao.Value!));
+            : Result<ParametrosCriterioDesempate>.Success(new ParametrosDesempatePredicadoDado(condicao.Value!));
     }
 
     private static List<FieldError> CamposAusentes(string? dado, string? operador, JsonElement? valor) =>
     [
         .. new (string Campo, bool Ausente)[]
         {
-            (CondicaoDnf.CampoFato, string.IsNullOrWhiteSpace(dado)),
+            (CondicaoDnf.CampoDado, string.IsNullOrWhiteSpace(dado)),
             (CondicaoDnf.CampoOperador, string.IsNullOrWhiteSpace(operador)),
             (CondicaoDnf.CampoValor, valor is null),
         }
         .Where(static campo => campo.Ausente)
         .Select(static campo => new FieldError(campo.Campo, new DomainError(
-            "CriterioDesempate.PredicadoFatoIncompleto",
+            "CriterioDesempate.PredicadoDadoIncompleto",
             $"O critério de desempate por condição sobre dado exige o dado, o operador e o valor para a regra {RegraDeDesempate.CondicaoSobreDado.Codigo()}."))),
     ];
 
-    internal IEnumerable<FieldError> ConferirContraOVocabulario(IReadOnlyDictionary<string, DescritorFatoCandidato> vocabulario, IReadOnlySet<string>? coletados)
+    internal IEnumerable<FieldError> ConferirContraOVocabulario(IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario, IReadOnlySet<string>? coletados)
     {
         Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, Condicao)]);
         DomainError? recusa = predicado.IsFailure ? predicado.Error : PredicadoDnfValidador.Validar(predicado.Value!, vocabulario, coletados).Error;
@@ -116,7 +116,7 @@ public sealed record ParametrosDesempatePredicadoFato(CondicaoDnf Condicao) : Pa
     {
         PredicadoDnfErrorCodes.OperadorIncompativelComDominio => "operador",
         PredicadoDnfErrorCodes.ValorIncompativelComTipo or PredicadoDnfErrorCodes.ValorForaDoDominio => "valor",
-        _ => "fato",
+        _ => "dado",
     };
 }
 

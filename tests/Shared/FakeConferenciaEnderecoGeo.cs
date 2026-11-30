@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 /// Dublê de <see cref="IConferenciaEnderecoGeo"/> (issue #1865) para testes que precisam da
 /// conferência sem depender da stack local (Geo real) nem de rede. Por padrão, todo CEP e todo
 /// município são desconhecidos — "confere" só quando o teste registra o mapeamento esperado,
-/// para que um teste nunca passe por engano com um valor que nunca foi, de fato, confirmado.
+/// para que um teste nunca passe por engano com um valor que nunca foi, de dado, confirmado.
 /// </summary>
 public sealed class FakeConferenciaEnderecoGeo : IConferenciaEnderecoGeo
 {

@@ -36,7 +36,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(ProcessoSeletivoController), nameof(ProcessoSeletivoController.Criar))] = typeof(CriarProcessoSeletivoCommand),
         // A criação do rascunho depende da unidade que o documento informa, porque o rascunho ainda não existe.
         [Acao(typeof(RascunhosDeProcessosSeletivosController), nameof(RascunhosDeProcessosSeletivosController.Criar))] = typeof(CriarRascunhoDeProcessoSeletivoCommand),
-        // O detalhe, a revelação de um campo e o acesso ao arquivo dependem da inscrição (e, no campo, da classificação congelada do fato
+        // O detalhe, a revelação de um campo e o acesso ao arquivo dependem da inscrição (e, no campo, da classificação congelada do dado
         // e, no arquivo, da da exigência), e a recusa responde o mesmo 404 do que não existe.
         [Acao(typeof(InscricoesDoProcessoController), nameof(InscricoesDoProcessoController.Obter))] = typeof(ObterInscricaoAdministrativaQuery),
         [Acao(typeof(InscricoesDoProcessoController), nameof(InscricoesDoProcessoController.RevelarCampo))] = typeof(RevelarCampoDaInscricaoQuery),

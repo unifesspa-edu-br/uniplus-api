@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// O cálculo de um dado lido do documento: a configuração que a leitura adotou, ou <see langword="null"/> quando a recusou, com a posição
 /// dele na lista enviada, o código do dado calculado e as recusas, no campo relativo ao cálculo e na forma do documento.
 /// </summary>
-internal sealed record CalculoLido(ConfiguracaoDerivacaoFato? Configuracao, int PosicaoNoDocumento, string? CodigoDoDado, IReadOnlyList<FieldError> Recusas);
+internal sealed record CalculoLido(ConfiguracaoDerivacaoDado? Configuracao, int PosicaoNoDocumento, string? CodigoDoDado, IReadOnlyList<FieldError> Recusas);
 
 /// <summary>
 /// Lê o cálculo de um dado pelas fábricas do domínio e acumula as recusas independentes: o dado calculado e os dados que as condições
@@ -21,7 +21,7 @@ internal static class LeituraDosCalculosDosDados
     private const string CampoDoDado = "codigoDoDado";
 
     private static readonly DomainError DadoDesconhecido = new(
-        ConfiguracaoDerivacaoFatoErrorCodes.FatoDesconhecido, "O dado do candidato calculado não existe no catálogo.");
+        ConfiguracaoDerivacaoDadoErrorCodes.DadoDesconhecido, "O dado do candidato calculado não existe no catálogo.");
 
     internal static CalculoLido[] Ler(IReadOnlyList<CalculoNoDocumento> calculos, CadastrosCitadosNoDocumento cadastros, RepeticoesNaColeta repeticoes) =>
         [.. calculos.Select(calculo => Ler(calculo, cadastros, repeticoes.Da($"coleta.calculosDosDados[{calculo.PosicaoNoDocumento}]")))];
@@ -46,9 +46,9 @@ internal static class LeituraDosCalculosDosDados
 
     private static IEnumerable<FieldError> Forma(CalculoNoDocumento calculo)
     {
-        IEnumerable<FieldError> doCalculo = ConfiguracaoDerivacaoFato
+        IEnumerable<FieldError> doCalculo = ConfiguracaoDerivacaoDado
             .ValidarFormaBasica(calculo.CodigoDoDado, [.. calculo.Regras.Select(static (regra, posicao) => ((int?)posicao, regra.Contribui))])
-            .Select(static recusa => recusa.Field == "codigoFato" ? recusa with { Field = CampoDoDado } : recusa);
+            .Select(static recusa => recusa.Field == "codigoDado" ? recusa with { Field = CampoDoDado } : recusa);
         IEnumerable<FieldError> dasRegras = calculo.Regras.SelectMany((regra, posicao) => RegraDerivacaoConfigurada
             .ValidarFormaBasica(posicao, regra.Contribui)
             .Select(recusa => recusa.NoCaminhoDoItem($"regras[{posicao}]")));
@@ -67,19 +67,19 @@ internal static class LeituraDosCalculosDosDados
         return [.. doDado, .. CondicoesDoDocumento.DadosInexistentes(citados, cadastros)];
     }
 
-    private static ConfiguracaoDerivacaoFato? Criar(CalculoNoDocumento calculo, ParteLida<PredicadoDnf>[] quandos)
+    private static ConfiguracaoDerivacaoDado? Criar(CalculoNoDocumento calculo, ParteLida<PredicadoDnf>[] quandos)
     {
         RegraDerivacaoConfigurada[] regras =
         [
             .. calculo.Regras.Select((regra, posicao) => RegraDerivacaoConfigurada.Criar(posicao, regra.Contribui, CondicoesDaRegra(quandos[posicao].Valor)).Value!),
         ];
 
-        return ConfiguracaoDerivacaoFato.Criar(calculo.CodigoDoDado!, regras).Value;
+        return ConfiguracaoDerivacaoDado.Criar(calculo.CodigoDoDado!, regras).Value;
     }
 
     private static CondicaoRegraDerivacao[] CondicoesDaRegra(PredicadoDnf? quando) =>
         quando is null
             ? []
             : [.. quando.Clausulas.SelectMany(static (clausula, indice) => clausula.Condicoes.Select(condicao =>
-                CondicaoRegraDerivacao.Criar(indice, condicao.Fato, condicao.Operador, condicao.Valor).Value!))];
+                CondicaoRegraDerivacao.Criar(indice, condicao.Dado, condicao.Operador, condicao.Valor).Value!))];
 }

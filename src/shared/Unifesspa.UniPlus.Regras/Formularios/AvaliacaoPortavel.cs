@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// cadastro devolve, o resultado esperado de cada caso do corpus compartilhado e o que o interpretador
 /// do front produz para conferir com o servidor. Os estados vão pelo código canônico —
 /// <c>VERDADEIRO</c>, <c>FALSO</c> e <c>INDETERMINADO</c> para o que aparece, é obrigatório ou impede;
-/// <c>RESOLVIDO</c>, <c>INDETERMINADO</c>, <c>NAO_APLICAVEL</c> e <c>NAO_INFORMADO</c> para o fato.
+/// <c>RESOLVIDO</c>, <c>INDETERMINADO</c>, <c>NAO_APLICAVEL</c> e <c>NAO_INFORMADO</c> para o dado.
 /// </summary>
 public sealed record AvaliacaoPortavel(
     IReadOnlyList<PaginaAvaliada> Paginas,
@@ -24,7 +24,7 @@ public sealed record AvaliacaoPortavel(
         ArgumentNullException.ThrowIfNull(avaliacao);
         return new(
             [.. avaliacao.Paginas.Select(static e => new PaginaAvaliada(e.Codigo, e.Visivel.Codigo()))],
-            [.. avaliacao.Itens.Select(i => Campo(i, avaliacao.Fatos))],
+            [.. avaliacao.Itens.Select(i => Campo(i, avaliacao.Dados))],
             [.. avaliacao.Grupos.Select(Grupo)],
             [.. avaliacao.Termos.Select(static t => new TermoAvaliado(t.Codigo, t.Visivel.Codigo(), t.Obrigatorio.Codigo()))],
             [.. avaliacao.RecusasDasEscolhas.Select(static r => new RecusaDeEscolhaPortavel(r.Field!, CodigoDaRecusa(r.Error.Code)))]);
@@ -48,12 +48,12 @@ public sealed record AvaliacaoPortavel(
         new OcorrenciasAvaliadas(grupo.ContagemValida, grupo.OcorrenciaDoCandidatoValida, [.. grupo.Ocorrencias.Select(Ocorrencia)]));
 
     private static OcorrenciaAvaliada Ocorrencia(AvaliacaoOcorrencia ocorrencia) =>
-        new(ocorrencia.Id, ocorrencia.Estado.Codigo(), [.. ocorrencia.Itens.Select(i => Campo(i, ocorrencia.Fatos))]);
+        new(ocorrencia.Id, ocorrencia.Estado.Codigo(), [.. ocorrencia.Itens.Select(i => Campo(i, ocorrencia.Dados))]);
 
-    private static CampoAvaliado Campo(AvaliacaoItem item, IReadOnlyDictionary<string, FatoResolvido> fatos) => new(
-        item.FatoCodigo,
+    private static CampoAvaliado Campo(AvaliacaoItem item, IReadOnlyDictionary<string, DadoResolvido> dados) => new(
+        item.DadoCodigo,
         item.PaginaCodigo,
-        fatos.TryGetValue(item.FatoCodigo, out FatoResolvido? fato) ? fato.Estado.Codigo() : EstadoFato.Indeterminado.Codigo(),
+        dados.TryGetValue(item.DadoCodigo, out DadoResolvido? dado) ? dado.Estado.Codigo() : EstadoDado.Indeterminado.Codigo(),
         new RegrasDoCampoAvaliadas(
             item.Visivel.Codigo(),
             item.Obrigatorio.Codigo(),
@@ -70,13 +70,13 @@ public sealed record AvaliacaoPortavel(
 public sealed record PaginaAvaliada(string Codigo, [property: AceitaCodigosDe<Ternario>] string Visivel);
 
 /// <summary>
-/// Um campo avaliado: o estado do fato que ele produz, o que as regras do campo resultam e as opções
+/// Um campo avaliado: o estado do dado que ele produz, o que as regras do campo resultam e as opções
 /// vigentes do campo de escolha.
 /// </summary>
 public sealed record CampoAvaliado(
-    string FatoCodigo,
+    string DadoCodigo,
     string PaginaCodigo,
-    [property: AceitaCodigosDe<EstadoFato>] string Estado,
+    [property: AceitaCodigosDe<EstadoDado>] string Estado,
     RegrasDoCampoAvaliadas Regras,
     OpcoesVigentes? Opcoes);
 
@@ -94,7 +94,7 @@ public sealed record RegrasDoCampoAvaliadas(
 public sealed record GrupoAvaliado(
     string Codigo,
     string PaginaCodigo,
-    [property: AceitaCodigosDe<EstadoFato>] string Estado,
+    [property: AceitaCodigosDe<EstadoDado>] string Estado,
     ExibicaoEObrigatoriedadeAvaliadas Regras,
     OcorrenciasAvaliadas Ocorrencias);
 
@@ -111,7 +111,7 @@ public sealed record OcorrenciasAvaliadas(
     IReadOnlyList<OcorrenciaAvaliada> Lista);
 
 /// <summary>Uma ocorrência avaliada: o estado dela e os campos.</summary>
-public sealed record OcorrenciaAvaliada(string Id, [property: AceitaCodigosDe<EstadoFato>] string Estado, IReadOnlyList<CampoAvaliado> Campos);
+public sealed record OcorrenciaAvaliada(string Id, [property: AceitaCodigosDe<EstadoDado>] string Estado, IReadOnlyList<CampoAvaliado> Campos);
 
 /// <summary>Um termo avaliado: se aparece e se é obrigatório.</summary>
 public sealed record TermoAvaliado(string Codigo, [property: AceitaCodigosDe<Ternario>] string Visivel, [property: AceitaCodigosDe<Ternario>] string Obrigatorio);

@@ -31,7 +31,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands.Cenar
 using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.DeclaracoesDeModeloDeTeste;
 
 /// <summary>
-/// A escrita do modelo de formulário recusa só o vínculo novo a fato, termo ou tipo desativado ou
+/// A escrita do modelo de formulário recusa só o vínculo novo a dado, termo ou tipo desativado ou
 /// pendente, e o que a atualização e a concorrência exigem (ADR-0136).
 /// </summary>
 public sealed class ModeloFormularioVinculoNovoTests
@@ -75,22 +75,22 @@ public sealed class ModeloFormularioVinculoNovoTests
         editar.IsSuccess.Should().BeTrue(editar.Error?.Message);
     }
 
-    [Fact(DisplayName = "Fato sem a proteção aprovada é recusado como vínculo novo; o modelo que já o usava continua com ele")]
-    public async Task FatoComProtecaoPendente_RecusaSoOVinculoNovo()
+    [Fact(DisplayName = "Dado sem a proteção aprovada é recusado como vínculo novo; o modelo que já o usava continua com ele")]
+    public async Task DadoComProtecaoPendente_RecusaSoOVinculoNovo()
     {
         ModeloFormulario existente = Existente(tipo: null);
-        FatoCandidato pendente = Declarado("PENDENTE_DE_APROVACAO");
-        _cenario.Fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_cenario.Certificado, pendente]);
+        DadoCandidato pendente = Declarado("PENDENTE_DE_APROVACAO");
+        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_cenario.Certificado, pendente]);
 
         Result<Guid> criar = await _cenario.CriarAsync(Conteudo(Item("PENDENTE_DE_APROVACAO", 0)));
         Result editar = await _cenario.AtualizarAsync(existente, Conteudo(Item("CERTIFICADO", 0)), tipo: null);
 
-        criar.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoComProtecaoPendente);
+        criar.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoComProtecaoPendente);
         editar.IsSuccess.Should().BeTrue(editar.Error?.Message);
     }
 
-    [Fact(DisplayName = "Fato desativado é recusado como vínculo novo; o modelo que já o usava continua com ele")]
-    public async Task FatoDesativado_RecusaSoOVinculoNovo()
+    [Fact(DisplayName = "Dado desativado é recusado como vínculo novo; o modelo que já o usava continua com ele")]
+    public async Task DadoDesativado_RecusaSoOVinculoNovo()
     {
         ModeloFormulario existente = Existente(tipo: null);
         _cenario.Certificado.Desativar().IsSuccess.Should().BeTrue();
@@ -98,40 +98,40 @@ public sealed class ModeloFormularioVinculoNovoTests
         Result<Guid> criar = await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)));
         Result editar = await _cenario.AtualizarAsync(existente, Conteudo(Item("CERTIFICADO", 0)), tipo: null);
 
-        criar.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
+        criar.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
         editar.IsSuccess.Should().BeTrue(editar.Error?.Message);
     }
 
-    [Fact(DisplayName = "Código de fato com espaço não existe no catálogo")]
-    public async Task Criar_FatoComEspaco_RecusaComoDesconhecido()
+    [Fact(DisplayName = "Código de dado com espaço não existe no catálogo")]
+    public async Task Criar_DadoComEspaco_RecusaComoDesconhecido()
     {
         _cenario.Certificado.Desativar().IsSuccess.Should().BeTrue();
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item(" CERTIFICADO", 0)));
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.FatoDesconhecido);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.DadoDesconhecido);
     }
 
     [Fact(DisplayName = "Derivado desativado cujas respostas formam as opções de um item é vínculo novo recusado")]
     public async Task Criar_OpcoesDeDerivadoDesativado_Recusa()
     {
-        FatoCandidato opcao = OpcaoComUmValor();
-        FatoCandidato perfil = PerfilDerivadoDesativado(opcao);
-        _cenario.Fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([_cenario.Certificado, opcao, perfil]);
-        FatoColetadoInput comOpcoes = Montar("OPCAO", 1, "ESCOLHA_UNICA").ComRestricoes(new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Fatos: ["PERFIL"])).Construir();
+        DadoCandidato opcao = OpcaoComUmValor();
+        DadoCandidato perfil = PerfilDerivadoDesativado(opcao);
+        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([_cenario.Certificado, opcao, perfil]);
+        DadoColetadoInput comOpcoes = Montar("OPCAO", 1, "ESCOLHA_UNICA").ComRestricoes(new RestricaoValorInput("OPCOES_DAS_RESPOSTAS", Dados: ["PERFIL"])).Construir();
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0), comOpcoes));
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
     }
 
-    [Fact(DisplayName = "Pressuposto é fato coletável: o calculado pelo sistema é recusado")]
+    [Fact(DisplayName = "Pressuposto é dado coletável: o calculado pelo sistema é recusado")]
     public async Task Criar_PressupostoNaoColetavel_Recusa()
     {
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Pressupostos = ["IDADE"] });
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should()
-            .Contain(("conteudo.pressupostos[0]", ItemFormularioErrorCodes.FatoNaoColetavel));
+            .Contain(("conteudo.pressupostos[0]", ItemFormularioErrorCodes.DadoNaoColetavel));
     }
 
     [Fact(DisplayName = "Obrigatoriedade QUANDO sem predicado é recusada na leitura")]
@@ -150,7 +150,7 @@ public sealed class ModeloFormularioVinculoNovoTests
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("IDADE", 0, "NUMERO")) with { Titulo = new string('T', 301) });
 
         resultado.Errors.Select(static e => e.Error.Code).Should().BeEquivalentTo(
-            [ItemFormularioErrorCodes.FatoNaoColetavel, EstruturaFormularioErrorCodes.TituloTamanho]);
+            [ItemFormularioErrorCodes.DadoNaoColetavel, EstruturaFormularioErrorCodes.TituloTamanho]);
     }
 
     [Fact(DisplayName = "Conteúdo que não se lê não esconde as recusas do cadastro")]
@@ -160,7 +160,7 @@ public sealed class ModeloFormularioVinculoNovoTests
             "", null, new DescritivoDoModeloInput("Habilitação", null, null), Conteudo(Montar("CERTIFICADO", 0).ComObrigatoriedade("QUANDO").Construir()));
 
         Result<Guid> resultado = await CriarModeloFormularioCommandHandler.Handle(
-            command, _cenario.Repository, _cenario.Fatos, _cenario.Termos, _cenario.Tipos, _cenario.UnitOfWork, CancellationToken.None);
+            command, _cenario.Repository, _cenario.Dados, _cenario.Termos, _cenario.Tipos, _cenario.UnitOfWork, CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
@@ -194,27 +194,27 @@ public sealed class ModeloFormularioVinculoNovoTests
         resultado.Error!.Code.Should().Be(ModeloFormularioErrorCodes.ConflitoDeConcorrencia);
         _cenario.UnitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
-    private static FatoCandidato OpcaoComUmValor()
+    private static DadoCandidato OpcaoComUmValor()
     {
-        FatoCandidato opcao = CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("OPCAO", "Opção", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
+        DadoCandidato opcao = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("OPCAO", "Opção", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.Catalogo, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
         Aprovar(opcao);
         opcao.AdicionarValorDominio("A", "A", 0, ativo: true).IsSuccess.Should().BeTrue();
         return opcao;
     }
 
-    private FatoCandidato PerfilDerivadoDesativado(FatoCandidato opcao)
+    private DadoCandidato PerfilDerivadoDesativado(DadoCandidato opcao)
     {
-        FatoCandidato perfil = CriacaoDoFato.CriarDerivadoDoAdministrador(
-            new DescritivoDoFato("PERFIL", "Perfil", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, null, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
+        DadoCandidato perfil = CriacaoDoDado.CriarDerivadoDoAdministrador(
+            new DescritivoDoDado("PERFIL", "Perfil", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, null, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
         Aprovar(perfil);
         perfil.AdicionarValorDominio("A", "A", 0, ativo: true).IsSuccess.Should().BeTrue();
         RegraDerivacao regra = RegraDerivacao.Criar(
             PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("CERTIFICADO", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!,
             "A").Value!;
-        perfil.DefinirRegrasPadrao([regra], new CatalogoDeFatos([_cenario.Certificado, opcao, perfil], [])).IsSuccess.Should().BeTrue();
+        perfil.DefinirRegrasPadrao([regra], new CatalogoDeDados([_cenario.Certificado, opcao, perfil], [])).IsSuccess.Should().BeTrue();
         perfil.Desativar().IsSuccess.Should().BeTrue();
         return perfil;
     }

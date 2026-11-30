@@ -19,7 +19,7 @@ internal static class ConfiguracaoPublicavelBuilder
         processo.DefinirEtapas([.. original.Etapas]).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([.. original.CronogramaFases], []).IsSuccess.Should().BeTrue();
         processo.DefinirAtendimentoEspecializado(original.AtendimentoEspecializado!).IsSuccess.Should().BeTrue();
-        processo.DefinirDistribuicaoVagas([.. original.DistribuicaoVagas], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([.. original.DistribuicaoVagas], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(original.Classificacao!).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDeCurso(original.NumeroDeOpcoesDeCurso!.Value).IsSuccess.Should().BeTrue();
         return entrada with { Processo = processo };

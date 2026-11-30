@@ -26,7 +26,7 @@ internal static class PiorCasoDoModeloDeFormulario
         [.. Enumerable.Range(0, dimensoes.Paginas).Select(i => Pagina(dimensoes, i))],
         [.. Enumerable.Range(0, ItensForaDeGrupo(dimensoes)).Select(i => Item(dimensoes, i, Codigo(FormaDaPagina.CodigoMaxLength, 0)))],
         [.. Enumerable.Range(0, dimensoes.Termos).Select(i => Termo(dimensoes, i))],
-        [.. Enumerable.Range(0, dimensoes.Pressupostos).Select(i => Codigo(FormaDoItem.FatoCodigoMaxLength, i))],
+        [.. Enumerable.Range(0, dimensoes.Pressupostos).Select(i => Codigo(FormaDoItem.DadoCodigoMaxLength, i))],
         [.. Enumerable.Range(0, dimensoes.Grupos).Select(i => Grupo(dimensoes, i))],
         Texto(FormaDoCabecalho.TituloMaxLength),
         DocumentosNoLimite.Conjunto(dimensoes, documentos));
@@ -38,18 +38,18 @@ internal static class PiorCasoDoModeloDeFormulario
         Codigo(FormaDaPagina.CodigoMaxLength, indice), indice, TipoPaginaFormulario.Secao.Codigo(),
         new ApresentacaoDaPaginaInput(Texto(FormaDaPagina.TituloMaxLength), Texto(FormaDaPagina.TextoMaxLength), Texto(FormaDaPagina.TextoMaxLength)),
         null,
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength));
+        Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength));
 
-    private static FatoColetadoInput Item(DimensoesDasSementesDoModelo dimensoes, int indice, string? pagina) => new(
-        Codigo(FormaDoItem.FatoCodigoMaxLength, indice), indice,
+    private static DadoColetadoInput Item(DimensoesDasSementesDoModelo dimensoes, int indice, string? pagina) => new(
+        Codigo(FormaDoItem.DadoCodigoMaxLength, indice), indice,
         new ApresentacaoDoCampoInput(Texto(FormaDoItem.RotuloMaxLength), TipoDeCampo.EscolhaUnica.Codigo(), Texto(FormaDoItem.AjudaMaxLength), true),
         RegrasDoItem(dimensoes), pagina);
 
     private static RegrasDoCampoInput RegrasDoItem(DimensoesDasSementesDoModelo dimensoes) => new(
-        new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength)),
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength),
+        new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength)),
+        Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength),
         [.. Enumerable.Range(0, dimensoes.Restricoes).Select(_ => Restricao(dimensoes))],
-        new ImpedimentoInput(Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength), Texto(FormaDoItem.MensagemDoImpedimentoMaxLength)));
+        new ImpedimentoInput(Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength), Texto(FormaDoItem.MensagemDoImpedimentoMaxLength)));
 
     private static RestricaoValorInput Restricao(DimensoesDasSementesDoModelo dimensoes) => new(
         TipoRestricaoValor.OpcoesPermitidas.Codigo(),
@@ -57,7 +57,7 @@ internal static class PiorCasoDoModeloDeFormulario
 
     private static OpcoesCondicionadasInput Opcoes(DimensoesDasSementesDoModelo dimensoes) => new(
         [.. Enumerable.Range(0, dimensoes.ValoresPorOpcao).Select(i => Codigo(ValorCategorico.CodigoDoValorMaxLength, i))],
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength));
+        Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength));
 
     private static TermoExigidoInput Termo(DimensoesDasSementesDoModelo dimensoes, int indice) => new(
         Codigo(FormaDoTermo.CodigoMaxLength, indice), indice, new VersaoDoTermoInput(Guid.NewGuid(), Guid.NewGuid()), ExibicaoEObrigatoriedade(dimensoes));
@@ -69,6 +69,6 @@ internal static class PiorCasoDoModeloDeFormulario
         Codigo(FormaDaPagina.CodigoMaxLength, 0));
 
     private static ExibicaoEObrigatoriedadeInput ExibicaoEObrigatoriedade(DimensoesDasSementesDoModelo dimensoes) => new(
-        new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength)),
-        Predicado(dimensoes, FormaDoItem.FatoCodigoMaxLength));
+        new ObrigatoriedadeInput(TipoObrigatoriedade.Quando.Codigo(), Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength)),
+        Predicado(dimensoes, FormaDoItem.DadoCodigoMaxLength));
 }

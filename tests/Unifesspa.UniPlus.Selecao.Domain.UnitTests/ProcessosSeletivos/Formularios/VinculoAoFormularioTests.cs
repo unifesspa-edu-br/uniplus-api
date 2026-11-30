@@ -33,7 +33,7 @@ public sealed class VinculoAoFormularioTests
     }
 
     [Fact(DisplayName = "Ao definir os itens, os itens e os campos dos grupos ficam ligados ao formulário")]
-    public void DefinirFatosColetados_FormularioExistente_LigaItensEGruposAoFormulario()
+    public void DefinirDadosColetados_FormularioExistente_LigaItensEGruposAoFormulario()
     {
         ProcessoSeletivo processo = Processo();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
@@ -42,7 +42,7 @@ public sealed class VinculoAoFormularioTests
 
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         Guid formularioId = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id;
-        processo.Campos.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["QUILOMBOLA", "DECLARA_IRPF_MEMBRO_FAMILIA"]);
+        processo.Campos.Select(static f => f.DadoCodigo).Should().BeEquivalentTo(["QUILOMBOLA", "DECLARA_IRPF_MEMBRO_FAMILIA"]);
         processo.Campos.Should().OnlyContain(f => f.FormularioId == formularioId);
         processo.GruposColetados.Should().ContainSingle().Which.FormularioId.Should().Be(formularioId);
     }
@@ -69,8 +69,8 @@ public sealed class VinculoAoFormularioTests
 
         Guid inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id;
         Guid habilitacao = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id;
-        processo.Campos.Single(static f => f.FatoCodigo == "QUILOMBOLA").FormularioId.Should().Be(inscricao);
-        processo.Campos.Single(static f => f.FatoCodigo == "CERTIFICADO").FormularioId.Should().Be(habilitacao);
+        processo.Campos.Single(static f => f.DadoCodigo == "QUILOMBOLA").FormularioId.Should().Be(inscricao);
+        processo.Campos.Single(static f => f.DadoCodigo == "CERTIFICADO").FormularioId.Should().Be(habilitacao);
         processo.TermosExigidos.Should().ContainSingle().Which.FormularioId.Should().Be(habilitacao);
     }
 
@@ -85,7 +85,7 @@ public sealed class VinculoAoFormularioTests
 
         aplicado.IsSuccess.Should().BeTrue(aplicado.Error?.Message);
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id.Should().Be(formularioId);
-        processo.Campos.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["COR_RACA", "PARENTESCO_MEMBRO_FAMILIA"]);
+        processo.Campos.Select(static f => f.DadoCodigo).Should().BeEquivalentTo(["COR_RACA", "PARENTESCO_MEMBRO_FAMILIA"]);
         processo.Campos.Should().OnlyContain(f => f.FormularioId == formularioId);
         processo.GruposColetados.Should().ContainSingle().Which.FormularioId.Should().Be(formularioId);
         processo.TermosExigidos.Should().ContainSingle().Which.FormularioId.Should().Be(formularioId);
@@ -102,7 +102,7 @@ public sealed class VinculoAoFormularioTests
         Result aplicado = processo.AplicarModeloDeFormulario(CopiaDoModelo(PapelDoFormularioDeTeste.Inscricao));
 
         aplicado.IsFailure.Should().BeTrue();
-        processo.Campos.Single(static f => f.FatoCodigo == "QUILOMBOLA").FormularioId.Should().Be(inscricao);
+        processo.Campos.Single(static f => f.DadoCodigo == "QUILOMBOLA").FormularioId.Should().Be(inscricao);
     }
 
     [Theory(DisplayName = "O formulário declara o próprio código, a fase e a obrigatoriedade")]
@@ -160,17 +160,17 @@ public sealed class VinculoAoFormularioTests
         UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static FatoColetado Item(string fato, int ordem, string? exibidoQuando = null) => FatoColetadoDeTeste.Coletando(fato, ordem)
+    private static DadoColetado Item(string dado, int ordem, string? exibidoQuando = null) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ExibidoQuando(exibidoQuando is null ? null : ExibicaoDeTeste.Quando(exibidoQuando, Operador.Igual, true))
         .NaSecao(FormularioDeTeste.Secao)
         .Construir();
 
-    private static FatoColetado Campo(string fato) => FatoColetadoDeTeste.Coletando(fato, 0)
+    private static DadoColetado Campo(string dado) => DadoColetadoDeTeste.Coletando(dado, 0)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .Construir();
 
-    private static GrupoColetado Grupo(string codigo, int ordem, params FatoColetado[] campos) =>
+    private static GrupoColetado Grupo(string codigo, int ordem, params DadoColetado[] campos) =>
         GrupoColetadoDeTeste.Agrupando(codigo, ordem).ComCampos(campos).Construir();
 
     private static CopiaDeModeloDeFormulario CopiaDoModelo(PapelDoFormularioDeTeste papel) => new(

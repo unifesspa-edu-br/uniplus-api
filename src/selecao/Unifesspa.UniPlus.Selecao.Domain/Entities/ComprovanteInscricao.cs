@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// do JSON em claro: um valor de poucas opções, hasheado junto do conteúdo, seria recuperável por
 /// tentativa. Vão à parte em <see cref="RespostasSensiveis"/>, cifradas pelo repositório. O AES-GCM
 /// garante que o envelope não foi alterado, mas não a que comprovante ele pertence: o HMAC de id e
-/// valores, em <see cref="SensiveisHmac"/>, prende um ao outro. O hash cobre os códigos dos fatos
+/// valores, em <see cref="SensiveisHmac"/>, prende um ao outro. O hash cobre os códigos dos dados
 /// sensíveis, nunca os valores, para que apagar as colunas deles seja detectado.
 /// </para>
 /// </remarks>

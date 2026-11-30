@@ -155,23 +155,23 @@ public sealed class ExigenciaEmFormularioDoEnvelopeTests
         {
             Conformidade = null,
             DocumentosExigidos = [exigencia],
-            ReferenciaTemporalFatos = null,
-            MetadadosFatosCongelados = null,
+            ReferenciaTemporalDados = null,
+            MetadadosDadosCongelados = null,
             Formularios = Formularios,
             TermosExigidos = [],
         };
 
         private static BlocosDeColeta Coleta() => new()
         {
-            FatosColetados = [],
+            DadosColetados = [],
             ValoresSelecionaveis = new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(),
             GruposColetados = [],
             AgregadosDosGrupos = [],
             RegrasDerivacao = [],
-            VersaoInterpretador = CalculoDosFatosDerivados.VersaoSemantica,
-            ApresentacaoDosPressupostos = new Dictionary<string, ApresentacaoDoFato>(),
+            VersaoInterpretador = CalculoDosDadosDerivados.VersaoSemantica,
+            ApresentacaoDosPressupostos = new Dictionary<string, ApresentacaoDoDado>(),
             TiposDeAtoCongelados = new Dictionary<string, TipoDeAtoCongelado>(),
-            FatosDerivadosCongelados = new Dictionary<string, FatoDerivadoCongelado>(),
+            DadosDerivadosCongelados = new Dictionary<string, DadoDerivadoCongelado>(),
         };
 
         private static FormularioProcesso Formulario(string codigo, Guid? faseId, CronogramaDoProcesso cronograma) =>

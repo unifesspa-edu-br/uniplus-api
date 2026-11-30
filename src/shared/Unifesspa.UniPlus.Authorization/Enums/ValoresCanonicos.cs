@@ -81,7 +81,7 @@ public static class ValoresCanonicos
     };
 
     /// <summary>
-    /// Valor canônico da sensibilidade, no vocabulário dos fatos do candidato
+    /// Valor canônico da sensibilidade, no vocabulário dos dados do candidato
     /// (<c>PUBLICO</c>, <c>INTERNO</c>, <c>PESSOAL</c>, <c>IDENTIFICADOR</c>, <c>SENSIVEL</c>),
     /// que é o mesmo do campo <c>sensibilidade</c> do catálogo de permissões (ADR-0151).
     /// </summary>

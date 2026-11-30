@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class ListarManifestacoesDoItemDaProtecaoQueryHandlerTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IManifestacaoDaProtecaoRepository _manifestacoes = Substitute.For<IManifestacaoDaProtecaoRepository>();
 
     [Fact(DisplayName = "O histórico mostra a substituída e a vigente, com o nome de quem se manifestou e sem o identificador")]
@@ -38,28 +38,28 @@ public sealed class ListarManifestacoesDoItemDaProtecaoQueryHandlerTests
     }
 
     [Fact(DisplayName = "A manifestação de ciclo anterior ao corrente sai encerrada")]
-    public async Task Fato_CicloAnterior_Encerrada()
+    public async Task Dado_CicloAnterior_Encerrada()
     {
         ItemSobAprovacaoBuilder montagem = new ItemSobAprovacaoBuilder().Solicitado().ComManifestacao("RECOMENDA_APROVACAO", texto: null);
-        FatoCandidato fato = montagem.Fato();
-        fato.DevolverProtecao("Dado desnecessário.", "helena.rezende", DateTimeOffset.UtcNow);
-        fato.AlterarDescritivo("Renda familiar", "Renda bruta declarada.", null);
-        _fatos.ObterPorIdParaLeituraAsync(fato.Id, Arg.Any<CancellationToken>()).Returns(fato);
-        _manifestacoes.ListarDoItemAsync(new ItemDaProtecao(CadastroDoCatalogo.Fato, fato.Id), Arg.Any<CancellationToken>()).Returns(montagem.Eventos);
+        DadoCandidato dado = montagem.Dado();
+        dado.DevolverProtecao("Dado desnecessário.", "helena.rezende", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        dado.AlterarDescritivo("Renda familiar", "Renda bruta declarada.", null);
+        _dados.ObterPorIdParaLeituraAsync(dado.Id, Arg.Any<CancellationToken>()).Returns(dado);
+        _manifestacoes.ListarDoItemAsync(new ItemDaProtecao(CadastroDoCatalogo.Dado, dado.Id), Arg.Any<CancellationToken>()).Returns(montagem.Eventos);
 
-        Result<IReadOnlyList<ManifestacaoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Fato, fato.Id);
+        Result<IReadOnlyList<ManifestacaoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Dado, dado.Id);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value.Should().ContainSingle().Which.Situacao.Should().Be("ENCERRADA");
     }
 
-    [Fact(DisplayName = "O fato que não existe recusa com o erro de dado do candidato não encontrado, sem ler o registro")]
-    public async Task FatoInexistente_RecusaComDadoDoCandidatoNaoEncontrado()
+    [Fact(DisplayName = "O dado que não existe recusa com o erro de dado do candidato não encontrado, sem ler o registro")]
+    public async Task DadoInexistente_RecusaComDadoDoCandidatoNaoEncontrado()
     {
-        Result<IReadOnlyList<ManifestacaoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Fato, Guid.NewGuid());
+        Result<IReadOnlyList<ManifestacaoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Dado, Guid.NewGuid());
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(FatoCandidatoErrorCodes.NaoEncontrado);
+        resultado.Error!.Code.Should().Be(DadoCandidatoErrorCodes.NaoEncontrado);
         await _manifestacoes.DidNotReceiveWithAnyArgs().ListarDoItemAsync(default, default);
     }
 
@@ -75,5 +75,5 @@ public sealed class ListarManifestacoesDoItemDaProtecaoQueryHandlerTests
 
     private Task<Result<IReadOnlyList<ManifestacaoDaProtecaoDto>>> ListarAsync(CadastroDaProtecaoDoCatalogo cadastro, Guid id) =>
         ListarManifestacoesDoItemDaProtecaoQueryHandler.Handle(
-            new ListarManifestacoesDoItemDaProtecaoQuery(cadastro, id), _tipos, _fatos, _manifestacoes, CancellationToken.None);
+            new ListarManifestacoesDoItemDaProtecaoQuery(cadastro, id), _tipos, _dados, _manifestacoes, CancellationToken.None);
 }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// O tipo de documento e o fato gravados direto no catálogo nascem pendentes de aprovação da proteção de dados
+/// O tipo de documento e o dado gravados direto no catálogo nascem pendentes de aprovação da proteção de dados
 /// (ADR-0153), e o processo só publica proteção aprovada. Os testes de Seleção que montam o catálogo à mão o dão por
 /// aprovado, como depois da conferência da proteção de dados.
 /// </summary>

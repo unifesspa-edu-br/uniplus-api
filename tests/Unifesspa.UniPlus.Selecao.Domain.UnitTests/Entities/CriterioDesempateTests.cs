@@ -60,59 +60,59 @@ public sealed class CriterioDesempateTests
     }
 
     [Fact(DisplayName = "Criar DESEMPATE_CONDICAO_SOBRE_DADO com parâmetros completos tem sucesso")]
-    public void Criar_PredicadoFato_Sucesso()
+    public void Criar_PredicadoDado_Sucesso()
     {
         Result<CriterioDesempate> resultado = CriterioDesempate.Criar(
-            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoFato(CondicaoProfessorRural()));
+            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoDado(CondicaoProfessorRural()));
 
         resultado.IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Criar DESEMPATE_CONDICAO_SOBRE_DADO com fato fora do vocabulário fechado falha")]
-    public void Criar_PredicadoFato_FatoDesconhecido_Falha()
+    [Fact(DisplayName = "Criar DESEMPATE_CONDICAO_SOBRE_DADO com dado fora do vocabulário fechado falha")]
+    public void Criar_PredicadoDado_DadoDesconhecido_Falha()
     {
-        Dictionary<string, DescritorFatoCandidato> vocabulario = new()
+        Dictionary<string, DescritorDadoCandidato> vocabulario = new()
         {
-            ["PROFESSOR_RURAL"] = DescritorFatoCandidato.Criar("PROFESSOR_RURAL", TipoDominioFato.Booleano, null).Value!,
+            ["PROFESSOR_RURAL"] = DescritorDadoCandidato.Criar("PROFESSOR_RURAL", TipoDominioDado.Booleano, null).Value!,
         };
 
-        CondicaoDnf condicaoDesconhecida = CondicaoDnf.Criar("FATO_INEXISTENTE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
+        CondicaoDnf condicaoDesconhecida = CondicaoDnf.Criar("DADO_INEXISTENTE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
 
         Result<CriterioDesempate> resultado = CriterioDesempate.Criar(
-            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoFato(condicaoDesconhecida), vocabulario);
+            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoDado(condicaoDesconhecida), vocabulario);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("PredicadoDnf.FatoDesconhecido");
+        resultado.Error!.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
     }
 
-    [Theory(DisplayName = "A recusa do predicado sai no campo que a corrige: fato, operador ou valor")]
-    [InlineData("FATO_INEXISTENTE", Operador.Igual, "true", "fato")]
+    [Theory(DisplayName = "A recusa do predicado sai no campo que a corrige: dado, operador ou valor")]
+    [InlineData("DADO_INEXISTENTE", Operador.Igual, "true", "dado")]
     [InlineData("PROFESSOR_RURAL", Operador.MaiorIgual, "true", "operador")]
     [InlineData("PROFESSOR_RURAL", Operador.Igual, "\"sim\"", "valor")]
-    public void Criar_PredicadoRecusado_NoCampoQueCorrige(string fato, Operador operador, string valor, string campo)
+    public void Criar_PredicadoRecusado_NoCampoQueCorrige(string dado, Operador operador, string valor, string campo)
     {
-        Dictionary<string, DescritorFatoCandidato> vocabulario = new()
+        Dictionary<string, DescritorDadoCandidato> vocabulario = new()
         {
-            ["PROFESSOR_RURAL"] = DescritorFatoCandidato.Criar("PROFESSOR_RURAL", TipoDominioFato.Booleano, null).Value!,
+            ["PROFESSOR_RURAL"] = DescritorDadoCandidato.Criar("PROFESSOR_RURAL", TipoDominioDado.Booleano, null).Value!,
         };
-        CondicaoDnf condicao = CondicaoDnf.Criar(fato, operador, JsonDocument.Parse(valor).RootElement.Clone()).Value!;
+        CondicaoDnf condicao = CondicaoDnf.Criar(dado, operador, JsonDocument.Parse(valor).RootElement.Clone()).Value!;
 
         Result<CriterioDesempate> resultado = CriterioDesempate.Criar(
-            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoFato(condicao), vocabulario);
+            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoDado(condicao), vocabulario);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be(campo);
     }
 
-    [Fact(DisplayName = "Criar DESEMPATE_CONDICAO_SOBRE_DADO com fato do vocabulário fechado tem sucesso")]
-    public void Criar_PredicadoFato_FatoConhecido_Sucesso()
+    [Fact(DisplayName = "Criar DESEMPATE_CONDICAO_SOBRE_DADO com dado do vocabulário fechado tem sucesso")]
+    public void Criar_PredicadoDado_DadoConhecido_Sucesso()
     {
-        Dictionary<string, DescritorFatoCandidato> vocabulario = new()
+        Dictionary<string, DescritorDadoCandidato> vocabulario = new()
         {
-            ["PROFESSOR_RURAL"] = DescritorFatoCandidato.Criar("PROFESSOR_RURAL", TipoDominioFato.Booleano, null).Value!,
+            ["PROFESSOR_RURAL"] = DescritorDadoCandidato.Criar("PROFESSOR_RURAL", TipoDominioDado.Booleano, null).Value!,
         };
 
         Result<CriterioDesempate> resultado = CriterioDesempate.Criar(
-            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoFato(CondicaoProfessorRural()), vocabulario);
+            1, Regra(RegraDeDesempate.CondicaoSobreDado), new ParametrosDesempatePredicadoDado(CondicaoProfessorRural()), vocabulario);
 
         resultado.IsSuccess.Should().BeTrue();
     }

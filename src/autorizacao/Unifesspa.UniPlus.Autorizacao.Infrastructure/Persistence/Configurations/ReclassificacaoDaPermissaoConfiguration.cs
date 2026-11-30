@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// Configuração EF Core das reclassificações das permissões nos perfis, registro só acrescentado. O banco recusa a linha
-/// em que nenhum eixo mudou e a repetição do fato no mesmo catálogo.
+/// em que nenhum eixo mudou e a repetição do dado no mesmo catálogo.
 /// </summary>
 [SuppressMessage(
     "Performance",
@@ -53,7 +53,7 @@ internal sealed class ReclassificacaoDaPermissaoConfiguration : IEntityTypeConfi
             .HasConstraintName("fk_reclassificacoes_da_permissao_implantacao").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Perfil>().WithMany().HasForeignKey(r => r.PerfilId).OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(r => new { r.ImplantacaoId, r.PerfilId, r.Codigo }).IsUnique().HasDatabaseName("ux_reclassificacoes_da_permissao_fato");
+        builder.HasIndex(r => new { r.ImplantacaoId, r.PerfilId, r.Codigo }).IsUnique().HasDatabaseName("ux_reclassificacoes_da_permissao_dado");
         builder.HasIndex(r => new { r.PerfilId, r.Codigo, r.OrdemNoHistorico })
             .IsDescending(false, false, true)
             .HasDatabaseName("ix_reclassificacoes_da_permissao_perfil_codigo");

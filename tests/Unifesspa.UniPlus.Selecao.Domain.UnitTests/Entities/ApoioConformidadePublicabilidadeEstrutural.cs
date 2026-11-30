@@ -38,15 +38,15 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             new IdentificacaoDaEtapa(Nome: nome, Carater: carater, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false).Value!, Ordem: ordem, FaseCodigo: faseCodigo),
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: peso, NotaMinima: notaMinima, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 
-    internal static FatoColetado FatoDeOpcaoDeTeste() => FatoColetadoDeTeste.Coletando("FATO_OPCAO_DE_TESTE", 0)
-        .ComRotulo("Fato de opção do processo")
+    internal static DadoColetado DadoDeOpcaoDeTeste() => DadoColetadoDeTeste.Coletando("DADO_OPCAO_DE_TESTE", 0)
+        .ComRotulo("Dado de opção do processo")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
         .Construir();
 
     internal static OpcaoDoDado Opcao(string codigo, int ordem = 0) =>
-        OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", codigo, $"Opção {codigo}", ordem).Value!;
+        OpcaoDoDado.Criar("DADO_OPCAO_DE_TESTE", codigo, $"Opção {codigo}", ordem).Value!;
 
     internal static AtendimentoEspecializado OfertaComCondicaoPcd() => AtendimentoEspecializado.Criar(
         [CondicaoOfertada.Criar(Guid.CreateVersion7(), AtendimentoEspecializado.CodigoCondicaoPcd, "Pessoa com deficiência")],
@@ -105,7 +105,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         int vagasOfertadasBase, (string? Codigo, string? Rotulo)? grupoAreaEnem, string? acaoQuandoIndeferido = null) =>
         ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = vagasOfertadasBase, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), 'a'), Modalidades = [Modalidade("AC", NaturezaLegalModalidade.Ampla, null, vagasOfertadasBase, acaoQuandoIndeferido)] },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     /// <summary>
     /// Os itens vermelhos do checklist, sem os do formulário: os testes que isolam uma razão de
@@ -140,7 +140,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     /// Processo estruturalmente conforme às QUATRO conferências estruturais: sem etapa (ImportacaoExterna +
     /// ClassificacaoImportada dispensam prova), atendimento, distribuição, classificação e
     /// cronograma coerente com uma única fase que produz resultado. Sem cascata (nenhuma
-    /// modalidade SegueCascata) e sem exigências/regras de derivação/fatos coletados — as quatro
+    /// modalidade SegueCascata) e sem exigências/regras de derivação/dados coletados — as quatro
     /// conferências ficam vazias/Ok até que o teste acrescente a única razão que quer isolar. A taxa vem declarada, porque publicar sem
     /// declará-la é recusado, e a convenção de contagem também, porque a janela de recurso da importação a exige.
     /// </summary>
@@ -148,12 +148,12 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
     /// Define os itens num formulário obrigatório da fase da importação, a única fase do processo conforme: o processo de
     /// resultado importado não tem formulário na fase que coleta inscrição.
     /// </summary>
-    internal static Result DefinirItensNaFaseDaImportacao(this ProcessoSeletivo processo, IReadOnlyList<FatoColetado> fatos)
+    internal static Result DefinirItensNaFaseDaImportacao(this ProcessoSeletivo processo, IReadOnlyList<DadoColetado> dados)
     {
         ArgumentNullException.ThrowIfNull(processo);
 
         GarantirFormularioNaFaseDaImportacao(processo);
-        return processo.DefinirItens(fatos, PapelDoFormularioDeTeste.Habilitacao);
+        return processo.DefinirItens(dados, PapelDoFormularioDeTeste.Habilitacao);
     }
 
     /// <summary>Define os termos no formulário obrigatório da fase da importação.</summary>
@@ -185,7 +185,7 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
 
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!)
             .IsSuccess.Should().BeTrue();
-        processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], FatosDeModalidadeDeTeste.DoCatalogo)
+        processo.DefinirDistribuicaoVagas(distribuicao ?? [DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseBaseDaImportacao()], []).IsSuccess.Should().BeTrue();

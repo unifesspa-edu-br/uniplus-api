@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Operador de uma <see cref="Regras.ValueObjects.CondicaoDnf"/> — a tripla
-/// <c>{ Fato, Operador, Valor }</c> que compõe a forma normal disjuntiva de um
+/// <c>{ Dado, Operador, Valor }</c> que compõe a forma normal disjuntiva de um
 /// predicado sobre o candidato (ADR-0111; operadores de exclusão
 /// <see cref="Diferente"/>/<see cref="NenhumDe"/>). Conjunto fechado por
 /// design: os seis operadores espelham exatamente a matriz operador ×

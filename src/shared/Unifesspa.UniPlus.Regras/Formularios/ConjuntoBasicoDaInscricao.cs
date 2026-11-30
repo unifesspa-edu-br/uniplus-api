@@ -38,19 +38,19 @@ public static class ConjuntoBasicoDaInscricao
     public const string NomeSocial = "NOME_SOCIAL";
 
     /// <summary>
-    /// O formato com que a resposta do fato é conferida. O nome civil vem do login e se confere pela
+    /// O formato com que a resposta do dado é conferida. O nome civil vem do login e se confere pela
     /// igualdade com ele, não por formato: o formato congelado num formulário publicado não o alcança.
     /// </summary>
-    public static string? FormatoDaResposta(string fatoCodigo, string? formato) =>
-        string.Equals(fatoCodigo, Nome, StringComparison.Ordinal) ? null : formato;
+    public static string? FormatoDaResposta(string dadoCodigo, string? formato) =>
+        string.Equals(dadoCodigo, Nome, StringComparison.Ordinal) ? null : formato;
 
     /// <summary>
     /// A ajuda com que o campo é publicado. O nome social vem da conta em toda inscrição, inclusive na
     /// de formulário já gravado ou publicado sem essa orientação: a ajuda acompanha a regra, não a
     /// versão do formulário. A regra é do formulário que serve à fase de inscrição; fora dele, vale a ajuda gravada.
     /// </summary>
-    public static string? AjudaDoCampo(DeclaracaoDoFormulario declaracao, string fatoCodigo, string? ajuda) =>
-        declaracao.ServeAFaseDeInscricao && string.Equals(fatoCodigo, NomeSocial, StringComparison.Ordinal)
+    public static string? AjudaDoCampo(DeclaracaoDoFormulario declaracao, string dadoCodigo, string? ajuda) =>
+        declaracao.ServeAFaseDeInscricao && string.Equals(dadoCodigo, NomeSocial, StringComparison.Ordinal)
             ? AjudaDoNomeSocial
             : ajuda;
 
@@ -88,13 +88,13 @@ public static class ConjuntoBasicoDaInscricao
         new(CodigoDaSecao, 0, TipoPaginaFormulario.Secao.Codigo(), new ApresentacaoDaPaginaInput("Dados do candidato"));
 
     /// <summary>Os itens da seção, na ordem em que são coletados.</summary>
-    public static IReadOnlyList<FatoColetadoInput> Itens { get; } = MontarItens();
+    public static IReadOnlyList<DadoColetadoInput> Itens { get; } = MontarItens();
 
     /// <summary>O único item básico que admite ajustar as opções permitidas.</summary>
     public const string ItemComOpcoesConfiguraveis = "DOCUMENTO_IDENTIFICACAO";
 
-    /// <summary>Os códigos dos fatos do conjunto básico.</summary>
-    public static IReadOnlySet<string> Fatos { get; } = Itens.Select(static i => i.FatoCodigo).ToFrozenSet(StringComparer.Ordinal);
+    /// <summary>Os códigos dos dados do conjunto básico.</summary>
+    public static IReadOnlySet<string> Dados { get; } = Itens.Select(static i => i.DadoCodigo).ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>
     /// A referência dos itens básicos: o gravado na seção reservada de um formulário ou de um
@@ -113,10 +113,10 @@ public static class ConjuntoBasicoDaInscricao
     /// <see cref="MesclarItens"/>. Sem nenhum item básico gravado, o conjunto básico vale como é.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<FatoColetadoInput> Referencia(IEnumerable<FatoColetadoInput> gravados)
+    public static IReadOnlyList<DadoColetadoInput> Referencia(IEnumerable<DadoColetadoInput> gravados)
     {
         ArgumentNullException.ThrowIfNull(gravados);
-        Dictionary<string, FatoColetadoInput> porCodigo = BasicosGravadosNaSecao(gravados);
+        Dictionary<string, DadoColetadoInput> porCodigo = BasicosGravadosNaSecao(gravados);
         if (porCodigo.Count == 0)
         {
             return Itens;
@@ -124,20 +124,20 @@ public static class ConjuntoBasicoDaInscricao
 
         int inicio = porCodigo.Values.Select(static g => g.Ordem).OfType<int>().DefaultIfEmpty(0).Min();
         return [.. Itens.Select((canonico, posicao) =>
-            ComOrdemERotuloDoConjunto(porCodigo.GetValueOrDefault(canonico.FatoCodigo) ?? canonico, canonico, inicio + posicao))];
+            ComOrdemERotuloDoConjunto(porCodigo.GetValueOrDefault(canonico.DadoCodigo) ?? canonico, canonico, inicio + posicao))];
     }
 
-    private static Dictionary<string, FatoColetadoInput> BasicosGravadosNaSecao(IEnumerable<FatoColetadoInput> gravados) =>
+    private static Dictionary<string, DadoColetadoInput> BasicosGravadosNaSecao(IEnumerable<DadoColetadoInput> gravados) =>
         gravados
-            .Where(static g => g is not null && Fatos.Contains(g.FatoCodigo) && EhDaSecao(g.PaginaCodigo))
-            .DistinctBy(static g => g.FatoCodigo, StringComparer.Ordinal)
-            .ToDictionary(static g => g.FatoCodigo, StringComparer.Ordinal);
+            .Where(static g => g is not null && Dados.Contains(g.DadoCodigo) && EhDaSecao(g.PaginaCodigo))
+            .DistinctBy(static g => g.DadoCodigo, StringComparer.Ordinal)
+            .ToDictionary(static g => g.DadoCodigo, StringComparer.Ordinal);
 
-    private static FatoColetadoInput ComOrdemERotuloDoConjunto(FatoColetadoInput gravado, FatoColetadoInput canonico, int ordem) =>
+    private static DadoColetadoInput ComOrdemERotuloDoConjunto(DadoColetadoInput gravado, DadoColetadoInput canonico, int ordem) =>
         AtualizarCondicoesDoDocumento(gravado, canonico) with { Ordem = ordem, Apresentacao = ComRotuloDe(gravado.Apresentacao, canonico.Apresentacao) };
 
-    private static FatoColetadoInput AtualizarCondicoesDoDocumento(FatoColetadoInput gravado, FatoColetadoInput canonico) =>
-        DocumentoDeIdentificacaoDaInscricao.ItensCondicionadosAoSeletor.Contains(gravado.FatoCodigo, StringComparer.Ordinal) && gravado.Regras is not null && canonico.Regras is not null
+    private static DadoColetadoInput AtualizarCondicoesDoDocumento(DadoColetadoInput gravado, DadoColetadoInput canonico) =>
+        DocumentoDeIdentificacaoDaInscricao.ItensCondicionadosAoSeletor.Contains(gravado.DadoCodigo, StringComparer.Ordinal) && gravado.Regras is not null && canonico.Regras is not null
             ? gravado with { Regras = gravado.Regras with { Exibicao = canonico.Regras.Exibicao, Obrigatoriedade = canonico.Regras.Obrigatoriedade } }
             : gravado;
 
@@ -157,8 +157,8 @@ public static class ConjuntoBasicoDaInscricao
     /// ordem deles colide com a dela. Recusa o item básico enviado que difere da referência,
     /// e o item ou o grupo do cliente na seção reservada.
     /// </summary>
-    public static (IReadOnlyList<FatoColetadoInput> Itens, IReadOnlyList<GrupoColetadoInput> Grupos, List<FieldError> Erros) MesclarItens(
-        IReadOnlyList<FatoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<FatoColetadoInput> referencia)
+    public static (IReadOnlyList<DadoColetadoInput> Itens, IReadOnlyList<GrupoColetadoInput> Grupos, List<FieldError> Erros) MesclarItens(
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<DadoColetadoInput> referencia)
     {
         ArgumentNullException.ThrowIfNull(enviados);
         ArgumentNullException.ThrowIfNull(grupos);
@@ -171,24 +171,24 @@ public static class ConjuntoBasicoDaInscricao
     }
 
     private static IEnumerable<FieldError> RecusasDoClienteNaSecaoReservada(
-        IReadOnlyList<FatoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos) =>
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos) =>
     [
         .. enviados.Index().Where(static p => ItemDoClienteNaSecaoReservada(p.Item)).Select(static p => SecaoReservada($"itens[{p.Index}].paginaCodigo")),
         .. grupos.Index().Where(static p => p.Item is { } grupo && EhDaSecao(grupo.PaginaCodigo)).Select(static p => SecaoReservada($"grupos[{p.Index}].paginaCodigo")),
     ];
 
-    private static bool ItemDoClienteNaSecaoReservada(FatoColetadoInput? item) =>
-        item is not null && !Fatos.Contains(item.FatoCodigo) && EhDaSecao(item.PaginaCodigo);
+    private static bool ItemDoClienteNaSecaoReservada(DadoColetadoInput? item) =>
+        item is not null && !Dados.Contains(item.DadoCodigo) && EhDaSecao(item.PaginaCodigo);
 
     /// <summary>
     /// O que vem depois da seção desloca-se só o bastante para abrir lugar ao último item dela: dos
     /// itens e grupos do cliente, o primeiro passa a ser o seguinte ao último básico.
     /// </summary>
     private static int DeslocamentoDoQueVemDepoisDaSecao(
-        IReadOnlyList<FatoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<FatoColetadoInput> referencia)
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<GrupoColetadoInput> grupos, IReadOnlyList<DadoColetadoInput> referencia)
     {
         int teto = referencia.Count == 0 ? -1 : referencia.Max(static r => r.Ordem.GetValueOrDefault());
-        int primeiro = enviados.Where(i => i is not null && !Fatos.Contains(i.FatoCodigo)).Select(static i => i.Ordem)
+        int primeiro = enviados.Where(i => i is not null && !Dados.Contains(i.DadoCodigo)).Select(static i => i.Ordem)
             .Concat(grupos.Where(static g => g is not null).Select(static g => g.Ordem))
             .OfType<int>()
             .DefaultIfEmpty(int.MaxValue).Min();
@@ -200,26 +200,26 @@ public static class ConjuntoBasicoDaInscricao
     /// omitido entra por ela. O enviado sem ordem segue como veio, para a ausência ser recusada na leitura
     /// em vez de coberta pela ordem da referência.
     /// </summary>
-    private static IReadOnlyList<FatoColetadoInput> ItensMesclados(
-        IReadOnlyList<FatoColetadoInput> enviados, IReadOnlyList<FatoColetadoInput> referencia, int deslocamento)
+    private static IReadOnlyList<DadoColetadoInput> ItensMesclados(
+        IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> referencia, int deslocamento)
     {
-        Dictionary<string, FatoColetadoInput> basicos = referencia.ToDictionary(static r => r.FatoCodigo, StringComparer.Ordinal);
-        HashSet<string> enviadosBasicos = new(enviados.Where(static i => i is not null && Fatos.Contains(i.FatoCodigo)).Select(static i => i.FatoCodigo), StringComparer.Ordinal);
+        Dictionary<string, DadoColetadoInput> basicos = referencia.ToDictionary(static r => r.DadoCodigo, StringComparer.Ordinal);
+        HashSet<string> enviadosBasicos = new(enviados.Where(static i => i is not null && Dados.Contains(i.DadoCodigo)).Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         return
         [
             .. enviados.Select(i => ItemMesclado(i, basicos, deslocamento)),
-            .. referencia.Where(r => !enviadosBasicos.Contains(r.FatoCodigo)),
+            .. referencia.Where(r => !enviadosBasicos.Contains(r.DadoCodigo)),
         ];
     }
 
-    private static FatoColetadoInput ItemMesclado(FatoColetadoInput? enviado, Dictionary<string, FatoColetadoInput> basicos, int deslocamento)
+    private static DadoColetadoInput ItemMesclado(DadoColetadoInput? enviado, Dictionary<string, DadoColetadoInput> basicos, int deslocamento)
     {
         if (enviado is null)
         {
             return enviado!;
         }
 
-        if (Fatos.Contains(enviado.FatoCodigo))
+        if (Dados.Contains(enviado.DadoCodigo))
         {
             return enviado.Ordem is null ? enviado : ItemBasicoMesclado(enviado, basicos);
         }
@@ -227,10 +227,10 @@ public static class ConjuntoBasicoDaInscricao
         return enviado with { Ordem = enviado.Ordem + deslocamento };
     }
 
-    private static FatoColetadoInput ItemBasicoMesclado(FatoColetadoInput enviado, Dictionary<string, FatoColetadoInput> basicos)
+    private static DadoColetadoInput ItemBasicoMesclado(DadoColetadoInput enviado, Dictionary<string, DadoColetadoInput> basicos)
     {
-        FatoColetadoInput referencia = basicos.GetValueOrDefault(enviado.FatoCodigo) ?? enviado;
-        return enviado.FatoCodigo == ItemComOpcoesConfiguraveis && enviado.Regras is not null
+        DadoColetadoInput referencia = basicos.GetValueOrDefault(enviado.DadoCodigo) ?? enviado;
+        return enviado.DadoCodigo == ItemComOpcoesConfiguraveis && enviado.Regras is not null
             ? referencia with { Regras = referencia.Regras! with { Restricoes = enviado.Regras.Restricoes } }
             : referencia;
     }
@@ -287,9 +287,9 @@ public static class ConjuntoBasicoDaInscricao
             EstruturaFormularioErrorCodes.SecaoReservada,
             $"A seção {CodigoDaSecao} é reservada aos dados básicos do candidato."));
 
-    private static List<FatoColetadoInput> MontarItens()
+    private static List<DadoColetadoInput> MontarItens()
     {
-        List<FatoColetadoInput> itens =
+        List<DadoColetadoInput> itens =
         [
             .. Identificacao(), .. DocumentoDeIdentificacaoDaInscricao.Itens, .. Nascimento(), .. Filiacao(), .. Caracterizacao(), .. ContatoEResidencia(),
         ];
@@ -297,7 +297,7 @@ public static class ConjuntoBasicoDaInscricao
         return [.. itens.Select(static (item, ordem) => item with { Ordem = ordem, PaginaCodigo = CodigoDaSecao })];
     }
 
-    private static FatoColetadoInput[] Identificacao() =>
+    private static DadoColetadoInput[] Identificacao() =>
     [
         Item(Nome, "Nome completo", CampoDeTexto),
         Item(DesejaNomeSocial, "Deseja usar nome social?", TipoDeCampo.SimOuNao.Codigo()),
@@ -306,21 +306,21 @@ public static class ConjuntoBasicoDaInscricao
         Item(Cpf, "CPF", CampoDeTexto),
     ];
 
-    private static FatoColetadoInput[] Nascimento() =>
+    private static DadoColetadoInput[] Nascimento() =>
     [
         Item("DATA_NASCIMENTO", "Data de nascimento", CampoDeData, restricoes: DataPlausivel),
         Item("NATURALIDADE_UF", "UF de nascimento", CampoDeSelecao, QuandoNaoEstrangeiro),
         Item("NATURALIDADE_MUNICIPIO", "Município de nascimento", TipoDeCampo.Municipio.Codigo(), QuandoNaoEstrangeiro,
-            [new RestricaoValorInput(TipoRestricaoValor.MunicipiosDaUf.Codigo(), Fatos: ["NATURALIDADE_UF"])]),
+            [new RestricaoValorInput(TipoRestricaoValor.MunicipiosDaUf.Codigo(), Dados: ["NATURALIDADE_UF"])]),
     ];
 
-    private static FatoColetadoInput[] Filiacao() =>
+    private static DadoColetadoInput[] Filiacao() =>
     [
         Item("NOME_MAE", "Nome da mãe", CampoDeTexto),
         Item("NOME_PAI", "Nome do pai", CampoDeTexto, obrigatoriedade: TipoObrigatoriedade.Nunca.Codigo()),
     ];
 
-    private static FatoColetadoInput[] Caracterizacao() =>
+    private static DadoColetadoInput[] Caracterizacao() =>
     [
         Item("ESTADO_CIVIL", "Estado civil", CampoDeSelecao),
         Item("SEXO", "Sexo biológico", CampoDeSelecao),
@@ -330,7 +330,7 @@ public static class ConjuntoBasicoDaInscricao
         Item("COR_RACA", "Cor ou raça", CampoDeSelecao),
     ];
 
-    private static FatoColetadoInput[] ContatoEResidencia() =>
+    private static DadoColetadoInput[] ContatoEResidencia() =>
     [
         Item("EMAIL", "E-mail", CampoDeTexto),
         Item("TELEFONE", "Telefone", CampoDeTexto),
@@ -340,8 +340,8 @@ public static class ConjuntoBasicoDaInscricao
     ];
 
     /// <summary>O item na forma de entrada: sempre obrigatório, salvo a obrigatoriedade dada, e sem ordem nem seção, que o conjunto dá depois.</summary>
-    private static FatoColetadoInput Item(
-        string fatoCodigo,
+    private static DadoColetadoInput Item(
+        string dadoCodigo,
         string rotulo,
         string tipoDeCampo,
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null,
@@ -349,11 +349,11 @@ public static class ConjuntoBasicoDaInscricao
         string? ajuda = null,
         string? obrigatoriedade = null) =>
         new(
-            fatoCodigo,
+            dadoCodigo,
             0,
             new ApresentacaoDoCampoInput(rotulo, tipoDeCampo, ajuda),
             new RegrasDoCampoInput(new ObrigatoriedadeInput(obrigatoriedade ?? Sempre), exibicao, restricoes));
 
-    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Quando(string fato, string operador, object valor) =>
-        [[new CondicaoPrecondicaoInput(fato, operador, JsonSerializer.SerializeToElement(valor))]];
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Quando(string dado, string operador, object valor) =>
+        [[new CondicaoPrecondicaoInput(dado, operador, JsonSerializer.SerializeToElement(valor))]];
 }

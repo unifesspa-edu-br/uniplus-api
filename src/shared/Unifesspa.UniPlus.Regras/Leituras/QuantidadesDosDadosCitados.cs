@@ -23,6 +23,6 @@ public sealed class QuantidadesDosDadosCitados
     /// <exception cref="InvalidOperationException">O dado citado não tem quantidade: é defeito de quem montou, nunca um valor por omissão.</exception>
     public CodigoComRotulo<Operador> Operador(string dado, Operador operador) =>
         _porDado.TryGetValue(dado, out QuantidadeDeValores quantidade)
-            ? OperadoresDoFato.ComRotulo(operador, quantidade)
+            ? OperadoresDoDado.ComRotulo(operador, quantidade)
             : throw new InvalidOperationException($"O dado '{dado}' citado na condição não tem quantidade de valores.");
 }

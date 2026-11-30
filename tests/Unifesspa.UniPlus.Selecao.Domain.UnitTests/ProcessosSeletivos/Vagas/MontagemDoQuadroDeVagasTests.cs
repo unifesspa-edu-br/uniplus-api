@@ -35,7 +35,7 @@ public sealed class MontagemDoQuadroDeVagasTests
     private static ConfiguracaoDistribuicaoVagas DaEntidade(DistribuicaoDeVagasDeclarada declarada) =>
         ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = declarada.VagasOfertadasBase, PercentualDaReservaLegal = declarada.PercentualDaReservaLegal ?? 1m, RegraDeDistribuicao = declarada.RegraDeDistribuicao, RegraDeAjuste = declarada.RegraDeAjuste, ReferenciaDemografica = declarada.ReferenciaDemografica, AjusteDoQuadro = declarada.AjusteDoQuadro, Modalidades = declarada.Modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static (string Codigo, int Quantidade)[] DoQuadro(QuadroDeVagas quadro) =>
         [.. quadro.Vagas.Select(static v => (v.ModalidadeCodigo, v.Quantidade))];

@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Confere se as regras vigentes podem, de fato, ser avaliadas: a forma do predicado e
+/// Confere se as regras vigentes podem, de dado, ser avaliadas: a forma do predicado e
 /// as referências por código que ele carrega — modalidade, tipo de documento e tipo de
 /// etapa — contra os cadastros vivos.
 /// </summary>

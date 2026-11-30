@@ -58,7 +58,7 @@ public sealed class RecusasDasOpcoesNaGravacaoDosItensEndpointTests
         entradas = new object?[]
         {
             null,
-            new { quando = new[] { new[] { new { fato = "QUILOMBOLA", operador = "OPERADOR_QUE_NAO_EXISTE", valor = true } } }, valores = new[] { "SIM" } },
+            new { quando = new[] { new[] { new { dado = "QUILOMBOLA", operador = "OPERADOR_QUE_NAO_EXISTE", valor = true } } }, valores = new[] { "SIM" } },
         },
     };
 
@@ -78,7 +78,7 @@ public sealed class RecusasDasOpcoesNaGravacaoDosItensEndpointTests
 
     private static object ItemComRestricao(object restricao) => new
     {
-        fatoCodigo = "QUILOMBOLA",
+        dadoCodigo = "QUILOMBOLA",
         ordem = FormularioDeTeste.PrimeiraOrdemDeInscricao,
         paginaCodigo = FormularioDeTeste.Secao,
         apresentacao = new { rotulo = "Quilombola", tipoDeCampo = "SIM_OU_NAO" },

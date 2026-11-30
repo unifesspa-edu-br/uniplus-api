@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class PedidoDeFormularioSemCampoTests
 {
-    private const string Condicao = """{ "fato": "RENDA", "operador": "IGUAL", "valor": true }""";
+    private const string Condicao = """{ "dado": "RENDA", "operador": "IGUAL", "valor": true }""";
     private const string Impedimento = $$"""{ "quando": [[{{Condicao}}]], "mensagem": "Não pode." }""";
     private const string Ocorrencias = """{ "minimo": 1, "incluiCandidato": false, "maximo": 3 }""";
     private const string Pagina = """{ "codigo": "DADOS", "ordem": 0, "tipo": "SECAO", "apresentacao": { "titulo": "Dados", "descricao": "D", "aviso": "A" } }""";
@@ -175,7 +175,7 @@ public sealed class PedidoDeFormularioSemCampoTests
     [InlineData(true)]
     public void OpcoesCondicionadas_SemValores_RecusaComoObrigatorioJuntoDasDemais(bool nulo)
     {
-        OpcoesCondicionadasInput opcoes = Ler<OpcoesCondicionadasInput>($$"""{ "quando": [[{ "fato": "RENDA" }]], "valores": ["A"] }""", "valores", nulo);
+        OpcoesCondicionadasInput opcoes = Ler<OpcoesCondicionadasInput>($$"""{ "quando": [[{ "dado": "RENDA" }]], "valores": ["A"] }""", "valores", nulo);
         RestricaoValorInput restricao = new(TipoRestricaoValor.OpcoesPermitidas.Codigo(), Entradas: [opcoes]);
 
         Result<RestricaoValor> lida = EntradaDeRegras.Restricao(restricao);

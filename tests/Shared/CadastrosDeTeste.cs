@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -19,12 +19,12 @@ internal static class CadastrosDeTeste
         new HashSet<string>(StringComparer.Ordinal),
         new HashSet<Guid>());
 
-    /// <summary>O catálogo dos fatos citados sem fato algum: serve ao teste cujas regras não dependem da fase nem das dependências do catálogo.</summary>
-    public static CatalogoDosFatosCitados SemFatosNoCatalogo { get; } =
+    /// <summary>O catálogo dos dados citados sem dado algum: serve ao teste cujas regras não dependem da fase nem das dependências do catálogo.</summary>
+    public static CatalogoDosDadosCitados SemDadosNoCatalogo { get; } =
         new(new Dictionary<string, string>(StringComparer.Ordinal), [], new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal));
 
     /// <summary>O catálogo só com os derivados do sistema e as dependências que o mecanismo deles declara, como o catálogo vivo os traz.</summary>
-    public static CatalogoDosFatosCitados ComOsDerivadosDoSistema { get; } =
+    public static CatalogoDosDadosCitados ComOsDerivadosDoSistema { get; } =
         new(
             new Dictionary<string, string>(StringComparer.Ordinal),
             [],
@@ -32,7 +32,7 @@ internal static class CadastrosDeTeste
 
     private static readonly MotivosEscolhidos SemMotivosEscolhidos = new([], numeroDaVersaoQueNasce: 1);
 
-    /// <summary>Com calendário vigente, com os fatos de modalidade do catálogo, sem tipo de ato único, sem consolidação, sem proteção vigente e sem motivo escolhido: serve ao teste que não tem processo ou cujo processo não declara decisão que exija motivo.</summary>
+    /// <summary>Com calendário vigente, com os dados de modalidade do catálogo, sem tipo de ato único, sem consolidação, sem proteção vigente e sem motivo escolhido: serve ao teste que não tem processo ou cujo processo não declara decisão que exija motivo.</summary>
     public static CadastrosDaConfiguracao Padrao { get; } = Com();
 
     /// <summary>Os cadastros padrão, com os motivos que cobrem as decisões que o processo declara.</summary>
@@ -46,9 +46,9 @@ internal static class CadastrosDeTeste
             .Where(r => r.Codigo != regraAusente)
             .DistinctBy(r => (r.Codigo, r.Versao))
             .ToDictionary(r => (r.Codigo, r.Versao), r => new RegraDoCatalogoCitada(default, r, default));
-        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosFatos = cadastros.CatalogoDosFatos };
+        { Regras = regras, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, NomesDasFases = cadastros.NomesDasFases, CatalogoDosDados = cadastros.CatalogoDosDados };
     }
 
     /// <summary>Os mesmos cadastros, com as regras citadas acrescidas às que já tinham; a regra citada nas duas listas fica com a que chega.</summary>
@@ -64,9 +64,9 @@ internal static class CadastrosDeTeste
             todas[regra.Key] = regra.Value;
         }
 
-        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
+        { Regras = todas, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados };
     }
 
     /// <summary>Os mesmos cadastros, com a precedência entre fases que o cenário declara.</summary>
@@ -74,19 +74,19 @@ internal static class CadastrosDeTeste
     {
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = precedencias, CatalogoDosDados = cadastros.CatalogoDosDados };
     }
 
-    /// <summary>Os mesmos cadastros, com o catálogo dos fatos citados que o cenário declara.</summary>
-    public static CadastrosDaConfiguracao ComCatalogoDosFatos(this CadastrosDaConfiguracao cadastros, CatalogoDosFatosCitados catalogo)
+    /// <summary>Os mesmos cadastros, com o catálogo dos dados citados que o cenário declara.</summary>
+    public static CadastrosDaConfiguracao ComCatalogoDosDados(this CadastrosDaConfiguracao cadastros, CatalogoDosDadosCitados catalogo)
     {
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, cadastros.MotivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = catalogo };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = catalogo };
     }
 
     /// <summary>Os mesmos cadastros, com os motivos escolhidos que o cenário declara no lugar dos que já tinham.</summary>
@@ -94,26 +94,26 @@ internal static class CadastrosDeTeste
     {
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.FatosDeModalidade, cadastros.TiposDeAtoUnicos,
+        return new CadastrosDaConfiguracao(cadastros.ContagemDePrazos, cadastros.DadosDeModalidade, cadastros.TiposDeAtoUnicos,
             cadastros.Corretores, cadastros.Protecao, motivosEscolhidos, cadastros.Historico)
-        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosFatos = cadastros.CatalogoDosFatos };
+        { Regras = cadastros.Regras, NomesDasFases = cadastros.NomesDasFases, MunicipiosDoGeo = cadastros.MunicipiosDoGeo, Precedencias = cadastros.Precedencias, CatalogoDosDados = cadastros.CatalogoDosDados };
     }
 
     /// <summary>Os cadastros padrão, trocando só o que o cenário declara.</summary>
     public static CadastrosDaConfiguracao Com(
         ContextoDeContagemDePrazos? contagemDePrazos = null,
-        FatosDeModalidade? fatosDeModalidade = null,
+        DadosDeModalidade? dadosDeModalidade = null,
         TiposDeAtoUnicosPorObjeto? tiposDeAtoUnicos = null,
         CorretoresDasEtapas? corretores = null,
         ProtecaoVigenteDasExigencias? protecao = null,
         MotivosEscolhidos? motivosEscolhidos = null,
-        FatosDasVersoesPublicadas? fatosDasVersoesPublicadas = null) => new(
+        DadosDasVersoesPublicadas? dadosDasVersoesPublicadas = null) => new(
             contagemDePrazos ?? ContagemDePrazosDeTeste.ComCalendarioVigente,
-            fatosDeModalidade ?? FatosDeModalidadeDeTeste.DoCatalogo,
+            dadosDeModalidade ?? DadosDeModalidadeDeTeste.DoCatalogo,
             tiposDeAtoUnicos ?? TiposDeAtoUnicosDeTeste.Nenhum,
             corretores ?? CorretoresDeTeste.SemConsolidacao,
             protecao ?? SemProtecaoVigente,
             motivosEscolhidos ?? SemMotivosEscolhidos,
-            HistoricoDasVersoesPublicadas.Lido(fatosDasVersoesPublicadas))
-        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosFatos = ComOsDerivadosDoSistema };
+            HistoricoDasVersoesPublicadas.Lido(dadosDasVersoesPublicadas))
+        { MunicipiosDoGeo = MunicipiosConferidosNoGeo.Nenhum, Precedencias = PrecedenciasDosCadastros.Lidas([]), CatalogoDosDados = ComOsDerivadosDoSistema };
 }

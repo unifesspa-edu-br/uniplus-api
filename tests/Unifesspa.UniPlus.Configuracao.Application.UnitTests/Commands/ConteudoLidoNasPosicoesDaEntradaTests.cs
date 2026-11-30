@@ -25,7 +25,7 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
     [Fact(DisplayName = "A posição 1 não se confunde com a 10: cada uma volta à sua posição de entrada")]
     public void Itens_PosicaoUmENaoDez_VoltamCadaUmaASuaPosicao()
     {
-        FatoColetadoInput[] itens = [ItemNaoLido("CERTIFICADO", 0), .. Enumerable.Range(1, 11).Select(static i => Item($"FATO_{i}", i))];
+        DadoColetadoInput[] itens = [ItemNaoLido("CERTIFICADO", 0), .. Enumerable.Range(1, 11).Select(static i => Item($"DADO_{i}", i))];
 
         ConteudoLido lido = Ler(Conteudo(itens));
 

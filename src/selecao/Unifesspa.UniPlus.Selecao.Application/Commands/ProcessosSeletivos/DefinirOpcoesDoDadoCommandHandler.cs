@@ -24,26 +24,26 @@ public static class DefinirOpcoesDoDadoCommandHandler
     public static async Task<Result> Handle(
         DefinirOpcoesDoDadoCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<ProcessoSeletivo> obtido = await ProcessoSeletivoEmEdicao
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirAsync(command, obtido.Value!, fatoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirAsync(command, obtido.Value!, dadoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirAsync(
         DefinirOpcoesDoDadoCommand command,
         ProcessoSeletivo processo,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -54,7 +54,7 @@ public static class DefinirOpcoesDoDadoCommandHandler
             return Result.ValidationFailure(opcoes.Errors);
         }
 
-        DadoDoCatalogoParaOpcoes? dado = await DadoNoCatalogoAsync(command.DadoCodigo, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        DadoDoCatalogoParaOpcoes? dado = await DadoNoCatalogoAsync(command.DadoCodigo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
         Result definida = processo.DefinirOpcoesDoDado(
             command.DadoCodigo, opcoes.Value!, command.QuantidadeMinimaDeEscolhas, command.QuantidadeMaximaDeEscolhas,
             dado, CatalogoDeLeiautesDoInep.Padrao);
@@ -78,26 +78,26 @@ public static class DefinirOpcoesDoDadoCommandHandler
     }
 
     private static async Task<DadoDoCatalogoParaOpcoes?> DadoNoCatalogoAsync(
-        string dadoCodigo, IFatoCandidatoReader fatoCandidatoReader, CancellationToken cancellationToken)
+        string dadoCodigo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
     {
-        FatoCandidatoView? fato = await fatoCandidatoReader.ObterPorCodigoAsync(dadoCodigo, cancellationToken).ConfigureAwait(false);
-        if (fato is null)
+        DadoCandidatoView? dado = await dadoCandidatoReader.ObterPorCodigoAsync(dadoCodigo, cancellationToken).ConfigureAwait(false);
+        if (dado is null)
         {
             return null;
         }
 
         // O dado agregado sobre grupo repetível recebe as opções do dado de membro, não do processo.
-        bool opcoesDoProcesso = VocabularioDeFatos.OpcoesDoProcesso(fato) && !VinculoDeFato.Usa(fato.Binding, MecanismoDoVinculo.ResumoDeGrupo);
-        IReadOnlyCollection<string> agregados = await AgregadosDoDadoAsync(fato, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
-        return new DadoDoCatalogoParaOpcoes(opcoesDoProcesso, fato.CardinalidadeValor == QuantidadeDeValores.VariosValores, agregados);
+        bool opcoesDoProcesso = VocabularioDeDados.OpcoesDoProcesso(dado) && !VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.ResumoDeGrupo);
+        IReadOnlyCollection<string> agregados = await AgregadosDoDadoAsync(dado, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        return new DadoDoCatalogoParaOpcoes(opcoesDoProcesso, dado.CardinalidadeValor == QuantidadeDeValores.VariosValores, agregados);
     }
 
     private static async Task<IReadOnlyCollection<string>> AgregadosDoDadoAsync(
-        FatoCandidatoView fato, IFatoCandidatoReader fatoCandidatoReader, CancellationToken cancellationToken)
+        DadoCandidatoView dado, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        return [.. VocabularioDeFatos.MembroPorAgregado(catalogo)
-            .Where(a => string.Equals(a.Value, fato.Codigo, StringComparison.Ordinal))
+        IReadOnlyList<DadoCandidatoView> catalogo = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
+        return [.. VocabularioDeDados.MembroPorAgregado(catalogo)
+            .Where(a => string.Equals(a.Value, dado.Codigo, StringComparison.Ordinal))
             .Select(static a => a.Key)];
     }
 

@@ -26,7 +26,7 @@ public sealed class AtoDaProtecaoDoCatalogoTests
         AtoDaProtecaoDoCatalogo ato = AtoDaProtecaoDoCatalogo.Registrar(item, AtoDaProtecao.Solicitacao, Betina, Segunda);
 
         (ato.Cadastro, ato.ItemId, ato.ItemCodigo, ato.ItemNome, ato.Ciclo).Should().Be(
-            (CadastroDoCatalogo.Fato, item.Item.ItemId, "RENDA_FAMILIAR_BRUTA", "Renda familiar bruta", new CicloDaAprovacao(2)));
+            (CadastroDoCatalogo.Dado, item.Item.ItemId, "RENDA_FAMILIAR_BRUTA", "Renda familiar bruta", new CicloDaAprovacao(2)));
     }
 
     [Fact(DisplayName = "A solicitação guarda a proteção que o item tinha no instante do ato")]
@@ -112,8 +112,8 @@ public sealed class AtoDaProtecaoDoCatalogoTests
         SituacoesDaAprovacao.Analisar("DEVOLVIDA").Should().Be(SituacaoDaAprovacao.Devolvida);
         new Action(() => SituacoesDaAprovacao.Analisar("REPROVADA")).Should().Throw<ArgumentOutOfRangeException>();
         CadastrosDoCatalogo.TokensCanonicos.Should().Equal("TIPO_DOCUMENTO", "DADO_DO_CANDIDATO");
-        CadastrosDoCatalogo.TryAnalisar("DADO_DO_CANDIDATO", out CadastroDoCatalogo fato).Should().BeTrue();
-        fato.Should().Be(CadastroDoCatalogo.Fato);
+        CadastrosDoCatalogo.TryAnalisar("DADO_DO_CANDIDATO", out CadastroDoCatalogo dado).Should().BeTrue();
+        dado.Should().Be(CadastroDoCatalogo.Dado);
     }
 
     [Fact(DisplayName = "A leitura do token fora do formato falha sem repetir o valor gravado")]
@@ -144,7 +144,7 @@ public sealed class AtoDaProtecaoDoCatalogoTests
     }
 
     private static RetratoDoItemDaProtecao Retrato(int ciclo = 1, bool desfavoravel = false) =>
-        new(new ItemDaProtecao(CadastroDoCatalogo.Fato, Guid.CreateVersion7()),
+        new(new ItemDaProtecao(CadastroDoCatalogo.Dado, Guid.CreateVersion7()),
             "RENDA_FAMILIAR_BRUTA",
             "Renda familiar bruta",
             new ProtecaoDeDados(ClassificacaoDeProtecao.Pessoal, "Aferir a renda familiar.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal),

@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 internal static class ProtecaoDoCatalogoMapping
 {
     public const string TipoDocumento = CadastrosDaProtecaoDoCatalogo.TipoDocumento;
-    public const string Fato = CadastrosDaProtecaoDoCatalogo.Fato;
+    public const string Dado = CadastrosDaProtecaoDoCatalogo.Dado;
 
     public static AprovacaoDaProtecaoDto ToDto(this AprovacaoDaProtecao aprovacao)
     {
@@ -44,18 +44,18 @@ internal static class ProtecaoDoCatalogoMapping
             tipo.Aprovacao.ToDto());
     }
 
-    public static ItemDaProtecaoDoCatalogoDto ToItemDaProtecao(this FatoCandidato fato)
+    public static ItemDaProtecaoDoCatalogoDto ToItemDaProtecao(this DadoCandidato dado)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
         return new ItemDaProtecaoDoCatalogoDto(
-            Fato,
-            fato.Id,
-            fato.Codigo,
-            fato.Nome,
-            CodigoComRotulo<ClassificacaoDeProtecao>.De(fato.ClassificacaoProtecao),
-            fato.FinalidadeTratamento,
-            CodigoComRotulo<HipoteseLegalTratamento>.De(fato.HipoteseLegal),
-            fato.Aprovacao.ToDto());
+            Dado,
+            dado.Id,
+            dado.Codigo,
+            dado.Nome,
+            CodigoComRotulo<ClassificacaoDeProtecao>.De(dado.ClassificacaoProtecao),
+            dado.FinalidadeTratamento,
+            CodigoComRotulo<HipoteseLegalTratamento>.De(dado.HipoteseLegal),
+            dado.Aprovacao.ToDto());
     }
 
     /// <summary>O detalhe do tipo de documento, com os atos registrados e as manifestações vigentes do ciclo corrente.</summary>
@@ -71,26 +71,26 @@ internal static class ProtecaoDoCatalogoMapping
             TipoDocumento, tipo.Id, tipo.Codigo.Valor, tipo.Nome, tipo.Descricao,
             CodigoComRotulo<ClassificacaoDeProtecao>.De(tipo.ClassificacaoProtecao), CodigoComRotulo<HipoteseLegalTratamento>.De(tipo.HipoteseLegal), tipo.FinalidadeTratamento,
             tipo.Aprovacao.ToDto(),
-            Fato: null,
+            Dado: null,
             new DetalheDoTipoDeDocumentoDto(tipo.Categoria, tipo.FormatosAceitos, tipo.TamanhoMaximoMb),
             [.. atos.Select(static a => a.ToDto())],
             manifestacoes.ToVigentesDto());
     }
 
-    /// <summary>O detalhe do fato, com os atos registrados e as manifestações vigentes do ciclo corrente.</summary>
+    /// <summary>O detalhe do dado, com os atos registrados e as manifestações vigentes do ciclo corrente.</summary>
     public static DetalheDaProtecaoDoCatalogoDto ToDetalheDaProtecao(
-        this FatoCandidato fato, IReadOnlyList<AtoDaProtecaoDoCatalogo> atos, ManifestacoesDoCiclo manifestacoes)
+        this DadoCandidato dado, IReadOnlyList<AtoDaProtecaoDoCatalogo> atos, ManifestacoesDoCiclo manifestacoes)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
         ArgumentNullException.ThrowIfNull(atos);
         ArgumentNullException.ThrowIfNull(manifestacoes);
 
-        // Agrupados por assunto: o item, a proteção, o circuito e o que é o fato.
+        // Agrupados por assunto: o item, a proteção, o circuito e o que é o dado.
         return new DetalheDaProtecaoDoCatalogoDto(
-            Fato, fato.Id, fato.Codigo, fato.Nome, fato.Descricao,
-            CodigoComRotulo<ClassificacaoDeProtecao>.De(fato.ClassificacaoProtecao), CodigoComRotulo<HipoteseLegalTratamento>.De(fato.HipoteseLegal), fato.FinalidadeTratamento,
-            fato.Aprovacao.ToDto(),
-            fato.ToDetalheDoFato(),
+            Dado, dado.Id, dado.Codigo, dado.Nome, dado.Descricao,
+            CodigoComRotulo<ClassificacaoDeProtecao>.De(dado.ClassificacaoProtecao), CodigoComRotulo<HipoteseLegalTratamento>.De(dado.HipoteseLegal), dado.FinalidadeTratamento,
+            dado.Aprovacao.ToDto(),
+            dado.ToDetalheDoDado(),
             TipoDocumento: null,
             [.. atos.Select(static a => a.ToDto())],
             manifestacoes.ToVigentesDto());
@@ -120,17 +120,17 @@ internal static class ProtecaoDoCatalogoMapping
             dto.ClassificacaoRecomendada, dto.Justificativa, dto.DianteDeManifestacaoDesfavoravel);
     }
 
-    private static DetalheDoFatoDto ToDetalheDoFato(this FatoCandidato fato) =>
+    private static DetalheDoDadoDto ToDetalheDoDado(this DadoCandidato dado) =>
         new(
-            CodigoComRotulo<TipoDoDado>.De(fato.Dominio),
-            CodigoComRotulo<QuantidadeDeValores>.De(fato.Cardinalidade),
-            fato.SemeadoPeloSistema,
-            fato.ComponenteExibicao is { } componente ? CodigoComRotulo<ComponenteDeExibicao>.De(componente) : null,
-            [.. fato.ValoresDominioDeclarados
+            CodigoComRotulo<TipoDoDado>.De(dado.Dominio),
+            CodigoComRotulo<QuantidadeDeValores>.De(dado.Cardinalidade),
+            dado.SemeadoPeloSistema,
+            dado.ComponenteExibicao is { } componente ? CodigoComRotulo<ComponenteDeExibicao>.De(componente) : null,
+            [.. dado.ValoresDominioDeclarados
                 .Where(static v => v.Ativo)
                 .OrderBy(static v => v.Ordem)
                 .ThenBy(static v => v.Codigo, StringComparer.Ordinal)
-                .Select(static v => new DetalheDoValorDoFatoDto(v.Codigo, v.Descricao, v.Orientacao))]);
+                .Select(static v => new DetalheDoValorDoDadoDto(v.Codigo, v.Descricao, v.Orientacao))]);
 
     private static CodigoComRotulo<ClassificacaoDeProtecao>? ClassificacaoRecomendada(ClassificacaoDeProtecao? classificacao) =>
         classificacao is { } valor ? CodigoComRotulo<ClassificacaoDeProtecao>.De(valor) : null;

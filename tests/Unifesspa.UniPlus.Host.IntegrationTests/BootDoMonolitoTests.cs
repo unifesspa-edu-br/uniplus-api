@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// o Wolverine provisiona o outbox no schema <c>wolverine</c> — tudo sobre a MESMA connection.
 /// </summary>
 /// <remarks>
-/// O fato de a fixture conseguir resolver serviços do host (boot bem-sucedido) já
+/// O dado de a fixture conseguir resolver serviços do host (boot bem-sucedido) já
 /// prova que o <c>MigrationHostedService</c> e o runtime Wolverine iniciaram
 /// sem conflito (o entry point é único). Este teste fecha o ciclo afirmando que os schemas esperados
 /// materializaram.

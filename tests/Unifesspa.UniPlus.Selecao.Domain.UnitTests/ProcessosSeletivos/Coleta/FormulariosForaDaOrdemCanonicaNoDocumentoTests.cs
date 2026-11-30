@@ -7,8 +7,8 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -35,8 +35,8 @@ public sealed class FormulariosForaDaOrdemCanonicaNoDocumentoTests
     private static FormularioNoDocumento Zeta(int posicao) =>
         ComRegraQueCitaDadoPosterior(posicao, "ZETA", FaseDeInscricao, TempoDeResidencia, ParticipouDeProgramaSocial);
 
-    private static ConhecimentoDosFatos Conhecimento(ConfiguracaoDeclarada configuracao) =>
-        ConhecimentoDosFatos.Da(configuracao, CatalogoDosFatosCitados.Vazio);
+    private static ConhecimentoDosDados Conhecimento(ConfiguracaoDeclarada configuracao) =>
+        ConhecimentoDosDados.Da(configuracao, CatalogoDosDadosCitados.Vazio);
 
     private static string?[] Ponteiros(IEnumerable<FieldError> causas, ConfiguracaoDeclarada configuracao) =>
         [.. PonteiroNoDocumento.Converter(causas, configuracao.Origem).Select(static causa => causa.Field)];

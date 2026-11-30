@@ -185,8 +185,8 @@ public sealed class IniciarInscricaoCommandHandlerTests
         return new Cenario(InscricoesSemAtiva(cpf), DivulgadosCom(DivulgadoDoCenario()), ProcessosCom(versao), CodecsQueLem(versao, envelope), versao);
     }
 
-    private static FatoColetado Fato(string codigo, int ordem, string rotulo, Obrigatoriedade obrigatoriedade, string classificacao) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado Dado(string codigo, int ordem, string rotulo, Obrigatoriedade obrigatoriedade, string classificacao) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ComRotulo(rotulo)
             .DeTexto("LIVRE")
             .ComObrigatoriedade(obrigatoriedade)
@@ -197,7 +197,7 @@ public sealed class IniciarInscricaoCommandHandlerTests
         .NaSecao(null)
         .ComOcorrencias(0, null)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(Fato("RG_NUMERO_MEMBRO", 0, "RG do membro", Obrigatoriedade.Sempre, "IDENTIFICADOR"))
+        .ComCampos(Dado("RG_NUMERO_MEMBRO", 0, "RG do membro", Obrigatoriedade.Sempre, "IDENTIFICADOR"))
         .Construir();
 
     private static ConfiguracaoPublicada ConfiguracaoComDocumentoNoGrupo(ProcessoSeletivo processoBase) => new ConfiguracaoPublicada(
@@ -207,8 +207,8 @@ public sealed class IniciarInscricaoCommandHandlerTests
                 processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processoBase.DocumentosExigidos], []),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([
-            Fato("RG_NUMERO", 0, "RG", Obrigatoriedade.Sempre, "IDENTIFICADOR"),
-            Fato("NOME_SOCIAL", 1, "Nome social", Obrigatoriedade.Nunca, "PESSOAL"),
+            Dado("RG_NUMERO", 0, "RG", Obrigatoriedade.Sempre, "IDENTIFICADOR"),
+            Dado("NOME_SOCIAL", 1, "Nome social", Obrigatoriedade.Nunca, "PESSOAL"),
         ], [GrupoComDocumento()]), [GrupoComDocumento()], [.. processoBase.Formularios], [],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null);

@@ -30,6 +30,6 @@ public sealed class RecusasDasCondicoesDoModeloTests
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
         resultado.Errors.Select(static e => e.Field).Should().Contain(
-            ["conteudo.grupos[0].regras.exibicao[0][0].fato", "conteudo.grupos[0].regras.exibicao[0][1].operador"]);
+            ["conteudo.grupos[0].regras.exibicao[0][0].dado", "conteudo.grupos[0].regras.exibicao[0][1].operador"]);
     }
 }

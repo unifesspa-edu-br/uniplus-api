@@ -45,7 +45,7 @@ public static partial class RevelarCampoDaInscricaoQueryHandler
         ArgumentNullException.ThrowIfNull(userContext);
 
         Result<VinculoDaInscricao> permitido = await acesso
-            .DecidirAsync(query.ProcessoSeletivoId, query.InscricaoId, query.FatoCodigo, query.Ocorrencia, cancellationToken)
+            .DecidirAsync(query.ProcessoSeletivoId, query.InscricaoId, query.DadoCodigo, query.Ocorrencia, cancellationToken)
             .ConfigureAwait(false);
 
         return permitido.IsFailure
@@ -62,11 +62,11 @@ public static partial class RevelarCampoDaInscricaoQueryHandler
         CancellationToken cancellationToken)
     {
         Result<CampoReveladoDto> campo = await leitura
-            .RevelarAsync(vinculo, query.FatoCodigo, query.Ocorrencia, cancellationToken)
+            .RevelarAsync(vinculo, query.DadoCodigo, query.Ocorrencia, cancellationToken)
             .ConfigureAwait(false);
         if (campo.IsSuccess)
         {
-            LogCampoRevelado(logger, userContext.UserId ?? string.Empty, campo.Value!.FatoCodigo, query.ProcessoSeletivoId, query.InscricaoId);
+            LogCampoRevelado(logger, userContext.UserId ?? string.Empty, campo.Value!.DadoCodigo, query.ProcessoSeletivoId, query.InscricaoId);
         }
 
         return campo;
@@ -74,6 +74,6 @@ public static partial class RevelarCampoDaInscricaoQueryHandler
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Campo {FatoCodigo} da inscrição {InscricaoId} do processo {ProcessoSeletivoId} revelado a {Usuario}")]
-    private static partial void LogCampoRevelado(ILogger logger, string usuario, string fatoCodigo, Guid processoSeletivoId, Guid inscricaoId);
+        Message = "Campo {DadoCodigo} da inscrição {InscricaoId} do processo {ProcessoSeletivoId} revelado a {Usuario}")]
+    private static partial void LogCampoRevelado(ILogger logger, string usuario, string dadoCodigo, Guid processoSeletivoId, Guid inscricaoId);
 }

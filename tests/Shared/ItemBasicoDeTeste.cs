@@ -32,8 +32,8 @@ internal static class ItemBasicoDeTeste
         ["NOME_COMUNIDADE"] = "LIVRE",
     };
 
-    /// <summary>A classificação de proteção de dados que o catálogo dá a cada fato do conjunto básico.</summary>
-    private static readonly Dictionary<string, string> ClassificacaoDosFatos = new(StringComparer.Ordinal)
+    /// <summary>A classificação de proteção de dados que o catálogo dá a cada dado do conjunto básico.</summary>
+    private static readonly Dictionary<string, string> ClassificacaoDosDados = new(StringComparer.Ordinal)
     {
         ["NOME_SOCIAL"] = "PUBLICO",
         ["CPF"] = "IDENTIFICADOR",
@@ -46,8 +46,8 @@ internal static class ItemBasicoDeTeste
     };
 
     /// <summary>O item básico na forma do domínio, a partir da entrada do conjunto básico.</summary>
-    internal static FatoColetado Basico(FatoColetadoInput entrada) =>
-        FatoColetadoDeTeste.Coletando(entrada.FatoCodigo, entrada.Ordem.GetValueOrDefault())
+    internal static DadoColetado Basico(DadoColetadoInput entrada) =>
+        DadoColetadoDeTeste.Coletando(entrada.DadoCodigo, entrada.Ordem.GetValueOrDefault())
             .ComRotulo(entrada.Apresentacao!.Rotulo!)
             .DoTipo(CatalogoDe<TipoDeCampo>.Obter(entrada.Apresentacao.TipoDeCampo!))
             .ComObrigatoriedade(ObrigatoriedadeDaEntrada(entrada))
@@ -58,20 +58,20 @@ internal static class ItemBasicoDeTeste
             .ComRestricoes([.. (entrada.Regras!.Restricoes ?? []).Select(static r => EntradaDeRegras.Restricao(r).Value!)])
             .Construir();
 
-    private static Obrigatoriedade ObrigatoriedadeDaEntrada(FatoColetadoInput entrada) =>
+    private static Obrigatoriedade ObrigatoriedadeDaEntrada(DadoColetadoInput entrada) =>
         EntradaDeRegras.Obrigatoriedade(
             entrada.Regras!.Obrigatoriedade!.Tipo, EntradaDeRegras.Predicado(entrada.Regras.Obrigatoriedade.Predicado).Value)!;
 
-    private static CopiaDoItemNoCatalogo CopiaDoCatalogoDoBasico(FatoColetadoInput entrada) =>
-        ProtecaoDoFatoDeTeste.Copia(
-            ClassificacaoDosFatos.GetValueOrDefault(entrada.FatoCodigo, "PESSOAL"),
-            entrada.FatoCodigo.EndsWith("_UF", StringComparison.Ordinal) ? Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemValoresColeta.UnidadesFederativas : default,
-            FormatoDosTextos.GetValueOrDefault(entrada.FatoCodigo));
+    private static CopiaDoItemNoCatalogo CopiaDoCatalogoDoBasico(DadoColetadoInput entrada) =>
+        ProtecaoDoDadoDeTeste.Copia(
+            ClassificacaoDosDados.GetValueOrDefault(entrada.DadoCodigo, "PESSOAL"),
+            entrada.DadoCodigo.EndsWith("_UF", StringComparison.Ordinal) ? Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemValoresColeta.UnidadesFederativas : default,
+            FormatoDosTextos.GetValueOrDefault(entrada.DadoCodigo));
 
-    private static PredicadoDnf? ExibicaoDaEntrada(FatoColetadoInput entrada) =>
+    private static PredicadoDnf? ExibicaoDaEntrada(DadoColetadoInput entrada) =>
         entrada.Regras!.Exibicao is not { Count: > 0 } clausulas
             ? null
             : PredicadoDnf.CriarDeCondicoesAgrupadas(
                 [.. clausulas.SelectMany((clausula, indice) => clausula.Select(c =>
-                    (indice, CondicaoDnf.Criar(c.Fato, CatalogoDe<Operador>.Obter(c.Operador!), c.Valor).Value!)))]).Value;
+                    (indice, CondicaoDnf.Criar(c.Dado, CatalogoDe<Operador>.Obter(c.Operador!), c.Valor).Value!)))]).Value;
 }

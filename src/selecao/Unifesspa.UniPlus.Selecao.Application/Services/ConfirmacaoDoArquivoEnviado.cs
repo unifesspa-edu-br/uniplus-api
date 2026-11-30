@@ -77,7 +77,7 @@ public static class ConfirmacaoDoArquivoEnviado
                 $"A confirmação do arquivo {arquivo.Id} falhou após a reivindicação atômica ({confirmacao.Error!.Code}); revertendo a transação.");
         }
 
-        // A cópia é o que torna o arquivo confirmado imutável de fato: a chave de envio segue
+        // A cópia é o que torna o arquivo confirmado imutável de dado: a chave de envio segue
         // sobrescrevível até o TTL da URL expirar, mas a da cópia nunca foi exposta por URL
         // pré-assinada. Ela é gravada antes do commit do registro; se o commit é desfeito, a
         // rotina de pendentes vencidos remove a cópia junto do registro pendente.

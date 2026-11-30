@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O que as consultas administrativas da inscrição têm em comum nos testes: a inscrição de Fernanda com um fato de cada
+/// O que as consultas administrativas da inscrição têm em comum nos testes: a inscrição de Fernanda com um dado de cada
 /// classe, a execução do handler com os serviços reais e o verificador da persona, e a leitura dos itens da resposta.
 /// </summary>
 internal static class ConsultaAdministrativaDeTeste
@@ -39,9 +39,9 @@ internal static class ConsultaAdministrativaDeTeste
 
     public static InscricaoAdministrativaDeTeste DeFernanda(SituacaoInscricao situacao = SituacaoInscricao.Enviada) =>
         new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, situacao)
-            .Fato("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(PersonasDeTeste.FernandaDrumond.Valor), ordem: 0, formato: "CPF")
-            .Fato("NOME", "PESSOAL", TipoDeCampo.Texto, Texto(PersonasDeTeste.NomeFernandaDrumond), ordem: 1)
-            .Fato("TIPO_DEFICIENCIA", "SENSIVEL", TipoDeCampo.Texto, Texto("BAIXA_VISAO"), ordem: 2)
+            .Dado("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(PersonasDeTeste.FernandaDrumond.Valor), ordem: 0, formato: "CPF")
+            .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, Texto(PersonasDeTeste.NomeFernandaDrumond), ordem: 1)
+            .Dado("TIPO_DEFICIENCIA", "SENSIVEL", TipoDeCampo.Texto, Texto("BAIXA_VISAO"), ordem: 2)
             .Exigencia("LAUDO_MEDICO", ClassificacaoDeProtecao.Sensivel)
             .Exigencia("COMPROVANTE_RESIDENCIA", ClassificacaoDeProtecao.Pessoal);
 
@@ -73,6 +73,6 @@ internal static class ConsultaAdministrativaDeTeste
 
     public static IEnumerable<ItemDeRespostaDto> ItensDe(InscricaoAdministrativaDto dto) => dto.Secoes.SelectMany(static s => s.Itens);
 
-    public static ItemDeRespostaDto ItemDe(InscricaoAdministrativaDto dto, string fatoCodigo) =>
-        ItensDe(dto).Single(i => i.FatoCodigo == fatoCodigo);
+    public static ItemDeRespostaDto ItemDe(InscricaoAdministrativaDto dto, string dadoCodigo) =>
+        ItensDe(dto).Single(i => i.DadoCodigo == dadoCodigo);
 }

@@ -64,9 +64,9 @@ public sealed record CalendarioDiasUteisCongelado
     /// <remarks>
     /// Duplicata é definida pela chave <c>(data, abrangência, município, UF)</c> e é recusada
     /// em vez de deduplicada em silêncio: dois registros iguais no calendário de origem indicam
-    /// cadastro inconsistente, e absorvê-los aqui esconderia o defeito dentro de um artefato
+    /// cadastro inconsistente, e absorvê-los aqui esconderia o defeito dentro de um artedado
     /// imutável. O mesmo dia pode aparecer mais de uma vez com abrangências diferentes — um
-    /// feriado nacional que também é municipal são dois fatos, com fundamentos distintos.
+    /// feriado nacional que também é municipal são dois dados, com fundamentos distintos.
     /// </remarks>
     public static Result<CalendarioDiasUteisCongelado> Criar(
         Guid origemId,

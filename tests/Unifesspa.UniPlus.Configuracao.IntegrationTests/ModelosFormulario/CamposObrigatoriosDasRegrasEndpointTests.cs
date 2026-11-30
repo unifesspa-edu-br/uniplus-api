@@ -25,11 +25,11 @@ public sealed class CamposObrigatoriosDasRegrasEndpointTests
     private const string OcorrenciasObrigatorias = "uniplus.grupo_formulario.ocorrencias_obrigatorias";
 
     private const string Item = """
-        { "fatoCodigo": "RENDA", "regras": { "exibicao": null, "obrigatoriedade": { "tipo": "NUNCA" },
+        { "dadoCodigo": "RENDA", "regras": { "exibicao": null, "obrigatoriedade": { "tipo": "NUNCA" },
           "restricoes": [{ "tipo": "OPCOES_PERMITIDAS", "entradas": [{ "valores": ["A"], "quando": null }] }], "impedimento": null } }
         """;
 
-    private const string Subitem = """{ "fatoCodigo": "NOME", "regras": { "obrigatoriedade": { "tipo": "NUNCA" } } }""";
+    private const string Subitem = """{ "dadoCodigo": "NOME", "regras": { "obrigatoriedade": { "tipo": "NUNCA" } } }""";
 
     private const string Grupo = $$"""
         { "codigo": "FAMILIA", "ocorrencias": { "minimo": 0, "incluiCandidato": false },
@@ -40,7 +40,7 @@ public sealed class CamposObrigatoriosDasRegrasEndpointTests
         {
           "paginas": [{ "codigo": "DADOS", "exibicao": null, "itens": [{{Item}}], "grupos": [{{Grupo}}] }],
           "termos": [{ "codigo": "TERMO", "regras": { "exibicao": null, "obrigatoriedade": { "tipo": "NUNCA" } } }],
-          "derivacoes": [{ "fatoCodigo": "DERIVADO", "booleano": true, "regras": [{ "quando": [] }] }],
+          "derivacoes": [{ "dadoCodigo": "DERIVADO", "booleano": true, "regras": [{ "quando": [] }] }],
           "agregados": []
         }
         """;
@@ -213,7 +213,7 @@ public sealed class CamposObrigatoriosDasRegrasEndpointTests
 
     private static JsonArray CondicaoSemValor(string operador, bool nulo)
     {
-        JsonObject condicao = new() { ["fato"] = "COR_RACA", ["operador"] = operador };
+        JsonObject condicao = new() { ["dado"] = "COR_RACA", ["operador"] = operador };
         if (nulo)
         {
             condicao["valor"] = null;

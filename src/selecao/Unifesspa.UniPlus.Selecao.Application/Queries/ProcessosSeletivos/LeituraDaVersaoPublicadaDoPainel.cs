@@ -51,8 +51,8 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
         }
 
         VersaoPublicadaNoPainel publicada = Reidratar(versaoAtual);
-        Result<FatosDasVersoesPublicadas?> fatos = await historico.LerAsync(processoId, cancellationToken).ConfigureAwait(false);
-        return publicada with { Historico = fatos.IsFailure ? HistoricoDasVersoesPublicadas.Ilegivel(fatos.Error!) : HistoricoDasVersoesPublicadas.Lido(fatos.Value) };
+        Result<DadosDasVersoesPublicadas?> dados = await historico.LerAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return publicada with { Historico = dados.IsFailure ? HistoricoDasVersoesPublicadas.Ilegivel(dados.Error!) : HistoricoDasVersoesPublicadas.Lido(dados.Value) };
     }
 
     private VersaoPublicadaNoPainel Reidratar(VersaoConfiguracao versaoAtual)

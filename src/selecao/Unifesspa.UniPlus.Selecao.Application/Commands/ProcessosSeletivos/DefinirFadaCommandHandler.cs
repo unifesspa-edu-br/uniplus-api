@@ -132,7 +132,7 @@ public static class DefinirFadaCommandHandler
             return Result<ConfiguracaoDoFada>.ValidationFailure([.. regra.Errors, .. baseLegal.Errors]);
         }
 
-        return ConfiguracaoDoFada.Criar(regra.Value!, declarada.Fator, declarada.Teto, declarada.FatoElegibilidadeCodigo, baseLegal.Value!);
+        return ConfiguracaoDoFada.Criar(regra.Value!, declarada.Fator, declarada.Teto, declarada.DadoElegibilidadeCodigo, baseLegal.Value!);
     }
 
     private static async Task<Result<ReferenciaRegra>> ResolverRegraAsync(
@@ -191,12 +191,12 @@ public static class DefinirFadaCommandHandler
         string RegraVersao,
         decimal Fator,
         decimal? Teto,
-        string? FatoElegibilidadeCodigo,
+        string? DadoElegibilidadeCodigo,
         Guid BaseLegalId)
     {
         public static ConfiguracaoDeclarada? De(DefinirFadaCommand command) =>
             command is { Regra: { Codigo: { } codigo, Versao: { } versao }, Fator: { } fator, BaseLegal: { } baseLegal }
-                ? new(codigo, versao, fator, command.Teto, command.FatoElegibilidadeCodigo, baseLegal.Id)
+                ? new(codigo, versao, fator, command.Teto, command.DadoElegibilidadeCodigo, baseLegal.Id)
                 : null;
     }
 }

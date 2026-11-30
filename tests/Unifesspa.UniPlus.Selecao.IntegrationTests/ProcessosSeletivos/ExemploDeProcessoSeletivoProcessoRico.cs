@@ -61,8 +61,8 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         bool comBancasExigidasNaPublicacao = false)
     {
         ProcessoSeletivo processo = NovoProcessoRico(variante);
-        processo.DefinirReferenciaTemporalFatos(
-            ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
+        processo.DefinirReferenciaTemporalDados(
+            ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
         DefinirCronogramaEEtapas(processo, variante, permutar, tiposDeDecisaoDaFaseFinal, regraDeHomologacao, comBancasExigidasNaPublicacao);
         DefinirOfertaEClassificacao(processo, variante, permutar, vagasOfertadasBaseDaLeiDeCotas);
         DefinirFormularioDeInscricao(processo, permutar);
@@ -120,7 +120,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         DefinirAtendimentoEspecializadoDoExemplo(processo, permutar);
         processo.DefinirDistribuicaoVagas(
             Ordem([DistribuicaoLei12711(vagasOfertadasBase: vagasOfertadasBase), DistribuicaoLei12711(OfertaDireito, ("HUMANISTICA_I", "Humanística I"), vagasOfertadasBase)], permutar),
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         DefinirFada(processo);
         DefinirCriteriosDeDesempate(processo, variante, permutar);
         DefinirClassificacao(processo, variante, permutar);
@@ -150,7 +150,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             Regra(RegraDoFada.Multiplicativo.Codigo(), 'b'),
             fator: 1.2000m,
             teto: 95.5000m,
-            fatoElegibilidadeCodigo: FormularioDeTeste.FatoBooleanoDaInscricao,
+            dadoElegibilidadeCodigo: FormularioDeTeste.DadoBooleanoDaInscricao,
             baseLegal: new BaseLegalCongelada(
                 new Guid("baba0000-0000-4000-8000-000000000001"),
                 "PORTARIA_UNIFESSPA_NO_2514_2023",
@@ -171,8 +171,8 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             CriterioDesempate.Criar(1, Regra(RegraDeDesempate.Idoso.Codigo(), 'c'), new ParametrosDesempateIdoso(60)).Value!,
             CriterioDesempate.Criar(2, Regra(RegraDeDesempate.MaiorNotaNaEtapa.Codigo(), 'd'), new ParametrosDesempateMaiorNotaEtapa(EtapaId(1, variante))).Value!,
             CriterioDesempate.Criar(3, Regra(RegraDeDesempate.MaiorNotaNaEtapa.Codigo(), 'd'), new ParametrosDesempateMaiorNotaEtapa(EtapaId(2, variante))).Value!,
-            CriterioDesempate.Criar(4, Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), 'e'), new ParametrosDesempatePredicadoFato(
-                CondicaoDnf.Criar(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!,
+            CriterioDesempate.Criar(4, Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), 'e'), new ParametrosDesempatePredicadoDado(
+                CondicaoDnf.Criar(OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!,
             CriterioDesempate.Criar(5, Regra(RegraDeDesempate.MaiorIdade.Codigo(), 'f'), new ParametrosDesempateMaiorIdade()).Value!,
             CriterioDesempate.Criar(6, Regra(RegraDeDesempate.MaiorNotaPorAreaDoEnem.Codigo(), '8'), new ParametrosDesempateMaiorNotaAreaEnem(["REDACAO", "MATEMATICA", "LINGUAGENS"])).Value!,
         ], permutar)).IsSuccess.Should().BeTrue();
@@ -204,7 +204,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
 
     internal static void DefinirFormularioDeInscricao(ProcessoSeletivo processo, bool permutar)
     {
-        DefinirFatosColetados(processo, permutar);
+        DefinirDadosColetados(processo, permutar);
         PredicadoDnf corPreta = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!)]).Value!;
         DefinirTituloETermos(processo, corPreta);
@@ -212,25 +212,25 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         DefinirRegrasDeDerivacao(processo, permutar);
     }
 
-    // Coleta de fatos + derivação (§7.4): COR_RACA vem da seção do conjunto básico,
+    // Coleta de dados + derivação (§7.4): COR_RACA vem da seção do conjunto básico,
     // sem pré-condição; RENDA depende de COR_RACA (pré-condição); a modalidade do candidato é
     // derivada das regras das modalidades ofertadas, e a das cotas de renda cita COR_RACA e
     // RENDA. Exercita, no mesmo snapshot, as arestas de produção, pré-condição e derivação,
     // com predicado DNF de duas condições numa cláusula. A seção traz também a UF do Geo, seleção com as
     // UFs congeladas, e o município, sem lista, que cita a UF. A renda acima de dez salários
     // impede a inscrição de quem se declarou preto, com a mensagem ao candidato.
-    internal static void DefinirFatosColetados(ProcessoSeletivo processo, bool permutar) =>
+    internal static void DefinirDadosColetados(ProcessoSeletivo processo, bool permutar) =>
         processo.DefinirItens(Ordem([
             .. FormularioDeTeste.DadosBasicos(),
-            FatoDeRenda(),
-            FatoDeConclusaoDoEnsinoMedio(),
+            DadoDeRenda(),
+            DadoDeConclusaoDoEnsinoMedio(),
             // A classificação é baseada em ENEM: a inscrição pede a edição, entre as admitidas.
             FormularioDeTeste.CampoDaEdicaoDoEnem(3),
-            FatoDeOpcaoPelaEscolaPublica(),
+            DadoDeOpcaoPelaEscolaPublica(),
         ], permutar), grupos: [ComposicaoFamiliar(permutar)]).IsSuccess.Should().BeTrue();
 
-    internal static FatoColetado FatoDeRenda() =>
-        FatoColetadoDeTeste.Coletando("RENDA", 1)
+    internal static DadoColetado DadoDeRenda() =>
+        DadoColetadoDeTeste.Coletando("RENDA", 1)
             .ComRotulo("Faixa de renda familiar")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -245,8 +245,8 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             .Construir();
 
     // A faixa de data com os dois tipos de limite: uma data fixa e o dia do envio deslocado.
-    internal static FatoColetado FatoDeConclusaoDoEnsinoMedio() =>
-        FatoColetadoDeTeste.Coletando("CONCLUSAO_ENSINO_MEDIO", 4)
+    internal static DadoColetado DadoDeConclusaoDoEnsinoMedio() =>
+        DadoColetadoDeTeste.Coletando("CONCLUSAO_ENSINO_MEDIO", 4)
             .ComRotulo("Data de conclusão do ensino médio")
             .DoTipo(TipoDeCampo.Data)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -254,8 +254,8 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             .Construir();
 
     // A opção pelas vagas de escola pública, de que a opção pelas cotas da lei depende.
-    internal static FatoColetado FatoDeOpcaoPelaEscolaPublica() =>
-        FatoColetadoDeTeste.Coletando(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, 5)
+    internal static DadoColetado DadoDeOpcaoPelaEscolaPublica() =>
+        DadoColetadoDeTeste.Coletando(OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, 5)
             .ComRotulo("Deseja concorrer às vagas de escola pública?")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
@@ -288,7 +288,7 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             ]).IsSuccess.Should().BeTrue();
     }
 
-    // A lista EXTERNA de configurações de derivação é ordenada por codigoFato na projeção, e a
+    // A lista EXTERNA de configurações de derivação é ordenada por codigoDado na projeção, e a
     // de regras, pela ordem; sem dois itens em cada uma, a permutação não seria exercitada.
     // Cita COR_RACA e RENDA (coletados), sem ciclo.
     internal static void DefinirRegrasDeDerivacao(ProcessoSeletivo processo, bool permutar) =>
@@ -298,8 +298,8 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             DerivacaoDoPretoDeclarado(),
         ], permutar)).IsSuccess.Should().BeTrue();
 
-    internal static ConfiguracaoDerivacaoFato DerivacaoDoRegimeDeIngresso(bool permutar) =>
-        ConfiguracaoDerivacaoFato.Criar("REGIME_INGRESSO", Ordem([
+    internal static ConfiguracaoDerivacaoDado DerivacaoDoRegimeDeIngresso(bool permutar) =>
+        ConfiguracaoDerivacaoDado.Criar("REGIME_INGRESSO", Ordem([
             RegraDerivacaoConfigurada.Criar(0, "AMPLA", null).Value!,
             RegraDerivacaoConfigurada.Criar(1, "COTISTA", Ordem([
                 CondicaoRegraDerivacao.Criar(0, "COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!,
@@ -308,16 +308,16 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         ], permutar)).Value!;
 
     // O egresso de escola pública, de que a opção pelas cotas da lei depende.
-    internal static ConfiguracaoDerivacaoFato DerivacaoDoEgressoDeEscolaPublica() =>
-        ConfiguracaoDerivacaoFato.Criar(OrigemEscolar.FatoEgresso, [
+    internal static ConfiguracaoDerivacaoDado DerivacaoDoEgressoDeEscolaPublica() =>
+        ConfiguracaoDerivacaoDado.Criar(OrigemEscolar.DadoEgresso, [
             RegraDerivacaoConfigurada.Criar(0, null, [
-                CondicaoRegraDerivacao.Criar(0, OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
+                CondicaoRegraDerivacao.Criar(0, OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
             ]).Value!,
         ]).Value!;
 
     // Derivado booleano: as regras não contribuem código, e o registro publicado grava contribui nulo.
-    internal static ConfiguracaoDerivacaoFato DerivacaoDoPretoDeclarado() =>
-        ConfiguracaoDerivacaoFato.Criar("PRETO_DECLARADO", [
+    internal static ConfiguracaoDerivacaoDado DerivacaoDoPretoDeclarado() =>
+        ConfiguracaoDerivacaoDado.Criar("PRETO_DECLARADO", [
             RegraDerivacaoConfigurada.Criar(0, null, [
                 CondicaoRegraDerivacao.Criar(0, "COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!,
             ]).Value!,

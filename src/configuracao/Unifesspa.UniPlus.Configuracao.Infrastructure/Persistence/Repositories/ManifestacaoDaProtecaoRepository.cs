@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// Registro só acrescentado das manifestações técnicas na proteção do catálogo de tipos de documento e de fatos do
+/// Registro só acrescentado das manifestações técnicas na proteção do catálogo de tipos de documento e de dados do
 /// candidato (ADR-0163).
 /// </summary>
 public sealed class ManifestacaoDaProtecaoRepository : IManifestacaoDaProtecaoRepository

@@ -90,7 +90,7 @@ public sealed class InscricaoFormaDoEnvioTests
 
         Result<ComprovanteInscricao> resultado = Enviar(inscricao, Recebido(respostas));
 
-        resultado.Errors.Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.FatoSoDeGrupo && e.Field == "NOME_MEMBRO");
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.DadoSoDeGrupo && e.Field == "NOME_MEMBRO");
     }
 
     [Fact(DisplayName = "O envio sem recusas emite o comprovante")]
@@ -159,7 +159,7 @@ public sealed class InscricaoFormaDoEnvioTests
         AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
         {
             Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", visibilidade, Ternario.Falso,
-                EstadoFato.NaoAplicavel, true, true, [])],
+                EstadoDado.NaoAplicavel, true, true, [])],
         };
         FieldError tipoOculto = new("GRUPO.membro.CAMPO", new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "tipo"));
         FieldError escolhaOculta = new("GRUPO.membro.OUTRO[0]", new DomainError(InscricaoErrorCodes.OpcaoNaoPermitida, "opção"));
@@ -174,10 +174,10 @@ public sealed class InscricaoFormaDoEnvioTests
         AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
         {
             Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", Ternario.Verdadeiro, Ternario.Falso,
-                EstadoFato.Resolvido, true, true, [new AvaliacaoOcorrencia("membro",
+                EstadoDado.Resolvido, true, true, [new AvaliacaoOcorrencia("membro",
                     [new AvaliacaoItem("CAMPO", "PAGINA", Ternario.Indeterminado, Ternario.Falso, []),
                      new AvaliacaoItem("OUTRO", "PAGINA", Ternario.Verdadeiro, Ternario.Falso, [])],
-                    new Dictionary<string, FatoResolvido>(), EstadoFato.Resolvido)])],
+                    new Dictionary<string, DadoResolvido>(), EstadoDado.Resolvido)])],
         };
         FieldError indeterminado = new("GRUPO.membro.CAMPO[0]", new DomainError(InscricaoErrorCodes.OpcaoNaoPermitida, "opção"));
         FieldError visivel = new("GRUPO.membro.OUTRO", new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "tipo"));
@@ -197,7 +197,7 @@ public sealed class InscricaoFormaDoEnvioTests
         PreenchimentoDoCandidato recebido = GrupoComTipoInvalido();
         AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
         {
-            Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", Ternario.Falso, Ternario.Falso, EstadoFato.NaoAplicavel, true, true, [])],
+            Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", Ternario.Falso, Ternario.Falso, EstadoDado.NaoAplicavel, true, true, [])],
         };
         ConferirOculto(envio, recebido, admitidas, avaliacao);
     }

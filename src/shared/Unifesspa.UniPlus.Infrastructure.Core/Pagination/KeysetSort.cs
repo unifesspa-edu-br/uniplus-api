@@ -86,7 +86,7 @@ public sealed class KeysetSortColumn<T>
     /// <summary>
     /// Devolve a mesma coluna no sentido informado. O sentido é resolvido na hora
     /// de montar a consulta, e não na declaração da coluna — inverter uma coluna
-    /// declarada ascendente produz de fato uma consulta descendente.
+    /// declarada ascendente produz de dado uma consulta descendente.
     /// </summary>
     public KeysetSortColumn<T> With(SortDirection direction) =>
         direction == Direction

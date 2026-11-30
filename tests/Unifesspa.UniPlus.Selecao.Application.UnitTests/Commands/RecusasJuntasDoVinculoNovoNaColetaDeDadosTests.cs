@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeFatos;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeDados;
 
 /// <summary>
 /// O vínculo novo ao catálogo recusado na mesma resposta das demais recusas da definição dos itens e do formulário
@@ -25,20 +25,20 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaCol
 /// </summary>
 public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
 {
-    private static Mocks MocksComCatalogo(ProcessoSeletivo processo, Func<FatoCandidatoView, FatoCandidatoView> ajuste)
+    private static Mocks MocksComCatalogo(ProcessoSeletivo processo, Func<DadoCandidatoView, DadoCandidatoView> ajuste)
     {
         Mocks mocks = NovosMocks(processo, processo.Id);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(ajuste)]));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(ajuste)]));
         return mocks;
     }
 
-    private static FatoCandidatoView BaixaRendaDesativada(FatoCandidatoView dado) => dado.Codigo == "BAIXA_RENDA" ? dado with { Ativo = false } : dado;
+    private static DadoCandidatoView BaixaRendaDesativada(DadoCandidatoView dado) => dado.Codigo == "BAIXA_RENDA" ? dado with { Ativo = false } : dado;
 
-    private static Task<Result> DefinirNaHabilitacaoAsync(Mocks mocks, ProcessoSeletivo processo, params FatoColetadoInput[] itens) =>
-        HandleAsync(mocks, new DefinirFatosColetadosCommand(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), itens));
+    private static Task<Result> DefinirNaHabilitacaoAsync(Mocks mocks, ProcessoSeletivo processo, params DadoColetadoInput[] itens) =>
+        HandleAsync(mocks, new DefinirDadosColetadosCommand(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), itens));
 
-    private static FatoColetadoInput BaixaRenda(string? rotulo = "Baixa renda") =>
-        EntradaDoFatoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo(rotulo).Construir();
+    private static DadoColetadoInput BaixaRenda(string? rotulo = "Baixa renda") =>
+        EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo(rotulo).Construir();
 
     [Fact(DisplayName = "Item recusado na leitura com dado desativado acusa a recusa da leitura e o dado desativado")]
     public async Task Handle_ItemRecusadoComDadoDesativado_AcusaAsDuas()
@@ -48,7 +48,7 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
 
         Result resultado = await DefinirNaHabilitacaoAsync(mocks, processo, BaixaRenda(rotulo: ""));
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.FatoDesativado).And.HaveCountGreaterThan(1);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.DadoDesativado).And.HaveCountGreaterThan(1);
         await mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -61,10 +61,10 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         Result resultado = await DefinirNaHabilitacaoAsync(
             mocks,
             processo,
-            EntradaDoFatoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("Cor ou raça").DoTipo("ESCOLHA_UNICA").ExibidoQuando([[Condicao("BAIXA_RENDA", "IGUAL", true)]]).Construir(),
-            EntradaDoFatoColetadoDeTeste.Coletando("NOME_SOCIAL", 1).ComRotulo("Nome social").DoTipo("DATA").Construir());
+            EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("Cor ou raça").DoTipo("ESCOLHA_UNICA").ExibidoQuando([[Condicao("BAIXA_RENDA", "IGUAL", true)]]).Construir(),
+            EntradaDoDadoColetadoDeTeste.Coletando("NOME_SOCIAL", 1).ComRotulo("Nome social").DoTipo("DATA").Construir());
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([VinculoCatalogoErrorCodes.FatoDesativado, "ItemFormulario.TipoDeCampoIncoerenteComDominio"]);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([VinculoCatalogoErrorCodes.DadoDesativado, "ItemFormulario.TipoDeCampoIncoerenteComDominio"]);
     }
 
     [Fact(DisplayName = "Valor desativado citado na condição de item aceito é recusado junto da recusa de outro item")]
@@ -78,8 +78,8 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         Result resultado = await DefinirNaHabilitacaoAsync(
             mocks,
             processo,
-            EntradaDoFatoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo("Baixa renda").ExibidoQuando([[Condicao("COR_RACA", "IGUAL", "PRETA")]]).Construir(),
-            EntradaDoFatoColetadoDeTeste.Coletando("NOME_SOCIAL", 1).ComRotulo("Nome social").DoTipo("DATA").Construir());
+            EntradaDoDadoColetadoDeTeste.Coletando("BAIXA_RENDA").ComRotulo("Baixa renda").ExibidoQuando([[Condicao("COR_RACA", "IGUAL", "PRETA")]]).Construir(),
+            EntradaDoDadoColetadoDeTeste.Coletando("NOME_SOCIAL", 1).ComRotulo("Nome social").DoTipo("DATA").Construir());
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain([VinculoCatalogoErrorCodes.ValorDesativado, "ItemFormulario.TipoDeCampoIncoerenteComDominio"]);
     }
@@ -93,10 +93,10 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         Result resultado = await DefinirNaHabilitacaoAsync(
             mocks,
             processo,
-            EntradaDoFatoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("").DoTipo("ESCOLHA_UNICA")
+            EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA").ComRotulo("").DoTipo("ESCOLHA_UNICA")
                 .ComObrigatoriedade("QUANDO", [[Condicao("BAIXA_RENDA", "IGUAL", true)]]).Construir());
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.FatoComProtecaoPendente).And.HaveCountGreaterThan(1);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.DadoComProtecaoPendente).And.HaveCountGreaterThan(1);
     }
 
     [Fact(DisplayName = "Campo de grupo recusado com dado desativado acusa a leitura e o dado desativado")]
@@ -106,12 +106,12 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         Mocks mocks = MocksComCatalogo(processo, static f => f.Codigo == "PARENTESCO_MEMBRO_FAMILIA" ? f with { Ativo = false } : f);
         GrupoColetadoInput grupo = Composicao() with
         {
-            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").DoTipo("TIPO_QUE_NAO_EXISTE").Construir()],
+            Subitens = [EntradaDoDadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").DoTipo("TIPO_QUE_NAO_EXISTE").Construir()],
         };
 
         Result resultado = await HandleAsync(mocks, ComGrupo(processo, grupo));
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.DadoDesativado);
         resultado.Errors.Select(static e => e.Field).Should().Contain("grupos[0].subitens[0].apresentacao.tipoDeCampo");
     }
 
@@ -120,14 +120,14 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("BAIXA_RENDA", 0).ComRotulo("Baixa renda").Construir()], PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+            [DadoColetadoDeTeste.Coletando("BAIXA_RENDA", 0).ComRotulo("Baixa renda").Construir()], PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
         Mocks mocks = MocksComCatalogo(processo, BaixaRendaDesativada);
 
         Result resultado = await DefinirNaHabilitacaoAsync(
-            mocks, processo, BaixaRenda(), EntradaDoFatoColetadoDeTeste.Coletando("COR_RACA", 1).ComRotulo("").Construir());
+            mocks, processo, BaixaRenda(), EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 1).ComRotulo("").Construir());
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(static e => e.Error.Code).Should().NotContain(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Select(static e => e.Error.Code).Should().NotContain(VinculoCatalogoErrorCodes.DadoDesativado);
     }
 
     [Fact(DisplayName = "Só o vínculo novo recusado: a recusa sai e nada é salvo")]
@@ -138,8 +138,8 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
 
         Result resultado = await DefinirNaHabilitacaoAsync(mocks, processo, BaixaRenda());
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
-        processo.FatosColetados.Should().BeEmpty();
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
+        processo.DadosColetados.Should().BeEmpty();
         await mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -150,10 +150,10 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         Mocks mocks = MocksComCatalogo(processo, BaixaRendaDesativada);
 
         Result resultado = await DefinirNaHabilitacaoAsync(
-            mocks, processo, BaixaRenda(), EntradaDoFatoColetadoDeTeste.Coletando("COR_RACA", 1).ComRotulo("").Construir());
+            mocks, processo, BaixaRenda(), EntradaDoDadoColetadoDeTeste.Coletando("COR_RACA", 1).ComRotulo("").Construir());
 
         resultado.Errors.Count.Should().BeGreaterThan(1);
-        resultado.Errors[^1].Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors[^1].Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
     }
 
     [Fact(DisplayName = "Código em branco em item recusado fica fora do vínculo, sem lançar")]
@@ -162,10 +162,10 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         ProcessoSeletivo processo = ProcessoEmRascunho();
         Mocks mocks = MocksComCatalogo(processo, BaixaRendaDesativada);
 
-        Result resultado = await DefinirNaHabilitacaoAsync(mocks, processo, EntradaDoFatoColetadoDeTeste.Coletando(" ").ComRotulo("Campo").Construir());
+        Result resultado = await DefinirNaHabilitacaoAsync(mocks, processo, EntradaDoDadoColetadoDeTeste.Coletando(" ").ComRotulo("Campo").Construir());
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Errors.Select(static e => e.Error.Code).Should().NotContain(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Select(static e => e.Error.Code).Should().NotContain(VinculoCatalogoErrorCodes.DadoDesativado);
     }
 
     [Fact(DisplayName = "Acima do teto só a recusa da quantidade sai, sem ler o catálogo")]
@@ -181,11 +181,11 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
     }
 
     private static Task<Result> DefinirFormularioAsync(
-        ProcessoSeletivo processo, Guid faseId, IReadOnlyList<PaginaDoFormularioInput> paginas, IReadOnlyList<FatoCandidatoView> catalogo, IFatoCandidatoReader? reader = null, IUnitOfWork? unitOfWork = null)
+        ProcessoSeletivo processo, Guid faseId, IReadOnlyList<PaginaDoFormularioInput> paginas, IReadOnlyList<DadoCandidatoView> catalogo, IDadoCandidatoReader? reader = null, IUnitOfWork? unitOfWork = null)
     {
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        reader ??= Substitute.For<IFatoCandidatoReader>();
+        reader ??= Substitute.For<IDadoCandidatoReader>();
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(processo.Id, PapelDoFormularioDeTeste.Inscricao.Codigo(), faseId, null, true, paginas),
@@ -195,7 +195,7 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
     private static PaginaDoFormularioInput SecaoQueCitaBaixaRenda(string titulo = "Dados") =>
         EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo(titulo).ExibidaQuando([[Condicao("BAIXA_RENDA", "IGUAL", true)]]).Construir();
 
-    private static IReadOnlyList<FatoCandidatoView> CatalogoComBaixaRendaDesativada() =>
+    private static IReadOnlyList<DadoCandidatoView> CatalogoComBaixaRendaDesativada() =>
         CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(BaixaRendaDesativada)]);
 
     [Fact(DisplayName = "Página recusada na leitura com exibição que cita dado desativado acusa as duas recusas")]
@@ -207,7 +207,7 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
 
         Result resultado = await DefinirFormularioAsync(processo, fase, [pagina], CatalogoComBaixaRendaDesativada());
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.DadoDesativado);
         resultado.Errors.Select(static e => e.Field).Should().Contain("paginas[0].apresentacao.titulo");
     }
 
@@ -216,12 +216,12 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid fase);
         PaginaDoFormularioInput comTipoInexistente = EntradaDaPaginaDoFormularioDeTeste.Secao("OUTRA", 1).ComTitulo("Outra").Construir() with { Tipo = "TIPO_QUE_NAO_EXISTE" };
-        IReadOnlyList<FatoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com(
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com(
             [.. VocabularioSeed().Select(static f => f.Codigo == "BAIXA_RENDA" ? f with { ProtecaoAprovada = false } : f)]);
 
         Result resultado = await DefinirFormularioAsync(processo, fase, [SecaoQueCitaBaixaRenda(), comTipoInexistente], catalogo);
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.FatoComProtecaoPendente);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.DadoComProtecaoPendente);
         resultado.Errors.Select(static e => e.Field).Should().Contain("paginas[1].tipo");
     }
 
@@ -232,7 +232,7 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
         PaginaDoFormularioInput pagina = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
             .ExibidaQuando([[Condicao("COR_RACA", "IGUAL", "PRETA")]]).Construir() with
         { Tipo = "TIPO_QUE_NAO_EXISTE" };
-        IReadOnlyList<FatoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(static f => f.Codigo == "COR_RACA"
+        IReadOnlyList<DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([.. VocabularioSeed().Select(static f => f.Codigo == "COR_RACA"
             ? f with { ValoresDominioDeclarados = [new("BRANCA", "Branca", 0, true), new("PRETA", "Preta", 1, false)] }
             : f)]);
 
@@ -250,8 +250,8 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
 
         Result resultado = await DefinirFormularioAsync(processo, fase, [SecaoQueCitaBaixaRenda()], CatalogoComBaixaRendaDesativada(), unitOfWork: unitOfWork);
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.FatoDesativado).And.HaveCountGreaterThan(1);
-        resultado.Errors[^1].Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain(VinculoCatalogoErrorCodes.DadoDesativado).And.HaveCountGreaterThan(1);
+        resultado.Errors[^1].Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -260,8 +260,8 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid fase);
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Inscricao).IsSuccess.Should().BeTrue();
-        string desativado = ConjuntoBasicoDaInscricao.Fatos.Order(StringComparer.Ordinal).First();
-        IReadOnlyList<FatoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Fatos.Select(f => f.Codigo == desativado ? f with { Ativo = false } : f)];
+        string desativado = ConjuntoBasicoDaInscricao.Dados.Order(StringComparer.Ordinal).First();
+        IReadOnlyList<DadoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Dados.Select(f => f.Codigo == desativado ? f with { Ativo = false } : f)];
         PaginaDoFormularioInput[] paginas =
         [
             EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),
@@ -270,14 +270,14 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
 
         Result resultado = await DefinirFormularioAsync(processo, fase, paginas, catalogo);
 
-        resultado.Errors.Should().Contain(e => e.Error.Code == VinculoCatalogoErrorCodes.FatoDesativado && e.Origem == desativado);
+        resultado.Errors.Should().Contain(e => e.Error.Code == VinculoCatalogoErrorCodes.DadoDesativado && e.Origem == desativado);
     }
 
     [Fact(DisplayName = "Sem exibição e sem criação o catálogo não é lido")]
     public async Task Formulario_SemExibicaoESemCriacao_NaoLeOCatalogo()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid fase);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
 
         await DefinirFormularioAsync(processo, fase, [EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir()], [], reader);
 

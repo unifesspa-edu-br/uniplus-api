@@ -38,15 +38,15 @@ public sealed class MecanismoDoVinculoCodigosTests
     }
 
     [Fact(DisplayName = "O vínculo é o código do mecanismo, dois pontos e a referência, e só o mecanismo dele o reconhece")]
-    public void VinculoDeFato_MontaELe_PeloCodigoDoMecanismo()
+    public void VinculoDeDado_MontaELe_PeloCodigoDoMecanismo()
     {
-        string vinculo = VinculoDeFato.De(MecanismoDoVinculo.ResumoDeGrupo, "MENOR_SOB_GUARDA");
+        string vinculo = VinculoDeDado.De(MecanismoDoVinculo.ResumoDeGrupo, "MENOR_SOB_GUARDA");
 
         vinculo.Should().Be("RESUMO_DE_GRUPO:MENOR_SOB_GUARDA");
-        VinculoDeFato.Usa(vinculo, MecanismoDoVinculo.ResumoDeGrupo).Should().BeTrue();
-        VinculoDeFato.Usa(vinculo, MecanismoDoVinculo.CampoFormulario).Should().BeFalse();
-        VinculoDeFato.Nomeado(vinculo, MecanismoDoVinculo.ResumoDeGrupo).Should().Be("MENOR_SOB_GUARDA");
-        VinculoDeFato.Nomeado(vinculo, MecanismoDoVinculo.Classificacao).Should().BeNull();
-        VinculoDeFato.Usa("RESUMO_DE_GRUPO:", MecanismoDoVinculo.ResumoDeGrupo).Should().BeFalse("o vínculo sem referência não nomeia o que o produz");
+        VinculoDeDado.Usa(vinculo, MecanismoDoVinculo.ResumoDeGrupo).Should().BeTrue();
+        VinculoDeDado.Usa(vinculo, MecanismoDoVinculo.CampoFormulario).Should().BeFalse();
+        VinculoDeDado.Nomeado(vinculo, MecanismoDoVinculo.ResumoDeGrupo).Should().Be("MENOR_SOB_GUARDA");
+        VinculoDeDado.Nomeado(vinculo, MecanismoDoVinculo.Classificacao).Should().BeNull();
+        VinculoDeDado.Usa("RESUMO_DE_GRUPO:", MecanismoDoVinculo.ResumoDeGrupo).Should().BeFalse("o vínculo sem referência não nomeia o que o produz");
     }
 }

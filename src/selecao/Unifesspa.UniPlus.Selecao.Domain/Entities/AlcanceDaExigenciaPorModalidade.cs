@@ -9,10 +9,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class AlcanceDaExigenciaPorModalidade
 {
-    public static bool PodeAlcancar(Aplicabilidade aplicabilidade, IReadOnlyCollection<CondicaoGatilho> condicoes, string modalidadeCodigo, FatosDeModalidade fatosDeModalidade)
+    public static bool PodeAlcancar(Aplicabilidade aplicabilidade, IReadOnlyCollection<CondicaoGatilho> condicoes, string modalidadeCodigo, DadosDeModalidade dadosDeModalidade)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modalidadeCodigo);
-        ArgumentNullException.ThrowIfNull(fatosDeModalidade);
+        ArgumentNullException.ThrowIfNull(dadosDeModalidade);
 
         if (aplicabilidade == Aplicabilidade.Geral)
         {
@@ -21,18 +21,18 @@ internal static class AlcanceDaExigenciaPorModalidade
 
         return condicoes.Count > 0 && condicoes
             .GroupBy(static c => c.Clausula)
-            .Any(clausula => ClausulaPodeAlcancar(clausula, modalidadeCodigo, fatosDeModalidade));
+            .Any(clausula => ClausulaPodeAlcancar(clausula, modalidadeCodigo, dadosDeModalidade));
     }
 
     private static bool ClausulaPodeAlcancar(
-        IEnumerable<CondicaoGatilho> clausula, string modalidadeCodigo, FatosDeModalidade fatosDeModalidade)
+        IEnumerable<CondicaoGatilho> clausula, string modalidadeCodigo, DadosDeModalidade dadosDeModalidade)
     {
-        List<IGrouping<string, CondicaoGatilho>> porFatoDeModalidade = [.. clausula
-            .Where(c => fatosDeModalidade.Contem(c.Fato))
-            .GroupBy(static c => c.Fato, StringComparer.Ordinal)];
+        List<IGrouping<string, CondicaoGatilho>> porDadoDeModalidade = [.. clausula
+            .Where(c => dadosDeModalidade.Contem(c.Dado))
+            .GroupBy(static c => c.Dado, StringComparer.Ordinal)];
 
-        return porFatoDeModalidade.Count == 0
-            || porFatoDeModalidade.Any(fato => fato.All(c => CondicaoDeModalidadeSatisfeitaPor(c.ParaCondicaoDnf(), modalidadeCodigo)));
+        return porDadoDeModalidade.Count == 0
+            || porDadoDeModalidade.Any(dado => dado.All(c => CondicaoDeModalidadeSatisfeitaPor(c.ParaCondicaoDnf(), modalidadeCodigo)));
     }
 
     private static bool CondicaoDeModalidadeSatisfeitaPor(CondicaoDnf condicao, string modalidadeCodigo) =>

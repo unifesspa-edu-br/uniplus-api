@@ -100,12 +100,12 @@ public sealed class ConferenciaDoCicloNovoPelosTiposDeDecisaoTests
 
     private static IReadOnlyList<FieldError> Conferir(FaseCronograma[] publicadas, FaseCronograma[] novas, IdentidadeDoItemDoEdital publicado) =>
         ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            publicadas, [], novas, [], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), publicado), NomesDaVersaoPublicada);
+            publicadas, [], novas, [], CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), publicado), NomesDaVersaoPublicada);
 
     private static IReadOnlyList<FieldError> ConferirEtapas(
         FaseCronograma fase, EtapaProcesso[] publicadas, EtapaProcesso[] novas, params IdentidadeDoItemDoEdital[] publicados) =>
         ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            [fase], publicadas, [fase], novas, CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), publicados), NomesDaVersaoPublicada);
+            [fase], publicadas, [fase], novas, CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), publicados), NomesDaVersaoPublicada);
 
     private static IdentidadeDoItemDoEdital ItemPreliminarDaEtapa(EtapaProcesso etapa) =>
         IdentidadeDoItemDoEdital.DaEtapa(etapa, etapa.Produtos.Single(static p => p.Papel == PapelDaPublicacaoPrevista.Preliminar));

@@ -45,7 +45,7 @@ public sealed class ValorDeMunicipioTests
         ValorDeMunicipio.ComoCodigo(Json("{\"cep\":\"40000000\"}")).GetRawText().Should().Be("{\"cep\":\"40000000\"}");
     }
 
-    [Fact(DisplayName = "A entrada da avaliação entrega às regras o município pelo código nas respostas, nos grupos e nos fatos conhecidos")]
+    [Fact(DisplayName = "A entrada da avaliação entrega às regras o município pelo código nas respostas, nos grupos e nos dados conhecidos")]
     public void Montar_EntregaOMunicipioPeloCodigo()
     {
         JsonElement gravado = ValorDeMunicipio.Gravado("2927408", "Salvador");
@@ -56,8 +56,8 @@ public sealed class ValorDeMunicipioTests
         entrada.Respostas["NATURALIDADE_MUNICIPIO"].GetString().Should().Be("2927408");
         entrada.Respostas["ENDERECO_RESIDENCIAL"].GetRawText().Should().Be(endereco.GetRawText());
         entrada.Grupos["LOCAIS"].Single().Respostas["NATURALIDADE_MUNICIPIO"].GetString().Should().Be("2927408");
-        entrada.FatosConhecidos["MUNICIPIO_RESIDENCIA"].Valor!.Value.GetString().Should().Be("2927408");
-        entrada.FatosConhecidos["UF_RESIDENCIA"].Estado.Should().Be(EstadoFato.Indeterminado);
+        entrada.DadosConhecidos["MUNICIPIO_RESIDENCIA"].Valor!.Value.GetString().Should().Be("2927408");
+        entrada.DadosConhecidos["UF_RESIDENCIA"].Estado.Should().Be(EstadoDado.Indeterminado);
         original.Respostas["NATURALIDADE_MUNICIPIO"].GetRawText().Should().Be(gravado.GetRawText());
     }
 
@@ -75,10 +75,10 @@ public sealed class ValorDeMunicipioTests
             {
                 ["LOCAIS"] = [new OcorrenciaRespondida("local-1", new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["NATURALIDADE_MUNICIPIO"] = gravado })],
             },
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal)
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)
             {
-                ["MUNICIPIO_RESIDENCIA"] = FatoResolvido.Resolvido(gravado),
-                ["UF_RESIDENCIA"] = FatoResolvido.Indeterminado(),
+                ["MUNICIPIO_RESIDENCIA"] = DadoResolvido.Resolvido(gravado),
+                ["UF_RESIDENCIA"] = DadoResolvido.Indeterminado(),
             },
             new HashSet<string>(StringComparer.Ordinal),
             Envio: null,

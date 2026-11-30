@@ -19,16 +19,16 @@ public sealed class GrafoDependenciaConjunta
     public IReadOnlyList<ParteDaConfiguracao> OrdemDeColeta { get; }
 
     public static Result<GrafoDependenciaConjunta> Construir(
-        IReadOnlyCollection<FatoColetado> fatosColetados, IReadOnlyCollection<ConfiguracaoDerivacaoFato> regrasDerivacao,
+        IReadOnlyCollection<DadoColetado> dadosColetados, IReadOnlyCollection<ConfiguracaoDerivacaoDado> regrasDerivacao,
         IReadOnlyCollection<DocumentoExigido> documentosExigidos, IReadOnlyCollection<FormularioProcesso> formularios,
         IReadOnlyCollection<TermoExigidoFormulario> termos, IReadOnlyCollection<GrupoColetado>? grupos = null)
     {
-        ArgumentNullException.ThrowIfNull(fatosColetados);
+        ArgumentNullException.ThrowIfNull(dadosColetados);
         ArgumentNullException.ThrowIfNull(regrasDerivacao);
         ArgumentNullException.ThrowIfNull(documentosExigidos);
         ArgumentNullException.ThrowIfNull(formularios);
         ArgumentNullException.ThrowIfNull(termos);
-        MontagemDasDependencias montagem = MontagemDasDependencias.Montar(fatosColetados, regrasDerivacao, documentosExigidos, formularios, termos, grupos ?? []);
+        MontagemDasDependencias montagem = MontagemDasDependencias.Montar(dadosColetados, regrasDerivacao, documentosExigidos, formularios, termos, grupos ?? []);
         if (montagem.PrimeiroCiclo() is not null)
         {
             return Result<GrafoDependenciaConjunta>.Failure(ErroDeCiclo());

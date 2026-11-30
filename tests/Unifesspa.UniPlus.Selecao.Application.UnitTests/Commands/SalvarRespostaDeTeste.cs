@@ -42,7 +42,7 @@ internal sealed class SalvarRespostaDeTeste
     public IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
-    public static SalvarRespostaDeTeste ComItem(FatoColetado item, IReadOnlyList<GrupoColetado>? grupos = null, Cpf? cpf = null)
+    public static SalvarRespostaDeTeste ComItem(DadoColetado item, IReadOnlyList<GrupoColetado>? grupos = null, Cpf? cpf = null)
     {
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = MontarVersaoComItem(item, grupos);
         return new(versao, configuracao, cpf);

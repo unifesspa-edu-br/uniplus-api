@@ -99,8 +99,8 @@ public sealed class PreenchimentoDoCandidatoTests
         PreenchimentoDoCandidato valor = Criar(new Dictionary<string, JsonElement> { ["SUB"] = JsonSerializer.SerializeToElement("x"), ["FORA"] = JsonSerializer.SerializeToElement(1) },
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> { ["G"] = [] });
         valor.RecusasDeForma(admitidas).Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
-            ("SUB", InscricaoErrorCodes.FatoSoDeGrupo, "Este campo só pode ser respondido dentro de uma ocorrência do grupo. Remova-o das respostas de nível superior e informe-o na ocorrência."),
-            ("FORA", InscricaoErrorCodes.FatoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."),
+            ("SUB", InscricaoErrorCodes.DadoSoDeGrupo, "Este campo só pode ser respondido dentro de uma ocorrência do grupo. Remova-o das respostas de nível superior e informe-o na ocorrência."),
+            ("FORA", InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."),
             ("G", InscricaoErrorCodes.GrupoForaDoFormulario, "Este grupo não pertence ao formulário desta inscrição. Remova-o das respostas."));
     }
 
@@ -118,7 +118,7 @@ public sealed class PreenchimentoDoCandidatoTests
         });
 
         valor.RecusasDeForma(admitidas).Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
-            ("GRUPO.ocorrencia.CAMPO", InscricaoErrorCodes.FatoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir."),
+            ("GRUPO.ocorrencia.CAMPO", InscricaoErrorCodes.DadoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir."),
             ("GRUPO.ocorrencia", InscricaoErrorCodes.GrupoIdDuplicado, "Cada ocorrência do grupo precisa de um identificador próprio, não vazio e não repetido."));
     }
 
@@ -271,6 +271,6 @@ public sealed class PreenchimentoDoCandidatoTests
         };
 
         PreenchimentoDoCandidato.RecusasDeForma(new Dictionary<string, JsonElement>(), grupos, admitidas).Select(static r => (r.Field, r.Error.Code))
-            .Should().Equal(("GRUPO.a.FORA", InscricaoErrorCodes.FatoForaDoGrupo), ("GRUPO.a", InscricaoErrorCodes.GrupoIdDuplicado));
+            .Should().Equal(("GRUPO.a.FORA", InscricaoErrorCodes.DadoForaDoGrupo), ("GRUPO.a", InscricaoErrorCodes.GrupoIdDuplicado));
     }
 }

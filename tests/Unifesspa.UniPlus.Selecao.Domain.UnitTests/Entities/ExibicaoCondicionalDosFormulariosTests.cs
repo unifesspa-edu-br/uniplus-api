@@ -40,7 +40,7 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
             .Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(new
             {
                 Field = "paginas[2].exibicao",
-                Error = new { Code = GrafoFormularioErrorCodes.CitaFatoPosterior },
+                Error = new { Code = GrafoFormularioErrorCodes.CitaDadoPosterior },
             });
     }
 
@@ -72,11 +72,11 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
             .IsSuccess.Should().BeTrue();
 
         processo.DefinirItens([ItemNaSecao("RENDA_FORMAL", 0, "DADOS"), ItemNaSecao("TEM_RENDA", 1, "RENDA")])
-            .Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
+            .Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
-    [Fact(DisplayName = "A inscrição não perde fato que a exibição de uma seção de outro formulário cita")]
-    public void Inscricao_NaoPerdeFatoCitadoPorSecaoDeOutroFormulario()
+    [Fact(DisplayName = "A inscrição não perde dado que a exibição de uma seção de outro formulário cita")]
+    public void Inscricao_NaoPerdeDadoCitadoPorSecaoDeOutroFormulario()
     {
         ProcessoSeletivo processo = ComHabilitacao();
         processo.DefinirItens([Item("TEM_RENDA", 0)]).IsSuccess.Should().BeTrue();
@@ -84,7 +84,7 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
             .IsSuccess.Should().BeTrue();
 
         processo.DefinirItens([Item("COR_RACA", 0)])
-            .Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+            .Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact(DisplayName = "A publicação recusa seção que cita derivado redefinido sobre campo da própria seção")]
@@ -101,7 +101,7 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
 
         processo.DefinirRegrasDerivacao([DerivadoQueDependeDe("RENDA_FORMAL")]).IsSuccess.Should().BeTrue();
 
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
+        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoPosterior);
     }
 
     [Fact(DisplayName = "Regra do formulário que cita a faixa etária exige a data de referência, como o gatilho")]
@@ -111,15 +111,15 @@ public sealed class ExibicaoCondicionalDosFormulariosTests
         processo.DefinirItens([DataDeNascimento(Obrigatoriedade.Sempre), CitaFaixaEtaria(1)])
             .IsSuccess.Should().BeTrue();
 
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.ReferenciaTemporalFatosAusente");
+        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.ReferenciaTemporalDadosAusente");
     }
 
     [Fact(DisplayName = "Data de nascimento opcional que alimenta a faixa etária citada recusa a publicação; obrigatória, aceita")]
     public void Publicacao_DataDeNascimentoOpcionalQueAlimentaFaixaEtaria_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirReferenciaTemporalFatos(
-                ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 12, 31), null).Value!)
+        processo.DefinirReferenciaTemporalDados(
+                ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 12, 31), null).Value!)
             .IsSuccess.Should().BeTrue();
         processo.DefinirItens([DataDeNascimento(Obrigatoriedade.Nunca), CitaFaixaEtaria(1)])
             .IsSuccess.Should().BeTrue();

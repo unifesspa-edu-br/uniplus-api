@@ -15,10 +15,10 @@ public sealed record ValorSelecionavel(string Codigo, string? Descricao, int Ord
 /// Um campo do formulário pronto para apresentação (UNI-REQ-0144): a apresentação e, no campo de
 /// seleção, os valores que o candidato pode escolher — ao menos um —; nulos nos demais. O formato diz
 /// como a resposta do campo de texto é conferida. As regras do campo estão nas regras do formulário,
-/// pelo código do fato, e só lá (ADR-0139).
+/// pelo código do dado, e só lá (ADR-0139).
 /// </summary>
 public sealed record CampoApresentado(
-    string FatoCodigo,
+    string DadoCodigo,
     int Ordem,
     string? PaginaCodigo,
     ApresentacaoDoCampoDto Apresentacao,
@@ -44,15 +44,15 @@ public sealed record GrupoApresentado(
     IReadOnlyList<CampoApresentado> Subitens);
 
 /// <summary>
-/// Um fato que as regras do formulário citam e ele não pergunta. Quando outro formulário o pergunta,
+/// Um dado que as regras do formulário citam e ele não pergunta. Quando outro formulário o pergunta,
 /// vem com a apresentação dele — rótulo, tipo de campo, formato e valores —, e a simulação o
 /// pergunta como dado anterior. Quando nenhum formulário o pergunta, vem com o rótulo e o tipo do
-/// catálogo; se é calculado, <see cref="CalculadoDe"/> diz de quais fatos: o sistema calcula a faixa
-/// etária da data de nascimento, e o agregado sobre o grupo repetível de outro formulário, do fato de
+/// catálogo; se é calculado, <see cref="CalculadoDe"/> diz de quais dados: o sistema calcula a faixa
+/// etária da data de nascimento, e o agregado sobre o grupo repetível de outro formulário, do dado de
 /// membro que ele agrega.
 /// </summary>
-public sealed record FatoPressuposto(
-    string FatoCodigo,
+public sealed record DadoPressuposto(
+    string DadoCodigo,
     string? Rotulo,
     CodigoComRotulo<TipoDeCampo>? TipoDeCampo,
     CodigoComRotulo<FormatoTexto>? Formato,
@@ -94,9 +94,9 @@ public sealed record ColetaApresentada(
 /// </summary>
 public sealed record DataDeReferenciaDoDado(string Dado, DateOnly Data);
 
-/// <summary>Os fatos conhecidos, as datas dos dados calculados e o fuso do envio, quando existente.</summary>
+/// <summary>Os dados conhecidos, as datas dos dados calculados e o fuso do envio, quando existente.</summary>
 public sealed record PressupostosDoFormulario(
-    IReadOnlyList<FatoPressuposto> Fatos,
+    IReadOnlyList<DadoPressuposto> Dados,
     IReadOnlyList<DataDeReferenciaDoDado> DatasDeReferenciaDosDados,
     string? FusoDoEnvio);
 
@@ -112,7 +112,7 @@ public sealed record PressupostosDoFormulario(
 /// novo tudo o que recebe.
 /// </param>
 /// <param name="Pressupostos">
-/// Os fatos que as regras citam e o formulário não pergunta, com a data de referência e o fuso do envio.
+/// Os dados que as regras citam e o formulário não pergunta, com a data de referência e o fuso do envio.
 /// </param>
 public sealed record FormularioApresentado(
     string? Titulo,

@@ -56,7 +56,7 @@ public sealed class OpcoesDoCadastroInstitucionalTests
             [Tipo("VISUAL", "Visual"), Tipo("AUDITIVA", "Auditiva")]);
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = new() { ["TIPO_A"] = null, ["TIPO_B"] = null };
 
-        await CompletarAsync(opcoes, [Fato("TIPO_A", FonteValoresFato.TiposDeDeficiencia), Fato("TIPO_B", FonteValoresFato.TiposDeDeficiencia)]);
+        await CompletarAsync(opcoes, [Dado("TIPO_A", FonteValoresDado.TiposDeDeficiencia), Dado("TIPO_B", FonteValoresDado.TiposDeDeficiencia)]);
 
         ValorSelecionavel[] esperado = [new("AUDITIVA", "Auditiva", 0), new("VISUAL", "Visual", 1)];
         opcoes["TIPO_A"].Should().Equal(esperado);
@@ -70,7 +70,7 @@ public sealed class OpcoesDoCadastroInstitucionalTests
             [Base("Portaria A", ("1504208", "Marabá", "PA"), ("1500404", "Água Azul do Norte", "PA")), Base("Portaria B", ("1504208", "Marabá", "PA"))]);
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = new() { ["FADA_A"] = null, ["FADA_B"] = null };
 
-        await CompletarAsync(opcoes, [Fato("FADA_A", FonteValoresFato.MunicipiosDoFada), Fato("FADA_B", FonteValoresFato.MunicipiosDoFada)]);
+        await CompletarAsync(opcoes, [Dado("FADA_A", FonteValoresDado.MunicipiosDoFada), Dado("FADA_B", FonteValoresDado.MunicipiosDoFada)]);
 
         ValorSelecionavel[] esperado = [new("1500404", "Água Azul do Norte/PA", 0), new("1504208", "Marabá/PA", 1)];
         opcoes["FADA_A"].Should().Equal(esperado);
@@ -89,7 +89,7 @@ public sealed class OpcoesDoCadastroInstitucionalTests
             ["FADA"] = doCatalogo,
         };
 
-        await CompletarAsync(opcoes, [Fato("TIPO", FonteValoresFato.TiposDeDeficiencia), Fato("FADA", FonteValoresFato.MunicipiosDoFada)]);
+        await CompletarAsync(opcoes, [Dado("TIPO", FonteValoresDado.TiposDeDeficiencia), Dado("FADA", FonteValoresDado.MunicipiosDoFada)]);
 
         opcoes.Values.Should().OnlyContain(valores => ReferenceEquals(valores, doCatalogo));
         await NenhumCadastroConsultadoAsync();
@@ -100,15 +100,15 @@ public sealed class OpcoesDoCadastroInstitucionalTests
     {
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = new() { ["OUTRO"] = null };
 
-        await CompletarAsync(opcoes, [Fato("OUTRO", FonteValoresFato.OpcoesDoProcesso), Fato("TIPO_FORA_DO_MODELO", FonteValoresFato.TiposDeDeficiencia)]);
+        await CompletarAsync(opcoes, [Dado("OUTRO", FonteValoresDado.OpcoesDoProcesso), Dado("TIPO_FORA_DO_MODELO", FonteValoresDado.TiposDeDeficiencia)]);
 
         opcoes["OUTRO"].Should().BeNull();
         opcoes.Should().ContainSingle();
         await NenhumCadastroConsultadoAsync();
     }
 
-    private Task CompletarAsync(Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<FatoCandidato> fatos) =>
-        new OpcoesDoCadastroInstitucional(_condicoes, _recursos, _tiposDeficiencia, _basesDoFada).CompletarAsync(opcoes, fatos, CancellationToken.None);
+    private Task CompletarAsync(Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<DadoCandidato> dados) =>
+        new OpcoesDoCadastroInstitucional(_condicoes, _recursos, _tiposDeficiencia, _basesDoFada).CompletarAsync(opcoes, dados, CancellationToken.None);
 
     private async Task NenhumCadastroConsultadoAsync()
     {
@@ -127,8 +127,8 @@ public sealed class OpcoesDoCadastroInstitucionalTests
     private static BaseLegalDoFada Base(string identificacao, params (string CodigoIbge, string Nome, string Uf)[] municipios) =>
         BaseLegalDoFada.Criar("PORTARIA", identificacao, "Institui inclusão regional", municipios.Select(static m => ((string?)m.CodigoIbge, (string?)m.Nome, (string?)m.Uf))).Value!;
 
-    private static FatoCandidato Fato(string codigo, FonteValoresFato fonte) =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, codigo, "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, fonte, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, "Verificação dos requisitos do processo seletivo.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+    private static DadoCandidato Dado(string codigo, FonteValoresDado fonte) =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, codigo, "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, fonte, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, "Verificação dos requisitos do processo seletivo.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 }

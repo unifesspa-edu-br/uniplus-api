@@ -21,7 +21,7 @@ public enum SituacaoDoDocumento
     [CodigoDeContrato("PODE_SER_EXIGIDO", "Pode ser exigido", Descricao = "Uma resposta pendente decide a exigência.")]
     PodeSerExigido = 3,
 
-    /// <summary>A exigência depende de um fato que só se conhece numa fase posterior à da inscrição.</summary>
+    /// <summary>A exigência depende de um dado que só se conhece numa fase posterior à da inscrição.</summary>
     [CodigoDeContrato("DEPENDE_DE_FASE_POSTERIOR", "Depende de fase posterior", Descricao = "A exigência depende de uma fase posterior.")]
     DependeDeFasePosterior = 4,
 

@@ -31,7 +31,7 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
     private const string CodigoJaExiste = Prefixo + "codigo_ja_existe";
     private const string NomeJaExiste = Prefixo + "nome_ja_existe";
     private const string CodigoReservado = Prefixo + "criacao_bloqueada_codigo_protegido";
-    private const string RegraNaoCitavel = Prefixo + "regra_cita_fato_nao_citavel";
+    private const string RegraNaoCitavel = Prefixo + "regra_cita_dado_nao_citavel";
     private const string ReferenciaInexistente = Prefixo + "referencia_inexistente_ou_inativa";
 
     private static readonly (string Campo, string Codigo)[] RegraAntesDaCoerencia =
@@ -41,20 +41,20 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         ("remanejamento.regra", Prefixo + "natureza_remanejamento_incoerente"),
     ];
 
-    private static readonly object[] RegraComFatoDeTexto =
+    private static readonly object[] RegraComDadoDeTexto =
     [
         new object[]
         {
-            new { fato = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true },
-            new { fato = "NOME", operador = "IGUAL", valor = "VALOR_DE_TESTE" },
+            new { dado = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true },
+            new { dado = "NOME", operador = "IGUAL", valor = "VALOR_DE_TESTE" },
         },
     ];
 
     private static readonly object[] RegraDaCota =
-        [new object[] { new { fato = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true } }];
+        [new object[] { new { dado = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = true } }];
 
     private static readonly object[] RegraDaAcaoAfirmativa =
-        [new object[] { new { fato = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = false } }];
+        [new object[] { new { dado = "OPTOU_PELAS_COTAS_DA_LEI", operador = "IGUAL", valor = false } }];
 
     private readonly ConfiguracaoEndpointFixture _fixture;
 
@@ -92,11 +92,11 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         (_, string nome) = await CadastrarCotaAsync(client);
 
         HttpResponseMessage resposta = await EnviarAsync(
-            client, HttpMethod.Post, Raiz, Cota(CodigoUnico(), nome, RegraComFatoDeTexto));
+            client, HttpMethod.Post, Raiz, Cota(CodigoUnico(), nome, RegraComDadoDeTexto));
 
         await ConferirAsync(
             resposta, HttpStatusCode.UnprocessableEntity,
-            ("regraDeAplicabilidade[0][1].fato", RegraNaoCitavel), ("nome", NomeJaExiste));
+            ("regraDeAplicabilidade[0][1].dado", RegraNaoCitavel), ("nome", NomeJaExiste));
     }
 
     [Fact(DisplayName = "POST com referência inexistente e nome já usado retorna 422, a referência primeiro")]
@@ -120,11 +120,11 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         (_, string nomeAnterior, Guid id) = await CadastrarCotaComIdAsync(client);
 
         HttpResponseMessage resposta = await EnviarAsync(
-            client, HttpMethod.Put, $"{Raiz}/{id}", CotaParaAtualizar(id, nomeDaOutra, RegraComFatoDeTexto));
+            client, HttpMethod.Put, $"{Raiz}/{id}", CotaParaAtualizar(id, nomeDaOutra, RegraComDadoDeTexto));
 
         await ConferirAsync(
             resposta, HttpStatusCode.UnprocessableEntity,
-            ("regraDeAplicabilidade[0][1].fato", RegraNaoCitavel), ("nome", NomeJaExiste));
+            ("regraDeAplicabilidade[0][1].dado", RegraNaoCitavel), ("nome", NomeJaExiste));
         (await LerNomeAsync(client, id)).Should().Be(nomeAnterior);
     }
 
@@ -135,7 +135,7 @@ public sealed class ModalidadeRecusasJuntasEndpointTests
         Guid idInexistente = Guid.NewGuid();
 
         HttpResponseMessage resposta = await EnviarAsync(
-            client, HttpMethod.Put, $"{Raiz}/{idInexistente}", CotaParaAtualizar(idInexistente, string.Empty, RegraComFatoDeTexto));
+            client, HttpMethod.Put, $"{Raiz}/{idInexistente}", CotaParaAtualizar(idInexistente, string.Empty, RegraComDadoDeTexto));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());

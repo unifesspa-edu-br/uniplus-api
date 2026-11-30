@@ -20,7 +20,7 @@ using Services;
 /// <summary>
 /// De onde a versão que nasce parte: a primeira publicação, que não tem versão anterior, ou uma retificação, que
 /// parte da versão vigente. A conferência do congelamento é a mesma para as duas operações; o que muda vem daqui,
-/// e a primeira publicação responde com o neutro de cada pergunta (sem retificação, sem fatos já coletados, sem
+/// e a primeira publicação responde com o neutro de cada pergunta (sem retificação, sem dados já coletados, sem
 /// tipo de ato já congelado, sem anexo vigente).
 /// </summary>
 internal abstract record OrigemDoCongelamento
@@ -74,7 +74,7 @@ internal abstract record OrigemDoCongelamento
     /// <summary>O número da versão que nasce: o da abertura na primeira publicação, ou o que sucede a versão vigente.</summary>
     public abstract int NumeroDaVersaoQueNasce { get; }
 
-    /// <summary>O que a versão vigente congelou das exigências e dos fatos derivados; nulo sem versão vigente.</summary>
+    /// <summary>O que a versão vigente congelou das exigências e dos dados derivados; nulo sem versão vigente.</summary>
     public abstract CongeladoNaVersaoVigente? CongeladoNaVersaoVigente { get; }
 
     /// <summary>A classificação dos tipos de ato que a versão vigente já congelou, ou a falha do codec ao lê-la.</summary>
@@ -91,10 +91,10 @@ internal abstract record OrigemDoCongelamento
     public abstract IReadOnlyList<AnexoDoEdital> AnexosVigentes(bool herdaOsDaVersao);
 
     /// <summary>
-    /// Os fatos que as versões publicadas já coletaram, no ponto em que a cópia refeita dos dados do item precisa deles; nulo quando não há
+    /// Os dados que as versões publicadas já coletaram, no ponto em que a cópia refeita dos dados do item precisa deles; nulo quando não há
     /// versão publicada. A retificação os lê das versões publicadas.
     /// </summary>
-    public abstract Task<Result<FatosDasVersoesPublicadas?>> FatosJaPublicadosAsync(
+    public abstract Task<Result<DadosDasVersoesPublicadas?>> DadosJaPublicadosAsync(
         LeituraDasVersoesPublicadas versoes, ProcessoSeletivo processo, CancellationToken cancellationToken);
 
     /// <summary>
@@ -153,9 +153,9 @@ internal record PrimeiraPublicacao : OrigemDoCongelamento
 
     public override IReadOnlyList<AnexoDoEdital> AnexosVigentes(bool herdaOsDaVersao) => [];
 
-    public override Task<Result<FatosDasVersoesPublicadas?>> FatosJaPublicadosAsync(
+    public override Task<Result<DadosDasVersoesPublicadas?>> DadosJaPublicadosAsync(
         LeituraDasVersoesPublicadas versoes, ProcessoSeletivo processo, CancellationToken cancellationToken) =>
-        Task.FromResult(Result<FatosDasVersoesPublicadas?>.Success(null));
+        Task.FromResult(Result<DadosDasVersoesPublicadas?>.Success(null));
 }
 
 /// <summary>
@@ -191,7 +191,7 @@ internal sealed record BaseDaRetificacao(
 internal sealed record DocumentoDaRetificacao(AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos);
 
 /// <summary>
-/// A retificação pelo envio único do documento: parte da versão vigente, e os fatos já coletados saem das versões publicadas.
+/// A retificação pelo envio único do documento: parte da versão vigente, e os dados já coletados saem das versões publicadas.
 /// Hoje o documento só muda o início e o fim de fases e de etapas. Os ciclos novos vêm do pedido, e não do documento: só chega
 /// à gravação quem passou na conferência deles.
 /// </summary>
@@ -255,7 +255,7 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     public override IReadOnlyList<AnexoDoEdital> AnexosVigentes(bool herdaOsDaVersao) =>
         LeituraDoCertameEdital.AnexosDaVersao(Base.VersaoVigente, herdaOsDaVersao);
 
-    public override Task<Result<FatosDasVersoesPublicadas?>> FatosJaPublicadosAsync(
+    public override Task<Result<DadosDasVersoesPublicadas?>> DadosJaPublicadosAsync(
         LeituraDasVersoesPublicadas versoes, ProcessoSeletivo processo, CancellationToken cancellationToken) =>
         versoes.LerAsync(processo.Id, cancellationToken);
 }

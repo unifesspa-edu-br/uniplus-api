@@ -238,10 +238,10 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
 
     public IEnumerable<BaseLegalDaComprovacao> BasesLegaisResolvidas() => _basesLegais.Where(static b => b.Situacao == StatusBaseLegal.Resolvido);
 
-    public bool PodeAlcancarModalidade(string modalidadeCodigo, FatosDeModalidade fatosDeModalidade)
+    public bool PodeAlcancarModalidade(string modalidadeCodigo, DadosDeModalidade dadosDeModalidade)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modalidadeCodigo);
-        return Forma == FormaDeComprovacao.Documento ? DocumentoExigido?.PodeAlcancarModalidade(modalidadeCodigo, fatosDeModalidade) ?? false
-            : _itens.Any(item => item.PodeAlcancarModalidade(modalidadeCodigo, fatosDeModalidade));
+        return Forma == FormaDeComprovacao.Documento ? DocumentoExigido?.PodeAlcancarModalidade(modalidadeCodigo, dadosDeModalidade) ?? false
+            : _itens.Any(item => item.PodeAlcancarModalidade(modalidadeCodigo, dadosDeModalidade));
     }
 }

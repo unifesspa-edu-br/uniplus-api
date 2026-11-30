@@ -112,8 +112,8 @@ public sealed class ContextoDaColetaNoEnvelopeTests
     public void Canonicalizar_ReferenciaTemporal_EscreveRotuloDeclarado()
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
-        ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 15), null).Value!;
-        processo.DefinirReferenciaTemporalFatos(referencia).IsSuccess.Should().BeTrue();
+        ReferenciaTemporalDados referencia = ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 15), null).Value!;
+        processo.DefinirReferenciaTemporalDados(referencia).IsSuccess.Should().BeTrue();
 
         JsonNode envelope = JsonNode.Parse(ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo)).Bytes)!;
 

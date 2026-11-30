@@ -19,7 +19,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = AsOitoFederaisMaisAc() },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Modalidades.Should().HaveCount(9);
@@ -53,7 +53,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 60, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = codigo is null ? null : (codigo, rotulo), OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = codigo is null ? null : (codigo, rotulo), OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.GrupoAreaEnem?.Codigo.Should().Be(codigo);
@@ -74,7 +74,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 0, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = (codigo, rotulo), OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = (codigo, rotulo), OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().Contain(e => e.Field == campo && e.Error.Code == codigoDeErro);
@@ -92,7 +92,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 60, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = ("CODIGO-FICTICIO-\0-RECONHECIVEL", "ROTULO-FICTICIO-\0-RECONHECIVEL"), OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = ("CODIGO-FICTICIO-\0-RECONHECIVEL", "ROTULO-FICTICIO-\0-RECONHECIVEL"), OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
             ("grupoAreaEnem.codigo", "GrupoAreaEnemSnapshot.CaractereInvalido"),
@@ -108,7 +108,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = (decimal)pr, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = AsOitoFederaisMaisAc() },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ConfiguracaoDistribuicaoVagas.PercentualDaReservaLegalForaDoLimite");
@@ -119,7 +119,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = [] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ConfiguracaoDistribuicaoVagas.ModalidadesVazias");
@@ -149,7 +149,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
         // aponta para uma modalidade ausente do conjunto.
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), Modalidades = [retiradaDeOutraModalidadeSemOrigemSelecionada] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => e.Error.Code).Should().Contain("ConfiguracaoDistribuicaoVagas.ComposicaoOrigemNaoSelecionada");
@@ -165,7 +165,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
         // "QUIL" (o par) não está selecionado — só "IND" e "AC" (o fallback).
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), Modalidades = [indSemParSelecionado, ac] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => e.Error.Code).Should().Contain("ConfiguracaoDistribuicaoVagas.RemanejamentoParNaoSelecionado");
@@ -176,7 +176,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), Modalidades = AsOitoFederaisMaisAc() },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ConfiguracaoDistribuicaoVagas.ReferenciaDemograficaObrigatoria");
@@ -189,7 +189,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ConfiguracaoDistribuicaoVagas.ModalidadesFederaisIncompletas");
@@ -204,7 +204,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 0.5m, RegraDeDistribuicao = RegraLei12711(), RegraDeAjuste = RegraAjuste(), ReferenciaDemografica = Demografica(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ConfiguracaoDistribuicaoVagas.RetiradaFederalDeveSerDeAmplaConcorrencia");
@@ -217,7 +217,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
 
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 60, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraInstitucional(), ReferenciaDemografica = Demografica(), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ConfiguracaoDistribuicaoVagas.ReferenciaDemograficaIndevida");
@@ -228,7 +228,7 @@ public sealed class ConfiguracaoDistribuicaoVagasTests
     {
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 0, PercentualDaReservaLegal = 1.5m, RegraDeDistribuicao = RegraInstitucional(), Modalidades = [] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina });
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Select(e => e.Error.Code).Should().BeEquivalentTo(

@@ -44,36 +44,36 @@ public sealed class ObterProcessoSeletivoQueryHandlerDocumentosExigidosTests
 
         projetado.Aplicabilidade.Condicoes.Should().HaveCount(2);
 
-        CondicaoGatilhoDto escalarDto = projetado.Aplicabilidade.Condicoes.Should().ContainSingle(c => c.Fato == "SEXO").Which;
-        escalarDto.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        CondicaoGatilhoDto escalarDto = projetado.Aplicabilidade.Condicoes.Should().ContainSingle(c => c.Dado == "SEXO").Which;
+        escalarDto.Operador.Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         escalarDto.Valor.Should().Be("\"MASCULINO\"", "GetRawText preserva o JSON canônico — o mesmo PUT reinterpreta como JSON válido");
 
-        CondicaoGatilhoDto emDto = projetado.Aplicabilidade.Condicoes.Should().ContainSingle(c => c.Fato == "MODALIDADE").Which;
-        emDto.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.AlgumDe, QuantidadeDeValores.VariosValores));
+        CondicaoGatilhoDto emDto = projetado.Aplicabilidade.Condicoes.Should().ContainSingle(c => c.Dado == "MODALIDADE").Which;
+        emDto.Operador.Should().Be(OperadoresDoDado.ComRotulo(Operador.AlgumDe, QuantidadeDeValores.VariosValores));
         JsonDocument.Parse(emDto.Valor).RootElement.EnumerateArray().Select(e => e.GetString())
             .Should().BeEquivalentTo(["LB_PPI", "AC"]);
     }
 
-    [Fact(DisplayName = "Projeta ReferenciaTemporalFatos no agregado GET — round-trip GET→PUT")]
-    public async Task Handle_ReferenciaTemporalFatos_EmiteTokenDeWire()
+    [Fact(DisplayName = "Projeta ReferenciaTemporalDados no agregado GET — round-trip GET→PUT")]
+    public async Task Handle_ReferenciaTemporalDados_EmiteTokenDeWire()
     {
         (ProcessoSeletivo processo, FaseCronograma fase) = ProcessoComUmaFase();
-        processo.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, fase.Id).Value!).IsSuccess.Should().BeTrue();
+        processo.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, fase.Id).Value!).IsSuccess.Should().BeTrue();
 
         ProcessoSeletivoDto dto = await ProjetarAsync(processo);
 
-        dto.ReferenciaTemporalFatos.Should().NotBeNull();
-        dto.ReferenciaTemporalFatos!.Tipo.Codigo.Should().Be("FIM_FASE");
-        dto.ReferenciaTemporalFatos.FaseId.Should().Be(fase.Id);
-        dto.ReferenciaTemporalFatos.Data.Should().BeNull();
+        dto.ReferenciaTemporalDados.Should().NotBeNull();
+        dto.ReferenciaTemporalDados!.Tipo.Codigo.Should().Be("FIM_FASE");
+        dto.ReferenciaTemporalDados.FaseId.Should().Be(fase.Id);
+        dto.ReferenciaTemporalDados.Data.Should().BeNull();
     }
 
-    [Fact(DisplayName = "ReferenciaTemporalFatos ausente projeta null no agregado GET (contraprova)")]
-    public async Task Handle_SemReferenciaTemporalFatos_ProjetaNulo()
+    [Fact(DisplayName = "ReferenciaTemporalDados ausente projeta null no agregado GET (contraprova)")]
+    public async Task Handle_SemReferenciaTemporalDados_ProjetaNulo()
     {
         ProcessoSeletivoDto dto = await ProjetarAsync(NovoProcesso());
 
-        dto.ReferenciaTemporalFatos.Should().BeNull();
+        dto.ReferenciaTemporalDados.Should().BeNull();
     }
 
     [Fact(DisplayName = "Projeta BasesLegais — round-trip GET→PUT, inclusive PENDENTE (a projeção 'só RESOLVIDO' fica em outra consulta, não neste DTO de edição)")]

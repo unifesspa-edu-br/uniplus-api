@@ -34,29 +34,29 @@ internal static class ExemploDeProcessoSeletivoEntrada
         RetificacaoDoEdital? retificacao = null,
         ResultadoConformidade? conformidade = null,
         bool permutarValoresSelecionaveis = false) =>
-        new(processo, DadosRicos(), HashDocumento, FusoInstitucional.ZoneId, retificacao, conformidade, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: ValoresSelecionaveisRicos(permutarValoresSelecionaveis), CalendarioDiasUteis: CalendarioRico(), AgregadosDosGrupos: AgregadosRicos, ApresentacaoDosPressupostos: ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao));
+        new(processo, DadosRicos(), HashDocumento, FusoInstitucional.ZoneId, retificacao, conformidade, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: ValoresSelecionaveisRicos(permutarValoresSelecionaveis), CalendarioDiasUteis: CalendarioRico(), AgregadosDosGrupos: AgregadosRicos, ApresentacaoDosPressupostos: ApresentacaoRica, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
 
     /// <summary>
     /// A apresentação de dois derivados do sistema: o município, que o domínio categórico do Geo dá como
     /// campo de município, e a faixa etária, numérica.
     /// </summary>
-    internal static IReadOnlyDictionary<string, ApresentacaoDoFato> ApresentacaoRica { get; } =
-        new Dictionary<string, ApresentacaoDoFato>(StringComparer.Ordinal)
+    internal static IReadOnlyDictionary<string, ApresentacaoDoDado> ApresentacaoRica { get; } =
+        new Dictionary<string, ApresentacaoDoDado>(StringComparer.Ordinal)
         {
-            ["MUNICIPIO_RESIDENCIA"] = ApresentacaoDoFato.DoCatalogo(
-                "MUNICIPIO_RESIDENCIA", "Município de residência", TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Municipios),
-            ["FAIXA_ETARIA"] = ApresentacaoDoFato.DoCatalogo(
+            ["MUNICIPIO_RESIDENCIA"] = ApresentacaoDoDado.DoCatalogo(
+                "MUNICIPIO_RESIDENCIA", "Município de residência", TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.Municipios),
+            ["FAIXA_ETARIA"] = ApresentacaoDoDado.DoCatalogo(
                 "FAIXA_ETARIA", "Faixa etária", TipoDoDado.Numerico, QuantidadeDeValores.ValorUnico, null),
         };
 
     /// <summary>
     /// Os agregados sobre a composição familiar do exemplo rico (ADR-0138): um de cada operação, para
-    /// o envelope congelar o fato de membro e a operação de cada um junto do grupo.
+    /// o envelope congelar o dado de membro e a operação de cada um junto do grupo.
     /// </summary>
     internal static IReadOnlyList<DefinicaoAgregado> AgregadosRicos { get; } =
     [
         new("RURAL_NA_FAMILIA", "COMPOSICAO_FAMILIAR", "TRABALHADOR_RURAL", OperacaoAgregado.Existe),
-        new("PARENTESCOS_NA_FAMILIA", "COMPOSICAO_FAMILIAR", CandidatoComoMembro.FatoParentesco, OperacaoAgregado.ValoresPresentes),
+        new("PARENTESCOS_NA_FAMILIA", "COMPOSICAO_FAMILIAR", CandidatoComoMembro.DadoParentesco, OperacaoAgregado.ValoresPresentes),
     ];
 
     /// <summary>

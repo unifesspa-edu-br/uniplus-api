@@ -10,7 +10,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.Configuracao.Application.Commands.FatosCandidato;
+using Unifesspa.UniPlus.Configuracao.Application.Commands.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Commands.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Domain.Enums;
@@ -27,7 +27,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
@@ -46,7 +46,7 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         email.Destinatario.Should().Be(Caroline);
         email.Finalidade.Should().Be("catalogo.protecao.aceite");
         email.CorpoTexto.Should().Contain("Laudo médico complementar").And.Contain("sensível").And.NotContain(Isabella);
-        email.Assunto.Should().Be("Recomendação do Representante do controlador aceita no catálogo de tipos de documento e de fatos do candidato");
+        email.Assunto.Should().Be("Recomendação do Representante do controlador aceita no catálogo de tipos de documento e de dados do candidato");
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -88,31 +88,31 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O aceite vale para o fato de sistema e não muda o resto da definição")]
-    public async Task Fato_DeSistema_AceitaARecomendacao()
+    [Fact(DisplayName = "O aceite vale para o dado de sistema e não muda o resto da definição")]
+    public async Task Dado_DeSistema_AceitaARecomendacao()
     {
-        FatoCandidato corRaca = CorRacaComAjusteRecomendado();
-        _fatos.ObterPorIdAsync(corRaca.Id, Arg.Any<CancellationToken>()).Returns(corRaca);
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([corRaca]);
+        DadoCandidato corRaca = CorRacaComAjusteRecomendado();
+        _dados.ObterPorIdAsync(corRaca.Id, Arg.Any<CancellationToken>()).Returns(corRaca);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([corRaca]);
 
-        (Result resposta, IEnumerable<object> mensagens) = await AceitarFatoAsync(corRaca.Id);
+        (Result resposta, IEnumerable<object> mensagens) = await AceitarDadoAsync(corRaca.Id);
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         corRaca.Should().BeEquivalentTo(new { ClassificacaoProtecao = ClassificacaoDeProtecao.Sensivel, SemeadoPeloSistema = true, Codigo = "COR_RACA" });
         corRaca.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Aprovada);
-        mensagens.Should().ContainSingle().Which.Should().BeOfType<EnviarEmail>().Which.CorpoTexto.Should().Contain("fato");
+        mensagens.Should().ContainSingle().Which.Should().BeOfType<EnviarEmail>().Which.CorpoTexto.Should().Contain("dado");
         _atos.Received(1).Adicionar(Arg.Is<AtoDaProtecaoDoCatalogo>(ato =>
-            ato.Ato == AtoDaProtecao.Aceite && ato.Cadastro == CadastroDoCatalogo.Fato && ato.ItemCodigo == "COR_RACA"
+            ato.Ato == AtoDaProtecao.Aceite && ato.Cadastro == CadastroDoCatalogo.Dado && ato.ItemCodigo == "COR_RACA"
             && ato.ClassificacaoProtecao == ClassificacaoDeProtecao.Sensivel));
     }
 
-    private static FatoCandidato CorRacaComAjusteRecomendado()
+    private static DadoCandidato CorRacaComAjusteRecomendado()
     {
-        FatoCandidato corRaca = CriacaoDoFato.Criar(
-            new DescritivoDoFato("COR_RACA", "Cor ou raça", "Descrição do fato."),
-            OrigemFato.Declarado,
+        DadoCandidato corRaca = CriacaoDoDado.Criar(
+            new DescritivoDoDado("COR_RACA", "Cor ou raça", "Descrição do dado."),
+            OrigemDado.Declarado,
             "CAMPO_FORMULARIO:COR_RACA",
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.Catalogo, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal),
             sistema: true).Value!;
         corRaca.SolicitarAprovacaoDaProtecao(Isabella, Agora);
         corRaca.RecomendarAjusteDaProtecao(ClassificacaoDeProtecao.Sensivel, null, Caroline, Agora);
@@ -120,8 +120,8 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         return corRaca;
     }
 
-    // O fato aceito não tem precedência, modelo nem modalidade que o use.
-    private Task<(Result Resposta, IEnumerable<object> Mensagens)> AceitarFatoAsync(Guid fatoId)
+    // O dado aceito não tem precedência, modelo nem modalidade que o use.
+    private Task<(Result Resposta, IEnumerable<object> Mensagens)> AceitarDadoAsync(Guid dadoId)
     {
         IPrecedenciaFaseRepository precedencias = Substitute.For<IPrecedenciaFaseRepository>();
         precedencias.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns([]);
@@ -129,10 +129,10 @@ public sealed class AceitarRecomendacaoDaProtecaoCommandHandlerTests
         modelos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([]);
         IModalidadeRepository modalidades = Substitute.For<IModalidadeRepository>();
         modalidades.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns([]);
-        var alteracoes = new AlteracaoConferidaDoFato(_fatos, precedencias, modelos, modalidades, _unitOfWork);
+        var alteracoes = new AlteracaoConferidaDoDado(_dados, precedencias, modelos, modalidades, _unitOfWork);
 
-        return AceitarRecomendacaoDoFatoCandidatoCommandHandler.Handle(
-            new AceitarRecomendacaoDoFatoCandidatoCommand(fatoId, [Caroline]), alteracoes, _atos, UsuarioIsabella(), Relogio(), CancellationToken.None);
+        return AceitarRecomendacaoDoDadoCandidatoCommandHandler.Handle(
+            new AceitarRecomendacaoDoDadoCandidatoCommand(dadoId, [Caroline]), alteracoes, _atos, UsuarioIsabella(), Relogio(), CancellationToken.None);
     }
 
     [Fact(DisplayName = "O aceite do tipo registra o ato com a classificação aplicada e quem aceitou")]

@@ -58,7 +58,7 @@ internal static class LeituraDosCriteriosDeDesempate
 
         // O vocabulário vai sempre: nulo pularia a conferência do dado. O que a coleta declara é conferido à parte, e os dados coletados seguem nulos.
         Result<CriterioDesempate> criado = CriterioDesempate.Criar(
-            ordem, referencia, parametros.Value!, cadastros.Catalogo.DadosDoDesempate, fatosColetadosPeloProcesso: null);
+            ordem, referencia, parametros.Value!, cadastros.Catalogo.DadosDoDesempate, dadosColetadosPeloProcesso: null);
         return criado.IsSuccess ? criado : Recusa(criterio, criado.Errors);
     }
 
@@ -84,7 +84,7 @@ internal static class LeituraDosCriteriosDeDesempate
             ? Sucesso(new ParametrosDesempateIdoso(idade))
             : Falha("idadeMinima", "CriterioDesempate.IdadeMinimaObrigatoria", "O critério de desempate do idoso exige a idade mínima."),
         RegraDeDesempate.MaiorNotaPorAreaDoEnem => Sucesso(new ParametrosDesempateMaiorNotaAreaEnem(Areas(criterio.Parametros))),
-        RegraDeDesempate.CondicaoSobreDado => ParametrosDesempatePredicadoFato.Criar(
+        RegraDeDesempate.CondicaoSobreDado => ParametrosDesempatePredicadoDado.Criar(
             criterio.Parametros.CodigoDoDado, criterio.Parametros.Operador, criterio.Parametros.Valor),
         _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
     };

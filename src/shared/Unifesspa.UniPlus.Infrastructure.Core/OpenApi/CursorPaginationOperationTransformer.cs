@@ -21,7 +21,7 @@ using Pagination;
 /// <list type="number">
 ///   <item><description>Remove os parâmetros vazados <c>AfterId</c> e <c>Limit</c>.</description></item>
 ///   <item><description>Adiciona <c>cursor</c> (string, opcional, opaca) e <c>limit</c> (int, opcional) como query params.</description></item>
-///   <item><description>Declara os headers <c>Link</c> (RFC 5988/8288) e <c>X-Page-Size</c> em respostas 200 — espelha o que <c>PaginationControllerExtensions.OkPaginatedAsync</c> de fato emite.</description></item>
+///   <item><description>Declara os headers <c>Link</c> (RFC 5988/8288) e <c>X-Page-Size</c> em respostas 200 — espelha o que <c>PaginationControllerExtensions.OkPaginatedAsync</c> de dado emite.</description></item>
 ///   <item><description>Declara <c>X-Total-Count</c> na resposta 200 das operações que aceitam <c>include_total</c> — o total é opt-in por endpoint, e só quem o oferece anuncia o header.</description></item>
 ///   <item><description>Marca a operação com a extension <c>x-uniplus-paginated: true</c> para clientes detectarem o pattern.</description></item>
 /// </list>

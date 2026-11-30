@@ -38,10 +38,10 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
 
     /// <summary>
     /// O CPF é número de documento: a resposta dele é sempre gravada cifrada como identificador, qualquer que seja a
-    /// classificação congelada no processo — reclassificar o fato não pode deixar o CPF em claro na inscrição nem no comprovante.
+    /// classificação congelada no processo — reclassificar o dado não pode deixar o CPF em claro na inscrição nem no comprovante.
     /// </summary>
     private static readonly DefinicaoDaResposta DefinicaoDoCpf =
-        DefinicaoDaResposta.De(TipoDeCampo.Texto, DefinicaoDaResposta.ClassificacaoIdentificador, fatoCodigo: ConjuntoBasicoDaInscricao.Cpf);
+        DefinicaoDaResposta.De(TipoDeCampo.Texto, DefinicaoDaResposta.ClassificacaoIdentificador, dadoCodigo: ConjuntoBasicoDaInscricao.Cpf);
 
     /// <summary>As definições admitidas pela versão, com a do CPF forçada a identificador cifrado.</summary>
     private static Dictionary<string, DefinicaoDaResposta> ComCpfCifrado(IEnumerable<KeyValuePair<string, DefinicaoDaResposta>> definicoes) =>
@@ -70,7 +70,7 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
     internal FormularioDaInscricao EnviadoComRespostas(IReadOnlyDictionary<string, JsonElement> respostas,
         RespostasAdmitidas admitidas, ResultadoDaAvaliacaoDaInscricao avaliacao, MunicipiosConferidos conferidos)
     {
-        PreenchimentoDoCandidato aplicaveis = Preenchimento.CanonizarRespostas(respostas, admitidas.Definicoes).FiltrarRespostas(avaliacao.Formulario.Fatos);
+        PreenchimentoDoCandidato aplicaveis = Preenchimento.CanonizarRespostas(respostas, admitidas.Definicoes).FiltrarRespostas(avaliacao.Formulario.Dados);
         Dictionary<string, JsonElement> semDerivados = aplicaveis.Respostas.Where(r => !Derivados.ContainsKey(r.Key))
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
         return ComPreenchimento(Preenchimento.ComRespostas(conferidos.RespostasComNomes(semDerivados, admitidas.Definicoes)));
@@ -138,12 +138,12 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
             .Where(r => TemCifraIndividual(r.Key))
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
-    private bool TemCifraIndividual(string fatoCodigo) =>
-        DefinicoesDasRespostas.TryGetValue(fatoCodigo, out DefinicaoDaResposta? definicao) && definicao.CifraIndividual;
+    private bool TemCifraIndividual(string dadoCodigo) =>
+        DefinicoesDasRespostas.TryGetValue(dadoCodigo, out DefinicaoDaResposta? definicao) && definicao.CifraIndividual;
 
     /// <summary>
     /// A mesma exclusão de <see cref="SemNumerosDeDocumento"/>, aplicada às respostas de cada
-    /// ocorrência dentro de cada grupo — um grupo repetível também pode coletar um fato
+    /// ocorrência dentro de cada grupo — um grupo repetível também pode coletar um dado
     /// <c>Identificador</c> por membro (ex.: documento de um dependente).
     /// </summary>
     public Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> SemNumerosDeDocumentoNosGrupos(

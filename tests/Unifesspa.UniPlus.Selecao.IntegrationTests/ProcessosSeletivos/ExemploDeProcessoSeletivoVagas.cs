@@ -50,17 +50,17 @@ internal static class ExemploDeProcessoSeletivoVagas
 
     internal static PredicadoDnf RegraDaCotaIndependenteDeRenda => PredicadoDnf.CriarDeCondicoesAgrupadas(
     [
-        (0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
+        (0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
         (0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!),
     ]).Value!;
 
     internal static PredicadoDnf RegraDaCotaDeRenda => PredicadoDnf.CriarDeCondicoesAgrupadas(
     [
         (0, CondicaoDnf.Criar("RENDA", Operador.Igual, JsonSerializer.SerializeToElement("ATE_1_SM")).Value!),
-        (0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
+        (0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
         (0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!),
         (1, CondicaoDnf.Criar("RENDA", Operador.Igual, JsonSerializer.SerializeToElement("ATE_1_SM")).Value!),
-        (1, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
+        (1, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!),
     ]).Value!;
 
     /// <summary>
@@ -82,7 +82,7 @@ internal static class ExemploDeProcessoSeletivoVagas
                 ReferenciaDemografica = ReferenciaDemograficaDaLei(),
                 Modalidades = [ModalidadeAmplaDaLei(nomeDaModalidadeAmpla), .. ModalidadesFederais()],
             },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem ?? ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"), OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem ?? ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"), OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     internal static ReferenciaReservaDemograficaSnapshot ReferenciaDemograficaDaLei() =>
         ReferenciaReservaDemograficaSnapshot.Criar(
@@ -128,7 +128,7 @@ internal static class ExemploDeProcessoSeletivoVagas
                 RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), '8'),
                 Modalidades = ModalidadesDaOfertaInstitucional(),
             },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static ModalidadeSelecionada[] ModalidadesDaOfertaInstitucional() =>
     [

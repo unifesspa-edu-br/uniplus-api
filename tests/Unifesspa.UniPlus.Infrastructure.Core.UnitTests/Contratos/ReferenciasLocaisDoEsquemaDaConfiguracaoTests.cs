@@ -21,8 +21,8 @@ public sealed class ReferenciasLocaisDoEsquemaDaConfiguracaoTests
         CaminhosComErro(documento).Should().Contain("/cronograma/fases/2/faseConcluinteChave");
     }
 
-    [Fact(DisplayName = "A referência temporal dos fatos fica na coleta e cita a fase pela chave local")]
-    public void ReferenciaTemporalDosFatos_FicaNaColetaECitaAFasePelaChave()
+    [Fact(DisplayName = "A referência temporal dos dados fica na coleta e cita a fase pela chave local")]
+    public void ReferenciaTemporalDosDados_FicaNaColetaECitaAFasePelaChave()
     {
         JsonNode documento = Carregar(Path.Join("exemplos", "inscricao-pelo-sistema.json"));
         JsonNode referencia = documento["coleta"]!["referenciaTemporalDosDados"]!;
@@ -34,8 +34,8 @@ public sealed class ReferenciasLocaisDoEsquemaDaConfiguracaoTests
         CaminhosComErro(documento).Should().Contain("/coleta/referenciaTemporalDosDados/faseChave");
     }
 
-    [Fact(DisplayName = "A referência temporal dos fatos na identificação é recusada")]
-    public void ReferenciaTemporalDosFatos_NaIdentificacao_Recusa()
+    [Fact(DisplayName = "A referência temporal dos dados na identificação é recusada")]
+    public void ReferenciaTemporalDosDados_NaIdentificacao_Recusa()
     {
         JsonNode documento = Carregar(Path.Join("exemplos", "inscricao-pelo-sistema.json"));
         documento["identificacao"]!["referenciaTemporalDosDados"] = new JsonObject { ["tipo"] = "FIM_INSCRICAO" };

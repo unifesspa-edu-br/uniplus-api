@@ -56,7 +56,7 @@ public sealed class ComponenteDoEsquemaPublicadoTests
 
     [Fact(DisplayName = "A raiz que é só uma referência com título e descrição é escrita como está")]
     public void Escrever_RaizComReferenciaEscritaComoEsta() =>
-        DeveSerEscritoComoEsta("""{ "title": "Condição do desempate", "description": "Fato e valor.", "$ref": "#/components/schemas/Alvo" }""");
+        DeveSerEscritoComoEsta("""{ "title": "Condição do desempate", "description": "Dado e valor.", "$ref": "#/components/schemas/Alvo" }""");
 
     [Fact(DisplayName = "Os números decimais são escritos com ponto, qualquer que seja a cultura da thread")]
     public void Escrever_NumerosDecimais_IndependemDaCulturaDaThread()

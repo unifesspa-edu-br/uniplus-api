@@ -76,7 +76,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public ITipoDocumentoReader TiposDocumento { get; private set; } = CadastrosVivos.TiposDocumento();
 
-    public IFatoCandidatoReader CatalogoDeFatos { get; private set; } = CadastrosVivos.CatalogoDeFatos();
+    public IDadoCandidatoReader CatalogoDeDados { get; private set; } = CadastrosVivos.CatalogoDeDados();
 
     public ICalendarioVigenteReader Calendario { get; private set; } = CalendarioVigenteReaderDeTeste.SemVigente();
 
@@ -203,9 +203,9 @@ internal sealed class ServicosDoCongelamentoDeTeste
         return this;
     }
 
-    public ServicosDoCongelamentoDeTeste ComCatalogoDeFatos(IFatoCandidatoReader catalogoDeFatos)
+    public ServicosDoCongelamentoDeTeste ComCatalogoDeDados(IDadoCandidatoReader catalogoDeDados)
     {
-        CatalogoDeFatos = catalogoDeFatos;
+        CatalogoDeDados = catalogoDeDados;
 
         return this;
     }
@@ -288,7 +288,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public LeituraDasVersoesPublicadas VersoesPublicadas() => new(Repositorio, Codecs);
 
-    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeFatos, TiposDocumento, Substitute.For<ITipoFaseReader>());
+    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>());
 
     public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas());
 
@@ -309,9 +309,9 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IFasesIniciadasDoProcesso LeitorDeFasesIniciadas { get; } = FasesIniciadasSemNenhuma();
 
-    public LeituraDosFatosDaExecucao FatosDaExecucao() => new(LeitorDeFasesIniciadas, Atos);
+    public LeituraDosDadosDaExecucao DadosDaExecucao() => new(LeitorDeFasesIniciadas, Atos);
 
-    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(FatosDaExecucao()));
+    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao()));
 
     private static IFasesIniciadasDoProcesso FasesIniciadasSemNenhuma()
     {

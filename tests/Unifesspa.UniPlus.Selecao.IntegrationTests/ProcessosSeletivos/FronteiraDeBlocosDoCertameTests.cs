@@ -116,7 +116,7 @@ public sealed class FronteiraDeBlocosDoCertameTests
             Guid.CreateVersion7(), AtoDeTeste(), new string('a', 64), envelope, AcervoDeTeste.Endereco.De);
 
         resultado.IsSuccess.Should().BeTrue(
-            "o contrato público precisa saber ler o envelope que o canonicalizador de fato emite — recusa: {0}",
+            "o contrato público precisa saber ler o envelope que o canonicalizador de dado emite — recusa: {0}",
             resultado.Error?.Message);
     }
 

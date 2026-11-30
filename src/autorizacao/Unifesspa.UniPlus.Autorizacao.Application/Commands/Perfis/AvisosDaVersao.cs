@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 /// <summary>
 /// Os avisos da governança de versões do perfil: a remoção, o cancelamento da pendente por contenção e o descarte das
-/// aprovações. Cada um devolve os e-mails para o handler entregá-los ao outbox da transação que gravou o fato. Nenhum
+/// aprovações. Cada um devolve os e-mails para o handler entregá-los ao outbox da transação que gravou o dado. Nenhum
 /// leva motivo, nome de pessoa nem e-mail.
 /// </summary>
 public sealed class AvisosDaVersao
@@ -95,8 +95,8 @@ public sealed class AvisosDaVersao
         new(tipo, perfil.Nome, versao.Numero, [.. permissoes.Select(c => PerfilMapping.Descrever(c, _catalogo).Nome)], link);
 
     private Task<IReadOnlyList<EnviarEmail>> EmitirAsync(
-        ModeloDeAviso modelo, Guid fatoId, IReadOnlyList<DestinatarioDoAviso> destinatarios, IReadOnlyCollection<Identidade> excluidos, CancellationToken cancellationToken) =>
-        _emissor.EmitirAsync(new PedidoDeAviso(modelo, fatoId, string.Empty, destinatarios, excluidos), cancellationToken);
+        ModeloDeAviso modelo, Guid dadoId, IReadOnlyList<DestinatarioDoAviso> destinatarios, IReadOnlyCollection<Identidade> excluidos, CancellationToken cancellationToken) =>
+        _emissor.EmitirAsync(new PedidoDeAviso(modelo, dadoId, string.Empty, destinatarios, excluidos), cancellationToken);
 
     private async Task<List<DestinatarioDoAviso>> DecisoresAsync(IEnumerable<DecisaoDaVersao> descartadas, CancellationToken cancellationToken)
     {

@@ -91,17 +91,17 @@ internal static class LeituraDoEnvelope
 
     private static BlocosDosDocumentos LerDocumentos(LeitorEnvelope leitor, JsonObject payload, CronogramaDoProcesso cronograma)
     {
-        (ResultadoConformidade? conformidade, IReadOnlyList<DocumentoExigido> documentos, ReferenciaTemporalFatos? referenciaTemporal,
-            IReadOnlyDictionary<string, MetadadoFatoCongelado>? metadados) = LeituraDosDocumentosExigidos.LerDocumentosExigidos(leitor, payload);
+        (ResultadoConformidade? conformidade, IReadOnlyList<DocumentoExigido> documentos, ReferenciaTemporalDados? referenciaTemporal,
+            IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadados) = LeituraDosDocumentosExigidos.LerDocumentosExigidos(leitor, payload);
         (IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<TermoExigidoFormulario> termos) = LeituraDosFormularios.LerFormularios(leitor, payload, cronograma);
 
         return new BlocosDosDocumentos
         {
             Conformidade = conformidade,
             DocumentosExigidos = documentos,
-            ReferenciaTemporalFatos = referenciaTemporal,
+            ReferenciaTemporalDados = referenciaTemporal,
             DatasDeReferenciaDosDados = LeituraDasDatasDeReferencia.Ler(leitor, payload),
-            MetadadosFatosCongelados = metadados,
+            MetadadosDadosCongelados = metadados,
             Formularios = formularios,
             TermosExigidos = termos,
         };
@@ -128,22 +128,22 @@ internal static class LeituraDoEnvelope
     private static BlocosDeColeta LerColeta(
         LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao, FormulariosDoDocumento formularios)
     {
-        (IReadOnlyList<FatoColetado> fatos, Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores) =
-            LeituraDosFatos.LerFatosColetados(leitor, payload, formularios);
+        (IReadOnlyList<DadoColetado> dados, Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores) =
+            LeituraDosDados.LerDadosColetados(leitor, payload, formularios);
         List<DefinicaoAgregado> agregados = [];
         IReadOnlyList<GrupoColetado> grupos = leitor.Falhou
             ? []
             : LeituraDosGrupos.LerGruposColetados(leitor, payload, valores, agregados, formularios);
-        return LerDerivacaoEApresentacao(leitor, payload, configuracao, fatos, valores, grupos, agregados);
+        return LerDerivacaoEApresentacao(leitor, payload, configuracao, dados, valores, grupos, agregados);
     }
 
     private static BlocosDeColeta LerDerivacaoEApresentacao(
-        LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao, IReadOnlyList<FatoColetado> fatos,
+        LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao, IReadOnlyList<DadoColetado> dados,
         Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores, IReadOnlyList<GrupoColetado> grupos,
         List<DefinicaoAgregado> agregados) => new()
         {
             OpcoesDosDados = OpcoesDosDadosNoEnvelope.Ler(leitor, payload),
-            FatosColetados = fatos,
+            DadosColetados = dados,
             ValoresSelecionaveis = valores,
             GruposColetados = grupos,
             AgregadosDosGrupos = agregados,
@@ -151,7 +151,7 @@ internal static class LeituraDoEnvelope
             VersaoInterpretador = leitor.TextoNaoVazio(payload, "versaoDasRegrasDeCalculo", "$"),
             ApresentacaoDosPressupostos = LeituraDoEdital.LerApresentacaoDosPressupostos(leitor, payload),
             TiposDeAtoCongelados = LeituraDosTiposDeAto.LerTiposDeAto(leitor, payload, configuracao.CronogramaFases, configuracao.Etapas),
-            FatosDerivadosCongelados = LeituraDosFatosDerivados.LerFatosDerivados(leitor, payload),
+            DadosDerivadosCongelados = LeituraDosDadosDerivados.LerDadosDerivados(leitor, payload),
         };
 
     /// <summary>

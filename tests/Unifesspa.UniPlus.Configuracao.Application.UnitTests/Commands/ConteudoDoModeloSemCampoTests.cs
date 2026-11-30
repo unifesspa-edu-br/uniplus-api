@@ -25,11 +25,11 @@ public sealed class ConteudoDoModeloSemCampoTests
 {
     private readonly CenarioDoHandlerDoModelo _cenario = new();
 
-    private const string Condicao = """{ "fato": "BAIXA_RENDA", "operador": "IGUAL", "valor": true }""";
+    private const string Condicao = """{ "dado": "BAIXA_RENDA", "operador": "IGUAL", "valor": true }""";
 
     private const string Item = $$"""
         {
-          "fatoCodigo": "BAIXA_RENDA",
+          "dadoCodigo": "BAIXA_RENDA",
           "ordem": 0,
           "apresentacao": { "rotulo": "Baixa renda", "tipoDeCampo": "SIM_OU_NAO" },
           "regras": {
@@ -42,7 +42,7 @@ public sealed class ConteudoDoModeloSemCampoTests
 
     private const string CampoDoGrupo = """
         {
-          "fatoCodigo": "DECLARA_IRPF_MEMBRO_FAMILIA",
+          "dadoCodigo": "DECLARA_IRPF_MEMBRO_FAMILIA",
           "ordem": 0,
           "apresentacao": { "rotulo": "Declara imposto de renda", "tipoDeCampo": "SIM_OU_NAO" },
           "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } }
@@ -144,7 +144,7 @@ public sealed class ConteudoDoModeloSemCampoTests
     }
 
     private static ConteudoDoModeloInput Conteudo(
-        PaginaDoFormularioInput? pagina = null, FatoColetadoInput? item = null, TermoExigidoInput? termo = null, GrupoColetadoInput? grupo = null) =>
+        PaginaDoFormularioInput? pagina = null, DadoColetadoInput? item = null, TermoExigidoInput? termo = null, GrupoColetadoInput? grupo = null) =>
         new(
             pagina is null ? [] : [pagina],
             item is null ? [] : [item],
@@ -157,14 +157,14 @@ public sealed class ConteudoDoModeloSemCampoTests
     [MemberData(nameof(ItensRecusados))]
     public void Item_SemCampoObrigatorio_RecusaComOCodigoDeSempre(string ausente, string campo, string codigo, bool nulo)
     {
-        Recusas(Conteudo(item: Ler<FatoColetadoInput>(Item, ausente, nulo))).Should().Contain(e => e.Field == campo && e.Error.Code == codigo);
+        Recusas(Conteudo(item: Ler<DadoColetadoInput>(Item, ausente, nulo))).Should().Contain(e => e.Field == campo && e.Error.Code == codigo);
     }
 
     [Theory(DisplayName = "O item do modelo sem o campo que o contrato não exige continua aceito")]
     [MemberData(nameof(ItensAceitos))]
     public void Item_SemCampoOpcional_ContinuaAceito(string ausente, bool nulo)
     {
-        Recusas(Conteudo(item: Ler<FatoColetadoInput>(Item, ausente, nulo))).Should().BeEmpty();
+        Recusas(Conteudo(item: Ler<DadoColetadoInput>(Item, ausente, nulo))).Should().BeEmpty();
     }
 
     [Theory(DisplayName = "O grupo do modelo sem o campo que o contrato exige continua recusado com o código e o caminho de sempre")]
@@ -185,7 +185,7 @@ public sealed class ConteudoDoModeloSemCampoTests
     [MemberData(nameof(TextosDoItemRecusados))]
     public async Task Item_SemRotulo_RecusaAoGravarComOCodigoDeSempre(string ausente, bool nulo)
     {
-        FatoColetadoInput item = Ler<FatoColetadoInput>(Item.Replace("BAIXA_RENDA", "CERTIFICADO", StringComparison.Ordinal).Replace(
+        DadoColetadoInput item = Ler<DadoColetadoInput>(Item.Replace("BAIXA_RENDA", "CERTIFICADO", StringComparison.Ordinal).Replace(
             "\"ordem\": 0,", "\"ordem\": 0, \"paginaCodigo\": \"DADOS\",", StringComparison.Ordinal), ausente, nulo);
 
         Result<Guid> resultado = await _cenario.CriarAsync(CenarioDoHandlerDoModelo.Conteudo(item));

@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.CatalogoDeProtecaoDeTeste;
 
 /// <summary>
-/// A decisão do Representante do controlador sobre o tipo de documento e o fato que estão numa solicitação (ADR-0153),
+/// A decisão do Representante do controlador sobre o tipo de documento e o dado que estão numa solicitação (ADR-0153),
 /// diante das manifestações técnicas vigentes (UNI-REQ-0374).
 /// </summary>
 public sealed class DecisaoNaProtecaoDoCatalogoTests
@@ -28,7 +28,7 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
     private const string Justificativa = "A classificação interna basta: o laudo só comprova a matrícula.";
 
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
@@ -54,12 +54,12 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
     [Fact(DisplayName = "A aprovação sem manifestação aceita a justificativa opcional e a registra só no ato")]
     public async Task Aprovacao_ComJustificativa_FicaNoAto()
     {
-        FatoCandidato fato = Fato(new ItemSobAprovacaoBuilder().Solicitado());
+        DadoCandidato dado = Dado(new ItemSobAprovacaoBuilder().Solicitado());
 
-        Result resultado = await DecidirAsync("DADO_DO_CANDIDATO", fato.Id, "APROVACAO", justificativa: Justificativa, classificacao: "PESSOAL");
+        Result resultado = await DecidirAsync("DADO_DO_CANDIDATO", dado.Id, "APROVACAO", justificativa: Justificativa, classificacao: "PESSOAL");
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        (fato.Aprovacao.Situacao, fato.Aprovacao.Justificativa).Should().Be((SituacaoDaAprovacao.Aprovada, (string?)null));
+        (dado.Aprovacao.Situacao, dado.Aprovacao.Justificativa).Should().Be((SituacaoDaAprovacao.Aprovada, (string?)null));
         AtoRegistrado().Justificativa.Should().Be(Justificativa);
     }
 
@@ -96,9 +96,9 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
     [Fact(DisplayName = "Com justificativa, a aprovação diante de manifestação desfavorável é gravada e o ato o registra")]
     public async Task DianteDeDesfavoravel_ComJustificativa_Aprova()
     {
-        FatoCandidato fato = Fato(new ItemSobAprovacaoBuilder().Solicitado().ComManifestacao("RECOMENDA_AJUSTE"));
+        DadoCandidato dado = Dado(new ItemSobAprovacaoBuilder().Solicitado().ComManifestacao("RECOMENDA_AJUSTE"));
 
-        Result resultado = await DecidirAsync("DADO_DO_CANDIDATO", fato.Id, "APROVACAO", justificativa: Justificativa, classificacao: "PESSOAL");
+        Result resultado = await DecidirAsync("DADO_DO_CANDIDATO", dado.Id, "APROVACAO", justificativa: Justificativa, classificacao: "PESSOAL");
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         AtoRegistrado().Should().Match<AtoDaProtecaoDoCatalogo>(a =>
@@ -113,16 +113,16 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
         (await DecidirAsync("TIPO_DOCUMENTO", laudo.Id, "APROVACAO")).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "A devolução do fato grava a justificativa aparada")]
-    public async Task Devolucao_DoFato()
+    [Fact(DisplayName = "A devolução do dado grava a justificativa aparada")]
+    public async Task Devolucao_DoDado()
     {
-        FatoCandidato fato = Fato(new ItemSobAprovacaoBuilder().Solicitado());
+        DadoCandidato dado = Dado(new ItemSobAprovacaoBuilder().Solicitado());
 
-        Result resultado = await DecidirAsync("DADO_DO_CANDIDATO", fato.Id, "DEVOLUCAO", justificativa: "  Dado desnecessário.  ", classificacao: "PESSOAL");
+        Result resultado = await DecidirAsync("DADO_DO_CANDIDATO", dado.Id, "DEVOLUCAO", justificativa: "  Dado desnecessário.  ", classificacao: "PESSOAL");
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        (fato.Aprovacao.Situacao, fato.Aprovacao.Justificativa).Should().Be((SituacaoDaAprovacao.Devolvida, "Dado desnecessário."));
-        AtoRegistrado().Should().Match<AtoDaProtecaoDoCatalogo>(a => a.Ato == AtoDaProtecao.Devolucao && a.Cadastro == CadastroDoCatalogo.Fato);
+        (dado.Aprovacao.Situacao, dado.Aprovacao.Justificativa).Should().Be((SituacaoDaAprovacao.Devolvida, "Dado desnecessário."));
+        AtoRegistrado().Should().Match<AtoDaProtecaoDoCatalogo>(a => a.Ato == AtoDaProtecao.Devolucao && a.Cadastro == CadastroDoCatalogo.Dado);
     }
 
     [Fact(DisplayName = "A decisão sobre o item fora de solicitação é recusada pelo circuito e não registra ato")]
@@ -148,12 +148,12 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
         laudo.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Solicitada);
     }
 
-    [Theory(DisplayName = "A corrida perdida no tipo e no fato responde o mesmo conflito e descarta o que não foi salvo")]
+    [Theory(DisplayName = "A corrida perdida no tipo e no dado responde o mesmo conflito e descarta o que não foi salvo")]
     [InlineData("TIPO_DOCUMENTO", "INTERNO")]
     [InlineData("DADO_DO_CANDIDATO", "PESSOAL")]
     public async Task Concorrencia_MesmoConflito(string cadastro, string classificacao)
     {
-        Guid id = cadastro == "DADO_DO_CANDIDATO" ? Fato(new ItemSobAprovacaoBuilder().Solicitado()).Id : Tipo(new ItemSobAprovacaoBuilder().Solicitado()).Id;
+        Guid id = cadastro == "DADO_DO_CANDIDATO" ? Dado(new ItemSobAprovacaoBuilder().Solicitado()).Id : Tipo(new ItemSobAprovacaoBuilder().Solicitado()).Id;
         _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<int>(new DbUpdateConcurrencyException()));
 
         Result resultado = await DecidirAsync(cadastro, id, "APROVACAO", classificacao: classificacao);
@@ -225,9 +225,9 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
     public async Task Inexistente_EFormaInvalida()
     {
         (await DecidirAsync("TIPO_DOCUMENTO", Guid.NewGuid(), "APROVACAO")).Error!.Code.Should().Be(TipoDocumentoErrorCodes.NaoEncontrado);
-        (await DecidirAsync("DADO_DO_CANDIDATO", Guid.NewGuid(), "APROVACAO")).Error!.Code.Should().Be(FatoCandidatoErrorCodes.NaoEncontrado);
+        (await DecidirAsync("DADO_DO_CANDIDATO", Guid.NewGuid(), "APROVACAO")).Error!.Code.Should().Be(DadoCandidatoErrorCodes.NaoEncontrado);
         (await DecidirAsync("MODALIDADE", Guid.NewGuid(), "APROVACAO")).Error!.Code.Should().Be(ProtecaoDoCatalogoErrorCodes.CadastroInvalido);
-        await _fatos.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _dados.Received(1).ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     private TipoDocumento Tipo(ItemSobAprovacaoBuilder montagem)
@@ -238,12 +238,12 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
         return tipo;
     }
 
-    private FatoCandidato Fato(ItemSobAprovacaoBuilder montagem)
+    private DadoCandidato Dado(ItemSobAprovacaoBuilder montagem)
     {
-        FatoCandidato fato = montagem.Fato();
-        _fatos.ObterPorIdAsync(fato.Id, Arg.Any<CancellationToken>()).Returns(fato);
-        _lida = (fato.Aprovacao.Ciclo.Numero, fato.Aprovacao.ManifestacoesNoCiclo);
-        return fato;
+        DadoCandidato dado = montagem.Dado();
+        _dados.ObterPorIdAsync(dado.Id, Arg.Any<CancellationToken>()).Returns(dado);
+        _lida = (dado.Aprovacao.Ciclo.Numero, dado.Aprovacao.ManifestacoesNoCiclo);
+        return dado;
     }
 
     private AtoDaProtecaoDoCatalogo AtoRegistrado() =>
@@ -258,7 +258,7 @@ public sealed class DecisaoNaProtecaoDoCatalogoTests
                 new DecisaoInformada(decisao, recomendada, justificativa),
                 new ProtecaoInformada(classificacao, "CUMPRIMENTO_OBRIGACAO_LEGAL", finalidade),
                 new LeituraInformada(_lida.Ciclo, _lida.Manifestacoes)),
-            new DecisaoNaProtecaoDoCatalogo(new ItensSobAprovacao(_tipos, _fatos), _atos, _unitOfWork, Relogio()),
+            new DecisaoNaProtecaoDoCatalogo(new ItensSobAprovacao(_tipos, _dados), _atos, _unitOfWork, Relogio()),
             UsuarioIsabella(),
             CancellationToken.None);
 }

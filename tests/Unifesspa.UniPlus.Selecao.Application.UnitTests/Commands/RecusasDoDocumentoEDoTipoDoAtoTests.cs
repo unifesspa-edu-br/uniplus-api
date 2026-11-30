@@ -201,7 +201,7 @@ public sealed class RecusasDoDocumentoEDoTipoDoAtoTests
     private static async Task AfirmarQueNadaFoiLidoNemGravadoAsync(CenarioDeRecusaNoCongelamento cenario, IEnumerable<object> eventos)
     {
         eventos.Should().BeEmpty();
-        cenario.Servicos.CatalogoDeFatos.ReceivedCalls().Should().BeEmpty();
+        cenario.Servicos.CatalogoDeDados.ReceivedCalls().Should().BeEmpty();
         cenario.Servicos.Canonicalizer.ReceivedCalls().Should().BeEmpty();
         await cenario.Servicos.NadaFoiGravadoAsync();
         cenario.AfirmarQueNaoTransitou();

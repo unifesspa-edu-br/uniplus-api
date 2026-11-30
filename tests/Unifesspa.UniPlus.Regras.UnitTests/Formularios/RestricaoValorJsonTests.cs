@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 public sealed class RestricaoValorJsonTests
 {
-    [Fact(DisplayName = "Cada tipo de restrição volta da forma gravada com os mesmos limites, grupos e fatos")]
+    [Fact(DisplayName = "Cada tipo de restrição volta da forma gravada com os mesmos limites, grupos e dados")]
     public void ParaJsonEDeJson_PreservamCadaTipo()
     {
         RestricaoValor[] restricoes = RestricoesDeCadaTipo();
@@ -24,8 +24,8 @@ public sealed class RestricaoValorJsonTests
 
         RestricaoValorJson.ParaJson(lidas).ToJsonString().Should().Be(gravado.RootElement.GetRawText());
         lidas[0].Should().Be(new FaixaNumerica(1.5m, null));
-        ((OpcoesPermitidas)lidas[2]).Entradas[0].Quando!.FatosCitados.Should().Equal("IDADE");
-        ((OpcoesDasRespostas)lidas[3]).Fatos.Should().Equal("OPCAO_CURSO_1", "OPCAO_CURSO_2");
+        ((OpcoesPermitidas)lidas[2]).Entradas[0].Quando!.DadosCitados.Should().Equal("IDADE");
+        ((OpcoesDasRespostas)lidas[3]).Dados.Should().Equal("OPCAO_CURSO_1", "OPCAO_CURSO_2");
         lidas[4].Should().Be(new FaixaDeData(LimiteDeData.Fixo(new DateOnly(1906, 1, 1)), LimiteDeData.NoEnvio(anos: -16, dias: 0)));
     }
 
@@ -47,7 +47,7 @@ public sealed class RestricaoValorJsonTests
     [InlineData("""{"tipo":"FAIXA_NUMERICA","minimo":null,"maximo":null}""", RestricaoValorErrorCodes.LimitesIncoerentes)]
     [InlineData("""{"tipo":"TAMANHO_TEXTO","minimo":1.5}""", RestricaoValorErrorCodes.FormaJsonInvalida)]
     [InlineData("""{"tipo":"OPCOES_PERMITIDAS","entradas":[]}""", RestricaoValorErrorCodes.OpcoesVazias)]
-    [InlineData("""{"tipo":"OPCOES_DAS_RESPOSTAS","codigosDosDados":[]}""", RestricaoValorErrorCodes.FatosVazios)]
+    [InlineData("""{"tipo":"OPCOES_DAS_RESPOSTAS","codigosDosDados":[]}""", RestricaoValorErrorCodes.DadosVazios)]
     [InlineData("""{"tipo":"REGEX"}""", RestricaoValorErrorCodes.FormaJsonInvalida)]
     [InlineData("""{"tipo":"faixa_numerica","minimo":1}""", RestricaoValorErrorCodes.FormaJsonInvalida)]
     [InlineData("""{"tipo":"FORMATO_TEXTO"}""", RestricaoValorErrorCodes.FormaJsonInvalida)]

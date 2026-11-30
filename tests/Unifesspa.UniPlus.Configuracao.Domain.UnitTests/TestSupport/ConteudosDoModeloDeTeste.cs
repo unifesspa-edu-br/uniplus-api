@@ -11,17 +11,17 @@ internal static class ConteudosDoModeloDeTeste
 {
     public static readonly ConteudoDoModelo Vazio = new(null, [], [], [], [], []);
 
-    public static PredicadoDnf Quando(string fato, Operador operador = Operador.Igual) =>
-        Quando(fato, operador, JsonSerializer.SerializeToElement(true));
+    public static PredicadoDnf Quando(string dado, Operador operador = Operador.Igual) =>
+        Quando(dado, operador, JsonSerializer.SerializeToElement(true));
 
-    public static PredicadoDnf Quando(string fato, Operador operador, JsonElement valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, operador, valor).Value!)]).Value!;
+    public static PredicadoDnf Quando(string dado, Operador operador, JsonElement valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, operador, valor).Value!)]).Value!;
 
     public static PaginaDoModelo Pagina(string codigo = "DADOS", int ordem = 0, PredicadoDnf? exibicao = null) =>
         new(codigo, ordem, TipoPaginaFormulario.Secao, null, "Dados", null, null, exibicao);
 
-    public static ItemDoModelo Item(string fato, int ordem = 0, PredicadoDnf? exibicao = null) =>
-        new(fato, ordem, "DADOS", new ApresentacaoDoCampo(fato, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
+    public static ItemDoModelo Item(string dado, int ordem = 0, PredicadoDnf? exibicao = null) =>
+        new(dado, ordem, "DADOS", new ApresentacaoDoCampo(dado, TipoDeCampo.SimOuNao), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
 
     public static GrupoDoModelo Grupo(string codigo, int ordem = 0, PredicadoDnf? exibicao = null, params ItemDoModelo[] campos) =>
         new(codigo, ordem, "DADOS", "Grupo", new OcorrenciasDoGrupo(1, 10, IncluiCandidato: false), new ExibicaoEObrigatoriedade(exibicao, Obrigatoriedade.Sempre), campos);

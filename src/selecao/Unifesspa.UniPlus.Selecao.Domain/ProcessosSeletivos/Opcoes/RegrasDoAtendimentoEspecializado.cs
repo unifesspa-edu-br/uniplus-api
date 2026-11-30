@@ -17,10 +17,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
@@ -35,7 +35,7 @@ internal static class RegrasDoAtendimentoEspecializado
     internal static DomainError? Recusa(ConfiguracaoDeclarada configuracao, AtendimentoEspecializado atendimento)
     {
         HashSet<string> novosCodigos = [.. atendimento.Condicoes.Select(c => c.CondicaoCodigo)];
-        if (ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, AtendimentoEspecializado.FatoCondicaoAtendimento, novosCodigos))
+        if (ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, AtendimentoEspecializado.DadoCondicaoAtendimento, novosCodigos))
         {
             return new DomainError(
                 "ProcessoSeletivo.CondicaoAtendimentoReferenciadaPorExigenciaViva",
@@ -43,7 +43,7 @@ internal static class RegrasDoAtendimentoEspecializado
         }
 
         HashSet<string> novosRecursos = [.. atendimento.Recursos.Select(static r => r.RecursoCodigo)];
-        return ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, AtendimentoEspecializado.FatoRecursoAcessibilidade, novosRecursos)
+        return ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, AtendimentoEspecializado.DadoRecursoAcessibilidade, novosRecursos)
             ? new DomainError(
                 ProcessoSeletivoErrorCodes.RecursoAcessibilidadeReferenciadoPorCondicaoViva,
                 "Existe condição referenciando um código de recurso de acessibilidade que deixaria de ser ofertado — ajuste ou remova a condição antes de redefinir o atendimento especializado.")

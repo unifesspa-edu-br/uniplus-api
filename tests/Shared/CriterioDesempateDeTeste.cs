@@ -16,7 +16,7 @@ internal sealed record CriterioDesempateDeTeste
 
     private int? IdadeMinima { get; init; }
 
-    private string? Fato { get; init; }
+    private string? Dado { get; init; }
 
     private string? Operador { get; init; }
 
@@ -39,11 +39,11 @@ internal sealed record CriterioDesempateDeTeste
 
     public CriterioDesempateDeTeste ComIdadeMinima(int idadeMinima) => this with { IdadeMinima = idadeMinima, ComParametros = true };
 
-    public CriterioDesempateDeTeste ComPredicado(string? fato, string? operador, string? valor) =>
-        this with { Fato = fato, Operador = operador, Valor = valor, ComParametros = true };
+    public CriterioDesempateDeTeste ComPredicado(string? dado, string? operador, string? valor) =>
+        this with { Dado = dado, Operador = operador, Valor = valor, ComParametros = true };
 
     public CriterioDesempateDeTeste ComAreas(params string[] areas) => this with { Areas = areas, ComParametros = true };
 
     public CriterioDesempateInput Construir() =>
-        new(Ordem, Regra, ComParametros ? new ParametrosDoCriterioDesempateInput(EtapaRef, IdadeMinima, Fato, Operador, Valor, Areas) : null);
+        new(Ordem, Regra, ComParametros ? new ParametrosDoCriterioDesempateInput(EtapaRef, IdadeMinima, Dado, Operador, Valor, Areas) : null);
 }

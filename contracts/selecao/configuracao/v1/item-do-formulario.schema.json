@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/item-do-formulario.schema.json",
   "title": "Item do formulário",
-  "description": "Um fato do catálogo coletado pelo formulário. O item aponta o fato pelo código; tipo de campo, formato, classificação de proteção e demais propriedades do fato vêm do catálogo e não se declaram aqui.",
+  "description": "Um dado do catálogo coletado pelo formulário. O item aponta o dado pelo código; tipo de campo, formato, classificação de proteção e demais propriedades do dado vêm do catálogo e não se declaram aqui.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,8 +10,8 @@
   ],
   "properties": {
     "codigoDoDado": {
-      "title": "Fato",
-      "description": "Código do fato no catálogo, de 1 a 50 caracteres. Cada fato é coletado por um só formulário do processo.",
+      "title": "Dado",
+      "description": "Código do dado no catálogo, de 1 a 50 caracteres. Cada dado é coletado por um só formulário do processo.",
       "maxLength": 50,
       "$ref": "comuns.schema.json#/$defs/codigoDeCadastro"
     },
@@ -57,7 +57,7 @@
     },
     "exibicao": {
       "title": "Precondição",
-      "description": "Condição para o fato ser coletado. Nula ou ausente: é sempre coletado. A lista vazia nunca é verdadeira.",
+      "description": "Condição para o dado ser coletado. Nula ou ausente: é sempre coletado. A lista vazia nunca é verdadeira.",
       "anyOf": [
         {
           "type": "null"
@@ -122,7 +122,7 @@
     },
     "opcao": {
       "title": "Opção declarada",
-      "description": "Uma opção de resposta do fato.",
+      "description": "Uma opção de resposta do dado.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -131,7 +131,7 @@
       "properties": {
         "codigo": {
           "title": "Código",
-          "description": "Código da opção, de 1 a 60 caracteres, único no fato.",
+          "description": "Código da opção, de 1 a 60 caracteres, único no dado.",
           "$ref": "#/$defs/codigoDaOpcao"
         },
         "rotulo": {
@@ -144,7 +144,7 @@
     },
     "codigoDaOpcao": {
       "title": "Código da opção",
-      "description": "Texto de 1 a 60 caracteres, único no fato.",
+      "description": "Texto de 1 a 60 caracteres, único no dado.",
       "type": "string",
       "minLength": 1,
       "maxLength": 60,

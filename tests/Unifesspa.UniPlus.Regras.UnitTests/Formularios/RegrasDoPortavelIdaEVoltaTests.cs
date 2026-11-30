@@ -64,7 +64,7 @@ public sealed class RegrasDoPortavelIdaEVoltaTests
         DefinicaoItem subitem = new("NOME", null, Obrigatoriedade.Sempre, [], null);
         DefinicaoGrupo grupo = new("FAMILIA", anterior, Obrigatoriedade.Quando(anterior), 0, 3, [subitem], false);
         DefinicaoTermo termo = new("TERMO", anterior, Obrigatoriedade.Quando(anterior));
-        DerivacaoDoFato derivacao = DerivacaoDoFato.CriarBooleana("DERIVADO", [RegraDerivacao.CriarBooleana(anterior)], ["ANTERIOR"]).Value!;
+        DerivacaoDoDado derivacao = DerivacaoDoDado.CriarBooleana("DERIVADO", [RegraDerivacao.CriarBooleana(anterior)], ["ANTERIOR"]).Value!;
 
         return new DefinicaoFormulario([new DefinicaoPagina("DADOS", anterior, [], [grupo])], [termo], [derivacao], []);
     }

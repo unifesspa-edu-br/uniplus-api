@@ -19,7 +19,7 @@ internal static class LeituraDosItensColetados
     private const string CampoDoDado = "codigoDoDado";
 
     private static readonly DomainError CopiaIncompleta = new(
-        ProcessoSeletivoErrorCodes.FatoComProtecaoPendente,
+        ProcessoSeletivoErrorCodes.DadoComProtecaoPendente,
         "O dado do candidato não tem, no catálogo, a hipótese legal, a finalidade do tratamento e a descrição que o item copia; peça ao administrador do catálogo que as complete.");
 
     private static readonly DomainError OrdemInvalida = new(
@@ -56,7 +56,7 @@ internal static class LeituraDosItensColetados
     {
         (RegrasDoItemLidas regras, int? ordem) = lidos;
         ApresentacaoDoCampo apresentacao = new(item.Rotulo ?? string.Empty, tipo, item.Ajuda, item.PedirConfirmacao ?? false);
-        Result<FatoColetado> criado = FatoColetado.Criar(item.CodigoDoDado!, ordem, item.PaginaCodigo, apresentacao, regras.Montadas!, dado.Copia, formulario);
+        Result<DadoColetado> criado = DadoColetado.Criar(item.CodigoDoDado!, ordem, item.PaginaCodigo, apresentacao, regras.Montadas!, dado.Copia, formulario);
 
         return new(
             criado.IsSuccess ? criado.Value : null,
@@ -75,7 +75,7 @@ internal static class LeituraDosItensColetados
         }
 
         return dado is null
-            ? [new FieldError(CampoDoDado, ConferenciaNoCatalogo.FatoDesconhecido())]
+            ? [new FieldError(CampoDoDado, ConferenciaNoCatalogo.DadoDesconhecido())]
             : DoDadoCitado(dado);
     }
 
@@ -99,6 +99,6 @@ internal static class LeituraDosItensColetados
 
         return dado is null
             ? FormaDoItem.Conferir(item.CodigoDoDado, ordem.ParaConferir(0), apresentacao, null, regras.Lidas)
-            : FatoColetado.ConferirForma(item.CodigoDoDado ?? string.Empty, ordem.ParaConferir(0), apresentacao, regras.Lidas, dado.Copia);
+            : DadoColetado.ConferirForma(item.CodigoDoDado ?? string.Empty, ordem.ParaConferir(0), apresentacao, regras.Lidas, dado.Copia);
     }
 }

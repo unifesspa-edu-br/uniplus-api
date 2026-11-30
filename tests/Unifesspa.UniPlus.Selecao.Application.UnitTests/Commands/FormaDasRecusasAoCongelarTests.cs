@@ -106,17 +106,17 @@ public sealed class FormaDasRecusasAoCongelarTests
         eventos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A proteção pendente do tipo e do fato chega com os dois erros, nessa ordem")]
+    [Fact(DisplayName = "A proteção pendente do tipo e do dado chega com os dois erros, nessa ordem")]
     public async Task Protecao_ChegaComOsDoisErrosNaOrdem()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         cenario.ComTipoDaExigenciaPendente();
-        await cenario.ComFatoCitadoPendenteAsync();
+        await cenario.ComDadoCitadoPendenteAsync();
 
         (Result resposta, _) = await cenario.RetificarAsync();
 
         resposta.Errors.Select(static e => e.Error.Code).Should().Equal(
-            "ProcessoSeletivo.TipoDocumentoComProtecaoPendente", "ProcessoSeletivo.FatoComProtecaoPendente");
+            "ProcessoSeletivo.TipoDocumentoComProtecaoPendente", "ProcessoSeletivo.DadoComProtecaoPendente");
     }
 
     [Fact(DisplayName = "A recusa da conferência da configuração chega com o campo do documento em que se corrige")]
@@ -241,7 +241,7 @@ public sealed class FormaDasRecusasAoCongelarTests
 
     private static ServicosDoCongelamentoDeTeste ServicosComORgUfPorMunicipio(ProcessoSeletivo processo) =>
         ServicosDoCongelamentoDeTeste.Para(processo)
-            .ComCatalogoDeFatos(CatalogoComORgUfPorMunicipio())
+            .ComCatalogoDeDados(CatalogoComORgUfPorMunicipio())
             .ComUnidades(ResolvedorDeUnidadeDeTeste.Com());
 
     private static async Task<Result<RecopiadoAoCongelar>> RecopiaEsperadaAsync(ServicosDoCongelamentoDeTeste servicos, ProcessoSeletivo processo)
@@ -251,12 +251,12 @@ public sealed class FormaDasRecusasAoCongelarTests
         return await servicos.Recopia().RecopiarAsync(processo, catalogo, new PrimeiraPublicacao(), Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial.MunicipiosConferidosNoGeo.Nenhum, CancellationToken.None);
     }
 
-    private static IFatoCandidatoReader CatalogoComORgUfPorMunicipio()
+    private static IDadoCandidatoReader CatalogoComORgUfPorMunicipio()
     {
-        IReadOnlyList<FatoCandidatoView> fatos =
-            [.. CatalogoDoConjuntoBasico.Fatos.Select(static f => f.Codigo == "RG_UF" ? f with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios) } : f)];
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(fatos);
+        IReadOnlyList<DadoCandidatoView> dados =
+            [.. CatalogoDoConjuntoBasico.Dados.Select(static f => f.Codigo == "RG_UF" ? f with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios) } : f)];
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(dados);
 
         return catalogo;
     }

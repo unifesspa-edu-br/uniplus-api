@@ -52,7 +52,7 @@ internal sealed class TipoDeficienciaConfiguration
         builder.Property(t => t.Nome).HasMaxLength(NomeMaxLength).IsRequired();
 
         // Descrição obrigatória (ADR-0116): serve também como a descrição por
-        // valor do fato TIPO_DEFICIENCIA (DECLARADO).
+        // valor do dado TIPO_DEFICIENCIA (DECLARADO).
         builder.Property(t => t.Descricao).HasMaxLength(DescricaoMaxLength).IsRequired();
 
         // Permanente (ADR-0116): nullable — null = ainda não classificado pelo

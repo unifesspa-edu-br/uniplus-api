@@ -16,9 +16,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// As exigências que a fase da inscrição ainda não decide: a exigência cujo gatilho cita um fato perguntado por um
-/// formulário de fase posterior à da inscrição fica bloqueada, e a de fato perguntado até a fase da inscrição, não.
-/// Cada formulário pergunta um fato próprio e tem uma exigência citando esse fato.
+/// As exigências que a fase da inscrição ainda não decide: a exigência cujo gatilho cita um dado perguntado por um
+/// formulário de fase posterior à da inscrição fica bloqueada, e a de dado perguntado até a fase da inscrição, não.
+/// Cada formulário pergunta um dado próprio e tem uma exigência citando esse dado.
 /// </summary>
 public sealed class ExigenciasDeFasePosteriorTests
 {
@@ -119,7 +119,7 @@ public sealed class ExigenciasDeFasePosteriorTests
         FaseCronograma isencao = FaseDeTeste.Criar(1, "ISENCAO", coletaSolicitacaoIsencao: true);
 
         IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.Na(
-            Configuracao([isencao], (PapelDoFormularioDeTeste.IsencaoTaxa, isencao.Id)).Configuracao, SemFatosConhecidos);
+            Configuracao([isencao], (PapelDoFormularioDeTeste.IsencaoTaxa, isencao.Id)).Configuracao, SemDadosConhecidos);
 
         bloqueadas.Should().BeEmpty();
     }
@@ -134,7 +134,7 @@ public sealed class ExigenciasDeFasePosteriorTests
                 [habilitacao],
                 (PapelDoFormularioDeTeste.Inscricao, Guid.CreateVersion7()),
                 (PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id)).Configuracao,
-            SemFatosConhecidos);
+            SemDadosConhecidos);
 
         bloqueadas.Should().BeEmpty();
     }
@@ -146,18 +146,18 @@ public sealed class ExigenciasDeFasePosteriorTests
         FaseCronograma[] fases = [FaseReidratada(identidade, 1), FaseReidratada(identidade, 2)];
         ConfiguracaoAvaliavel configuracao = Configuracao(fases, (PapelDoFormularioDeTeste.Inscricao, identidade)).Configuracao;
 
-        Func<IReadOnlySet<Guid>> consultar = () => ExigenciasDeFasePosterior.Na(configuracao, SemFatosConhecidos);
+        Func<IReadOnlySet<Guid>> consultar = () => ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
 
         consultar.Should().Throw<ArgumentException>();
     }
 
-    private static Dictionary<string, FatoResolvido> SemFatosConhecidos { get; } = new(StringComparer.Ordinal);
+    private static Dictionary<string, DadoResolvido> SemDadosConhecidos { get; } = new(StringComparer.Ordinal);
 
     private static List<PapelDoFormularioDeTeste> PapeisBloqueadosNa(
         FaseCronograma[] fases, params (PapelDoFormularioDeTeste Papel, Guid FaseId)[] formularios)
     {
         (ConfiguracaoAvaliavel configuracao, Dictionary<PapelDoFormularioDeTeste, Guid> exigencias) = Configuracao(fases, formularios);
-        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.Na(configuracao, SemFatosConhecidos);
+        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
 
         return [.. Papeis.Where(f => bloqueadas.Contains(exigencias[f]))];
     }
@@ -165,7 +165,7 @@ public sealed class ExigenciasDeFasePosteriorTests
     private static (ConfiguracaoAvaliavel Configuracao, Dictionary<PapelDoFormularioDeTeste, Guid> ExigenciaPorPapel) Configuracao(
         FaseCronograma[] fases, params (PapelDoFormularioDeTeste Papel, Guid FaseId)[] formularios)
     {
-        Dictionary<PapelDoFormularioDeTeste, DocumentoExigido> documentos = Papeis.ToDictionary(static f => f, f => ExigenciaDoFato(fases[0], FatoDe(f)));
+        Dictionary<PapelDoFormularioDeTeste, DocumentoExigido> documentos = Papeis.ToDictionary(static f => f, f => ExigenciaDoDado(fases[0], DadoDe(f)));
         ConfiguracaoAvaliavel configuracao = new(
             DefinicaoComUmaPaginaPorFormulario(),
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
@@ -182,20 +182,20 @@ public sealed class ExigenciasDeFasePosteriorTests
     private static DefinicaoFormulario DefinicaoComUmaPaginaPorFormulario() =>
         new(
             [.. Papeis.Select(static f => new DefinicaoPagina(
-                DefinicaoDoProcesso.CodigoDaPagina(FormularioDeTeste.CodigoDoPapel(f), Secao), null, [new DefinicaoItem(FatoDe(f), null, Obrigatoriedade.Sempre, [])]))],
+                DefinicaoDoProcesso.CodigoDaPagina(FormularioDeTeste.CodigoDoPapel(f), Secao), null, [new DefinicaoItem(DadoDe(f), null, Obrigatoriedade.Sempre, [])]))],
             [],
             []);
 
-    private static string FatoDe(PapelDoFormularioDeTeste papel) => $"FATO_DA_{papel}".ToUpperInvariant();
+    private static string DadoDe(PapelDoFormularioDeTeste papel) => $"DADO_DA_{papel}".ToUpperInvariant();
 
-    private static DocumentoExigido ExigenciaDoFato(FaseCronograma fase, string fato) =>
+    private static DocumentoExigido ExigenciaDoDado(FaseCronograma fase, string dado) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COMPROVANTE", "Comprovante", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(fase.Id, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static FormularioProcesso Formulario(PapelDoFormularioDeTeste papel, Guid faseId) =>

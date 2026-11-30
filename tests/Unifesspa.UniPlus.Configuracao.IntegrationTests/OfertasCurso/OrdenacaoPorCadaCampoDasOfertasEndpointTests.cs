@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Cada campo que a listagem de ofertas publica para ordenação ordena de fato por ele, nos dois sentidos. Cada campo tem
+/// Cada campo que a listagem de ofertas publica para ordenação ordena de dado por ele, nos dois sentidos. Cada campo tem
 /// um cenário próprio, com duas ofertas cujo valor naquele campo põe a segunda antes da primeira; um campo novo sem
 /// cenário falha por não estar no dicionário.
 /// </summary>

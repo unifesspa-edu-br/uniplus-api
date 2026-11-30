@@ -181,7 +181,7 @@ internal static class ApoioDosFormulariosDosRecursos
         FormularioProcesso formulario = FormularioProcesso.Criar(declarado, cronograma, null, FormularioDeTeste.Paginas()).Value!;
         ColetaDeclarada coleta = declaracao.Coleta;
         ColetaDeclarada nova = new(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
-            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
         return new(declaracao.Identidade, declaracao.Cronograma, declaracao.Avaliacao, declaracao.Vagas, declaracao.Exigencias, nova, declaracao.DivulgacaoETaxa);
     }
 }

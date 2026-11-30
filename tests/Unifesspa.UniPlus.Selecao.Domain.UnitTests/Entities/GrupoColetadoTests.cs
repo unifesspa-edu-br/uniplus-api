@@ -30,7 +30,7 @@ public sealed class GrupoColetadoTests
     [Fact(DisplayName = "Campos de formulários diferentes são erro de programação: o grupo tem o formulário dos seus campos")]
     public void Criar_CamposDeFormulariosDiferentes_Lanca()
     {
-        FatoColetado[] campos = CamposDe(
+        DadoColetado[] campos = CamposDe(
             LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Inscricao), LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Habilitacao));
 
         FluentActions.Invoking(() => GrupoColetado.Criar("COMPOSICAO_FAMILIAR", 0, FormularioDeTeste.Secao, "Composição familiar", ZeroACinco, SempreNunca, campos))
@@ -40,7 +40,7 @@ public sealed class GrupoColetadoTests
     [Fact(DisplayName = "A conferência da forma não lança com campos de formulários diferentes e acusa a forma do grupo")]
     public void ConferirForma_CamposDeFormulariosDiferentes_ConfereAFormaSemLancar()
     {
-        FatoColetado[] campos = CamposDe(
+        DadoColetado[] campos = CamposDe(
             LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Inscricao), LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Habilitacao));
 
         List<FieldError> erros = GrupoColetado.ConferirForma(" ", 0, "Composição familiar", ZeroACinco, SempreNunca, campos);
@@ -51,7 +51,7 @@ public sealed class GrupoColetadoTests
     [Fact(DisplayName = "A forma recusada devolve a falha antes de olhar o formulário dos campos")]
     public void Criar_FormaRecusadaComFormulariosDiferentes_DevolveAFalha()
     {
-        FatoColetado[] campos = CamposDe(
+        DadoColetado[] campos = CamposDe(
             LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Inscricao), LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Habilitacao));
 
         Result<GrupoColetado> resultado = GrupoColetado.Criar(" ", 0, FormularioDeTeste.Secao, "Composição familiar", ZeroACinco, SempreNunca, campos);
@@ -59,10 +59,10 @@ public sealed class GrupoColetadoTests
         resultado.Errors.Select(static e => e.Error.Code).Should().Equal(GrupoFormularioErrorCodes.CodigoInvalido);
     }
 
-    private static FatoColetado[] CamposDe(FormularioProcesso parentesco, FormularioProcesso renda) =>
+    private static DadoColetado[] CamposDe(FormularioProcesso parentesco, FormularioProcesso renda) =>
     [
-        FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).NoFormulario(parentesco).Construir(),
-        FatoColetadoDeTeste.Coletando("RENDA", 1).NoFormulario(renda).Construir(),
+        DadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).NoFormulario(parentesco).Construir(),
+        DadoColetadoDeTeste.Coletando("RENDA", 1).NoFormulario(renda).Construir(),
     ];
 
     [Fact(DisplayName = "As violações da forma e a falta do parentesco do candidato saem juntas, na ordem da forma e depois do candidato")]
@@ -71,7 +71,7 @@ public sealed class GrupoColetadoTests
         Result<GrupoColetado> resultado = GrupoColetadoDeTeste.Agrupando(" ", 0)
             .IncluindoOCandidato()
             .ComOcorrencias(1, 5)
-            .ComCampos(FatoColetadoDeTeste.Coletando("RENDA", 0).Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando("RENDA", 0).Construir())
             .Criar();
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Equal(
@@ -80,7 +80,7 @@ public sealed class GrupoColetadoTests
 
     [Fact(DisplayName = "O grupo que não inclui o candidato não precisa do parentesco")]
     public void Criar_GrupoSemCandidatoSemParentesco_Cria() =>
-        GrupoColetadoDeTeste.Agrupando("RENDAS", 0).ComCampos(FatoColetadoDeTeste.Coletando("RENDA", 0).Construir()).Criar().IsSuccess.Should().BeTrue();
+        GrupoColetadoDeTeste.Agrupando("RENDAS", 0).ComCampos(DadoColetadoDeTeste.Coletando("RENDA", 0).Construir()).Criar().IsSuccess.Should().BeTrue();
 
     [Fact(DisplayName = "As ocorrências e as regras calculadas refletem o que foi criado")]
     public void Criar_GrupoValido_OcorrenciasERegrasCalculadas()
@@ -89,7 +89,7 @@ public sealed class GrupoColetadoTests
             .ComOcorrencias(1, null)
             .IncluindoOCandidato()
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(FatoColetadoDeTeste.Coletando(CandidatoComoMembro.FatoParentesco, 0).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 0).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
 
         grupo.Ocorrencias.Should().Be(new OcorrenciasDoGrupo(1, null, IncluiCandidato: true));
@@ -99,7 +99,7 @@ public sealed class GrupoColetadoTests
     [Fact(DisplayName = "A seção fica como enviada e o rótulo é aparado, e cada campo é ligado ao grupo")]
     public void Criar_SecaoERotuloComEspacos_GravaSecaoELigaOsCampos()
     {
-        FatoColetado campo = FatoColetadoDeTeste.Coletando("RENDA", 0).Construir();
+        DadoColetado campo = DadoColetadoDeTeste.Coletando("RENDA", 0).Construir();
 
         GrupoColetado grupo = GrupoColetado.Criar("RENDAS", 0, " DADOS ", " Rendas ", ZeroACinco, SempreNunca, [campo]).Value!;
 

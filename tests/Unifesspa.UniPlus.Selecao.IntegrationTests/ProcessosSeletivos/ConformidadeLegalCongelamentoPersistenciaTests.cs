@@ -80,8 +80,8 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
         ModalidadeSelecionada modalidade = CriarModalidade();
         ConfiguracaoDistribuicaoVagas distribuicao = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "a"), Modalidades = [modalidade] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-        processo.DefinirDistribuicaoVagas([distribuicao], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        processo.DefinirDistribuicaoVagas([distribuicao], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
     private static ModalidadeSelecionada CriarModalidade() =>
@@ -161,7 +161,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
         ObrigatoriedadeLegalRepository obrigatoriedadeLegalRepository = new(readContext);
         IReadOnlyList<ObrigatoriedadeLegal> vigentes = await obrigatoriedadeLegalRepository
             .ObterVigentesParaTipoProcessoAsync(processo.Identidade.Conferida().TipoProcesso.ToString(), DataDeCorte, CancellationToken.None);
-        ResultadoConformidade conformidade = AvaliadorConformidadeLegal.Avaliar(processo, processo.Identidade.Conferida().TipoProcesso.ToString(), vigentes, IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo);
+        ResultadoConformidade conformidade = AvaliadorConformidadeLegal.Avaliar(processo, processo.Identidade.Conferida().TipoProcesso.ToString(), vigentes, IdentidadesDe(processo), DadosDeModalidadeDeTeste.DoCatalogo);
         conformidade.Regras.Should().OnlyContain(static r => r.Aprovada, "pré-condição do teste — o processo satisfaz a regra semeada");
 
         return conformidade;
@@ -200,7 +200,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
     private static VersaoConfiguracao Publicar(ProcessoSeletivo processo, DocumentoAPublicar documento, DadosEdital dados, ResultadoConformidade conformidade)
     {
         SnapshotCanonico canonico = Canonicalizer.Canonicalizar(
-            new EntradaCanonicalizacao(processo, dados, documento.HashSha256!, FusoInstitucional.ZoneId, Conformidade: conformidade, Retificacao: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+            new EntradaCanonicalizacao(processo, dados, documento.HashSha256!, FusoInstitucional.ZoneId, Conformidade: conformidade, Retificacao: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
         Result<VersaoConfiguracao> publicarResult = processo.Publicar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(canonico.Bytes, canonico.SchemaVersion, canonico.AlgoritmoHash, documento.HashSha256!), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() });
@@ -253,7 +253,7 @@ public sealed class ConformidadeLegalCongelamentoPersistenciaTests : IClassFixtu
         IReadOnlyList<ObrigatoriedadeLegal> vigentesAgora = await freshRepository
             .ObterVigentesParaTipoProcessoAsync(processoVivo.Identidade.Conferida().TipoProcesso.ToString(), DataDeCorte, CancellationToken.None);
         ResultadoConformidade recomputado = AvaliadorConformidadeLegal.Avaliar(
-            processoVivo, processoVivo.Identidade.Conferida().TipoProcesso.ToString(), vigentesAgora, IdentidadesDe(processoVivo), FatosDeModalidadeDeTeste.DoCatalogo);
+            processoVivo, processoVivo.Identidade.Conferida().TipoProcesso.ToString(), vigentesAgora, IdentidadesDe(processoVivo), DadosDeModalidadeDeTeste.DoCatalogo);
 
         return [.. recomputado.Regras.Select(r => (r.RegraId, r.Hash)).OrderBy(t => t.Item1)];
     }

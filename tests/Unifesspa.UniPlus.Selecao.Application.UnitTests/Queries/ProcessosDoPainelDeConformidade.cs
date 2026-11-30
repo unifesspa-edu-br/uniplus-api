@@ -69,7 +69,7 @@ internal static class ProcessosDoPainelDeConformidade
         processo.DefinirEtapas([]).IsSuccess.Should().BeTrue(
             "Story #851 §3.5: lista vazia é estado válido sob CLASSIFICACAO_IMPORTADA — sem etapa, não precisamos de fase que agrupe etapas");
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
-        processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseQueProduzResultadoSemColetarInscricao()], []).IsSuccess.Should().BeTrue();
         processo.DefinirTaxaInscricao(TaxaSemCobranca()).IsSuccess.Should().BeTrue();
@@ -83,7 +83,7 @@ internal static class ProcessosDoPainelDeConformidade
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS 2026 — SiSU", OrigemCandidatos.InscricaoPropria);
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!);
-        processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], FatosDeModalidadeDeTeste.DoCatalogo);
+        processo.DefinirDistribuicaoVagas([DistribuicaoComAmpla()], DadosDeModalidadeDeTeste.DoCatalogo);
         processo.DefinirClassificacao(ClassificacaoPorMediaPonderada());
         processo.DefinirCronogramaFases([FaseConforme()], []);
         processo.DefinirEtapas([EtapaDaProvaObjetivaNoResultadoFinal()]);
@@ -105,9 +105,9 @@ internal static class ProcessosDoPainelDeConformidade
         return processo;
     }
 
-    /// <summary>Processo conforme cuja única exigência documental é do tipo dado, comprovando os fatos dados.</summary>
+    /// <summary>Processo conforme cuja única exigência documental é do tipo dado, comprovando os dados dados.</summary>
     public static ProcessoSeletivo QueExigeODocumento(
-        string nome, TipoDocumentoView tipo, IReadOnlyList<string>? fatosComprovados = null, string? dadoDoGatilho = null)
+        string nome, TipoDocumentoView tipo, IReadOnlyList<string>? dadosComprovados = null, string? dadoDoGatilho = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar(nome, out Guid faseId);
         DocumentoExigido exigencia = ComGatilhoNoDado(DocumentoExigidoDeTeste.Novo(), dadoDoGatilho)
@@ -115,7 +115,7 @@ internal static class ProcessosDoPainelDeConformidade
             .ComTipoDeOrigem(tipo.Id)
             .ComTipo(tipo.Codigo, tipo.Nome, tipo.Categoria)
             .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
-            .ComFatosComprovados(fatosComprovados)
+            .ComDadosComprovados(dadosComprovados)
             .Criar().Value!;
         Result definida = processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);
         definida.IsSuccess.Should().BeTrue(definida.Error?.Message);
@@ -140,7 +140,7 @@ internal static class ProcessosDoPainelDeConformidade
 
         return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 50, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regraInstitucional, Modalidades = [ampla] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
     }
 
     private static ConfiguracaoClassificacao ClassificacaoImportada() =>

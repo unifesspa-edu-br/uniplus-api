@@ -5,11 +5,11 @@ using Unifesspa.UniPlus.Configuracao.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// A identidade de um item sob o circuito de aprovação da proteção de dados: o cadastro (tipo de documento ou fato) e
+/// A identidade de um item sob o circuito de aprovação da proteção de dados: o cadastro (tipo de documento ou dado) e
 /// o identificador do item nele. Liga ao item a manifestação e o ato, que não guardam chave estrangeira para ele.
 /// </summary>
 /// <param name="Cadastro">O cadastro do item.</param>
-/// <param name="ItemId">O identificador do tipo de documento ou do fato.</param>
+/// <param name="ItemId">O identificador do tipo de documento ou do dado.</param>
 public readonly record struct ItemDaProtecao(CadastroDoCatalogo Cadastro, Guid ItemId)
 {
     /// <summary>

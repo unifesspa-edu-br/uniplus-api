@@ -46,13 +46,13 @@ internal static class RegraDeAplicabilidadeDaEntrada
             .Distinct()];
     }
 
-    public static async Task<CatalogoDeFatos> CarregarCatalogoAsync(
-        IFatoCandidatoRepository fatoRepository,
+    public static async Task<CatalogoDeDados> CarregarCatalogoAsync(
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidato> fatos = await fatoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoCandidato> dados = await dadoRepository.ListarTodosAsync(cancellationToken).ConfigureAwait(false);
         IReadOnlyList<PrecedenciaFase> precedencias = await precedenciaRepository.ListarVivasAsync(cancellationToken).ConfigureAwait(false);
-        return new CatalogoDeFatos(fatos, precedencias);
+        return new CatalogoDeDados(dados, precedencias);
     }
 }

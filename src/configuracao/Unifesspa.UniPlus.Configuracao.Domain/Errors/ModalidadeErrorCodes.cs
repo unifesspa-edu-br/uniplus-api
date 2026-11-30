@@ -57,10 +57,10 @@ public static class ModalidadeErrorCodes
     public const string AmplaConcorrenciaComCondicao = "Modalidade.AmplaConcorrenciaComCondicao";
     public const string CotaSemOpcaoPelasCotasDaLei = "Modalidade.CotaSemOpcaoPelasCotasDaLei";
     public const string AcaoAfirmativaComOpcaoPelasCotasDaLei = "Modalidade.AcaoAfirmativaComOpcaoPelasCotasDaLei";
-    public const string RegraCitaFatoNaoCitavel = "Modalidade.RegraCitaFatoNaoCitavel";
-    public const string RegraCitaFatoDesativado = "Modalidade.RegraCitaFatoDesativado";
+    public const string RegraCitaDadoNaoCitavel = "Modalidade.RegraCitaDadoNaoCitavel";
+    public const string RegraCitaDadoDesativado = "Modalidade.RegraCitaDadoDesativado";
     public const string RegraCitaValorDesativado = "Modalidade.RegraCitaValorDesativado";
-    public const string RegraCitaFatoPosteriorAInscricao = "Modalidade.RegraCitaFatoPosteriorAInscricao";
+    public const string RegraCitaDadoPosteriorAInscricao = "Modalidade.RegraCitaDadoPosteriorAInscricao";
     public const string RegraDependeDaModalidade = "Modalidade.RegraDependeDaModalidade";
 
     public const string NaoEncontrada = "Modalidade.NaoEncontrada";

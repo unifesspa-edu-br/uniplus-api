@@ -224,9 +224,9 @@ public sealed class ConferenciaDoConteudoDoModeloTests
         Codigos(erros).Should().Equal(
             ModeloFormularioErrorCodes.PressupostoTambemItem, ModeloFormularioErrorCodes.PressupostoRepetido, ModeloFormularioErrorCodes.PressupostoTambemItem);
         erros.Select(static e => e.Error.Message).Should().Equal(
-            "O fato é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição.",
-            "O fato aparece mais de uma vez entre os pressupostos.",
-            "O fato é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição.");
+            "O dado é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição.",
+            "O dado aparece mais de uma vez entre os pressupostos.",
+            "O dado é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição.");
     }
 
     [Fact(DisplayName = "A estrutura da declaração só é conferida sobre partes bem formadas")]
@@ -243,11 +243,11 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     public void ConteudoSemParte_NaoConfereEstruturaNemGrafoEConfereAsDemaisRegras()
     {
         ConteudoDoModelo foraDeSecao = Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null });
-        ConteudoDoModelo citaFatoQueNaoColeta = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_FATO")));
+        ConteudoDoModelo citaDadoQueNaoColeta = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_DADO")));
         ConteudoDoModelo pressupostoRepetido = Conteudo(Item("CERTIFICADO")) with { Pressupostos = ["SEXO", "SEXO"] };
 
         ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, foraDeSecao, SemDerivacoes, conteudoPorInteiro: false).Should().BeEmpty();
-        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, citaFatoQueNaoColeta, SemDerivacoes, conteudoPorInteiro: false).Should().BeEmpty();
+        ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, citaDadoQueNaoColeta, SemDerivacoes, conteudoPorInteiro: false).Should().BeEmpty();
         Codigos(ConferenciaDoConteudoDoModelo.Conferir(DeOutraFaseObrigatoria, pressupostoRepetido, SemDerivacoes, conteudoPorInteiro: false))
             .Should().Equal(ModeloFormularioErrorCodes.PressupostoRepetido);
     }
@@ -256,10 +256,10 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     public void ConteudoPorInteiro_ConfereEstruturaEGrafo()
     {
         ConteudoDoModelo foraDeSecao = Conteudo(Item("CERTIFICADO") with { PaginaCodigo = null });
-        ConteudoDoModelo citaFatoQueNaoColeta = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_FATO")));
+        ConteudoDoModelo citaDadoQueNaoColeta = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_DADO")));
 
         Codigos(Conferir(foraDeSecao)).Should().Equal(EstruturaFormularioErrorCodes.ItemForaDeSecao);
-        Codigos(Conferir(citaFatoQueNaoColeta)).Should().Equal(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        Codigos(Conferir(citaDadoQueNaoColeta)).Should().Equal(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact(DisplayName = "Com a declaração recusada no cadastro, a estrutura que depende dela não é conferida")]
@@ -293,8 +293,8 @@ public sealed class ConferenciaDoConteudoDoModeloTests
     }
 
     private static ItemDoModelo[] ItensComOPrimeiroSemRotulo(int quantidade) =>
-        [.. Enumerable.Range(0, quantidade).Select(static i => Item($"FATO_{i}", i).ComRotulo(i == 0 ? string.Empty : $"Fato {i}"))];
+        [.. Enumerable.Range(0, quantidade).Select(static i => Item($"DADO_{i}", i).ComRotulo(i == 0 ? string.Empty : $"Dado {i}"))];
 
     private static ItemDoModelo ComImpedimento(ItemDoModelo item) =>
-        item.ComImpedimento(new Impedimento(Quando(item.FatoCodigo), "Já possui o certificado."));
+        item.ComImpedimento(new Impedimento(Quando(item.DadoCodigo), "Já possui o certificado."));
 }

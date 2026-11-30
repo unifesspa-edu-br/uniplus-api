@@ -13,8 +13,8 @@ public sealed record CopiaDeModeloDeFormulario(
     CodigoDoFormulario Formulario,
     string? Titulo,
     IReadOnlyList<PaginaDoFormulario> Paginas,
-    IReadOnlyList<FatoColetado> Itens,
+    IReadOnlyList<DadoColetado> Itens,
     IReadOnlyList<GrupoColetado> Grupos,
     IReadOnlyList<TermoExigidoFormulario> Termos,
-    IReadOnlyList<ConfiguracaoDerivacaoFato> DerivacoesNovas,
+    IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesNovas,
     ModeloDeOrigem Origem);

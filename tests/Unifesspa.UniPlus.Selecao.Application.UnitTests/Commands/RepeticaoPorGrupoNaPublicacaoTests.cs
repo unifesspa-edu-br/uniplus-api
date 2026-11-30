@@ -58,7 +58,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
-            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
         eventos.Should().BeEmpty();
         painel!.Itens.Should().ContainSingle(item => item.Codigo == Item).Which.Ok.Should().BeFalse();
     }
@@ -67,7 +67,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     public async Task GrupoQuePassouParaFasePosterior_RecusaARetificacaoNoCampoDaRepeticao()
     {
         CenarioDeRetificacaoPublicada cenario = await PublicarParaRetificacaoAsync();
-        cenario.Servicos.ComCatalogoDeFatos(Catalogo("HABILITACAO")).ComTiposDocumento(Tipos());
+        cenario.Servicos.ComCatalogoDeDados(Catalogo("HABILITACAO")).ComTiposDocumento(Tipos());
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.Servicos.RetificarAsync(new RetificarProcessoSeletivoCommand(
             cenario.Processo.Id, PrecondicaoIfMatch.Curinga, ConfiguracaoDeTeste.SemMudancas, "Correção da coleta",
@@ -75,7 +75,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
 
         resposta.IsFailure.Should().BeTrue();
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
-            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
         eventos.Should().BeEmpty();
     }
 
@@ -84,7 +84,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
         ProcessoSeletivo processo = ProcessoQueRepeteOGrupoNaInscricao();
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDaHabilitacao()], []).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
-        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeFatos(Catalogo()).ComTiposDocumento(Tipos());
+        ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo).ComCatalogoDeDados(Catalogo()).ComTiposDocumento(Tipos());
         VersaoConfiguracao? versao = null;
         servicos.Repositorio.AdicionarVersaoConfiguracaoAsync(Arg.Do<VersaoConfiguracao>(v => versao = v), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         (Result resposta, _) = await servicos.PublicarAsync(new PublicarProcessoSeletivoCommand(
@@ -97,8 +97,8 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     private static ProcessoSeletivo ProcessoQueRepeteOGrupoNaInscricao()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS repetição por grupo", out Guid faseId);
-        FatoColetado[] itens = ItensDaInscricao(processo);
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [GrupoDaComposicao(itens.First().PaginaCodigo!)]).IsSuccess.Should().BeTrue();
+        DadoColetado[] itens = ItensDaInscricao(processo);
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [GrupoDaComposicao(itens.First().PaginaCodigo!)]).IsSuccess.Should().BeTrue();
         DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo()
             .NaFase(faseId)
             .ComTipoDeOrigem(Tipo.Id)
@@ -116,8 +116,8 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     {
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, FaseDaHabilitacao()], []).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, ItensDaInscricao(processo), []).IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [GrupoDaComposicao()]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, ItensDaInscricao(processo), []).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [GrupoDaComposicao()]).IsSuccess.Should().BeTrue();
     }
 
     private static FaseCronograma FaseDaHabilitacao() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
@@ -131,30 +131,30 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     private static GrupoColetado GrupoDaComposicao() => GrupoColetadoDeTeste.Agrupando(Composicao, 0)
         .ComOcorrencias(1, 10)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(DadoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
-    private static FatoColetado[] ItensDaInscricao(ProcessoSeletivo processo) =>
-        [.. processo.FatosColetados.Where(f => f.FormularioId == processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id)];
+    private static DadoColetado[] ItensDaInscricao(ProcessoSeletivo processo) =>
+        [.. processo.DadosColetados.Where(f => f.FormularioId == processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id)];
 
     private static GrupoColetado GrupoDaComposicao(string paginaCodigo) => GrupoColetadoDeTeste.Agrupando(Composicao, 99)
         .NaSecao(paginaCodigo)
         .ComOcorrencias(1, 10)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(DadoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
-    private static IFatoCandidatoReader Catalogo(string pontoResolucao = "INSCRICAO")
+    private static IDadoCandidatoReader Catalogo(string pontoResolucao = "INSCRICAO")
     {
-        FatoCandidatoView sobGuarda = CatalogoDoConjuntoBasico.Fatos.Single(static fato => fato.Codigo == "DESEJA_NOME_SOCIAL") with
+        DadoCandidatoView sobGuarda = CatalogoDoConjuntoBasico.Dados.Single(static dado => dado.Codigo == "DESEJA_NOME_SOCIAL") with
         {
             Codigo = "SOB_GUARDA_MEMBRO_FAMILIA",
             PontoResolucao = pontoResolucao,
             Nome = "Sob guarda",
             Binding = "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA",
-            Escopo = CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")),
+            Escopo = CodigoComRotulo<EscopoDado>.De(CatalogoDe<EscopoDado>.Obter("MEMBRO_GRUPO")),
         };
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
         leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com([sobGuarda]));
         return leitor;
     }
@@ -168,7 +168,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
 
     private static Task<(Result, IEnumerable<object>)> PublicarAsync(ProcessoSeletivo processo) =>
         ServicosDoCongelamentoDeTeste.Para(processo)
-            .ComCatalogoDeFatos(Catalogo())
+            .ComCatalogoDeDados(Catalogo())
             .ComTiposDocumento(Tipos())
             .PublicarAsync(new PublicarProcessoSeletivoCommand(
                 processo.Id, "001/2026", null, null, DocumentoEditalId: Guid.CreateVersion7(), Ato: PublicacaoDeTeste.NovoAto()));
@@ -181,7 +181,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
             .ComCodecs(Substitute.For<IRegistroCodecsEnvelope>())
             .ComRelogio(TimeProvider.System)
             .ComMotivosDeDecisaoDoProcesso(processo)
-            .ComCatalogoDeFatos(Catalogo())
+            .ComCatalogoDeDados(Catalogo())
             .ComTiposDocumento(Tipos())
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
     }

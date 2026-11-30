@@ -64,15 +64,15 @@ public sealed class EfeitosDoDesfechoDaVersao
     private async Task<IReadOnlyList<EnviarEmail>> AvisosAsync(
         Perfil perfil, DesfechoDaVersao desfecho, Identidade autor, CancellationToken cancellationToken)
     {
-        IReadOnlyList<EnviarEmail> doFato = await DoFatoAsync(perfil, desfecho, autor, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<EnviarEmail> doDado = await DoDadoAsync(perfil, desfecho, autor, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<EnviarEmail> etapaApta = desfecho.Gravar
             ? await _etapaApta.EmitirAsync(perfil, cancellationToken).ConfigureAwait(false)
             : [];
 
-        return [.. doFato, .. etapaApta];
+        return [.. doDado, .. etapaApta];
     }
 
-    private async Task<IReadOnlyList<EnviarEmail>> DoFatoAsync(
+    private async Task<IReadOnlyList<EnviarEmail>> DoDadoAsync(
         Perfil perfil, DesfechoDaVersao desfecho, Identidade autor, CancellationToken cancellationToken)
     {
         List<EnviarEmail> avisos = [];

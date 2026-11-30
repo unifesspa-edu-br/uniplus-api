@@ -10,7 +10,7 @@ informed:
   - "Equipe Configuração"
 ---
 
-# ADR-0116: Fato multi-fonte — origem, ponto de resolução, binding e `FatoValorDominio`
+# ADR-0116: Dado multi-fonte — origem, ponto de resolução, binding e `DadoValorDominio`
 
 ## Contexto e enunciado do problema
 
@@ -25,7 +25,7 @@ não resolvido na fase da exigência; (b) um **binding** concreto — a referên
 de onde/como o valor é produzido, para que "novo fato sem código" seja real e
 não apenas metadado decorativo; (c) **descrição por valor** de um domínio
 categórico, para orientar a escolha do candidato em fatos `DECLARADO` (ex.:
-o que é "TEA"), modelada como entidade filha `FatoValorDominio`.
+o que é "TEA"), modelada como entidade filha `DadoValorDominio`.
 
 Esta ADR refina a ADR-0111 nesses três pontos e ajusta a nomenclatura do eixo
 de origem — sem alterar sua governança (seed-governado, sem CRUD, ADR-0111
@@ -38,13 +38,13 @@ continua valendo integralmente nesse aspecto).
   dado que não existe ainda no momento em que precisaria ser avaliado.
 - "Novo fato usável sem código" exige que o fato declare **de onde** seu valor
   vem (o binding), não só metadado de classificação.
-- Fatos `DECLARADO` (seleção do candidato) precisam de descrição por valor —
+- Dados `DECLARADO` (seleção do candidato) precisam de descrição por valor —
   requisito de acessibilidade/clareza (o público inclui comunidades rurais e
   tradicionais, editais de Campo/PSIQ).
 
 ## Opções consideradas
 
-- **Origem:** manter `NaturezaFato` como está (`BrutoInformado`/`DeVontade`/
+- **Origem:** manter `NaturezaDado` como está (`BrutoInformado`/`DeVontade`/
   `Derivado`) e tratar `DERIVADO`/`DECLARADO`/`INTEGRACAO` como vocabulário só
   de documentação, com tradução implícita — **rejeitada**: cria uma camada de
   tradução permanente entre o código e o contrato/wire (fechado em PR4), sem
@@ -64,12 +64,12 @@ continua valendo integralmente nesse aspecto).
 ## Resultado da decisão
 
 **Origem (renomeia e reclassifica `Natureza`→`Origem`):** o enum
-`NaturezaFato` (`BrutoInformado`/`DeVontade`/`Derivado`) torna-se `OrigemFato`
+`NaturezaDado` (`BrutoInformado`/`DeVontade`/`Derivado`) torna-se `OrigemDado`
 (`Derivado`/`Declarado`/`Integracao`), refletindo exatamente o vocabulário do
 design da Story #917. `DeVontade` nunca foi semeado — é removido sem custo.
 Reclassificação real dos nove fatos (não uma renomeação mecânica):
 
-| Fato | Origem nova | Justificativa |
+| Dado | Origem nova | Justificativa |
 |---|---|---|
 | `FAIXA_ETARIA` | `Derivado` | Computada a partir da data de nascimento — o cálculo dos fatos derivados deriva o valor, o candidato não a responde diretamente |
 | `RENDA_PER_CAPITA` | `Derivado` | Computada como razão renda familiar ÷ integrantes — o fato em si é uma saída, não uma resposta direta |
@@ -81,9 +81,9 @@ SIGAA, issue #874). Esta reclassificação **não** afeta o resolvedor — a
 origem nunca alimenta a avaliação do predicado (invariante que a ADR-0111 já
 estabelecia para o eixo `Natureza`); o efeito é só descritivo/de binding.
 
-**Ponto de resolução:** `FatoCandidato.PontoResolucao: string`, validado
+**Ponto de resolução:** `DadoCandidato.PontoResolucao: string`, validado
 contra `TipoFaseCatalogo.EhCanonico(...)` (o conjunto fechado de catorze
-códigos, sem depender de linha viva em `tipos_de_fase` — decopla do fato de a
+códigos, sem depender de linha viva em `tipos_de_fase` — decopla do dado de a
 tabela ser povoada operacionalmente pós-deploy). Todos os fatos desta colheita
 (os nove existentes + `NACIONALIDADE`/`TIPO_DEFICIENCIA`) resolvem em
 `INSCRICAO`. A verificação que recusa uma condição citando fato de fase posterior
@@ -93,23 +93,23 @@ precedência entre fases já existente — migration `Inicial` do
 não é ordenada semanticamente) é implementado na Story #916 (PR2), que
 consome este campo.
 
-**Binding:** `FatoCandidato.Binding: string`, formato `"{PREFIXO}:{REFERENCIA}"`
+**Binding:** `DadoCandidato.Binding: string`, formato `"{PREFIXO}:{REFERENCIA}"`
 com prefixo coerente com a origem: `Derivado`→`ATRIBUTO_CANDIDATO:`;
 `Declarado`→`CAMPO_INSCRICAO:`; `Integracao`→`INTEGRACAO:`. A factory recusa
 prefixo incoerente com a origem declarada. O shape de wire completo (JSON
 estruturado por origem) é fechado na Story #919 (PR4); aqui fixa-se só a
 coerência mínima que sustenta a promessa de "sem código".
 
-**`FatoValorDominio`:** entidade filha de `FatoCandidato`
-(`Id, FatoCandidatoId, Codigo, Descricao, Ordem, Ativo`), unicidade
-`(FatoCandidatoId, Codigo)` (código normalizado trim, comparação ordinal),
+**`DadoValorDominio`:** entidade filha de `DadoCandidato`
+(`Id, DadoCandidatoId, Codigo, Descricao, Ordem, Ativo`), unicidade
+`(DadoCandidatoId, Codigo)` (código normalizado trim, comparação ordinal),
 `Descricao` obrigatória quando o fato pai é `Declarado`. Adicionada só pelo
-agregado `FatoCandidato.AdicionarValorDominio(...)` — o único que conhece a
+agregado `DadoCandidato.AdicionarValorDominio(...)` — o único que conhece a
 `Origem` do pai (para exigir descrição) e os irmãos já adicionados (para a
 unicidade). Substitui o array `jsonb ValoresDominio` **somente** para os fatos
 categóricos **estáticos** desta leva (`COR_RACA`, `SEXO`, `NACIONALIDADE`).
-Fatos categóricos de **escopo-processo** (`MODALIDADE`, `CONDICAO_ATENDIMENTO`,
-`TIPO_DEFICIENCIA`) continuam sem `ValoresDominio`/`FatoValorDominio` — seu
+Dados categóricos de **escopo-processo** (`MODALIDADE`, `CONDICAO_ATENDIMENTO`,
+`TIPO_DEFICIENCIA`) continuam sem `ValoresDominio`/`DadoValorDominio` — seu
 domínio vem de cadastro vivo + projeção do processo, nunca duplicado no
 catálogo de fatos ("não dois catálogos": a fonte de `TIPO_DEFICIENCIA` é o
 cadastro `TipoDeficiencia` já existente, projetado por `tipoDeficienciaIds`,
@@ -134,7 +134,7 @@ mesmo mecanismo de `OfertaAtendimentoEspecializado`/`OfertaTipoDeficiencia`).
   permanente entre modelo interno e wire.
 - `PontoResolucao`/`Binding` tornam "novo fato sem código" verificável, não
   apenas descritivo.
-- `FatoValorDominio` fecha a lacuna de descrição por valor sem duplicar
+- `DadoValorDominio` fecha a lacuna de descrição por valor sem duplicar
   catálogo para fatos de escopo-processo.
 
 ### Negativas
@@ -156,7 +156,7 @@ mesmo mecanismo de `OfertaAtendimentoEspecializado`/`OfertaTipoDeficiencia`).
 - Teste de unidade cobre a coerência prefixo-de-binding × origem (recusa
   binding com prefixo incoerente).
 - Teste de integração confere o seed do catálogo (11 fatos) contra esta ADR,
-  incluindo `PontoResolucao`/`Binding`/`FatoValorDominio`.
+  incluindo `PontoResolucao`/`Binding`/`DadoValorDominio`.
 
 ## Mais informações
 
@@ -174,7 +174,7 @@ mesmo mecanismo de `OfertaAtendimentoEspecializado`/`OfertaTipoDeficiencia`).
 ## Emenda 1 (2026-07-22) — `MODALIDADE` passa a derivado e o binding admite mais de um prefixo por origem
 
 Esta emenda registra decisões **prospectivas**: o código ainda classifica `MODALIDADE` como `Declarado`
-com binding `CAMPO_INSCRICAO:MODALIDADE`, e a factory de `FatoCandidato` ainda aceita um único prefixo
+com binding `CAMPO_INSCRICAO:MODALIDADE`, e a factory de `DadoCandidato` ainda aceita um único prefixo
 por origem. A emenda é pré-requisito das stories que implementam a derivação — decide antes, para que o
 código não nasça contradizendo a decisão registrada.
 
@@ -209,7 +209,7 @@ código novo apenas para satisfazer a letra da regra deixaria `MODALIDADE` como 
 vocabulário, com um sucessor idêntico ao lado. Depois da primeira publicação, a regra da ADR-0111 volta
 a valer integralmente, incluindo a exigência de código novo para mudança incompatível.
 
-O marco **não exige mecanismo em runtime**, e não é omissão. A entidade `FatoCandidato` já é imutável
+O marco **não exige mecanismo em runtime**, e não é omissão. A entidade `DadoCandidato` já é imutável
 nesses eixos por construção (propriedades sem mutador público), e ela continua assim: a reclassificação
 de um fato não acontece por chamada de domínio, mas por alteração do seed e migration — operação de
 desenvolvimento, sujeita a revisão de PR. O marco governa **o que um PR pode fazer**, e é aí que ele é
@@ -283,7 +283,7 @@ cadastro e congelada na publicação.
 
 ### 1.5 — O que a regra de derivação precisa ser para que este binding signifique algo
 
-`REGRA_DERIVACAO:{codigoDoFato}` só é uma promessa cumprida se a regra apontada for **determinística e
+`REGRA_DERIVACAO:{codigoDoDado}` só é uma promessa cumprida se a regra apontada for **determinística e
 congelável**. Hoje a configuração de modalidade guarda critérios como lista de texto livre, que não
 serve: texto livre não é avaliável, não tem vocabulário fechado e não pode ser congelado com garantia
 de que a mesma entrada produz a mesma saída.

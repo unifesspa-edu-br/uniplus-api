@@ -90,12 +90,12 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
         HashVersao = versao.Hash;
     }
 
-    /// <summary>Os fatos que as condições do termo citam, sem repetição.</summary>
-    public IReadOnlyCollection<string> FatosCitados =>
-        [.. (Exibicao?.FatosCitados ?? []).Concat(Obrigatoriedade.FatosCitados).Distinct(StringComparer.Ordinal)];
+    /// <summary>Os dados que as condições do termo citam, sem repetição.</summary>
+    public IReadOnlyCollection<string> DadosCitados =>
+        [.. (Exibicao?.DadosCitados ?? []).Concat(Obrigatoriedade.DadosCitados).Distinct(StringComparer.Ordinal)];
 
     /// <summary>O termo utilizado na conferência das dependências do formulário.</summary>
-    public TermoDoGrafo ParaGrafo() => new(Codigo, FatosCitados);
+    public TermoDoGrafo ParaGrafo() => new(Codigo, DadosCitados);
 
     /// <summary>A versão e o conteúdo fixados para conferir o aceite.</summary>
     public TermoAdmitido ParaAceite() => new(VersaoId, HashVersao);

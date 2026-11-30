@@ -48,7 +48,7 @@ public sealed record FormularioPortavel(
 {
     /// <summary>
     /// O formulário portável de uma definição. A oferta de valores não está na definição: quem monta a
-    /// definição a conhece e a passa aqui, por fato.
+    /// definição a conhece e a passa aqui, por dado.
     /// </summary>
     public static FormularioPortavel De(
         DefinicaoFormulario definicao, IReadOnlyDictionary<string, IReadOnlySet<string>>? ofertas = null)
@@ -75,7 +75,7 @@ public sealed record FormularioPortavel(
     }
 
     /// <summary>
-    /// A oferta de valores de cada campo que tem oferta, por fato — a dos itens e a dos subitens. Um fato
+    /// A oferta de valores de cada campo que tem oferta, por dado — a dos itens e a dos subitens. Um dado
     /// repetido não forma definição (<see cref="ParaDefinicao"/> o recusa); aqui fica a primeira oferta.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlySet<string>> Ofertas()
@@ -85,7 +85,7 @@ public sealed record FormularioPortavel(
             .SelectMany(static e => (e.Itens ?? []).Concat((e.Grupos ?? []).SelectMany(static g => g.Subitens ?? [])))
             .Where(static i => i.Oferta is not null))
         {
-            ofertas.TryAdd(item.FatoCodigo, new HashSet<string>(item.Oferta!, StringComparer.Ordinal));
+            ofertas.TryAdd(item.DadoCodigo, new HashSet<string>(item.Oferta!, StringComparer.Ordinal));
         }
 
         return ofertas;
@@ -137,15 +137,15 @@ public sealed record FormularioPortavel(
     {
         foreach (ItemPortavel item in itens)
         {
-            if (avaliados.Any(a => a.FatoCodigo == item.FatoCodigo && a.Visivel == Ternario.Verdadeiro)
-                && respostas.TryGetValue(item.FatoCodigo, out JsonElement valor) && valor.ValueKind != JsonValueKind.Null)
+            if (avaliados.Any(a => a.DadoCodigo == item.DadoCodigo && a.Visivel == Ternario.Verdadeiro)
+                && respostas.TryGetValue(item.DadoCodigo, out JsonElement valor) && valor.ValueKind != JsonValueKind.Null)
                 ConferirItem(item, valor, prefixo, envio, recusas);
         }
     }
 
     private static void ConferirItem(ItemPortavel item, JsonElement valor, string? prefixo, bool envio, List<FieldError> recusas)
     {
-        string campo = prefixo is null ? item.FatoCodigo : $"{prefixo}.{item.FatoCodigo}";
+        string campo = prefixo is null ? item.DadoCodigo : $"{prefixo}.{item.DadoCodigo}";
         bool lista = item.Multivalorado ?? valor.ValueKind == JsonValueKind.Array;
         if (!TipoAceito(item, valor, lista))
         {
@@ -194,19 +194,19 @@ public sealed record FormularioPortavel(
     private static TermoPortavel Termo(DefinicaoTermo termo) =>
         new(termo.Codigo, EntradaDeRegras.ParaEntrada(new ExibicaoEObrigatoriedade(termo.Exibicao, termo.Obrigatoriedade)));
 
-    private static DerivacaoPortavel Derivacao(DerivacaoDoFato derivacao) =>
+    private static DerivacaoPortavel Derivacao(DerivacaoDoDado derivacao) =>
         new(
-            derivacao.CodigoFato,
+            derivacao.CodigoDado,
             derivacao.Booleano,
             [.. derivacao.Regras.Select(static r => new RegraDerivacaoPortavel(EntradaDeRegras.ClausulasNaEntrada(r.Quando), r.Contribui))]);
 
     private static AgregadoPortavel Agregado(DefinicaoAgregado agregado) =>
-        new(agregado.Codigo, agregado.GrupoCodigo, agregado.FatoDeMembro, agregado.Operacao.Codigo());
+        new(agregado.Codigo, agregado.GrupoCodigo, agregado.DadoDeMembro, agregado.Operacao.Codigo());
 
     private static ItemPortavel Item(DefinicaoItem item, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertados) =>
         new(
-            item.FatoCodigo,
+            item.DadoCodigo,
             EntradaDeRegras.ParaEntrada(new RegrasDoCampo(item.Exibicao, item.Obrigatoriedade, item.Restricoes, item.Impedimento)),
-            ofertados.TryGetValue(item.FatoCodigo, out IReadOnlySet<string>? oferta) ? [.. oferta.Order(StringComparer.Ordinal)] : null,
+            ofertados.TryGetValue(item.DadoCodigo, out IReadOnlySet<string>? oferta) ? [.. oferta.Order(StringComparer.Ordinal)] : null,
             item.Formato);
 }

@@ -40,8 +40,8 @@ public sealed record ConjuntoDeDocumentosDoModelo(
             .Concat((GruposDeDocumentos ?? []).SelectMany(static (grupo, g) =>
                 grupo.Documentos.Select((documento, j) => (CaminhoDoDocumentoDoGrupo(g, j), documento))));
 
-    /// <summary>Os fatos que as condições dos documentos citam, inclusive o das opções que os multiplicam.</summary>
-    public IEnumerable<string> FatosCitados() => ComCaminho().SelectMany(static c => c.Documento.FatosCitados);
+    /// <summary>Os dados que as condições dos documentos citam, inclusive o das opções que os multiplicam.</summary>
+    public IEnumerable<string> DadosCitados() => ComCaminho().SelectMany(static c => c.Documento.DadosCitados);
 
     /// <summary>A condição de cada documento, com o caminho do campo dela no conteúdo do modelo.</summary>
     public IEnumerable<PredicadoNaEntrada> Predicados() =>

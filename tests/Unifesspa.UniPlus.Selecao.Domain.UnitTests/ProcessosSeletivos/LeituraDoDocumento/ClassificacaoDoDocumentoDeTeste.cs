@@ -32,18 +32,18 @@ internal static class ClassificacaoDoDocumentoDeTeste
         []);
 
     /// <summary>Os dados do candidato do vocabulário de desempate de teste: um de sim ou não e um de opção.</summary>
-    internal static IReadOnlyDictionary<string, DescritorFatoCandidato> VocabularioDeDados() => new Dictionary<string, DescritorFatoCandidato>
+    internal static IReadOnlyDictionary<string, DescritorDadoCandidato> VocabularioDeDados() => new Dictionary<string, DescritorDadoCandidato>
     {
-        ["PROFESSOR_RURAL"] = DescritorFatoCandidato.Criar("PROFESSOR_RURAL", TipoDominioFato.Booleano, null).Value!,
-        ["MODALIDADE"] = DescritorFatoCandidato.Criar("MODALIDADE", TipoDominioFato.CategoricoEstatico, ["AMPLA", "COTA"]).Value!,
+        ["PROFESSOR_RURAL"] = DescritorDadoCandidato.Criar("PROFESSOR_RURAL", TipoDominioDado.Booleano, null).Value!,
+        ["MODALIDADE"] = DescritorDadoCandidato.Criar("MODALIDADE", TipoDominioDado.CategoricoEstatico, ["AMPLA", "COTA"]).Value!,
     };
 
-    internal static CadastrosCitadosNoDocumento Cadastros(QuadroDePesosCitado? quadro = null, IReadOnlyDictionary<string, DescritorFatoCandidato>? dados = null) => new(DocumentoLidoDeTeste.LidoEm)
+    internal static CadastrosCitadosNoDocumento Cadastros(QuadroDePesosCitado? quadro = null, IReadOnlyDictionary<string, DescritorDadoCandidato>? dados = null) => new(DocumentoLidoDeTeste.LidoEm)
     {
         Catalogo = new()
         {
             Regras = RegrasDoCatalogo(),
-            DadosDoDesempate = dados ?? new Dictionary<string, DescritorFatoCandidato>(),
+            DadosDoDesempate = dados ?? new Dictionary<string, DescritorDadoCandidato>(),
         },
         QuadrosDePesos = quadro is null ? new Dictionary<string, QuadroDePesosCitado>() : new Dictionary<string, QuadroDePesosCitado> { ["RES-DE-TESTE"] = quadro },
     };

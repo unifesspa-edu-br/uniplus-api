@@ -10,7 +10,7 @@ internal static class VersoesPublicadasDeTeste
 
     internal static readonly DateTimeOffset Abertura = new(2040, 3, 10, 0, 0, 0, TimeSpan.Zero);
 
-    internal static readonly FatosDoInicioDasFases SemFatos = new([], [], [], [], []);
+    internal static readonly DadosDoInicioDasFases SemDados = new([], [], [], [], []);
 
     internal static FasesDaVersaoPublicada Versao(
         FaseDaVersaoPublicada fase, DateTimeOffset? vigenteAPartirDe = null, DateTimeOffset? substituidaEm = null) =>
@@ -23,7 +23,7 @@ internal static class VersoesPublicadasDeTeste
     internal static EtapaDaVersaoPublicada UmaEtapa(DateTimeOffset? inicio = null) =>
         new(Guid.CreateVersion7(), "Etapa", new JanelaDeTempo(inicio, null));
 
-    internal static InicioDasFases Inicio(FasesDaVersaoPublicada[] versoes, FatosDoInicioDasFases fatos) => new(versoes, fatos);
+    internal static InicioDasFases Inicio(FasesDaVersaoPublicada[] versoes, DadosDoInicioDasFases dados) => new(versoes, dados);
 
     internal static AtoPublicadoNoLugar AtoDaFase(Guid tipoFaseOrigemId, DateTimeOffset instante) =>
         new(tipoFaseOrigemId, null, instante);

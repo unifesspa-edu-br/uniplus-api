@@ -170,9 +170,9 @@ public sealed class ConferenciaDosCiclosNovosDeclaradosTests
         EtapaProcesso segunda = EtapaDaProva(idDaSegunda, "Prova B", 1m);
         EtapaProcesso[] novas = [EtapaDaProva(idDaPrimeira, "Prova A", 2m), EtapaDaProva(idDaSegunda, "Prova B", 2m)];
         FaseCronograma fase = Fase(1, "PROVA");
-        FatosDaExecucao fatos = Fatos(Iniciadas(), IdentidadeDoItemDoEdital.DaEtapa(primeira, primeira.Produtos.Single()), IdentidadeDoItemDoEdital.DaEtapa(segunda, segunda.Produtos.Single()));
+        DadosDaExecucao dados = Dados(Iniciadas(), IdentidadeDoItemDoEdital.DaEtapa(primeira, primeira.Produtos.Single()), IdentidadeDoItemDoEdital.DaEtapa(segunda, segunda.Produtos.Single()));
 
-        return ConferenciaDoCicloNovoDaRetificacao.Conferir([fase], [primeira, segunda], [fase], novas, CiclosNovosDeclarados.Nenhum, fatos, NomesDaVersaoPublicada);
+        return ConferenciaDoCicloNovoDaRetificacao.Conferir([fase], [primeira, segunda], [fase], novas, CiclosNovosDeclarados.Nenhum, dados, NomesDaVersaoPublicada);
     }
 
     private static EtapaProcesso EtapaDaProva(Guid id, string nome, decimal peso) =>
@@ -221,6 +221,6 @@ public sealed class ConferenciaDosCiclosNovosDeclaradosTests
             FaseCronograma[] novas, CiclosNovosDeclarados declarados, IdentidadeDoItemDoEdital[]? publicados = null, EtapaProcesso? etapaNova = null) =>
             ConferenciaDoCicloNovoDaRetificacao.Conferir(
                 Fases, [_etapa], novas, [etapaNova ?? _etapa], declarados,
-                Fatos(Iniciadas(), publicados ?? [ItemDaEtapa(), ItemDaFase(Prova), ItemDaFase(Analise)]), NomesDaVersaoPublicada);
+                Dados(Iniciadas(), publicados ?? [ItemDaEtapa(), ItemDaFase(Prova), ItemDaFase(Analise)]), NomesDaVersaoPublicada);
     }
 }

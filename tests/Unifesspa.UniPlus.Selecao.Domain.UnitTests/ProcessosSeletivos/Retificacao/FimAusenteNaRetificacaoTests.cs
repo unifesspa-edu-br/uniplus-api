@@ -19,7 +19,7 @@ public sealed class FimAusenteNaRetificacaoTests
     private static readonly DateTimeOffset Passado = Instante.AddDays(-20);
 
     private static IReadOnlyList<FieldError> Conferir(FaseCronograma[] fasesDaBase, FaseCronograma[] fasesNovas, FasesIniciadas iniciadas) =>
-        ConferenciaDosPrazosDaRetificacao.Conferir(fasesNovas, [], new AndamentoDasFases(fasesDaBase, [], Fatos(iniciadas)));
+        ConferenciaDosPrazosDaRetificacao.Conferir(fasesNovas, [], new AndamentoDasFases(fasesDaBase, [], Dados(iniciadas)));
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));

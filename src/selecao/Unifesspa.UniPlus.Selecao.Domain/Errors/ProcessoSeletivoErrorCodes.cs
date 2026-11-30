@@ -31,7 +31,7 @@ public static class ProcessoSeletivoErrorCodes
     public const string TipoDocumentoComProtecaoPendente = "ProcessoSeletivo.TipoDocumentoComProtecaoPendente";
 
     /// <summary>O dado do candidato do processo aguarda a aprovação do Representante do controlador na publicação.</summary>
-    public const string FatoComProtecaoPendente = "ProcessoSeletivo.FatoComProtecaoPendente";
+    public const string DadoComProtecaoPendente = "ProcessoSeletivo.DadoComProtecaoPendente";
 
     /// <summary>O tipo de documento do vínculo não existe mais no cadastro.</summary>
     public const string TipoDocumentoDoVinculoNaoEncontrado = "DocumentoExigido.TipoDocumentoNaoEncontrado";
@@ -69,17 +69,17 @@ public static class ProcessoSeletivoErrorCodes
     public const string OpcoesDeCursoInvalido = "ProcessoSeletivo.OpcoesDeCursoInvalido";
     public const string ConflitoDeConcorrencia = "ProcessoSeletivo.ConflitoDeConcorrencia";
     public const string OpcoesDeCursoAcimaDasOfertas = "ProcessoSeletivo.OpcoesDeCursoAcimaDasOfertas";
-    public const string FatoElegibilidadeAusente = "ProcessoSeletivo.FatoElegibilidadeAusente";
-    public const string FatoElegibilidadeForaDoProcesso = "ProcessoSeletivo.FatoElegibilidadeForaDoProcesso";
-    public const string FatoElegibilidadeDeMembroDeGrupo = "ProcessoSeletivo.FatoElegibilidadeDeMembroDeGrupo";
-    public const string FatoElegibilidadeNaoBooleano = "ProcessoSeletivo.FatoElegibilidadeNaoBooleano";
-    public const string FatoElegibilidadeConhecidoDepoisDaInscricao = "ProcessoSeletivo.FatoElegibilidadeConhecidoDepoisDaInscricao";
-    public const string FatoElegibilidadeDaIsencao = "ProcessoSeletivo.FatoElegibilidadeDaIsencao";
+    public const string DadoElegibilidadeAusente = "ProcessoSeletivo.DadoElegibilidadeAusente";
+    public const string DadoElegibilidadeForaDoProcesso = "ProcessoSeletivo.DadoElegibilidadeForaDoProcesso";
+    public const string DadoElegibilidadeDeMembroDeGrupo = "ProcessoSeletivo.DadoElegibilidadeDeMembroDeGrupo";
+    public const string DadoElegibilidadeNaoBooleano = "ProcessoSeletivo.DadoElegibilidadeNaoBooleano";
+    public const string DadoElegibilidadeConhecidoDepoisDaInscricao = "ProcessoSeletivo.DadoElegibilidadeConhecidoDepoisDaInscricao";
+    public const string DadoElegibilidadeDaIsencao = "ProcessoSeletivo.DadoElegibilidadeDaIsencao";
     public const string IdentificadorLegivelEmUso = "ProcessoSeletivo.IdentificadorLegivelEmUso";
     public const string RecursoAcessibilidadeReferenciadoPorCondicaoViva = "ProcessoSeletivo.RecursoAcessibilidadeReferenciadoPorCondicaoViva";
     public const string RegraDeAplicabilidadeDivergente = "ProcessoSeletivo.RegraDeAplicabilidadeDivergente";
     public const string DerivacaoDaOferta = "ProcessoSeletivo.DerivacaoDaOferta";
-    public const string RegraDeModalidadeCitaFatoNaoColetado = "ProcessoSeletivo.RegraDeModalidadeCitaFatoNaoColetado";
+    public const string RegraDeModalidadeCitaDadoNaoColetado = "ProcessoSeletivo.RegraDeModalidadeCitaDadoNaoColetado";
     public const string CotasDaLeiDiferentesEntreOfertas = "ProcessoSeletivo.CotasDaLeiDiferentesEntreOfertas";
     public const string CotaEAcaoAfirmativaDerivaveisJuntas = "ProcessoSeletivo.CotaEAcaoAfirmativaDerivaveisJuntas";
     public const string RegraIncoerenteComANatureza = "ProcessoSeletivo.RegraIncoerenteComANatureza";
@@ -107,8 +107,8 @@ public static class ProcessoSeletivoErrorCodes
     public const string RemanejamentoIncoerenteComANatureza = "ProcessoSeletivo.RemanejamentoIncoerenteComANatureza";
 
     /// <summary>
-    /// O tipo de documento congelado na exigência é menos protegido que o mais protegido dos fatos
-    /// que ela comprova, na classificação congelada de cada fato no processo.
+    /// O tipo de documento congelado na exigência é menos protegido que o mais protegido dos dados
+    /// que ela comprova, na classificação congelada de cada dado no processo.
     /// </summary>
-    public const string ExigenciaMenosProtegidaQueFatoComprovado = "ProcessoSeletivo.ExigenciaMenosProtegidaQueFatoComprovado";
+    public const string ExigenciaMenosProtegidaQueDadoComprovado = "ProcessoSeletivo.ExigenciaMenosProtegidaQueDadoComprovado";
 }

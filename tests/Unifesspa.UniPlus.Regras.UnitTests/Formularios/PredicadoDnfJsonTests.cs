@@ -17,16 +17,16 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public sealed class PredicadoDnfJsonTests
 {
     [Theory]
-    [InlineData("""[[{"fato":"IDADE","operador":"IGUAL","valor":18}]]""")]
-    [InlineData("""[[{"codigoDoDado":"IDADE","fato":"IDADE","operador":"IGUAL","valor":18}]]""")]
-    public void DeJson_ComChaveFato_RecusaComFormaInvalida(string json)
+    [InlineData("""[[{"dado":"IDADE","operador":"IGUAL","valor":18}]]""")]
+    [InlineData("""[[{"codigoDoDado":"IDADE","dado":"IDADE","operador":"IGUAL","valor":18}]]""")]
+    public void DeJson_ComChaveDado_RecusaComFormaInvalida(string json)
     {
         using JsonDocument documento = JsonDocument.Parse(json);
         Result<PredicadoDnf> lido = PredicadoDnfJson.DeJson(documento.RootElement);
 
         lido.IsFailure.Should().BeTrue();
         lido.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Equal(
-            ("[0][0].fato", PredicadoDnfJson.FormaInvalida, "chave 'fato' não é aceita; use 'codigoDoDado'"));
+            ("[0][0].dado", PredicadoDnfJson.FormaInvalida, "chave 'dado' não é aceita; use 'codigoDoDado'"));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class PredicadoDnfJsonTests
         Result<PredicadoDnf> lido = PredicadoDnfJson.DeJson(documento.RootElement);
 
         lido.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("[0][0].codigoDoDado", "CondicaoDnf.FatoObrigatorio"));
+            ("[0][0].codigoDoDado", "CondicaoDnf.DadoObrigatorio"));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class PredicadoDnfJsonTests
         JsonElement gravada = documento.RootElement[0][0];
 
         gravada.GetProperty("codigoDoDado").GetString().Should().Be("IDADE");
-        gravada.TryGetProperty("fato", out _).Should().BeFalse();
+        gravada.TryGetProperty("dado", out _).Should().BeFalse();
         PredicadoDnfJson.DeJson(documento.RootElement).Value!.MesmoConteudo(predicado).Should().BeTrue();
     }
 
@@ -71,10 +71,10 @@ public sealed class PredicadoDnfJsonTests
     {
         using JsonDocument documento = JsonDocument.Parse(valor);
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(0, CondicaoDnf.Criar("FATO", operador, documento.RootElement).Value!)]).Value!;
+            [(0, CondicaoDnf.Criar("DADO", operador, documento.RootElement).Value!)]).Value!;
 
         PredicadoDnfJson.ParaJson(predicado).ToJsonString()
-            .Should().Be($$"""[[{"codigoDoDado":"FATO","operador":"{{codigo}}","valor":{{valor}}}]]""");
+            .Should().Be($$"""[[{"codigoDoDado":"DADO","operador":"{{codigo}}","valor":{{valor}}}]]""");
     }
 
     [Theory(DisplayName = "O documento com operador fora do catálogo é recusado no campo do operador, sem virar operador nenhum")]
@@ -83,7 +83,7 @@ public sealed class PredicadoDnfJsonTests
     [InlineData("NENHUMA")]
     public void DeJson_OperadorForaDoCatalogo_RecusaNoCampoDoOperador(string operador)
     {
-        using JsonDocument documento = JsonDocument.Parse($$"""[[{"codigoDoDado":"FATO","operador":"{{operador}}","valor":true}]]""");
+        using JsonDocument documento = JsonDocument.Parse($$"""[[{"codigoDoDado":"DADO","operador":"{{operador}}","valor":true}]]""");
 
         Result<PredicadoDnf> lido = PredicadoDnfJson.DeJson(documento.RootElement);
 

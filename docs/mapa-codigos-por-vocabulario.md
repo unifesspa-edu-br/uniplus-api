@@ -148,8 +148,8 @@ O mapa não cria regra por código de fase. As regras por código que já existe
 | 15 | idem | `PoliticaDaAnaliseDocumental` (linha 44) | `"HABILITACAO"` | manter; PA-1 e PA-3 |
 | 16 | idem | `PoliticaDaHeteroidentificacao`, `PoliticaDaAvaliacaoBiopsicossocial`, `PoliticaDaClassificacao` | `HETEROIDENTIFICACAO`, `AVALIACAO_BIOPSICOSSOCIAL`, `CLASSIFICACAO` | manter; PA-3 |
 | 17 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Seed/SementePsrMedicina2027.cs` | `PontoHabilitacao` (linha 47) | `"HABILITACAO"` como ponto de resolução de cinco fatos semeados da habilitação (linhas 198 a 225) | manter; PA-1. O ponto de resolução é um código de fase gravado em `fato_candidato.ponto_resolucao` (seção 7) |
-| 18 | `.../Persistence/Seed/FatoCandidatoSeed.cs` | `PontoResolucaoInscricao` (linha 61) | `"INSCRICAO"` | manter |
-| 19 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/FatoCandidato.cs` | `ValidarPontoResolucao` (linha 259) e checagem de precedência (linha 554) | valida o ponto contra `TipoFaseCatalogo.EhCanonico`; sem literal | derivado |
+| 18 | `.../Persistence/Seed/DadoCandidatoSeed.cs` | `PontoResolucaoInscricao` (linha 61) | `"INSCRICAO"` | manter |
+| 19 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Entities/DadoCandidato.cs` | `ValidarPontoResolucao` (linha 259) e checagem de precedência (linha 554) | valida o ponto contra `TipoFaseCatalogo.EhCanonico`; sem literal | derivado |
 | 20 | `src/configuracao/.../Entities/ModeloFormulario.cs`, `.../Converters/ConteudoDoModeloJson.cs`, `src/configuracao/.../Application/Commands/ModelosFormulario/ConteudoLido.cs`, `.../Mappings/ModeloFormularioMapping.cs`, `Configuracao.Contracts/ModeloFormularioView.cs` | `FaseCodigo` do documento exigido do modelo (linhas 94, 636 e 686; 71; 115 e 142; 45; 35) | o modelo cita a fase por código, em JSON, sem literal no código | derivado; o dado fica no cadastro de modelos (seção 7) |
 | 21 | `src/selecao/.../Application/Commands/ProcessosSeletivos/SelecaoDosDocumentosDoModelo.cs` | linhas 150 a 155 | resolve a fase do modelo pelo código no cronograma do processo e **recusa com mensagem** se não a encontra; sem literal | derivado; o modelo com código antigo é recusado ao aplicar, e não ignorado |
 | 22 | `src/selecao/.../Domain/Entities/EtapaProcesso.cs` e `Infrastructure/Persistence/Configurations/EtapaProcessoConfiguration.cs` | `FaseCodigo` / coluna `fase_codigo` | etapa ligada à fase por código; sem literal | derivado; dado (seção 7) |
@@ -169,7 +169,7 @@ As fases mantidas decidem comportamento por código nestes pontos de produção.
 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Domain/Services/ConferenciaDaRegraDeAplicabilidade.cs` | 88 e 89 | `INSCRICAO` | confere se o fato é conhecido até a inscrição | manter |
 | `src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Configurations/TipoFaseConfiguration.cs` | 146 | `AVALIACAO` | CHECK `ck_tipos_de_fase_agrupa_etapas` | manter |
 | `.../Persistence/Seed/TipoFaseSeed.cs` | 47, 53 e 71 | `INSCRICAO`, `SOLICITACAO_ISENCAO`, `AVALIACAO` | seed de fase | manter |
-| `.../Persistence/Seed/FatoCandidatoSeed.cs` | 61 e 315 | `INSCRICAO`, `SOLICITACAO_ISENCAO` | ponto de resolução de fatos semeados | manter |
+| `.../Persistence/Seed/DadoCandidatoSeed.cs` | 61 e 315 | `INSCRICAO`, `SOLICITACAO_ISENCAO` | ponto de resolução de dados semeados | manter |
 | `.../Persistence/Seed/SementePsrMedicina2027.cs` | 46, 507 e 509 | `INSCRICAO` | ponto de resolução e fase do documento exigido do modelo | manter |
 
 #### Usos de `CodigoFaseHabilitacao` nos testes
@@ -182,14 +182,14 @@ A constante tem 16 usos: os dois de produção (linhas 12 e 13 da tabela acima) 
 | idem | 128 | código de tipo de ato do produto da fase (dado de teste) | manter; PA-1 |
 | `Unifesspa.UniPlus.Selecao.IntegrationTests/ProcessosSeletivos/EnvelopeCodecRoundTripTests.cs` | 77 | código da fase do cronograma de teste | manter; PA-1 |
 | idem | 79 | código de tipo de ato do produto da fase (dado de teste) | manter; PA-1 |
-| `Unifesspa.UniPlus.Selecao.Application.UnitTests/Commands/FatoDeElegibilidadeGateTests.cs` | 164 | código da fase do cronograma de teste | manter; PA-1 |
+| `Unifesspa.UniPlus.Selecao.Application.UnitTests/Commands/DadoDeElegibilidadeGateTests.cs` | 164 | código da fase do cronograma de teste | manter; PA-1 |
 | idem | 208 | ponto de resolução de um fato de teste (código de fase) | manter; PA-1 |
-| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/FatoDeElegibilidadeDoAcrescimoTests.cs` | 51 | código da fase do cronograma de teste | manter; PA-1 |
+| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/DadoDeElegibilidadeDoAcrescimoTests.cs` | 51 | código da fase do cronograma de teste | manter; PA-1 |
 | idem | 172 | ponto de resolução do fato no catálogo de teste (código de fase) | manter; PA-1 |
 | `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/RepeticaoPorGrupoTests.cs` | 48 | código da fase do cronograma de teste | manter; PA-1 |
-| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/RetificacaoEixoDoFatoColetadoTests.cs` | 104 | código da fase do cronograma de teste | manter; PA-1 |
-| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/FaseEfetivaDosFatosTests.cs` | 73 | código da fase do cronograma de teste | manter; PA-1 |
-| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/RetificacaoFatosDasVersoesPublicadasTests.cs` | 163 e 237 | código da fase do cronograma de teste | manter; PA-1 |
+| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/RetificacaoEixoDoDadoColetadoTests.cs` | 104 | código da fase do cronograma de teste | manter; PA-1 |
+| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/FaseEfetivaDosDadosTests.cs` | 73 | código da fase do cronograma de teste | manter; PA-1 |
+| `Unifesspa.UniPlus.Selecao.Domain.UnitTests/Entities/RetificacaoDadosDasVersoesPublicadasTests.cs` | 163 e 237 | código da fase do cronograma de teste | manter; PA-1 |
 | `Shared/FormularioDeTeste.cs` | 264 | repete a regra por código de `FaseCronograma.FinalidadesQueAtende` (finalidade para fase) | manter; PA-3 |
 
 ### 3.4 Migration única e scripts SQL
@@ -228,11 +228,11 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Selecao.IntegrationTests/Outbox/Cascading/DadosDoAtoDeTeste.cs` | ato (cadastro) | 15 | manter |
 | `Selecao.IntegrationTests/Outbox/Cascading/CronogramaFasesPeriodoComDeslocamentoEndpointTests.cs` | fase-HOMOLOGACAO | 65 | renomear |
 | `Selecao.IntegrationTests/Outbox/Cascading/CronogramaFasesLoteDeRecusasEndpointTests.cs` | fase-HOMOLOGACAO-resultado-final | 51 | manter |
-| `Selecao.IntegrationTests/Outbox/Cascading/FatosDasVersoesPublicadasNaRetificacaoEndpointTests.cs` | finalidade-HABILITACAO | 49,52,202 | manter (ponto em aberto) |
+| `Selecao.IntegrationTests/Outbox/Cascading/DadosDasVersoesPublicadasNaRetificacaoEndpointTests.cs` | finalidade-HABILITACAO | 49,52,202 | manter (ponto em aberto) |
 | `Selecao.IntegrationTests/Outbox/Cascading/FormulariosEscritaEndpointTests.cs` | finalidade-HABILITACAO | 92 | manter (ponto em aberto) |
 | `Selecao.IntegrationTests/MotivosDeDecisao/MotivosDoProcessoEndpointTests.cs` | decisao-HOMOLOGACAO_DAS_INSCRICOES | 57 | manter |
 | `Selecao.IntegrationTests/MotivosDeDecisao/MotivoDeDecisaoAdminEndpointTests.cs` | decisao-HOMOLOGACAO_DAS_INSCRICOES | 385 | manter |
-| `Configuracao.IntegrationTests/FatosCandidato/FatoCandidatoAdminEndpointTests.cs` | fase-HABILITACAO | 87,266,312,326,354,371,495 | manter (ponto em aberto) |
+| `Configuracao.IntegrationTests/DadosCandidato/DadoCandidatoAdminEndpointTests.cs` | fase-HABILITACAO | 87,266,312,326,354,371,495 | manter (ponto em aberto) |
 | `Configuracao.IntegrationTests/Sementes/SementePsrMedicina2027Tests.cs` | modelo-codigo | 38 | manter |
 | `Configuracao.IntegrationTests/TiposFase/TipoFasePersistenceTests.cs` | fase-HABILITACAO | 170 | manter (ponto em aberto) |
 | `Configuracao.IntegrationTests/TiposFase/TipoFaseEndpointTests.cs` | fase-HOMOLOGACAO | 168,181 | renomear |
@@ -255,9 +255,9 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Selecao.Application.UnitTests/Queries/PreVisualizarProcessoSeletivoQueryHandlerTests.cs` | finalidade-HABILITACAO | 312 | manter (ponto em aberto) |
 | `Selecao.Application.UnitTests/Commands/DefinirOpcoesDeclaradasCommandHandlerTests.cs` | finalidade-HABILITACAO | 70,77 | manter (ponto em aberto) |
 | `Selecao.Application.UnitTests/Commands/ConferenciaDoCicloRecursalAbertoTests.cs` | fase-HOMOLOGACAO | 129 | renomear |
-| `Selecao.Application.UnitTests/Commands/DefinirFatosColetadosCommandHandlerTests.cs` | finalidade-HABILITACAO | 82,84 | manter (ponto em aberto) |
+| `Selecao.Application.UnitTests/Commands/DefinirDadosColetadosCommandHandlerTests.cs` | finalidade-HABILITACAO | 82,84 | manter (ponto em aberto) |
 | `Selecao.Application.UnitTests/Commands/ReconferenciaDasCopiasDoItemTests.cs` | finalidade-HABILITACAO | 222 | manter (ponto em aberto) |
-| `Selecao.Application.UnitTests/Commands/VocabularioDeFatosTests.cs` | finalidade-HABILITACAO | 146 | manter (ponto em aberto) |
+| `Selecao.Application.UnitTests/Commands/VocabularioDeDadosTests.cs` | finalidade-HABILITACAO | 146 | manter (ponto em aberto) |
 | `Selecao.Application.UnitTests/Commands/PublicarProcessoSeletivoCommandHandlerTests.cs` | fase-HABILITACAO | 418 | manter (ponto em aberto) |
 | `Selecao.Application.UnitTests/Commands/PublicarProdutoDoEditalCommandHandlerTests.cs` | ato (cadastro) | 29 | manter |
 | `Selecao.Application.UnitTests/Commands/PublicarProdutoDoEditalCommandHandlerTests.cs` | fase-HOMOLOGACAO | 79,118,127,136,150,163,180,199,209,220,261,271,283,303,318 | renomear |
@@ -273,7 +273,7 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Configuracao.Domain.UnitTests/Entities/TipoFaseTests.cs` | fase-HOMOLOGACAO | 218,227,235,304 | renomear |
 | `Configuracao.Domain.UnitTests/Entities/TipoFaseTests.cs` | fase-HABILITACAO | 247,256,264 | manter (ponto em aberto) |
 | `Configuracao.Domain.UnitTests/Services/RegrasPadraoTests.cs` | fase-HABILITACAO | 144,147,152 | manter (ponto em aberto) |
-| `Configuracao.Domain.UnitTests/Services/AlteracaoDaDefinicaoDoFatoTests.cs` | fase-HABILITACAO | 27,35,48,61,69,81,90,226,227,230,231,289,297,298,300,329,382,386,400,406,417,433,451,452,456,457,463,464 | manter (ponto em aberto) |
+| `Configuracao.Domain.UnitTests/Services/AlteracaoDaDefinicaoDoDadoTests.cs` | fase-HABILITACAO | 27,35,48,61,69,81,90,226,227,230,231,289,297,298,300,329,382,386,400,406,417,433,451,452,456,457,463,464 | manter (ponto em aberto) |
 | `Configuracao.Domain.UnitTests/Services/AgregadoDoAdministradorTests.cs` | fase-HABILITACAO | 71,100,101,123,124,216,222 | manter (ponto em aberto) |
 | `Selecao.Domain.UnitTests/Entities/ConjuntoBasicoNoFormularioDeInscricaoTests.cs` | fase-HABILITACAO | 107 | manter (ponto em aberto) |
 | `Selecao.Domain.UnitTests/Entities/EtapaVinculadaAFaseTests.cs` | fase-HABILITACAO | 242,251,297,323,328,334,347,351,358,363,364,365,370,379,383,387 | manter (ponto em aberto) |
@@ -304,10 +304,10 @@ Ocorrências por arquivo de teste, com as linhas e a ação. `Habilitacao` como 
 | `Configuracao.Application.UnitTests/Commands/ModeloFormularioCommandHandlerTests.cs` | modelo-codigo | 234,397,413 | manter |
 | `Configuracao.Application.UnitTests/Commands/ModeloFormularioCommandHandlerTests.cs` | finalidade-HABILITACAO | 397 | manter (ponto em aberto) |
 | `Configuracao.Application.UnitTests/Commands/AtualizarPrecedenciaFaseCommandHandlerTests.cs` | fase-HOMOLOGACAO | 53,62 | renomear |
-| `Configuracao.Application.UnitTests/Commands/AlterarDefinicaoDoFatoCandidatoCommandHandlerTests.cs` | fase-HABILITACAO | 48,128 | manter (ponto em aberto) |
-| `Configuracao.Application.UnitTests/Commands/ConferenciaDasCitacoesDoFatoTests.cs` | fase-HABILITACAO | 29,98,100 | manter (ponto em aberto) |
-| `Configuracao.Application.UnitTests/Commands/ConferenciaDasCitacoesDoFatoTests.cs` | modelo-codigo | 40,91,117 | manter |
-| `Configuracao.Application.UnitTests/Cenarios/CitacoesDoFatoBuilder.cs` | modelo-codigo | 24 | manter |
+| `Configuracao.Application.UnitTests/Commands/AlterarDefinicaoDoDadoCandidatoCommandHandlerTests.cs` | fase-HABILITACAO | 48,128 | manter (ponto em aberto) |
+| `Configuracao.Application.UnitTests/Commands/ConferenciaDasCitacoesDoDadoTests.cs` | fase-HABILITACAO | 29,98,100 | manter (ponto em aberto) |
+| `Configuracao.Application.UnitTests/Commands/ConferenciaDasCitacoesDoDadoTests.cs` | modelo-codigo | 40,91,117 | manter |
+| `Configuracao.Application.UnitTests/Cenarios/CitacoesDoDadoBuilder.cs` | modelo-codigo | 24 | manter |
 | `Publicacoes.Application.UnitTests/Conferencias/SeedTiposAtoTests.cs` | ato (cadastro) | catálogo de resultados e unicidade | manter |
 | `Publicacoes.Application.UnitTests/Conferencias/SeedTiposAtoTests.cs` | ato-HOMOLOGACAO_INSCRICOES | catálogo de resultados e unicidade | manter |
 
@@ -537,7 +537,7 @@ Origem: cadastro `configuracao.modelos_formulario.codigo`, semeado por `SementeP
 | Código | Definido em | Ação |
 |---|---|---|
 | `PSR_MEDICINA_2027_HABILITACAO` (`ModeloDeHabilitacao`) | `SementePsrMedicina2027.cs` (linha 93) | manter; é a chave de um modelo de habilitação, e não a fase |
-| `HABILITACAO_MEDICINA` | só em testes da API (`ModeloFormularioTests.cs`, `ModeloFormularioCommandHandlerTests.cs`, `PreVisualizarModeloFormularioQueryHandlerTests.cs`, `ConferenciaDasCitacoesDoFatoTests.cs`, `CitacoesDoFatoBuilder.cs`) | manter |
+| `HABILITACAO_MEDICINA` | só em testes da API (`ModeloFormularioTests.cs`, `ModeloFormularioCommandHandlerTests.cs`, `PreVisualizarModeloFormularioQueryHandlerTests.cs`, `ConferenciaDasCitacoesDoDadoTests.cs`, `CitacoesDoDadoBuilder.cs`) | manter |
 | `HABILITACAO_POR_PROCURADOR` | código de um fato semeado (`SementePsrMedicina2027.cs`, linhas 202 e 532), não de fase nem de finalidade | manter |
 | `HABILITACAO_COMPLEMENTAR` | exemplo no portal | manter |
 
@@ -582,7 +582,7 @@ Só a fase tem código renomeado. Onde o código antigo deixa de ser aceito, e c
 |---|---|
 | Criação e atualização de tipo de fase | "fora do conjunto canônico" (`uniplus.configuracao.tipos_de_fase.codigo_fora_do_conjunto_canonico`), pela guarda de domínio e pelo validator |
 | Criação e atualização de precedência de fase | mesma recusa, pela guarda de domínio |
-| Ponto de resolução de fato (`FatoCandidato.ValidarPontoResolucao`) | recusa `FatoCandidato.PontoResolucaoInvalido`, porque o ponto precisa ser código canônico |
+| Ponto de resolução de fato (`DadoCandidato.ValidarPontoResolucao`) | recusa `DadoCandidato.PontoResolucaoInvalido`, porque o ponto precisa ser código canônico |
 | Aplicação de um modelo de formulário a um processo | recusa com mensagem quando a fase que o `faseCodigo` do documento cita não existe no cronograma do processo (`SelecaoDosDocumentosDoModelo`) |
 | Banco: `tipos_de_fase` e `precedencias_entre_fases` | CHECKs recriados sem o código antigo; o `INSERT` direto é recusado |
 | Cadastro e edição do próprio modelo de formulário | **não** recusa: o `faseCodigo` do documento só é conferido quanto a estar preenchido e a ser texto válido, e é normalizado, sem conferência contra o catálogo (ver PA-7) |

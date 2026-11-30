@@ -12,11 +12,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public static class PartesDoFormulario
 {
-    internal static IEnumerable<FatoColetado> CamposDo(this ColetaDeclarada coleta, FormularioProcesso formulario) =>
+    internal static IEnumerable<DadoColetado> CamposDo(this ColetaDeclarada coleta, FormularioProcesso formulario) =>
         coleta.Campos.Where(campo => campo.FormularioId == formulario.Id);
 
     /// <summary>Os campos de resposta única do formulário, sem os campos dos grupos repetíveis.</summary>
-    internal static IEnumerable<FatoColetado> ItensDo(this ColetaDeclarada coleta, FormularioProcesso formulario) =>
+    internal static IEnumerable<DadoColetado> ItensDo(this ColetaDeclarada coleta, FormularioProcesso formulario) =>
         coleta.Itens.Where(item => item.FormularioId == formulario.Id);
 
     internal static IEnumerable<GrupoColetado> GruposDo(this ColetaDeclarada coleta, FormularioProcesso formulario) =>
@@ -26,7 +26,7 @@ public static class PartesDoFormulario
         coleta.TermosExigidos.Where(termo => termo.FormularioId == formulario.Id);
 
     /// <summary>O código do formulário que coleta o campo; nulo quando o campo ainda não está ligado a formulário do processo.</summary>
-    internal static string? CodigoDoDono(this ColetaDeclarada coleta, FatoColetado campo) =>
+    internal static string? CodigoDoDono(this ColetaDeclarada coleta, DadoColetado campo) =>
         coleta.Formularios.FirstOrDefault(formulario => formulario.Id == campo.FormularioId)?.Codigo.Valor;
 
     /// <summary>As fases do cronograma, lidas como o autor as declarou.</summary>
@@ -61,14 +61,14 @@ public static class PartesDoFormulario
     internal static IReadOnlySet<Guid> IdsDaInscricao(this ConfiguracaoDeclarada configuracao) =>
         configuracao.DaInscricao().Select(static formulario => formulario.Id).ToHashSet();
 
-    /// <summary>Os fatos que os itens dos formulários da inscrição coletam, que os demais formulários podem citar.</summary>
-    internal static HashSet<string> FatosDaInscricao(this ConfiguracaoDeclarada configuracao) =>
-        FatosDosFormularios(configuracao.Coleta.Itens, configuracao.IdsDaInscricao());
+    /// <summary>Os dados que os itens dos formulários da inscrição coletam, que os demais formulários podem citar.</summary>
+    internal static HashSet<string> DadosDaInscricao(this ConfiguracaoDeclarada configuracao) =>
+        DadosDosFormularios(configuracao.Coleta.Itens, configuracao.IdsDaInscricao());
 
-    /// <summary>Os fatos dos formulários da inscrição, sem os do formulário dado, que está sendo trocado.</summary>
-    internal static HashSet<string> FatosDaInscricaoSem(this ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
-        FatosDosFormularios(configuracao.Coleta.Itens, configuracao.IdsDaInscricao().Where(id => id != formulario.Id).ToHashSet());
+    /// <summary>Os dados dos formulários da inscrição, sem os do formulário dado, que está sendo trocado.</summary>
+    internal static HashSet<string> DadosDaInscricaoSem(this ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
+        DadosDosFormularios(configuracao.Coleta.Itens, configuracao.IdsDaInscricao().Where(id => id != formulario.Id).ToHashSet());
 
-    internal static HashSet<string> FatosDosFormularios(IEnumerable<FatoColetado> itens, IReadOnlySet<Guid> formularios) =>
-        new(itens.Where(item => item.FormularioId is { } id && formularios.Contains(id)).Select(static item => item.FatoCodigo), StringComparer.Ordinal);
+    internal static HashSet<string> DadosDosFormularios(IEnumerable<DadoColetado> itens, IReadOnlySet<Guid> formularios) =>
+        new(itens.Where(item => item.FormularioId is { } id && formularios.Contains(id)).Select(static item => item.DadoCodigo), StringComparer.Ordinal);
 }

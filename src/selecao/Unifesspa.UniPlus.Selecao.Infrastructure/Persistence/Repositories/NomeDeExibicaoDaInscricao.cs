@@ -13,12 +13,12 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// </summary>
 /// <remarks>
 /// Conta apenas a resposta <b>informada</b> pelo candidato, na ocorrência raiz. O nome exibido é o que a pessoa declarou, e
-/// uma resposta derivada pelo sistema com o mesmo código de fato nunca deve se sobrepor a ela; nenhum dos dois fatos é
+/// uma resposta derivada pelo sistema com o mesmo código de dado nunca deve se sobrepor a ela; nenhum dos dois dados é
 /// derivado hoje, então o filtro só fixa a invariante, no lugar de deixar cada leitor decidir.
 /// </remarks>
 internal static class NomeDeExibicaoDaInscricao
 {
-    private static readonly string[] Fatos = [ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.NomeSocial];
+    private static readonly string[] Dados = [ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.NomeSocial];
 
     /// <summary>O nome de exibição de cada inscrição de <paramref name="ids"/> que tem nome; as demais não aparecem.</summary>
     public static async Task<Dictionary<Guid, string>> LerAsync(
@@ -33,16 +33,16 @@ internal static class NomeDeExibicaoDaInscricao
                 && r.OcorrenciaId == null
                 && r.Origem == OrigemDaResposta.Informada
                 && r.ValorTexto != null
-                && Fatos.Contains(r.FatoCodigo))
-            .Select(static r => new { r.InscricaoId, r.FatoCodigo, Texto = r.ValorTexto! })
+                && Dados.Contains(r.DadoCodigo))
+            .Select(static r => new { r.InscricaoId, r.DadoCodigo, Texto = r.ValorTexto! })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         Dictionary<Guid, string> nomes = [];
         foreach (var porInscricao in linhas.GroupBy(static l => l.InscricaoId))
         {
-            string? social = TextoDe(porInscricao.Where(static l => l.FatoCodigo == ConjuntoBasicoDaInscricao.NomeSocial).Select(static l => l.Texto));
-            string? civil = TextoDe(porInscricao.Where(static l => l.FatoCodigo == ConjuntoBasicoDaInscricao.Nome).Select(static l => l.Texto));
+            string? social = TextoDe(porInscricao.Where(static l => l.DadoCodigo == ConjuntoBasicoDaInscricao.NomeSocial).Select(static l => l.Texto));
+            string? civil = TextoDe(porInscricao.Where(static l => l.DadoCodigo == ConjuntoBasicoDaInscricao.Nome).Select(static l => l.Texto));
             if ((social ?? civil) is { } nome)
             {
                 nomes[porInscricao.Key] = nome;

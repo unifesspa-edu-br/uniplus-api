@@ -162,10 +162,10 @@ internal static class PassosDoEnvelopeFechado
     }
 
     // Passos 6, 7 e 7b — desempate e regras de eliminação referenciam a etapa Objetiva, já com Id real;
-    // a classificação baseada em ENEM exige ao menos uma edição declarada para o fato EDICOES_DO_ENEM.
+    // a classificação baseada em ENEM exige ao menos uma edição declarada para o dado EDICOES_DO_ENEM.
     internal static async Task DeclararDesempateEClassificacaoAsync(Cenario c)
     {
-        await ExecutarPassoAsync(() => c.Ctx.PutReferenciaTemporalFatosAsync(), HttpStatusCode.NoContent, "PUT referencia-temporal-fatos", "/referencia-temporal-fatos");
+        await ExecutarPassoAsync(() => c.Ctx.PutReferenciaTemporalDadosAsync(), HttpStatusCode.NoContent, "PUT referencia-temporal-dados", "/referencia-temporal-dados");
         await ExecutarPassoAsync(() => c.Ctx.PutCriteriosDesempateAsync(c.ObjetivaId), HttpStatusCode.NoContent, "PUT criterios-desempate", "/criterios-desempate");
         c.ResolucaoPesoAreaEnem = await PesosAreaEnemSeeder.SemearResolucaoAsync(c.Api);
 
@@ -186,7 +186,7 @@ internal static class PassosDoEnvelopeFechado
             () => c.Ctx.PutFormularioAsync("Formulário de Inscrição — PS Rico E2E", faseDeInscricaoId),
             HttpStatusCode.NoContent, "PUT formulario", "admin/processos-seletivos/{id}/formularios/INSCRICAO");
         await ExecutarPassoAsync(
-            () => c.Ctx.PutFatosColetadosAsync(),
+            () => c.Ctx.PutDadosColetadosAsync(),
             HttpStatusCode.NoContent, "PUT itens do formulario", "admin/processos-seletivos/{id}/formularios/INSCRICAO/itens");
     }
 

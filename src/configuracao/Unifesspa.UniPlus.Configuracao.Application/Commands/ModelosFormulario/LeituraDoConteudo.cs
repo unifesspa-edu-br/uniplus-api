@@ -11,13 +11,13 @@ using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
+using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>
 /// Uma leitura da entrada do conteúdo do modelo, pela forma das regras do formulário
 /// (<see cref="EntradaDeRegras"/>): um código desconhecido é recusado pelas regras do formulário;
 /// predicado, obrigatoriedade e restrição malformados são recusados aqui. O formato do campo de texto
-/// é o do fato no catálogo. Acumula as recusas, na ordem em que as partes são lidas, e guarda a posição
+/// é o do dado no catálogo. Acumula as recusas, na ordem em que as partes são lidas, e guarda a posição
 /// de cada parte lida na lista da entrada. A parte nula ou com recusa não é lida; a recusa dela fica em
 /// <see cref="Recusas"/>, junto com as dos textos que o banco não grava e as da forma dela que não dependem do que foi recusado.
 /// </summary>
@@ -61,7 +61,7 @@ internal sealed class LeituraDoConteudo
             [.. (ListaObrigatoria(entrada, entrada?.Pressupostos, "pressupostos") ?? []).Select(static p => p ?? string.Empty)],
             new GruposLidos(_recusas.ListaComPosicao(ListaObrigatoria(entrada, entrada?.Grupos, "grupos"), "grupos", LerGrupo), _camposDeGruposNaoLidos),
             documentos.Ler(entrada?.ConjuntoDeDocumentos),
-            new PartesNaoLidas(_campos.CamposNaoLidos, documentos.FatosPorOpcaoNaoLidos),
+            new PartesNaoLidas(_campos.CamposNaoLidos, documentos.DadosPorOpcaoNaoLidos),
             false);
     }
 
@@ -204,7 +204,7 @@ internal sealed class LeituraDoConteudo
         CampoDoMembro?[] campos = new CampoDoMembro?[entrada.Subitens?.Count ?? 0];
         foreach ((int indice, ItemDoModelo subitem) in subitens.Lidos)
         {
-            campos[indice] = (subitem.FatoCodigo, subitem.Regras.Exibicao is not null, subitem.Regras.Obrigatoriedade, subitem.Regras.Restricoes);
+            campos[indice] = (subitem.DadoCodigo, subitem.Regras.Exibicao is not null, subitem.Regras.Obrigatoriedade, subitem.Regras.Restricoes);
         }
 
         return campos;

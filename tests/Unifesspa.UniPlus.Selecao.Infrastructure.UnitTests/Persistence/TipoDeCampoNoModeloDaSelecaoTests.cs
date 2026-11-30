@@ -13,13 +13,13 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 public sealed class TipoDeCampoNoModeloDaSelecaoTests
 {
     private static ValueConverter Conversor() =>
-        ModeloDaSelecao.Propriedade(typeof(FatoColetado), nameof(FatoColetado.TipoDeCampo)).GetValueConverter()
-            ?? throw new InvalidOperationException("FatoColetado.TipoDeCampo não tem conversor.");
+        ModeloDaSelecao.Propriedade(typeof(DadoColetado), nameof(DadoColetado.TipoDeCampo)).GetValueConverter()
+            ?? throw new InvalidOperationException("DadoColetado.TipoDeCampo não tem conversor.");
 
     [Fact(DisplayName = "A coluna do tipo de campo é texto de até 30 caracteres")]
     public void Coluna_DoTipoDeCampo_ETextoDeAte30Caracteres()
     {
-        IProperty propriedade = ModeloDaSelecao.Propriedade(typeof(FatoColetado), nameof(FatoColetado.TipoDeCampo));
+        IProperty propriedade = ModeloDaSelecao.Propriedade(typeof(DadoColetado), nameof(DadoColetado.TipoDeCampo));
 
         propriedade.GetMaxLength().Should().Be(30);
         propriedade.GetColumnType().Should().Be("character varying(30)");

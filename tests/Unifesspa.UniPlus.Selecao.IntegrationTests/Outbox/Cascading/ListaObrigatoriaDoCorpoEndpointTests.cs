@@ -45,8 +45,8 @@ public sealed class ListaObrigatoriaDoCorpoEndpointTests(CascadingFixture fixtur
     public Task Grupo_SemCampos_Recusa(string corpo) => RecusarComOCampoAsync(corpo, "grupos[0].subitens");
 
     [Theory(DisplayName = "Item do formulário sem a ordem, omitida ou nula, é recusado pelo domínio nomeando o campo do item")]
-    [InlineData("""{ "itens": [{ "fatoCodigo": "NOME", "apresentacao": { "rotulo": "Nome", "tipoDeCampo": "SIM_OU_NAO" } }] }""")]
-    [InlineData("""{ "itens": [{ "fatoCodigo": "NOME", "ordem": null, "apresentacao": { "rotulo": "Nome", "tipoDeCampo": "SIM_OU_NAO" } }] }""")]
+    [InlineData("""{ "itens": [{ "dadoCodigo": "NOME", "apresentacao": { "rotulo": "Nome", "tipoDeCampo": "SIM_OU_NAO" } }] }""")]
+    [InlineData("""{ "itens": [{ "dadoCodigo": "NOME", "ordem": null, "apresentacao": { "rotulo": "Nome", "tipoDeCampo": "SIM_OU_NAO" } }] }""")]
     public Task Item_SemOrdem_Recusa(string corpo) => RecusarComOCampoAsync(corpo, "itens[0].ordem");
 
     private async Task RecusarComOCampoAsync(string corpo, string campo)

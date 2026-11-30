@@ -41,7 +41,7 @@ public sealed class DocumentoAPublicarIdempotencyTtlSentinelTests : IClassFixtur
             because: "um replay de idempotência depois da URL expirar devolveria uma URL inutilizável");
     }
 
-    [Fact(DisplayName = "ConfirmarEnvio usa o TTL default de idempotência (24h) — resposta não carrega artefato com expiração própria")]
+    [Fact(DisplayName = "ConfirmarEnvio usa o TTL default de idempotência (24h) — resposta não carrega artedado com expiração própria")]
     public void ConfirmarEnvio_UsaTtlDefault()
     {
         using HttpClient _ = _factory.CreateClient();

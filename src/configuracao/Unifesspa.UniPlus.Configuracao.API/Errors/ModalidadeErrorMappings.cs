@@ -190,17 +190,17 @@ internal static class ModalidadeErrorMappings
                 "uniplus.configuracao.modalidade.acao_afirmativa_com_opcao_pelas_cotas_da_lei",
                 "A regra da ação afirmativa é incompatível com a opção pelas cotas da lei")),
 
-        new(ModalidadeErrorCodes.RegraCitaFatoNaoCitavel,
+        new(ModalidadeErrorCodes.RegraCitaDadoNaoCitavel,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.modalidade.regra_cita_fato_nao_citavel",
-                "A regra da modalidade cita fato que não pode entrar em regra")),
+                "uniplus.configuracao.modalidade.regra_cita_dado_nao_citavel",
+                "A regra da modalidade cita dado que não pode entrar em regra")),
 
-        new(ModalidadeErrorCodes.RegraCitaFatoDesativado,
+        new(ModalidadeErrorCodes.RegraCitaDadoDesativado,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.modalidade.regra_cita_fato_desativado",
-                "A regra da modalidade cita fato desativado")),
+                "uniplus.configuracao.modalidade.regra_cita_dado_desativado",
+                "A regra da modalidade cita dado desativado")),
 
         new(ModalidadeErrorCodes.RegraCitaValorDesativado,
             new DomainErrorMapping(
@@ -208,11 +208,11 @@ internal static class ModalidadeErrorMappings
                 "uniplus.configuracao.modalidade.regra_cita_valor_desativado",
                 "A regra da modalidade cita valor desativado")),
 
-        new(ModalidadeErrorCodes.RegraCitaFatoPosteriorAInscricao,
+        new(ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao,
             new DomainErrorMapping(
                 StatusCodes.Status422UnprocessableEntity,
-                "uniplus.configuracao.modalidade.regra_cita_fato_posterior_a_inscricao",
-                "A regra da modalidade cita fato que só é conhecido depois da inscrição")),
+                "uniplus.configuracao.modalidade.regra_cita_dado_posterior_a_inscricao",
+                "A regra da modalidade cita dado que só é conhecido depois da inscrição")),
 
         new(ModalidadeErrorCodes.RegraDependeDaModalidade,
             new DomainErrorMapping(

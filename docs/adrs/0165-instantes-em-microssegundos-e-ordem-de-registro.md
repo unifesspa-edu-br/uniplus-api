@@ -22,7 +22,7 @@ A [ADR-0068](0068-relogio-via-timeprovider-injetado.md) tornou o relógio injeta
 
 - **O instante comparado é o instante gravado.** Nenhuma decisão de prazo ou de ordem lê um valor que o banco não guarda.
 - **Uma só fonte de tempo por processo**, testável e verificável.
-- **Ordem de registro é fato do banco, não do relógio.** Fatos do mesmo instante têm ordem definida, gravada junto do fato.
+- **Ordem de registro é fato do banco, não do relógio.** Dados do mesmo instante têm ordem definida, gravada junto do fato.
 - **Fronteira estrita.** Instante que entra por HTTP ou por mensagem é normalizado na entrada; instante ausente é recusado, nunca assumido.
 - **Regra de arquitetura que enxerga o código**, não o texto.
 
@@ -56,7 +56,7 @@ A [ADR-0068](0068-relogio-via-timeprovider-injetado.md) tornou o relógio injeta
 ### Positivas
 
 - O instante em memória, no banco, na mensagem e na resposta é o mesmo valor.
-- Fatos empatados no mesmo microssegundo têm ordem definida e testada em transação real; a última aprovação do gestor deixa de depender da ordem em que o banco devolve linhas empatadas.
+- Dados empatados no mesmo microssegundo têm ordem definida e testada em transação real; a última aprovação do gestor deixa de depender da ordem em que o banco devolve linhas empatadas.
 - Mensagem sem instante não é mais processada com o primeiro dia do calendário.
 - A regra de arquitetura passa a pegar o relógio estático onde a leitura textual não pegava.
 

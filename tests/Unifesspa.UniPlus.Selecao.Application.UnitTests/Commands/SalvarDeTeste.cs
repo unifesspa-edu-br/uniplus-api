@@ -36,7 +36,7 @@ internal static class SalvarDeTeste
     }
 
     internal static (VersaoConfiguracao Versao, ConfiguracaoPublicada Configuracao) MontarVersaoComItem(
-        FatoColetado item, IReadOnlyList<GrupoColetado>? grupos = null)
+        DadoColetado item, IReadOnlyList<GrupoColetado>? grupos = null)
     {
         ProcessoSeletivo processoBase = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Salvar rascunho");
         processoBase.DefinirItens([item], grupos: grupos).IsSuccess.Should().BeTrue();

@@ -100,7 +100,7 @@ internal sealed record RepeticoesNaColeta(IReadOnlyDictionary<string, FieldError
             recusas,
             parte.Caminho,
             parte.Campo,
-            noMesmoFormulario ? GrafoFormularioErrorCodes.FatoDuplicado : FatoColetadoErrorCodes.FatoDuplicado,
+            noMesmoFormulario ? GrafoFormularioErrorCodes.DadoDuplicado : DadoColetadoErrorCodes.DadoDuplicado,
             noMesmoFormulario ? "O código aparece mais de uma vez no formulário, entre dados e grupos." : "O código já é usado por um dado ou grupo de outro formulário do processo.");
     }
 
@@ -115,7 +115,7 @@ internal sealed record RepeticoesNaColeta(IReadOnlyDictionary<string, FieldError
                     recusas,
                     $"coleta.calculosDosDados[{calculo.PosicaoNoDocumento}]",
                     "codigoDoDado",
-                    ConfiguracaoDerivacaoFatoErrorCodes.CodigoFatoDuplicado,
+                    ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
                     "Há dado do candidato com mais de uma configuração de derivação neste processo.");
             }
         }

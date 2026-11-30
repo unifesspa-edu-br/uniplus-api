@@ -19,8 +19,8 @@ public sealed class EnvelopeLidoPredicadosTests
     public void Reidratar_OrdinaisNaoContiguos_ConservaAConjuncaoEReproduzOsBytes()
     {
         ProcessoSeletivo processo = PredicadoDnfOrdenacaoCanonicaTests.MontarProcessoComGatilho([
-            Condicao(7, "FATO_A", "valorA"), Condicao(7, "FATO_B", "valorB"),
-            Condicao(4, "FATO_C", "valorC"), Condicao(9, "FATO_D", "valorD"),
+            Condicao(7, "DADO_A", "valorA"), Condicao(7, "DADO_B", "valorB"),
+            Condicao(4, "DADO_C", "valorC"), Condicao(9, "DADO_D", "valorD"),
         ]);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         EnvelopeReidratado lido = FidelidadeDoEnvelopeDeTeste.Conferir(processo,
@@ -28,7 +28,7 @@ public sealed class EnvelopeLidoPredicadosTests
         IReadOnlyCollection<CondicaoGatilho> condicoes = lido.Configuracao.Exigencias.DocumentosExigidos.Single().Condicoes;
         condicoes.Select(c => c.Clausula).Distinct().Should().BeEquivalentTo([0, 1, 2]);
         condicoes.GroupBy(c => c.Clausula).Should().ContainSingle(g => g.Count() == 2)
-            .Which.Select(c => c.Fato).Should().BeEquivalentTo("FATO_A", "FATO_B");
+            .Which.Select(c => c.Dado).Should().BeEquivalentTo("DADO_A", "DADO_B");
     }
 
     [Fact]
@@ -52,19 +52,19 @@ public sealed class EnvelopeLidoPredicadosTests
     {
         (ProcessoSeletivo processo, FaseCronograma fase) = ApoioDoEnvelopeCodec.ProcessoDeInscricao("PS faixa etária");
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(DeclaracaoDeMaioridade(fase), 0).Value!]).IsSuccess.Should().BeTrue();
-        processo.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, fase.Id).Value!)
+        processo.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, fase.Id).Value!)
             .IsSuccess.Should().BeTrue();
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         EnvelopeReidratado lido = FidelidadeDoEnvelopeDeTeste.Conferir(processo,
             ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, congelado.Bytes), congelado);
         lido.Configuracao.Cronograma.CronogramaFases.Single().Id.Should().Be(fase.Id);
-        lido.Configuracao.Coleta.ReferenciaTemporalFatos!.Tipo.Should().Be(ReferenciaTipo.FimFase);
-        lido.Configuracao.Coleta.ReferenciaTemporalFatos.FaseId.Should().Be(fase.Id);
-        lido.Configuracao.Exigencias.DocumentosExigidos.Single().Condicoes.Should().ContainSingle().Which.Fato.Should().Be("FAIXA_ETARIA");
+        lido.Configuracao.Coleta.ReferenciaTemporalDados!.Tipo.Should().Be(ReferenciaTipo.FimFase);
+        lido.Configuracao.Coleta.ReferenciaTemporalDados.FaseId.Should().Be(fase.Id);
+        lido.Configuracao.Exigencias.DocumentosExigidos.Single().Condicoes.Should().ContainSingle().Which.Dado.Should().Be("FAIXA_ETARIA");
     }
 
-    private static CondicaoGatilho Condicao(int clausula, string fato, string valor) =>
-        CondicaoGatilho.Criar(clausula, fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoGatilho Condicao(int clausula, string dado, string valor) =>
+        CondicaoGatilho.Criar(clausula, dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 
     private static RegraAvaliada RegraCustomizada() => new(
         RegraId: Guid.CreateVersion7(), RegraCodigo: "REGRA_CUSTOMIZADA", Categoria: CategoriaObrigatoriedade.Outros,

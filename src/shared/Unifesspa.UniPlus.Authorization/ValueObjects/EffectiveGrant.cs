@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Concessão efetiva avaliada pela decisão de autorização (ADR-0078): uma
-/// permissão que o sujeito de fato possui, com sua origem rastreável
+/// permissão que o sujeito de dado possui, com sua origem rastreável
 /// (<see cref="Fonte"/>), o escopo em que vale (<see cref="Escopo"/>) e a validade.
 /// Cada origem tem a sua fábrica, que aplica a regra própria dela: o vínculo de
 /// grupo e a concessão excepcional são sempre temporários e exigem

@@ -81,7 +81,7 @@ internal static class ApoioDaProjecaoDosDocumentosExigidos
     /// sobre a modalidade sai no sentido de conjunto.
     /// </summary>
     private static (string Dado, QuantidadeDeValores Quantidade)[] CatalogoDosDadosCitados(ProcessoSeletivo processo) =>
-        [.. FatosCitadosNoProcesso.De(processo).Select(static dado => (dado, dado == "MODALIDADE" ? QuantidadeDeValores.VariosValores : QuantidadeDeValores.ValorUnico))];
+        [.. DadosCitadosNoProcesso.De(processo).Select(static dado => (dado, dado == "MODALIDADE" ? QuantidadeDeValores.VariosValores : QuantidadeDeValores.ValorUnico))];
 
     internal static async Task<ProcessoSeletivoDto> ProjetarAsync(ProcessoSeletivo processo)
     {

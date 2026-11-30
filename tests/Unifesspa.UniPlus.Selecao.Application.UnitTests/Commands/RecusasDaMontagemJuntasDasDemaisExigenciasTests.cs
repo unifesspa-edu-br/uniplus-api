@@ -23,7 +23,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDo
 public sealed class RecusasDaMontagemJuntasDasDemaisExigenciasTests
 {
     private const string FaseFora = "DocumentoExigido.FaseNaoPertenceAoProcesso";
-    private const string DadoDesativado = "VinculoCatalogo.FatoDesativado";
+    private const string DadoDesativado = "VinculoCatalogo.DadoDesativado";
     private const string TipoNaoEncontrado = "DocumentoExigido.TipoDocumentoNaoEncontrado";
     private const string CampoDaFase = "regrasDeComprovacao[0].documento.momento.faseId";
     private const string CampoDoTipo = "regrasDeComprovacao[0].documento.tipoDocumento.id";
@@ -42,7 +42,7 @@ public sealed class RecusasDaMontagemJuntasDasDemaisExigenciasTests
     private static Task<Result> DefinirAsync(CenarioDaExigencia cenario, IReadOnlyList<RegraDeComprovacaoInformada> entradas, IReadOnlyList<RegraDeComprovacao> mantidas) =>
         DefinicaoDosDocumentosExigidos.DefinirAsync(
             cenario.Processo, entradas, mantidas,
-            new CadastrosDosDocumentosExigidos(cenario.Mocks.TipoDocumentoReader, cenario.Mocks.FatoCandidatoReader, cenario.Mocks.Modelos), CancellationToken.None);
+            new CadastrosDosDocumentosExigidos(cenario.Mocks.TipoDocumentoReader, cenario.Mocks.DadoCandidatoReader, cenario.Mocks.Modelos), CancellationToken.None);
 
     private static RegraDeComprovacao Mantida(CenarioDaExigencia cenario) =>
         RegraDeComprovacao.CriarRegraDeDocumento(
@@ -79,15 +79,15 @@ public sealed class RecusasDaMontagemJuntasDasDemaisExigenciasTests
     public async Task GrupoComItemRecusado_NaoRecebeConferenciaSeguinte()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
-        cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([FatoTipoDeficiencia() with { Ativo = false }]);
+        cenario.Mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([DadoTipoDeficiencia() with { Ativo = false }]);
         RegraDeComprovacaoInformada grupo = RegraDeComprovacaoDeTeste.Grupo("TODOS_OS_ITENS", Regra(ForaDoCronograma(cenario)), Regra(ComTipoInexistente(cenario))).Construir();
-        RegraDeComprovacaoInformada outra = Regra(ForaDoCronograma(cenario).ComFatosComprovados("TIPO_DEFICIENCIA"));
+        RegraDeComprovacaoInformada outra = Regra(ForaDoCronograma(cenario).ComDadosComprovados("TIPO_DEFICIENCIA"));
 
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [grupo, outra]));
 
         Recusas(resultado).Should().HaveCount(3).And.SatisfyRespectively(
             montagem => montagem.Campo.Should().StartWith("regrasDeComprovacao[0].itens[1].documento"),
-            catalogo => catalogo.Should().Be(("regrasDeComprovacao[1].documento.fatosComprovados[0]", DadoDesativado)),
+            catalogo => catalogo.Should().Be(("regrasDeComprovacao[1].documento.dadosComprovados[0]", DadoDesativado)),
             dominio => dominio.Should().Be(("regrasDeComprovacao[1].documento.momento.faseId", FaseFora)));
     }
 

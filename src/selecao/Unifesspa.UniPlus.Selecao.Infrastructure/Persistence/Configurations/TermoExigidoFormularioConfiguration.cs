@@ -61,7 +61,7 @@ public sealed class TermoExigidoFormularioConfiguration : IEntityTypeConfigurati
 
         builder.Ignore(t => t.SemFormaDeAceite);
         builder.Ignore(t => t.Condicoes);
-        builder.Ignore(t => t.FatosCitados);
+        builder.Ignore(t => t.DadosCitados);
 
         builder.HasOne<FormularioProcesso>()
             .WithMany()

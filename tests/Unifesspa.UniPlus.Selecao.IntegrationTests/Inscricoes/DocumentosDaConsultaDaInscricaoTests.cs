@@ -49,10 +49,10 @@ public sealed class DocumentosDaConsultaDaInscricaoTests
         await ConferirConsultasAsync(db, processoId, fernanda, fase);
 
         Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>> formularios = await _cenario.ObterFormulariosAsync(db, processoId, fernanda);
-        formularios.Value!.Should().ContainSingle().Which.DependenciasDaAvaliacao!.Fatos.Should().Contain("DECLARA_RENDA", "a resposta que decide o gatilho muda a avaliação");
+        formularios.Value!.Should().ContainSingle().Which.DependenciasDaAvaliacao!.Dados.Should().Contain("DECLARA_RENDA", "a resposta que decide o gatilho muda a avaliação");
     }
 
-    private static FatoColetado PerguntaSobreRenda(string codigo) => FatoColetadoDeTeste.Coletando(codigo, 1)
+    private static DadoColetado PerguntaSobreRenda(string codigo) => DadoColetadoDeTeste.Coletando(codigo, 1)
         .ComRotulo("Você declara renda?")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .NaSecao(FormularioDeTeste.Secao)
@@ -100,7 +100,7 @@ public sealed class DocumentosDaConsultaDaInscricaoTests
     {
         Situacoes(pendente).Should().Equal(
             [("RG", null, "PENDENTE"), ("COMPROVANTE_RENDA", null, "PODE_SER_EXIGIDO"), ("CERTIDAO", null, "DEPENDE_DE_FASE_POSTERIOR")]);
-        pendente.Fases.Single().Pendencias.Select(static p => p.FatoCodigo).Should().Equal("DECLARA_RENDA");
+        pendente.Fases.Single().Pendencias.Select(static p => p.DadoCodigo).Should().Equal("DECLARA_RENDA");
     }
 
     private static void ConferirDocumentosDaFamilia(DocumentosDaInscricaoDto enquadra)
@@ -131,12 +131,12 @@ public sealed class DocumentosDaConsultaDaInscricaoTests
         return await _cenario.AvaliarAsync(db, processoId, usuario, respostas, grupos, faseId);
     }
 
-    private static DocumentoExigido Exigencia(Guid fase, string tipo, (string Fato, JsonElement Valor)[] gatilho) =>
+    private static DocumentoExigido Exigencia(Guid fase, string tipo, (string Dado, JsonElement Valor)[] gatilho) =>
         DocumentoExigido.Criar(
             Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant()).Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao)),
-                new AplicabilidadeDaExigencia(gatilho.Length == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, [.. gatilho.Select(static g => CondicaoGatilho.Criar(0, g.Fato, Operador.Igual, g.Valor).Value!)]),
+                new AplicabilidadeDaExigencia(gatilho.Length == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, [.. gatilho.Select(static g => CondicaoGatilho.Criar(0, g.Dado, Operador.Igual, g.Valor).Value!)]),
                 new IndeferimentoDoDocumento(true, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]),
                 RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
                 null)).Value!;

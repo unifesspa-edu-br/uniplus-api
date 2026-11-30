@@ -96,9 +96,9 @@ internal static class CadastrosCitadosDoProcessoDeTeste
     }
 
     private static Dictionary<string, DadoDoCandidatoCitado> DadosDoCandidato(ConfiguracaoDeclarada declarada) =>
-        CatalogoDoConjuntoBasico.Fatos
-            .Where(fato => declarada.Coleta.Campos.Any(campo => campo.FatoCodigo == fato.Codigo))
-            .ToDictionary(static fato => fato.Codigo, static fato => new DadoDoCandidatoCitado(VocabularioDeFatos.ParaRegras(fato), VocabularioDeFatos.CopiaNoCatalogo(fato)), StringComparer.Ordinal);
+        CatalogoDoConjuntoBasico.Dados
+            .Where(dado => declarada.Coleta.Campos.Any(campo => campo.DadoCodigo == dado.Codigo))
+            .ToDictionary(static dado => dado.Codigo, static dado => new DadoDoCandidatoCitado(VocabularioDeDados.ParaRegras(dado), VocabularioDeDados.CopiaNoCatalogo(dado)), StringComparer.Ordinal);
 
     private static OfertaDeCursoCitada OfertaDeCurso(ConfiguracaoDistribuicaoVagas oferta) => new(
         oferta.OfertaCursoOrigemId, oferta.OfertaCurso!.Codigo, oferta.OfertaCurso.CursoNome, oferta.OfertaCurso.CursoGrau, oferta.OfertaCurso.UnidadeOfertanteNome,

@@ -54,7 +54,7 @@ internal static class RegrasDaClassificacao
                 classificacao, new MudancaDaConfiguracao
                 {
                     OpcoesDeclaradas = Troca.Retirando(edicoesARetirar),
-                    LimitesDeEscolhas = Troca.Retirando(RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao) ? [] : limites.Where(static l => l.CodigoDoDado == EdicaoDoEnem.Fato)),
+                    LimitesDeEscolhas = Troca.Retirando(RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao) ? [] : limites.Where(static l => l.CodigoDoDado == EdicaoDoEnem.Dado)),
                 }));
     }
 
@@ -95,7 +95,7 @@ internal static class RegrasDaClassificacao
     private static List<FieldError> RecusaDasEdicoesDoEnemCitadas(
         ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao, IReadOnlyCollection<string>? agregadosDoEnem) =>
         !RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao) && RegrasDasOpcoesDoDado.OpcoesRetiradasSemReferencia(
-            configuracao, new OpcoesDoDado(EdicaoDoEnem.Fato, [], null, null), agregadosDoEnem ?? []).Any()
+            configuracao, new OpcoesDoDado(EdicaoDoEnem.Dado, [], null, null), agregadosDoEnem ?? []).Any()
             ? [new("baseadoEmEnem", new DomainError(OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada,
                 "Uma condição ou regra ainda usa uma opção retirada."))]
             : [];
@@ -127,7 +127,7 @@ internal static class RegrasDaClassificacao
     private static List<OpcaoDoDado> EdicoesDoEnemSemClassificacaoEnem(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao) =>
         RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao)
             ? []
-            : [.. configuracao.Coleta.OpcoesDeclaradas.Where(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))];
+            : [.. configuracao.Coleta.OpcoesDeclaradas.Where(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))];
 
     /// <summary>
     /// Os campos da classificação que impedem o cálculo local do ENEM — e com ele o quadro de pesos por

@@ -140,7 +140,7 @@ public sealed class EnvelopeCodecInsumosDeRecomputacaoTests
         etapa.Bancas.Select(b => b.Id).Should().BeEquivalentTo(idsOriginais.Values,
             "o id lido identifica a banca: a redeclaração mantém a linha em vez de criar outra");
 
-    // ── Golden fixture RICA: o decoder é ancorado num artefato congelado ──
+    // ── Golden fixture RICA: o decoder é ancorado num artedado congelado ──
 
     [Fact(DisplayName = "Golden rica — a fixture é o envelope do exemplo")]
     public void GoldenRica_EOEnvelopeDoExemplo()

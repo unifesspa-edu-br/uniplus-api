@@ -13,7 +13,7 @@ public sealed class CodigosDeCadastroTests
     public void EhValido_CodigosValidos_Aceita(string codigo)
     {
         CodigoFase.EhValido(codigo).Should().BeTrue();
-        CodigoFatoCandidato.EhValido(codigo).Should().BeTrue();
+        CodigoDadoCandidato.EhValido(codigo).Should().BeTrue();
         CodigoOfertaCurso.EhValido(codigo).Should().BeTrue();
         CodigoTipoDocumento.EhValido(codigo).Should().BeTrue();
     }
@@ -21,8 +21,8 @@ public sealed class CodigosDeCadastroTests
     [Fact]
     public void EhValido_CodigoDoDado_RespeitaLimiteDeCinquenta()
     {
-        CodigoFatoCandidato.EhValido(new string('A', 50)).Should().BeTrue();
-        CodigoFatoCandidato.EhValido(new string('A', 51)).Should().BeFalse();
+        CodigoDadoCandidato.EhValido(new string('A', 50)).Should().BeTrue();
+        CodigoDadoCandidato.EhValido(new string('A', 51)).Should().BeFalse();
     }
 
     [Theory]
@@ -33,7 +33,7 @@ public sealed class CodigosDeCadastroTests
     public void EhValido_CodigosInvalidos_Recusa(string codigo)
     {
         CodigoFase.EhValido(codigo).Should().BeFalse();
-        CodigoFatoCandidato.EhValido(codigo).Should().BeFalse();
+        CodigoDadoCandidato.EhValido(codigo).Should().BeFalse();
         CodigoOfertaCurso.EhValido(codigo).Should().BeFalse();
         CodigoTipoDocumento.EhValido(codigo).Should().BeFalse();
     }

@@ -22,8 +22,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 /// <summary>
 /// A regra de homologação das inscrições que a fase declara no cronograma, pelo HTTP e contra Postgres real: a regra
 /// declarada é gravada e devolvida na leitura do processo, a fase que não a devolve a perde, e as recusas saem em
-/// <c>errors[]</c> acumuladas, cada uma no campo da regra que a causou. O vocabulário de fatos é do cadastro de outro
-/// módulo, então só a costura inteira prova a recusa do enquadramento com fato que ele não tem.
+/// <c>errors[]</c> acumuladas, cada uma no campo da regra que a causou. O vocabulário de dados é do cadastro de outro
+/// módulo, então só a costura inteira prova a recusa do enquadramento com dado que ele não tem.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
@@ -90,15 +90,15 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
             ("fases[0].regraDeHomologacao.alternativas[0].condicoes", "uniplus.selecao.homologacao_das_inscricoes.alternativa_sem_condicao"));
     }
 
-    [Fact(DisplayName = "Enquadramento com fato que o vocabulário não tem é recusado no campo do enquadramento")]
-    public async Task EnquadramentoComFatoForaDoVocabulario_422NoCampoDoEnquadramento()
+    [Fact(DisplayName = "Enquadramento com dado que o vocabulário não tem é recusado no campo do enquadramento")]
+    public async Task EnquadramentoComDadoForaDoVocabulario_422NoCampoDoEnquadramento()
     {
         Guid processoId = await SemearAsync();
-        object enquadramento = new[] { new[] { new { fato = "FATO_QUE_NAO_EXISTE", operador = "IGUAL", valor = true } } };
+        object enquadramento = new[] { new[] { new { dado = "DADO_QUE_NAO_EXISTE", operador = "IGUAL", valor = true } } };
 
         HttpResponseMessage resposta = await PutAsync(processoId, Regra(Condicao(enquadramento: enquadramento)));
 
-        (await ErrosAsync(resposta)).Should().Equal(($"{CampoDaCondicao}.enquadramento[0][0].fato", "uniplus.predicado_dnf.fato_desconhecido"));
+        (await ErrosAsync(resposta)).Should().Equal(($"{CampoDaCondicao}.enquadramento[0][0].dado", "uniplus.predicado_dnf.dado_desconhecido"));
     }
 
     [Fact(DisplayName = "Valor recusado é localizado sem aparecer na resposta")]
@@ -106,7 +106,7 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
     {
         Guid processoId = await SemearAsync();
         const string dado = "***.999.999-**";
-        object enquadramento = new[] { new[] { new { fato = "SEXO", operador = "IGUAL", valor = dado } } };
+        object enquadramento = new[] { new[] { new { dado = "SEXO", operador = "IGUAL", valor = dado } } };
 
         HttpResponseMessage resposta = await PutAsync(processoId, Regra(Condicao(enquadramento: enquadramento)));
 
@@ -119,9 +119,9 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
     [Theory(DisplayName = "A recusa aponta a posição enviada e a propriedade inválida")]
     [InlineData("[[]]", "[0]", "uniplus.clausula_dnf.clausula_vazia")]
     [InlineData("[[null]]", "[0][0]", "uniplus.predicado_dnf.condicao_nula")]
-    [InlineData("[[{\"fato\":\"\",\"operador\":\"IGUAL\",\"valor\":true}]]", "[0][0].fato", "uniplus.condicao_dnf.fato_obrigatorio")]
-    [InlineData("[[{\"fato\":\"SEXO\",\"operador\":\"ALGUM_DE\",\"valor\":true}]]", "[0][0].valor", "uniplus.condicao_dnf.forma_incoerente_com_operador")]
-    [InlineData("[[{\"fato\":\"SEXO\",\"operador\":\"IGUAL\",\"valor\":\"FEMININO\"}],[{\"fato\":\"SEXO\",\"operador\":\"IGUAL\",\"valor\":\"FEMININO\"},{\"fato\":\"SEXO\",\"operador\":\"INVALIDO\",\"valor\":true}]]", "[1][1].operador", "uniplus.condicao_dnf.operador_invalido")]
+    [InlineData("[[{\"dado\":\"\",\"operador\":\"IGUAL\",\"valor\":true}]]", "[0][0].dado", "uniplus.condicao_dnf.dado_obrigatorio")]
+    [InlineData("[[{\"dado\":\"SEXO\",\"operador\":\"ALGUM_DE\",\"valor\":true}]]", "[0][0].valor", "uniplus.condicao_dnf.forma_incoerente_com_operador")]
+    [InlineData("[[{\"dado\":\"SEXO\",\"operador\":\"IGUAL\",\"valor\":\"FEMININO\"}],[{\"dado\":\"SEXO\",\"operador\":\"IGUAL\",\"valor\":\"FEMININO\"},{\"dado\":\"SEXO\",\"operador\":\"INVALIDO\",\"valor\":true}]]", "[1][1].operador", "uniplus.condicao_dnf.operador_invalido")]
     public async Task EnquadramentoInvalido_LocalizaARecusa(string json, string sufixo, string codigo)
     {
         Guid processoId = await SemearAsync();
@@ -137,12 +137,12 @@ public sealed class RegraDeHomologacaoNoCronogramaEndpointTests
     [InlineData("FAIXA_ETARIA", "IGUAL", "18.5", "Informe um número inteiro.")]
     [InlineData("SEXO", "IGUAL", "867530912345678", "Informe um texto.")]
     [InlineData("SEXO", "ALGUM_DE", "[867530912345678]", "Informe uma lista de textos.")]
-    public async Task ValorComTipoInvalido_InformaTipoSemExporValor(string fato, string operador, string valor, string mensagem)
+    public async Task ValorComTipoInvalido_InformaTipoSemExporValor(string dado, string operador, string valor, string mensagem)
     {
         ArgumentNullException.ThrowIfNull(valor);
         Guid processoId = await SemearAsync();
         using JsonDocument entrada = JsonDocument.Parse(valor);
-        object enquadramento = new[] { new[] { new { fato, operador, valor = entrada.RootElement } } };
+        object enquadramento = new[] { new[] { new { dado, operador, valor = entrada.RootElement } } };
         HttpResponseMessage resposta = await PutAsync(processoId, Regra(Condicao(tipo: "TAXA_PAGA", edicao: 1997, enquadramento: enquadramento)));
         (await ErrosAsync(resposta)).Should().Equal(
             ($"{CampoDaCondicao}.tipo", "uniplus.selecao.homologacao_das_inscricoes.condicao_nao_disponivel"),

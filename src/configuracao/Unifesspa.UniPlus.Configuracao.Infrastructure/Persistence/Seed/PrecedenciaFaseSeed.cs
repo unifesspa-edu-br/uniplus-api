@@ -14,7 +14,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 /// para existir. O CRUD admin continua disponível para acrescentar novas arestas.
 /// Os <see cref="Guid"/> são fixos determinísticos (não <c>Guid.CreateVersion7</c>)
 /// porque seed precisa de identidade estável entre execuções — o mesmo molde de
-/// <c>RegraCatalogoSeed</c>/<c>FatoCandidatoSeed</c>.
+/// <c>RegraCatalogoSeed</c>/<c>DadoCandidatoSeed</c>.
 /// </remarks>
 public static class PrecedenciaFaseSeed
 {

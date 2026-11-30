@@ -24,10 +24,10 @@ numérico) e **quais valores** cada um aceita.
 
 O sintoma já está no código, não é hipotético. A regra de desempate
 `DESEMPATE_CONDICAO_SOBRE_DADO` (semeada em `regras_do_catalogo`) tipa seus parâmetros em
-`ParametrosDesempatePredicadoFato(string Fato, string Operador, string Valor)`, e o
-próprio XML-doc dessa classe registra que o campo `Fato` é tipado como `string`
+`ParametrosDesempatePredicadoDado(string Dado, string Operador, string Valor)`, e o
+próprio XML-doc dessa classe registra que o campo `Dado` é tipado como `string`
 mas **não é validado contra vocabulário nenhum**, porque o catálogo ainda não
-existe. Um administrador pode configurar um desempate com `Fato = "qualquercoisa"`
+existe. Um administrador pode configurar um desempate com `Dado = "qualquercoisa"`
 e o sistema aceita — o predicado é invalidável por construção.
 
 Esta decisão fixa o **vocabulário fechado** e a sua **governança** — onde ele
@@ -142,10 +142,10 @@ em `RENDA_PER_CAPITA`.
 
 **O operador `EM` e o consumidor de desempate.** O consumidor
 `DESEMPATE_CONDICAO_SOBRE_DADO` guarda hoje o valor do predicado como string única
-(`ParametrosDesempatePredicadoFato.Valor`), que o envelope canônico serializa como
+(`ParametrosDesempatePredicadoDado.Valor`), que o envelope canônico serializa como
 escalar — forma incapaz de representar a lista de `EM`. Tornar `EM` utilizável
 nesse consumidor **depende da migração desse valor para tipo/lista**, escopo da
-story do validador de predicado (a mesma que fecha o gap de validação de `Fato`
+story do validador de predicado (a mesma que fecha o gap de validação de `Dado`
 contra este vocabulário). Enquanto essa migração não ocorrer, o desempate só
 representa `IGUAL`; os consumidores novos (gatilho de documentos, condição de
 formulário) nascem já com o valor tipado e representam `EM` desde o início. A
@@ -164,10 +164,10 @@ Para esses fatos,
 lista configurada não é vazia. A lista de `EM` nunca é vazia. Não há redução
 arbitrária do conjunto a um escalar.
 
-Todos os consumidores usam o mesmo átomo tipado `{ Fato, Operador, Valor }`:
+Todos os consumidores usam o mesmo átomo tipado `{ Dado, Operador, Valor }`:
 `Valor` é escalar para `IGUAL`, `MAIOR_IGUAL` e `MENOR_IGUAL`, e lista tipada
 para `EM`. O contrato legado
-`ParametrosDesempatePredicadoFato(string Fato, string Operador, string Valor)` não
+`ParametrosDesempatePredicadoDado(string Dado, string Operador, string Valor)` não
 representa `EM`; a story do validador deve migrá-lo, junto com o codec do
 envelope, para esse valor tipado antes de habilitar `EM` no desempate. Até essa
 migração, um consumidor que só aceite string não pode configurar `EM`.
@@ -188,10 +188,10 @@ escopo-processo, `ValoresDominio` nulo).
 | `CONDICAO_ATENDIMENTO` | Categórico | Multivalorado | fonte: `CondicaoAtendimentoEspecializado.Codigo` | Inclui o código reservado `PCD` (ADR-0067) |
 | `RENDA_PER_CAPITA` | Numérico | Escalar | limiar inteiro em **centavos de real**; valor do candidato preserva a razão `renda_familiar_centavos / numero_integrantes` | Lei 12.711/2012 art. 1º, § único (red. Lei 14.723/2023) — comparação exata em moeda (ver nota abaixo) |
 | `EGRESSO_ESCOLA_PUBLICA` | Booleano | Escalar | sim/não | Lei 12.711/2012 art. 1º |
-| `FAIXA_ETARIA` | Numérico | Escalar | inteiro; anos completos calculados contra `dataReferenciaFatos` congelada | Consumido pela regra `DESEMPATE_IDOSO` (Lei 10.741/2003 art. 27); nunca é calculado contra o relógio da execução |
-| `SEXO` | Categórico | Escalar | `FEMININO`, `MASCULINO`, `INTERSEXO` | Fato ativo: habilita gatilhos condicionados ao sexo — ex.: exigir o documento de reservista apenas quando `SEXO = MASCULINO` (Lei 4.375/1964, Serviço Militar). Dado sensível — ver nota LGPD |
+| `FAIXA_ETARIA` | Numérico | Escalar | inteiro; anos completos calculados contra `dataReferenciaDados` congelada | Consumido pela regra `DESEMPATE_IDOSO` (Lei 10.741/2003 art. 27); nunca é calculado contra o relógio da execução |
+| `SEXO` | Categórico | Escalar | `FEMININO`, `MASCULINO`, `INTERSEXO` | Dado ativo: habilita gatilhos condicionados ao sexo — ex.: exigir o documento de reservista apenas quando `SEXO = MASCULINO` (Lei 4.375/1964, Serviço Militar). Dado sensível — ver nota LGPD |
 
-### Fato categórico de escopo-processo: validação no cadastro é de configuração; o predicado publicado congela o código
+### Dado categórico de escopo-processo: validação no cadastro é de configuração; o predicado publicado congela o código
 
 Os dois fatos categóricos de escopo-processo (`MODALIDADE`,
 `CONDICAO_ATENDIMENTO`) — aqueles cujo `ValoresDominio` é nulo — resolvem
@@ -228,11 +228,11 @@ atendimento, estendida ao predicado que os cita.
 
 Idade é um fato temporal, não uma leitura do relógio. Cada consumidor que incluir
 `FAIXA_ETARIA` em uma versão publicada deve registrar no próprio snapshot a
-`dataReferenciaFatos` (`date`) que justifica aquele cálculo; a idade são os anos
+`dataReferenciaDados` (`date`) que justifica aquele cálculo; a idade são os anos
 completos entre a data de nascimento e essa data. Para `DESEMPATE_IDOSO`, a story
 do resolvedor congela a data de referência da etapa de classificação juntamente
 com a regra. Uma reclassificação posterior avalia a mesma data congelada, sem
-substituí-la por "hoje". A ausência de `dataReferenciaFatos` torna o predicado
+substituí-la por "hoje". A ausência de `dataReferenciaDados` torna o predicado
 temporal inválido na publicação — não há fallback implícito.
 
 ### A escala de `RENDA_PER_CAPITA` é moeda, não fração de salário mínimo
@@ -348,7 +348,7 @@ os protege.
 
 - O seed do catálogo (story seguinte) materializa, linha a linha, as nove entradas
   desta ADR; um teste confere seed contra ADR.
-- A entidade `FatoCandidato` não expõe mutação de
+- A entidade `DadoCandidato` não expõe mutação de
   `Codigo`/`Dominio`/`Natureza`/`Cardinalidade`, e `ValoresDominio` é só-aditivo —
   coberto por testes de unidade.
 - O validador de `PredicadoDnf` (story seguinte) aplica a matriz operador ×
@@ -424,14 +424,14 @@ A seção "Cardinalidade e átomo canônico do predicado" define `IGUAL` e `EM` 
 (`MODALIDADE`, `CONDICAO_ATENDIMENTO`). Os negativos completam a tabela e são a **negação lógica** do
 positivo correspondente, não operadores com regra própria:
 
-| Operador | Fato escalar | Fato multivalorado |
+| Operador | Dado escalar | Dado multivalorado |
 |---|---|---|
 | `IGUAL X` | o valor é `X` | `X` pertence ao conjunto do candidato |
 | `DIFERENTE X` | o valor não é `X` | **nenhum** elemento do conjunto é `X` |
 | `EM [..]` | o valor está na lista | a interseção com a lista não é vazia |
 | `NAO_EM [..]` | o valor não está na lista | a interseção com a lista **é vazia** |
 
-A negação só se aplica quando o fato está **resolvido**. Fato ausente ou nulo avalia como
+A negação só se aplica quando o fato está **resolvido**. Dado ausente ou nulo avalia como
 *indeterminado*, e **indeterminado nunca inverte para verdadeiro** — a ausência tem precedência sobre a
 negação. Sem essa precedência, um predicado negativo passaria a ser satisfeito justamente pelos
 candidatos sobre os quais nada se sabe, que é o oposto do comportamento seguro.
@@ -506,7 +506,7 @@ repetida como número fixo em texto de ADR.
 A identidade persistida do operador é o **código declarado** no próprio enum `Operador` (ADR-0176): `IGUAL`,
 `EM`, `MAIOR_IGUAL`, `MENOR_IGUAL`, `DIFERENTE` e `NAO_EM`. A numeração do enum não é gravada em coluna,
 documento ou envelope e não serve de peso de ordenação; o item 1.4, que chamava a numeração de "identidade de
-persistência", fica substituído por esta emenda. A matriz do item 1.1 é a regra pura `OperadoresDoFato` do projeto
+persistência", fica substituído por esta emenda. A matriz do item 1.1 é a regra pura `OperadoresDoDado` do projeto
 compartilhado de regras, usada pelo validador do predicado. O valor desconhecido não vira "nenhum operador": a
 escrita do pedido o recusa como `CondicaoDnf.OperadorInvalido` (422), acumulado com as demais recusas da condição, e a
 leitura do que já foi gravado falha.

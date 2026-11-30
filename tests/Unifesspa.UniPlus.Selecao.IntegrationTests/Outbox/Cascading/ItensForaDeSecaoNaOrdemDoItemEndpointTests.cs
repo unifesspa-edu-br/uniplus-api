@@ -41,7 +41,7 @@ public sealed class ItensForaDeSecaoNaOrdemDoItemEndpointTests(CascadingFixture 
     {
         using HttpResponseMessage paginas = await EnviarPaginasAsync(contexto, [Secao("S1", 0), Secao("S2", 1), Revisao(2)]);
         paginas.StatusCode.Should().Be(HttpStatusCode.NoContent, await paginas.Content.ReadAsStringAsync());
-        using HttpResponseMessage itens = await contexto.PutFatosAsync(
+        using HttpResponseMessage itens = await contexto.PutDadosAsync(
         [
             FormularioDeInscricaoHttp.Item("QUILOMBOLA", 2, "Quilombola", "SIM_OU_NAO", "NUNCA", paginaCodigo: "S2"),
             FormularioDeInscricaoHttp.Item("BAIXA_RENDA", 1, "Baixa renda", "SIM_OU_NAO", "NUNCA", paginaCodigo: "S1"),

@@ -53,8 +53,8 @@ public sealed class ReferenciaTemporalDaFaseTests
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
         [
             ("fases[0].noMesmoMomentoDaAnterior", CodigosDeValidacao.Obrigatorio),
-            ("fases[0].referenciaTemporalDosDados.data", "ReferenciaTemporalFatos.DataIncoerenteComTipo"),
-            ("fases[0].referenciaTemporalDosDados.tipoFaseId", "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso"),
+            ("fases[0].referenciaTemporalDosDados.data", "ReferenciaTemporalDados.DataIncoerenteComTipo"),
+            ("fases[0].referenciaTemporalDosDados.tipoFaseId", "ReferenciaTemporalDados.FaseNaoPertenceAoProcesso"),
         ]);
     }
 }

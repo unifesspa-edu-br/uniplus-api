@@ -8,32 +8,32 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Carrega, rastreado para mutação, o tipo de documento ou o fato sob o circuito de aprovação. O item inexistente ou
+/// Carrega, rastreado para mutação, o tipo de documento ou o dado sob o circuito de aprovação. O item inexistente ou
 /// removido responde o não encontrado do próprio cadastro.
 /// </summary>
 public sealed class ItensSobAprovacao
 {
     private static readonly DomainError TipoNaoEncontrado = new(TipoDocumentoErrorCodes.NaoEncontrado, "Tipo de documento não encontrado.");
-    private static readonly DomainError FatoNaoEncontrado = new(FatoCandidatoErrorCodes.NaoEncontrado, "Fato do candidato não encontrado.");
+    private static readonly DomainError DadoNaoEncontrado = new(DadoCandidatoErrorCodes.NaoEncontrado, "Dado do candidato não encontrado.");
 
     private readonly ITipoDocumentoRepository _tipos;
-    private readonly IFatoCandidatoRepository _fatos;
+    private readonly IDadoCandidatoRepository _dados;
 
-    public ItensSobAprovacao(ITipoDocumentoRepository tipos, IFatoCandidatoRepository fatos)
+    public ItensSobAprovacao(ITipoDocumentoRepository tipos, IDadoCandidatoRepository dados)
     {
         ArgumentNullException.ThrowIfNull(tipos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         _tipos = tipos;
-        _fatos = fatos;
+        _dados = dados;
     }
 
     internal async Task<Result<IItemSobAprovacao>> ObterAsync(ItemDaProtecao item, CancellationToken cancellationToken)
     {
-        if (item.Cadastro == CadastroDoCatalogo.Fato)
+        if (item.Cadastro == CadastroDoCatalogo.Dado)
         {
-            FatoCandidato? fato = await _fatos.ObterPorIdAsync(item.ItemId, cancellationToken).ConfigureAwait(false);
-            return fato is null ? Result<IItemSobAprovacao>.Failure(FatoNaoEncontrado) : Result<IItemSobAprovacao>.Success(new FatoSobAprovacao(fato));
+            DadoCandidato? dado = await _dados.ObterPorIdAsync(item.ItemId, cancellationToken).ConfigureAwait(false);
+            return dado is null ? Result<IItemSobAprovacao>.Failure(DadoNaoEncontrado) : Result<IItemSobAprovacao>.Success(new DadoSobAprovacao(dado));
         }
 
         TipoDocumento? tipo = await _tipos.ObterPorIdAsync(item.ItemId, cancellationToken).ConfigureAwait(false);

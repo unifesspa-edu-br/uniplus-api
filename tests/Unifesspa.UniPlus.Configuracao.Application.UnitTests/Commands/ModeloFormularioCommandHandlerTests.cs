@@ -31,14 +31,14 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.Commands.Cenar
 using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.DeclaracoesDeModeloDeTeste;
 
 /// <summary>
-/// A escrita do modelo de formulário confere o conteúdo contra o catálogo de fatos, de termos e de
+/// A escrita do modelo de formulário confere o conteúdo contra o catálogo de dados, de termos e de
 /// tipos de processo pelas mesmas regras do formulário do processo (UNI-REQ-0144).
 /// </summary>
 public sealed class ModeloFormularioCommandHandlerTests
 {
     private readonly CenarioDoHandlerDoModelo _cenario = new();
 
-    [Fact(DisplayName = "Cria o modelo conferido contra o catálogo, com o formato do campo de texto vindo do fato")]
+    [Fact(DisplayName = "Cria o modelo conferido contra o catálogo, com o formato do campo de texto vindo do dado")]
     public async Task Criar_ConteudoValido_GravaComOFormatoDoCatalogo()
     {
         ModeloFormulario? gravado = null;
@@ -56,7 +56,7 @@ public sealed class ModeloFormularioCommandHandlerTests
         CriarModeloFormularioCommand comando = new("HABILITACAO_MEDICINA", EntradaDeOutraFaseObrigatoria, null, Conteudo(Item("CERTIFICADO", 0)));
 
         Result<Guid> resultado = await CriarModeloFormularioCommandHandler.Handle(
-            comando, _cenario.Repository, _cenario.Fatos, _cenario.Termos, _cenario.Tipos, _cenario.UnitOfWork, CancellationToken.None);
+            comando, _cenario.Repository, _cenario.Dados, _cenario.Termos, _cenario.Tipos, _cenario.UnitOfWork, CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
             e => e.Field == "descritivo.nome" && e.Error.Code == ModeloFormularioErrorCodes.NomeObrigatorio);
@@ -81,7 +81,7 @@ public sealed class ModeloFormularioCommandHandlerTests
             Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), Montar("SEM_RENDA_MEMBRO_FAMILIA", 1).NaSecao(null).ExibidoQuando(Quando("DECLARA_IRPF_MEMBRO_FAMILIA", true)).Construir()));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        gravado!.Conteudo.Grupos.Single().Subitens.Select(static s => s.FatoCodigo).Should().Equal("DECLARA_IRPF_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA");
+        gravado!.Conteudo.Grupos.Single().Subitens.Select(static s => s.DadoCodigo).Should().Equal("DECLARA_IRPF_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "Grupo que inclui o candidato sem o campo de parentesco é recusado no modelo")]
@@ -126,26 +126,26 @@ public sealed class ModeloFormularioCommandHandlerTests
         return conteudo with { Grupos = [grupo with { Ocorrencias = null, Regras = grupo.Regras! with { Obrigatoriedade = new ObrigatoriedadeInput("INEXISTENTE") } }] };
     }
 
-    [Fact(DisplayName = "Campo do grupo com fato do candidato não é coletável na ocorrência")]
-    public async Task Criar_CampoDoGrupoComFatoDoCandidato_Recusa()
+    [Fact(DisplayName = "Campo do grupo com dado do candidato não é coletável na ocorrência")]
+    public async Task Criar_CampoDoGrupoComDadoDoCandidato_Recusa()
     {
         Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Campo("CPF_RESPONSAVEL", 0, "TEXTO")));
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.grupos[0].subitens[0].fatoCodigo");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.grupos[0].subitens[0].dadoCodigo");
     }
 
-    [Fact(DisplayName = "Campo do grupo com fato de membro desativado é recusado como vínculo novo")]
+    [Fact(DisplayName = "Campo do grupo com dado de membro desativado é recusado como vínculo novo")]
     public async Task Criar_CampoDoGrupoDesativado_Recusa()
     {
         _cenario.MaiorIdade.Desativar().IsSuccess.Should().BeTrue();
 
         Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)));
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.DadoDesativado);
     }
 
     [Fact(DisplayName = "A condição de um documento do conjunto padrão é conferida contra o catálogo na gravação do modelo")]
-    public async Task Criar_DocumentoCitaFatoForaDoCatalogo_RecusaNoCampoDoDocumento()
+    public async Task Criar_DocumentoCitaDadoForaDoCatalogo_RecusaNoCampoDoDocumento()
     {
         ConteudoDoModeloInput conteudo = Conteudo(Item("CERTIFICADO", 0)) with
         {
@@ -154,17 +154,17 @@ public sealed class ModeloFormularioCommandHandlerTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
-        resultado.Errors.Should().Contain(static e => e.Field == "conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando" && e.Error.Code == "PredicadoDnf.FatoDesconhecido");
+        resultado.Errors.Should().Contain(static e => e.Field == "conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando" && e.Error.Code == "PredicadoDnf.DadoDesconhecido");
     }
 
-    [Theory(DisplayName = "O documento só se multiplica pelas opções de fato cujas opções o processo declara")]
+    [Theory(DisplayName = "O documento só se multiplica pelas opções de dado cujas opções o processo declara")]
     [InlineData("CONDICAO", null)]
     [InlineData(" CONDICAO ", ModeloFormularioErrorCodes.CodigoDoConteudoFormatoInvalido)]
     [InlineData("CERTIFICADO", ModeloFormularioErrorCodes.ExigenciaPorOpcaoInvalida)]
-    [InlineData("NAO_EXISTE", ItemFormularioErrorCodes.FatoDesconhecido)]
-    public async Task Criar_DocumentoPorOpcao_SoComOpcoesDoProcesso(string fato, string? recusa)
+    [InlineData("NAO_EXISTE", ItemFormularioErrorCodes.DadoDesconhecido)]
+    public async Task Criar_DocumentoPorOpcao_SoComOpcoesDoProcesso(string dado, string? recusa)
     {
-        Result<Guid> resultado = await _cenario.CriarAsync(ComDocumentoPorOpcao(fato));
+        Result<Guid> resultado = await _cenario.CriarAsync(ComDocumentoPorOpcao(dado));
 
         if (recusa is null)
         {
@@ -172,7 +172,7 @@ public sealed class ModeloFormularioCommandHandlerTests
         }
         else
         {
-            resultado.Errors.Should().Contain(e => e.Field == "conteudo.conjuntoDeDocumentos.documentosExigidos[0].porOpcao.fatoCodigo" && e.Error.Code == recusa);
+            resultado.Errors.Should().Contain(e => e.Field == "conteudo.conjuntoDeDocumentos.documentosExigidos[0].porOpcao.dadoCodigo" && e.Error.Code == recusa);
         }
     }
 
@@ -181,7 +181,7 @@ public sealed class ModeloFormularioCommandHandlerTests
     [InlineData(false)]
     public async Task Criar_RegraCitaFaixaEtaria_PelaDataDeNascimento(bool coletaDataDeNascimento)
     {
-        FatoColetadoInput cita = Montar("CERTIFICADO", 1).ExibidoQuando(Quando("FAIXA_ETARIA", 18)).Construir();
+        DadoColetadoInput cita = Montar("CERTIFICADO", 1).ExibidoQuando(Quando("FAIXA_ETARIA", 18)).Construir();
         ConteudoDoModeloInput conteudo = coletaDataDeNascimento ? Conteudo(Item("DATA_NASCIMENTO", 0, "DATA"), cita) : Conteudo(cita);
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
@@ -192,34 +192,34 @@ public sealed class ModeloFormularioCommandHandlerTests
         }
         else
         {
-            resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+            resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         }
     }
 
-    [Fact(DisplayName = "Item de fato calculado pelo sistema não é coletável")]
-    public async Task Criar_ItemDeFatoCalculado_Recusa()
+    [Fact(DisplayName = "Item de dado calculado pelo sistema não é coletável")]
+    public async Task Criar_ItemDeDadoCalculado_Recusa()
     {
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("IDADE", 0, "NUMERO")));
 
         resultado.Errors.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new FieldError("conteudo.itens[0].fatoCodigo", new DomainError(ItemFormularioErrorCodes.FatoNaoColetavel, string.Empty)),
+            new FieldError("conteudo.itens[0].dadoCodigo", new DomainError(ItemFormularioErrorCodes.DadoNaoColetavel, string.Empty)),
             static o => o.Excluding(static e => e.Error.Message).Excluding(static e => e.Origem));
     }
 
-    [Fact(DisplayName = "Regra que cita valor fora do tipo do fato é recusada pela semântica do predicado")]
+    [Fact(DisplayName = "Regra que cita valor fora do tipo do dado é recusada pela semântica do predicado")]
     public async Task Criar_RegraComValorDeOutroTipo_Recusa()
     {
-        FatoColetadoInput exibido = Montar("CPF_RESPONSAVEL", 1, "TEXTO").ExibidoQuando(Quando("CERTIFICADO", "SIM")).Construir();
+        DadoColetadoInput exibido = Montar("CPF_RESPONSAVEL", 1, "TEXTO").ExibidoQuando(Quando("CERTIFICADO", "SIM")).Construir();
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0), exibido));
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[1].regras.exibicao");
     }
 
-    [Fact(DisplayName = "Regra que cita fato calculado de atributos do candidato é recusada")]
+    [Fact(DisplayName = "Regra que cita dado calculado de atributos do candidato é recusada")]
     public async Task Criar_RegraCitaAtributo_Recusa()
     {
-        FatoColetadoInput exibido = Montar("CERTIFICADO", 0).ExibidoQuando(Quando("IDADE", 18)).Construir();
+        DadoColetadoInput exibido = Montar("CERTIFICADO", 0).ExibidoQuando(Quando("IDADE", 18)).Construir();
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(exibido));
 
@@ -239,16 +239,16 @@ public sealed class ModeloFormularioCommandHandlerTests
             static o => o.Excluding(static e => e.Error.Message).Excluding(static e => e.Origem));
     }
 
-    private ConteudoDoModeloInput ComDocumentoPorOpcao(string fato)
+    private ConteudoDoModeloInput ComDocumentoPorOpcao(string dado)
     {
-        FatoCandidato condicao = CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("CONDICAO", "Condição", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresFato.OpcoesDoProcesso, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
+        DadoCandidato condicao = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado("CONDICAO", "Condição", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresDado.OpcoesDoProcesso, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
         Aprovar(condicao);
-        _cenario.Fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_cenario.Certificado, condicao]);
+        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_cenario.Certificado, condicao]);
         return Conteudo(Item("CERTIFICADO", 0), Item("CONDICAO", 1, "ESCOLHA_MULTIPLA")) with
         {
-            ConjuntoDeDocumentos = ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(new DocumentoExigidoDoModeloInput("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando("CERTIFICADO", true), PorOpcao: new ExigenciaPorOpcaoInput(fato, []))),
+            ConjuntoDeDocumentos = ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(new DocumentoExigidoDoModeloInput("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), Quando("CERTIFICADO", true), PorOpcao: new ExigenciaPorOpcaoInput(dado, []))),
         };
 
     }

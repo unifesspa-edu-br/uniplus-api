@@ -37,15 +37,15 @@ public sealed class ConteudoDoModeloFormaGravadaTests
         ConteudoDoModelo gravado = conteudo.NaFormaGravada();
 
         gravado.Paginas.Single().Codigo.Should().Be($" PAGINA{CComCedilhaDecomposto} ");
-        gravado.Itens.Single().FatoCodigo.Should().Be($" ITEM{CComCedilhaDecomposto}");
+        gravado.Itens.Single().DadoCodigo.Should().Be($" ITEM{CComCedilhaDecomposto}");
         gravado.Grupos.Single().Codigo.Should().Be($"GRUPO{CComCedilhaDecomposto}");
-        gravado.Grupos.Single().Subitens.Single().FatoCodigo.Should().Be($"CAMPO{CComCedilhaDecomposto}");
+        gravado.Grupos.Single().Subitens.Single().DadoCodigo.Should().Be($"CAMPO{CComCedilhaDecomposto}");
     }
 
     [Fact]
     public void NaFormaGravada_CitacoesDePagina_FicamComoEnviadas()
     {
-        ItemDoModelo campo = Item("FATO") with { PaginaCodigo = " PAGINA " };
+        ItemDoModelo campo = Item("DADO") with { PaginaCodigo = " PAGINA " };
         ConteudoDoModelo conteudo = Vazio with { Itens = [campo], Grupos = [Grupo("GRUPO", 0, null, campo) with { PaginaCodigo = " PAGINA " }] };
 
         ConteudoDoModelo gravado = conteudo.NaFormaGravada();
@@ -60,7 +60,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
     [InlineData(true, "conteudo.itens[0].paginaCodigo")]
     public void Conferir_CitacaoDePaginaComEspacos_Recusa(bool grupo, string campo)
     {
-        ItemDoModelo item = Item("FATO") with { PaginaCodigo = grupo ? null : " DADOS " };
+        ItemDoModelo item = Item("DADO") with { PaginaCodigo = grupo ? null : " DADOS " };
         ConteudoDoModelo conteudo = Vazio with
         {
             Paginas = [Pagina(), new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null)],
@@ -91,7 +91,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
         gravado.Documentos.DocumentosExigidos.Single().FaseCodigo.Should().Be($"FASE{CComCedilhaDecomposto}");
     }
 
-    [Fact(DisplayName = "O fato e os valores da exigência por opção do documento ficam como enviados")]
+    [Fact(DisplayName = "O dado e os valores da exigência por opção do documento ficam como enviados")]
     public void NaFormaGravada_ExigenciaPorOpcaoComoEnviada()
     {
         ConteudoDoModelo conteudo = Vazio with
@@ -101,7 +101,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
 
         ExigenciaPorOpcao porOpcao = conteudo.NaFormaGravada().Documentos.DocumentosExigidos.Single().PorOpcao!;
 
-        porOpcao.FatoCodigo.Should().Be($" MODALIDADE{CComCedilhaDecomposto}");
+        porOpcao.DadoCodigo.Should().Be($" MODALIDADE{CComCedilhaDecomposto}");
         porOpcao.Exceto.Should().Equal($" AC{CComCedilhaDecomposto} ");
     }
 
@@ -194,7 +194,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
 
         ConteudoDoModelo gravado = conteudo.NaFormaGravada();
 
-        gravado.Itens.Select(static i => i.FatoCodigo).Should().Equal("B", "A", "RENDA");
+        gravado.Itens.Select(static i => i.DadoCodigo).Should().Equal("B", "A", "RENDA");
         gravado.Itens[2].Regras.Restricoes.Select(static r => r.Tipo).Should().Equal(conteudo.Itens[2].Regras.Restricoes.Select(static r => r.Tipo));
     }
 
@@ -203,7 +203,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
     {
         ConteudoDoModelo gravado = (Vazio with { Itens = [Item(" CERTIFICADO\uD800 ")] }).NaFormaGravada();
 
-        gravado.Itens.Single().FatoCodigo.Should().Be(" CERTIFICADO\uD800 ");
+        gravado.Itens.Single().DadoCodigo.Should().Be(" CERTIFICADO\uD800 ");
     }
 
     [Fact(DisplayName = "Paginas, itens e termos ficam na ordem declarada")]
@@ -219,7 +219,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
         ConteudoDoModelo ordenado = conteudo.EmOrdem();
 
         ordenado.Paginas.Select(static e => e.Codigo).Should().Equal("A", "B");
-        ordenado.Itens.Select(static i => i.FatoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
+        ordenado.Itens.Select(static i => i.DadoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
         ordenado.Termos.Select(static t => t.Codigo).Should().Equal("T1", "T2");
     }
 
@@ -231,7 +231,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
         ConteudoDoModelo ordenado = conteudo.EmOrdem();
 
         ordenado.Grupos.Select(static g => g.Codigo).Should().Equal("G1", "G2");
-        ordenado.Grupos[1].Subitens.Select(static s => s.FatoCodigo).Should().Equal("C1", "C2");
+        ordenado.Grupos[1].Subitens.Select(static s => s.DadoCodigo).Should().Equal("C1", "C2");
     }
 
     [Fact(DisplayName = "As restrições de cada campo, de item e de grupo, ficam na ordem do tipo")]
@@ -258,7 +258,7 @@ public sealed class ConteudoDoModeloFormaGravadaTests
     {
         ConteudoDoModelo conteudo = Vazio with { Itens = [Item("SEGUNDO", 1), Item("PRIMEIRO", 0)] };
 
-        conteudo.EmOrdem().Itens.Select(static i => i.FatoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
-        conteudo.Itens.Select(static i => i.FatoCodigo).Should().Equal("SEGUNDO", "PRIMEIRO");
+        conteudo.EmOrdem().Itens.Select(static i => i.DadoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
+        conteudo.Itens.Select(static i => i.DadoCodigo).Should().Equal("SEGUNDO", "PRIMEIRO");
     }
 }

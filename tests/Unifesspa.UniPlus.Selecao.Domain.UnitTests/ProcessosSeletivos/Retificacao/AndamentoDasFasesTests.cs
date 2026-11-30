@@ -17,8 +17,8 @@ public sealed class AndamentoDasFasesTests
 
     private static readonly TimeSpan UmMicrossegundo = TimeSpan.FromTicks(10);
 
-    private static AndamentoDaFase Andamento(FaseCronograma fase, FatosDaExecucao fatos) =>
-        new AndamentoDasFases([fase], [], fatos).Da(fase);
+    private static AndamentoDaFase Andamento(FaseCronograma fase, DadosDaExecucao dados) =>
+        new AndamentoDasFases([fase], [], dados).Da(fase);
 
     private static (DateTimeOffset Inicio, DateTimeOffset Fim) PeriodoQueTerminaEm(DateTimeOffset fim) => (fim.AddDays(-5), fim);
 
@@ -27,7 +27,7 @@ public sealed class AndamentoDasFasesTests
     {
         FaseCronograma fase = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante.AddDays(-1)));
 
-        Andamento(fase, Fatos(Iniciadas())).Should().Be(AndamentoDaFase.PorComecar);
+        Andamento(fase, Dados(Iniciadas())).Should().Be(AndamentoDaFase.PorComecar);
     }
 
     [Fact(DisplayName = "A fase iniciada sem definitivo, com o período ainda correndo, está em andamento")]
@@ -35,7 +35,7 @@ public sealed class AndamentoDasFasesTests
     {
         FaseCronograma fase = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante.AddDays(2)));
 
-        Andamento(fase, Fatos(Iniciadas(fase))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(fase, Dados(Iniciadas(fase))).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "A fase iniciada sem definitivo conclui depois do fim do período, sem depender de fase seguinte")]
@@ -43,7 +43,7 @@ public sealed class AndamentoDasFasesTests
     {
         FaseCronograma fase = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante - UmMicrossegundo));
 
-        Andamento(fase, Fatos(Iniciadas(fase))).Should().Be(AndamentoDaFase.Concluida);
+        Andamento(fase, Dados(Iniciadas(fase))).Should().Be(AndamentoDaFase.Concluida);
     }
 
     [Fact(DisplayName = "No instante exato do fim o período ainda corre, e um microssegundo depois a fase está concluída")]
@@ -52,8 +52,8 @@ public sealed class AndamentoDasFasesTests
         FaseCronograma noFim = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante));
         FaseCronograma depoisDoFim = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante - UmMicrossegundo));
 
-        Andamento(noFim, Fatos(Iniciadas(noFim))).Should().Be(AndamentoDaFase.EmAndamento);
-        Andamento(depoisDoFim, Fatos(Iniciadas(depoisDoFim))).Should().Be(AndamentoDaFase.Concluida);
+        Andamento(noFim, Dados(Iniciadas(noFim))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(depoisDoFim, Dados(Iniciadas(depoisDoFim))).Should().Be(AndamentoDaFase.Concluida);
     }
 
     [Fact(DisplayName = "A última fase, sem definitivo e com o período correndo, não conclui")]
@@ -61,7 +61,7 @@ public sealed class AndamentoDasFasesTests
     {
         FaseCronograma matricula = Fase(2, "MATRICULA", PeriodoQueTerminaEm(Instante.AddDays(30)));
 
-        Andamento(matricula, Fatos(Iniciadas(matricula))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(matricula, Dados(Iniciadas(matricula))).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "A fase sem definitivo cujo período já terminou volta a correr quando a versão nova prorroga o fim")]
@@ -70,8 +70,8 @@ public sealed class AndamentoDasFasesTests
         FaseCronograma publicada = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante.AddDays(-1)));
         FaseCronograma prorrogada = ComJanela(publicada, publicada.Inicio, Instante.AddDays(3));
 
-        Andamento(publicada, Fatos(Iniciadas(publicada))).Should().Be(AndamentoDaFase.Concluida);
-        Andamento(prorrogada, Fatos(Iniciadas(publicada))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(publicada, Dados(Iniciadas(publicada))).Should().Be(AndamentoDaFase.Concluida);
+        Andamento(prorrogada, Dados(Iniciadas(publicada))).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "A fase sem data final não conclui pelo período: sem fim não há como o período terminar")]
@@ -79,7 +79,7 @@ public sealed class AndamentoDasFasesTests
     {
         FaseCronograma semFim = SemDataFinal(1, "PROVA", Instante.AddDays(-10));
 
-        Andamento(semFim, Fatos(Iniciadas(semFim))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(semFim, Dados(Iniciadas(semFim))).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "A fase iniciada pela execução, sem início declarado, conclui depois do fim declarado")]
@@ -89,8 +89,8 @@ public sealed class AndamentoDasFasesTests
         FaseCronograma soComFim = ComJanela(publicada, null, Instante - UmMicrossegundo);
         FaseCronograma fimQueNaoPassou = ComJanela(publicada, null, Instante);
 
-        Andamento(soComFim, Fatos(Iniciadas(soComFim))).Should().Be(AndamentoDaFase.Concluida);
-        Andamento(fimQueNaoPassou, Fatos(Iniciadas(fimQueNaoPassou))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(soComFim, Dados(Iniciadas(soComFim))).Should().Be(AndamentoDaFase.Concluida);
+        Andamento(fimQueNaoPassou, Dados(Iniciadas(fimQueNaoPassou))).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "A fase com definitivo declarado e não publicado não conclui, mesmo com o período terminado")]
@@ -98,7 +98,7 @@ public sealed class AndamentoDasFasesTests
     {
         FaseCronograma fase = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante.AddDays(-1)), produtos: [Preliminar(Materia), Definitivo(Materia)]);
 
-        Andamento(fase, Fatos(Iniciadas(fase))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(fase, Dados(Iniciadas(fase))).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "O definitivo publicado conclui a fase que o declara, ainda que o período não tenha terminado")]
@@ -107,7 +107,7 @@ public sealed class AndamentoDasFasesTests
         ProdutoDaFase definitivo = Definitivo(Materia);
         FaseCronograma fase = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante.AddDays(3)), produtos: [Preliminar(Materia), definitivo]);
 
-        Andamento(fase, Fatos(Iniciadas(fase), Item(fase, definitivo))).Should().Be(AndamentoDaFase.Concluida);
+        Andamento(fase, Dados(Iniciadas(fase), Item(fase, definitivo))).Should().Be(AndamentoDaFase.Concluida);
     }
 
     [Fact(DisplayName = "A fase seguinte iniciada não conclui a anterior: só o definitivo ou o fim do período concluem")]
@@ -116,7 +116,7 @@ public sealed class AndamentoDasFasesTests
         FaseCronograma prova = Fase(1, "PROVA", PeriodoQueTerminaEm(Instante.AddDays(2)));
         FaseCronograma resultado = Fase(2, "RESULTADO", PeriodoQueTerminaEm(Instante.AddDays(4)));
 
-        new AndamentoDasFases([prova, resultado], [], Fatos(Iniciadas(prova, resultado))).Da(prova).Should().Be(AndamentoDaFase.EmAndamento);
+        new AndamentoDasFases([prova, resultado], [], Dados(Iniciadas(prova, resultado))).Da(prova).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "A janela de isenção ordenada antes da inscrição tem o momento dela e não conclui a inscrição")]
@@ -125,7 +125,7 @@ public sealed class AndamentoDasFasesTests
         FaseCronograma isencao = Fase(1, "ISENCAO", coletaIsencao: true);
         FaseCronograma inscricao = Fase(2, "INSCRICAO", coletaInscricao: true);
 
-        new AndamentoDasFases([isencao, inscricao], [], Fatos(Iniciadas(inscricao, isencao))).Da(inscricao).Should().Be(AndamentoDaFase.EmAndamento);
+        new AndamentoDasFases([isencao, inscricao], [], Dados(Iniciadas(inscricao, isencao))).Da(inscricao).Should().Be(AndamentoDaFase.EmAndamento);
     }
 
     [Fact(DisplayName = "Duas definições de matéria exigem os dois definitivos publicados para concluir")]
@@ -135,7 +135,7 @@ public sealed class AndamentoDasFasesTests
         ProdutoDaFase segundo = Definitivo("GABARITO");
         FaseCronograma fase = Fase(1, "PROVA", produtos: [primeiro, segundo]);
 
-        Andamento(fase, Fatos(Iniciadas(fase), Item(fase, primeiro))).Should().Be(AndamentoDaFase.EmAndamento);
-        Andamento(fase, Fatos(Iniciadas(fase), Item(fase, primeiro), Item(fase, segundo))).Should().Be(AndamentoDaFase.Concluida);
+        Andamento(fase, Dados(Iniciadas(fase), Item(fase, primeiro))).Should().Be(AndamentoDaFase.EmAndamento);
+        Andamento(fase, Dados(Iniciadas(fase), Item(fase, primeiro), Item(fase, segundo))).Should().Be(AndamentoDaFase.Concluida);
     }
 }

@@ -20,8 +20,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>Os itens, os termos e os processos que os testes dos formulários do processo montam.</summary>
 internal static class ApoioFormulariosDoProcesso
 {
-    internal static FatoColetado Item(string codigo, int ordem, string? pagina = FormularioDeTeste.Secao) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(pagina).Construir();
+    internal static DadoColetado Item(string codigo, int ordem, string? pagina = FormularioDeTeste.Secao) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(pagina).Construir();
 
     internal static ProcessoSeletivo ComHabilitacao()
     {
@@ -37,15 +37,15 @@ internal static class ApoioFormulariosDoProcesso
             new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
             null, Obrigatoriedade.Sempre).Value!;
 
-    internal static FatoColetado ItemQueCita(string codigo, int ordem, string citado) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    internal static DadoColetado ItemQueCita(string codigo, int ordem, string citado) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ExibidoQuando(ExibicaoDeTeste.Quando(citado, Operador.Igual, true))
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
 
-    internal static ConfiguracaoDerivacaoFato DerivadoQueDependeDe(string fato) =>
-        ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA",
-            [RegraDerivacaoConfigurada.Criar(0, "AC", [CondicaoRegraDerivacao.Criar(0, fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!])
+    internal static ConfiguracaoDerivacaoDado DerivadoQueDependeDe(string dado) =>
+        ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA",
+            [RegraDerivacaoConfigurada.Criar(0, "AC", [CondicaoRegraDerivacao.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!])
             .Value!;
 
     internal static IReadOnlyList<PaginaDoFormulario> PaginasComExibicao(string? citado) =>
@@ -59,37 +59,37 @@ internal static class ApoioFormulariosDoProcesso
         PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 3, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão e aceite", null, null).Value!,
     ];
 
-    internal static FatoColetado ItemNaSecao(string codigo, int ordem, string secao) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(secao).Construir();
+    internal static DadoColetado ItemNaSecao(string codigo, int ordem, string secao) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(secao).Construir();
 
-    internal static FatoColetado Opcional(string codigo, int ordem, PredicadoDnf? exibicao = null) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    internal static DadoColetado Opcional(string codigo, int ordem, PredicadoDnf? exibicao = null) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ExibidoQuando(exibicao)
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
 
     /// <summary>A data de nascimento na seção dos dados básicos, com a obrigatoriedade do caso.</summary>
-    internal static FatoColetado DataDeNascimento(Obrigatoriedade obrigatoriedade) => FatoColetadoDeTeste.Coletando("DATA_NASCIMENTO", ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "DATA_NASCIMENTO").Ordem.GetValueOrDefault())
+    internal static DadoColetado DataDeNascimento(Obrigatoriedade obrigatoriedade) => DadoColetadoDeTeste.Coletando("DATA_NASCIMENTO", ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "DATA_NASCIMENTO").Ordem.GetValueOrDefault())
         .ComRotulo("Data de nascimento")
         .DoTipo(TipoDeCampo.Data)
         .ComObrigatoriedade(obrigatoriedade)
         .NaSecao(ConjuntoBasicoDaInscricao.CodigoDaSecao)
         .Construir();
 
-    internal static FatoColetado CitaFaixaEtaria(int ordem) => Opcional(
+    internal static DadoColetado CitaFaixaEtaria(int ordem) => Opcional(
         "MENOR_SOB_RESPONSAVEL", ordem, ExibicaoDeTeste.Quando("FAIXA_ETARIA", Operador.MenorIgual, 17));
 
-    internal static FatoColetado ItemQueCitaODerivado(int ordem) =>
-        FatoColetadoDeTeste.Coletando("CONCORRER_EP", ordem)
+    internal static DadoColetado ItemQueCitaODerivado(int ordem) =>
+        DadoColetadoDeTeste.Coletando("CONCORRER_EP", ordem)
             .ComRotulo("Concorrer")
             .ExibidoQuando(ExibicaoDeTeste.Quando("REGIME_DE_VAGA", Operador.Igual, "AC"))
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
 
-    internal static TermoExigidoFormulario TermoQueCita(string fato, int ordem = 0) =>
+    internal static TermoExigidoFormulario TermoQueCita(string dado, int ordem = 0) =>
         TermoExigidoFormulario.Criar(
             $"TERMO_{ordem}", ordem,
             new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.RegistroSemEnderecoIp, new string('a', 64)),
-            PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!,
+            PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!,
             Obrigatoriedade.Sempre).Value!;
 }

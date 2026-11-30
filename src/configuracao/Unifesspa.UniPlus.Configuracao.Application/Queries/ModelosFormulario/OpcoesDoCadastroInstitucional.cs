@@ -20,8 +20,8 @@ public sealed class OpcoesDoCadastroInstitucional(
     ITipoDeficienciaRepository tipoDeficienciaRepository,
     IBaseLegalDoFadaRepository baseLegalDoFadaRepository)
 {
-    private const string FatoCondicaoAtendimento = "CONDICAO_ATENDIMENTO";
-    private const string FatoRecursoAcessibilidade = "RECURSO_ACESSIBILIDADE";
+    private const string DadoCondicaoAtendimento = "CONDICAO_ATENDIMENTO";
+    private const string DadoRecursoAcessibilidade = "RECURSO_ACESSIBILIDADE";
 
     /// <summary>
     /// Preenche as opções que o catálogo deixou nulas e que o cadastro institucional supre: condição de
@@ -29,22 +29,22 @@ public sealed class OpcoesDoCadastroInstitucional(
     /// </summary>
     public async Task CompletarAsync(
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes,
-        IReadOnlyList<FatoCandidato> fatos,
+        IReadOnlyList<DadoCandidato> dados,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(opcoes);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
-        await CompletarMunicipiosDoFadaAsync(opcoes, fatos, cancellationToken).ConfigureAwait(false);
+        await CompletarMunicipiosDoFadaAsync(opcoes, dados, cancellationToken).ConfigureAwait(false);
         await CompletarCondicaoDeAtendimentoAsync(opcoes, cancellationToken).ConfigureAwait(false);
         await CompletarRecursoDeAcessibilidadeAsync(opcoes, cancellationToken).ConfigureAwait(false);
-        await CompletarTiposDeDeficienciaAsync(opcoes, fatos, cancellationToken).ConfigureAwait(false);
+        await CompletarTiposDeDeficienciaAsync(opcoes, dados, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task CompletarMunicipiosDoFadaAsync(
-        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<FatoCandidato> fatos, CancellationToken cancellationToken)
+        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<DadoCandidato> dados, CancellationToken cancellationToken)
     {
-        string[] campos = CamposDaFonte(opcoes, fatos, FonteValoresFato.MunicipiosDoFada);
+        string[] campos = CamposDaFonte(opcoes, dados, FonteValoresDado.MunicipiosDoFada);
         if (campos.Length == 0)
         {
             return;
@@ -58,14 +58,14 @@ public sealed class OpcoesDoCadastroInstitucional(
     private async Task CompletarCondicaoDeAtendimentoAsync(
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, CancellationToken cancellationToken)
     {
-        if (!SemOpcoes(opcoes, FatoCondicaoAtendimento))
+        if (!SemOpcoes(opcoes, DadoCondicaoAtendimento))
         {
             return;
         }
 
         IReadOnlyList<CondicaoAtendimentoEspecializado> cadastro =
             await condicaoRepository.ListarVivosParaLeituraAsync(cancellationToken).ConfigureAwait(false);
-        opcoes[FatoCondicaoAtendimento] = [.. cadastro
+        opcoes[DadoCondicaoAtendimento] = [.. cadastro
             .OrderBy(static c => c.Codigo.Valor, StringComparer.Ordinal)
             .Select(static (c, ordem) => new ValorSelecionavel(c.Codigo.Valor, c.Nome, ordem))];
     }
@@ -73,22 +73,22 @@ public sealed class OpcoesDoCadastroInstitucional(
     private async Task CompletarRecursoDeAcessibilidadeAsync(
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, CancellationToken cancellationToken)
     {
-        if (!SemOpcoes(opcoes, FatoRecursoAcessibilidade))
+        if (!SemOpcoes(opcoes, DadoRecursoAcessibilidade))
         {
             return;
         }
 
         IReadOnlyList<RecursoAcessibilidade> cadastro =
             await recursoRepository.ListarVivosParaLeituraAsync(cancellationToken).ConfigureAwait(false);
-        opcoes[FatoRecursoAcessibilidade] = [.. cadastro
+        opcoes[DadoRecursoAcessibilidade] = [.. cadastro
             .OrderBy(static r => r.Codigo.Valor, StringComparer.Ordinal)
             .Select(static (r, ordem) => new ValorSelecionavel(r.Codigo.Valor, r.Nome, ordem))];
     }
 
     private async Task CompletarTiposDeDeficienciaAsync(
-        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<FatoCandidato> fatos, CancellationToken cancellationToken)
+        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<DadoCandidato> dados, CancellationToken cancellationToken)
     {
-        string[] campos = CamposDaFonte(opcoes, fatos, FonteValoresFato.TiposDeDeficiencia);
+        string[] campos = CamposDaFonte(opcoes, dados, FonteValoresDado.TiposDeDeficiencia);
         if (campos.Length == 0)
         {
             return;
@@ -111,8 +111,8 @@ public sealed class OpcoesDoCadastroInstitucional(
             .Select(static (m, ordem) => new ValorSelecionavel(m.CodigoIbge, $"{m.Nome}/{m.Uf}", ordem))];
 
     private static string[] CamposDaFonte(
-        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<FatoCandidato> fatos, FonteValoresFato fonte) =>
-        [.. fatos.Where(f => f.FonteValores == fonte && SemOpcoes(opcoes, f.Codigo)).Select(static f => f.Codigo)];
+        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, IReadOnlyList<DadoCandidato> dados, FonteValoresDado fonte) =>
+        [.. dados.Where(f => f.FonteValores == fonte && SemOpcoes(opcoes, f.Codigo)).Select(static f => f.Codigo)];
 
     private static bool SemOpcoes(Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes, string campo) =>
         opcoes.TryGetValue(campo, out IReadOnlyList<ValorSelecionavel>? atuais) && atuais is null;

@@ -174,7 +174,7 @@ internal sealed class ConferenciaDoDiaNaoUtil
 
     /// <summary>
     /// Mapeia o código interno de <see cref="ReferenciaCidadeGeo.Validar"/> para o subcampo (camelCase, ADR-0023) do dia
-    /// não útil a que ele se refere de fato — sem isso, todo erro de município seria rotulado com o mesmo campo, mesmo
+    /// não útil a que ele se refere de dado — sem isso, todo erro de município seria rotulado com o mesmo campo, mesmo
     /// quando a causa é o nome ou a UF, não o código IBGE.
     /// </summary>
     private static string CampoDoMunicipio(string codigoErro) => codigoErro switch

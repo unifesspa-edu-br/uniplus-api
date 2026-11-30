@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Aplica a decisão do Representante do controlador ao tipo de documento ou ao fato e registra o ato, na mesma
+/// Aplica a decisão do Representante do controlador ao tipo de documento ou ao dado e registra o ato, na mesma
 /// transação. A decisão vale sobre a proteção que o Representante do controlador conferiu e enxerga a manifestação desfavorável vigente
 /// pela linha do item, a mesma que o token de concorrência protege (ADR-0163).
 /// </summary>

@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// A segregação de funções da aprovação de uma versão: quem a criou não a decide e a mesma pessoa não decide as duas
-/// etapas do ciclo. Ter concessão do perfil não impede nada: a decisão só registra o fato.
+/// etapas do ciclo. Ter concessão do perfil não impede nada: a decisão só registra o dado.
 /// </summary>
 internal static class SegregacaoDaVersao
 {

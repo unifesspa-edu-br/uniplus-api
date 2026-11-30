@@ -23,7 +23,7 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
     public void Avaliar_TermoObrigatorioNaoAceito_Recusa()
     {
         AvaliacaoTermo termo = new(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), termos: [termo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
         IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> exigido = TermoExigido("DECLARACAO_VERACIDADE", Guid.NewGuid(), new string('a', 64));
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, exigido, SemAceites, DiaDoEnvio);
@@ -35,7 +35,7 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
     public void Avaliar_TermoAceitoComHashDiferente_NaoRecusaOTermo()
     {
         AvaliacaoTermo termo = new(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), termos: [termo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
         Guid versaoId = Guid.NewGuid();
         IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> exigido = TermoExigido("DECLARACAO_VERACIDADE", versaoId, new string('a', 64));
         AceiteDeTermo aceite = new(FormularioDeTeste.CodigoDaInscricao, "DECLARACAO_VERACIDADE", versaoId, new string('b', 64));
@@ -49,7 +49,7 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
     public void Avaliar_TermoAceitoEmOutraVersao_NaoRecusaOTermo()
     {
         AvaliacaoTermo termo = new(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), termos: [termo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
         IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> exigido = TermoExigido("DECLARACAO_VERACIDADE", Guid.NewGuid(), new string('a', 64));
         AceiteDeTermo aceiteDeOutraVersao = new(FormularioDeTeste.CodigoDaInscricao, "DECLARACAO_VERACIDADE", Guid.NewGuid(), new string('a', 64));
 
@@ -62,7 +62,7 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
     public void Avaliar_TermoAceitoNaVersaoFixada_NaoRecusa()
     {
         AvaliacaoTermo termo = new(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), termos: [termo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
         Guid versaoId = Guid.NewGuid();
         IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> exigido = TermoExigido("DECLARACAO_VERACIDADE", versaoId, new string('a', 64));
         AceiteDeTermo aceite = new(FormularioDeTeste.CodigoDaInscricao, "DECLARACAO_VERACIDADE", versaoId, new string('a', 64));
@@ -76,7 +76,7 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
     public void Avaliar_AceiteDoTermoEmOutroFormulario_Recusa()
     {
         AvaliacaoTermo termo = new(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), termos: [termo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
         Guid versaoId = Guid.NewGuid();
         AceiteDeTermo aceiteDeOutroFormulario = new("COMPLEMENTO_DA_INSCRICAO", "DECLARACAO_VERACIDADE", versaoId, new string('a', 64));
 
@@ -122,7 +122,7 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
     public void Avaliar_TermoOpcionalNaoAceito_NaoRecusa()
     {
         AvaliacaoTermo termo = new("TERMO_OPCIONAL", Ternario.Verdadeiro, Ternario.Falso);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), termos: [termo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
 

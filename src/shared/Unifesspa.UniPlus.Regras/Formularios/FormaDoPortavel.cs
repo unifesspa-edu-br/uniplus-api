@@ -133,7 +133,7 @@ internal sealed class FormaDoPortavel
     private void Restricao(RestricaoValorInput restricao, string caminho)
     {
         Lista(restricao.Entradas, $"{caminho}.entradas", Entrada);
-        Lista(restricao.Fatos, $"{caminho}.fatos", static (_, _) => { });
+        Lista(restricao.Dados, $"{caminho}.dados", static (_, _) => { });
     }
 
     private void Entrada(OpcoesCondicionadasInput entrada, string caminho)

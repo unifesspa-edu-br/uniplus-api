@@ -38,7 +38,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
             exibicao, Obrigatoriedade.Sempre).Value!;
 
     private static PredicadoDnf CondicaoDeOpcaoDeTeste(string opcao) => PredicadoDnf.CriarDeCondicoesAgrupadas(
-        [(0, CondicaoDnf.Criar("FATO_OPCAO_DE_TESTE", Operador.Igual, JsonSerializer.SerializeToElement(opcao)).Value!)]).Value!;
+        [(0, CondicaoDnf.Criar("DADO_OPCAO_DE_TESTE", Operador.Igual, JsonSerializer.SerializeToElement(opcao)).Value!)]).Value!;
 
     [Fact(DisplayName = "Termo cuja versão não definiu a forma de aceite: item vermelho e publicação recusada; com registro digital, liberado")]
     public void TermoSemFormaDeAceite_RecusaAteHaverRegistroDigital()
@@ -72,32 +72,32 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
         processo.TermosExigidos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Condição de termo que cita fato que o processo deixou de coletar recusa a publicação")]
-    public void TermoCitaFatoNaoColetado_RecusaPublicacao()
+    [Fact(DisplayName = "Condição de termo que cita dado que o processo deixou de coletar recusa a publicação")]
+    public void TermoCitaDadoNaoColetado_RecusaPublicacao()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirItensNaFaseDaImportacao([FatoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2025")]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([DadoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("DADO_OPCAO_DE_TESTE", [Opcao("2025")]).IsSuccess.Should().BeTrue();
         processo.DefinirTermosNaFaseDaImportacao([Termo("DECLARACAO", 0, exibicao: CondicaoDeOpcaoDeTeste("2025"))])
             .IsSuccess.Should().BeTrue();
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull();
 
         processo.DefinirItensNaFaseDaImportacao([]).IsSuccess.Should().BeTrue();
 
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact(DisplayName = "Redefinir opções recusa deixar de fora uma opção citada pela condição de um termo")]
     public void DefinirOpcoesDeclaradas_OpcaoCitadaPorTermo_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirItensNaFaseDaImportacao([FatoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2024"), Opcao("2025", 1)])
+        processo.DefinirItensNaFaseDaImportacao([DadoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("DADO_OPCAO_DE_TESTE", [Opcao("2024"), Opcao("2025", 1)])
             .IsSuccess.Should().BeTrue();
         processo.DefinirTermosNaFaseDaImportacao([Termo("DECLARACAO", 0, exibicao: CondicaoDeOpcaoDeTeste("2024"))])
             .IsSuccess.Should().BeTrue();
 
-        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
+        processo.DefinirOpcoesSemLimites("DADO_OPCAO_DE_TESTE", [Opcao("2025")])
             .Error!.Code.Should().Be("OpcoesDoDado.OpcaoAindaReferenciada");
     }
 
@@ -105,7 +105,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     // Municípios do FADA como opções
     // ══════════════════════════════════════════════════════════════════════════════════════
 
-    private static FatoColetado FatoMunicipioDoFada() => FatoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
+    private static DadoColetado DadoMunicipioDoFada() => DadoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
         .ComRotulo("Município")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -115,14 +115,14 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     private static ConfiguracaoDoFada Fada(params (string CodigoIbge, string Nome, string Uf)[] municipios) =>
         ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('a', 64)), 1.20m, null, null, new BaseLegalCongelada(Guid.NewGuid(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [.. municipios])).Value!;
 
-    [Fact(DisplayName = "Fato coletado com os municípios do FADA num processo sem FADA: item vermelho; com FADA, liberado")]
-    public void FatoDosMunicipiosDoFadaSemFada_RecusaAteHaverFada()
+    [Fact(DisplayName = "Dado coletado com os municípios do FADA num processo sem FADA: item vermelho; com FADA, liberado")]
+    public void DadoDosMunicipiosDoFadaSemFada_RecusaAteHaverFada()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirFada(aplica: false, configuracao: null).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([FatoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
 
-        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.FatoColetadoSemValoresOfertados");
+        CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.DadoColetadoSemValoresOfertados");
 
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"))).IsSuccess.Should().BeTrue();
 
@@ -135,7 +135,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, "MUNICIPIO_EM_AREA_FADA", Operador.Igual, JsonSerializer.SerializeToElement("1505536")).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     [Fact(DisplayName = "Redefinir o FADA recusa tirar da área um município citado por exigência viva")]
@@ -144,7 +144,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA")))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([FatoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
         ExigirDocumentos(processo, ExigenciaPorMunicipioDeParauapebas(FaseDoResultado(processo)));
 
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA")))
@@ -159,15 +159,15 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"), ("1505536", "Parauapebas", "PA")))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([FatoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
         ExigirDocumentos(processo, ExigenciaPorMunicipioDeParauapebas(FaseDoResultado(processo)));
 
         processo.DefinirItensNaFaseDaImportacao([]).IsSuccess.Should().BeTrue();
         processo.DefinirFada(aplica: true, configuracao: Fada(("1504208", "Marabá", "PA"))).IsSuccess.Should().BeTrue();
-        processo.DefinirItensNaFaseDaImportacao([FatoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([DadoMunicipioDoFada()]).IsSuccess.Should().BeTrue();
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("ProcessoSeletivo.MunicipioDoFadaReferenciadoPorCondicaoViva");
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
-            .Which.Codigo.Should().Be("fato_coletavel_municipio_citado_fora_da_area_do_fada");
+            .Which.Codigo.Should().Be("dado_coletavel_municipio_citado_fora_da_area_do_fada");
     }
 }

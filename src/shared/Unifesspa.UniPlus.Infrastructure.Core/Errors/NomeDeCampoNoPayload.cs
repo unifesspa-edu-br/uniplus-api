@@ -11,7 +11,7 @@ public static class NomeDeCampoNoPayload
 {
     /// <summary>
     /// A conversão é por segmento e preserva o índice: <c>Quadro[0].Quantidade</c> vira
-    /// <c>quadro[0].quantidade</c>, e <c>[0].Documento.Fato</c> vira <c>[0].documento.fato</c>.
+    /// <c>quadro[0].quantidade</c>, e <c>[0].Documento.Dado</c> vira <c>[0].documento.dado</c>.
     /// </summary>
     public static string De(string? caminho)
     {

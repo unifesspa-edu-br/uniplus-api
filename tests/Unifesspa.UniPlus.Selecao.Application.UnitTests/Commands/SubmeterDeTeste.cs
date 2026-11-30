@@ -113,7 +113,7 @@ internal static class SubmeterDeTeste
     }
 
     internal static Task<(Result<ReciboDaInscricaoDto> Resultado, Inscricao Inscricao)> SubmeterComAsync(
-        IReadOnlyList<FatoColetado> itens, IReadOnlyList<GrupoColetado>? grupos,
+        IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado>? grupos,
         IReadOnlyDictionary<string, JsonElement> respostas,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? respostasDosGrupos = null,
         Action<ProcessoSeletivo>? ajustar = null, string? nomeSocialDaConta = null, IConferenciaEnderecoGeo? geo = null) =>

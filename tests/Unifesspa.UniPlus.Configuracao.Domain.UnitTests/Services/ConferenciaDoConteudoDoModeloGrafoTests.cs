@@ -34,70 +34,70 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
         IReadOnlyDictionary<string, IReadOnlyCollection<string>>? derivacoes = null) =>
         ConferenciaDoConteudoDoModelo.Conferir(declaracao ?? DeOutraFaseObrigatoria, conteudo, derivacoes ?? SemDerivacoes, conteudoPorInteiro: true);
 
-    private static ItemDoModelo Opcional(string fato, int ordem = 0) => Item(fato, ordem).ComObrigatoriedade(Obrigatoriedade.Nunca);
+    private static ItemDoModelo Opcional(string dado, int ordem = 0) => Item(dado, ordem).ComObrigatoriedade(Obrigatoriedade.Nunca);
 
-    [Fact(DisplayName = "A regra do item que cita fato que o modelo não coleta é recusada, sem campo, no caminho do conteúdo")]
-    public void Item_CitaFatoDesconhecido_Recusa()
+    [Fact(DisplayName = "A regra do item que cita dado que o modelo não coleta é recusada, sem campo, no caminho do conteúdo")]
+    public void Item_CitaDadoDesconhecido_Recusa()
     {
         List<FieldError> erros = Conferir(Conteudo(Item("CERTIFICADO", 0, Quando("CONCLUSAO_REGULAR"))));
 
         erros.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
             Field = "conteudo",
-            Error = new { Code = GrafoFormularioErrorCodes.CitaFatoNaoConhecido },
+            Error = new { Code = GrafoFormularioErrorCodes.CitaDadoNaoConhecido },
         });
     }
 
-    [Fact(DisplayName = "O pressuposto é fato conhecido antes do formulário: a regra que o cita passa")]
+    [Fact(DisplayName = "O pressuposto é dado conhecido antes do formulário: a regra que o cita passa")]
     public void Item_CitaPressuposto_Aceita() =>
         Conferir(Conteudo(Item("CERTIFICADO", 0, Quando("CONCLUSAO_REGULAR"))) with { Pressupostos = ["CONCLUSAO_REGULAR"] }).Should().BeEmpty();
 
     [Fact(DisplayName = "O termo só cita o que o modelo coleta")]
-    public void Termo_CitaFatoDesconhecido_Recusa()
+    public void Termo_CitaDadoDesconhecido_Recusa()
     {
-        ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with { Termos = [Termo("LGPD", 0, Quando("OUTRO_FATO"))] };
+        ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with { Termos = [Termo("LGPD", 0, Quando("OUTRO_DADO"))] };
 
-        Conferir(conteudo).Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        Conferir(conteudo).Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
-    [Fact(DisplayName = "O documento exigido que cita fato que o modelo não coleta é recusado no índice dele, e o que cita o coletado passa")]
-    public void Documento_CitaFatoDesconhecido_RecusaNoIndice()
+    [Fact(DisplayName = "O documento exigido que cita dado que o modelo não coleta é recusado no índice dele, e o que cita o coletado passa")]
+    public void Documento_CitaDadoDesconhecido_RecusaNoIndice()
     {
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with
         {
-            ConjuntoDeDocumentos = Conjunto(Documento("RG", Quando("CERTIFICADO")), Documento("LAUDO_MEDICO", Quando("OUTRO_FATO"))),
+            ConjuntoDeDocumentos = Conjunto(Documento("RG", Quando("CERTIFICADO")), Documento("LAUDO_MEDICO", Quando("OUTRO_DADO"))),
         };
 
         FieldError recusa = Conferir(conteudo).Should().ContainSingle().Subject;
 
-        recusa.Field.Should().Be("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando[0][0].fato");
-        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        recusa.Field.Should().Be("conteudo.conjuntoDeDocumentos.documentosExigidos[1].quando[0][0].dado");
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
         recusa.Error.Message.Should().Be("O documento exigido usa um dado que o modelo não coleta, não calcula e não recebe de outro formulário.");
     }
 
-    [Fact(DisplayName = "O documento de um grupo que cita fato que o modelo não coleta é recusado no caminho do grupo, e o que cita o coletado passa")]
-    public void DocumentoDeGrupo_CitaFatoDesconhecido_RecusaNoCaminhoDoGrupo()
+    [Fact(DisplayName = "O documento de um grupo que cita dado que o modelo não coleta é recusado no caminho do grupo, e o que cita o coletado passa")]
+    public void DocumentoDeGrupo_CitaDadoDesconhecido_RecusaNoCaminhoDoGrupo()
     {
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with
         {
-            ConjuntoDeDocumentos = ConjuntoComGrupos(GrupoDeDocumentos(1, Documento("RG", Quando("CERTIFICADO")), Documento("LAUDO_MEDICO", Quando("OUTRO_FATO")))),
+            ConjuntoDeDocumentos = ConjuntoComGrupos(GrupoDeDocumentos(1, Documento("RG", Quando("CERTIFICADO")), Documento("LAUDO_MEDICO", Quando("OUTRO_DADO")))),
         };
 
         FieldError recusa = Conferir(conteudo).Should().ContainSingle().Subject;
 
-        recusa.Field.Should().Be("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[1].quando[0][0].fato");
-        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        recusa.Field.Should().Be("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[1].quando[0][0].dado");
+        recusa.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
-    [Fact(DisplayName = "O documento de um grupo multiplicado por opção de fato que o modelo não coleta é recusado no fato das opções")]
-    public void DocumentoDeGrupo_PorOpcaoDeFatoDesconhecido_RecusaNoFatoDasOpcoes()
+    [Fact(DisplayName = "O documento de um grupo multiplicado por opção de dado que o modelo não coleta é recusado no dado das opções")]
+    public void DocumentoDeGrupo_PorOpcaoDeDadoDesconhecido_RecusaNoDadoDasOpcoes()
     {
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with
         {
-            ConjuntoDeDocumentos = ConjuntoComGrupos(GrupoDeDocumentos(1, Documento("LAUDO_MEDICO", porOpcao: new("OUTRO_FATO", [])))),
+            ConjuntoDeDocumentos = ConjuntoComGrupos(GrupoDeDocumentos(1, Documento("LAUDO_MEDICO", porOpcao: new("OUTRO_DADO", [])))),
         };
 
-        Conferir(conteudo).Should().ContainSingle().Which.Field.Should().Be("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].porOpcao.fatoCodigo");
+        Conferir(conteudo).Should().ContainSingle().Which.Field.Should().Be("conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].porOpcao.dadoCodigo");
     }
 
     [Fact(DisplayName = "A recusa aponta a referência desconhecida entre várias condições")]
@@ -108,14 +108,14 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
         [
             (0, CondicaoDnf.Criar("CERTIFICADO", Operador.Igual, valor).Value!),
             (1, CondicaoDnf.Criar("CERTIFICADO", Operador.Igual, valor).Value!),
-            (1, CondicaoDnf.Criar("OUTRO_FATO", Operador.Igual, valor).Value!),
+            (1, CondicaoDnf.Criar("OUTRO_DADO", Operador.Igual, valor).Value!),
         ]).Value!;
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with { ConjuntoDeDocumentos = Conjunto(Documento("RG", condicao)) };
 
         FieldError recusa = Conferir(conteudo).Should().ContainSingle().Subject;
 
-        recusa.Field.Should().Be("conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando[1][1].fato");
-        recusa.Error.Message.Should().NotContain("OUTRO_FATO");
+        recusa.Field.Should().Be("conteudo.conjuntoDeDocumentos.documentosExigidos[0].quando[1][1].dado");
+        recusa.Error.Message.Should().NotContain("OUTRO_DADO");
     }
 
     [Fact(DisplayName = "A citação do termo é recusada antes da do documento exigido: o grafo para na primeira recusa")]
@@ -123,8 +123,8 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
     {
         ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO")) with
         {
-            Termos = [Termo("LGPD", 0, Quando("OUTRO_FATO"))],
-            ConjuntoDeDocumentos = Conjunto(Documento("LAUDO_MEDICO", Quando("OUTRO_FATO"))),
+            Termos = [Termo("LGPD", 0, Quando("OUTRO_DADO"))],
+            ConjuntoDeDocumentos = Conjunto(Documento("LAUDO_MEDICO", Quando("OUTRO_DADO"))),
         };
 
         Conferir(conteudo).Should().ContainSingle().Which.Error.Message.Should().NotContain("documento exigido");
@@ -133,7 +133,7 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
     [Fact(DisplayName = "O grafo só é conferido depois da estrutura: com o item fora de seção, a citação desconhecida não é lida")]
     public void Grafo_NaoEConferidoComEstruturaRecusada()
     {
-        ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_FATO")) with { PaginaCodigo = null });
+        ConteudoDoModelo conteudo = Conteudo(Item("CERTIFICADO", 0, Quando("OUTRO_DADO")) with { PaginaCodigo = null });
 
         Conferir(conteudo).Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
@@ -189,7 +189,7 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
         erros.Select(static e => e.Error.Code).Should().HaveCount(recusas).And.AllBe(ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
     }
 
-    [Fact(DisplayName = "Fato que se deriva de um derivado que depende dele de volta é expandido uma vez só, e a base opcional continua recusada")]
+    [Fact(DisplayName = "Dado que se deriva de um derivado que depende dele de volta é expandido uma vez só, e a base opcional continua recusada")]
     public void CampoOpcional_AlimentaDerivadosQueSeCitamDeVolta_RecusaSemLacoInfinito()
     {
         Dictionary<string, IReadOnlyCollection<string>> derivacoes = new(StringComparer.Ordinal)

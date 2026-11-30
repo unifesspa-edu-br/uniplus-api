@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Regras.Services;
 /// (UNI-REQ-0149): a renda familiar per capita, declarada no pedido; a origem escolar não é perguntada
 /// de novo, porque vem da inscrição — o modelo a pressupõe, e só se aplica a processo cuja inscrição a
 /// coleta. A condição do direito é <see cref="IsencaoPorCarenciaSocioeconomica.Condicao"/>, sobre as
-/// respostas, sem fato derivado próprio.
+/// respostas, sem dado derivado próprio.
 /// </para>
 /// <para>
 /// É dado administrado — depois de semeado, edita-se pelas telas de administração —, construído pelas
@@ -94,7 +94,7 @@ public static class SementeIsencaoDaTaxa
         [PerguntaDeRenda()],
         [.. Termos.Select(static (t, i) => new TermoDoModelo(
             SqlDaSemente.CodigoDoTermo(t, Declaracao), i + 1, t.TermoId, t.VersaoId, new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre)))],
-        IsencaoPorCarenciaSocioeconomica.FatosDaInscricao,
+        IsencaoPorCarenciaSocioeconomica.DadosDaInscricao,
         []);
 
     private static PaginaDoModelo[] Paginas() =>
@@ -107,7 +107,7 @@ public static class SementeIsencaoDaTaxa
     ];
 
     private static ItemDoModelo PerguntaDeRenda() =>
-        new(IsencaoPorCarenciaSocioeconomica.FatoRenda, 1, Renda,
+        new(IsencaoPorCarenciaSocioeconomica.DadoRenda, 1, Renda,
             new ApresentacaoDoCampo(
                 "A renda da sua família é de até um salário mínimo e meio por pessoa?",
                 TipoDeCampo.SimOuNao,

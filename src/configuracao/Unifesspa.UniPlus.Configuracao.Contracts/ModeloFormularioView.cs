@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
-/// O conteúdo do modelo no mesmo formato da escrita do formulário do processo: páginas, itens, termos, os fatos
+/// O conteúdo do modelo no mesmo formato da escrita do formulário do processo: páginas, itens, termos, os dados
 /// pressupostos — coletados pela inscrição, citáveis pelo modelo de outra fase (UNI-REQ-0144) — e os grupos repetíveis
 /// (UNI-REQ-0146). As cinco listas são obrigatórias: ausente ou nula é recusada (422) na leitura do conteúdo, e a lista
 /// vazia declara "nenhum". Por isso são anuláveis no tipo, para a ausência chegar a essa recusa. O título e o conjunto de
@@ -17,7 +17,7 @@ public sealed record ConteudoDoModeloInput(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IReadOnlyList<PaginaDoFormularioInput>? Paginas,
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
-    IReadOnlyList<FatoColetadoInput>? Itens,
+    IReadOnlyList<DadoColetadoInput>? Itens,
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
     IReadOnlyList<TermoExigidoInput>? Termos,
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]

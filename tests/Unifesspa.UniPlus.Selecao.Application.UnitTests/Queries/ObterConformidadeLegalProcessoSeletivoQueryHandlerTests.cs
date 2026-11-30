@@ -342,7 +342,7 @@ public sealed class ObterConformidadeLegalProcessoSeletivoQueryHandlerTests
         ConformidadeLegalProcessoSeletivoDto dto, ProcessoSeletivo processo, params ObrigatoriedadeLegal[] regras)
     {
         Dictionary<Guid, (bool Aprovada, string? Motivo)> avaliacaoDireta = AvaliadorConformidadeLegal
-            .Avaliar(processo, processo.Identidade.Conferida().TipoProcesso.ToString(), regras, IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo)
+            .Avaliar(processo, processo.Identidade.Conferida().TipoProcesso.ToString(), regras, IdentidadesDe(processo), DadosDeModalidadeDeTeste.DoCatalogo)
             .Regras.ToDictionary(r => r.RegraId, r => (r.Aprovada, r.Motivo));
 
         foreach (RegraAvaliadaDto regraDaConsulta in dto.Regras)

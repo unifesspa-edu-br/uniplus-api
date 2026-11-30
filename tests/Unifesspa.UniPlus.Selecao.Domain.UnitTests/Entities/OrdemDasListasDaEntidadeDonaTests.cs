@@ -52,25 +52,25 @@ public sealed class OrdemDasListasDaEntidadeDonaTests
     public void GrupoColetado_SubitensForaDeOrdem_SaemNaOrdemDeclarada()
     {
         FormularioProcesso formulario = LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Habilitacao);
-        FatoColetado[] campos =
+        DadoColetado[] campos =
         [
-            FatoColetadoDeTeste.Coletando("RENDA", 2).NoFormulario(formulario).Construir(),
-            FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).NoFormulario(formulario).Construir(),
-            FatoColetadoDeTeste.Coletando("NOME_DO_MEMBRO", 1).NoFormulario(formulario).Construir(),
+            DadoColetadoDeTeste.Coletando("RENDA", 2).NoFormulario(formulario).Construir(),
+            DadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).NoFormulario(formulario).Construir(),
+            DadoColetadoDeTeste.Coletando("NOME_DO_MEMBRO", 1).NoFormulario(formulario).Construir(),
         ];
 
         GrupoColetado grupo = GrupoColetado.Criar(
             "COMPOSICAO_FAMILIAR", 0, FormularioDeTeste.Secao, "Composição familiar", new OcorrenciasDoGrupo(0, 5, IncluiCandidato: false),
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Nunca), campos).Value!;
 
-        grupo.Subitens.Select(static campo => campo.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
-        grupo.ParaGrafo().Subitens.Select(static campo => campo.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
+        grupo.Subitens.Select(static campo => campo.DadoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
+        grupo.ParaGrafo().Subitens.Select(static campo => campo.DadoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
     }
 
     [Fact(DisplayName = "As regras de cálculo de um dado saem na ordem declarada")]
-    public void ConfiguracaoDerivacaoFato_RegrasForaDeOrdem_SaemNaOrdemDeclarada()
+    public void ConfiguracaoDerivacaoDado_RegrasForaDeOrdem_SaemNaOrdemDeclarada()
     {
-        ConfiguracaoDerivacaoFato calculo = ConfiguracaoDerivacaoFato.Criar(
+        ConfiguracaoDerivacaoDado calculo = ConfiguracaoDerivacaoDado.Criar(
             "MODALIDADE", [RegraDoCalculo(2, "LB_Q"), RegraDoCalculo(0, "AC"), RegraDoCalculo(1, "LB_PPI")]).Value!;
 
         calculo.Regras.Select(static regra => regra.Ordem).Should().Equal(0, 1, 2);

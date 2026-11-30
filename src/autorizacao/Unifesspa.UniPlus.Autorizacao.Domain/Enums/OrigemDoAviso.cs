@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
-/// <summary>O fato que gerou um aviso da reclassificação.</summary>
+/// <summary>O dado que gerou um aviso da reclassificação.</summary>
 public enum OrigemDoAviso
 {
     /// <summary>Uma permissão de perfil comum foi reclassificada para cima ou mudou de escopo.</summary>

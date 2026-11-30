@@ -10,14 +10,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>Campos e grupos de teste já ligados ao formulário que os exige, como o documento congelado os lê.</summary>
 internal static class ItensDoFormularioDeTeste
 {
-    internal static FatoColetado Campo(string codigoDoDado, int ordem, FormularioProcesso formulario, string? secao = null) =>
-        FatoColetado.Criar(
+    internal static DadoColetado Campo(string codigoDoDado, int ordem, FormularioProcesso formulario, string? secao = null) =>
+        DadoColetado.Criar(
             codigoDoDado,
             ordem,
             secao,
             new ApresentacaoDoCampo(codigoDoDado, TipoDeCampo.SimOuNao, null, false),
             new RegrasDoCampo(null, Obrigatoriedade.Nunca, [], null),
-            ProtecaoDoFatoDeTeste.Copia(),
+            ProtecaoDoDadoDeTeste.Copia(),
             formulario).Value!;
 
     internal static GrupoColetado Grupo(string codigo, int ordem, FormularioProcesso formulario, string? secao = null) =>

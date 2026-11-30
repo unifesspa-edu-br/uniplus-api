@@ -39,7 +39,7 @@ public sealed class ModalidadeSelecionada : EntityBase
     public string? RemanejamentoFallback { get; private set; }
 
     /// <summary>
-    /// Quem concorre à modalidade, pelos fatos do candidato (ADR-0144): a regra de aplicabilidade
+    /// Quem concorre à modalidade, pelos dados do candidato (ADR-0144): a regra de aplicabilidade
     /// do cadastro, congelada quando a distribuição é definida. Sem cláusula, a modalidade é
     /// incondicional.
     /// </summary>

@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 
 /// <summary>
-/// O valor de uma condição sobre fato do candidato viaja no MESMO formato nas duas leituras
+/// O valor de uma condição sobre dado do candidato viaja no MESMO formato nas duas leituras
 /// que o carregam — o gatilho da exigência documental e o critério de desempate.
 /// </summary>
 /// <remarks>
@@ -37,13 +37,13 @@ public sealed class ValorDeCondicaoNoGetTests
 
     public ValorDeCondicaoNoGetTests(CascadingFixture fixture) => _fixture = fixture;
 
-    private static object[] CriterioPorPredicado(string? fato, string? operador, string? valor) =>
+    private static object[] CriterioPorPredicado(string? dado, string? operador, string? valor) =>
     [
         new
         {
             ordem = 1,
             regra = new { codigo = "DESEMPATE_CONDICAO_SOBRE_DADO", versao = "v1" },
-            parametros = new { fato, operador, valor },
+            parametros = new { dado, operador, valor },
         },
     ];
 
@@ -79,7 +79,7 @@ public sealed class ValorDeCondicaoNoGetTests
         JsonElement parametros = processo.RootElement.GetProperty("criteriosDesempate")[0].GetProperty("parametros");
 
         object[] devolta = CriterioPorPredicado(
-            parametros.GetProperty("fato").GetString(),
+            parametros.GetProperty("dado").GetString(),
             parametros.GetProperty("operador").GetProperty("codigo").GetString(),
             parametros.GetProperty("valor").GetString());
 
@@ -107,7 +107,7 @@ public sealed class ValorDeCondicaoNoGetTests
         {
             ordem = 1,
             regra = new { codigo = "DESEMPATE_CONDICAO_SOBRE_DADO", versao = "v1" },
-            parametros = new { fato = "COR_RACA", operador = new { codigo = "IGUAL", rotulo }, valor = "PRETA" },
+            parametros = new { dado = "COR_RACA", operador = new { codigo = "IGUAL", rotulo }, valor = "PRETA" },
         },
     ];
 

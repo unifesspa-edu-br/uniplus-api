@@ -21,8 +21,8 @@ public sealed class ConfiguracaoDoFadaTests
         decimal? teto = null,
         ReferenciaRegra? regra = null,
         IEnumerable<(string CodigoIbge, string Nome, string Uf)>? municipios = null,
-        string? fatoElegibilidade = null) =>
-        ConfiguracaoDoFada.Criar(regra ?? RegraMultiplicativo(), fator, teto, fatoElegibilidade, new BaseLegalCongelada(BaseLegalId, "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [.. municipios ?? MunicipioValido]));
+        string? dadoElegibilidade = null) =>
+        ConfiguracaoDoFada.Criar(regra ?? RegraMultiplicativo(), fator, teto, dadoElegibilidade, new BaseLegalCongelada(BaseLegalId, "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [.. municipios ?? MunicipioValido]));
 
     [Fact(DisplayName = "Criar com fator válido e sem teto tem sucesso (P.O.: ×1,20 sem teto)")]
     public void Criar_SemTeto_Sucesso()
@@ -42,28 +42,28 @@ public sealed class ConfiguracaoDoFadaTests
         resultado.Value!.Teto.Should().Be(10m);
     }
 
-    [Theory(DisplayName = "O fato de elegibilidade, quando citado, segue o formato do cadastro e tem até 50 caracteres")]
+    [Theory(DisplayName = "O dado de elegibilidade, quando citado, segue o formato do cadastro e tem até 50 caracteres")]
     [InlineData("   ")]
-    [InlineData(" FATO ")]
-    [InlineData("fato")]
-    [InlineData("FATO__INVALIDO")]
+    [InlineData(" DADO ")]
+    [InlineData("dado")]
+    [InlineData("DADO__INVALIDO")]
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
-    public void Criar_FatoDeElegibilidadeMalFormado_Falha(string fato)
+    public void Criar_DadoDeElegibilidadeMalFormado_Falha(string dado)
     {
-        Result<ConfiguracaoDoFada> resultado = Criar(fatoElegibilidade: fato);
+        Result<ConfiguracaoDoFada> resultado = Criar(dadoElegibilidade: dado);
 
-        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "ConfiguracaoDoFada.FatoElegibilidadeInvalido");
+        resultado.Errors.Should().ContainSingle(e => e.Error.Code == "ConfiguracaoDoFada.DadoElegibilidadeInvalido");
     }
 
     [Theory]
     [InlineData("A")]
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
-    public void Criar_FatoDeElegibilidadeNoFormato_Aceita(string fato)
+    public void Criar_DadoDeElegibilidadeNoFormato_Aceita(string dado)
     {
-        Result<ConfiguracaoDoFada> resultado = Criar(fatoElegibilidade: fato);
+        Result<ConfiguracaoDoFada> resultado = Criar(dadoElegibilidade: dado);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.FatoElegibilidadeCodigo.Should().Be(fato);
+        resultado.Value!.DadoElegibilidadeCodigo.Should().Be(dado);
     }
 
     [Fact(DisplayName = "Criar congela o snapshot da Base Legal (Id, código, tipo, identificação, descrição e municípios)")]

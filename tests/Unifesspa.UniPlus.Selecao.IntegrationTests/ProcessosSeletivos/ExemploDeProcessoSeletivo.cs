@@ -143,7 +143,7 @@ internal static class ExemploDeProcessoSeletivo
     /// inversa, tem de produzir bytes canônicos idênticos — a projeção ordena tudo por
     /// chave determinística antes de serializar. Compartilhado por toda coleção do exemplo
     /// que declara <c>permutar</c>: etapas, distribuição de vagas, critérios de desempate,
-    /// cronograma de fases, fatos coletados, regras de derivação, destinos da cascata
+    /// cronograma de fases, dados coletados, regras de derivação, destinos da cascata
     /// (dentro de uma mesma origem) e as regras de comprovação e seus itens.
     /// </summary>
     internal static IReadOnlyList<T> Ordem<T>(IReadOnlyList<T> itens, bool inverter) =>

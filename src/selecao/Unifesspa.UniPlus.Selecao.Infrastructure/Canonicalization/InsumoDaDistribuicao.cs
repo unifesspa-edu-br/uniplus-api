@@ -34,7 +34,7 @@ internal readonly record struct InsumoDaDistribuicao(
     };
 
     // O rol deriva do catálogo de regras: a leitura confere o que a regra publicada admitia.
-    internal FatosDaOfertaNoCadastro FatosDoCadastro(CopiaDaOfertaDeCurso nomeDaOferta) => new()
+    internal DadosDaOfertaNoCadastro DadosDoCadastro(CopiaDaOfertaDeCurso nomeDaOferta) => new()
     {
         ModalidadesAdmitidas = PoliticaDaDistribuicaoDeVagas.RolFechado(Regras.Distribuicao.Codigo),
         GrupoAreaEnem = GrupoAreaEnem,

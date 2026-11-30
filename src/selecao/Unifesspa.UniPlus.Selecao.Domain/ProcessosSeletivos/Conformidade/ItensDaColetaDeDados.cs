@@ -1,0 +1,30 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+
+using Unifesspa.UniPlus.Kernel.Extensions;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Os itens do painel sobre a coleta dos dados do candidato: referência temporal, derivação, citações dos formulários e dados coletáveis.</summary>
+internal static class ItensDaColetaDeDados
+{
+    internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
+    [
+        new ItemConformidade("referencia_temporal_ausente_com_gatilho_etario", DimensaoConformidade.ColetaDeDados, "Referência temporal dos dados do candidato: configurada quando alguma regra cita a faixa etária", !DatasDeReferenciaDosDados.Conferir(configuracao, cadastros).Any(static recusa => recusa.Error.Code == "ProcessoSeletivo.ReferenciaTemporalDadosAusente")),
+        new ItemConformidade("referencia_temporal_fase_fora_do_cronograma", DimensaoConformidade.ColetaDeDados, "Referência temporal dos dados do candidato: a fase de referência pertence ao cronograma", !DatasDeReferenciaDosDados.Conferir(configuracao, cadastros).Any(static recusa => recusa.Error.Code == "ProcessoSeletivo.ReferenciaTemporalDadosFaseInexistente")),
+        new ItemConformidade("referencia_temporal_extremo_da_fase_ausente", DimensaoConformidade.ColetaDeDados, "Referência temporal dos dados do candidato: início ou fim da fase de referência definido", !DatasDeReferenciaDosDados.Conferir(configuracao, cadastros).Any(static recusa => recusa.Error.Code == "ProcessoSeletivo.ReferenciaTemporalDadosExtremoAusente")),
+        new ItemConformidade("referencia_temporal_fim_inscricao_indisponivel", DimensaoConformidade.ColetaDeDados, "Referência temporal dos dados do candidato: fase de coleta com Fim definido para FIM_INSCRICAO", !DatasDeReferenciaDosDados.Conferir(configuracao, cadastros).Any(static recusa => recusa.Error.Code == "ProcessoSeletivo.ReferenciaTemporalDadosFimInscricaoIndisponivel")),
+        new ItemConformidade("modalidade_regra_cita_dado_nao_coletado", DimensaoConformidade.DistribuicaoVagas, "Modalidades: a regra de aplicabilidade cita só dados do candidato que o processo coleta ou deriva", RegrasDasModalidadesNaInscricao.Recusas(configuracao, cadastros.DadosDeModalidade).Count == 0),
+        new ItemConformidade("derivacao_dados_citados_inexistentes", DimensaoConformidade.ColetaDeDados, "Regras de derivação: os dados do candidato citados existem no processo", PendenciasDosDados.PendenciaDeDadosCitados(configuracao) is null),
+        new ItemConformidade("formulario_dado_ja_coletado_removido", DimensaoConformidade.ColetaDeDados, "Formulários: a inscrição continua coletando, no mesmo papel, todo dado que as versões publicadas já coletavam", PendenciasDosFormularios.PendenciaDeDadoJaColetadoRemovido(configuracao, cadastros.Historico) is null),
+        new ItemConformidade("formulario_regra_cita_dado_conhecido", DimensaoConformidade.ColetaDeDados, "Formulários: toda regra cita só dado que o formulário conhece", ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros)).Count == 0),
+        new ItemConformidade("formulario_campo_opcional_alimenta_regra", DimensaoConformidade.ColetaDeDados, "Formulários: campo que alimenta derivação, negação ou impedimento é obrigatório sempre que exibido", PendenciasDosDados.PendenciaDeCampoOpcionalQueAlimentaRegra(configuracao) is null),
+        new ItemConformidade("exigencia_repete_por_grupo_do_formulario", DimensaoConformidade.ExigenciasDocumentais, "Exigência documental: repete por grupo dos formulários, conhecido até a fase da exigência", ConferenciaDaRepeticaoPorGrupo.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros), RepeticaoDaExigencia.DaConfiguracao(configuracao)).Count == 0),
+        new ItemConformidade("formulario_edicao_enem_sem_classificacao_enem", DimensaoConformidade.ColetaDeDados, "Formulários: só pedem a edição do ENEM quando a classificação é baseada em ENEM", PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Avaliacao.Classificacao) is null),
+        new ItemConformidade("dado_coletavel_sem_valores_ofertados", DimensaoConformidade.ColetaDeDados, "Dado do candidato com opções definidas pelo processo: há pelo menos uma opção disponível", PendenciasDosDados.PendenciaDeDadoColetadoSemValoresOfertados(configuracao) is null),
+        new ItemConformidade("dado_coletavel_municipio_citado_fora_da_area_do_fada", DimensaoConformidade.ColetaDeDados, "Dado do candidato com os municípios do FADA: a condição cita só município da área", PendenciasDosDados.PendenciaDeMunicipioDoFadaForaDaArea(configuracao) is null),
+    ];
+}

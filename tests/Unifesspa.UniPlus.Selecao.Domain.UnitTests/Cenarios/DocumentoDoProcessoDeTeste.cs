@@ -42,5 +42,5 @@ internal static class DocumentoDoProcessoDeTeste
     private static DadosDeCatalogoDaConfiguracaoPublicada DadosDoCatalogo(ProcessoSeletivo processo) => new(
         ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
         TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo),
-        FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao);
+        DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao);
 }

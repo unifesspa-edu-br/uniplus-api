@@ -28,7 +28,7 @@ public sealed class MinimoDeEscolhasTests
     {
         JsonElement valor = JsonDocument.Parse(json).RootElement.Clone();
         AvaliacaoItem item = new("DADO", "P", visivel, Ternario.Falso, []);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(), itens: [item]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(), itens: [item]);
         Dictionary<string, DefinicaoDaResposta> definicoes = new Dictionary<string, DefinicaoDaResposta> { ["DADO"] = new(TipoDoValorDeResposta.Opcao, true, false) { PossuiOpcoesDeclaradas = true, QuantidadeMinimaDeEscolhas = 2 } };
         IReadOnlyList<FieldError> erros = Conferir(avaliacao, new Dictionary<string, JsonElement> { ["DADO"] = valor },
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), definicoes);
@@ -41,9 +41,9 @@ public sealed class MinimoDeEscolhasTests
     public void RecusasAbaixoDoMinimo_EnemComUmaEscolha_UsaMinimoUm(int? minimo)
     {
         AvaliacaoItem item = new("EDICOES_DO_ENEM", "P", Ternario.Verdadeiro, Ternario.Verdadeiro, []);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(), itens: [item]);
-        Dictionary<string, JsonElement> respostas = new Dictionary<string, JsonElement> { [item.FatoCodigo] = JsonSerializer.SerializeToElement(new[] { "2025" }) };
-        Dictionary<string, DefinicaoDaResposta> definicoes = new Dictionary<string, DefinicaoDaResposta> { [item.FatoCodigo] = new(TipoDoValorDeResposta.Opcao, true, false) { PossuiOpcoesDeclaradas = true, QuantidadeMinimaDeEscolhas = minimo } };
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(), itens: [item]);
+        Dictionary<string, JsonElement> respostas = new Dictionary<string, JsonElement> { [item.DadoCodigo] = JsonSerializer.SerializeToElement(new[] { "2025" }) };
+        Dictionary<string, DefinicaoDaResposta> definicoes = new Dictionary<string, DefinicaoDaResposta> { [item.DadoCodigo] = new(TipoDoValorDeResposta.Opcao, true, false) { PossuiOpcoesDeclaradas = true, QuantidadeMinimaDeEscolhas = minimo } };
         Conferir(avaliacao, respostas,
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), definicoes)
             .Should().BeEmpty();
@@ -53,7 +53,7 @@ public sealed class MinimoDeEscolhasTests
     public void Avaliar_ObrigatorioComListaVazia_RecusaSomenteAusencia()
     {
         AvaliacaoItem item = new("DADO", "P", Ternario.Verdadeiro, Ternario.Verdadeiro, []);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido> { ["DADO"] = FatoResolvido.Indeterminado() }, itens: [item]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido> { ["DADO"] = DadoResolvido.Indeterminado() }, itens: [item]);
         Dictionary<string, JsonElement> respostas = new Dictionary<string, JsonElement> { ["DADO"] = JsonSerializer.SerializeToElement(Array.Empty<string>()) };
         Dictionary<string, DefinicaoDaResposta> definicoes = new Dictionary<string, DefinicaoDaResposta> { ["DADO"] = new(TipoDoValorDeResposta.Opcao, true, false) { PossuiOpcoesDeclaradas = true, QuantidadeMinimaDeEscolhas = 2 } };
         IEnumerable<FieldError> erros = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio)

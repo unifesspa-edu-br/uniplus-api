@@ -17,12 +17,12 @@ using static ApoioDaRecusaDeRequisicao;
 /// </summary>
 public sealed class InvalidRequestProblemFactoryCamposObrigatoriosTests
 {
-    private const string ChaveDoFatoNoItem = "[0].Documento.Aplicabilidade.Condicoes[0].Fato";
+    private const string ChaveDoDadoNoItem = "[0].Documento.Aplicabilidade.Condicoes[0].Dado";
 
     [Fact(DisplayName = "Campo de item de lista omitido responde 400 com o código de campo obrigatório e o ponteiro em camelCase com índice")]
     public void TryBuild_CampoDeItemDeLista_RespondeComPonteiroNoPayload()
     {
-        ActionContext contexto = ContextoDoCorpo(typeof(IReadOnlyList<ItemDoCorpo>), ChaveDoFatoNoItem);
+        ActionContext contexto = ContextoDoCorpo(typeof(IReadOnlyList<ItemDoCorpo>), ChaveDoDadoNoItem);
 
         ProblemDetails problema = Executar(contexto);
 
@@ -30,8 +30,8 @@ public sealed class InvalidRequestProblemFactoryCamposObrigatoriosTests
         problema.Extensions["code"].Should().Be("uniplus.requisicao.campo_obrigatorio_ausente");
         problema.Extensions["traceId"].Should().NotBeNull();
         problema.Detail.Should().Be(
-            "A requisição não traz valor para o campo obrigatório '[0].documento.aplicabilidade.condicoes[0].fato'.");
-        ItensDe(problema).Should().ContainSingle().Which.Field.Should().Be("[0].documento.aplicabilidade.condicoes[0].fato");
+            "A requisição não traz valor para o campo obrigatório '[0].documento.aplicabilidade.condicoes[0].dado'.");
+        ItensDe(problema).Should().ContainSingle().Which.Field.Should().Be("[0].documento.aplicabilidade.condicoes[0].dado");
     }
 
     [Fact(DisplayName = "Cada campo recusado vira um item de errors com o mesmo código, e o detail os enumera")]

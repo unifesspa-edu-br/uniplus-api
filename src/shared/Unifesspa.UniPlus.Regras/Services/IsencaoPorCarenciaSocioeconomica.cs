@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// ensino médio completo cursado em escola da rede pública ou como bolsista integral da rede privada.
 /// </summary>
 /// <remarks>
-/// A condição é sobre as respostas, sem fato derivado próprio: a renda é declarada no pedido de
+/// A condição é sobre as respostas, sem dado derivado próprio: a renda é declarada no pedido de
 /// isenção, e a origem escolar vem das duas perguntas da inscrição (UNI-REQ-0148). Não cursou o
 /// ensino médio completo quem o concluiu por certificação — ENCCEJA, exame de proficiência ou ENEM —,
 /// e a lei não cita a escola comunitária do campo conveniada; por isso o recorte difere do egresso de
@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public static class IsencaoPorCarenciaSocioeconomica
 {
     /// <summary>A renda familiar per capita de até um salário mínimo e meio, inclusive, declarada no pedido.</summary>
-    public const string FatoRenda = "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO";
+    public const string DadoRenda = "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO";
 
     /// <summary>As formas de conclusão de quem cursou o ensino médio: o EJA é curso, não certificação.</summary>
     public static IReadOnlyList<string> FormasDeConclusao { get; } = [OrigemEscolar.Regular, OrigemEscolar.Eja];
@@ -33,14 +33,14 @@ public static class IsencaoPorCarenciaSocioeconomica
     /// <summary>A condição do direito: as três respostas ao mesmo tempo.</summary>
     public static PredicadoDnf Condicao { get; } = Exigir(PredicadoDnf.CriarDeCondicoesAgrupadas(
     [
-        (1, Exigir(CondicaoDnf.Criar(FatoRenda, Operador.Igual, JsonSerializer.SerializeToElement(true)))),
-        (1, Exigir(CondicaoDnf.Criar(OrigemEscolar.FatoFormaDeConclusao, Operador.AlgumDe, JsonSerializer.SerializeToElement(FormasDeConclusao)))),
-        (1, Exigir(CondicaoDnf.Criar(OrigemEscolar.FatoOndeCursou, Operador.AlgumDe, JsonSerializer.SerializeToElement(OndeCursou)))),
+        (1, Exigir(CondicaoDnf.Criar(DadoRenda, Operador.Igual, JsonSerializer.SerializeToElement(true)))),
+        (1, Exigir(CondicaoDnf.Criar(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, JsonSerializer.SerializeToElement(FormasDeConclusao)))),
+        (1, Exigir(CondicaoDnf.Criar(OrigemEscolar.DadoOndeCursou, Operador.AlgumDe, JsonSerializer.SerializeToElement(OndeCursou)))),
     ]));
 
-    /// <summary>Os fatos da inscrição que a condição cita: o formulário de isenção os pressupõe, sem perguntá-los de novo.</summary>
-    public static IReadOnlyList<string> FatosDaInscricao { get; } =
-        [.. Condicao.FatosCitados.Where(static f => !string.Equals(f, FatoRenda, StringComparison.Ordinal))];
+    /// <summary>Os dados da inscrição que a condição cita: o formulário de isenção os pressupõe, sem perguntá-los de novo.</summary>
+    public static IReadOnlyList<string> DadosDaInscricao { get; } =
+        [.. Condicao.DadosCitados.Where(static f => !string.Equals(f, DadoRenda, StringComparison.Ordinal))];
 
     /// <summary>A regra é fixa no código: o que o domínio recusasse aqui é defeito, não recusa ao usuário.</summary>
     private static T Exigir<T>(Result<T> resultado) =>

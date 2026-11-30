@@ -31,7 +31,7 @@ public sealed class SementeIsencaoDaTaxaTests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "Depois da preparação do banco, o modelo de isenção é ativo, sem tipo de processo, e coleta ou pressupõe todo fato que a condição da Lei nº 12.799/2013 cita")]
+    [Fact(DisplayName = "Depois da preparação do banco, o modelo de isenção é ativo, sem tipo de processo, e coleta ou pressupõe todo dado que a condição da Lei nº 12.799/2013 cita")]
     public async Task PreparacaoDoBanco_GravaOModeloDeIsencao()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -41,9 +41,9 @@ public sealed class SementeIsencaoDaTaxaTests
         modelo.Ativo.Should().BeTrue();
         modelo.Declaracao.Should().Be(new DeclaracaoDoFormulario(ServeAFaseDeInscricao: false, Obrigatorio: false));
         modelo.TipoProcessoCodigo.Should().BeNull("o modelo de isenção serve a qualquer processo que cobre taxa");
-        modelo.Conteudo.Pressupostos.Should().BeEquivalentTo(IsencaoPorCarenciaSocioeconomica.FatosDaInscricao);
-        modelo.Conteudo.Itens.Select(static i => i.FatoCodigo).Concat(modelo.Conteudo.Pressupostos)
-            .Should().BeEquivalentTo(IsencaoPorCarenciaSocioeconomica.Condicao.FatosCitados, "a condição do direito é avaliável sobre as respostas que o modelo reúne");
+        modelo.Conteudo.Pressupostos.Should().BeEquivalentTo(IsencaoPorCarenciaSocioeconomica.DadosDaInscricao);
+        modelo.Conteudo.Itens.Select(static i => i.DadoCodigo).Concat(modelo.Conteudo.Pressupostos)
+            .Should().BeEquivalentTo(IsencaoPorCarenciaSocioeconomica.Condicao.DadosCitados, "a condição do direito é avaliável sobre as respostas que o modelo reúne");
         modelo.Conteudo.Termos.Select(static t => t.VersaoId).Should().BeEquivalentTo(SementeIsencaoDaTaxa.Termos.Select(static t => t.VersaoId));
     }
 

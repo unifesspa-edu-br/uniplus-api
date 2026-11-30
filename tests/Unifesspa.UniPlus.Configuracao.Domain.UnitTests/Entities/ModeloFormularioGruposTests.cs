@@ -37,7 +37,7 @@ public sealed class ModeloFormularioGruposTests
             DeOutraFaseObrigatoria,
             Conteudo([Item("RENDA_FAMILIAR", 2, exibicao: Quando("DECLARA_IRPF_MEMBRO_FAMILIA"))]) with { Grupos = [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0))] });
 
-        modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
+        modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo);
     }
 
     [Fact(DisplayName = "Campo do grupo opcional citado por negação na ocorrência é recusado, como o item")]

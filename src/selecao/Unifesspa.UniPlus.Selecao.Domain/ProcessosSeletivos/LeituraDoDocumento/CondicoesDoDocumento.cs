@@ -83,5 +83,5 @@ internal static class CondicoesDoDocumento
         citados
             .Where(citado => cadastros.DadoDoCandidato(citado.Codigo) is null)
             .Select(static citado => new FieldError(citado.Caminho, new DomainError(
-                PredicadoDnfErrorCodes.FatoDesconhecido, "O dado do candidato citado pela condição não existe no catálogo.")));
+                PredicadoDnfErrorCodes.DadoDesconhecido, "O dado do candidato citado pela condição não existe no catálogo.")));
 }

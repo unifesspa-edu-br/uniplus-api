@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// são partes à parte: a opção recusada não impede o item.
 /// </summary>
 internal sealed record ItemLido(
-    FatoColetado? Item, int PosicaoNoDocumento, string? CodigoDoDado, IReadOnlyList<FieldError> Recusas, OpcoesLidas Opcoes, RegrasDoItemLidas Regras)
+    DadoColetado? Item, int PosicaoNoDocumento, string? CodigoDoDado, IReadOnlyList<FieldError> Recusas, OpcoesLidas Opcoes, RegrasDoItemLidas Regras)
 {
     /// <summary>O item que a leitura recusou deixa de ser declarado; o que depende dele não ganha causa nova.</summary>
     internal bool Recusado => Item is null;

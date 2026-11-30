@@ -26,12 +26,12 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
 
     private readonly IModalidadeRepository _repository = Substitute.For<IModalidadeRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly IFatoCandidatoRepository _fatoRepository = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dadoRepository = Substitute.For<IDadoCandidatoRepository>();
     private readonly IPrecedenciaFaseRepository _precedenciaRepository = Substitute.For<IPrecedenciaFaseRepository>();
 
     private Task<Result> Atualizar(AtualizarModalidadeCommand comando) =>
         AtualizarModalidadeCommandHandler.Handle(
-            comando, _repository, _fatoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
+            comando, _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
     private Modalidade ExistenteNoRepositorio(string codigo)
     {
@@ -68,7 +68,7 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
         Recusas(resultado).Should().Equal((null, ModalidadeErrorCodes.NaoEncontrada));
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.NaoEncontrada);
         await _repository.DidNotReceive().NomeExisteEntreVivosAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
-        await _fatoRepository.DidNotReceive().ListarTodosAsync(Arg.Any<CancellationToken>());
+        await _dadoRepository.DidNotReceive().ListarTodosAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Legal fixa com a estrutura alterada e o nome recusado devolve só a guarda")]
@@ -82,7 +82,7 @@ public sealed class AtualizarModalidadeOrdemDasRecusasTests
 
         Recusas(resultado).Should().Equal((null, ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel));
         resultado.Error!.Code.Should().Be(ModalidadeErrorCodes.EstruturaProtegidaNaoEditavel);
-        await _fatoRepository.DidNotReceive().ListarTodosAsync(Arg.Any<CancellationToken>());
+        await _dadoRepository.DidNotReceive().ListarTodosAsync(Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 

@@ -17,37 +17,37 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O catálogo de fatos na forma em que o modelo é conferido: os fatos, o vocabulário dos
+/// O catálogo de dados na forma em que o modelo é conferido: os dados, o vocabulário dos
 /// predicados, o domínio dos categóricos que o catálogo não enumera, as dependências dos derivados
-/// por regra e o formato dos fatos de texto.
+/// por regra e o formato dos dados de texto.
 /// </summary>
 internal sealed record CatalogoDoModelo(
-    IReadOnlyDictionary<string, FatoDoCatalogo> Fatos,
-    IReadOnlyDictionary<string, DescritorFatoCandidato> Vocabulario,
+    IReadOnlyDictionary<string, DadoDoCatalogo> Dados,
+    IReadOnlyDictionary<string, DescritorDadoCandidato> Vocabulario,
     IReadOnlyDictionary<string, DominioDeValores> DominiosDinamicos,
     IReadOnlyDictionary<string, IReadOnlyCollection<string>> Derivacoes,
     IReadOnlyDictionary<string, string> Formatos)
 {
-    public static CatalogoDoModelo De(IReadOnlyList<FatoCandidato> fatos) => new(
-        VocabularioDoCatalogo.ParaRegras(fatos),
-        VocabularioDoCatalogo.DescritoresDoFormulario(fatos),
-        VocabularioDoCatalogo.DominiosDinamicos(fatos),
-        VocabularioDoCatalogo.Derivacoes(fatos),
-        VocabularioDoCatalogo.Formatos(fatos));
+    public static CatalogoDoModelo De(IReadOnlyList<DadoCandidato> dados) => new(
+        VocabularioDoCatalogo.ParaRegras(dados),
+        VocabularioDoCatalogo.DescritoresDoFormulario(dados),
+        VocabularioDoCatalogo.DominiosDinamicos(dados),
+        VocabularioDoCatalogo.Derivacoes(dados),
+        VocabularioDoCatalogo.Formatos(dados));
 }
 
 /// <summary>O que o modelo gravado já vincula no catálogo: o vínculo existente não é recusado ao ser desativado.</summary>
-internal sealed record VinculosDoModelo(VinculosDeFatos Fatos, IReadOnlySet<(Guid TermoId, Guid VersaoId)> Termos)
+internal sealed record VinculosDoModelo(VinculosDeDados Dados, IReadOnlySet<(Guid TermoId, Guid VersaoId)> Termos)
 {
     public static VinculosDoModelo Nenhum { get; } = new(
-        new VinculosDeFatos(new HashSet<string>(), new HashSet<(string, string)>()), new HashSet<(Guid, Guid)>());
+        new VinculosDeDados(new HashSet<string>(), new HashSet<(string, string)>()), new HashSet<(Guid, Guid)>());
 }
 
 /// <summary>
 /// A conferência do conteúdo do modelo contra o catálogo, pelas mesmas regras do formulário do
 /// processo (<see cref="ConferenciaNoCatalogo"/>, <see cref="CoerenciaDoCampo"/>,
-/// <see cref="PredicadoDnfValidador"/>). Cobre o fato que cada item e cada campo de grupo coleta, o tipo do campo, as
-/// regras, as restrições, os pressupostos, a versão dos termos e o vínculo novo a fato ou valor
+/// <see cref="PredicadoDnfValidador"/>). Cobre o dado que cada item e cada campo de grupo coleta, o tipo do campo, as
+/// regras, as restrições, os pressupostos, a versão dos termos e o vínculo novo a dado ou valor
 /// desativado. O item de forma inválida não é conferido: a recusa dele é a de forma, do modelo.
 /// </summary>
 /// <remarks>
@@ -78,7 +78,7 @@ internal static class ConferenciaDoModelo
         ];
     }
 
-    /// <summary>O que o modelo gravado já vincula: os fatos e valores, e a versão de cada termo.</summary>
+    /// <summary>O que o modelo gravado já vincula: os dados e valores, e a versão de cada termo.</summary>
     public static VinculosDoModelo VinculosGravados(ConteudoDoModelo conteudo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
@@ -86,29 +86,29 @@ internal static class ConferenciaDoModelo
     }
 
     /// <summary>
-    /// O que o conteúdo vincula no catálogo: os fatos dos campos — itens e campos de grupo — e dos
-    /// pressupostos, os fatos e valores citados pelas regras, os fatos cujas respostas formam opções
+    /// O que o conteúdo vincula no catálogo: os dados dos campos — itens e campos de grupo — e dos
+    /// pressupostos, os dados e valores citados pelas regras, os dados cujas respostas formam opções
     /// e os valores das opções permitidas de cada campo.
     /// </summary>
-    public static VinculosDeFatos Vinculos(ConteudoDoModelo conteudo)
+    public static VinculosDeDados Vinculos(ConteudoDoModelo conteudo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         ItemDoModelo[] campos = [.. conteudo.Campos()];
-        IEnumerable<(string Fato, JsonElement Valor)> condicoes = conteudo.CondicoesDasRegras().Select(static c => (c.Fato, c.Valor));
-        IEnumerable<(string Fato, string Valor)> opcoes = campos.SelectMany(static i => i.ValoresPermitidos());
-        IEnumerable<string> fatos = campos.Select(static i => i.FatoCodigo)
+        IEnumerable<(string Dado, JsonElement Valor)> condicoes = conteudo.CondicoesDasRegras().Select(static c => (c.Dado, c.Valor));
+        IEnumerable<(string Dado, string Valor)> opcoes = campos.SelectMany(static i => i.ValoresPermitidos());
+        IEnumerable<string> dados = campos.Select(static i => i.DadoCodigo)
             .Concat(conteudo.Pressupostos)
-            .Concat(campos.SelectMany(static i => i.Regras.Restricoes.SelectMany(static r => r.FatosCitados)))
-            .Concat(conteudo.Documentos.ComCaminho().Select(static c => c.Documento.PorOpcao?.FatoCodigo).OfType<string>());
-        return VinculosDeFatos.De(fatos, condicoes, opcoes);
+            .Concat(campos.SelectMany(static i => i.Regras.Restricoes.SelectMany(static r => r.DadosCitados)))
+            .Concat(conteudo.Documentos.ComCaminho().Select(static c => c.Documento.PorOpcao?.DadoCodigo).OfType<string>());
+        return VinculosDeDados.De(dados, condicoes, opcoes);
     }
 
     /// <summary>Os itens lidos e, dos itens que a leitura recusou, o dado que coletam, cada um na posição do pedido.</summary>
     private static IEnumerable<FieldError> ConferirItens(ConteudoLido conteudo, CatalogoDoModelo catalogo) =>
         conteudo.Itens.Select(item => (Lugar: new LugarDoCampo(item.Indice),
-                Recusas: ConferirCampo(item.Item, $"itens[{item.Indice}]", catalogo, ConferenciaNoCatalogo.FatoDoItem)))
+                Recusas: ConferirCampo(item.Item, $"itens[{item.Indice}]", catalogo, ConferenciaNoCatalogo.DadoDoItem)))
             .Concat(conteudo.PartesNaoLidas.Campos.Where(static campo => !campo.DeGrupo).Select(campo =>
-                (campo.Lugar, Recusas: ConferirDadoDoCampoNaoLido(campo, catalogo, ConferenciaNoCatalogo.FatoDoItem))))
+                (campo.Lugar, Recusas: ConferirDadoDoCampoNaoLido(campo, catalogo, ConferenciaNoCatalogo.DadoDoItem))))
             .OrderBy(static parte => parte.Lugar.Posicao)
             .SelectMany(static parte => parte.Recusas);
 
@@ -120,25 +120,25 @@ internal static class ConferenciaDoModelo
         conteudo.Grupos.Lidos.Select(grupo => (Lugar: new LugarDoCampo(grupo.Indice, 0),
                 Recusas: ConferirGrupo(grupo.Grupo, $"grupos[{grupo.Indice}]", catalogo)))
             .Concat(conteudo.Grupos.CamposDeGruposNaoLidos.Select(campo => (Lugar: new LugarDoCampo(campo.Grupo, campo.Posicao),
-                Recusas: ConferirCampo(campo.Campo, campo.Caminho, catalogo, ConferenciaNoCatalogo.FatoDoSubitem))))
+                Recusas: ConferirCampo(campo.Campo, campo.Caminho, catalogo, ConferenciaNoCatalogo.DadoDoSubitem))))
             .Concat(conteudo.PartesNaoLidas.Campos.Where(static campo => campo.DeGrupo).Select(campo =>
-                (campo.Lugar, Recusas: ConferirDadoDoCampoNaoLido(campo, catalogo, ConferenciaNoCatalogo.FatoDoSubitem))))
+                (campo.Lugar, Recusas: ConferirDadoDoCampoNaoLido(campo, catalogo, ConferenciaNoCatalogo.DadoDoSubitem))))
             .OrderBy(static parte => parte.Lugar.Posicao).ThenBy(static parte => parte.Lugar.NoGrupo)
             .SelectMany(static parte => parte.Recusas);
 
     private static IEnumerable<FieldError> ConferirDadoDoCampoNaoLido(
         CampoNaoLido campo,
         CatalogoDoModelo catalogo,
-        Func<string, IReadOnlyDictionary<string, FatoDoCatalogo>, DomainError?> recusaDeColetavel) =>
-        recusaDeColetavel(campo.FatoCodigo, catalogo.Fatos) is { } recusa
-            ? [new FieldError($"{campo.Caminho}.fatoCodigo", recusa, campo.FatoCodigo)]
+        Func<string, IReadOnlyDictionary<string, DadoDoCatalogo>, DomainError?> recusaDeColetavel) =>
+        recusaDeColetavel(campo.DadoCodigo, catalogo.Dados) is { } recusa
+            ? [new FieldError($"{campo.Caminho}.dadoCodigo", recusa, campo.DadoCodigo)]
             : [];
 
     private static IEnumerable<FieldError> ConferirGrupo(GrupoDoModelo grupo, string caminho, CatalogoDoModelo catalogo) =>
     [
         .. ConferirPredicados(caminho, grupo.Predicados(), catalogo),
         .. grupo.Subitens.SelectMany((subitem, posicao) =>
-            ConferirCampo(subitem, $"{caminho}.subitens[{posicao}]", catalogo, ConferenciaNoCatalogo.FatoDoSubitem)),
+            ConferirCampo(subitem, $"{caminho}.subitens[{posicao}]", catalogo, ConferenciaNoCatalogo.DadoDoSubitem)),
     ];
 
     private static IEnumerable<FieldError> ConferirDocumentos(
@@ -178,19 +178,19 @@ internal static class ConferenciaDoModelo
     private static IEnumerable<FieldError> ConferirPressuposto(string pressuposto, string caminho, CatalogoDoModelo catalogo)
     {
         string codigo = pressuposto;
-        return CodigoFatoCandidato.EhValido(pressuposto) && ConferenciaNoCatalogo.FatoDoItem(codigo, catalogo.Fatos) is { } recusa
+        return CodigoDadoCandidato.EhValido(pressuposto) && ConferenciaNoCatalogo.DadoDoItem(codigo, catalogo.Dados) is { } recusa
             ? [new FieldError(caminho, recusa, codigo)]
             : [];
     }
 
     private static IEnumerable<FieldError> ConferirVinculos(ConteudoLido conteudo, CatalogoDoModelo catalogo, VinculosDoModelo existentes)
     {
-        VinculosDeFatos propostos = VinculosDeFatos.Unir([Vinculos(conteudo.ParaConteudo().NaFormaGravada()), VinculosDasPartesNaoLidas.De(conteudo)]);
-        return ConferenciaNoCatalogo.VinculoNovo(catalogo.Fatos, existentes.Fatos, propostos) is { IsFailure: true } vinculo ? vinculo.Errors : [];
+        VinculosDeDados propostos = VinculosDeDados.Unir([Vinculos(conteudo.ParaConteudo().NaFormaGravada()), VinculosDasPartesNaoLidas.De(conteudo)]);
+        return ConferenciaNoCatalogo.VinculoNovo(catalogo.Dados, existentes.Dados, propostos) is { IsFailure: true } vinculo ? vinculo.Errors : [];
     }
 
     /// <summary>
-    /// O campo do modelo contra o catálogo: o fato coletável — como item ou como campo de grupo,
+    /// O campo do modelo contra o catálogo: o dado coletável — como item ou como campo de grupo,
     /// conforme <paramref name="recusaDeColetavel"/> —, o tipo do campo, as regras e as restrições.
     /// O campo de forma inválida não é conferido: a recusa dele é a de forma, do modelo.
     /// </summary>
@@ -198,39 +198,39 @@ internal static class ConferenciaDoModelo
         ItemDoModelo item,
         string caminho,
         CatalogoDoModelo catalogo,
-        Func<string, IReadOnlyDictionary<string, FatoDoCatalogo>, DomainError?> recusaDeColetavel)
+        Func<string, IReadOnlyDictionary<string, DadoDoCatalogo>, DomainError?> recusaDeColetavel)
     {
-        if (FormaDoItem.ValidarFormaBasica(item.FatoCodigo, item.Ordem, item.Apresentacao.Rotulo).Count > 0)
+        if (FormaDoItem.ValidarFormaBasica(item.DadoCodigo, item.Ordem, item.Apresentacao.Rotulo).Count > 0)
         {
             return [];
         }
 
-        string codigo = item.FatoCodigo;
-        return recusaDeColetavel(codigo, catalogo.Fatos) is { } naoColetavel
-            ? [new FieldError($"{caminho}.fatoCodigo", naoColetavel, codigo)]
-            : ConferirCampoDeFatoColetavel(item, codigo, caminho, catalogo);
+        string codigo = item.DadoCodigo;
+        return recusaDeColetavel(codigo, catalogo.Dados) is { } naoColetavel
+            ? [new FieldError($"{caminho}.dadoCodigo", naoColetavel, codigo)]
+            : ConferirCampoDeDadoColetavel(item, codigo, caminho, catalogo);
     }
 
-    private static IEnumerable<FieldError> ConferirCampoDeFatoColetavel(ItemDoModelo item, string codigo, string caminho, CatalogoDoModelo catalogo)
+    private static IEnumerable<FieldError> ConferirCampoDeDadoColetavel(ItemDoModelo item, string codigo, string caminho, CatalogoDoModelo catalogo)
     {
-        FatoDoCatalogo fato = catalogo.Fatos[codigo];
+        DadoDoCatalogo dado = catalogo.Dados[codigo];
         return
         [
-            .. ConferirTipoDoCampo(item, fato, codigo, caminho),
+            .. ConferirTipoDoCampo(item, dado, codigo, caminho),
             .. ConferirPredicados(caminho, item.Predicados(), catalogo),
             .. ConferenciaNoCatalogo.SemanticaDasRestricoes(
-                fato, item.Apresentacao.TipoDeCampo, item.Regras.Restricoes, catalogo.Fatos, catalogo.Vocabulario, catalogo.DominiosDinamicos)
-                .Select(restricao => restricao.NoCaminhoDe($"{caminho}.{FatoColetadoInput.CaminhoDasRegras}")),
+                dado, item.Apresentacao.TipoDeCampo, item.Regras.Restricoes, catalogo.Dados, catalogo.Vocabulario, catalogo.DominiosDinamicos)
+                .Select(restricao => restricao.NoCaminhoDe($"{caminho}.{DadoColetadoInput.CaminhoDasRegras}")),
             .. ConferirImpedimentoDoItem(item, caminho, catalogo),
         ];
     }
 
     private static IEnumerable<FieldError> ConferirImpedimentoDoItem(ItemDoModelo item, string caminho, CatalogoDoModelo catalogo) =>
-        ConferirPredicado($"{caminho}.{FatoColetadoInput.CaminhoDasRegras}.impedimento.quando", item.Regras.Impedimento?.Quando, catalogo) is { } recusa ? [recusa] : [];
+        ConferirPredicado($"{caminho}.{DadoColetadoInput.CaminhoDasRegras}.impedimento.quando", item.Regras.Impedimento?.Quando, catalogo) is { } recusa ? [recusa] : [];
 
-    private static IEnumerable<FieldError> ConferirTipoDoCampo(ItemDoModelo item, FatoDoCatalogo fato, string codigo, string caminho) =>
-        CoerenciaDoCampo.Validar(codigo, item.Apresentacao.TipoDeCampo, fato.Dominio, fato.Cardinalidade, fato.FonteValores) is { } incoerencia
-            ? [new FieldError($"{caminho}.{FatoColetadoInput.CaminhoDaApresentacao}.tipoDeCampo", incoerencia, codigo)]
+    private static IEnumerable<FieldError> ConferirTipoDoCampo(ItemDoModelo item, DadoDoCatalogo dado, string codigo, string caminho) =>
+        CoerenciaDoCampo.Validar(codigo, item.Apresentacao.TipoDeCampo, dado.Dominio, dado.Cardinalidade, dado.FonteValores) is { } incoerencia
+            ? [new FieldError($"{caminho}.{DadoColetadoInput.CaminhoDaApresentacao}.tipoDeCampo", incoerencia, codigo)]
             : [];
 
     private static IEnumerable<FieldError> ConferirVersaoDoTermo(
@@ -260,8 +260,8 @@ internal static class ConferenciaDoModelo
             .OfType<FieldError>();
 
     /// <summary>
-    /// A regra que cita fato calculado de atributos do candidato é recusada antes da semântica; a
-    /// citação de fato fora do formulário é do grafo do modelo. A recusa leva o fato (e o valor, quando
+    /// A regra que cita dado calculado de atributos do candidato é recusada antes da semântica; a
+    /// citação de dado fora do formulário é do grafo do modelo. A recusa leva o dado (e o valor, quando
     /// é do valor) que a causa.
     /// </summary>
     private static FieldError? ConferirPredicado(string campo, PredicadoDnf? predicado, CatalogoDoModelo catalogo)
@@ -271,9 +271,9 @@ internal static class ConferenciaDoModelo
             return null;
         }
 
-        if (ConferenciaNoCatalogo.AtributoCitado(predicado.FatosCitados, catalogo.Fatos) is { } atributo)
+        if (ConferenciaNoCatalogo.AtributoCitado(predicado.DadosCitados, catalogo.Dados) is { } atributo)
         {
-            return new(campo, ConferenciaNoCatalogo.CitacaoDeAtributoDoCandidato([atributo], catalogo.Fatos)!, atributo);
+            return new(campo, ConferenciaNoCatalogo.CitacaoDeAtributoDoCandidato([atributo], catalogo.Dados)!, atributo);
         }
 
         return PredicadoDnfValidador.ValidarComCausa(predicado, catalogo.Vocabulario, null, catalogo.DominiosDinamicos)
@@ -283,26 +283,26 @@ internal static class ConferenciaDoModelo
     }
 
     private static IEnumerable<FieldError> ConferirExigenciaPorOpcao(ExigenciaPorOpcao? porOpcao, string caminho, CatalogoDoModelo catalogo) =>
-        porOpcao is not null && CodigoFatoCandidato.EhValido(porOpcao.FatoCodigo) && RecusaDoFatoPorOpcao(porOpcao.FatoCodigo, catalogo) is { } recusa
-            ? [new FieldError($"{caminho}.porOpcao.fatoCodigo", recusa, porOpcao.FatoCodigo)]
+        porOpcao is not null && CodigoDadoCandidato.EhValido(porOpcao.DadoCodigo) && RecusaDoDadoPorOpcao(porOpcao.DadoCodigo, catalogo) is { } recusa
+            ? [new FieldError($"{caminho}.porOpcao.dadoCodigo", recusa, porOpcao.DadoCodigo)]
             : [];
 
     /// <summary>
-    /// O documento só se multiplica pelas opções que o processo declara para o fato: são elas que a
-    /// aplicação do modelo enumera. Fato de valores globais ou de outra fonte não tem essa lista.
+    /// O documento só se multiplica pelas opções que o processo declara para o dado: são elas que a
+    /// aplicação do modelo enumera. Dado de valores globais ou de outra fonte não tem essa lista.
     /// </summary>
-    private static DomainError? RecusaDoFatoPorOpcao(string fatoCodigoInformado, CatalogoDoModelo catalogo)
+    private static DomainError? RecusaDoDadoPorOpcao(string dadoCodigoInformado, CatalogoDoModelo catalogo)
     {
-        string fatoCodigo = fatoCodigoInformado;
-        if (!catalogo.Fatos.TryGetValue(fatoCodigo, out FatoDoCatalogo? fato))
+        string dadoCodigo = dadoCodigoInformado;
+        if (!catalogo.Dados.TryGetValue(dadoCodigo, out DadoDoCatalogo? dado))
         {
-            return ConferenciaNoCatalogo.FatoDesconhecido();
+            return ConferenciaNoCatalogo.DadoDesconhecido();
         }
 
-        return fato.Dominio == TipoDoDado.Opcao
-            && fato.FonteValores == FonteValoresFato.OpcoesDoProcesso
+        return dado.Dominio == TipoDoDado.Opcao
+            && dado.FonteValores == FonteValoresDado.OpcoesDoProcesso
             ? null
             : new(ModeloFormularioErrorCodes.ExigenciaPorOpcaoInvalida,
-                "O documento só pode ser exigido uma vez por opção de fato cujas opções o processo declara. Informe um fato que atenda a essa condição.");
+                "O documento só pode ser exigido uma vez por opção de dado cujas opções o processo declara. Informe um dado que atenda a essa condição.");
     }
 }

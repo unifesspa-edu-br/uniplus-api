@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// A revelação do valor de um campo identificador de uma inscrição enviada, decidida pela permissão de revelar na unidade
 /// dona do processo e pela de consultar o identificador mascarado: o valor completo sem cache, o campo de grupo
 /// repetível pela ocorrência, a recusa que responde 404 sem entregar o valor, o impedimento da servidora inscrita e o
-/// registro de cada decisão com o código do fato.
+/// registro de cada decisão com o código do dado.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -63,14 +63,14 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
     {
         CenarioDeAcessoAosDados cenario = await SemearComPermissaoDeRevelarAsync(nameof(Revelacao_DoPassaporte_RevelaERegistra));
 
-        using HttpResponseMessage resposta = await RevelarAsync(PersonasDoAcesso.Diogo, cenario, cenario.InscricaoDeErick, FatosDoCenario.Identificador);
+        using HttpResponseMessage resposta = await RevelarAsync(PersonasDoAcesso.Diogo, cenario, cenario.InscricaoDeErick, DadosDoCenario.Identificador);
 
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
         using JsonDocument json = JsonDocument.Parse(corpo);
-        json.RootElement.GetProperty("fatoCodigo").GetString().Should().Be(FatosDoCenario.Identificador);
-        json.RootElement.GetProperty("valor").GetString().Should().Be(FatosDoCenario.PassaporteDeErick);
+        json.RootElement.GetProperty("dadoCodigo").GetString().Should().Be(DadosDoCenario.Identificador);
+        json.RootElement.GetProperty("valor").GetString().Should().Be(DadosDoCenario.PassaporteDeErick);
         ConferirRegistroDaRevelacaoDoPassaporte(cenario);
     }
 
@@ -80,13 +80,13 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
         CenarioDeAcessoAosDados cenario = await SemearComPermissaoDeRevelarAsync(nameof(Revelacao_DeCampoEmGrupo_PelaOcorrencia));
 
         using HttpResponseMessage resposta = await RevelarAsync(
-            PersonasDoAcesso.Diogo, cenario, cenario.InscricaoComGrupo, cenario.Processo.FatoDoGrupo, "membro-2");
-        using HttpResponseMessage semOcorrencia = await RevelarAsync(PersonasDoAcesso.Diogo, cenario, cenario.InscricaoComGrupo, cenario.Processo.FatoDoGrupo);
+            PersonasDoAcesso.Diogo, cenario, cenario.InscricaoComGrupo, cenario.Processo.DadoDoGrupo, "membro-2");
+        using HttpResponseMessage semOcorrencia = await RevelarAsync(PersonasDoAcesso.Diogo, cenario, cenario.InscricaoComGrupo, cenario.Processo.DadoDoGrupo);
 
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         using JsonDocument json = JsonDocument.Parse(corpo);
-        json.RootElement.GetProperty("valor").GetString().Should().Be(FatosDoCenario.RgDoSegundoResponsavel);
+        json.RootElement.GetProperty("valor").GetString().Should().Be(DadosDoCenario.RgDoSegundoResponsavel);
         semOcorrencia.StatusCode.Should().Be(HttpStatusCode.NotFound, "o campo em grupo exige a ocorrência");
         ConferirRegistroDaOcorrencia(cenario);
     }
@@ -104,7 +104,7 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
         json.RootElement.GetProperty("valor").GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Formatado);
     }
 
-    [Fact(DisplayName = "Revelação recusada: Kevin sem a permissão recebe 404 e fica registrada a negativa com o código do fato")]
+    [Fact(DisplayName = "Revelação recusada: Kevin sem a permissão recebe 404 e fica registrada a negativa com o código do dado")]
     public async Task Revelacao_SemAPermissao_404ERegistraANegativa()
     {
         CenarioDeAcessoAosDados cenario = await _cenarios.SemearAsync(nameof(Revelacao_SemAPermissao_404ERegistraANegativa));
@@ -116,7 +116,7 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
         (await resposta.Content.ReadAsStringAsync()).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
         RegistroDecisaoAcesso negativa = _decisoes.DaRevelacao(cenario, cenario.InscricaoId).Should().ContainSingle().Subject;
         negativa.Permitido.Should().BeFalse();
-        negativa.FatoCodigo.Should().Be(ConjuntoBasicoDaInscricao.Cpf);
+        negativa.DadoCodigo.Should().Be(ConjuntoBasicoDaInscricao.Cpf);
     }
 
     [Fact(DisplayName = "Revelação de inscrição que não existe, por quem não tem a permissão de revelar: 404 e negativa registrada sem o id da inscrição")]
@@ -132,7 +132,7 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
         negativa.Permitido.Should().BeFalse();
         negativa.ResourceId.Should().BeNull();
         negativa.InscricaoId.Should().BeNull();
-        negativa.FatoCodigo.Should().BeNull();
+        negativa.DadoCodigo.Should().BeNull();
     }
 
     [Fact(DisplayName = "A permissão em outra unidade, a inscrição de outro processo, o rascunho e o campo que não é identificador respondem o mesmo 404")]
@@ -188,8 +188,8 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
     }
 
     private Task<HttpResponseMessage> RevelarAsync(
-        string persona, CenarioDeAcessoAosDados cenario, Guid inscricaoId, string fatoCodigo, string? ocorrencia = null) =>
-        _http.SendAsync(persona, HttpMethod.Post, cenario.RotaDaRevelacao(inscricaoId, fatoCodigo, ocorrencia), null);
+        string persona, CenarioDeAcessoAosDados cenario, Guid inscricaoId, string dadoCodigo, string? ocorrencia = null) =>
+        _http.SendAsync(persona, HttpMethod.Post, cenario.RotaDaRevelacao(inscricaoId, dadoCodigo, ocorrencia), null);
 
     private RegistroDecisaoAcesso NegativaDeRevelar(string persona, CenarioDeAcessoAosDados cenario) =>
         _decisoes.DoAtor(persona)
@@ -202,10 +202,10 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
         decisao.Permitido.Should().BeTrue();
         decisao.Permissao.Should().Be(PermissaoSelecao.DadosIdentificadoresRevelar.Codigo);
         decisao.AtorContaId.Should().Be(PersonasDoAcesso.Diogo);
-        decisao.FatoCodigo.Should().Be(FatosDoCenario.Identificador);
+        decisao.DadoCodigo.Should().Be(DadosDoCenario.Identificador);
         decisao.InscricaoId.Should().Be(cenario.InscricaoDeErick);
         decisao.GrantId.Should().NotBeNull();
-        JsonSerializer.Serialize(decisao).Should().NotContain(FatosDoCenario.PassaporteDeErick);
+        JsonSerializer.Serialize(decisao).Should().NotContain(DadosDoCenario.PassaporteDeErick);
     }
 
     private void ConferirRegistroDaOcorrencia(CenarioDeAcessoAosDados cenario)
@@ -213,7 +213,7 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
         RegistroDecisaoAcesso decisao = _decisoes.DaRevelacao(cenario, cenario.InscricaoComGrupo)
             .Should().ContainSingle(r => r.Ocorrencia == "membro-2").Subject;
         decisao.Permitido.Should().BeTrue();
-        decisao.FatoCodigo.Should().Be(cenario.Processo.FatoDoGrupo);
+        decisao.DadoCodigo.Should().Be(cenario.Processo.DadoDoGrupo);
         decisao.Ocorrencia.Should().Be("membro-2");
     }
 
@@ -229,6 +229,6 @@ public sealed class RevelacaoDeIdentificadoresEndpointTests : IAsyncLifetime
     {
         _decisoes.DaRevelacao(cenario, cenario.Rascunho.Id).Should().BeEmpty("a trilha nunca nomeia inscrição de outro processo nem em rascunho");
         _decisoes.DaRevelacao(cenario, cenario.InscricaoId).Should().Contain(
-            r => r.FatoCodigo == ConjuntoBasicoDaInscricao.Nome, "a decisão de revelar vem antes de procurar a resposta, ainda que o campo não seja identificador");
+            r => r.DadoCodigo == ConjuntoBasicoDaInscricao.Nome, "a decisão de revelar vem antes de procurar a resposta, ainda que o campo não seja identificador");
     }
 }

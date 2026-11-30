@@ -16,7 +16,7 @@ public sealed record GrupoColetadoDto(
     string Rotulo,
     OcorrenciasDoGrupoDto Ocorrencias,
     ExibicaoEObrigatoriedadeDto Regras,
-    IReadOnlyList<FatoColetadoDto> Subitens);
+    IReadOnlyList<DadoColetadoDto> Subitens);
 
 /// <summary>O modelo de formulário de que o formulário do processo partiu: o identificador e o código dele.</summary>
 public sealed record ModeloDeOrigemDto(Guid Id, string Codigo);
@@ -25,7 +25,7 @@ public sealed record ModeloDeOrigemDto(Guid Id, string Codigo);
 /// O que o formulário coleta do candidato: os itens em ordem e os grupos repetíveis, na forma do corpo do PUT
 /// dos itens do formulário.
 /// </summary>
-public sealed record ColetaDoFormularioDto(IReadOnlyList<FatoColetadoDto> Itens, IReadOnlyList<GrupoColetadoDto> Grupos);
+public sealed record ColetaDoFormularioDto(IReadOnlyList<DadoColetadoDto> Itens, IReadOnlyList<GrupoColetadoDto> Grupos);
 
 /// <summary>
 /// O formulário do processo (UNI-REQ-0144): o código que o identifica, a fase, se é obrigatório, o título, o

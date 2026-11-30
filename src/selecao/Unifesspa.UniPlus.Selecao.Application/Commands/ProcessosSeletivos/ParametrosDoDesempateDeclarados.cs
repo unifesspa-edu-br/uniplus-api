@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// Monta os parâmetros tipados de um critério de desempate a partir dos que o pedido declara, conforme o código da
-/// regra referenciada. A recusa sai no campo relativo ao critério (<c>etapaRef</c>, <c>idadeMinima</c>, <c>fato</c>,
+/// regra referenciada. A recusa sai no campo relativo ao critério (<c>etapaRef</c>, <c>idadeMinima</c>, <c>dado</c>,
 /// <c>operador</c>, <c>valor</c>, <c>regraCodigo</c>), que <see cref="RegrasDoDesempate.CampoDoCriterioDesempate"/>
 /// leva ao caminho em que o pedido o recebe.
 /// </summary>
@@ -30,7 +30,7 @@ internal static class ParametrosDoDesempateDeclarados
             RegraDeDesempate.MaiorNotaNaEtapa => DaMaiorNotaNaEtapa(ordem, parametros),
             RegraDeDesempate.MaiorIdade => Result<ParametrosCriterioDesempate>.Success(new ParametrosDesempateMaiorIdade()),
             RegraDeDesempate.Idoso => DoIdoso(ordem, parametros),
-            RegraDeDesempate.CondicaoSobreDado => DoPredicadoDeFato(parametros),
+            RegraDeDesempate.CondicaoSobreDado => DoPredicadoDeDado(parametros),
             RegraDeDesempate.MaiorNotaPorAreaDoEnem => DaMaiorNotaPorAreaDoEnem(parametros),
             _ => throw new ArgumentOutOfRangeException(nameof(regra)),
         };
@@ -61,9 +61,9 @@ internal static class ParametrosDoDesempateDeclarados
         Result<ParametrosCriterioDesempate>.Success(new ParametrosDesempateMaiorNotaAreaEnem(
             [.. (parametros.Areas ?? []).Take(ParametrosDesempateMaiorNotaAreaEnem.AreasMaximo + 1).Select(static area => area ?? string.Empty)]));
 
-    private static Result<ParametrosCriterioDesempate> DoPredicadoDeFato(ParametrosDoCriterioDesempateInput parametros) =>
-        ParametrosDesempatePredicadoFato.Criar(
-            parametros.Fato,
+    private static Result<ParametrosCriterioDesempate> DoPredicadoDeDado(ParametrosDoCriterioDesempateInput parametros) =>
+        ParametrosDesempatePredicadoDado.Criar(
+            parametros.Dado,
             parametros.Operador,
             string.IsNullOrWhiteSpace(parametros.Valor) ? null : InterpretarValor(parametros.Valor));
 

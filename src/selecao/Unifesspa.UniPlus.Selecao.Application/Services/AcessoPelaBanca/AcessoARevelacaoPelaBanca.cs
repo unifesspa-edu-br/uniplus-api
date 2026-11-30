@@ -106,7 +106,7 @@ public sealed class AcessoARevelacaoPelaBanca
 
     private static Alcance? Alcancar(AlvoDaRevelacaoPelaBanca alvo, UnidadeDaFase fase, Vinculo vinculo)
     {
-        if (string.IsNullOrWhiteSpace(alvo.FatoCodigo) || (alvo.Ocorrencia is not null && string.IsNullOrWhiteSpace(alvo.Ocorrencia)))
+        if (string.IsNullOrWhiteSpace(alvo.DadoCodigo) || (alvo.Ocorrencia is not null && string.IsNullOrWhiteSpace(alvo.Ocorrencia)))
         {
             return null;
         }
@@ -114,7 +114,7 @@ public sealed class AcessoARevelacaoPelaBanca
         Result<ResourceContext> avaliacao = AcessoAoProcesso.AvaliacaoDaInscricao(
             fase, alvo.ProcessoId, alvo.EtapaId, alvo.BancaId, alvo.InscricaoId);
         ResourceContext campo = AcessoAoProcesso.ResourceDoCampo(
-            fase.UnidadeId, alvo.ProcessoId, alvo.InscricaoId, alvo.FatoCodigo, alvo.Ocorrencia);
+            fase.UnidadeId, alvo.ProcessoId, alvo.InscricaoId, alvo.DadoCodigo, alvo.Ocorrencia);
 
         return avaliacao.IsSuccess ? new Alcance(vinculo, avaliacao.Value!, campo) : null;
     }

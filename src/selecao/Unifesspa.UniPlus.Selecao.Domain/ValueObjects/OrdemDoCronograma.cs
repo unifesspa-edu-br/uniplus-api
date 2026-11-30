@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>
-/// O lugar que diz qual fase do cronograma vem antes de qual na exigência documental e no fato que decide o acréscimo.
+/// O lugar que diz qual fase do cronograma vem antes de qual na exigência documental e no dado que decide o acréscimo.
 /// Cada decisão cria a sua ordem uma vez, a partir da lista do cronograma, e a usa em todas as perguntas. A posição de
 /// cada fase é o momento em que ela acontece (<see cref="MomentosPorOrdem"/>), lido da própria instância informada na
 /// lista, de modo que fases com a mesma identidade não se fundem: cada uma vale pela sua.

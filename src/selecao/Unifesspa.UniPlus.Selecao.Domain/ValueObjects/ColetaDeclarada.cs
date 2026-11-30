@@ -8,13 +8,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 public sealed class ColetaDeclarada
 {
     public ColetaDeclarada(
-        IReadOnlyList<FatoColetado> campos,
+        IReadOnlyList<DadoColetado> campos,
         IReadOnlyList<GrupoColetado> gruposColetados,
         IReadOnlyList<FormularioProcesso> formularios,
         IReadOnlyList<TermoExigidoFormulario> termosExigidos,
         IReadOnlyList<OpcaoDoDado> opcoesDeclaradas,
-        IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao,
-        ReferenciaTemporalFatos? referenciaTemporalFatos)
+        IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao,
+        ReferenciaTemporalDados? referenciaTemporalDados)
     {
         ArgumentNullException.ThrowIfNull(campos);
         ArgumentNullException.ThrowIfNull(gruposColetados);
@@ -29,30 +29,30 @@ public sealed class ColetaDeclarada
         OpcoesDeclaradas = [.. opcoesDeclaradas];
         OpcoesDosDados = Agrupar(opcoesDeclaradas);
         RegrasDerivacao = [.. regrasDerivacao];
-        ReferenciaTemporalFatos = referenciaTemporalFatos;
+        ReferenciaTemporalDados = referenciaTemporalDados;
     }
 
     private ColetaDeclarada(
         IReadOnlyList<OpcoesDoDado> opcoesDosDados,
-        IReadOnlyList<FatoColetado> campos,
+        IReadOnlyList<DadoColetado> campos,
         IReadOnlyList<GrupoColetado> gruposColetados,
         IReadOnlyList<FormularioProcesso> formularios,
         IReadOnlyList<TermoExigidoFormulario> termosExigidos,
-        IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao,
-        ReferenciaTemporalFatos? referenciaTemporalFatos)
+        IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao,
+        ReferenciaTemporalDados? referenciaTemporalDados)
         : this(campos, gruposColetados, formularios, termosExigidos,
-            [.. opcoesDosDados.SelectMany(static dado => dado.Opcoes)], regrasDerivacao, referenciaTemporalFatos)
+            [.. opcoesDosDados.SelectMany(static dado => dado.Opcoes)], regrasDerivacao, referenciaTemporalDados)
     {
         ArgumentNullException.ThrowIfNull(opcoesDosDados);
         OpcoesDosDados = [.. opcoesDosDados.Select(static dado => dado with { Opcoes = [.. dado.Opcoes] })];
     }
 
     public static ColetaDeclarada ComOpcoesDosDados(
-        IReadOnlyList<OpcoesDoDado> opcoesDosDados, IReadOnlyList<FatoColetado> campos,
+        IReadOnlyList<OpcoesDoDado> opcoesDosDados, IReadOnlyList<DadoColetado> campos,
         IReadOnlyList<GrupoColetado> gruposColetados, IReadOnlyList<FormularioProcesso> formularios,
-        IReadOnlyList<TermoExigidoFormulario> termosExigidos, IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao,
-        ReferenciaTemporalFatos? referenciaTemporalFatos) =>
-        new(opcoesDosDados, campos, gruposColetados, formularios, termosExigidos, regrasDerivacao, referenciaTemporalFatos);
+        IReadOnlyList<TermoExigidoFormulario> termosExigidos, IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao,
+        ReferenciaTemporalDados? referenciaTemporalDados) =>
+        new(opcoesDosDados, campos, gruposColetados, formularios, termosExigidos, regrasDerivacao, referenciaTemporalDados);
 
     private static OpcoesDoDado[] Agrupar(IReadOnlyList<OpcaoDoDado> opcoes) =>
         [.. opcoes.GroupBy(static opcao => opcao.DadoCodigo, StringComparer.Ordinal)
@@ -60,7 +60,7 @@ public sealed class ColetaDeclarada
 
     public IReadOnlyList<OpcoesDoDado> OpcoesDosDados { get; }
 
-    public IReadOnlyList<FatoColetado> Campos { get; }
+    public IReadOnlyList<DadoColetado> Campos { get; }
 
     public IReadOnlyList<GrupoColetado> GruposColetados { get; }
 
@@ -70,12 +70,12 @@ public sealed class ColetaDeclarada
 
     public IReadOnlyList<OpcaoDoDado> OpcoesDeclaradas { get; }
 
-    public IReadOnlyList<ConfiguracaoDerivacaoFato> RegrasDerivacao { get; }
+    public IReadOnlyList<ConfiguracaoDerivacaoDado> RegrasDerivacao { get; }
 
-    public ReferenciaTemporalFatos? ReferenciaTemporalFatos { get; }
+    public ReferenciaTemporalDados? ReferenciaTemporalDados { get; }
 
     /// <summary>Os itens dos formulários: os campos fora de grupo repetível.</summary>
-    public IEnumerable<FatoColetado> Itens => Campos.Where(static f => f.GrupoColetadoId is null);
+    public IEnumerable<DadoColetado> Itens => Campos.Where(static f => f.GrupoColetadoId is null);
 
     /// <summary>O formulário do código, quando o processo o tem.</summary>
     public FormularioProcesso? FormularioDe(CodigoDoFormulario codigo)

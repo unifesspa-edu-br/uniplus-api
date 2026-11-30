@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// </summary>
 internal sealed record SimulacaoDoModelo(
     ConteudoDoModelo Conteudo,
-    IReadOnlyList<FatoCandidato> Fatos,
+    IReadOnlyList<DadoCandidato> Dados,
     IReadOnlyDictionary<string, IReadOnlyList<ValorSelecionavel>?> Opcoes,
     IReadOnlyList<DefinicaoAgregado> Agregados)
 {
@@ -25,21 +25,21 @@ internal sealed record SimulacaoDoModelo(
 
     public static async Task<SimulacaoDoModelo> MontarAsync(
         ModeloFormulario modelo,
-        IReadOnlyList<FatoCandidato> fatos,
+        IReadOnlyList<DadoCandidato> dados,
         OpcoesDoCadastroInstitucional cadastro,
         CancellationToken cancellationToken)
     {
-        ConteudoDoModelo conteudo = ConjuntoBasicoDoModelo.ComoAplicado(modelo, fatos);
-        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = VocabularioDoCatalogo.OpcoesDoModelo(fatos, conteudo);
-        await cadastro.CompletarAsync(opcoes, fatos, cancellationToken).ConfigureAwait(false);
-        return new SimulacaoDoModelo(conteudo, fatos, opcoes, VocabularioDoCatalogo.AgregadosDosGrupos(fatos, conteudo.Grupos));
+        ConteudoDoModelo conteudo = ConjuntoBasicoDoModelo.ComoAplicado(modelo, dados);
+        Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = VocabularioDoCatalogo.OpcoesDoModelo(dados, conteudo);
+        await cadastro.CompletarAsync(opcoes, dados, cancellationToken).ConfigureAwait(false);
+        return new SimulacaoDoModelo(conteudo, dados, opcoes, VocabularioDoCatalogo.AgregadosDosGrupos(dados, conteudo.Grupos));
     }
 
     /// <summary>
     /// A definição do formulário que o avaliador interpreta, com as derivações por regra do catálogo e os
     /// agregados sobre os grupos.
     /// </summary>
-    public DefinicaoFormulario Definicao() => Conteudo.ParaAvaliacao(VocabularioDoCatalogo.DerivacoesDosFatos(Fatos), Agregados);
+    public DefinicaoFormulario Definicao() => Conteudo.ParaAvaliacao(VocabularioDoCatalogo.DerivacoesDosDados(Dados), Agregados);
 
     /// <summary>
     /// A resposta fora das opções que o catálogo oferta não vale, como no formulário apresentado que o front

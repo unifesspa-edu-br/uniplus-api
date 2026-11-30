@@ -18,13 +18,13 @@ public sealed class CondicaoDnfJsonTests
         CondicaoDnf condicao = JsonSerializer.Deserialize<CondicaoDnf>(json, Options)!;
         using JsonDocument gravado = JsonDocument.Parse(JsonSerializer.Serialize(condicao, Options));
 
-        condicao.Fato.Should().Be("IDADE");
+        condicao.Dado.Should().Be("IDADE");
         gravado.RootElement.GetProperty("codigoDoDado").GetString().Should().Be("IDADE");
-        gravado.RootElement.TryGetProperty("fato", out _).Should().BeFalse();
+        gravado.RootElement.TryGetProperty("dado", out _).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData("""{"fato":"IDADE","operador":0,"valor":18}""")]
+    [InlineData("""{"dado":"IDADE","operador":0,"valor":18}""")]
     [InlineData("""{"operador":0,"valor":18}""")]
     public void Deserialize_SemCodigoDoDado_RecusaComJsonException(string json)
     {

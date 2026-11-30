@@ -23,7 +23,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// processo já tinha são trocados pelos do modelo, como o formulário; os dos outros
 /// formulários ficam. Modelo sem conjunto não altera as regras. A cláusula que cita valor que o processo não
 /// oferta — a condição de atendimento fora das condições ofertadas — não tem como valer e sai da cópia; o documento sem
-/// nenhuma cláusula que valha sai com ela. O documento que o modelo multiplica pelas opções de um fato
+/// nenhuma cláusula que valha sai com ela. O documento que o modelo multiplica pelas opções de um dado
 /// entra uma vez por opção ofertada. O prazo de emissão e a validade que o modelo escolheu vão junto, com a
 /// fase de cada referência trocada pela do cronograma do processo (ver <see cref="CopiaDoPrazoEValidadeDoModelo"/>).
 /// </summary>
@@ -37,7 +37,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         StringComparer.Ordinal);
 
     public async Task<Result> CopiarAsync(
-        ConjuntoDeDocumentosDoModeloInput conjunto, IReadOnlyList<FatoCandidatoView> catalogo, CancellationToken cancellationToken)
+        ConjuntoDeDocumentosDoModeloInput conjunto, IReadOnlyList<DadoCandidatoView> catalogo, CancellationToken cancellationToken)
     {
         if (!conjunto.TodosOsDocumentos().Any())
         {
@@ -76,27 +76,27 @@ internal sealed class SelecaoDosDocumentosDoModelo(
             : causa.NoCaminhoDoItem(ConjuntoDeDocumentosDoModeloInput.Caminho);
 
     /// <summary>
-    /// O documento uma vez por opção que o processo oferece para o fato, salvo as excetuadas: cada cópia
+    /// O documento uma vez por opção que o processo oferece para o dado, salvo as excetuadas: cada cópia
     /// acrescenta a cada cláusula a declaração da opção, e vale só para quem a declarou. A opção que o
     /// processo não oferece não gera cópia. O documento que não se multiplica segue como está.
     /// </summary>
     public static IEnumerable<DocumentoExigidoDoModeloInput> PorOpcaoOfertada(
         DocumentoExigidoDoModeloInput documento, IReadOnlyDictionary<string, DominioDeValores> ofertados) =>
         documento.PorOpcao is { } porOpcao
-            ? OpcoesOfertadas(porOpcao, ofertados).Select(opcao => ParaAOpcao(documento, porOpcao.FatoCodigo, opcao))
+            ? OpcoesOfertadas(porOpcao, ofertados).Select(opcao => ParaAOpcao(documento, porOpcao.DadoCodigo, opcao))
             : [documento];
 
     private static IEnumerable<string> OpcoesOfertadas(ExigenciaPorOpcaoInput porOpcao, IReadOnlyDictionary<string, DominioDeValores> ofertados)
     {
         HashSet<string> excetuadas = [.. (porOpcao.Exceto ?? []).OfType<string>()];
-        return ofertados.TryGetValue(porOpcao.FatoCodigo, out DominioDeValores? dominio) && dominio.Valores is { } valores
+        return ofertados.TryGetValue(porOpcao.DadoCodigo, out DominioDeValores? dominio) && dominio.Valores is { } valores
             ? valores.Where(v => !excetuadas.Contains(v)).Order(StringComparer.Ordinal)
             : [];
     }
 
-    private static DocumentoExigidoDoModeloInput ParaAOpcao(DocumentoExigidoDoModeloInput documento, string fatoCodigo, string opcao)
+    private static DocumentoExigidoDoModeloInput ParaAOpcao(DocumentoExigidoDoModeloInput documento, string dadoCodigo, string opcao)
     {
-        CondicaoPrecondicaoInput declarou = new(fatoCodigo, "IGUAL", JsonSerializer.SerializeToElement(opcao));
+        CondicaoPrecondicaoInput declarou = new(dadoCodigo, "IGUAL", JsonSerializer.SerializeToElement(opcao));
         return documento with
         {
             Quando = documento.Quando is { Count: > 0 } quando
@@ -108,7 +108,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
 
     /// <summary>
     /// As cláusulas cujos valores o processo oferta: a que afirma (IGUAL) valor fora do que ele oferece para
-    /// o fato não vale. As de outro operador seguem intactas para o validador do gatilho: negar um valor não
+    /// o dado não vale. As de outro operador seguem intactas para o validador do gatilho: negar um valor não
     /// ofertado não é o mesmo que ele não existir.
     /// </summary>
     public static List<IReadOnlyList<CondicaoPrecondicaoInput>>? ClausulasOfertadas(
@@ -116,7 +116,7 @@ internal sealed class SelecaoDosDocumentosDoModelo(
         quando is null
             ? null
             : [.. quando.Where(clausula => clausula.All(c =>
-                !ofertados.TryGetValue(c.Fato, out DominioDeValores? dominio)
+                !ofertados.TryGetValue(c.Dado, out DominioDeValores? dominio)
                 || dominio.Valores is null
                 || c.Operador != "IGUAL"
                 || c.Valor.ValueKind != JsonValueKind.String
@@ -124,12 +124,12 @@ internal sealed class SelecaoDosDocumentosDoModelo(
 
     private async Task<Result<List<RegraCopiadaDoModelo>>> CopiasAsync(
         ConjuntoDeDocumentosDoModeloInput conjunto,
-        IReadOnlyList<FatoCandidatoView> catalogo,
+        IReadOnlyList<DadoCandidatoView> catalogo,
         CancellationToken cancellationToken)
     {
         List<FieldError> erros = [];
         List<RegraCopiadaDoModelo> copiadas = [];
-        IReadOnlyDictionary<string, DominioDeValores> ofertados = VocabularioDeFatos.DominiosDinamicos(processo, catalogo);
+        IReadOnlyDictionary<string, DominioDeValores> ofertados = VocabularioDeDados.DominiosDinamicos(processo, catalogo);
         foreach ((int i, DocumentoExigidoDoModeloInput documento) in (conjunto.DocumentosExigidos ?? []).Index())
         {
             copiadas.AddRange(await DocumentoAsync(documento, ConjuntoDeDocumentosDoModeloInput.CaminhoDoDocumento(i), ofertados, erros, cancellationToken).ConfigureAwait(false));
@@ -274,5 +274,5 @@ internal sealed class SelecaoDosDocumentosDoModelo(
     // As cláusulas do predicado do modelo como linhas do gatilho: uma cláusula por índice, o valor como JSON.
     private static List<CondicaoGatilhoInput> CondicoesDoGatilho(IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? quando) =>
         [.. (quando ?? []).SelectMany(static (clausula, indice) => clausula.Select(
-            c => new CondicaoGatilhoInput(indice, c.Fato, c.Operador, c.Valor.GetRawText())))];
+            c => new CondicaoGatilhoInput(indice, c.Dado, c.Operador, c.Valor.GetRawText())))];
 }

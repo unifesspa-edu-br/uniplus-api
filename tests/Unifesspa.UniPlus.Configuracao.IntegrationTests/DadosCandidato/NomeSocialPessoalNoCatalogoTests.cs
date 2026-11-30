@@ -1,0 +1,37 @@
+namespace Unifesspa.UniPlus.Configuracao.IntegrationTests.DadosCandidato;
+
+using AwesomeAssertions;
+
+using Npgsql;
+
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// O nome social é dado pessoal: a restrição de classificação do catálogo de dados recusa a linha dele como pública.
+/// </summary>
+[Collection(ConfiguracaoDbCollection.Name)]
+public sealed class NomeSocialPessoalNoCatalogoTests
+{
+    private readonly ConfiguracaoDbFixture _fixture;
+
+    public NomeSocialPessoalNoCatalogoTests(ConfiguracaoDbFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    [Fact(DisplayName = "A restrição do catálogo recusa o nome social público")]
+    public async Task NomeSocialPublico_ERecusadoPelaRestricao()
+    {
+        await using NpgsqlConnection conexao = new(_fixture.ConnectionString);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand tornarPublico = new(
+            "UPDATE configuracao.dados_do_candidato SET classificacao_protecao = 'PUBLICO' WHERE codigo = @codigo",
+            conexao);
+        tornarPublico.Parameters.AddWithValue("codigo", DadoCandidato.CodigoDoNomeSocial);
+
+        Func<Task> executar = async () => await tornarPublico.ExecuteNonQueryAsync();
+
+        (await executar.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("23514");
+    }
+}

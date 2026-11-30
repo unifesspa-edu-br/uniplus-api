@@ -20,8 +20,8 @@ public sealed class ModeloFormularioGruposDeDocumentosTests
 {
     private readonly CenarioDoHandlerDoModelo _cenario = new();
 
-    private static DocumentoExigidoDoModeloInput LaudoQueExigeAoMenos(string fato) =>
-        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", []), Quando(fato, true));
+    private static DocumentoExigidoDoModeloInput LaudoQueExigeAoMenos(string dado) =>
+        new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(false, "RETIRA_O_ACRESCIMO", []), Quando(dado, true));
 
     private static ConteudoDoModeloInput ComGrupoDeDocumentos(GrupoDeDocumentosDoModeloInput grupo) =>
         Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = ConjuntoDeDocumentosDoModeloBuilder.Vazio().ComGrupos(grupo).Construir() };
@@ -38,8 +38,8 @@ public sealed class ModeloFormularioGruposDeDocumentosTests
             new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)).Value!;
     }
 
-    [Fact(DisplayName = "O grupo de documentos cujo documento cita fato do catálogo que o modelo coleta é gravado como veio")]
-    public async Task Criar_GrupoComDocumentoQueCitaFatoColetado_GravaOGrupo()
+    [Fact(DisplayName = "O grupo de documentos cujo documento cita dado do catálogo que o modelo coleta é gravado como veio")]
+    public async Task Criar_GrupoComDocumentoQueCitaDadoColetado_GravaOGrupo()
     {
         ModeloFormulario? gravado = null;
         await _cenario.Repository.AdicionarAsync(Arg.Do<ModeloFormulario>(m => gravado = m), Arg.Any<CancellationToken>());
@@ -55,13 +55,13 @@ public sealed class ModeloFormularioGruposDeDocumentosTests
         gravada.Documentos.Should().ContainSingle().Which.TipoDocumentoCodigo.Should().Be("LAUDO_MEDICO");
     }
 
-    [Fact(DisplayName = "A condição de um documento de grupo que cita fato fora do catálogo é recusada no caminho do documento do grupo")]
-    public async Task Criar_DocumentoDeGrupoCitaFatoForaDoCatalogo_RecusaNoCaminhoDoGrupo()
+    [Fact(DisplayName = "A condição de um documento de grupo que cita dado fora do catálogo é recusada no caminho do documento do grupo")]
+    public async Task Criar_DocumentoDeGrupoCitaDadoForaDoCatalogo_RecusaNoCaminhoDoGrupo()
     {
         Result<Guid> resultado = await _cenario.CriarAsync(ComGrupoDeDocumentos(ConjuntoDeDocumentosDoModeloBuilder.Grupo(1, LaudoQueExigeAoMenos("NAO_EXISTE"))));
 
         resultado.Errors.Should().Contain(static e =>
-            e.Field == "conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando" && e.Error.Code == "PredicadoDnf.FatoDesconhecido");
+            e.Field == "conteudo.conjuntoDeDocumentos.gruposDeDocumentos[0].documentos[0].quando" && e.Error.Code == "PredicadoDnf.DadoDesconhecido");
     }
 
     [Fact(DisplayName = "O PUT que omite o conjunto de documentos apaga os documentos avulsos e os grupos")]

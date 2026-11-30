@@ -7,8 +7,8 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
@@ -27,8 +27,8 @@ public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
     private readonly FaseCronograma _inscricao = FaseDeTeste.Criar(2, "INSCRICAO", coletaInscricao: true);
     private readonly FaseCronograma _habilitacao = FaseDeTeste.Criar(5, "HABILITACAO");
 
-    private ConhecimentoDosFatos Conhecimento(FormularioDeclarado inscricao) =>
-        new([ColetaDeTeste.Coleta(inscricao, Conhecido)], CadastrosDeTeste.SemFatosNoCatalogo, [_inscricao, _habilitacao]);
+    private ConhecimentoDosDados Conhecimento(FormularioDeclarado inscricao) =>
+        new([ColetaDeTeste.Coleta(inscricao, Conhecido)], CadastrosDeTeste.SemDadosNoCatalogo, [_inscricao, _habilitacao]);
 
     private GatilhoDaExigencia Gatilho(FormularioDeclarado formulario, int posicao, params string[][] alternativas) =>
         new(posicao, formulario.Codigo, _inscricao.Id, [.. alternativas.SelectMany(static (dados, alternativa) => dados.Select(dado => Condicao(alternativa, dado)))]);
@@ -88,22 +88,22 @@ public sealed class ConferenciaDosGatilhosDasExigenciasCaminhoTests
         recusas.Should().ContainSingle().Which.Field.Should().Be("documentosExigidos.exigencias[1].condicoes[0][0].codigoDoDado");
     }
 
-    private ConhecimentoDosFatos ConhecimentoComGrupoConhecidoDepois(FormularioDeclarado inscricao) =>
+    private ConhecimentoDosDados ConhecimentoComGrupoConhecidoDepois(FormularioDeclarado inscricao) =>
         new(
             [ColetaDeTeste.Coleta(inscricao, Conhecido), ColetaDeTeste.ColetaComGrupo(inscricao, "dependentes", "nome_do_dependente")],
-            CadastrosDeTeste.SemFatosNoCatalogo with { FaseDoCatalogoPorFato = new Dictionary<string, string> { ["nome_do_dependente"] = "HABILITACAO" } },
+            CadastrosDeTeste.SemDadosNoCatalogo with { FaseDoCatalogoPorDado = new Dictionary<string, string> { ["nome_do_dependente"] = "HABILITACAO" } },
             [_inscricao, _habilitacao]);
 
     [Fact(DisplayName = "O campo do grupo de fase posterior que o gatilho não cita não é recusado; só o citado é")]
     public void CampoDoGrupoDeFasePosterior_SoERecusadoQuandoCitado()
     {
         FormularioDeclarado inscricao = ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao);
-        ConhecimentoDosFatos conhecimento = ConhecimentoComGrupoConhecidoDepois(inscricao);
+        ConhecimentoDosDados conhecimento = ConhecimentoComGrupoConhecidoDepois(inscricao);
 
         ConferenciaDosGatilhosDasExigencias.Conferir(
             conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, Conhecido)], "dependentes")]).Should().BeEmpty();
         ConferenciaDosGatilhosDasExigencias.Conferir(
             conhecimento, [new GatilhoDaExigencia(0, inscricao.Codigo, _inscricao.Id, [Condicao(0, "nome_do_dependente")], "dependentes")])
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
     }
 }

@@ -73,7 +73,7 @@ public sealed class ObrigatoriedadeDosFormulariosTests
         Codigos(SemTaxa, ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), ColetaDeTeste.Facultativo("PEDIDO", _isencao))
             .Should().Equal(FormularioProcessoErrorCodes.IsencaoSemTaxa);
 
-    [Fact(DisplayName = "A primeira fase depois da importação exige formulário obrigatório, sem fato fixo")]
+    [Fact(DisplayName = "A primeira fase depois da importação exige formulário obrigatório, sem dado fixo")]
     public void PosImportacao_ExigeFormularioObrigatorio()
     {
         ProcessoDosFormularios importado = SemTaxa with { InscricaoPeloSistema = false, PrimeiraFaseDepoisDaImportacaoId = _habilitacao.Id };

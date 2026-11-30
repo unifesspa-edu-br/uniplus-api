@@ -71,7 +71,7 @@ public sealed class LeituraDaColetaAcumulandoCausasTests
         ColetaLida cortada = Ler(Documento(fases) with { ReferenciaTemporal = new("INICIO_FASE", null, "quebrada") }, CadastrosDaColeta());
         ColetaLida recusada = Ler(Documento(fases) with { ReferenciaTemporal = new("DATA_ESPECIFICA", null, "quebrada") }, CadastrosDaColeta());
 
-        cortada.Coleta.ReferenciaTemporalFatos.Should().BeNull();
+        cortada.Coleta.ReferenciaTemporalDados.Should().BeNull();
         Ponteiros(cortada).Should().BeEmpty();
         Ponteiros(recusada).Should().Equal("/coleta/referenciaTemporalDosDados/data");
     }

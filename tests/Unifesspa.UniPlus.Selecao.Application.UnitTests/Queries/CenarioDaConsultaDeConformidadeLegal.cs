@@ -72,7 +72,7 @@ internal sealed record CenarioDaConsultaDeConformidadeLegal(
             Consulta(),
             CancellationToken.None);
 
-    internal ConsultaDaConformidadeLegal Consulta() => new(ConferenciaDeConformidade(), Fuso, CadastrosVivos.CatalogoDeFatos());
+    internal ConsultaDaConformidadeLegal Consulta() => new(ConferenciaDeConformidade(), Fuso, CadastrosVivos.CatalogoDeDados());
 
     private ConferenciaDeConformidadeLegal ConferenciaDeConformidade() =>
         new(

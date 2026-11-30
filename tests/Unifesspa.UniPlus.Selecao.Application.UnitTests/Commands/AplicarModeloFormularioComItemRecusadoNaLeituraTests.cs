@@ -18,7 +18,7 @@ public sealed class AplicarModeloFormularioComItemRecusadoNaLeituraTests
     [Fact(DisplayName = "Item do modelo com tipo recusado e ajuda acima do limite recusa as duas, cada uma uma vez")]
     public async Task Handle_ItemDoModeloRecusadoNaLeitura_TrazAsRecusasDaForma()
     {
-        FatoColetadoInput item = Montar("QUILOMBOLA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
+        DadoColetadoInput item = Montar("QUILOMBOLA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Quilombola").DoTipo("TIPO_QUE_NAO_EXISTE").ComAjuda(new string('a', 1001)).Construir();
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [item]));

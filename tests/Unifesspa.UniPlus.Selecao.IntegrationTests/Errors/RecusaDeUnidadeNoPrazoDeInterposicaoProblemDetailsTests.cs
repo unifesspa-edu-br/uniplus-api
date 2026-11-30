@@ -22,7 +22,7 @@ using Xunit;
 /// registro de erros do módulo, o <c>detail</c> da mensagem que
 /// <see cref="RegraRecursoFase.Criar"/> devolve — e só se encontram no
 /// <see cref="ProblemDetails"/>. Uma metade certa e a outra errada é resposta errada, então
-/// o teste percorre o caminho inteiro com os dois artefatos reais.
+/// o teste percorre o caminho inteiro com os dois artedados reais.
 /// </summary>
 /// <remarks>
 /// As duas recusas têm causas e remediações distintas (UNI-REQ-0113), e por isso códigos

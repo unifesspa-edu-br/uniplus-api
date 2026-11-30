@@ -45,13 +45,13 @@ public sealed class FormaDoPortavelTests
         },
         {
             Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesDasRespostas.Codigo(), null, null, null, [null!], null, null))),
-            "paginas[0].itens[0].regras.restricoes[0].fatos[0]"
+            "paginas[0].itens[0].regras.restricoes[0].dados[0]"
         },
         { Formulario(Item("RENDA")) with { Termos = [new TermoPortavel("TERMO", Nunca([null!]))] }, "termos[0].regras.exibicao[0]" },
         { new FormularioPortavel([null!], [], [], []), "paginas[0]" },
         { Formulario(Item("RENDA")) with { Termos = [null!] }, "termos[0]" },
         { Formulario(Item("RENDA")) with { Derivacoes = [null!] }, "derivacoes[0]" },
-        { Formulario(Item("RENDA")) with { Derivacoes = [new DerivacaoPortavel("FATO", false, [null!])] }, "derivacoes[0].regras[0]" },
+        { Formulario(Item("RENDA")) with { Derivacoes = [new DerivacaoPortavel("DADO", false, [null!])] }, "derivacoes[0].regras[0]" },
         { Formulario(Item("RENDA")) with { Agregados = [null!] }, "agregados[0]" },
         { Formulario(ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("NUNCA", null), null, [null!], null))), "paginas[0].itens[0].regras.restricoes[0]" },
         { Formulario(Item("RENDA", oferta: [null!])), "paginas[0].itens[0].oferta[0]" },
@@ -86,7 +86,7 @@ public sealed class FormaDoPortavelTests
     {
         FormularioPortavel formulario = new([new PaginaPortavel("DADOS", [], [new GrupoPortavel("FAMILIA", null!, Nunca(), [])], null)], [], [], []);
         EntradaAvaliacaoFormulario entrada = new(new Dictionary<string, JsonElement>(), new HashSet<string>(),
-            new Dictionary<string, Regras.ValueObjects.FatoResolvido>(), null);
+            new Dictionary<string, Regras.ValueObjects.DadoResolvido>(), null);
 
         Result<AvaliacaoFormulario> resultado = formulario.Avaliar(entrada);
 
@@ -148,11 +148,11 @@ public sealed class FormaDoPortavelTests
     [Fact(DisplayName = "Condição nula na simulação é recusada pela forma, antes da leitura que lançaria exceção")]
     public void Avaliar_CondicaoNulaNoPredicado_RecusadaNoCaminhoDaCondicao()
     {
-        CondicaoPrecondicaoInput condicao = new("FATO_FICTICIO", "IGUAL", JsonSerializer.SerializeToElement("x"));
+        CondicaoPrecondicaoInput condicao = new("DADO_FICTICIO", "IGUAL", JsonSerializer.SerializeToElement("x"));
         FormularioPortavel formulario = new(
             [new PaginaPortavel("INSCRICAO_DADOS", [], [], [[condicao], [condicao, null!]])], [], [], []);
         EntradaAvaliacaoFormulario entrada = new(new Dictionary<string, JsonElement>(), new HashSet<string>(),
-            new Dictionary<string, Regras.ValueObjects.FatoResolvido>(), null);
+            new Dictionary<string, Regras.ValueObjects.DadoResolvido>(), null);
 
         Result<AvaliacaoFormulario> resultado = formulario.Avaliar(entrada);
 

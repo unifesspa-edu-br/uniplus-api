@@ -16,8 +16,8 @@ public static class ResourceTiposConfiguracao
     /// <summary>Tipo <c>tipo-documento</c>.</summary>
     public const string TipoDocumento = "tipo-documento";
 
-    /// <summary>Tipo <c>fato-candidato</c>.</summary>
-    public const string FatoCandidato = "fato-candidato";
+    /// <summary>Tipo <c>dado-candidato</c>.</summary>
+    public const string DadoCandidato = "dado-candidato";
 
     /// <summary>Tipo <c>modalidade</c>.</summary>
     public const string Modalidade = "modalidade";

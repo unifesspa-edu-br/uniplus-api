@@ -5,7 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitadoDeTeste;
 
 /// <summary>
 /// A retificação recusa o que voltou a pendente na proteção de dados depois de vinculado (UNI-REQ-0144) e confere
@@ -25,22 +25,22 @@ public sealed class ProtecaoEMotivosNaRetificacaoTests
         eventos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Retificar recusa o fato citado que voltou a pendente na proteção de dados")]
-    public async Task Retificar_FatoPendente_Recusa()
+    [Fact(DisplayName = "Retificar recusa o dado citado que voltou a pendente na proteção de dados")]
+    public async Task Retificar_DadoPendente_Recusa()
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
-        await cenario.ComFatoCitadoPendenteAsync();
+        await cenario.ComDadoCitadoPendenteAsync();
 
         (Result resposta, IEnumerable<object> eventos) = await cenario.RetificarAsync();
 
-        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.FatoComProtecaoPendente");
+        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.DadoComProtecaoPendente");
         eventos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Retificar recusa a proteção pendente do tipo da exigência antes do eixo alterado do fato, porque a configuração se confere antes da operação")]
+    [Fact(DisplayName = "Retificar recusa a proteção pendente do tipo da exigência antes do eixo alterado do dado, porque a configuração se confere antes da operação")]
     public async Task Retificar_RecusaDaConfiguracao_PrecedeAsRecusasDaOperacao()
     {
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(new SituacaoDoFatoCitado { DominioCongelado = TipoDoDado.Opcao });
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado(new SituacaoDoDadoCitado { DominioCongelado = TipoDoDado.Opcao });
         cenario.ComTipoDaExigenciaPendente();
 
         (Result resposta, IEnumerable<object> _) = await cenario.RetificarAsync();

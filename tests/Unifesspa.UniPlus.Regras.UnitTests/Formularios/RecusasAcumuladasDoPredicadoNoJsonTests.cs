@@ -22,7 +22,7 @@ public sealed class RecusasAcumuladasDoPredicadoNoJsonTests
         Result<PredicadoDnf> lido = PredicadoDnfJson.DeJson(documento.RootElement);
 
         lido.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
-            ("[0][0].codigoDoDado", "CondicaoDnf.FatoObrigatorio", "O fato da condição é obrigatório."),
+            ("[0][0].codigoDoDado", "CondicaoDnf.DadoObrigatorio", "O dado da condição é obrigatório."),
             ("[0][0].operador", "CondicaoDnf.OperadorInvalido", "O operador da condição não é reconhecido. Os operadores aceitos são IGUAL, ALGUM_DE, MAIOR_IGUAL, MENOR_IGUAL, DIFERENTE, NENHUM_DE."),
             ("[0][1].codigoDoDado", PredicadoDnfJson.FormaInvalida, "Cada condição tem codigoDoDado, operador e valor."));
     }

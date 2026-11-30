@@ -23,11 +23,11 @@ using ValueObjects;
 /// <remarks>Função pura: não lê nem grava nada, e a mesma entrada dá sempre o mesmo resultado.</remarks>
 public static class AvaliacaoDaInscricao
 {
-    /// <summary>O fato que diz em quais modalidades o candidato concorre.</summary>
-    public const string FatoDaModalidade = ModalidadeDoCandidato.Fato;
+    /// <summary>O dado que diz em quais modalidades o candidato concorre.</summary>
+    public const string DadoDaModalidade = ModalidadeDoCandidato.Dado;
 
-    /// <summary>O fato que diz em quais modalidades o candidato concorre na 2ª opção de curso.</summary>
-    public const string FatoDaModalidadeDaSegundaOpcao = ModalidadeDoCandidato.FatoSegundaOpcao;
+    /// <summary>O dado que diz em quais modalidades o candidato concorre na 2ª opção de curso.</summary>
+    public const string DadoDaModalidadeDaSegundaOpcao = ModalidadeDoCandidato.DadoSegundaOpcao;
 
     /// <summary>Como a modalidade derivada é gravada: os códigos das modalidades, um por linha, na ordem das ofertadas.</summary>
     public static DefinicaoDaResposta DefinicaoDaModalidade { get; } = new(TipoDoValorDeResposta.Opcao, Multivalorado: true, Identificador: false);
@@ -52,10 +52,10 @@ public static class AvaliacaoDaInscricao
         AvaliacaoFormulario formulario = AvaliarFormulario(configuracao, entrada);
 
         IReadOnlySet<Guid> deFasePosterior = entrada.NaFaseDaInscricao
-            ? ExigenciasDeFasePosterior.Na(configuracao, entrada.FatosConhecidos)
+            ? ExigenciasDeFasePosterior.Na(configuracao, entrada.DadosConhecidos)
             : new HashSet<Guid>();
         Result<ResultadoDaComprovacao> resultadoDaComprovacao = AvaliadorDaComprovacao.Resolver(
-            configuracao.RegrasDeComprovacao, formulario.Fatos, entrada.Apresentacoes, OcorrenciasVisiveis(formulario), deFasePosterior);
+            configuracao.RegrasDeComprovacao, formulario.Dados, entrada.Apresentacoes, OcorrenciasVisiveis(formulario), deFasePosterior);
         return ComporSeResolvida(configuracao, formulario, resultadoDaComprovacao, deFasePosterior);
     }
 
@@ -69,7 +69,7 @@ public static class AvaliacaoDaInscricao
     private static Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> OcorrenciasVisiveis(AvaliacaoFormulario formulario) =>
         formulario.Grupos.Where(static g => g.Visivel == Ternario.Verdadeiro).ToDictionary(
             static g => g.Codigo,
-            static g => (IReadOnlyList<OcorrenciaDoGrupo>)[.. g.Ocorrencias.Select(static o => new OcorrenciaDoGrupo(o.Id, o.Fatos))],
+            static g => (IReadOnlyList<OcorrenciaDoGrupo>)[.. g.Ocorrencias.Select(static o => new OcorrenciaDoGrupo(o.Id, o.Dados))],
             StringComparer.Ordinal);
 
     private static ResultadoDaAvaliacaoDaInscricao ComporResultado(
@@ -102,7 +102,7 @@ public static class AvaliacaoDaInscricao
             new EntradaAvaliacaoFormulario(
                 RespostaDeCampo.DentroDaOferta(entrada.Respostas, configuracao.Ofertas),
                 entrada.PaginasConcluidas,
-                entrada.FatosConhecidos,
+                entrada.DadosConhecidos,
                 entrada.Envio,
                 entrada.Grupos.ToDictionary(
                     static g => g.Key,
@@ -123,15 +123,15 @@ public static class AvaliacaoDaInscricao
         DependenciasDaAvaliacao daModalidade = DependenciasDaModalidade(configuracao);
         DependenciasDaAvaliacao dosDocumentos = DependenciasDaInscricao.DependenciasDe(configuracao, new ColetorDeCitacoes(configuracao.Definicao, null).Coletar(configuracao.RegrasDeComprovacao.RegrasSemGrupo));
         return new DependenciasDaAvaliacao(
-            [.. daModalidade.Fatos.Union(dosDocumentos.Fatos, StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            [.. daModalidade.Dados.Union(dosDocumentos.Dados, StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             [.. daModalidade.Grupos.Union(dosDocumentos.Grupos, StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
     }
 
     /// <summary>
     /// De que campos e grupos do formulário da inscrição depende o Fator de Atenuação (ADR-0142), só pelo
-    /// código: o fato de elegibilidade que o FADA cita — ou, sendo derivado, os campos de que a
+    /// código: o dado de elegibilidade que o FADA cita — ou, sendo derivado, os campos de que a
     /// derivação depende — e os campos cujos valores são os municípios do FADA, com o que decide se eles
-    /// aparecem e são exigidos. O fato é do administrador: nada aqui nomeia código. Sem FADA,
+    /// aparecem e são exigidos. O dado é do administrador: nada aqui nomeia código. Sem FADA,
     /// o processo não tem Fator e a lista é vazia.
     /// </summary>
     public static DependenciasDaAvaliacao DependenciasDoFator(ConfiguracaoAvaliavel configuracao, ConfiguracaoDoFada? fada)
@@ -143,24 +143,24 @@ public static class AvaliacaoDaInscricao
             return new DependenciasDaAvaliacao([], []);
         }
 
-        string[] doCandidato = FatosDoFator(configuracao, fada);
-        (string Grupo, string Fato)[] deMembro = FatosDeMembroDoFator(configuracao);
+        string[] doCandidato = DadosDoFator(configuracao, fada);
+        (string Grupo, string Dado)[] deMembro = DadosDeMembroDoFator(configuracao);
         return DependenciasDaInscricao.DependenciasDe(
             configuracao,
             new DependenciasDaInscricao.CitacoesDosGatilhos(doCandidato, deMembro, [.. deMembro.Select(static m => m.Grupo).Distinct(StringComparer.Ordinal)]));
     }
 
-    private static string[] FatosDoFator(ConfiguracaoAvaliavel configuracao, ConfiguracaoDoFada fada) =>
+    private static string[] DadosDoFator(ConfiguracaoAvaliavel configuracao, ConfiguracaoDoFada fada) =>
     [
-        .. fada.FatoElegibilidadeCodigo is { } elegibilidade ? [elegibilidade] : Array.Empty<string>(),
-        .. configuracao.Campos.Where(static c => c.OrigemValores == OrigemValoresColeta.MunicipiosDoFada).Select(static c => c.FatoCodigo),
+        .. fada.DadoElegibilidadeCodigo is { } elegibilidade ? [elegibilidade] : Array.Empty<string>(),
+        .. configuracao.Campos.Where(static c => c.OrigemValores == OrigemValoresColeta.MunicipiosDoFada).Select(static c => c.DadoCodigo),
     ];
 
-    private static (string Grupo, string Fato)[] FatosDeMembroDoFator(ConfiguracaoAvaliavel configuracao) =>
+    private static (string Grupo, string Dado)[] DadosDeMembroDoFator(ConfiguracaoAvaliavel configuracao) =>
     [
         .. configuracao.Grupos.SelectMany(static g => g.Subitens
             .Where(static s => s.OrigemValores == OrigemValoresColeta.MunicipiosDoFada)
-            .Select(s => (Grupo: g.Codigo, Fato: s.FatoCodigo))),
+            .Select(s => (Grupo: g.Codigo, Dado: s.DadoCodigo))),
     ];
 
     /// <summary>
@@ -174,7 +174,7 @@ public static class AvaliacaoDaInscricao
         IEnumerable<string> alvos = DependenciasDaInscricao.AlvosDoFechamento(configuracao.Definicao, new ColetorDeCitacoes(configuracao.Definicao, null).Coletar(configuracao.RegrasDeComprovacao.RegrasSemGrupo));
         if (DerivaAModalidade(configuracao.Definicao))
         {
-            alvos = alvos.Append(FatoDaModalidade);
+            alvos = alvos.Append(DadoDaModalidade);
         }
 
         return DependenciasDaInscricao.Fechamento(configuracao.Definicao, alvos).Pressupostos.Where(DerivadosDoSistema.Dependencias.ContainsKey).ToHashSet(StringComparer.Ordinal);
@@ -189,22 +189,22 @@ public static class AvaliacaoDaInscricao
         ArgumentNullException.ThrowIfNull(configuracao);
 
         return DerivaAModalidade(configuracao.Definicao)
-            ? DependenciasDaInscricao.Fechamento(configuracao.Definicao, [FatoDaModalidade]).Pressupostos.Where(DerivadosDoSistema.Dependencias.ContainsKey).ToHashSet(StringComparer.Ordinal)
+            ? DependenciasDaInscricao.Fechamento(configuracao.Definicao, [DadoDaModalidade]).Pressupostos.Where(DerivadosDoSistema.Dependencias.ContainsKey).ToHashSet(StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
     }
 
     private static bool DerivaAModalidade(DefinicaoFormulario definicao) =>
-        definicao.Derivacoes.Any(static d => d.CodigoFato == FatoDaModalidade);
+        definicao.Derivacoes.Any(static d => d.CodigoDado == DadoDaModalidade);
 
     /// <summary>Os campos e os grupos da inscrição de que a modalidade depende.</summary>
     private static DependenciasDaAvaliacao DependenciasDaModalidade(ConfiguracaoAvaliavel configuracao) =>
         DerivaAModalidade(configuracao.Definicao)
-            ? DependenciasDaInscricao.DependenciasDe(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos([FatoDaModalidade], [], []))
+            ? DependenciasDaInscricao.DependenciasDe(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos([DadoDaModalidade], [], []))
             : new DependenciasDaAvaliacao([], []);
 
     /// <summary>
     /// A avaliação só com o que os formulários da inscrição perguntam: as páginas, os itens, os grupos e os
-    /// termos deles. Os fatos ficam todos, porque a derivação pode citar um fato que outro formulário
+    /// termos deles. Os dados ficam todos, porque a derivação pode citar um dado que outro formulário
     /// coleta. É sobre ela que se decide o veredito da inscrição: o item obrigatório de outro formulário,
     /// como o do pedido de isenção, não é pendência da inscrição.
     /// </summary>
@@ -249,8 +249,8 @@ public static class AvaliacaoDaInscricao
         }
 
         DependenciasDaAvaliacao dependencias = DependenciasDaModalidade(configuracao);
-        FatoResolvido modalidade = formulario.Fatos.GetValueOrDefault(FatoDaModalidade) ?? FatoResolvido.Indeterminado();
-        if (modalidade is not { Estado: EstadoFato.Resolvido, Valor: { } valor })
+        DadoResolvido modalidade = formulario.Dados.GetValueOrDefault(DadoDaModalidade) ?? DadoResolvido.Indeterminado();
+        if (modalidade is not { Estado: EstadoDado.Resolvido, Valor: { } valor })
         {
             return new ModalidadesDeConcorrencia(
                 SituacaoDasModalidades.FaltaResponder, [], new PendenciasDaInscricao(configuracao, formulario, dependencias).Apurar(), dependencias);

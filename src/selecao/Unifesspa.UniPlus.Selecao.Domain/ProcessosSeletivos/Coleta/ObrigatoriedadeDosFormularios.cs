@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// inscrição, e nessa fase as duas recusas não se aplicam uma à outra: o obrigatório é o da inscrição e os
 /// facultativos são os do pedido. O processo que cobra taxa tem ao menos um facultativo na janela, e o que
 /// não cobra não tem nenhum. A primeira fase depois da importação sempre tem o obrigatório dos dados básicos
-/// que a importação não traz; quais fatos ele coleta vem da importação declarada, e não de um fato fixo nesta regra; a habilitação sem exigência nem termo, nas demais, não precisa de formulário. As recusas
+/// que a importação não traz; quais dados ele coleta vem da importação declarada, e não de um dado fixo nesta regra; a habilitação sem exigência nem termo, nas demais, não precisa de formulário. As recusas
 /// independentes saem juntas (ADR-0125).
 /// </summary>
 public static class ObrigatoriedadeDosFormularios

@@ -37,7 +37,7 @@ public sealed class DefinicaoDoProcessoTests
 
         DefinicaoFormulario definicao = DefinicaoDoProcesso.Montar(
             [.. processo.Formularios.OrderByDescending(static f => f.Codigo.Valor, StringComparer.Ordinal)],
-            processo.FatosColetados, processo.GruposColetados, processo.TermosExigidos, derivacoes: [], agregados: []);
+            processo.DadosColetados, processo.GruposColetados, processo.TermosExigidos, derivacoes: [], agregados: []);
 
         List<string> formularios = [.. definicao.Paginas.Select(static p => p.Codigo.Split(':')[0]).Distinct(StringComparer.Ordinal)];
         formularios.Should().HaveCountGreaterThan(1).And.Equal(formularios.Order(StringComparer.Ordinal));
@@ -47,7 +47,7 @@ public sealed class DefinicaoDoProcessoTests
         .NaSecao("FAMILIA")
         .ComOcorrencias(1, null)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
+        .ComCampos(DadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -66,12 +66,12 @@ public sealed class DefinicaoDoProcessoTests
             .Grupos.Should().ContainSingle().Which.Codigo.Should().Be("COMPOSICAO_FAMILIAR");
     }
 
-    [Fact(DisplayName = "O campo de texto entra na definição com o formato do fato, que a avaliação confere")]
+    [Fact(DisplayName = "O campo de texto entra na definição com o formato do dado, que a avaliação confere")]
     public void Montar_CampoDeTexto_LevaOFormato()
     {
         ProcessoSeletivo processo = ComHabilitacao();
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("CPF_RESPONSAVEL", 0)
+            [DadoColetadoDeTeste.Coletando("CPF_RESPONSAVEL", 0)
                 .ComRotulo("CPF do responsável")
                 .DeTexto("CPF")
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -79,13 +79,13 @@ public sealed class DefinicaoDoProcessoTests
                 .Construir()],
             papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
-        DefinicaoItem item = Montar(processo).Paginas.SelectMany(static e => e.Itens).Single(static i => i.FatoCodigo == "CPF_RESPONSAVEL");
+        DefinicaoItem item = Montar(processo).Paginas.SelectMany(static e => e.Itens).Single(static i => i.DadoCodigo == "CPF_RESPONSAVEL");
 
         item.RestricoesDaResposta.OfType<FormatoDeTexto>().Should().ContainSingle().Which.Formato.Should().Be("CPF");
     }
 
     private static DefinicaoFormulario Montar(ProcessoSeletivo processo) => DefinicaoDoProcesso.Montar(
-        processo.Formularios, processo.FatosColetados, processo.GruposColetados, processo.TermosExigidos, derivacoes: [], agregados: []);
+        processo.Formularios, processo.DadosColetados, processo.GruposColetados, processo.TermosExigidos, derivacoes: [], agregados: []);
 
     private static ProcessoSeletivo ComHabilitacao()
     {

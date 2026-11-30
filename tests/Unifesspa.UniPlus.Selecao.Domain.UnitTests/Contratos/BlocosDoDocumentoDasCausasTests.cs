@@ -130,9 +130,9 @@ public sealed class BlocosDoDocumentoDasCausasTests
     [InlineData("classificacao.criteriosDeDesempate[0].regra")]
     [InlineData("fases[0].produtos[1].atoCodigo")]
     [InlineData("etapas[0].produtos[2].atoCodigo")]
-    [InlineData("formularios[0].itens[0].fatoCodigo")]
+    [InlineData("formularios[0].itens[0].dadoCodigo")]
     [InlineData("formularios[1].itens[1].restricoes")]
-    [InlineData("formularios[1].grupos[1].subitens[0].fatoCodigo")]
+    [InlineData("formularios[1].grupos[1].subitens[0].dadoCodigo")]
     [InlineData("cronograma.fases")]
     [InlineData("etapas")]
     [InlineData("motivosDeDecisao")]
@@ -168,7 +168,7 @@ public sealed class BlocosDoDocumentoDasCausasTests
         DimensaoConformidade.Identificacao, DimensaoConformidade.AtendimentoEspecializado,
         DimensaoConformidade.DistribuicaoVagas, DimensaoConformidade.Classificacao, DimensaoConformidade.Cronograma,
         DimensaoConformidade.Etapas, DimensaoConformidade.TaxaInscricao, DimensaoConformidade.ExigenciasDocumentais,
-        DimensaoConformidade.CascataRemanejamento, DimensaoConformidade.ColetaDeFatos, DimensaoConformidade.Fada,
+        DimensaoConformidade.CascataRemanejamento, DimensaoConformidade.ColetaDeDados, DimensaoConformidade.Fada,
         DimensaoConformidade.Desempate, DimensaoConformidade.ContagemDePrazos, DimensaoConformidade.Divulgacao,
         DimensaoConformidade.CadastroDeReserva, DimensaoConformidade.ManifestacaoDeInteresse,
     ];

@@ -42,6 +42,6 @@ public sealed class FormularioPortavelTests
         AvaliacaoFormulario fora = Avaliar(formulario, Respostas(("TIPO_ENDERECO", Texto("QUILOMBO"))));
 
         dentro.Itens[1].Visivel.Should().Be(Ternario.Verdadeiro);
-        fora.Fatos["TIPO_ENDERECO"].Estado.Should().Be(EstadoFato.Indeterminado, "o código fora da oferta é descartado como se não houvesse resposta");
+        fora.Dados["TIPO_ENDERECO"].Estado.Should().Be(EstadoDado.Indeterminado, "o código fora da oferta é descartado como se não houvesse resposta");
     }
 }

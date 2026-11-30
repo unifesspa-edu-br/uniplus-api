@@ -16,4 +16,4 @@ public sealed record IndeferimentoDoDocumento(bool? Obrigatorio, string? Consequ
 
 public sealed record DocumentoExigidoDeclarado(
     CopiaDoTipoDeDocumento Tipo, MomentoDaExigencia Momento, AplicabilidadeDaExigencia Aplicabilidade,
-    IndeferimentoDoDocumento Indeferimento, RequisitosDoDocumento Requisitos, IReadOnlyList<string>? FatosComprovados);
+    IndeferimentoDoDocumento Indeferimento, RequisitosDoDocumento Requisitos, IReadOnlyList<string>? DadosComprovados);

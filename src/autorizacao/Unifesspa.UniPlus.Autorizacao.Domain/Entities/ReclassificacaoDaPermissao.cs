@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// O fato "o catálogo X mudou a permissão C para o perfil P": a classe sobe, desce ou fica, e o escopo muda ou fica, cada
+/// O dado "o catálogo X mudou a permissão C para o perfil P": a classe sobe, desce ou fica, e o escopo muda ou fica, cada
 /// eixo por conta própria. Serve à fila de revisão, aos avisos, à trilha e à retomada do perfil suspenso. A subida de
 /// classe ou a mudança de escopo suspende a permissão nas concessões do perfil até a liberação das etapas exigidas; a
 /// descida sozinha só se registra. Só se acrescenta: é evidência forense (ADR-0063). A decisão das etapas vive em

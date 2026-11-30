@@ -17,8 +17,8 @@ internal static class NomesNoDocumento
         ("obrigatoriedade.predicado", "obrigatoriedade.quando"),
     ];
 
-    private const string CampoDoDadoNoDominio = "fatoCodigo";
-    private const string CampoDaCondicaoNoDominio = ".fato";
+    private const string CampoDoDadoNoDominio = "dadoCodigo";
+    private const string CampoDaCondicaoNoDominio = ".dado";
     private const string CampoDoDado = "codigoDoDado";
 
     /// <summary>A recusa com o campo no nome do documento; a que não tem campo continua sem campo.</summary>

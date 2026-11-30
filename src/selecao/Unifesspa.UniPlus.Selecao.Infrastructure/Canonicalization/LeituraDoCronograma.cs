@@ -100,7 +100,7 @@ internal static class LeituraDoCronograma
         new(ordem, leitor.InstanteOpcional(item, "inicio", path), leitor.InstanteOpcional(item, "fim", path), null)
         {
             NoMesmoMomentoDaAnterior = leitor.Booleano(item, "noMesmoMomentoDaAnterior", path),
-            ReferenciaTemporalDosDados = LeituraDosFatos.LerReferenciaTemporalFatosPolitica(leitor, item, path),
+            ReferenciaTemporalDosDados = LeituraDosDados.LerReferenciaTemporalDadosPolitica(leitor, item, path),
         };
 
     private static FaseCronograma? LerFilhasEMontar(

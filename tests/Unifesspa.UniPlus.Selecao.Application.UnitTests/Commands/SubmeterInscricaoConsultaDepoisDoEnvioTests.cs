@@ -45,7 +45,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
         await cenario.EnviarAsync(pedido);
         cenario.Inscricao.Formulario.Preenchimento.Grupos["LOCAIS"].Single().Respostas.Should().ContainKey("OBSERVACAO_DE_BELEM");
         ResultadoDaAvaliacaoDaInscricao consulta = await cenario.ConsultarAsync();
-        consulta.Formulario.Grupos.Single().Ocorrencias.Single().Itens.Single(static i => i.FatoCodigo == "OBSERVACAO_DE_BELEM")
+        consulta.Formulario.Grupos.Single().Ocorrencias.Single().Itens.Single(static i => i.DadoCodigo == "OBSERVACAO_DE_BELEM")
             .Visivel.Should().Be(Ternario.Verdadeiro);
     }
 
@@ -73,7 +73,7 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
 
     private static GrupoColetado Locais()
     {
-        FatoColetado observacao = FatoColetadoDeTeste.Coletando("OBSERVACAO_DE_BELEM", 1)
+        DadoColetado observacao = DadoColetadoDeTeste.Coletando("OBSERVACAO_DE_BELEM", 1)
             .ComRotulo("Observação")
             .DeTexto("LIVRE")
             .ExibidoQuando(ExibicaoDeTeste.Quando("LOCAL_MUNICIPIO", Operador.Igual, Belem))
@@ -85,11 +85,11 @@ public sealed class SubmeterInscricaoConsultaDepoisDoEnvioTests
             .Construir();
     }
 
-    private static DocumentoExigido DocumentoCondicional(Guid fase, string codigo, string fato, JsonElement valor) =>
+    private static DocumentoExigido DocumentoCondicional(Guid fase, string codigo, string dado, JsonElement valor) =>
         DocumentoExigidoDeTeste.Novo()
             .NaFase(fase)
             .ComTipo(codigo, codigo, "CAT")
-            .Condicional([CondicaoGatilho.Criar(0, fato, Operador.Igual, valor).Value!])
+            .Condicional([CondicaoGatilho.Criar(0, dado, Operador.Igual, valor).Value!])
             .Facultativa()
             .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
             .Criar().Value!;

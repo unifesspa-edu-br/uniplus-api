@@ -95,24 +95,24 @@ internal static class CadastrosVivos
         return reader;
     }
 
-    /// <summary>O catálogo de fatos com os dois cujos valores são modalidades: a de concorrência e o grupo da convocação.</summary>
-    public static IFatoCandidatoReader CatalogoDeFatos()
+    /// <summary>O catálogo de dados com os dois cujos valores são modalidades: a de concorrência e o grupo da convocação.</summary>
+    public static IDadoCandidatoReader CatalogoDeDados()
     {
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
-        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(FatosDeModalidade()));
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
+        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(DadosDeModalidade()));
         return reader;
     }
 
     /// <summary>A modalidade de concorrência e o grupo em que o candidato foi convocado, como o seed os publica.</summary>
-    public static IReadOnlyList<FatoCandidatoView> FatosDeModalidade() =>
+    public static IReadOnlyList<DadoCandidatoView> DadosDeModalidade() =>
     [
-        FatoDeModalidade("MODALIDADE", "INSCRICAO", "REGRA_DE_CALCULO:MODALIDADE"),
-        FatoDeModalidade("MODALIDADE_CONVOCACAO", "RESULTADO_FINAL", "CLASSIFICACAO:MODALIDADE_CONVOCACAO"),
+        DadoDeModalidade("MODALIDADE", "INSCRICAO", "REGRA_DE_CALCULO:MODALIDADE"),
+        DadoDeModalidade("MODALIDADE_CONVOCACAO", "RESULTADO_FINAL", "CLASSIFICACAO:MODALIDADE_CONVOCACAO"),
     ];
 
-    private static FatoCandidatoView FatoDeModalidade(string codigo, string pontoResolucao, string binding) => new(
-        IdentidadeDe(codigo), codigo, codigo, "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
-        pontoResolucao, binding, null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Modalidade), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+    private static DadoCandidatoView DadoDeModalidade(string codigo, string pontoResolucao, string binding) => new(
+        IdentidadeDe(codigo), codigo, codigo, "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
+        pontoResolucao, binding, null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Modalidade), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
     public static ITipoDocumentoReader TiposDocumento(params string[] codigos)
     {

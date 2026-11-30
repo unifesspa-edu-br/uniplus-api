@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 internal static class LeituraDasOpcoesDoItem
 {
     private static readonly DomainError CodigoRepetido = new(
-        OpcoesDoDadoErrorCodes.CodigoRepetido, "Cada opção do fato precisa de um código próprio.");
+        OpcoesDoDadoErrorCodes.CodigoRepetido, "Cada opção do dado precisa de um código próprio.");
 
     internal static OpcoesLidas Ler(ItemNoDocumento item)
     {

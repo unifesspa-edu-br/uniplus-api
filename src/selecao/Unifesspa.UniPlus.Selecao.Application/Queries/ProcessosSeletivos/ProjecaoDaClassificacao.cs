@@ -44,10 +44,10 @@ internal static class ProjecaoDaClassificacao
         {
             ParametrosDesempateMaiorNotaEtapa etapa => new(etapa.EtapaId, null, null, null, null, null),
             ParametrosDesempateIdoso idoso => new(null, idoso.IdadeMinima, null, null, null, null),
-            ParametrosDesempatePredicadoFato predicado => new(
+            ParametrosDesempatePredicadoDado predicado => new(
                 null, null,
-                predicado.Condicao.Fato,
-                quantidades.Operador(predicado.Condicao.Fato, predicado.Condicao.Operador),
+                predicado.Condicao.Dado,
+                quantidades.Operador(predicado.Condicao.Dado, predicado.Condicao.Operador),
                 ProjetarValorDaCondicao(predicado.Condicao.Valor),
                 null),
             ParametrosDesempateMaiorNotaAreaEnem areaEnem => new(null, null, null, null, null, [.. areaEnem.Areas]),
@@ -57,7 +57,7 @@ internal static class ProjecaoDaClassificacao
     /// <summary>
     /// <c>CondicaoDnf.Valor</c> como texto JSON canônico, o mesmo formato de
     /// <see cref="CondicaoGatilhoDto.Valor"/>: as duas leituras carregam a mesma tripla
-    /// (fato, operador, valor) e o mesmo PUT as recebe de volta.
+    /// (dado, operador, valor) e o mesmo PUT as recebe de volta.
     /// </summary>
     /// <remarks>
     /// Desachatar a string — devolver <c>PRETA</c> em vez de <c>"PRETA"</c> — perdia o tipo no

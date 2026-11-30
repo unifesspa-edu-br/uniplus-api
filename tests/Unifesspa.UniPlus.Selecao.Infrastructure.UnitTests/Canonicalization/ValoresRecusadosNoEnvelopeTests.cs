@@ -54,13 +54,13 @@ public sealed class ValoresRecusadosNoEnvelopeTests
     public void ConferirDerivados_CodigoJaColetadoOuDeGrupo_NaoRepeteValor(bool coletado)
     {
         const string valor = "VALOR_FICTICIO_DE_TESTE";
-        ConfiguracaoDerivacaoFato derivacao = ConfiguracaoDerivacaoFato.Criar(valor, [RegraDerivacaoConfigurada.Criar(0, null, null).Value!]).Value!;
+        ConfiguracaoDerivacaoDado derivacao = ConfiguracaoDerivacaoDado.Criar(valor, [RegraDerivacaoConfigurada.Criar(0, null, null).Value!]).Value!;
         HashSet<string> coletados = coletado ? [valor] : [];
         HashSet<string> grupos = coletado ? [] : [valor];
-        DomainError? erro = ConferenciaDoVocabularioDeFatos.ConferirDerivados([derivacao], coletados, grupos, []);
+        DomainError? erro = ConferenciaDoVocabularioDeDados.ConferirDerivados([derivacao], coletados, grupos, []);
         LeitorEnvelope leitor = new();
         leitor.Propagar<object>(erro!);
-        ConferirRecusa(leitor, valor, "calculosDosDados", "o código já é de fato coletado ou de grupo.");
+        ConferirRecusa(leitor, valor, "calculosDosDados", "o código já é de dado coletado ou de grupo.");
     }
 
     private static JsonObject Opcao(string valor) => new() { ["valorCodigo"] = valor, ["descricao"] = null, ["ordem"] = 0 };

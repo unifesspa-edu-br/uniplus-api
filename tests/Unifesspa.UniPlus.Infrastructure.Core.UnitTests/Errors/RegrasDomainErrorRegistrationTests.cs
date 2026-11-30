@@ -28,9 +28,9 @@ public sealed class RegrasDomainErrorRegistrationTests
     {
         "PredicadoDnf.DominioDinamicoNaoFornecido",
         RestricaoValorErrorCodes.FormaJsonInvalida,
-        DerivacaoDoFatoErrorCodes.SemRegras,
-        DerivacaoDoFatoErrorCodes.DependenciasIncoerentes,
-        "DescritorFatoCandidato.DominioIncoerente",
+        DerivacaoDoDadoErrorCodes.SemRegras,
+        DerivacaoDoDadoErrorCodes.DependenciasIncoerentes,
+        "DescritorDadoCandidato.DominioIncoerente",
     };
 
     [Fact(DisplayName = "O registro mapeia exatamente a tabela esperada, sem perder nem acrescentar código")]

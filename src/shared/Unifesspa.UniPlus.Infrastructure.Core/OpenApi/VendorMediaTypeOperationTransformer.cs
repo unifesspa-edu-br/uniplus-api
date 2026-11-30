@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
 /// <summary>
-/// Anuncia, nas respostas de sucesso, as vendor MIME que a operação de fato aceita
+/// Anuncia, nas respostas de sucesso, as vendor MIME que a operação de dado aceita
 /// (<c>application/vnd.uniplus.{recurso}.v{n}+json</c>, ADR-0028) — no lugar dos media types
 /// genéricos que o ApiExplorer infere do formatter.
 /// </summary>

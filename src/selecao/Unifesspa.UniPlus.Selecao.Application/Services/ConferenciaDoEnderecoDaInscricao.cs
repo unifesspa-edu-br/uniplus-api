@@ -141,7 +141,7 @@ public sealed class ConferenciaDoEnderecoDaInscricao(IConferenciaEnderecoGeo con
 
 /// <summary>
 /// O que a conferência dos endereços apurou: as recusas por campo; o que o Geo resolveu pelo CEP de cada endereço
-/// conferido sem recusa, pelo código do fato do endereço; e o erro do Geo quando ele ficou fora do ar.
+/// conferido sem recusa, pelo código do dado do endereço; e o erro do Geo quando ele ficou fora do ar.
 /// </summary>
 public sealed record ConferenciaDosEnderecos(
     IReadOnlyList<FieldError> Recusas, IReadOnlyDictionary<string, CepResolvido> Resolvidos, DomainError? GeoIndisponivel)

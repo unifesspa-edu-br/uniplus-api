@@ -7,8 +7,8 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -20,13 +20,13 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.CenarioDeRetifi
 /// </summary>
 public sealed class RetificacaoGatilhosDasExigenciasTests
 {
-    private const string FatoAusente = "Retificacao.FatoAusenteDeVersaoPublicada";
+    private const string DadoAusente = "Retificacao.DadoAusenteDeVersaoPublicada";
 
     private static IReadOnlyList<FieldError> Recusas(
-        ProcessoSeletivo processo, FatosDasVersoesPublicadas? publicadas, FaseCronograma fase, PapelDoFormularioDeTeste papel, string dado,
-        CatalogoDosFatosCitados? catalogo = null)
+        ProcessoSeletivo processo, DadosDasVersoesPublicadas? publicadas, FaseCronograma fase, PapelDoFormularioDeTeste papel, string dado,
+        CatalogoDosDadosCitados? catalogo = null)
     {
-        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(processo.Declaracao(), catalogo ?? CadastrosDeTeste.SemFatosNoCatalogo) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(publicadas) };
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(processo.Declaracao(), catalogo ?? CadastrosDeTeste.SemDadosNoCatalogo) with { Publicadas = HistoricoDasVersoesPublicadas.Lido(publicadas) };
 
         return ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, [new GatilhoDaExigencia(0, FormularioDeTeste.CodigoDoPapel(papel), fase.Id, [Condicao(dado)])]);
     }
@@ -39,7 +39,7 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
     {
         Cenario cenario = Publicado();
         DomainError falha = new("Teste.HistoricoIlegivel", "Não foi possível ler o histórico de teste.");
-        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemFatosNoCatalogo)
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(cenario.Processo.Declaracao(), CadastrosDeTeste.SemDadosNoCatalogo)
             with
         { Publicadas = HistoricoDasVersoesPublicadas.Ilegivel(falha) };
         GatilhoDaExigencia gatilho = new(0, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), cenario.Habilitacao.Id, [Condicao(Novo)]);
@@ -56,7 +56,7 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
         ProcessoSeletivo processo = cenario.Processo;
 
         Recusas(processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo)
-            .Should().ContainSingle().Which.Error.Code.Should().Be(FatoAusente);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DadoAusente);
         Recusas(processo, cenario.Publicadas, cenario.Inscricao, PapelDoFormularioDeTeste.Inscricao, Novo)
             .Should().BeEmpty("as exigências da inscrição seguem a versão do próprio formulário");
         Recusas(processo, publicadas: null, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo)
@@ -76,12 +76,12 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
     {
         FaseCronograma unica = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: unica);
-        FatosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
+        DadosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
 
         IReadOnlyList<FieldError> recusas = Recusas(processo, publicadas, unica, papel, dado);
 
         (recusas.Count == 0).Should().Be(aceito);
-        recusas.Should().OnlyContain(recusa => recusa.Error.Code == FatoAusente);
+        recusas.Should().OnlyContain(recusa => recusa.Error.Code == DadoAusente);
     }
 
     [Fact(DisplayName = "A exigência da inscrição não cita dado do pedido de isenção da mesma fase, que é facultativo")]
@@ -89,10 +89,10 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
     {
         FaseCronograma unica = Fase(1, "INSCRICAO", coletaInscricao: true, coletaIsencao: true);
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: unica);
-        FatosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
+        DadosDasVersoesPublicadas publicadas = PublicarFormulariosNaMesmaFase(processo, unica);
 
         Recusas(processo, publicadas, unica, PapelDoFormularioDeTeste.Inscricao, "LAUDO")
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.FatoDeFormularioNaoAlcancado);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
     }
 
     [Fact(DisplayName = "O gatilho da exigência da habilitação no derivado que a regra alterada faz depender de dado não garantido é recusado")]
@@ -106,32 +106,32 @@ public sealed class RetificacaoGatilhosDasExigenciasTests
         processo.DefinirRegrasDerivacao(Derivacoes(indireto: false, Novo)).IsSuccess.Should().BeTrue();
 
         Recusas(processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, "RENDA_DECLARADA")
-            .Should().ContainSingle().Which.Error.Code.Should().Be(FatoAusente);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DadoAusente);
     }
 
     [Fact(DisplayName = "O agregado cujo dado de membro só a base da inscrição coleta é recusado na exigência da habilitação")]
     public void Exigencia_AgregadoComDadoDeMembroNaoGarantido_Recusa()
     {
         Cenario cenario = Publicado();
-        CatalogoDosFatosCitados catalogo = CadastrosDeTeste.SemFatosNoCatalogo with
+        CatalogoDosDadosCitados catalogo = CadastrosDeTeste.SemDadosNoCatalogo with
         {
             DependenciasDosDerivados = new Dictionary<string, IReadOnlyCollection<string>> { ["TOTAL_DO_NOVO"] = [Novo] },
         };
 
         Recusas(cenario.Processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, "TOTAL_DO_NOVO", catalogo)
-            .Should().ContainSingle().Which.Error.Code.Should().Be(FatoAusente);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DadoAusente);
     }
 
     [Fact(DisplayName = "O dado conhecido só em fase posterior recebe só a recusa da fase, sem a das versões publicadas")]
     public void Exigencia_DadoComRecusaDeFase_NaoRecebeAindaAGarantia()
     {
         Cenario cenario = Publicado();
-        CatalogoDosFatosCitados catalogo = CadastrosDeTeste.SemFatosNoCatalogo with
+        CatalogoDosDadosCitados catalogo = CadastrosDeTeste.SemDadosNoCatalogo with
         {
-            FaseDoCatalogoPorFato = new Dictionary<string, string> { [Novo] = "MATRICULA" },
+            FaseDoCatalogoPorDado = new Dictionary<string, string> { [Novo] = "MATRICULA" },
         };
 
         Recusas(cenario.Processo, cenario.Publicadas, cenario.Habilitacao, PapelDoFormularioDeTeste.Habilitacao, Novo, catalogo)
-            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior);
+            .Should().ContainSingle().Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
     }
 }

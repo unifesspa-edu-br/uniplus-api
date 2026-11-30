@@ -28,7 +28,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// Montagem compartilhada dos testes do formulário público lido do banco (Postgres real): o processo
-/// com um fato de seleção, a publicação com a divulgação semeada e as leituras do formulário publicado
+/// com um dado de seleção, a publicação com a divulgação semeada e as leituras do formulário publicado
 /// e do rascunho.
 /// </summary>
 internal sealed class CenarioDeFormularioPublicado
@@ -66,7 +66,7 @@ internal sealed class CenarioDeFormularioPublicado
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
-    public static ProcessoSeletivo NovoProcessoComFatoDeSelecao(string nome)
+    public static ProcessoSeletivo NovoProcessoComDadoDeSelecao(string nome)
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(nome);
 
@@ -77,7 +77,7 @@ internal sealed class CenarioDeFormularioPublicado
         return processo;
     }
 
-    private static FatoColetado CorRacaDeEscolhaUnica() => FatoColetadoDeTeste.Coletando("COR_RACA", 0)
+    private static DadoColetado CorRacaDeEscolhaUnica() => DadoColetadoDeTeste.Coletando("COR_RACA", 0)
         .ComRotulo("Cor ou raça")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -111,9 +111,9 @@ internal sealed class CenarioDeFormularioPublicado
         return lido.Value!;
     }
 
-    public async Task<FormularioApresentadoDoProcessoDto> LerRascunhoAsync(Guid processoId, IReadOnlyList<FatoCandidatoView> catalogoVivo)
+    public async Task<FormularioApresentadoDoProcessoDto> LerRascunhoAsync(Guid processoId, IReadOnlyList<DadoCandidatoView> catalogoVivo)
     {
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
         leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogoVivo);
         await using UniPlusDbContext rascunhoContext = _fixture.CreateDbContext();
         Result<FormularioApresentadoDoProcessoDto> rascunho = await ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(

@@ -44,18 +44,18 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
         ConferirDocumentosPendentesDosMembros(resultado.Value!, rg, cpf, certidaoDeGuarda);
     }
 
-    [Fact(DisplayName = "Atributo não aplicável da ocorrência prevalece sobre o fato do candidato")]
-    public void RepeticaoPorGrupo_AtributoNaoAplicavelSobrescreveFatoDoCandidato()
+    [Fact(DisplayName = "Atributo não aplicável da ocorrência prevalece sobre o dado do candidato")]
+    public void RepeticaoPorGrupo_AtributoNaoAplicavelSobrescreveDadoDoCandidato()
     {
         DocumentoExigido condicional = DocumentoCondicional("SEM_RENDA_MEMBRO_FAMILIA");
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarRegraDeDocumento(condicional, 0, grupoDoFormularioParaRepeticao: "COMPOSICAO_FAMILIAR").Value!;
 
-        // O candidato declarou o fato, mas para ESTE membro da composição familiar ele não se
+        // O candidato declarou o dado, mas para ESTE membro da composição familiar ele não se
         // aplica — o sujeito do gatilho é a ocorrência, não o candidato.
-        Dictionary<string, FatoResolvido> fatosDoCandidato = Fatos("SEM_RENDA_MEMBRO_FAMILIA", true);
-        OcorrenciaDoGrupo membro = new("membro_1", new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["SEM_RENDA_MEMBRO_FAMILIA"] = FatoResolvido.NaoAplicavel() });
+        Dictionary<string, DadoResolvido> dadosDoCandidato = Dados("SEM_RENDA_MEMBRO_FAMILIA", true);
+        OcorrenciaDoGrupo membro = new("membro_1", new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["SEM_RENDA_MEMBRO_FAMILIA"] = DadoResolvido.NaoAplicavel() });
 
-        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), fatosDoCandidato, ocorrencias: OcorrenciasDe("COMPOSICAO_FAMILIAR", membro));
+        Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), dadosDoCandidato, ocorrencias: OcorrenciasDe("COMPOSICAO_FAMILIAR", membro));
 
         resultado.Value!.SituacoesDeExigenciaPorOcorrencia.Should().Contain(
             s => s.DocumentoExigidoId == condicional.Id && s.OcorrenciaId == "membro_1" && s.Situacao == StatusResolucaoExigencia.NaoExigida);
@@ -247,7 +247,7 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
             ]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, "ELIMINA_DO_PROCESSO", []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
     private static RegraDeComprovacao GrupoFamiliar(params DocumentoExigido[] documentos) => RegraDeComprovacao.CriarGrupo(
         new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [.. documentos.Select(static (d, i) => RegraDeComprovacao.CriarRegraDeDocumento(d, i).Value!)], "COMPOSICAO_FAMILIAR").Value!;

@@ -30,7 +30,7 @@ public sealed class ConversaoDoPortavelTests
         Result<DefinicaoFormulario> resultado = formulario.ParaDefinicao();
 
         resultado.Errors.Select(static erro => erro.Error.Code).Should().Equal(
-            "CondicaoDnf.FatoObrigatorio", "CondicaoDnf.OperadorInvalido");
+            "CondicaoDnf.DadoObrigatorio", "CondicaoDnf.OperadorInvalido");
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class ConversaoDoPortavelTests
         {
             Formulario(Item("RENDA"), Item("RENDA")),
             FormularioPortavelErrorCodes.EstruturaInvalida,
-            "O código 'RENDA' aparece mais de uma vez como fato produzido ou grupo do formulário."
+            "O código 'RENDA' aparece mais de uma vez como dado produzido ou grupo do formulário."
         },
         {
             Formulario(Item("CONTATO") with { Formato = "TELEGRAMA" }),
@@ -106,7 +106,7 @@ public sealed class ConversaoDoPortavelTests
         {
             Formulario(Item(" ")),
             FormularioPortavelErrorCodes.EstruturaInvalida,
-            "Um campo do formulário não tem o código do fato."
+            "Um campo do formulário não tem o código do dado."
         },
         {
             Formulario(Item("RENDA")) with { Termos = [new TermoPortavel("", Nunca())] },
@@ -126,7 +126,7 @@ public sealed class ConversaoDoPortavelTests
         {
             ComGrupos(Grupo("FAMILIA", "PARENTE_A"), Grupo("FAMILIA", "PARENTE_B")),
             FormularioPortavelErrorCodes.EstruturaInvalida,
-            "O código 'FAMILIA' aparece mais de uma vez como fato produzido ou grupo do formulário."
+            "O código 'FAMILIA' aparece mais de uma vez como dado produzido ou grupo do formulário."
         },
         {
             new FormularioPortavel([new PaginaPortavel(" ", [], [], null)], [], [], []),
@@ -141,7 +141,7 @@ public sealed class ConversaoDoPortavelTests
         {
             Formulario(Item("RENDA")) with { Derivacoes = [new DerivacaoPortavel(" ", true, [new RegraDerivacaoPortavel([], null)])] },
             FormularioPortavelErrorCodes.EstruturaInvalida,
-            "Uma derivação do formulário não tem o código do fato."
+            "Uma derivação do formulário não tem o código do dado."
         },
         {
             Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "EXISTE")] },
@@ -155,8 +155,8 @@ public sealed class ConversaoDoPortavelTests
         },
         {
             Formulario(ItemComRestricao(new RestricaoValorInput(TipoRestricaoValor.OpcoesDasRespostas.Codigo(), null, null, null, [], null, null))),
-            RestricaoValorErrorCodes.FatosVazios,
-            "As opções formadas pelas respostas precisam citar ao menos um fato."
+            RestricaoValorErrorCodes.DadosVazios,
+            "As opções formadas pelas respostas precisam citar ao menos um dado."
         },
         {
             Formulario(ItemComRestricao(new RestricaoValorInput(
@@ -266,7 +266,7 @@ public sealed class ConversaoDoPortavelTests
         JsonElement valor = JsonSerializer.SerializeToElement(true);
         FormularioPortavel formulario = Formulario(ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("NUNCA", [[new("", "IGUAL", valor)]]), null, [], null)));
 
-        formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0].fato");
+        formulario.ParaDefinicao().Errors.Select(static e => e.Field).Should().Equal("paginas[0].itens[0].regras.obrigatoriedade.predicado[0][0].dado");
     }
 
     [Fact(DisplayName = "Página recusada vem antes do termo recusado")]
@@ -315,7 +315,7 @@ public sealed class ConversaoDoPortavelTests
     {
         ExibicaoEObrigatoriedadeInput invalida = new(new ObrigatoriedadeInput("QUANDO", null));
         FormularioPortavel formulario = new(
-            [new PaginaPortavel("PAGINA_A", [ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("QUANDO", null), null, [], null)) with { FatoCodigo = Codigo }], [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoInput(0, false), invalida, [])], null)],
+            [new PaginaPortavel("PAGINA_A", [ItemComRegras(new RegrasDoCampoInput(new ObrigatoriedadeInput("QUANDO", null), null, [], null)) with { DadoCodigo = Codigo }], [new GrupoPortavel(Codigo, new OcorrenciasDoGrupoInput(0, false), invalida, [])], null)],
             [new TermoPortavel(Codigo, invalida)],
             [new DerivacaoPortavel(Codigo, false, [new RegraDerivacaoPortavel([], null)])],
             []);

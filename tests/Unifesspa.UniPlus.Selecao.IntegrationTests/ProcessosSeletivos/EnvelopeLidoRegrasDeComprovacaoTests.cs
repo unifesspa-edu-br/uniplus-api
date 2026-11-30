@@ -34,10 +34,10 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
             processo, EnvelopeDeReferencia.DadosDeReferencia(), EnvelopeDeReferencia.HashFixo,
             FusoInstitucional.ZoneId,
             null, null, new DadosDeCatalogoDaConfiguracaoPublicada(
-            MetadadosFatosCongelados: EnvelopeDeReferencia.MetadadosFatosDeReferencia(),
+            MetadadosDadosCongelados: EnvelopeDeReferencia.MetadadosDadosDeReferencia(),
             ValoresSelecionaveisCongelados: EnvelopeDeReferencia.ValoresSelecionaveisDeReferencia(),
             TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo),
-            FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao));
+            DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
     [Fact(DisplayName = "As regras de quantidade mínima, cardinalidade e repetição preservam o envelope")]
     public void Reidratar_RegrasComGrupoCardinalidadeERepeticao_ReproduzOsBytes()
     {
@@ -64,7 +64,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
         new(
             processo, DadosDeEditalDoEnvelope(), "2222222222222222222222222222222222222222222222222222222222222222", FusoInstitucional.ZoneId,
             null, null, new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
-            TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao));
+            TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
     private static DocumentoExigido DocumentoDeRgSemObrigatoriedade(FaseCronograma fase) =>
         DocumentoExigido.Criar(
             Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("exigencia_rg").Value!,
@@ -90,7 +90,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
             GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
                 .ComOcorrencias(1, 10)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
-                .ComCampos(FatoColetadoDeTeste.Coletando("SEM_RENDA_MEMBRO_FAMILIA", 0).ComRotulo("Sem renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+                .ComCampos(DadoColetadoDeTeste.Coletando("SEM_RENDA_MEMBRO_FAMILIA", 0).ComRotulo("Sem renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
                 .Construir(),
         ]).IsSuccess.Should().BeTrue();
 

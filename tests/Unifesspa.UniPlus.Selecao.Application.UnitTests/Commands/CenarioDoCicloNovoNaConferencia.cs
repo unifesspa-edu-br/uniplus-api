@@ -79,7 +79,7 @@ internal sealed class CenarioDoCicloNovoNaConferencia
     /// <summary>O pedido declara estes ciclos novos, na ordem dada.</summary>
     public Task<CondicoesConferidas> ConferirAsync(params CicloNovoNoPedido?[] ciclosNovos)
     {
-        ConferenciaDasCondicoesDaRetificacao conferencia = new(_servicos.FatosDaExecucao());
+        ConferenciaDasCondicoesDaRetificacao conferencia = new(_servicos.DadosDaExecucao());
 
         return conferencia.ConferirAsync(Processo, OrigemCom(ciclosNovos), new InstanteDoComando(Agora, DateOnly.FromDateTime(Agora.UtcDateTime)), CancellationToken.None);
     }

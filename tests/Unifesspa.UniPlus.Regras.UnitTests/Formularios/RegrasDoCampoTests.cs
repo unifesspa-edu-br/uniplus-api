@@ -36,28 +36,28 @@ public sealed class RegrasDoCampoTests
         regras.Restricoes.Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "Os fatos citados reúnem exibição, obrigatoriedade e restrições, sem repetição, na ordem")]
-    public void FatosCitadosPor_TodasAsRegras_SemRepeticao()
+    [Fact(DisplayName = "Os dados citados reúnem exibição, obrigatoriedade e restrições, sem repetição, na ordem")]
+    public void DadosCitadosPor_TodasAsRegras_SemRepeticao()
     {
         RegrasDoCampo regras = new(
             Predicado(("A", true), ("B", true)),
             Obrigatoriedade.Quando(Predicado(("B", true), ("C", true))),
             [new MunicipiosDaUf("D")]);
 
-        regras.FatosCitadosPor("CAMPO").Should().Equal("A", "B", "C", "D");
+        regras.DadosCitadosPor("CAMPO").Should().Equal("A", "B", "C", "D");
     }
 
     [Fact(DisplayName = "O impedimento cita a resposta do próprio campo, que não é dependência")]
-    public void FatosCitadosPor_ImpedimentoCitandoOProprioCampo_NaoContaOProprioCampo()
+    public void DadosCitadosPor_ImpedimentoCitandoOProprioCampo_NaoContaOProprioCampo()
     {
         RegrasDoCampo regras = new(null, Obrigatoriedade.Nunca, [], new Impedimento(Predicado(("CAMPO", true), ("ANTERIOR", true)), Mensagem));
 
-        regras.FatosCitadosPor("CAMPO").Should().Equal("ANTERIOR");
+        regras.DadosCitadosPor("CAMPO").Should().Equal("ANTERIOR");
     }
 
-    [Fact(DisplayName = "Sem regra nenhuma, nenhum fato é citado")]
-    public void FatosCitadosPor_SemRegras_Vazio() =>
-        new RegrasDoCampo(null, Obrigatoriedade.Sempre, []).FatosCitadosPor("CAMPO").Should().BeEmpty();
+    [Fact(DisplayName = "Sem regra nenhuma, nenhum dado é citado")]
+    public void DadosCitadosPor_SemRegras_Vazio() =>
+        new RegrasDoCampo(null, Obrigatoriedade.Sempre, []).DadosCitadosPor("CAMPO").Should().BeEmpty();
 
     [Fact(DisplayName = "As restrições ficam na ordem do tipo, e o resto das regras não muda")]
     public void ComRestricoesNaOrdemDoTipo_RestricoesDesordenadas_OrdenaPeloTipo()
@@ -73,7 +73,7 @@ public sealed class RegrasDoCampoTests
         regras.Restricoes.Select(static r => r.Tipo).Should().Equal(TipoRestricaoValor.MunicipiosDaUf, TipoRestricaoValor.TamanhoTexto);
     }
 
-    private static PredicadoDnf Predicado(params (string Fato, object Valor)[] condicoes) =>
+    private static PredicadoDnf Predicado(params (string Dado, object Valor)[] condicoes) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [.. condicoes.Select(static c => (0, CondicaoDnf.Criar(c.Fato, Operador.Igual, JsonSerializer.SerializeToElement(c.Valor)).Value!))]).Value!;
+            [.. condicoes.Select(static c => (0, CondicaoDnf.Criar(c.Dado, Operador.Igual, JsonSerializer.SerializeToElement(c.Valor)).Value!))]).Value!;
 }

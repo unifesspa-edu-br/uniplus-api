@@ -7,13 +7,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os fatos coletados, os grupos, a derivação e os blocos congelados de apresentação, atos e fatos derivados.
+/// Os dados coletados, os grupos, a derivação e os blocos congelados de apresentação, atos e dados derivados.
 /// </summary>
 internal sealed record BlocosDeColeta
 {
     public IReadOnlyList<OpcoesDoDado> OpcoesDosDados { get; init; } = [];
 
-    public required IReadOnlyList<FatoColetado> FatosColetados { get; init; }
+    public required IReadOnlyList<DadoColetado> DadosColetados { get; init; }
 
     public required IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> ValoresSelecionaveis { get; init; }
 
@@ -21,13 +21,13 @@ internal sealed record BlocosDeColeta
 
     public required IReadOnlyList<DefinicaoAgregado> AgregadosDosGrupos { get; init; }
 
-    public required IReadOnlyList<ConfiguracaoDerivacaoFato> RegrasDerivacao { get; init; }
+    public required IReadOnlyList<ConfiguracaoDerivacaoDado> RegrasDerivacao { get; init; }
 
     public required string VersaoInterpretador { get; init; }
 
-    public required IReadOnlyDictionary<string, ApresentacaoDoFato> ApresentacaoDosPressupostos { get; init; }
+    public required IReadOnlyDictionary<string, ApresentacaoDoDado> ApresentacaoDosPressupostos { get; init; }
 
     public required IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAtoCongelados { get; init; }
 
-    public required IReadOnlyDictionary<string, FatoDerivadoCongelado> FatosDerivadosCongelados { get; init; }
+    public required IReadOnlyDictionary<string, DadoDerivadoCongelado> DadosDerivadosCongelados { get; init; }
 }

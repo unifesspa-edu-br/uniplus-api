@@ -20,7 +20,7 @@ public sealed class ConjuntoDeDocumentosDoModeloTests
     public void Nenhum_SemDocumentosNemGrupos()
     {
         ConjuntoDeDocumentosDoModelo.Nenhum.ComCaminho().Should().BeEmpty();
-        ConjuntoDeDocumentosDoModelo.Nenhum.FatosCitados().Should().BeEmpty();
+        ConjuntoDeDocumentosDoModelo.Nenhum.DadosCitados().Should().BeEmpty();
         ConjuntoDeDocumentosDoModelo.Nenhum.Predicados().Should().BeEmpty();
     }
 
@@ -33,9 +33,9 @@ public sealed class ConjuntoDeDocumentosDoModeloTests
             ("conjuntoDeDocumentos.gruposDeDocumentos[1].documentos[0]", "CERTIDAO"),
             ("conjuntoDeDocumentos.gruposDeDocumentos[1].documentos[1]", "HISTORICO"));
 
-    [Fact(DisplayName = "Os fatos citados são os das condições de todos os documentos, avulsos e de grupo")]
-    public void FatosCitados_TodosOsDocumentos() =>
-        ConjuntoComAvulsosEGrupos().FatosCitados().Should().Equal("DO_AVULSO_0", "DO_AVULSO_1", "DO_GRUPO_0", "DO_GRUPO_1");
+    [Fact(DisplayName = "Os dados citados são os das condições de todos os documentos, avulsos e de grupo")]
+    public void DadosCitados_TodosOsDocumentos() =>
+        ConjuntoComAvulsosEGrupos().DadosCitados().Should().Equal("DO_AVULSO_0", "DO_AVULSO_1", "DO_GRUPO_0", "DO_GRUPO_1");
 
     [Fact(DisplayName = "A condição de cada documento leva o caminho completo do campo dela")]
     public void Predicados_CaminhoCompletoDaCondicao() =>

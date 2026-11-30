@@ -100,16 +100,16 @@ internal static class ModeloFormularioHttp
     internal static JsonNode Unico(JsonNode lista, string chave, string valor) =>
         lista.AsArray().Single(e => e![chave]!.GetValue<string>() == valor)!;
 
-    internal static JsonNode Item(JsonArray itens, string fatoCodigo) => Unico(itens, "fatoCodigo", fatoCodigo);
+    internal static JsonNode Item(JsonArray itens, string dadoCodigo) => Unico(itens, "dadoCodigo", dadoCodigo);
 
     internal static IEnumerable<string> Textos(JsonNode lista, string chave) =>
         lista.AsArray().Select(e => e![chave]!.GetValue<string>());
 
-    internal static JsonNode OpcaoDoFato(JsonObject formulario, string fatoCodigo, string codigo) =>
-        Unico(Unico(formulario["coleta"]!["itens"]!, "fatoCodigo", fatoCodigo)["valoresSelecionaveis"]!, "codigo", codigo);
+    internal static JsonNode OpcaoDoDado(JsonObject formulario, string dadoCodigo, string codigo) =>
+        Unico(Unico(formulario["coleta"]!["itens"]!, "dadoCodigo", dadoCodigo)["valoresSelecionaveis"]!, "codigo", codigo);
 
-    internal static List<string> Opcoes(JsonObject formulario, string fatoCodigo) =>
-        [.. Textos(Unico(formulario["coleta"]!["itens"]!, "fatoCodigo", fatoCodigo)["valoresSelecionaveis"]!, "codigo")];
+    internal static List<string> Opcoes(JsonObject formulario, string dadoCodigo) =>
+        [.. Textos(Unico(formulario["coleta"]!["itens"]!, "dadoCodigo", dadoCodigo)["valoresSelecionaveis"]!, "codigo")];
 
     internal static IEnumerable<string> DasPaginasDasRegras(JsonObject formulario, string colecao, string chave) =>
         formulario["regras"]!["paginas"]!.AsArray()
@@ -117,7 +117,7 @@ internal static class ModeloFormularioHttp
             .Select(i => i![chave]!.GetValue<string>());
 
     internal static List<string> ItensDaPaginaDasRegras(JsonObject formulario, string paginaCodigo) =>
-        [.. Textos(Unico(formulario["regras"]!["paginas"]!, "codigo", paginaCodigo)["itens"]!, "fatoCodigo")];
+        [.. Textos(Unico(formulario["regras"]!["paginas"]!, "codigo", paginaCodigo)["itens"]!, "dadoCodigo")];
 
     internal static string CodigoDe(string prefixo, int tamanho) =>
         $"{prefixo}_{Guid.NewGuid().ToString("N")[..tamanho].ToUpperInvariant()}";

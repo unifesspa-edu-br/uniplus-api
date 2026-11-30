@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O agregado sobre o grupo repetível (UNI-REQ-0146, UNI-REQ-0075): a operação pelo domínio do fato
+/// O agregado sobre o grupo repetível (UNI-REQ-0146, UNI-REQ-0075): a operação pelo domínio do dado
 /// de membro e o resultado pelo estado do grupo e das ocorrências.
 /// </summary>
 public sealed class AgregadoDeGrupoTests
@@ -17,7 +17,7 @@ public sealed class AgregadoDeGrupoTests
     [Theory]
     [InlineData(TipoDoDado.SimOuNao, OperacaoAgregado.Existe)]
     [InlineData(TipoDoDado.Opcao, OperacaoAgregado.ValoresPresentes)]
-    public void OperacaoDoDominio_SaiDoTipoDoDadoDoFatoDeMembro(TipoDoDado tipo, OperacaoAgregado esperada) =>
+    public void OperacaoDoDominio_SaiDoTipoDoDadoDoDadoDeMembro(TipoDoDado tipo, OperacaoAgregado esperada) =>
         AgregadoDeGrupo.OperacaoDoDominio(tipo).Should().Be(esperada);
 
     [Fact]
@@ -33,9 +33,9 @@ public sealed class AgregadoDeGrupoTests
     [InlineData(new[] { false, false }, false)]
     public void Calcular_Existe_VerdadeiroQuandoAlgumaOcorrenciaRespondeuVerdadeiro(bool[] respostas, bool esperado)
     {
-        AvaliacaoGrupo grupo = Grupo(EstadoFato.Resolvido, [.. respostas.Select(static r => Resolvido(r))]);
+        AvaliacaoGrupo grupo = Grupo(EstadoDado.Resolvido, [.. respostas.Select(static r => Resolvido(r))]);
 
-        FatoResolvido agregado = AgregadoDeGrupo.Calcular(grupo, "MENOR_SOB_GUARDA", OperacaoAgregado.Existe);
+        DadoResolvido agregado = AgregadoDeGrupo.Calcular(grupo, "MENOR_SOB_GUARDA", OperacaoAgregado.Existe);
 
         agregado.Valor!.Value.GetBoolean().Should().Be(esperado);
     }
@@ -43,17 +43,17 @@ public sealed class AgregadoDeGrupoTests
     [Fact]
     public void Calcular_ValoresPresentes_UneOsValoresDasOcorrencias()
     {
-        AvaliacaoGrupo grupo = Grupo(EstadoFato.Resolvido, [Resolvido("RURAL"), Resolvido("URBANA"), Resolvido("RURAL")]);
+        AvaliacaoGrupo grupo = Grupo(EstadoDado.Resolvido, [Resolvido("RURAL"), Resolvido("URBANA"), Resolvido("RURAL")]);
 
-        FatoResolvido agregado = AgregadoDeGrupo.Calcular(grupo, "MENOR_SOB_GUARDA", OperacaoAgregado.ValoresPresentes);
+        DadoResolvido agregado = AgregadoDeGrupo.Calcular(grupo, "MENOR_SOB_GUARDA", OperacaoAgregado.ValoresPresentes);
 
         agregado.Valor!.Value.EnumerateArray().Select(static v => v.GetString()).Should().Equal("RURAL", "URBANA");
     }
 
     [Theory]
-    [InlineData(EstadoFato.NaoAplicavel)]
-    [InlineData(EstadoFato.NaoInformado)]
-    public void Calcular_GrupoOcultoOuNaoInformado_ResolveVazio(EstadoFato estado)
+    [InlineData(EstadoDado.NaoAplicavel)]
+    [InlineData(EstadoDado.NaoInformado)]
+    public void Calcular_GrupoOcultoOuNaoInformado_ResolveVazio(EstadoDado estado)
     {
         AvaliacaoGrupo grupo = Grupo(estado, [Resolvido(true)]);
 
@@ -64,14 +64,14 @@ public sealed class AgregadoDeGrupoTests
     [Fact]
     public void Calcular_GrupoPendente_DeixaOAgregadoPendente()
     {
-        AgregadoDeGrupo.Calcular(Grupo(EstadoFato.Indeterminado, []), "MENOR_SOB_GUARDA", OperacaoAgregado.Existe).Estado
-            .Should().Be(EstadoFato.Indeterminado);
+        AgregadoDeGrupo.Calcular(Grupo(EstadoDado.Indeterminado, []), "MENOR_SOB_GUARDA", OperacaoAgregado.Existe).Estado
+            .Should().Be(EstadoDado.Indeterminado);
     }
 
-    private static FatoResolvido Resolvido(object valor) => FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(valor));
+    private static DadoResolvido Resolvido(object valor) => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(valor));
 
-    private static AvaliacaoGrupo Grupo(EstadoFato estado, IReadOnlyList<FatoResolvido> fatosDasOcorrencias) => new(
+    private static AvaliacaoGrupo Grupo(EstadoDado estado, IReadOnlyList<DadoResolvido> dadosDasOcorrencias) => new(
         "COMPOSICAO", "DADOS", Ternario.Verdadeiro, Ternario.Falso, estado, ContagemValida: true, OcorrenciaDoCandidatoValida: true,
-        [.. fatosDasOcorrencias.Select(static (f, i) => new AvaliacaoOcorrencia(
-            $"m{i}", [], new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["MENOR_SOB_GUARDA"] = f }, EstadoFato.Resolvido))]);
+        [.. dadosDasOcorrencias.Select(static (f, i) => new AvaliacaoOcorrencia(
+            $"m{i}", [], new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["MENOR_SOB_GUARDA"] = f }, EstadoDado.Resolvido))]);
 }

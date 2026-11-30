@@ -26,7 +26,7 @@ public sealed class EdicoesDoExameDaHomologacaoTests
 
     private static OpcaoDoDado Edicao(string codigo) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", codigo, codigo, 0).Value!;
 
-    private static OpcaoDoDado OpcaoDeOutroFato(string codigo) => OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", codigo, codigo, 0).Value!;
+    private static OpcaoDoDado OpcaoDeOutroDado(string codigo) => OpcaoDoDado.Criar("DADO_OPCAO_DE_TESTE", codigo, codigo, 0).Value!;
 
     private static CronogramaDoProcesso Cronograma(params RegraDeHomologacaoDasInscricoes[] regras) =>
         CronogramaDoProcesso.Do([.. regras.Select(static (regra, indice) => FaseHomologando(indice, regra).Adotada())]);
@@ -90,12 +90,12 @@ public sealed class EdicoesDoExameDaHomologacaoTests
         Causas(Cronograma(Regra(2023))).Should().BeEmpty();
 
     [Fact(DisplayName = "Opções declaradas só de outro dado não contam como edições declaradas")]
-    public void Causas_OpcoesSoDeOutroFato_NaoConfereAEdicao() =>
-        Causas(Cronograma(Regra(2023)), OpcaoDeOutroFato("2025")).Should().BeEmpty();
+    public void Causas_OpcoesSoDeOutroDado_NaoConfereAEdicao() =>
+        Causas(Cronograma(Regra(2023)), OpcaoDeOutroDado("2025")).Should().BeEmpty();
 
     [Fact(DisplayName = "A opção de outro dado com o ano da condição não a torna declarada")]
-    public void Causas_OpcaoDeOutroFatoComOAnoDaCondicao_NaoContaComoEdicaoDeclarada() =>
-        Causas(Cronograma(Regra(2023)), Edicao("2025"), OpcaoDeOutroFato("2023"))
+    public void Causas_OpcaoDeOutroDadoComOAnoDaCondicao_NaoContaComoEdicaoDeclarada() =>
+        Causas(Cronograma(Regra(2023)), Edicao("2025"), OpcaoDeOutroDado("2023"))
             .Should().ContainSingle().Which.Error.Code.Should().Be(HomologacaoDasInscricoesErrorCodes.EdicaoDoExameNaoDeclarada);
 
     [Fact(DisplayName = "O código de opção que não é o ano de quatro algarismos não casa com a edição da condição")]

@@ -49,8 +49,8 @@ public sealed class ProcessoSeletivoPersistenciaDerivacaoESplitQueryTests : ICla
         await ConferirQueASobraEAUnicaRegraSemCondicaoAsync(processo.Id);
     }
 
-    private static ConfiguracaoDerivacaoFato RegimeDeVagaComUmaRegraCondicionada() =>
-        ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA",
+    private static ConfiguracaoDerivacaoDado RegimeDeVagaComUmaRegraCondicionada() =>
+        ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA",
         [
             RegraDerivacaoConfigurada.Criar(0, "AC", condicoes: null).Value!,
             RegraDerivacaoConfigurada.Criar(1, "AC_PCD",
@@ -67,7 +67,7 @@ public sealed class ProcessoSeletivoPersistenciaDerivacaoESplitQueryTests : ICla
         ProcessoSeletivo carregado = (await ProcessoSeletivoRepositoryDeTeste.Criar(mutateContext).ObterComConfiguracaoAsync(processoId, CancellationToken.None))!;
 
         carregado.DefinirRegrasDerivacao(
-            [ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA", [RegraDerivacaoConfigurada.Criar(0, "AC", condicoes: null).Value!]).Value!])
+            [ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA", [RegraDerivacaoConfigurada.Criar(0, "AC", condicoes: null).Value!]).Value!])
             .IsSuccess.Should().BeTrue();
 
         await mutateContext.SaveChangesAsync(CancellationToken.None);
@@ -80,11 +80,11 @@ public sealed class ProcessoSeletivoPersistenciaDerivacaoESplitQueryTests : ICla
     private async Task ConferirQueASobraEAUnicaRegraSemCondicaoAsync(Guid processoId)
     {
         await using UniPlusDbContext readContext = _fixture.CreateDbContext();
-        Guid configId = await readContext.Set<ConfiguracaoDerivacaoFato>()
+        Guid configId = await readContext.Set<ConfiguracaoDerivacaoDado>()
             .Where(c => c.ProcessoSeletivoId == processoId).Select(c => c.Id).SingleAsync(CancellationToken.None);
 
         List<Guid> regraIds = await readContext.Set<RegraDerivacaoConfigurada>()
-            .Where(r => r.ConfiguracaoDerivacaoFatoId == configId).Select(r => r.Id).ToListAsync(CancellationToken.None);
+            .Where(r => r.ConfiguracaoDerivacaoDadoId == configId).Select(r => r.Id).ToListAsync(CancellationToken.None);
         regraIds.Should().HaveCount(1, "a regra AC_PCD antiga foi apagada como órfã");
 
         int condicoesRestantes = await readContext.Set<CondicaoRegraDerivacao>()

@@ -210,7 +210,7 @@ public sealed class Inscricao : EntityBase
     /// <summary>
     /// O rascunho passa para a versão divulgada <paramref name="versaoVigenteId"/>: troca a versão e tira o
     /// que ela não admite, sem recusa, porque o candidato não escolheu a retificação. Saem as respostas e
-    /// os grupos de fatos que a versão não pede, os aceites de termo de outra versão ou hash, a oferta
+    /// os grupos de dados que a versão não pede, os aceites de termo de outra versão ou hash, a oferta
     /// que ela não tem e a 2ª opção que deixou de valer (a versão passou a admitir uma só, ou a 1ª saiu).
     /// A revisão sobe, e com ela o ETag. Na mesma versão, nada muda. A inscrição enviada não troca de
     /// versão: a recusa é do agregado.
@@ -357,7 +357,7 @@ public sealed class Inscricao : EntityBase
         ComprovanteInscricao.Emitir(Id, numero, instante, Formulario.Preenchimento.Opcoes.Primeira,
             Formulario.SemCifraIndividual(Formulario.SemNumerosDeDocumento(Formulario.Preenchimento.Respostas)),
             Formulario.SemNumerosDeDocumento(Formulario.Derivados)
-                .Where(static d => d.Key is not (AvaliacaoDaInscricao.FatoDaModalidade or AvaliacaoDaInscricao.FatoDaModalidadeDaSegundaOpcao))
+                .Where(static d => d.Key is not (AvaliacaoDaInscricao.DadoDaModalidade or AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao))
                 .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal),
             Formulario.SemNumerosDeDocumentoNosGrupos(Formulario.Preenchimento.Grupos), Formulario.Preenchimento.Aceites,
             apuracao.DocumentosDoComprovante(), modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,

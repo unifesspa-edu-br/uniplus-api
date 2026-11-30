@@ -118,7 +118,7 @@ public static class ConferenciaDoConteudoDoModelo
     private static IEnumerable<FieldError> ConferirCampo(ItemDoModelo campo, string caminho) =>
         NoCaminho(
             FormaDoItem.Conferir(
-                campo.FatoCodigo, campo.Ordem, ApresentacaoLidaDoCampo.De(campo.Apresentacao), campo.Formato, RegrasLidasDoCampo.De(campo.Regras)),
+                campo.DadoCodigo, campo.Ordem, ApresentacaoLidaDoCampo.De(campo.Apresentacao), campo.Formato, RegrasLidasDoCampo.De(campo.Regras)),
             caminho);
 
     /// <summary>A forma do grupo, a do candidato como membro quando ele o inclui e a de cada campo do grupo.</summary>
@@ -129,7 +129,7 @@ public static class ConferenciaDoConteudoDoModelo
             .. NoCaminho(
                 FormaDoGrupo.Conferir(
                     grupo.Codigo, grupo.Ordem, grupo.Rotulo, grupo.Ocorrencias,
-                    [.. grupo.Subitens.Select(static s => ((string?)s.FatoCodigo, s.PaginaCodigo, s.Regras.Impedimento is not null))],
+                    [.. grupo.Subitens.Select(static s => ((string?)s.DadoCodigo, s.PaginaCodigo, s.Regras.Impedimento is not null))],
                     grupo.Regras),
                 caminho),
             .. ConferirCandidatoComoMembro(grupo.Ocorrencias, grupo.Subitens, caminho),
@@ -141,51 +141,51 @@ public static class ConferenciaDoConteudoDoModelo
         OcorrenciasDoGrupo ocorrencias, IReadOnlyList<ItemDoModelo> campos, string caminho) =>
         NoCaminho(
             ocorrencias.ConferirCandidatoComoMembro(
-                [.. campos.Select(static s => (s.FatoCodigo, s.Regras.Exibicao is not null, s.Regras.Obrigatoriedade, s.Regras.Restricoes))]),
+                [.. campos.Select(static s => (s.DadoCodigo, s.Regras.Exibicao is not null, s.Regras.Obrigatoriedade, s.Regras.Restricoes))]),
             caminho);
 
     private static IEnumerable<FieldError> NoCaminho(IEnumerable<FieldError> erros, string caminho) =>
         erros.Select(e => e.NoCaminhoDoItem(caminho));
 
     /// <summary>
-    /// Pressuposto é fato coletado pela inscrição (UNI-REQ-0144): o modelo que serve à fase de inscrição não
-    /// tem, e o fato não é pressuposto e item do mesmo modelo.
+    /// Pressuposto é dado coletado pela inscrição (UNI-REQ-0144): o modelo que serve à fase de inscrição não
+    /// tem, e o dado não é pressuposto e item do mesmo modelo.
     /// </summary>
     private static List<FieldError> ConferirPressupostos(DeclaracaoDoFormulario? declaracao, ConteudoDoModelo conteudo) =>
         declaracao is { ServeAFaseDeInscricao: true } && conteudo.Pressupostos.Count > 0
             ? [new("pressupostos", new DomainError(
                 ModeloFormularioErrorCodes.PressupostoNaInscricao,
                 "O modelo de inscrição não tem pressupostos: nenhum formulário é respondido antes dele."))]
-            : ConferirFatosDosPressupostos(conteudo);
+            : ConferirDadosDosPressupostos(conteudo);
 
-    private static List<FieldError> ConferirFatosDosPressupostos(ConteudoDoModelo conteudo)
+    private static List<FieldError> ConferirDadosDosPressupostos(ConteudoDoModelo conteudo)
     {
         HashSet<string> vistos = new(StringComparer.Ordinal);
-        HashSet<string> itens = new(conteudo.Campos().Select(static i => i.FatoCodigo), StringComparer.Ordinal);
+        HashSet<string> itens = new(conteudo.Campos().Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         List<FieldError> erros = [];
         for (int i = 0; i < conteudo.Pressupostos.Count; i++)
         {
-            string fato = conteudo.Pressupostos[i];
-            erros.AddRange(ConferirPressuposto(fato, $"pressupostos[{i}]", vistos, itens));
-            vistos.Add(fato);
+            string dado = conteudo.Pressupostos[i];
+            erros.AddRange(ConferirPressuposto(dado, $"pressupostos[{i}]", vistos, itens));
+            vistos.Add(dado);
         }
 
         return erros;
     }
 
-    private static IEnumerable<FieldError> ConferirPressuposto(string fato, string campo, IReadOnlySet<string> vistos, IReadOnlySet<string> itens) =>
-        string.IsNullOrWhiteSpace(fato)
-            ? [new(campo, new DomainError(ModeloFormularioErrorCodes.PressupostoEmBranco, "O pressuposto nomeia um fato."))]
-            : ConferirFatoDoPressuposto(fato, campo, vistos, itens);
+    private static IEnumerable<FieldError> ConferirPressuposto(string dado, string campo, IReadOnlySet<string> vistos, IReadOnlySet<string> itens) =>
+        string.IsNullOrWhiteSpace(dado)
+            ? [new(campo, new DomainError(ModeloFormularioErrorCodes.PressupostoEmBranco, "O pressuposto nomeia um dado."))]
+            : ConferirDadoDoPressuposto(dado, campo, vistos, itens);
 
-    private static IEnumerable<FieldError> ConferirFatoDoPressuposto(string fato, string campo, IReadOnlySet<string> vistos, IReadOnlySet<string> itens)
+    private static IEnumerable<FieldError> ConferirDadoDoPressuposto(string dado, string campo, IReadOnlySet<string> vistos, IReadOnlySet<string> itens)
     {
-        if (vistos.Contains(fato))
+        if (vistos.Contains(dado))
         {
             yield return PressupostoRepetido(campo);
         }
 
-        if (itens.Contains(fato))
+        if (itens.Contains(dado))
         {
             yield return PressupostoTambemItem(campo);
         }
@@ -193,12 +193,12 @@ public static class ConferenciaDoConteudoDoModelo
 
     private static FieldError PressupostoRepetido(string campo) =>
         new(campo, new DomainError(
-            ModeloFormularioErrorCodes.PressupostoRepetido, "O fato aparece mais de uma vez entre os pressupostos."));
+            ModeloFormularioErrorCodes.PressupostoRepetido, "O dado aparece mais de uma vez entre os pressupostos."));
 
     private static FieldError PressupostoTambemItem(string campo) =>
         new(campo, new DomainError(
             ModeloFormularioErrorCodes.PressupostoTambemItem,
-            "O fato é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição."));
+            "O dado é item do modelo e não pode ser também pressuposto: ou o formulário o coleta, ou o recebe da inscrição."));
 
     private static List<FieldError> ConferirEstruturaPelaDeclaracao(DeclaracaoDoFormulario declaracao, ConteudoDoModelo conteudo)
     {
@@ -209,7 +209,7 @@ public static class ConferenciaDoConteudoDoModelo
             erros.AddRange(EstruturaFormulario.ValidarItens(
                 paginas,
                 [
-                    .. conteudo.Itens.Select(static i => new ItemEstrutura(i.FatoCodigo, i.Ordem, i.PaginaCodigo)),
+                    .. conteudo.Itens.Select(static i => new ItemEstrutura(i.DadoCodigo, i.Ordem, i.PaginaCodigo)),
                     .. conteudo.Grupos.Select(static g => new ItemEstrutura(g.Codigo, g.Ordem, g.PaginaCodigo)),
                 ],
                 secaoObrigatoria: true));
@@ -219,16 +219,16 @@ public static class ConferenciaDoConteudoDoModelo
     }
 
     /// <summary>
-    /// O grafo de coleta pelas regras do formulário: os pressupostos são os fatos conhecidos antes dele,
+    /// O grafo de coleta pelas regras do formulário: os pressupostos são os dados conhecidos antes dele,
     /// e as derivações, as do catálogo. Depois, as citações dos termos e dos documentos exigidos, que só
     /// podem citar o que o modelo coleta, e o campo opcional que alimenta derivação ou negação.
     /// </summary>
     private static FieldError? ConferirGrafo(ConteudoDoModelo conteudo, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
     {
         ItemDoGrafo[] itens = [.. conteudo.Itens.Select(ParaGrafo)];
-        PaginaDoGrafo[] paginas = [.. conteudo.Paginas.Select(static e => new PaginaDoGrafo(e.Codigo, e.Ordem, e.FatosCitados))];
+        PaginaDoGrafo[] paginas = [.. conteudo.Paginas.Select(static e => new PaginaDoGrafo(e.Codigo, e.Ordem, e.DadosCitados))];
         GrupoDoGrafo[] grupos = [.. conteudo.Grupos.Select(static g => new GrupoDoGrafo(
-            g.Codigo, g.Ordem, g.PaginaCodigo, g.FatosCitados, [.. g.Subitens.OrderBy(static s => s.Ordem).Select(ParaGrafo)]))];
+            g.Codigo, g.Ordem, g.PaginaCodigo, g.DadosCitados, [.. g.Subitens.OrderBy(static s => s.Ordem).Select(ParaGrafo)]))];
         HashSet<string> pressupostos = new(conteudo.Pressupostos, StringComparer.Ordinal);
 
         return NoConteudoDoGrafo(GrafoDoFormulario.ValidarColeta(itens, paginas, pressupostos, derivacoes, grupos))
@@ -238,10 +238,10 @@ public static class ConferenciaDoConteudoDoModelo
 
     private static FieldError? NoConteudoDoGrafo(DomainError? erro) => erro is null ? null : new(string.Empty, erro);
 
-    private static ItemDoGrafo ParaGrafo(ItemDoModelo campo) => new(campo.FatoCodigo, campo.Ordem, campo.PaginaCodigo, campo.FatosCitados);
+    private static ItemDoGrafo ParaGrafo(ItemDoModelo campo) => new(campo.DadoCodigo, campo.Ordem, campo.PaginaCodigo, campo.DadosCitados);
 
     private static FieldError? ConferirCitacoesDosTermosEDosDocumentos(ConteudoDoModelo conteudo, DependenciasDoFormulario dependencias) =>
-        NoConteudoDoGrafo(conteudo.Termos.Select(t => GrafoDoFormulario.CitacaoInvalidaDoTermo(new TermoDoGrafo(t.Codigo, t.FatosCitados), dependencias))
+        NoConteudoDoGrafo(conteudo.Termos.Select(t => GrafoDoFormulario.CitacaoInvalidaDoTermo(new TermoDoGrafo(t.Codigo, t.DadosCitados), dependencias))
             .FirstOrDefault(static e => e is not null))
         ?? ConferirCitacoesDosDocumentos(conteudo, dependencias);
 
@@ -250,10 +250,10 @@ public static class ConferenciaDoConteudoDoModelo
     {
         foreach ((string caminho, DocumentoExigidoDoModelo documento) in conteudo.Documentos.ComCaminho())
         {
-            if (documento.FatosCitados.FirstOrDefault(f => dependencias.Conferir(f, DependenciasDoFormulario.PosicaoDosTermos) is not null) is { } citado)
+            if (documento.DadosCitados.FirstOrDefault(f => dependencias.Conferir(f, DependenciasDoFormulario.PosicaoDosTermos) is not null) is { } citado)
             {
                 return new FieldError($"{caminho}.{CaminhoDaCitacao(documento, citado)}", new DomainError(
-                    GrafoFormularioErrorCodes.CitaFatoNaoConhecido,
+                    GrafoFormularioErrorCodes.CitaDadoNaoConhecido,
                     "O documento exigido usa um dado que o modelo não coleta, não calcula e não recebe de outro formulário."));
             }
         }
@@ -263,15 +263,15 @@ public static class ConferenciaDoConteudoDoModelo
 
     private static string CaminhoDaCitacao(DocumentoExigidoDoModelo documento, string citado)
     {
-        if (documento.Quando is not { } quando || !quando.FatosCitados.Contains(citado))
+        if (documento.Quando is not { } quando || !quando.DadosCitados.Contains(citado))
         {
-            return "porOpcao.fatoCodigo";
+            return "porOpcao.dadoCodigo";
         }
 
-        (string Fato, int Clausula, int Condicao) posicao = quando.Clausulas
-            .SelectMany((clausula, i) => clausula.Condicoes.Select((condicao, j) => (condicao.Fato, Clausula: i, Condicao: j)))
-            .First(p => string.Equals(p.Fato, citado, StringComparison.Ordinal));
-        return $"quando[{posicao.Clausula}][{posicao.Condicao}].fato";
+        (string Dado, int Clausula, int Condicao) posicao = quando.Clausulas
+            .SelectMany((clausula, i) => clausula.Condicoes.Select((condicao, j) => (condicao.Dado, Clausula: i, Condicao: j)))
+            .First(p => string.Equals(p.Dado, citado, StringComparison.Ordinal));
+        return $"quando[{posicao.Clausula}][{posicao.Condicao}].dado";
     }
 
     private static DomainError? ConferirCampoOpcionalQueAlimentaRegra(
@@ -279,10 +279,10 @@ public static class ConferenciaDoConteudoDoModelo
         CampoQueAlimentaRegra.PrimeiroOpcional(
             conteudo.Itens.OrderBy(static i => i.Ordem)
                 .Concat(conteudo.Grupos.OrderBy(static g => g.Ordem).SelectMany(static g => g.Subitens.OrderBy(static s => s.Ordem)))
-                .Select(static i => (i.FatoCodigo, i.Regras.Obrigatoriedade.Tipo)),
-            CampoQueAlimentaRegra.Fatos(
-                DependenciasCitadas(conteudo, derivacoes), conteudo.CondicoesDasRegras().Select(static c => (c.Fato, c.Operador)),
-                conteudo.Itens.Where(static i => i.Regras.Impedimento is not null).Select(static i => i.FatoCodigo)));
+                .Select(static i => (i.DadoCodigo, i.Regras.Obrigatoriedade.Tipo)),
+            CampoQueAlimentaRegra.Dados(
+                DependenciasCitadas(conteudo, derivacoes), conteudo.CondicoesDasRegras().Select(static c => (c.Dado, c.Operador)),
+                conteudo.Itens.Where(static i => i.Regras.Impedimento is not null).Select(static i => i.DadoCodigo)));
 
     /// <summary>
     /// As dependências dos derivados que as regras do modelo citam, direta ou transitivamente — só elas
@@ -291,11 +291,11 @@ public static class ConferenciaDoConteudoDoModelo
     private static List<string> DependenciasCitadas(ConteudoDoModelo conteudo, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes)
     {
         HashSet<string> expandidos = new(StringComparer.Ordinal);
-        Stack<string> pendentes = new(conteudo.FatosCitados());
+        Stack<string> pendentes = new(conteudo.DadosCitados());
         List<string> dependencias = [];
-        while (pendentes.TryPop(out string? fato))
+        while (pendentes.TryPop(out string? dado))
         {
-            foreach (string dependencia in expandidos.Add(fato) ? DependenciasDoDerivado(fato, derivacoes) : [])
+            foreach (string dependencia in expandidos.Add(dado) ? DependenciasDoDerivado(dado, derivacoes) : [])
             {
                 dependencias.Add(dependencia);
                 pendentes.Push(dependencia);
@@ -305,6 +305,6 @@ public static class ConferenciaDoConteudoDoModelo
         return dependencias;
     }
 
-    private static IReadOnlyCollection<string> DependenciasDoDerivado(string fato, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
-        derivacoes.TryGetValue(fato, out IReadOnlyCollection<string>? dependencias) ? dependencias : [];
+    private static IReadOnlyCollection<string> DependenciasDoDerivado(string dado, IReadOnlyDictionary<string, IReadOnlyCollection<string>> derivacoes) =>
+        derivacoes.TryGetValue(dado, out IReadOnlyCollection<string>? dependencias) ? dependencias : [];
 }

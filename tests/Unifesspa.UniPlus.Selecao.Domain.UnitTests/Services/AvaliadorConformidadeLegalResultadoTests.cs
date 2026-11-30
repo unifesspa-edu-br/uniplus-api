@@ -23,7 +23,7 @@ public sealed class AvaliadorConformidadeLegalResultadoTests
     public void SemRegras_Aprova()
     {
         ResultadoConformidade resultado = AvaliadorConformidadeLegal.Avaliar(
-            NovoProcesso(), TipoProcessoAvaliado, [], IdentidadesDeCadastro.Vazio, FatosDeModalidadeDeTeste.DoCatalogo);
+            NovoProcesso(), TipoProcessoAvaliado, [], IdentidadesDeCadastro.Vazio, DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.Regras.Should().BeEmpty();
         resultado.Avisos.Should().BeEmpty();
@@ -36,7 +36,7 @@ public sealed class AvaliadorConformidadeLegalResultadoTests
         ObrigatoriedadeLegal regra2 = NovaRegra("R2", new ConcorrenciaDuplaObrigatoria());
 
         ResultadoConformidade resultado = AvaliadorConformidadeLegal.Avaliar(
-            NovoProcesso(), TipoProcessoAvaliado, [regra1, regra2], IdentidadesDeCadastro.Vazio, FatosDeModalidadeDeTeste.DoCatalogo);
+            NovoProcesso(), TipoProcessoAvaliado, [regra1, regra2], IdentidadesDeCadastro.Vazio, DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.Regras.Select(r => r.RegraCodigo).Should().BeEquivalentTo(["R1", "R2"]);
         resultado.Regras.Should().OnlyContain(r => r.TipoProcessoCodigoAvaliado == TipoProcessoAvaliado);
@@ -49,7 +49,7 @@ public sealed class AvaliadorConformidadeLegalResultadoTests
         ObrigatoriedadeLegal regra = NovaRegra("CUSTOM", new Customizado(documento.RootElement.Clone()));
 
         ResultadoConformidade resultado = AvaliadorConformidadeLegal.Avaliar(
-            NovoProcesso(), TipoProcessoAvaliado, [regra], IdentidadesDeCadastro.Vazio, FatosDeModalidadeDeTeste.DoCatalogo);
+            NovoProcesso(), TipoProcessoAvaliado, [regra], IdentidadesDeCadastro.Vazio, DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.Regras.Single().Aprovada.Should().BeTrue();
         resultado.Avisos.Should().ContainSingle();

@@ -14,5 +14,5 @@ public sealed record DecisoesDeCronogramaDaFase(
     public bool NoMesmoMomentoDaAnterior { get; init; }
 
     /// <summary>Referência temporal própria da fase, quando declarada.</summary>
-    public ReferenciaTemporalFatos? ReferenciaTemporalDosDados { get; init; }
+    public ReferenciaTemporalDados? ReferenciaTemporalDosDados { get; init; }
 }

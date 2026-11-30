@@ -128,7 +128,7 @@ internal static class ApoioDoFormularioApresentado
     /// </summary>
     internal static EnvelopeReidratado EnvelopeCom(params FormularioProcesso[] formularios) => EnvelopeComDatas([], formularios);
 
-    internal static EnvelopeReidratado EnvelopeComDatas(IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> datas, params FormularioProcesso[] formularios)
+    internal static EnvelopeReidratado EnvelopeComDatas(IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas, params FormularioProcesso[] formularios)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU");
         return new EnvelopeReidratado(

@@ -8,12 +8,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// itens tiram do catálogo, a sigla e o nome das unidades responsáveis das fases e a proteção vigente das
 /// exigências. A canonicalização e os gates leem a cópia já refeita.
 /// </summary>
-/// <param name="CopiasDoCatalogo">A cópia que o catálogo de hoje tem de cada fato, por código.</param>
-/// <param name="FatosJaColetados">Os fatos que alguma versão publicada coletou, por código ordinal.</param>
+/// <param name="CopiasDoCatalogo">A cópia que o catálogo de hoje tem de cada dado, por código.</param>
+/// <param name="DadosJaColetados">Os dados que alguma versão publicada coletou, por código ordinal.</param>
 /// <param name="UnidadesVivas">A unidade responsável viva de cada unidade citada pelas fases.</param>
 public sealed record CopiasDoCongelamento(
     IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> CopiasDoCatalogo,
-    IReadOnlySet<string> FatosJaColetados,
+    IReadOnlySet<string> DadosJaColetados,
     IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> UnidadesVivas,
     ProtecaoVigenteDasExigencias ProtecaoVigente,
     MunicipiosConferidosNoGeo MunicipiosDoGeo);

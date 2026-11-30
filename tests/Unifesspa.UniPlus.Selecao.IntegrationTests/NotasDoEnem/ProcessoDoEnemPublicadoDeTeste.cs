@@ -112,7 +112,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
                 DistribuicaoDaOferta(ofertaTecnologica, ("TECNOLOGICA", "Tecnológica"), OfertaCursoDeTeste.Medicina, regras),
                 DistribuicaoDaOferta(ofertaHumanistica, ("HUMANISTICA_I", "Humanística I"), OfertaCursoDeTeste.Pedagogia, regras),
             ],
-            FatosDeModalidadeDeTeste.DoCatalogo));
+            DadosDeModalidadeDeTeste.DoCatalogo));
 
     }
 
@@ -120,11 +120,11 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     {
         // A regra de homologação do processo conforme confirma a edição 2026 do INEP, que o processo precisa declarar.
         Exigir(processo.DefinirOpcoesSemLimites(
-            Regras.Services.EdicoesDoEnem.Fato,
+            Regras.Services.EdicoesDoEnem.Dado,
             [.. new[] { Edicao, EdicaoDaRegraDeHomologacao }.Select(static (edicao, ordem) =>
-                OpcaoDoDado.Criar(Regras.Services.EdicoesDoEnem.Fato, edicao, edicao, ordem).Value!)]));
+                OpcaoDoDado.Criar(Regras.Services.EdicoesDoEnem.Dado, edicao, edicao, ordem).Value!)]));
 
-        FatoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
+        DadoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
         Exigir(processo.DefinirItens([.. basicos, FormularioDeTeste.CampoDaEdicaoDoEnem(basicos.Max(static f => f.Ordem) + 1)]));
 
     }
@@ -152,7 +152,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
         return ConfiguracaoDistribuicaoVagas.Criar(ofertaCursoOrigemId,
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Copiar(regras[RegraDeDistribuicaoDeVagas.Institucional.Codigo()]), Modalidades = [modalidade] },
-            new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = ofertaCurso }).Value!;
+            new DadosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = ofertaCurso }).Value!;
     }
 
     private static ReferenciaRegra Copiar(ReferenciaRegra regra) => ReferenciaRegra.De(regra.Codigo, regra.Versao, regra.Hash);

@@ -11,19 +11,19 @@ public static class ListarModalidadesQueryHandler
     public static async Task<ListarModalidadesResult> Handle(
         ListarModalidadesQuery query,
         IModalidadeRepository repository,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         (IReadOnlyList<Modalidade> itens, (string SortKey, Guid Id)? anterior, (string SortKey, Guid Id)? proximo) = await repository
             .ListarPaginadoAsync(query.AfterSortKey, query.AfterId, query.Limit, query.Direction, cancellationToken)
             .ConfigureAwait(false);
 
         QuantidadesDosDadosCitados quantidades = await QuantidadesDoCatalogo
-            .LerAsync(fatos, itens.SelectMany(static m => m.RegraDeAplicabilidade.FatosCitados), cancellationToken).ConfigureAwait(false);
+            .LerAsync(dados, itens.SelectMany(static m => m.RegraDeAplicabilidade.DadosCitados), cancellationToken).ConfigureAwait(false);
         ModalidadeDto[] items = [.. itens.Select(m => m.ToDto(quantidades))];
         return new ListarModalidadesResult(items, anterior, proximo);
     }

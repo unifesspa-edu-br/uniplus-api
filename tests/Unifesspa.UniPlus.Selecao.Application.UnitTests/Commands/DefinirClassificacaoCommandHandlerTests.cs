@@ -27,7 +27,7 @@ public sealed class DefinirClassificacaoCommandHandlerTests
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
-        await cenario.Fatos.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
+        await cenario.Dados.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Handle com FORMULA_MEDIA_PONDERADA + arredondamento resolve e persiste")]

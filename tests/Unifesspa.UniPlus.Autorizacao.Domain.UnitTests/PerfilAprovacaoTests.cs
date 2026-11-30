@@ -78,7 +78,7 @@ public sealed class PerfilAprovacaoTests
             .Erro!.Code.Should().Be(PerfilErrorCodes.MesmoDecisorNasDuasEtapas);
     }
 
-    [Fact(DisplayName = "Ter concessão do perfil não impede decidir e a trilha registra o fato")]
+    [Fact(DisplayName = "Ter concessão do perfil não impede decidir e a trilha registra o dado")]
     public void Aprovar_DecisorComRevisaoAberta_RegistraNaTrilha()
     {
         Perfil perfil = PendenteVerificada([Consultar]);

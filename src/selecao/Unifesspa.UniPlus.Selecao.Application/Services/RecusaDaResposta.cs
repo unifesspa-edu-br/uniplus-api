@@ -21,7 +21,7 @@ public static class RecusaDaResposta
         return item.RestricoesVioladas.OfType<FaixaDeData>().FirstOrDefault() is { } faixa
             ? new(campo, new DomainError(InscricaoErrorCodes.DataForaDaFaixa, MensagemDaFaixa(faixa.Limites(diaDoEnvio))))
             : new(campo, new DomainError(
-                InscricaoErrorCodes.RespostaInvalida, $"A resposta de '{item.FatoCodigo}' não atende a uma restrição do formulário."));
+                InscricaoErrorCodes.RespostaInvalida, $"A resposta de '{item.DadoCodigo}' não atende a uma restrição do formulário."));
     }
 
     /// <summary>A orientação pelos limites que se conhecem: a resposta só viola o limite que tem data.</summary>

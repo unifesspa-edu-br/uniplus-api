@@ -29,7 +29,7 @@ public static class ListarDocumentosAPublicarQueryHandler
 
         // O dono é conferido antes de qualquer documento ser lido, e não deduzido de haver documento. A porta lê pelo
         // filtro global: o processo excluído logicamente não tem dono e é recusado como inexistente, mesmo com a linha
-        // e os documentos preservados. O documento de rascunho é apagado de fato com ele, e não sobra para ler.
+        // e os documentos preservados. O documento de rascunho é apagado de dado com ele, e não sobra para ler.
         return await donos.DoProcessoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) is null
             ? Result<ListarDocumentosAPublicarResult>.Failure(AcessoAoProcesso.NaoEncontrado())
             : await ListarAsync(query, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false);

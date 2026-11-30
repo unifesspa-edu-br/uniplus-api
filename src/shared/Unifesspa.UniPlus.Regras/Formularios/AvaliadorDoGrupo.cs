@@ -19,15 +19,15 @@ internal sealed class AvaliadorDoGrupo
         _paginaCodigo = paginaCodigo;
         _paginaConcluida = paginaConcluida;
         _contexto = contexto;
-        _visivel = AvaliadorFormulario.E(visibilidadeHerdada, grupo.Exibicao?.Avaliar(contexto.Fatos) ?? Ternario.Verdadeiro);
-        _obrigatorio = AvaliadorFormulario.ObrigatorioSeVisivel(_visivel, grupo.Obrigatoriedade, contexto.Fatos);
+        _visivel = AvaliadorFormulario.E(visibilidadeHerdada, grupo.Exibicao?.Avaliar(contexto.Dados) ?? Ternario.Verdadeiro);
+        _obrigatorio = AvaliadorFormulario.ObrigatorioSeVisivel(_visivel, grupo.Obrigatoriedade, contexto.Dados);
     }
 
     internal AvaliacaoGrupo Avaliar(EntradaAvaliacaoFormulario entrada)
     {
         if (_visivel is Ternario.Falso or Ternario.Indeterminado)
         {
-            EstadoFato estado = _visivel == Ternario.Falso ? EstadoFato.NaoAplicavel : EstadoFato.Indeterminado;
+            EstadoDado estado = _visivel == Ternario.Falso ? EstadoDado.NaoAplicavel : EstadoDado.Indeterminado;
             return Resultado(estado, []);
         }
         return AvaliarRespostas(entrada);
@@ -35,7 +35,7 @@ internal sealed class AvaliadorDoGrupo
 
     private AvaliacaoGrupo AvaliarRespostas(EntradaAvaliacaoFormulario entrada)
     {
-        EstadoFato semResposta = RespostaDeCampo.EstadoSemResposta(_obrigatorio, _paginaConcluida);
+        EstadoDado semResposta = RespostaDeCampo.EstadoSemResposta(_obrigatorio, _paginaConcluida);
         if (entrada.RespostasDosGrupos is null || !entrada.RespostasDosGrupos.TryGetValue(_grupo.Codigo, out IReadOnlyList<OcorrenciaRespondida>? respondidas))
         {
             return Resultado(semResposta, []);
@@ -48,7 +48,7 @@ internal sealed class AvaliadorDoGrupo
         return AvaliarOcorrencias(respondidas, semResposta);
     }
 
-    private AvaliacaoGrupo AvaliarOcorrencias(IReadOnlyList<OcorrenciaRespondida> respondidas, EstadoFato semResposta)
+    private AvaliacaoGrupo AvaliarOcorrencias(IReadOnlyList<OcorrenciaRespondida> respondidas, EstadoDado semResposta)
     {
         AvaliacaoOcorrencia[] ocorrencias = [.. respondidas.Select(ocorrencia =>
             new AvaliadorDaOcorrencia(_paginaCodigo, _paginaConcluida, _contexto, ocorrencia).Avaliar(_grupo.Subitens))];
@@ -62,15 +62,15 @@ internal sealed class AvaliadorDoGrupo
         return Resultado(EstadoDaLista(ocorrencias, _obrigatorio), ocorrencias);
     }
 
-    private AvaliacaoGrupo Resultado(EstadoFato estado, IReadOnlyList<AvaliacaoOcorrencia> ocorrencias, bool contagemValida = true, bool candidatoValido = true) =>
+    private AvaliacaoGrupo Resultado(EstadoDado estado, IReadOnlyList<AvaliacaoOcorrencia> ocorrencias, bool contagemValida = true, bool candidatoValido = true) =>
         new(_grupo.Codigo, _paginaCodigo, _visivel, _obrigatorio, estado, contagemValida, candidatoValido, ocorrencias);
 
-    private static EstadoFato EstadoDaLista(AvaliacaoOcorrencia[] ocorrencias, Ternario obrigatorio) =>
+    private static EstadoDado EstadoDaLista(AvaliacaoOcorrencia[] ocorrencias, Ternario obrigatorio) =>
         ocorrencias.Length == 0 ? obrigatorio switch
         {
-            Ternario.Falso => EstadoFato.NaoInformado,
-            Ternario.Verdadeiro => EstadoFato.Resolvido,
-            _ => EstadoFato.Indeterminado,
-        } : ocorrencias.All(static ocorrencia => ocorrencia.Estado == EstadoFato.Resolvido)
-            ? EstadoFato.Resolvido : EstadoFato.Indeterminado;
+            Ternario.Falso => EstadoDado.NaoInformado,
+            Ternario.Verdadeiro => EstadoDado.Resolvido,
+            _ => EstadoDado.Indeterminado,
+        } : ocorrencias.All(static ocorrencia => ocorrencia.Estado == EstadoDado.Resolvido)
+            ? EstadoDado.Resolvido : EstadoDado.Indeterminado;
 }

@@ -109,6 +109,6 @@ public sealed class LeituraDoFadaTests
         Causas(Ler(fada).Recusadas).Should().Equal(
             ("/fada/fator", "ConfiguracaoDoFada.FatorInvalido"),
             ("/fada/teto", "ConfiguracaoDoFada.TetoInvalido"),
-            ("/fada/codigoDoDadoDeElegibilidade", "ConfiguracaoDoFada.FatoElegibilidadeInvalido"));
+            ("/fada/codigoDoDadoDeElegibilidade", "ConfiguracaoDoFada.DadoElegibilidadeInvalido"));
     }
 }

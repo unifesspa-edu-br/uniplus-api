@@ -12,7 +12,7 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.Manifes
 /// <summary>O evento de manifestação técnica: guarda o item, o ciclo, o conteúdo e quem se manifestou (ADR-0163).</summary>
 public sealed class ManifestacaoDaProtecaoDoCatalogoTests
 {
-    private static readonly ItemDaProtecao Item = new(CadastroDoCatalogo.Fato, Guid.CreateVersion7());
+    private static readonly ItemDaProtecao Item = new(CadastroDoCatalogo.Dado, Guid.CreateVersion7());
     private static readonly DateTimeOffset Instante = TipoDocumentoNaAprovacaoBuilder.Segunda;
 
     [Fact(DisplayName = "O evento guarda o item, o ciclo, o parecer, o texto, quem se manifestou e quando")]

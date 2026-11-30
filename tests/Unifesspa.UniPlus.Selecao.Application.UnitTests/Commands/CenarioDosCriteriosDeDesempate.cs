@@ -31,7 +31,7 @@ internal sealed class CenarioDosCriteriosDeDesempate
     private CenarioDosCriteriosDeDesempate(ProcessoSeletivo? processo, Guid processoId)
     {
         Repository.ObterParaMutacaoAsync(processoId, Arg.Any<CancellationToken>()).Returns(processo);
-        FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(FatosDoCatalogo());
+        DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(DadosDoCatalogo());
         RegraCatalogoReader.ListarPorTipoAsync(TipoRegra.CriterioDesempate, Arg.Any<CancellationToken>()).Returns(CriteriosDoCatalogo());
     }
 
@@ -39,7 +39,7 @@ internal sealed class CenarioDosCriteriosDeDesempate
 
     public IRegraCatalogoReader RegraCatalogoReader { get; } = Substitute.For<IRegraCatalogoReader>();
 
-    public IFatoCandidatoReader FatoCandidatoReader { get; } = Substitute.For<IFatoCandidatoReader>();
+    public IDadoCandidatoReader DadoCandidatoReader { get; } = Substitute.For<IDadoCandidatoReader>();
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
@@ -103,7 +103,7 @@ internal sealed class CenarioDosCriteriosDeDesempate
 
     public Task<Result> DefinirAsync(DefinirCriteriosDesempateCommand command) =>
         DefinirCriteriosDesempateCommandHandler.Handle(
-            command, Repository, RegraCatalogoReader, FatoCandidatoReader, UnitOfWork, CancellationToken.None);
+            command, Repository, RegraCatalogoReader, DadoCandidatoReader, UnitOfWork, CancellationToken.None);
 
     private static RegraCatalogo Regra(string codigo, TipoRegra tipo) =>
         RegraCatalogo.Criar(codigo, "v1", tipo, Json("{}"), Json("[]"), "base legal");
@@ -114,11 +114,11 @@ internal sealed class CenarioDosCriteriosDeDesempate
         return document.RootElement.Clone();
     }
 
-    internal static IReadOnlyList<FatoCandidatoView> FatosDoCatalogo() =>
+    internal static IReadOnlyList<DadoCandidatoView> DadosDoCatalogo() =>
     [
-        new FatoCandidatoView(
-            Guid.CreateVersion7(), "PROFESSOR_RURAL", "Professor da rede pública rural", "Descrição do fato.",
-            CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO", "CAMPO_FORMULARIO:PROFESSOR_RURAL", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new DadoCandidatoView(
+            Guid.CreateVersion7(), "PROFESSOR_RURAL", "Professor da rede pública rural", "Descrição do dado.",
+            CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO", "CAMPO_FORMULARIO:PROFESSOR_RURAL", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
     ];
 
     private static IReadOnlyList<RegraCatalogo> CriteriosDoCatalogo() =>

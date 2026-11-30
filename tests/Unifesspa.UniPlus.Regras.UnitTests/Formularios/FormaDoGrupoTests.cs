@@ -129,6 +129,6 @@ public sealed class FormaDoGrupoTests
             subitens ?? [("PARENTESCO_MEMBRO_FAMILIA", null, false)],
             new ExibicaoEObrigatoriedade(exibicao, obrigatoriedade ?? Obrigatoriedade.Sempre));
 
-    private static PredicadoDnf Predicado(string fato) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+    private static PredicadoDnf Predicado(string dado) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 }

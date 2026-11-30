@@ -38,7 +38,7 @@ internal static class DocumentosAvaliadosDaInscricao
             .ToDictionary(static f => f.Fase, static f => (IReadOnlyList<PendenciaDaAvaliacao>)f.Pendencias);
 
     /// <summary>
-    /// A situação do documento conforme a avaliação da comprovação: o que depende de fato de fase
+    /// A situação do documento conforme a avaliação da comprovação: o que depende de dado de fase
     /// posterior chega bloqueada, e por isso indeterminada, e não se confunde com a que espera uma
     /// resposta do candidato.
     /// </summary>

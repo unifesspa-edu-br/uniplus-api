@@ -15,10 +15,10 @@ internal static class CorposDasRequisicoesDoProcesso
 {
     private static readonly int PrimeiraOrdem = ConjuntoBasicoDaInscricao.Itens.Count;
 
-    public static object ItensDoFormulario(string fatoDoGrupo) => new
+    public static object ItensDoFormulario(string dadoDoGrupo) => new
     {
-        itens = new object[] { ItemDoFatoSensivel() },
-        grupos = new object[] { GrupoDeResponsaveis(fatoDoGrupo) },
+        itens = new object[] { ItemDoDadoSensivel() },
+        grupos = new object[] { GrupoDeResponsaveis(dadoDoGrupo) },
     };
 
     public static object RegraDeDocumento(Guid faseId, Guid tipoDocumentoId, string[] comprova) => new
@@ -31,7 +31,7 @@ internal static class CorposDasRequisicoesDoProcesso
             aplicabilidade = new { tipo = "GERAL", condicoes = Array.Empty<object>() },
             indeferimento = new { obrigatorio = false, basesLegais = Array.Empty<object>() },
             requisitos = RequisitosDoDocumentoDeTeste.QualquerFormatoEmJson,
-            fatosComprovados = comprova,
+            dadosComprovados = comprova,
         },
     };
 
@@ -50,15 +50,15 @@ internal static class CorposDasRequisicoesDoProcesso
         },
     };
 
-    private static object ItemDoFatoSensivel() =>
+    private static object ItemDoDadoSensivel() =>
         FormularioDeInscricaoHttp.Item(
-            FatosDoCenario.Sensivel, PrimeiraOrdem, FatosDoCenario.Sensivel, "SIM_OU_NAO", "NUNCA", paginaCodigo: FormularioDeInscricaoHttp.Secao);
+            DadosDoCenario.Sensivel, PrimeiraOrdem, DadosDoCenario.Sensivel, "SIM_OU_NAO", "NUNCA", paginaCodigo: FormularioDeInscricaoHttp.Secao);
 
-    private static object GrupoDeResponsaveis(string fatoDoGrupo) =>
+    private static object GrupoDeResponsaveis(string dadoDoGrupo) =>
         FormularioDeInscricaoHttp.Grupo(
-            FatosDoCenario.GrupoDeResponsaveis, PrimeiraOrdem + 1, "Responsáveis legais", FormularioDeInscricaoHttp.Secao,
-            [RgDoResponsavel(fatoDoGrupo)], new OcorrenciasDoGrupoInput(0, false, 3));
+            DadosDoCenario.GrupoDeResponsaveis, PrimeiraOrdem + 1, "Responsáveis legais", FormularioDeInscricaoHttp.Secao,
+            [RgDoResponsavel(dadoDoGrupo)], new OcorrenciasDoGrupoInput(0, false, 3));
 
-    private static object RgDoResponsavel(string fatoDoGrupo) =>
-        FormularioDeInscricaoHttp.Item(fatoDoGrupo, 0, "RG do responsável", "TEXTO", "NUNCA");
+    private static object RgDoResponsavel(string dadoDoGrupo) =>
+        FormularioDeInscricaoHttp.Item(dadoDoGrupo, 0, "RG do responsável", "TEXTO", "NUNCA");
 }

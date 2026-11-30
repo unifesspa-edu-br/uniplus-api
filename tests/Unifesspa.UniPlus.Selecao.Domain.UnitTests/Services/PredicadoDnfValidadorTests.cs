@@ -16,12 +16,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Cobre CA-06 a CA-09 e CA-12 (ADR-0111 — matriz operador × domínio).</summary>
 public sealed class PredicadoDnfValidadorTests
 {
-    private static readonly Dictionary<string, DescritorFatoCandidato> Vocabulario = new()
+    private static readonly Dictionary<string, DescritorDadoCandidato> Vocabulario = new()
     {
-        ["PCD"] = DescritorFatoCandidato.Criar("PCD", TipoDominioFato.Booleano, null).Value!,
-        ["FAIXA_ETARIA"] = DescritorFatoCandidato.Criar("FAIXA_ETARIA", TipoDominioFato.Numerico, null).Value!,
-        ["COR_RACA"] = DescritorFatoCandidato.Criar(
-            "COR_RACA", TipoDominioFato.CategoricoEstatico, ["BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA", "NAO_INFORMADO"]).Value!,
+        ["PCD"] = DescritorDadoCandidato.Criar("PCD", TipoDominioDado.Booleano, null).Value!,
+        ["FAIXA_ETARIA"] = DescritorDadoCandidato.Criar("FAIXA_ETARIA", TipoDominioDado.Numerico, null).Value!,
+        ["COR_RACA"] = DescritorDadoCandidato.Criar(
+            "COR_RACA", TipoDominioDado.CategoricoEstatico, ["BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA", "NAO_INFORMADO"]).Value!,
     };
 
     private static JsonElement Json(string raw)
@@ -33,17 +33,17 @@ public sealed class PredicadoDnfValidadorTests
     private static PredicadoDnf PredicadoDe(CondicaoDnf condicao) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([(0, condicao)]).Value!;
 
-    private static Result Validar(CondicaoDnf condicao, IReadOnlySet<string>? fatosColetados = null) =>
-        PredicadoDnfValidador.Validar(PredicadoDe(condicao), Vocabulario, fatosColetados);
+    private static Result Validar(CondicaoDnf condicao, IReadOnlySet<string>? dadosColetados = null) =>
+        PredicadoDnfValidador.Validar(PredicadoDe(condicao), Vocabulario, dadosColetados);
 
     [Theory]
     [InlineData("PCD", Operador.Igual, "\"texto\"", TipoDeValorEsperado.VerdadeiroOuFalso)]
     [InlineData("FAIXA_ETARIA", Operador.Igual, "18.5", TipoDeValorEsperado.NumeroInteiro)]
     [InlineData("COR_RACA", Operador.Igual, "12", TipoDeValorEsperado.Texto)]
     [InlineData("COR_RACA", Operador.AlgumDe, "[12]", TipoDeValorEsperado.ListaDeTextos)]
-    public void ValidarComCausa_ValorInvalido_InformaTipoEsperado(string fato, Operador operador, string valor, TipoDeValorEsperado esperado)
+    public void ValidarComCausa_ValorInvalido_InformaTipoEsperado(string dado, Operador operador, string valor, TipoDeValorEsperado esperado)
     {
-        CondicaoDnf condicao = CondicaoDnf.Criar(fato, operador, Json(valor)).Value!;
+        CondicaoDnf condicao = CondicaoDnf.Criar(dado, operador, Json(valor)).Value!;
         (Result Resultado, string? Causa, TipoDeValorEsperado? TipoEsperado) resultado = PredicadoDnfValidador.ValidarComCausa(PredicadoDe(condicao), Vocabulario);
         resultado.Resultado.Error!.Code.Should().Be("PredicadoDnf.ValorIncompativelComTipo");
         resultado.TipoEsperado.Should().Be(esperado);
@@ -58,21 +58,21 @@ public sealed class PredicadoDnfValidadorTests
         resultado.TipoEsperado.Should().BeNull();
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Fato_Desconhecido")]
-    public void PredicadoDnfValidador_Rejeita_Fato_Desconhecido()
+    [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Dado_Desconhecido")]
+    public void PredicadoDnfValidador_Rejeita_Dado_Desconhecido()
     {
-        CondicaoDnf condicao = CondicaoDnf.Criar("FATO_INEXISTENTE", Operador.Igual, Json("true")).Value!;
+        CondicaoDnf condicao = CondicaoDnf.Criar("DADO_INEXISTENTE", Operador.Igual, Json("true")).Value!;
 
         Result resultado = Validar(condicao);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("PredicadoDnf.FatoDesconhecido");
-        resultado.Error.Message.Should().Contain("FATO_INEXISTENTE");
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("[0][0].fato");
+        resultado.Error!.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
+        resultado.Error.Message.Should().Contain("DADO_INEXISTENTE");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("[0][0].dado");
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Aceita_Fato_Conhecido")]
-    public void PredicadoDnfValidador_Aceita_Fato_Conhecido()
+    [Fact(DisplayName = "PredicadoDnfValidador_Aceita_Dado_Conhecido")]
+    public void PredicadoDnfValidador_Aceita_Dado_Conhecido()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("PCD", Operador.Igual, Json("true")).Value!;
 
@@ -118,7 +118,7 @@ public sealed class PredicadoDnfValidadorTests
         Result resultado = Validar(condicao);
 
         resultado.Error!.Message.Should().Be(
-            "O operador MAIOR_IGUAL não é compatível com o fato 'PCD', de domínio booleano. Os operadores admitidos são IGUAL, DIFERENTE.");
+            "O operador MAIOR_IGUAL não é compatível com o dado 'PCD', de domínio booleano. Os operadores admitidos são IGUAL, DIFERENTE.");
     }
 
     [Theory(DisplayName = "PredicadoDnfValidador_Aceita_Numerico_Com_Comparacao")]
@@ -143,8 +143,8 @@ public sealed class PredicadoDnfValidadorTests
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("[0][0].valor");
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Valor_Decimal_Em_Fato_Numerico")]
-    public void PredicadoDnfValidador_Rejeita_Valor_Decimal_Em_Fato_Numerico()
+    [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Valor_Decimal_Em_Dado_Numerico")]
+    public void PredicadoDnfValidador_Rejeita_Valor_Decimal_Em_Dado_Numerico()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("FAIXA_ETARIA", Operador.Igual, Json("18.5")).Value!;
 
@@ -154,8 +154,8 @@ public sealed class PredicadoDnfValidadorTests
         resultado.Error!.Code.Should().Be("PredicadoDnf.ValorIncompativelComTipo");
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Aceita_Valor_Inteiro_Em_Fato_Numerico")]
-    public void PredicadoDnfValidador_Aceita_Valor_Inteiro_Em_Fato_Numerico()
+    [Fact(DisplayName = "PredicadoDnfValidador_Aceita_Valor_Inteiro_Em_Dado_Numerico")]
+    public void PredicadoDnfValidador_Aceita_Valor_Inteiro_Em_Dado_Numerico()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("FAIXA_ETARIA", Operador.Igual, Json("18")).Value!;
 
@@ -190,8 +190,8 @@ public sealed class PredicadoDnfValidadorTests
         Validar(condicao).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Fato_Nao_Coletado_Pelo_Processo")]
-    public void PredicadoDnfValidador_Rejeita_Fato_Nao_Coletado_Pelo_Processo()
+    [Fact(DisplayName = "PredicadoDnfValidador_Rejeita_Dado_Nao_Coletado_Pelo_Processo")]
+    public void PredicadoDnfValidador_Rejeita_Dado_Nao_Coletado_Pelo_Processo()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("PCD", Operador.Igual, Json("true")).Value!;
         HashSet<string> coletados = ["COR_RACA"];
@@ -199,11 +199,11 @@ public sealed class PredicadoDnfValidadorTests
         Result resultado = Validar(condicao, coletados);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("PredicadoDnf.FatoNaoColetadoPeloProcesso");
+        resultado.Error!.Code.Should().Be("PredicadoDnf.DadoNaoColetadoPeloProcesso");
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Aceita_Fato_Coletado_Pelo_Processo")]
-    public void PredicadoDnfValidador_Aceita_Fato_Coletado_Pelo_Processo()
+    [Fact(DisplayName = "PredicadoDnfValidador_Aceita_Dado_Coletado_Pelo_Processo")]
+    public void PredicadoDnfValidador_Aceita_Dado_Coletado_Pelo_Processo()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("PCD", Operador.Igual, Json("true")).Value!;
         HashSet<string> coletados = ["PCD"];
@@ -211,31 +211,31 @@ public sealed class PredicadoDnfValidadorTests
         Validar(condicao, coletados).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador_Sem_FatosColetados_Nao_Aplica_Checagem_Extra")]
-    public void PredicadoDnfValidador_Sem_FatosColetados_Nao_Aplica_Checagem_Extra()
+    [Fact(DisplayName = "PredicadoDnfValidador_Sem_DadosColetados_Nao_Aplica_Checagem_Extra")]
+    public void PredicadoDnfValidador_Sem_DadosColetados_Nao_Aplica_Checagem_Extra()
     {
         CondicaoDnf condicao = CondicaoDnf.Criar("PCD", Operador.Igual, Json("true")).Value!;
 
-        Validar(condicao, fatosColetados: null).IsSuccess.Should().BeTrue();
+        Validar(condicao, dadosColetados: null).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "PredicadoDnfValidador aceita quando o fato é desconhecido no vocabulário mesmo com fatosColetados informado — desconhecido tem precedência")]
-    public void PredicadoDnfValidador_FatoDesconhecido_TemPrecedenciaSobreNaoColetado()
+    [Fact(DisplayName = "PredicadoDnfValidador aceita quando o dado é desconhecido no vocabulário mesmo com dadosColetados informado — desconhecido tem precedência")]
+    public void PredicadoDnfValidador_DadoDesconhecido_TemPrecedenciaSobreNaoColetado()
     {
-        CondicaoDnf condicao = CondicaoDnf.Criar("FATO_INEXISTENTE", Operador.Igual, Json("true")).Value!;
-        HashSet<string> coletados = ["FATO_INEXISTENTE"];
+        CondicaoDnf condicao = CondicaoDnf.Criar("DADO_INEXISTENTE", Operador.Igual, Json("true")).Value!;
+        HashSet<string> coletados = ["DADO_INEXISTENTE"];
 
         Result resultado = Validar(condicao, coletados);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("PredicadoDnf.FatoDesconhecido");
+        resultado.Error!.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
     }
 
     // ── Domínio categórico dinâmico ──
 
-    private static readonly Dictionary<string, DescritorFatoCandidato> VocabularioComDinamico = new(Vocabulario)
+    private static readonly Dictionary<string, DescritorDadoCandidato> VocabularioComDinamico = new(Vocabulario)
     {
-        ["MODALIDADE"] = DescritorFatoCandidato.Criar("MODALIDADE", TipoDominioFato.CategoricoDinamico, null).Value!,
+        ["MODALIDADE"] = DescritorDadoCandidato.Criar("MODALIDADE", TipoDominioDado.CategoricoDinamico, null).Value!,
     };
 
     private static Result ValidarComDominioDinamico(
@@ -296,9 +296,9 @@ public sealed class PredicadoDnfValidadorTests
     [InlineData("PCD", "false")]
     [InlineData("FAIXA_ETARIA", "18")]
     [InlineData("COR_RACA", "\"PARDA\"")]
-    public void PredicadoDnfValidador_Aceita_Diferente_EmTodoDominioDeIgual(string fato, string valorJson)
+    public void PredicadoDnfValidador_Aceita_Diferente_EmTodoDominioDeIgual(string dado, string valorJson)
     {
-        CondicaoDnf condicao = CondicaoDnf.Criar(fato, Operador.Diferente, Json(valorJson)).Value!;
+        CondicaoDnf condicao = CondicaoDnf.Criar(dado, Operador.Diferente, Json(valorJson)).Value!;
 
         Validar(condicao).IsSuccess.Should().BeTrue();
     }
@@ -314,9 +314,9 @@ public sealed class PredicadoDnfValidadorTests
     [Theory(DisplayName = "NENHUM_DE é recusado em booleano/numérico — a matriz só admite NENHUM_DE onde ALGUM_DE vale")]
     [InlineData("PCD", "[true]")]
     [InlineData("FAIXA_ETARIA", "[18,19]")]
-    public void PredicadoDnfValidador_Rejeita_NaoEm_BooleanoOuNumerico(string fato, string valorJson)
+    public void PredicadoDnfValidador_Rejeita_NaoEm_BooleanoOuNumerico(string dado, string valorJson)
     {
-        CondicaoDnf condicao = CondicaoDnf.Criar(fato, Operador.NenhumDe, Json(valorJson)).Value!;
+        CondicaoDnf condicao = CondicaoDnf.Criar(dado, Operador.NenhumDe, Json(valorJson)).Value!;
 
         Result resultado = Validar(condicao);
 

@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 
 /// <summary>
 /// O modelo serve a este processo: está ativo, é do tipo dele ou de todos os tipos, e os pressupostos —
-/// fatos da inscrição que ele cita — são coletados pelos formulários que coletam a inscrição do processo.
+/// dados da inscrição que ele cita — são coletados pelos formulários que coletam a inscrição do processo.
 /// </summary>
 internal static class ConferenciaDoModeloNoProcesso
 {
@@ -53,7 +53,7 @@ internal static class ConferenciaDoModeloNoProcesso
     {
         HashSet<Guid> formularios = [.. processo.Declaracao().DaInscricao().Select(static f => f.Id)];
         return new(
-            processo.FatosColetados.Where(f => f.FormularioId is { } id && formularios.Contains(id)).Select(static f => f.FatoCodigo),
+            processo.DadosColetados.Where(f => f.FormularioId is { } id && formularios.Contains(id)).Select(static f => f.DadoCodigo),
             StringComparer.Ordinal);
     }
 }

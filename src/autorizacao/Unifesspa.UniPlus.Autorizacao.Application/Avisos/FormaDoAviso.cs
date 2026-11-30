@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Autorizacao.Application.Avisos;
 
-/// <summary>Como o fato do aviso aconteceu, para os avisos que mudam de texto conforme a forma.</summary>
+/// <summary>Como o dado do aviso aconteceu, para os avisos que mudam de texto conforme a forma.</summary>
 public enum FormaDoAviso
 {
     /// <summary>A migração da concessão foi recusada.</summary>

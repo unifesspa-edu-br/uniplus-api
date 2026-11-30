@@ -50,7 +50,7 @@ public sealed class SalvarInscricaoValidacaoDasRespostasTests
         SalvarRespostaDeTeste cenario = new(versao, OfertasDeTeste.ComDistribuicao(
             configuracaoBase, OfertasDeTeste.Distribuicao(ofertaA, "AC"), OfertasDeTeste.Distribuicao(ofertaB, "AC", "AC_FEM")));
         cenario.GravarOferta(ofertaB);
-        InscricaoRequest request = Resposta(OfertasDeTeste.FatoDaAcaoAfirmativa, OfertasDeTeste.ValorDaAcaoAfirmativa) with { OfertaCursoId = ofertaA };
+        InscricaoRequest request = Resposta(OfertasDeTeste.DadoDaAcaoAfirmativa, OfertasDeTeste.ValorDaAcaoAfirmativa) with { OfertaCursoId = ofertaA };
         Result<InscricaoDto> resultado = await cenario.SalvarAsync(request);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
@@ -87,7 +87,7 @@ public sealed class SalvarInscricaoValidacaoDasRespostasTests
 
     private static async Task<(Result<InscricaoDto> Resultado, IUnitOfWork UnitOfWork)> SalvarEnderecoAsync(IConferenciaEnderecoGeo geo)
     {
-        FatoColetado endereco = FatoColetadoDeTeste.Coletando("ENDERECO_RESIDENCIAL", 0)
+        DadoColetado endereco = DadoColetadoDeTeste.Coletando("ENDERECO_RESIDENCIAL", 0)
             .ComRotulo("Endereço residencial")
             .DoTipo(TipoDeCampo.Endereco)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -135,16 +135,16 @@ public sealed class SalvarInscricaoValidacaoDasRespostasTests
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    private static FatoColetado Apelido(int? tamanhoMaximo, Obrigatoriedade? obrigatoriedade = null) =>
-        FatoColetadoDeTeste.Coletando("APELIDO", 0)
+    private static DadoColetado Apelido(int? tamanhoMaximo, Obrigatoriedade? obrigatoriedade = null) =>
+        DadoColetadoDeTeste.Coletando("APELIDO", 0)
             .ComRotulo("Apelido")
             .DeTexto("LIVRE")
             .ComObrigatoriedade(obrigatoriedade ?? Obrigatoriedade.Sempre)
             .ComRestricoes(tamanhoMaximo is { } maximo ? [new TamanhoTexto(1, maximo)] : null)
             .Construir();
 
-    private static FatoColetado DataDeNascimento() =>
-        FatoColetadoDeTeste.Coletando("DATA_NASCIMENTO", 0)
+    private static DadoColetado DataDeNascimento() =>
+        DadoColetadoDeTeste.Coletando("DATA_NASCIMENTO", 0)
             .ComRotulo("Data de nascimento")
             .DoTipo(TipoDeCampo.Data)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -155,7 +155,7 @@ public sealed class SalvarInscricaoValidacaoDasRespostasTests
         GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 1)
             .ComOcorrencias(0, null)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(FatoColetadoDeTeste.Coletando("RG_NUMERO_MEMBRO", 0)
+            .ComCampos(DadoColetadoDeTeste.Coletando("RG_NUMERO_MEMBRO", 0)
                 .ComRotulo("RG do membro")
                 .DeTexto("LIVRE")
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)

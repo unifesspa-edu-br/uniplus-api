@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
+using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>
 /// A forma de um grupo repetível lida da entrada, a mesma no processo e no modelo: a forma do grupo e, quando ele inclui
@@ -45,9 +45,9 @@ public static class FormaDoGrupoNaEntrada
             entrada.Ordem,
             entrada.Rotulo,
             ocorrencias.ParaAConferenciaDaForma,
-            entrada.Subitens is null ? null : [.. entrada.Subitens.Select(static s => (s?.FatoCodigo, s?.PaginaCodigo, s?.Regras?.Impedimento is not null))],
+            entrada.Subitens is null ? null : [.. entrada.Subitens.Select(static s => (s?.DadoCodigo, s?.PaginaCodigo, s?.Regras?.Impedimento is not null))],
             regras);
 
-    private static CampoDoMembro Conforme(FatoColetadoInput? subitem) =>
-        (subitem?.FatoCodigo ?? string.Empty, false, Obrigatoriedade.Sempre, []);
+    private static CampoDoMembro Conforme(DadoColetadoInput? subitem) =>
+        (subitem?.DadoCodigo ?? string.Empty, false, Obrigatoriedade.Sempre, []);
 }

@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 /// <summary>
 /// O endpoint <c>PUT /processos-seletivos/{id}/regras-derivacao</c> (Story #985), fim a fim pelo
 /// HTTP. Prova o alvo derivado, a validação do <c>contribui</c> contra as modalidades ofertadas
-/// pelo processo, a composição com a coleta de fatos (a condição cita um fato coletado), o guard de
+/// pelo processo, a composição com a coleta de dados (a condição cita um dado coletado), o guard de
 /// rascunho e a autorização.
 /// </summary>
 [Collection(CascadingCollection.Name)]
@@ -30,19 +30,19 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 public sealed class DefinirRegrasDerivacaoEndpointTests
 {
     private const string Derivado = "EGRESSO_ESCOLA_PUBLICA";
-    private const string CampoDoFatoDaCondicao = "[0].regras[0].quando[0][0].fato";
+    private const string CampoDoDadoDaCondicao = "[0].regras[0].quando[0][0].dado";
 
     private readonly CascadingFixture _fixture;
 
     public DefinirRegrasDerivacaoEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
-    [Fact(DisplayName = "Derivação válida (condicional citando fato coletado) é aceita com 204 e persiste")]
+    [Fact(DisplayName = "Derivação válida (condicional citando dado coletado) é aceita com 204 e persiste")]
     public async Task Rascunho_DerivacaoValida_204()
     {
         Contexto ctx = await SemearRascunhoAsync(nameof(Rascunho_DerivacaoValida_204));
 
         // A condição cita COR_RACA, que o formulário de inscrição coleta na seção do conjunto básico.
-        (await ctx.PutFatosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ctx.PutDadosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         object[] corpo = RegrasComCondicaoDeCorRaca();
 
@@ -53,25 +53,25 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
         await VerificarDerivacaoGravadaAsync(ctx);
     }
 
-    [Fact(DisplayName = "Fato omitido na condição da regra é recusado com 400 no envelope e o ponteiro com os índices")]
-    public async Task Rascunho_FatoOmitidoNaCondicao_400NoEnvelope()
+    [Fact(DisplayName = "Dado omitido na condição da regra é recusado com 400 no envelope e o ponteiro com os índices")]
+    public async Task Rascunho_DadoOmitidoNaCondicao_400NoEnvelope()
     {
-        Contexto ctx = await SemearRascunhoAsync(nameof(Rascunho_FatoOmitidoNaCondicao_400NoEnvelope));
+        Contexto ctx = await SemearRascunhoAsync(nameof(Rascunho_DadoOmitidoNaCondicao_400NoEnvelope));
 
         HttpResponseMessage resposta = await ctx.PutRegrasAsync(RegrasComCondicao(new { operador = "IGUAL", valor = "PRETA" }));
 
-        await RecusaDeCampoObrigatorioAusente.ConferirAsync(resposta, CampoDoFatoDaCondicao);
+        await RecusaDeCampoObrigatorioAusente.ConferirAsync(resposta, CampoDoDadoDaCondicao);
     }
 
-    [Fact(DisplayName = "Fato null na condição da regra dá a mesma resposta do omitido")]
-    public async Task Rascunho_FatoNullNaCondicao_MesmaRespostaDoOmitido()
+    [Fact(DisplayName = "Dado null na condição da regra dá a mesma resposta do omitido")]
+    public async Task Rascunho_DadoNullNaCondicao_MesmaRespostaDoOmitido()
     {
-        Contexto ctx = await SemearRascunhoAsync(nameof(Rascunho_FatoNullNaCondicao_MesmaRespostaDoOmitido));
+        Contexto ctx = await SemearRascunhoAsync(nameof(Rascunho_DadoNullNaCondicao_MesmaRespostaDoOmitido));
 
         HttpResponseMessage resposta = await ctx.PutRegrasAsync(
-            RegrasComCondicao(new { fato = (string?)null, operador = "IGUAL", valor = "PRETA" }));
+            RegrasComCondicao(new { dado = (string?)null, operador = "IGUAL", valor = "PRETA" }));
 
-        await RecusaDeCampoObrigatorioAusente.ConferirAsync(resposta, CampoDoFatoDaCondicao);
+        await RecusaDeCampoObrigatorioAusente.ConferirAsync(resposta, CampoDoDadoDaCondicao);
     }
 
     [Fact(DisplayName = "A modalidade do candidato, que sai das modalidades ofertadas, é recusada com 422")]
@@ -96,7 +96,7 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
         [
             new
             {
-                codigoFato = "COR_RACA",
+                codigoDado = "COR_RACA",
                 regras = new object[] { new { ordem = 0, contribui = "PRETA", quando = (object?)null } },
             },
         ];
@@ -161,7 +161,7 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
     [
         new
         {
-            codigoFato = Derivado,
+            codigoDado = Derivado,
             regras = new object[] { new { ordem = 0, contribui = (string?)null, quando = new[] { new[] { condicao } } } },
         },
     ];
@@ -170,14 +170,14 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
     [
         new
         {
-            codigoFato = Derivado,
+            codigoDado = Derivado,
             regras = new object[]
             {
                 new
                 {
                     ordem = 0,
                     contribui = (string?)null,
-                    quando = new[] { new[] { new { fato = "COR_RACA", operador = "IGUAL", valor = "PRETA" } } },
+                    quando = new[] { new[] { new { dado = "COR_RACA", operador = "IGUAL", valor = "PRETA" } } },
                 },
             },
         },
@@ -187,16 +187,16 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
     {
         await using AsyncServiceScope scope = ctx.Api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        List<ConfiguracaoDerivacaoFato> configs = await db.Set<ConfiguracaoDerivacaoFato>().AsNoTracking()
+        List<ConfiguracaoDerivacaoDado> configs = await db.Set<ConfiguracaoDerivacaoDado>().AsNoTracking()
             .Where(c => c.ProcessoSeletivoId == ctx.ProcessoId).ToListAsync();
-        configs.Select(c => c.CodigoFato).Should().BeEquivalentTo([Derivado]);
+        configs.Select(c => c.CodigoDado).Should().BeEquivalentTo([Derivado]);
     }
 
     private static object[] RegraDeModalidadeDaOferta() =>
     [
         new
         {
-            codigoFato = "MODALIDADE",
+            codigoDado = "MODALIDADE",
             regras = new object[] { new { ordem = 0, contribui = "AC", quando = (object?)null } },
         },
     ];
@@ -205,7 +205,7 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
     [
         new
         {
-            codigoFato = Derivado,
+            codigoDado = Derivado,
             regras = new object[] { new { ordem = 0, contribui = (string?)null, quando = (object?)null } },
         },
     ];
@@ -219,7 +219,7 @@ public sealed class DefinirRegrasDerivacaoEndpointTests
 
     private sealed record Contexto(CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, Guid DocumentoId)
     {
-        public Task<HttpResponseMessage> PutFatosAsync(IReadOnlyList<object> corpo) =>
+        public Task<HttpResponseMessage> PutDadosAsync(IReadOnlyList<object> corpo) =>
             EnviarAsync(
                 HttpMethod.Put, FormularioDeInscricaoHttp.RotaDosItens(ProcessoId), FormularioDeInscricaoHttp.CorpoDosItens(corpo),
                 MakeIdempotencyKey(), Autenticacao.PlataformaAdmin);

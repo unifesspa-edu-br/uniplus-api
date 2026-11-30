@@ -60,7 +60,7 @@ public sealed class ImpedimentoEndpointTests
     {
         impedimento.GetProperty("mensagem").GetString().Should().Be(Mensagem);
         JsonElement condicao = impedimento.GetProperty("quando").EnumerateArray().Single().EnumerateArray().Single();
-        condicao.GetProperty("fato").GetString().Should().Be("QUILOMBOLA");
+        condicao.GetProperty("dado").GetString().Should().Be("QUILOMBOLA");
         condicao.GetProperty("valor").GetBoolean().Should().BeTrue();
     }
 
@@ -69,14 +69,14 @@ public sealed class ImpedimentoEndpointTests
 
     private static object QuilombolaComImpedimento(string? mensagem) => new
     {
-        fatoCodigo = "QUILOMBOLA",
+        dadoCodigo = "QUILOMBOLA",
         ordem = FormularioDeTeste.PrimeiraOrdemDeInscricao,
         paginaCodigo = FormularioDeTeste.Secao,
         apresentacao = new { rotulo = "Quilombola", tipoDeCampo = "SIM_OU_NAO" },
         regras = new
         {
             obrigatoriedade = new { tipo = "SEMPRE" },
-            impedimento = new { quando = new[] { new[] { new { fato = "QUILOMBOLA", operador = "IGUAL", valor = true } } }, mensagem },
+            impedimento = new { quando = new[] { new[] { new { dado = "QUILOMBOLA", operador = "IGUAL", valor = true } } }, mensagem },
         },
     };
 

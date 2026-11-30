@@ -188,7 +188,7 @@ public sealed class RetificacaoPeloDocumentoTests
         await cenario.Servicos.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
-    [Fact(DisplayName = "Os atos do processo são lidos uma só vez na retificação: o ciclo recursal usa os itens que os fatos da execução já trouxeram")]
+    [Fact(DisplayName = "Os atos do processo são lidos uma só vez na retificação: o ciclo recursal usa os itens que os dados da execução já trouxeram")]
     public async Task Retificacao_LeOsAtosUmaSoVez()
     {
         CenarioDeRetificacaoPublicada cenario = Publicado();

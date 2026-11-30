@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
 /// <summary>
 /// As fases de uma edição do cronograma enquanto são montadas a partir do payload, resolvendo no cadastro atual a
-/// tipo de fase, a unidade responsável, as bancas, os produtos, a regra de recurso e o vocabulário de fatos do enquadramento
+/// tipo de fase, a unidade responsável, as bancas, os produtos, a regra de recurso e o vocabulário de dados do enquadramento
 /// da regra de homologação (ADR-0125). Guarda o que a
 /// edição acumula, as fases montadas e as recusas, e por isso vive só pela duração dela.
 /// </summary>
@@ -89,10 +89,10 @@ internal sealed class FasesEmMontagem
         if (input.ReferenciaTemporalDosDados is not { } referencia) return;
         bool fora = referencia.TipoFaseId is { } id && !fases.Any(f => f.TipoFaseId == id);
         Guid? faseId = IdDaFaseCitada(referencia.TipoFaseId);
-        Result<ReferenciaTemporalFatos> criada = ReferenciaTemporalFatos.Criar(referencia.Tipo, referencia.Data, faseId);
+        Result<ReferenciaTemporalDados> criada = ReferenciaTemporalDados.Criar(referencia.Tipo, referencia.Data, faseId);
         _recusas.AddRange(criada.Errors.Select(e => ComIndice(NoCampoDaReferencia(e), indice)));
         if (fora) _recusas.Add(new($"fases[{indice}].referenciaTemporalDosDados.tipoFaseId", new DomainError(
-            "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso", "A fase de referência da data deve ser uma das fases do cronograma do processo.")));
+            "ReferenciaTemporalDados.FaseNaoPertenceAoProcesso", "A fase de referência da data deve ser uma das fases do cronograma do processo.")));
         if (criada.IsSuccess && !fora) _fases.FirstOrDefault(f => f.TipoFaseOrigemId == input.TipoFaseId)?.DefinirReferenciaTemporalDosDados(criada.Value);
     }
 

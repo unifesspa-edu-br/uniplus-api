@@ -20,14 +20,14 @@ public sealed class CondicaoGatilhoTests
 {
     private static JsonElement Json(string valorJson) => JsonDocument.Parse(valorJson).RootElement.Clone();
 
-    [Fact(DisplayName = "Criar aceita cláusula/fato/operador/valor coerentes")]
+    [Fact(DisplayName = "Criar aceita cláusula/dado/operador/valor coerentes")]
     public void Criar_DadosCoerentes_Aceita()
     {
         Result<CondicaoGatilho> resultado = CondicaoGatilho.Criar(0, "SEXO", Operador.Igual, Json("\"MASCULINO\""));
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.Clausula.Should().Be(0);
-        resultado.Value.Fato.Should().Be("SEXO");
+        resultado.Value.Dado.Should().Be("SEXO");
         resultado.Value.Operador.Should().Be(Operador.Igual);
     }
 
@@ -40,13 +40,13 @@ public sealed class CondicaoGatilhoTests
         resultado.Error!.Code.Should().Be("CondicaoGatilho.ClausulaInvalida");
     }
 
-    [Fact(DisplayName = "Criar propaga a falha de forma de CondicaoDnf (fato vazio)")]
-    public void Criar_FatoVazio_PropagaErroDeCondicaoDnf()
+    [Fact(DisplayName = "Criar propaga a falha de forma de CondicaoDnf (dado vazio)")]
+    public void Criar_DadoVazio_PropagaErroDeCondicaoDnf()
     {
         Result<CondicaoGatilho> resultado = CondicaoGatilho.Criar(0, "  ", Operador.Igual, Json("\"MASCULINO\""));
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("CondicaoDnf.FatoObrigatorio");
+        resultado.Error!.Code.Should().Be("CondicaoDnf.DadoObrigatorio");
     }
 
     [Fact(DisplayName = "Criar aceita ALGUM_DE com array vazio — a forma admite lista vazia (semântica de avaliação é de PredicadoDnf, não desta factory)")]

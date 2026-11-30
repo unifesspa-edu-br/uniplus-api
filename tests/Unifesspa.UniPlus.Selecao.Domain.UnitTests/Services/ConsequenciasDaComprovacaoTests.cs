@@ -53,7 +53,7 @@ public sealed class ConsequenciasDaComprovacaoTests
     [Fact(DisplayName = "Grupo que exige todos os itens aplica as consequências dos itens não cumpridos")]
     public void GrupoDeTodos_AplicaConsequenciaDosItensNaoCumpridos()
     {
-        DocumentoExigido primeiroDocumento = DocumentoCondicional("FATO_X", "ELIMINA_DO_PROCESSO");
+        DocumentoExigido primeiroDocumento = DocumentoCondicional("DADO_X", "ELIMINA_DO_PROCESSO");
         DocumentoExigido segundoDocumento = DocumentoGeral("RETIRA_A_MODALIDADE");
         RegraDeComprovacao primeiraRegra = RegraDeComprovacao.CriarRegraDeDocumento(primeiroDocumento, 0).Value!;
         RegraDeComprovacao segundaRegra = RegraDeComprovacao.CriarRegraDeDocumento(segundoDocumento, 1).Value!;

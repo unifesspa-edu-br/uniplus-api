@@ -10,13 +10,13 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 internal static class VinculosDasPartesNaoLidas
 {
-    public static VinculosDeFatos De(ConteudoLido conteudo)
+    public static VinculosDeDados De(ConteudoLido conteudo)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
-        return VinculosDeFatos.Unir(
+        return VinculosDeDados.Unir(
         [
-            VinculosDeFatos.De(
-                conteudo.PartesNaoLidas.Campos.Select(static c => c.FatoCodigo).Concat(conteudo.PartesNaoLidas.FatosPorOpcaoDeDocumentos), []),
+            VinculosDeDados.De(
+                conteudo.PartesNaoLidas.Campos.Select(static c => c.DadoCodigo).Concat(conteudo.PartesNaoLidas.DadosPorOpcaoDeDocumentos), []),
             .. conteudo.Grupos.CamposDeGruposNaoLidos.Select(static c => c.Campo.Vinculos()),
             .. conteudo.Documentos.DocumentosDeGruposNaoLidos.Select(static d => d.Documento.Vinculos()),
         ]);

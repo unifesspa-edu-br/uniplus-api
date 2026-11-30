@@ -125,7 +125,7 @@ public sealed class SubmeterInscricaoOfertaEModalidadeTests
         processo.DefinirDistribuicaoVagas(
             [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(PredicadoDnf.CriarDeCondicoesAgrupadas(
                 [(0, CondicaoDnf.Criar("CONCORRER_PCD", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!)],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
     [Fact(DisplayName = "Sem nenhuma modalidade aplicável, o envio é recusado no campo de que ela depende, sem gravar nada")]
     public async Task Handle_NenhumaModalidade_RecusaNoCampoQueADecide()
@@ -160,7 +160,7 @@ public sealed class SubmeterInscricaoOfertaEModalidadeTests
             ajustar: processo => processo.DefinirDistribuicaoVagas(
                 [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(PredicadoDnf.CriarDeCondicoesAgrupadas(
                     [(0, CondicaoDnf.Criar("MUNICIPIO_RESIDENCIA", Operador.Igual, JsonSerializer.SerializeToElement(Belem)).Value!)]).Value!)],
-                FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue(),
+                DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue(),
             geo: GeoQueConhece().Indisponivel());
 
         resultado.Error!.Code.Should().Be(ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel);
@@ -193,7 +193,7 @@ public sealed class SubmeterInscricaoOfertaEModalidadeTests
             },
             ajustar: AmplaSoComDeficiencia);
 
-        resultado.Errors.Should().Contain(e => e.Field == "MODALIDADE" && e.Error.Code == InscricaoErrorCodes.FatoForaDoFormulario);
+        resultado.Errors.Should().Contain(e => e.Field == "MODALIDADE" && e.Error.Code == InscricaoErrorCodes.DadoForaDoFormulario);
         inscricao.Formulario.Derivados.Should().NotContainKey("MODALIDADE");
         inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("MODALIDADE");
     }

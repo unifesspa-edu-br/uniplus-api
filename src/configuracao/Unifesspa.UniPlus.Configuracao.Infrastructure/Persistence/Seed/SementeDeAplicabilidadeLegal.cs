@@ -7,11 +7,11 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
-using Atomo = (string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, object Valor);
+using Atomo = (string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, object Valor);
 
 /// <summary>
 /// As regras de aplicabilidade das modalidades do catálogo legal fixo (ADR-0144, UNI-REQ-0076,
-/// UNI-REQ-0096): quem concorre a cada uma, pelos fatos do candidato. Cada regra é o critério da
+/// UNI-REQ-0096): quem concorre a cada uma, pelos dados do candidato. Cada regra é o critério da
 /// própria modalidade, sem citar outra.
 /// </summary>
 /// <remarks>
@@ -34,8 +34,8 @@ using Atomo = (string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, ob
 /// </remarks>
 internal static class SementeDeAplicabilidadeLegal
 {
-    private static readonly Atomo OptouPelasCotas = (OpcaoPelasCotasDaLei.Fato, Operador.Igual, true);
-    private static readonly Atomo NaoOptouPelasCotas = (OpcaoPelasCotasDaLei.Fato, Operador.Igual, false);
+    private static readonly Atomo OptouPelasCotas = (OpcaoPelasCotasDaLei.Dado, Operador.Igual, true);
+    private static readonly Atomo NaoOptouPelasCotas = (OpcaoPelasCotasDaLei.Dado, Operador.Igual, false);
     private static readonly Atomo Renda = ("BAIXA_RENDA", Operador.Igual, true);
     private static readonly Atomo ConcorrerRenda = ("CONCORRER_RENDA", Operador.Igual, true);
     private static readonly Atomo PretaOuParda = ("COR_RACA", Operador.AlgumDe, new[] { "PRETA", "PARDA" });
@@ -88,7 +88,7 @@ internal static class SementeDeAplicabilidadeLegal
     private static PredicadoDnf Regra(params Atomo[][] clausulas) =>
         Exigir(PredicadoDnf.CriarDeCondicoesAgrupadas(
             [.. clausulas.SelectMany(static (atomos, indice) => atomos.Select(a =>
-                (indice, Exigir(CondicaoDnf.Criar(a.Fato, a.Operador, JsonSerializer.SerializeToElement(a.Valor))))))]));
+                (indice, Exigir(CondicaoDnf.Criar(a.Dado, a.Operador, JsonSerializer.SerializeToElement(a.Valor))))))]));
 
     /// <summary>A regra é fixa na semente: o que o domínio recusasse aqui é defeito, não recusa ao usuário.</summary>
     private static T Exigir<T>(Result<T> resultado) =>

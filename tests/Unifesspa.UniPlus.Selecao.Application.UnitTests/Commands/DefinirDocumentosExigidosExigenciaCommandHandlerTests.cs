@@ -23,7 +23,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDocumentosExigidos;
 
 /// <summary>
-/// A exigência de documento: o processo e o tipo de documento existem, o modelo confirmado é copiado, a proteção do tipo e os fatos comprovados são congelados e só o vínculo novo não aprovado é recusado.
+/// A exigência de documento: o processo e o tipo de documento existem, o modelo confirmado é copiado, a proteção do tipo e os dados comprovados são congelados e só o vínculo novo não aprovado é recusado.
 /// </summary>
 public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
 {
@@ -78,22 +78,22 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         cenario.Processo.DocumentosExigidos.Should().ContainSingle(d => d.TipoDocumentoCodigo == "IDENTIDADE");
         await cenario.Mocks.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
-        await cenario.Mocks.FatoCandidatoReader.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
+        await cenario.Mocks.DadoCandidatoReader.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Handle congela na exigência a proteção do tipo de documento e os fatos que ela comprova")]
-    public async Task Handle_CongelaAProtecaoDoTipoEOsFatosComprovados()
+    [Fact(DisplayName = "Handle congela na exigência a proteção do tipo de documento e os dados que ela comprova")]
+    public async Task Handle_CongelaAProtecaoDoTipoEOsDadosComprovados()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase().ComTipoDeDocumento(LaudoMedico);
 
-        Result resultado = await cenario.DefinirAsync(cenario.ItemGeral().ComFatosComprovados("TIPO_DEFICIENCIA"));
+        Result resultado = await cenario.DefinirAsync(cenario.ItemGeral().ComDadosComprovados("TIPO_DEFICIENCIA"));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         DocumentoExigido exigencia = cenario.Processo.DocumentosExigidos.Should().ContainSingle().Which;
         exigencia.ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Sensivel);
         exigencia.FinalidadeTratamento.Should().Be("Comprovação do atendimento especializado.");
         exigencia.HipoteseLegal.Should().Be("TUTELA_DA_SAUDE");
-        exigencia.FatosComprovados.Should().Equal("TIPO_DEFICIENCIA");
+        exigencia.DadosComprovados.Should().Equal("TIPO_DEFICIENCIA");
     }
 
     [Fact(DisplayName = "Tipo de documento sem a proteção aprovada não entra em exigência nova, mas continua onde o processo já o exige")]
@@ -129,11 +129,11 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         TipoDocumentoView tipoPendente = LaudoMedico(cenario.TipoDocumentoId) with { ProtecaoAprovada = false };
-        cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([FatoTipoDeficiencia() with { ProtecaoAprovada = false }]);
+        cenario.Mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns([DadoTipoDeficiencia() with { ProtecaoAprovada = false }]);
 
-        Result recusa = await HandleComTipoAsync(cenario, cenario.Comando(cenario.ItemGeral().ComFatosComprovados("TIPO_DEFICIENCIA")), tipoPendente);
+        Result recusa = await HandleComTipoAsync(cenario, cenario.Comando(cenario.ItemGeral().ComDadosComprovados("TIPO_DEFICIENCIA")), tipoPendente);
 
-        recusa.Errors.Select(static e => e.Error.Code).Should().Equal("DocumentoExigido.TipoDocumentoComProtecaoPendente", "VinculoCatalogo.FatoComProtecaoPendente");
+        recusa.Errors.Select(static e => e.Error.Code).Should().Equal("DocumentoExigido.TipoDocumentoComProtecaoPendente", "VinculoCatalogo.DadoComProtecaoPendente");
         recusa.Errors[1].Error.Message.Should().StartWith("O dado do candidato 'Tipo de deficiência' aguarda a aprovação do Representante do controlador");
         cenario.Processo.DocumentosExigidos.Should().BeEmpty();
     }
@@ -141,7 +141,7 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
     [Fact(DisplayName = "O tipo de documento pendente acompanha a condição recusada da mesma exigência, e as recusas de tipo saem juntas, na ordem do pedido")]
     public async Task Handle_TipoPendenteECondicaoRecusada_RecusaAsDuasCausas()
     {
-        CenarioDaExigencia cenario = ProcessoComUmaFase([FatoTipoDeficiencia()]);
+        CenarioDaExigencia cenario = ProcessoComUmaFase([DadoTipoDeficiencia()]);
         TipoDocumentoView tipoPendente = LaudoMedico(cenario.TipoDocumentoId) with { ProtecaoAprovada = false };
         DefinirDocumentosExigidosCommand command = new(cenario.Processo.Id,
         [
@@ -152,7 +152,7 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
         Result recusa = await HandleComTipoAsync(cenario, command, tipoPendente);
 
         recusa.Errors.Select(static e => e.Error.Code).Should().Equal(
-            "PredicadoDnf.FatoNaoColetadoPeloProcesso", "DocumentoExigido.TipoDocumentoComProtecaoPendente", "DocumentoExigido.TipoDocumentoComProtecaoPendente");
+            "PredicadoDnf.DadoNaoColetadoPeloProcesso", "DocumentoExigido.TipoDocumentoComProtecaoPendente", "DocumentoExigido.TipoDocumentoComProtecaoPendente");
         recusa.Errors[1].Error.Message.Should().StartWith("No item 1 da lista: O tipo de documento 'Laudo médico'");
         recusa.Errors[2].Error.Message.Should().StartWith("No item 2 da lista: O tipo de documento 'Laudo médico'");
         cenario.Processo.DocumentosExigidos.Should().BeEmpty();
@@ -161,38 +161,38 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
     /// <summary>
     /// Já vinculado: a mesma entrada, sobre o catálogo que depois perdeu a aprovação, não é vínculo novo.
     /// </summary>
-    [Theory(DisplayName = "O fato comprovado novo, pendente na proteção ou desativado, é vínculo novo recusado; o que o processo já comprova continua")]
-    [InlineData("pendente", "VinculoCatalogo.FatoComProtecaoPendente")]
-    [InlineData("desativado", "VinculoCatalogo.FatoDesativado")]
-    public async Task Handle_FatoComprovadoNovoNaoAprovado_RecusaSoOVinculoNovo(string estado, string codigoEsperado)
+    [Theory(DisplayName = "O dado comprovado novo, pendente na proteção ou desativado, é vínculo novo recusado; o que o processo já comprova continua")]
+    [InlineData("pendente", "VinculoCatalogo.DadoComProtecaoPendente")]
+    [InlineData("desativado", "VinculoCatalogo.DadoDesativado")]
+    public async Task Handle_DadoComprovadoNovoNaoAprovado_RecusaSoOVinculoNovo(string estado, string codigoEsperado)
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase().ComTipoDeDocumento(LaudoMedico);
-        FatoCandidatoView fato = FatoTipoDeficiencia() with { ProtecaoAprovada = estado != "pendente", Ativo = estado != "desativado" };
-        DefinirDocumentosExigidosCommand command = cenario.Comando(cenario.ItemGeral().ComFatosComprovados("TIPO_DEFICIENCIA"));
+        DadoCandidatoView dado = DadoTipoDeficiencia() with { ProtecaoAprovada = estado != "pendente", Ativo = estado != "desativado" };
+        DefinirDocumentosExigidosCommand command = cenario.Comando(cenario.ItemGeral().ComDadosComprovados("TIPO_DEFICIENCIA"));
 
-        Result novo = await HandleComCatalogoAsync(cenario, command, [fato]);
+        Result novo = await HandleComCatalogoAsync(cenario, command, [dado]);
 
         novo.Error!.Code.Should().Be(codigoEsperado);
         cenario.Processo.DocumentosExigidos.Should().BeEmpty();
 
-        (await HandleComCatalogoAsync(cenario, command, [FatoTipoDeficiencia()])).IsSuccess.Should().BeTrue();
-        (await HandleComCatalogoAsync(cenario, command, [fato])).IsSuccess.Should().BeTrue("o fato que o processo já comprova não é vínculo novo");
+        (await HandleComCatalogoAsync(cenario, command, [DadoTipoDeficiencia()])).IsSuccess.Should().BeTrue();
+        (await HandleComCatalogoAsync(cenario, command, [dado])).IsSuccess.Should().BeTrue("o dado que o processo já comprova não é vínculo novo");
     }
 
-    [Fact(DisplayName = "Handle com fatos comprovados repetidos recusa na forma e consulta o tipo de documento")]
-    public async Task Handle_FatosComprovadosRepetidos_RecusaEConsultaOTipo()
+    [Fact(DisplayName = "Handle com dados comprovados repetidos recusa na forma e consulta o tipo de documento")]
+    public async Task Handle_DadosComprovadosRepetidos_RecusaEConsultaOTipo()
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS Handler", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
         FaseCronograma fase = FaseQualquer();
         processo.DefinirCronogramaFases([fase], []).IsSuccess.Should().BeTrue();
         Mocks mocks = NovosMocks(processo, processo.Id);
 
-        ItemDocumentoExigidoDeTeste item = ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(fase.Id, Guid.CreateVersion7()).ComFatosComprovados("A", "A");
+        ItemDocumentoExigidoDeTeste item = ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(fase.Id, Guid.CreateVersion7()).ComDadosComprovados("A", "A");
         DefinirDocumentosExigidosCommand command = new(processo.Id, [RegraDeComprovacaoDeTeste.DeDocumento(item).Construir()]);
 
         Result resultado = await HandleAsync(mocks, command);
 
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal(DocumentoExigido.FatosComprovadosInvalidos, "DocumentoExigido.TipoDocumentoNaoEncontrado");
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(DocumentoExigido.DadosComprovadosInvalidos, "DocumentoExigido.TipoDocumentoNaoEncontrado");
         await mocks.TipoDocumentoReader.Received().ObterPorIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -236,9 +236,9 @@ public sealed class DefinirDocumentosExigidosExigenciaCommandHandlerTests
     }
 
     private static Task<Result> HandleComCatalogoAsync(
-        CenarioDaExigencia cenario, DefinirDocumentosExigidosCommand command, IReadOnlyList<FatoCandidatoView> catalogo)
+        CenarioDaExigencia cenario, DefinirDocumentosExigidosCommand command, IReadOnlyList<DadoCandidatoView> catalogo)
     {
-        cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
+        cenario.Mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return HandleAsync(cenario.Mocks, command);
     }
 

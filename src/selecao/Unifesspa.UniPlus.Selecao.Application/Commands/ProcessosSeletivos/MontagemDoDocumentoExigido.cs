@@ -77,8 +77,8 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
             : Result.Success();
 
     private Result<IReadOnlyList<CondicaoGatilho>> Condicoes(ItemDocumentoExigidoInput documentoInformado, string? grupoDaRepeticao) =>
-        contexto.Fatos is { } fatos
-            ? ConferenciaDasCondicoesDaExigencia.Resolver(documentoInformado, contexto.Processo, fatos, grupoDaRepeticao)
+        contexto.Dados is { } dados
+            ? ConferenciaDasCondicoesDaExigencia.Resolver(documentoInformado, contexto.Processo, dados, grupoDaRepeticao)
             : Result<IReadOnlyList<CondicaoGatilho>>.Success([]);
 
     private static Result<IReadOnlyList<DocumentoExigidoBaseLegal>> BasesLegais(ItemDocumentoExigidoInput documentoInformado) =>
@@ -99,7 +99,7 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
             new AplicabilidadeDaExigencia(EscritaDaExigencia.AplicabilidadeDoToken(documentoInformado.Aplicabilidade()), partes.Condicoes),
             new IndeferimentoDoDocumento(documentoInformado.Obrigatorio(), documentoInformado.ConsequenciaDoDescumprimento(), basesLegais),
             new RequisitosDoDocumento(restricoes.Formatos, documentoInformado.TamanhoMaximoBytes(), restricoes.Modelo, restricoes.Prazo, restricoes.Validade),
-            documentoInformado.FatosComprovados);
+            documentoInformado.DadosComprovados);
         return contexto.Reconhecimento.Criar(documentoInformado.Chave, tipo.Codigo, declarado);
     }
 }

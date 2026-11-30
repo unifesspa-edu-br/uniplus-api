@@ -37,7 +37,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// (<c>NA_EXECUCAO</c>). O cadastro <b>nasce semeado</b> com as fases do vocabulário
 /// (ADR-0113, Emenda 1): elas existem porque o ciclo do certame as tem, e não há
 /// autor a registrar — daí <c>CreatedBy</c> nulo nas linhas do seed. O CRUD admin
-/// continua sendo o caminho para editar o que se administra de fato: nome,
+/// continua sendo o caminho para editar o que se administra de dado: nome,
 /// descrição e base legal.</para>
 /// </remarks>
 public sealed class TipoFase : SoftDeletableEntity, IAuditableEntity

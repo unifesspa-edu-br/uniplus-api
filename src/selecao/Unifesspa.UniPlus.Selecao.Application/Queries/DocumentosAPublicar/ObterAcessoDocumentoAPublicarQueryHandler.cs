@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// está confirmado — a assinatura é o último passo, nunca um que se descarta
 /// depois. O dono é conferido antes do documento, e não deduzido dele: a porta lê pelo filtro global, então o
 /// processo excluído logicamente não tem dono e é recusado como inexistente, mesmo com a linha e os documentos
-/// preservados; o rascunho é apagado de fato com seus documentos.
+/// preservados; o rascunho é apagado de dado com seus documentos.
 /// </summary>
 public static class ObterAcessoDocumentoAPublicarQueryHandler
 {

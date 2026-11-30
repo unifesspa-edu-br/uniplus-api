@@ -22,7 +22,7 @@ internal static class ConversaoDoPortavel
         RecusasDoElemento recusas = new();
         List<DefinicaoPagina> paginas = recusas.Lista(portavel.Paginas, "paginas", pagina => Pagina(pagina!));
         List<DefinicaoTermo> termos = recusas.Lista(portavel.Termos, "termos", termo => Termo(termo!));
-        List<DerivacaoDoFato> derivacoes = recusas.Lista(portavel.Derivacoes, "derivacoes", derivacao => ConversaoDaDerivacaoPortavel.Derivacao(derivacao!));
+        List<DerivacaoDoDado> derivacoes = recusas.Lista(portavel.Derivacoes, "derivacoes", derivacao => ConversaoDaDerivacaoPortavel.Derivacao(derivacao!));
         List<DefinicaoAgregado> agregados = recusas.Lista(portavel.Agregados, "agregados", agregado => Agregado(agregado!));
 
         return recusas.ConferidoPor(() => Conjunto(paginas, termos, derivacoes, agregados));
@@ -33,7 +33,7 @@ internal static class ConversaoDoPortavel
         violacao is null ? null : new DomainError(FormularioPortavelErrorCodes.EstruturaInvalida, violacao);
 
     private static Result<DefinicaoFormulario> Conjunto(
-        List<DefinicaoPagina> paginas, List<DefinicaoTermo> termos, List<DerivacaoDoFato> derivacoes, List<DefinicaoAgregado> agregados) =>
+        List<DefinicaoPagina> paginas, List<DefinicaoTermo> termos, List<DerivacaoDoDado> derivacoes, List<DefinicaoAgregado> agregados) =>
         Estrutura(DefinicaoFormulario.Violacao(paginas, termos, derivacoes, agregados)) is { } recusa
             ? Result<DefinicaoFormulario>.Failure(recusa)
             : Result<DefinicaoFormulario>.Success(new DefinicaoFormulario(paginas, termos, derivacoes, agregados));
@@ -71,9 +71,9 @@ internal static class ConversaoDoPortavel
         Impedimento? impedimento = recusas.Parte(
             EntradaDeRegras.Impedimento(regras?.Impedimento), "regras.impedimento.quando");
         List<RestricaoValor> restricoes = recusas.Lista(regras?.Restricoes, "regras.restricoes", restricao => EntradaDeRegras.Restricao(restricao));
-        recusas.Recusar(Estrutura(DefinicaoItem.Violacao(item.FatoCodigo, item.Formato)));
+        recusas.Recusar(Estrutura(DefinicaoItem.Violacao(item.DadoCodigo, item.Formato)));
 
-        return recusas.Montado(() => new DefinicaoItem(item.FatoCodigo, exibicao, obrigatoriedade!, restricoes, impedimento, item.Formato));
+        return recusas.Montado(() => new DefinicaoItem(item.DadoCodigo, exibicao, obrigatoriedade!, restricoes, impedimento, item.Formato));
     }
 
     private static Result<DefinicaoTermo> Termo(TermoPortavel termo)
@@ -97,8 +97,8 @@ internal static class ConversaoDoPortavel
                 $"A operação do agregado '{agregado.Codigo}' é {string.Join(" ou ", CatalogoDe<OperacaoAgregado>.Todos().Select(static d => d.Codigo))}."), "operacao");
         }
 
-        recusas.Recusar(Estrutura(DefinicaoAgregado.Violacao(agregado.Codigo, agregado.GrupoCodigo, agregado.FatoDeMembro)));
+        recusas.Recusar(Estrutura(DefinicaoAgregado.Violacao(agregado.Codigo, agregado.GrupoCodigo, agregado.DadoDeMembro)));
 
-        return recusas.Montado(() => new DefinicaoAgregado(agregado.Codigo, agregado.GrupoCodigo, agregado.FatoDeMembro, operacao));
+        return recusas.Montado(() => new DefinicaoAgregado(agregado.Codigo, agregado.GrupoCodigo, agregado.DadoDeMembro, operacao));
     }
 }

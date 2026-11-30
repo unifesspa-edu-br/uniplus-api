@@ -46,7 +46,7 @@ public sealed class SubmeterInscricaoRespostasCondicionaisTests
     }
 
     /// <summary>Um texto opcional que só aparece com <paramref name="pergunta"/> respondida "sim".</summary>
-    private static FatoColetado SoComSim(string fato, int ordem, string pergunta) => FatoColetadoDeTeste.Coletando(fato, ordem)
+    private static DadoColetado SoComSim(string dado, int ordem, string pergunta) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .DeTexto("LIVRE")
         .ExibidoQuando(ExibicaoDeTeste.Quando(pergunta, Operador.Igual, true))
         .ComClassificacao("SENSIVEL")
@@ -149,7 +149,7 @@ public sealed class SubmeterInscricaoRespostasCondicionaisTests
         .ComRotulo("Dependentes")
         .ComOcorrencias(0, null)
         .ExibidoQuando(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("TEM_DEPENDENTES", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!)
-        .ComCampos(FatoColetadoDeTeste.Coletando("NOME_DEPENDENTE", 0).ComRotulo("Nome").DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(DadoColetadoDeTeste.Coletando("NOME_DEPENDENTE", 0).ComRotulo("Nome").DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
     private static GrupoColetado GrupoDeComposicao() => GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 1)

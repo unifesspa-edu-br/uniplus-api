@@ -91,7 +91,7 @@ public sealed class EnumeracoesDoEsquemaDaConfiguracaoTests
         noEsquema.Should().BeEquivalentTo(dominio());
     }
 
-    // O formato do texto é derivado do catálogo do fato, não declarado: fica fora do tipo da restrição do esquema.
+    // O formato do texto é derivado do catálogo do dado, não declarado: fica fora do tipo da restrição do esquema.
     [Fact(DisplayName = "O tipo de restrição do esquema são os tipos declaráveis do domínio")]
     public void TipoDeRestricao_SaoOsTiposDeclaraveis() =>
         ValoresDoEsquema("restricao-de-valor.schema.json", "/properties/tipo").Should().BeEquivalentTo(

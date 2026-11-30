@@ -174,7 +174,7 @@ public sealed record FormatosAceitosCertameDto(bool Qualquer, IReadOnlyList<Codi
 /// <remarks>
 /// Rótulo, aplicabilidade, obrigatoriedade, formatos aceitos, prazo de emissão e validade, e nada mais. O que motiva
 /// juridicamente cada exigência, a condição que a dispara, a fase em que ela incide e os metadados
-/// dos fatos que a condicionam ficam fora: a página do certame não explica o requisito legal de
+/// dos dados que a condicionam ficam fora: a página do certame não explica o requisito legal de
 /// cada exigência.
 /// <para>
 /// <see cref="Aplicabilidade"/> acompanha <see cref="Obrigatorio"/> porque sozinha a

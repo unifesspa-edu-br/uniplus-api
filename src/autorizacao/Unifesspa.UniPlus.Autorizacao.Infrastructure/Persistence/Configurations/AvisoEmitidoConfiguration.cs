@@ -24,7 +24,7 @@ internal sealed class AvisoEmitidoConfiguration : IEntityTypeConfiguration<Aviso
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        // O identificador é pseudonimizado: quem conhece o fato e uma identidade candidata recalcula o hash.
+        // O identificador é pseudonimizado: quem conhece o dado e uma identidade candidata recalcula o hash.
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Pessoal);
 
         builder.ToTable("avisos_emitidos");
@@ -32,9 +32,9 @@ internal sealed class AvisoEmitidoConfiguration : IEntityTypeConfiguration<Aviso
         builder.Property(a => a.Id).HasColumnName("mensagem_id").ValueGeneratedNever();
 
         builder.Property(a => a.Tipo).HasMaxLength(TipoMaxLength).IsRequired();
-        builder.Property(a => a.FatoId).IsRequired();
+        builder.Property(a => a.DadoId).IsRequired();
         builder.Property(a => a.EmitidoEm).IsRequired();
 
-        builder.HasIndex(a => new { a.Tipo, a.FatoId }).HasDatabaseName("ix_avisos_emitidos_tipo_fato");
+        builder.HasIndex(a => new { a.Tipo, a.DadoId }).HasDatabaseName("ix_avisos_emitidos_tipo_dado");
     }
 }

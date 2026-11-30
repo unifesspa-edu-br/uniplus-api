@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma.VersoesPublicadasDeTeste;
 
 /// <summary>
-/// A etapa que aparece numa versão, mas não na versão que se aplica ao fato: a etapa começou, pela identidade dela, e
+/// A etapa que aparece numa versão, mas não na versão que se aplica ao dado: a etapa começou, pela identidade dela, e
 /// nenhuma fase começou, porque a versão aplicável não traz a etapa em fase nenhuma.
 /// </summary>
 public sealed class EtapaForaDaVersaoAplicavelTests
@@ -16,24 +16,24 @@ public sealed class EtapaForaDaVersaoAplicavelTests
     private static readonly DateTimeOffset Substituicao = Abertura;
     private static readonly DateTimeOffset Agora = Abertura.AddDays(10);
 
-    public enum TipoDeFato
+    public enum TipoDeDado
     {
         AtoDaEtapa,
         EnvioAoInep,
         AvaliacaoNaEtapa,
     }
 
-    [Theory(DisplayName = "O fato da etapa que a versão aplicável não traz inicia a etapa e nenhuma fase")]
-    [InlineData(TipoDeFato.AtoDaEtapa, true)]
-    [InlineData(TipoDeFato.AtoDaEtapa, false)]
-    [InlineData(TipoDeFato.EnvioAoInep, true)]
-    [InlineData(TipoDeFato.EnvioAoInep, false)]
-    [InlineData(TipoDeFato.AvaliacaoNaEtapa, true)]
-    [InlineData(TipoDeFato.AvaliacaoNaEtapa, false)]
-    public void FatoDaEtapaForaDaVersaoAplicavel_IniciaSoAEtapa(TipoDeFato tipo, bool etapaNaVersaoAnterior)
+    [Theory(DisplayName = "O dado da etapa que a versão aplicável não traz inicia a etapa e nenhuma fase")]
+    [InlineData(TipoDeDado.AtoDaEtapa, true)]
+    [InlineData(TipoDeDado.AtoDaEtapa, false)]
+    [InlineData(TipoDeDado.EnvioAoInep, true)]
+    [InlineData(TipoDeDado.EnvioAoInep, false)]
+    [InlineData(TipoDeDado.AvaliacaoNaEtapa, true)]
+    [InlineData(TipoDeDado.AvaliacaoNaEtapa, false)]
+    public void DadoDaEtapaForaDaVersaoAplicavel_IniciaSoAEtapa(TipoDeDado tipo, bool etapaNaVersaoAnterior)
     {
         Cenario cenario = UmCenario(etapaNaVersaoAnterior);
-        InicioDasFases inicio = Inicio(cenario.Versoes, FatoDoTipo(tipo, cenario.Etapa.Id, cenario.InstanteNaVersaoSemAEtapa));
+        InicioDasFases inicio = Inicio(cenario.Versoes, DadoDoTipo(tipo, cenario.Etapa.Id, cenario.InstanteNaVersaoSemAEtapa));
 
         inicio.EtapasIniciadas(Agora).Should().Contain(cenario.Etapa.Id);
         inicio.FasesIniciadas(Agora).Should().BeEmpty();
@@ -47,7 +47,7 @@ public sealed class EtapaForaDaVersaoAplicavelTests
     {
         Cenario cenario = UmCenario(etapaNaVersaoAnterior);
         ImportacaoDeNotasNaEtapa importacao = new(cenario.Etapa.Id, cenario.VersaoSemAEtapa.VersaoId, cenario.InstanteNaVersaoComAEtapa);
-        InicioDasFases inicio = Inicio(cenario.Versoes, SemFatos with { Importacoes = [importacao] });
+        InicioDasFases inicio = Inicio(cenario.Versoes, SemDados with { Importacoes = [importacao] });
 
         inicio.EtapasIniciadas(Agora).Should().Contain(cenario.Etapa.Id);
         inicio.FasesIniciadas(Agora).Should().BeEmpty();
@@ -59,15 +59,15 @@ public sealed class EtapaForaDaVersaoAplicavelTests
         Cenario cenario = UmCenario(etapaNaVersaoAnterior: true);
         ImportacaoDeNotasNaEtapa importacao = new(cenario.Etapa.Id, cenario.VersaoComAEtapa.VersaoId, cenario.InstanteNaVersaoSemAEtapa);
 
-        Inicio(cenario.Versoes, SemFatos with { Importacoes = [importacao] }).FasesIniciadas(Agora)
+        Inicio(cenario.Versoes, SemDados with { Importacoes = [importacao] }).FasesIniciadas(Agora)
             .Should().Equal(cenario.FaseComAEtapa.TipoFaseOrigemId);
     }
 
-    private static FatosDoInicioDasFases FatoDoTipo(TipoDeFato tipo, Guid etapaId, DateTimeOffset instante) => tipo switch
+    private static DadosDoInicioDasFases DadoDoTipo(TipoDeDado tipo, Guid etapaId, DateTimeOffset instante) => tipo switch
     {
-        TipoDeFato.AtoDaEtapa => SemFatos with { Atos = [AtoDaEtapa(etapaId, instante)] },
-        TipoDeFato.EnvioAoInep => SemFatos with { EnviosAoInep = [new EnvioAoInepDaEtapa(etapaId, instante)] },
-        _ => SemFatos with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaEtapa(etapaId), instante)] },
+        TipoDeDado.AtoDaEtapa => SemDados with { Atos = [AtoDaEtapa(etapaId, instante)] },
+        TipoDeDado.EnvioAoInep => SemDados with { EnviosAoInep = [new EnvioAoInepDaEtapa(etapaId, instante)] },
+        _ => SemDados with { AvaliacoesIniciadas = [new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaEtapa(etapaId), instante)] },
     };
 
     private sealed record Cenario(

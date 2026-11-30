@@ -23,12 +23,12 @@ public sealed class RegistroDecisaoAcessoCaracterizacaoTests
 
     private const string JsonPermitido =
         """
-        {"Instante":"2026-08-22T13:00:00+00:00","AtorEmissor":"https://idp.exemplo/realms/unifesspa","AtorContaId":"conta-fixa-1","RequestId":"req-fixa","ExecucaoId":"01920000-0000-7000-8000-000000000001","Permissao":"selecao:inscricoes:consultar","ResourceTipo":"inscricao","Sensibilidade":"PESSOAL","UnidadeProprietariaId":"01920000-0000-7000-8000-000000000002","ProcessoId":"01920000-0000-7000-8000-000000000003","ChamadaId":"01920000-0000-7000-8000-000000000004","ResourceId":"01920000-0000-7000-8000-000000000005","InscricaoId":"01920000-0000-7000-8000-000000000005","FatoCodigo":"CPF","Ocorrencia":"membro-1","Origem":"api","ClienteOidc":"selecao-web","Resultado":"permitido","Permitido":true,"MotivoNegativa":null,"FonteGrant":"concessao","GrantId":"01920000-0000-7000-8000-000000000006","PerfilId":"01920000-0000-7000-8000-000000000007","VersaoId":"01920000-0000-7000-8000-000000000008","EscopoUnidadeId":"01920000-0000-7000-8000-000000000002"}
+        {"Instante":"2026-08-22T13:00:00+00:00","AtorEmissor":"https://idp.exemplo/realms/unifesspa","AtorContaId":"conta-fixa-1","RequestId":"req-fixa","ExecucaoId":"01920000-0000-7000-8000-000000000001","Permissao":"selecao:inscricoes:consultar","ResourceTipo":"inscricao","Sensibilidade":"PESSOAL","UnidadeProprietariaId":"01920000-0000-7000-8000-000000000002","ProcessoId":"01920000-0000-7000-8000-000000000003","ChamadaId":"01920000-0000-7000-8000-000000000004","ResourceId":"01920000-0000-7000-8000-000000000005","InscricaoId":"01920000-0000-7000-8000-000000000005","DadoCodigo":"CPF","Ocorrencia":"membro-1","Origem":"api","ClienteOidc":"selecao-web","Resultado":"permitido","Permitido":true,"MotivoNegativa":null,"FonteGrant":"concessao","GrantId":"01920000-0000-7000-8000-000000000006","PerfilId":"01920000-0000-7000-8000-000000000007","VersaoId":"01920000-0000-7000-8000-000000000008","EscopoUnidadeId":"01920000-0000-7000-8000-000000000002"}
         """;
 
     private const string JsonNegado =
         """
-        {"Instante":"2026-08-22T13:00:00+00:00","AtorEmissor":"https://idp.exemplo/realms/unifesspa","AtorContaId":"conta-fixa-1","RequestId":"req-fixa","ExecucaoId":"01920000-0000-7000-8000-000000000001","Permissao":"selecao:inscricoes:consultar","ResourceTipo":"inscricao","Sensibilidade":"PESSOAL","UnidadeProprietariaId":"01920000-0000-7000-8000-000000000002","ProcessoId":"01920000-0000-7000-8000-000000000003","ChamadaId":"01920000-0000-7000-8000-000000000004","ResourceId":"01920000-0000-7000-8000-000000000005","InscricaoId":"01920000-0000-7000-8000-000000000005","FatoCodigo":"CPF","Ocorrencia":"membro-1","Origem":"api","ClienteOidc":"selecao-web","Resultado":"negado","Permitido":false,"MotivoNegativa":"sem_concessao_aplicavel","FonteGrant":null,"GrantId":null,"PerfilId":null,"VersaoId":null,"EscopoUnidadeId":null}
+        {"Instante":"2026-08-22T13:00:00+00:00","AtorEmissor":"https://idp.exemplo/realms/unifesspa","AtorContaId":"conta-fixa-1","RequestId":"req-fixa","ExecucaoId":"01920000-0000-7000-8000-000000000001","Permissao":"selecao:inscricoes:consultar","ResourceTipo":"inscricao","Sensibilidade":"PESSOAL","UnidadeProprietariaId":"01920000-0000-7000-8000-000000000002","ProcessoId":"01920000-0000-7000-8000-000000000003","ChamadaId":"01920000-0000-7000-8000-000000000004","ResourceId":"01920000-0000-7000-8000-000000000005","InscricaoId":"01920000-0000-7000-8000-000000000005","DadoCodigo":"CPF","Ocorrencia":"membro-1","Origem":"api","ClienteOidc":"selecao-web","Resultado":"negado","Permitido":false,"MotivoNegativa":"sem_concessao_aplicavel","FonteGrant":null,"GrantId":null,"PerfilId":null,"VersaoId":null,"EscopoUnidadeId":null}
         """;
 
     private static readonly Guid Execucao = Guid.Parse("01920000-0000-7000-8000-000000000001");
@@ -72,7 +72,7 @@ public sealed class RegistroDecisaoAcessoCaracterizacaoTests
             .Should().Be((Permissao, "inscricao", "PESSOAL", "api", "selecao-web"));
         (registro.UnidadeProprietariaId, registro.ProcessoId, registro.ChamadaId, registro.ResourceId, registro.InscricaoId)
             .Should().Be(((Guid?)Unidade, (Guid?)Processo, (Guid?)Chamada, (Guid?)Inscricao, (Guid?)Inscricao));
-        (registro.FatoCodigo, registro.Ocorrencia, registro.Resultado, registro.Permitido)
+        (registro.DadoCodigo, registro.Ocorrencia, registro.Resultado, registro.Permitido)
             .Should().Be(("CPF", "membro-1", ResultadoDoAcesso.Permitido, true));
         (registro.MotivoNegativa, registro.FonteGrant, registro.GrantId, registro.PerfilId, registro.VersaoId, registro.EscopoUnidadeId)
             .Should().Be(((string?)null, (string?)"concessao", (Guid?)Concessao, (Guid?)Perfil, (Guid?)Versao, (Guid?)Unidade));
@@ -134,7 +134,7 @@ public sealed class RegistroDecisaoAcessoCaracterizacaoTests
     [Fact(DisplayName = "O tipo de resource fora do kebab-case é recusado por argumento")]
     public void ParaCadaResource_TipoInvalido_RecusaArgumento()
     {
-        Action acao = () => PermitidoSemFato(ResourceContext.From("inscricao", ClassificacaoDeProtecao.Interno).Value!)
+        Action acao = () => PermitidoSemDado(ResourceContext.From("inscricao", ClassificacaoDeProtecao.Interno).Value!)
             .ParaCadaResource("Tipo_Invalido", [Inscricao]);
 
         acao.Should().Throw<ArgumentException>().WithParameterName("resourceTipo");
@@ -143,7 +143,7 @@ public sealed class RegistroDecisaoAcessoCaracterizacaoTests
     [Fact(DisplayName = "Cada registro por resource troca o tipo e o id, herda o resto e repete a inscrição só se o resource é a inscrição")]
     public void ParaCadaResource_DecisaoPermitida_TrocaTipoEId()
     {
-        RegistroDecisaoAcesso origem = PermitidoSemFato(
+        RegistroDecisaoAcesso origem = PermitidoSemDado(
             ResourceContext.From("processo", ClassificacaoDeProtecao.Interno, Unidade, inscricaoId: Inscricao).Value!);
         Guid outra = Guid.Parse("01920000-0000-7000-8000-000000000009");
 
@@ -156,7 +156,7 @@ public sealed class RegistroDecisaoAcessoCaracterizacaoTests
             .Be(((Guid?)outra, (Guid?)outra, (Guid?)Unidade));
     }
 
-    private static RegistroDecisaoAcesso PermitidoSemFato(ResourceContext resource) =>
+    private static RegistroDecisaoAcesso PermitidoSemDado(ResourceContext resource) =>
         RegistroDecisaoAcesso.De(
             AuthorizationSubject.From(UsuarioRef.From("https://idp.exemplo/realms/unifesspa", "conta-fixa-1").Value!, "jti-1").Value!,
             PermissionRequirement.From(Permissao, ClassificacaoDeProtecao.Pessoal).Value!,

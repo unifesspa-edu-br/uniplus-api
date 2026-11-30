@@ -30,7 +30,7 @@ using static SubmeterDeTeste;
 /// </summary>
 public sealed class SubmeterInscricaoInstanteDoEnvioTests
 {
-    private static readonly FatoColetado DataAteOEnvio = FatoColetadoDeTeste.Coletando("DATA_DO_EVENTO", 1)
+    private static readonly DadoColetado DataAteOEnvio = DadoColetadoDeTeste.Coletando("DATA_DO_EVENTO", 1)
         .ComRotulo("Data do evento")
         .DoTipo(TipoDeCampo.Data)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

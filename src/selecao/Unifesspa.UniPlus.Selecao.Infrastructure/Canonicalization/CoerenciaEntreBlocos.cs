@@ -38,7 +38,7 @@ internal static class CoerenciaEntreBlocos
             return Result<EnvelopeReidratado>.Failure(incoerencia);
         }
 
-        IReadOnlyList<FatoColetado> itensEDeGrupos = [.. blocos.Coleta.FatosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)];
+        IReadOnlyList<DadoColetado> itensEDeGrupos = [.. blocos.Coleta.DadosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)];
         Result<IReadOnlyList<OpcaoDoDado>> opcoesDeclaradas =
             LeituraDosValoresDeDominio.ReconstruirOpcoesDeclaradas(itensEDeGrupos, blocos.Coleta.ValoresSelecionaveis);
         return opcoesDeclaradas.IsFailure
@@ -49,11 +49,11 @@ internal static class CoerenciaEntreBlocos
     private static DomainError? PrimeiraIncoerencia(
         BlocosDoEnvelope blocos, VersaoConfiguracao versao, JsonObject payload, IReadOnlyList<RegraDeComprovacao> todasAsRegras)
     {
-        return ItensForaDosFormularios(blocos.Documentos.Formularios, blocos.Coleta.FatosColetados, blocos.Coleta.GruposColetados)
+        return ItensForaDosFormularios(blocos.Documentos.Formularios, blocos.Coleta.DadosColetados, blocos.Coleta.GruposColetados)
             ?? LeituraDaRetificacao.VerificarCoerenciaComAVersao(versao, blocos.Configuracao.HashDocumento, blocos.Retificacao)
             ?? VinculoOuRepeticaoInvalidos(blocos, todasAsRegras)
-            ?? LeituraDaDerivacao.ValidarBlocoDeFatosEDerivacao(
-                new BlocoDeFatosEDerivacao(blocos.Coleta.FatosColetados, blocos.Coleta.GruposColetados, blocos.Coleta.RegrasDerivacao, blocos.Coleta.VersaoInterpretador),
+            ?? LeituraDaDerivacao.ValidarBlocoDeDadosEDerivacao(
+                new BlocoDeDadosEDerivacao(blocos.Coleta.DadosColetados, blocos.Coleta.GruposColetados, blocos.Coleta.RegrasDerivacao, blocos.Coleta.VersaoInterpretador),
                 blocos.Documentos.DocumentosExigidos,
                 blocos.Documentos.Formularios,
                 blocos.Documentos.TermosExigidos,
@@ -96,7 +96,7 @@ internal static class CoerenciaEntreBlocos
             : null;
 
     // As regras dos itens, das seções e dos termos citam só o que o formulário delas conhece, pela mesma
-    // conferência da escrita e da publicação, que inclui os fatos que a oferta deriva.
+    // conferência da escrita e da publicação, que inclui os dados que a oferta deriva.
     private static DomainError? CitacoesOuEnemInvalidos(BlocosDoEnvelope blocos) =>
         CitacaoInvalida(blocos) ?? EdicaoDoEnemInvalida(blocos);
 
@@ -104,7 +104,7 @@ internal static class CoerenciaEntreBlocos
         Domain.ProcessosSeletivos.Formularios.CitacoesDosFormularios.CitacaoInvalidaNosFormularios(
             blocos.Configuracao.CronogramaFases,
             blocos.Documentos.Formularios,
-            blocos.Coleta.FatosColetados,
+            blocos.Coleta.DadosColetados,
             blocos.Documentos.TermosExigidos,
             DerivacoesDaOferta.Efetivas(blocos.Coleta.RegrasDerivacao, blocos.Configuracao.Distribuicao),
             blocos.Coleta.GruposColetados) is not null
@@ -113,21 +113,21 @@ internal static class CoerenciaEntreBlocos
 
     private static DomainError? EdicaoDoEnemInvalida(BlocosDoEnvelope blocos) =>
         Domain.ProcessosSeletivos.Formularios.PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(
-            [.. blocos.Coleta.FatosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)], blocos.Configuracao.Classificacao) is not null
+            [.. blocos.Coleta.DadosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)], blocos.Configuracao.Classificacao) is not null
             ? new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "'dadosDosFormularios': a edição do ENEM exige classificação pelo ENEM.")
             : null;
 
     private static EnvelopeReidratado Montar(
-        BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> todasAsRegras, IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoesDeclaradas)
+        BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> todasAsRegras, IReadOnlyList<DadoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoesDeclaradas)
     {
         ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDoEnvelope.Montar(blocos, todasAsRegras, campos, opcoesDeclaradas);
         return new EnvelopeReidratado(
             configuracao, blocos.Configuracao.Dados!, blocos.Configuracao.HashDocumento, blocos.Publicacao.FusoHorario!,
             blocos.Retificacao, blocos.Documentos.Conformidade,
             new DadosDeCatalogoDaConfiguracaoPublicada(
-                blocos.Documentos.MetadadosFatosCongelados, blocos.Coleta.ValoresSelecionaveis,
+                blocos.Documentos.MetadadosDadosCongelados, blocos.Coleta.ValoresSelecionaveis,
                 blocos.Publicacao.CalendarioDiasUteis, blocos.Coleta.AgregadosDosGrupos,
-                blocos.Coleta.ApresentacaoDosPressupostos, blocos.Coleta.TiposDeAtoCongelados, blocos.Coleta.FatosDerivadosCongelados));
+                blocos.Coleta.ApresentacaoDosPressupostos, blocos.Coleta.TiposDeAtoCongelados, blocos.Coleta.DadosDerivadosCongelados));
     }
 
     /// <summary>
@@ -135,11 +135,11 @@ internal static class CoerenciaEntreBlocos
     /// mesma recusa da publicação, que nunca congela outra forma.
     /// </summary>
     private static DomainError? ItensForaDosFormularios(
-        IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<FatoColetado> fatos, IReadOnlyList<GrupoColetado> grupos)
+        IReadOnlyList<FormularioProcesso> formularios, IReadOnlyList<DadoColetado> dados, IReadOnlyList<GrupoColetado> grupos)
     {
         Dictionary<Guid, FormularioProcesso> porIdentificador = formularios.ToDictionary(static f => f.Id);
-        IEnumerable<(Guid? FormularioId, ItemEstrutura Item)> itensEGrupos = fatos
-            .Select(static f => (f.FormularioId, new ItemEstrutura(f.FatoCodigo, f.Ordem, f.PaginaCodigo)))
+        IEnumerable<(Guid? FormularioId, ItemEstrutura Item)> itensEGrupos = dados
+            .Select(static f => (f.FormularioId, new ItemEstrutura(f.DadoCodigo, f.Ordem, f.PaginaCodigo)))
             .Concat(grupos.Select(static g => (g.FormularioId, g.ParaEstrutura())));
         foreach (IGrouping<Guid?, ItemEstrutura> itens in itensEGrupos.GroupBy(static p => p.FormularioId, static p => p.Item))
         {

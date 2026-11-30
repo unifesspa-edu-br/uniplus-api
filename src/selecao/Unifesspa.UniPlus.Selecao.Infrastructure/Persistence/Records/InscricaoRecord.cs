@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <c>VinculoDiscenteRecord</c> em Discentes).
 /// </summary>
 /// <remarks>
-/// O CPF não é coluna da inscrição: é a resposta do fato <c>CPF</c>, gravada cifrada como as demais,
+/// O CPF não é coluna da inscrição: é a resposta do dado <c>CPF</c>, gravada cifrada como as demais,
 /// de modo que o dado tem uma fonte só e a proteção congelada no processo o alcança.
 /// <see cref="CpfIndice"/> é o índice cego (HMAC) de <c>IUniPlusBlindIndexService</c>, que sustenta o índice único
 /// <c>(ProcessoSeletivoId, CpfIndice)</c> e o cruzamento com o INEP; não é dado exibido. As respostas ficam em <see cref="RespostaDaInscricaoRecord"/>,

@@ -199,8 +199,8 @@ public sealed class ProjecaoDaFaseDoCronogramaTests
             ("RESULTADO_NO_RETORNO_DO_INEP", 2025, "MOTIVO_B"), ("RESULTADO_NO_RETORNO_DO_INEP", 2024, null));
         condicoes[0].Enquadramento.Should().BeNull();
         CondicaoPrecondicaoDto enquadramento = condicoes[1].Enquadramento!.Single().Single();
-        (enquadramento.Fato, enquadramento.Operador, enquadramento.Valor.GetString()).Should().Be(
-            ("MODALIDADE", OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico), "AMPLA"));
+        (enquadramento.Dado, enquadramento.Operador, enquadramento.Valor.GetString()).Should().Be(
+            ("MODALIDADE", OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico), "AMPLA"));
     }
 
     private static PublicacoesDaFaseDto PublicacoesEsperadas(RegraRecursoFase regra) => new(

@@ -5,9 +5,9 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 internal static class ItemComOpcoesBuilder
 {
-    internal static FatoColetadoInput Criar(string codigo, params string[] valores)
+    internal static DadoColetadoInput Criar(string codigo, params string[] valores)
     {
-        FatoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(i => i.FatoCodigo == codigo);
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == codigo);
         return item with { Regras = item.Regras! with { Restricoes = [new RestricaoValorInput("OPCOES_PERMITIDAS", Entradas: [new OpcoesCondicionadasInput(valores)])] } };
     }
 }

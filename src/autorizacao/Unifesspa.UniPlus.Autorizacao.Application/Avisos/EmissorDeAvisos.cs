@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
 /// O emissor único dos avisos da governança de perfis. Aplica as exclusões, mantém uma mensagem por identidade, deriva
-/// o <c>MensagemId</c> do evento, do fato e da identidade, registra os identificadores de uma vez e só devolve o e-mail
+/// o <c>MensagemId</c> do evento, do dado e da identidade, registra os identificadores de uma vez e só devolve o e-mail
 /// dos que acabaram de entrar no registro. O aviso sem destinatário não sai e não falha a operação: a ausência vai ao
 /// log, sem dado pessoal, e soma no contador de avisos sem destinatário.
 /// </summary>
@@ -43,7 +43,7 @@ public sealed partial class EmissorDeAvisos
         }
 
         IReadOnlyCollection<Guid> novos = await _registro
-            .RegistrarAsync(tipo, pedido.FatoId, [.. porId.Keys.Order()], cancellationToken)
+            .RegistrarAsync(tipo, pedido.DadoId, [.. porId.Keys.Order()], cancellationToken)
             .ConfigureAwait(false);
 
         return [.. novos.Select(mensagemId => Montar(pedido.Modelo, mensagemId, porId[mensagemId]))];
@@ -51,7 +51,7 @@ public sealed partial class EmissorDeAvisos
 
     private IReadOnlyList<EnviarEmail> SemDestinatario(PedidoDeAviso pedido, string tipo)
     {
-        LogSemDestinatario(_logger, tipo, pedido.FatoId);
+        LogSemDestinatario(_logger, tipo, pedido.DadoId);
         _metricas.AvisoSemDestinatario(tipo);
 
         return [];
@@ -66,7 +66,7 @@ public sealed partial class EmissorDeAvisos
             .Where(static valido => valido.Email.IsSuccess)
             .DistinctBy(static valido => valido.Email.Value!.Valor)
             .ToDictionary(
-                valido => IdDoAviso.De(new ChaveDoAviso(pedido.Modelo.Tipo, pedido.FatoId, pedido.Marco, valido.Pessoa)),
+                valido => IdDoAviso.De(new ChaveDoAviso(pedido.Modelo.Tipo, pedido.DadoId, pedido.Marco, valido.Pessoa)),
                 static valido => valido.Email.Value!);
 
     private static EnviarEmail Montar(ModeloDeAviso modelo, Guid mensagemId, Email destinatario) =>
@@ -78,6 +78,6 @@ public sealed partial class EmissorDeAvisos
             RedacaoDoAviso.CorpoEmHtml(modelo),
             modelo.Tipo.Finalidade());
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Aviso {Tipo} do fato {FatoId} sem destinatário: nada foi emitido")]
-    private static partial void LogSemDestinatario(ILogger logger, string tipo, Guid fatoId);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Aviso {Tipo} do dado {DadoId} sem destinatário: nada foi emitido")]
+    private static partial void LogSemDestinatario(ILogger logger, string tipo, Guid dadoId);
 }

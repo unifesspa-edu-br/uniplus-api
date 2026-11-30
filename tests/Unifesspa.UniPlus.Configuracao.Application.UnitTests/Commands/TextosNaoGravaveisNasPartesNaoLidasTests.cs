@@ -24,7 +24,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     [Fact(DisplayName = "O rótulo com caractere nulo em item de tipo inexistente é recusado depois do tipo")]
     public void Ler_RotuloComNuloEmItemNaoLido_RecusaOTexto()
     {
-        FatoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo($"Rótulo{Nulo}").Construir();
+        DadoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo($"Rótulo{Nulo}").Construir();
 
         DaLeitura(Conteudo(item)).Should().Equal(
             ("itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoInvalido),
@@ -54,7 +54,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     [Fact(DisplayName = "O texto dentro da condição malformada de item não lido não é conferido")]
     public void Ler_NuloDentroDeCondicaoMalformada_NaoRecusaOTexto()
     {
-        FatoColetadoInput item = Montar("CERTIFICADO", 0).ExibidoQuando([[], [new CondicaoPrecondicaoInput($"FATO{Nulo}", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
+        DadoColetadoInput item = Montar("CERTIFICADO", 0).ExibidoQuando([[], [new CondicaoPrecondicaoInput($"DADO{Nulo}", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
 
         DaLeitura(Conteudo(item)).Select(static r => r.Codigo).Should().NotContain(ModeloFormularioErrorCodes.TextoNaoGravavel);
     }
@@ -62,8 +62,8 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     [Fact(DisplayName = "Dois textos com nulo no mesmo campo da parte não lida geram uma recusa só")]
     public void Ler_DoisTextosComNuloNoMesmoCampo_RecusaUmaVez()
     {
-        FatoColetadoInput item = Montar("CERTIFICADO", 0).ComObrigatoriedade("INEXISTENTE")
-            .ExibidoQuando([[new CondicaoPrecondicaoInput($"FATO{Nulo}", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement($"valor{Nulo}"))]]).Construir();
+        DadoColetadoInput item = Montar("CERTIFICADO", 0).ComObrigatoriedade("INEXISTENTE")
+            .ExibidoQuando([[new CondicaoPrecondicaoInput($"DADO{Nulo}", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement($"valor{Nulo}"))]]).Construir();
 
         DaLeitura(Conteudo(item)).Count(static r => r.Codigo == ModeloFormularioErrorCodes.TextoNaoGravavel).Should().Be(1);
     }
@@ -71,7 +71,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     [Fact(DisplayName = "O rótulo do grupo e o do campo de grupo com nulo, em grupo não lido, são recusados cada um uma vez")]
     public void Ler_RotulosComNuloEmGrupoNaoLido_RecusaCadaUm()
     {
-        FatoColetadoInput campo = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo($"Campo{Nulo}").NaSecao(null).Construir();
+        DadoColetadoInput campo = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo($"Campo{Nulo}").NaSecao(null).Construir();
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo($"Grupo{Nulo}").NaSecao("DADOS").ComOcorrencias(1, 10)
             .ComObrigatoriedade("TALVEZ").ComCampos(campo).Construir();
 
@@ -83,7 +83,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     [Fact(DisplayName = "A recusa do texto não repete o texto enviado")]
     public void Ler_TextoComNuloEmItemNaoLido_NaoRepeteOTexto()
     {
-        FatoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo($"Segredo{Nulo}").Construir();
+        DadoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo($"Segredo{Nulo}").Construir();
         LeituraDoConteudo leitura = Ler(Conteudo(item));
 
         leitura.Recusas.Select(static e => e.Error.Message).Should().OnlyContain(static m => !m.Contains("Segredo", StringComparison.Ordinal));

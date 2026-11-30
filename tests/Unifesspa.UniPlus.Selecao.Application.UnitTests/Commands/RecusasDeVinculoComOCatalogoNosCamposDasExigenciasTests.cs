@@ -21,11 +21,11 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDo
 /// </summary>
 public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
 {
-    private const string DadoDesativado = "VinculoCatalogo.FatoDesativado";
+    private const string DadoDesativado = "VinculoCatalogo.DadoDesativado";
     private const string ValorDesativado = "VinculoCatalogo.ValorDesativado";
     private const string FaseFora = "DocumentoExigido.FaseNaoPertenceAoProcesso";
 
-    private static FatoCandidatoView FaixaEtariaDesativada() => FatoTipoDeficiencia() with
+    private static DadoCandidatoView FaixaEtariaDesativada() => DadoTipoDeficiencia() with
     {
         Codigo = "FAIXA_ETARIA",
         Nome = "Faixa etária",
@@ -34,11 +34,11 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
         ValoresDominio = null,
         ValoresDominioDeclarados = null,
         FonteValores = null,
-        Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado),
+        Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado),
         Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Numerico),
     };
 
-    private static FatoCandidatoView TipoDeficienciaComTeaDesativado() => FatoTipoDeficiencia() with
+    private static DadoCandidatoView TipoDeficienciaComTeaDesativado() => DadoTipoDeficiencia() with
     {
         ValoresDominioDeclarados =
         [
@@ -47,14 +47,14 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
         ],
     };
 
-    private static FatoCandidatoView OutroDadoAtivo() => FatoTipoDeficiencia() with
+    private static DadoCandidatoView OutroDadoAtivo() => DadoTipoDeficiencia() with
     {
         Codigo = "OUTRO_DADO",
         Nome = "Outro dado",
         Binding = "CAMPO_FORMULARIO:OUTRO_DADO",
     };
 
-    private static FatoCandidatoView TipoDeficienciaDesativado() => FatoTipoDeficiencia() with { Ativo = false };
+    private static DadoCandidatoView TipoDeficienciaDesativado() => DadoTipoDeficiencia() with { Ativo = false };
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(Result resultado) =>
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code));
@@ -64,10 +64,10 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
 
     private static RegraDeComprovacaoInformada Regra(ItemDocumentoExigidoDeTeste item) => RegraDeComprovacaoDeTeste.DeDocumento(item).Construir();
 
-    private static CenarioDaExigencia CenarioComCatalogo(params FatoCandidatoView[] catalogo)
+    private static CenarioDaExigencia CenarioComCatalogo(params DadoCandidatoView[] catalogo)
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
-        cenario.Mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
+        cenario.Mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return cenario;
     }
 
@@ -75,14 +75,14 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
     public async Task DadoDesativadoNaCondicaoEFaseFora_SaemJuntos()
     {
         CenarioDaExigencia cenario = CenarioComCatalogo(FaixaEtariaDesativada());
-        ColetarFato(cenario.Processo, "DATA_NASCIMENTO", TipoDeCampo.Data);
+        ColetarDado(cenario.Processo, "DATA_NASCIMENTO", TipoDeCampo.Data);
         ItemDocumentoExigidoDeTeste foraDoCronograma = GeralNoFormularioDaExigencia(Guid.CreateVersion7(), cenario.TipoDocumentoId);
 
         Result resultado = await HandleAsync(cenario.Mocks, Comando(cenario,
             Regra(foraDoCronograma), Regra(cenario.ItemCondicional(new(0, "FAIXA_ETARIA", "MAIOR_IGUAL", "18")))));
 
         Recusas(resultado).Should().Equal(
-            ("regrasDeComprovacao[1].documento.aplicabilidade.condicoes[0].fato", DadoDesativado),
+            ("regrasDeComprovacao[1].documento.aplicabilidade.condicoes[0].dado", DadoDesativado),
             ("regrasDeComprovacao[0].documento.momento.faseId", FaseFora));
         cenario.Processo.DocumentosExigidos.Should().BeEmpty();
         await cenario.Mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -92,7 +92,7 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
     public async Task ValorDesativado_ApontaOValorDaCondicaoNaPosicaoDoPedido()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase([TipoDeficienciaComTeaDesativado()]);
-        ColetarFato(cenario.Processo, "TIPO_DEFICIENCIA");
+        ColetarDado(cenario.Processo, "TIPO_DEFICIENCIA");
 
         Result resultado = await HandleAsync(cenario.Mocks, Comando(cenario, Regra(cenario.ItemGeral().Condicional(
             new(1, "TIPO_DEFICIENCIA", "IGUAL", "\"TEA\""), new(0, "TIPO_DEFICIENCIA", "IGUAL", "\"DEFICIENCIA_VISUAL\"")))));
@@ -106,9 +106,9 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
         CenarioDaExigencia cenario = CenarioComCatalogo(OutroDadoAtivo(), TipoDeficienciaDesativado());
 
         Result resultado = await HandleAsync(cenario.Mocks, Comando(cenario,
-            Regra(cenario.ItemGeral().ComFatosComprovados("OUTRO_DADO", "TIPO_DEFICIENCIA"))));
+            Regra(cenario.ItemGeral().ComDadosComprovados("OUTRO_DADO", "TIPO_DEFICIENCIA"))));
 
-        Recusas(resultado).Should().Equal(("regrasDeComprovacao[0].documento.fatosComprovados[1]", DadoDesativado));
+        Recusas(resultado).Should().Equal(("regrasDeComprovacao[0].documento.dadosComprovados[1]", DadoDesativado));
     }
 
     [Fact(DisplayName = "O mesmo dado desativado comprovado por dois documentos gera duas recusas, uma em cada documento")]
@@ -117,11 +117,11 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
         CenarioDaExigencia cenario = CenarioComCatalogo(TipoDeficienciaDesativado());
 
         Result resultado = await HandleAsync(cenario.Mocks, Comando(cenario,
-            Regra(cenario.ItemGeral().ComFatosComprovados("TIPO_DEFICIENCIA")), Regra(cenario.ItemGeral().ComFatosComprovados("TIPO_DEFICIENCIA"))));
+            Regra(cenario.ItemGeral().ComDadosComprovados("TIPO_DEFICIENCIA")), Regra(cenario.ItemGeral().ComDadosComprovados("TIPO_DEFICIENCIA"))));
 
         Recusas(resultado).Should().Equal(
-            ("regrasDeComprovacao[0].documento.fatosComprovados[0]", DadoDesativado),
-            ("regrasDeComprovacao[1].documento.fatosComprovados[0]", DadoDesativado));
+            ("regrasDeComprovacao[0].documento.dadosComprovados[0]", DadoDesativado),
+            ("regrasDeComprovacao[1].documento.dadosComprovados[0]", DadoDesativado));
     }
 
     [Fact(DisplayName = "O dado desativado comprovado pelo documento de um item de grupo aponta o item dentro da regra do grupo")]
@@ -130,11 +130,11 @@ public sealed class RecusasDeVinculoComOCatalogoNosCamposDasExigenciasTests
         CenarioDaExigencia cenario = CenarioComCatalogo(OutroDadoAtivo(), TipoDeficienciaDesativado());
         RegraDeComprovacaoInformada grupo = RegraDeComprovacaoDeTeste.Grupo(
             "TODOS_OS_ITENS",
-            Regra(cenario.ItemGeral().ComFatosComprovados("OUTRO_DADO")),
-            Regra(cenario.ItemGeral().ComFatosComprovados("TIPO_DEFICIENCIA"))).Construir();
+            Regra(cenario.ItemGeral().ComDadosComprovados("OUTRO_DADO")),
+            Regra(cenario.ItemGeral().ComDadosComprovados("TIPO_DEFICIENCIA"))).Construir();
 
         Result resultado = await HandleAsync(cenario.Mocks, Comando(cenario, grupo));
 
-        Recusas(resultado).Should().Equal(("regrasDeComprovacao[0].itens[1].documento.fatosComprovados[0]", DadoDesativado));
+        Recusas(resultado).Should().Equal(("regrasDeComprovacao[0].itens[1].documento.dadosComprovados[0]", DadoDesativado));
     }
 }

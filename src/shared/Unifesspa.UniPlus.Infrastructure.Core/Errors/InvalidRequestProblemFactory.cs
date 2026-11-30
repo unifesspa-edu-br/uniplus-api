@@ -411,7 +411,7 @@ public static class InvalidRequestProblemFactory
     /// cadeia. A checagem vale só para chave de parâmetro do BINDER (o chamador a restringe):
     /// propriedade de dentro do corpo satisfaz a mesma condição mesmo tendo vindo com <c>null</c>, porque o input formatter
     /// não preenche esses valores para o modelo — dizer "não declarou" ali seria falso, e
-    /// engoliria a mensagem de quem de fato reprovou.
+    /// engoliria a mensagem de quem de dado reprovou.
     /// </summary>
     private static bool NoValueSent(ModelStateEntry entry) =>
         entry.AttemptedValue is null && entry.RawValue is null;

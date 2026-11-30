@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
 /// O perfil de Gestor de proteção de dados isolado, pelo host real: consulta pedidos, concessões, revisões, perfis, a proteção
-/// do catálogo de tipos de documento e de fatos do candidato e as providências sobre concessões, com cada leitura
+/// do catálogo de tipos de documento e de dados do candidato e as providências sobre concessões, com cada leitura
 /// registrada pela permissão que a autorizou, e é recusado em toda fila de decisão e em toda operação que decide, revoga
 /// ou solicita a aprovação da proteção daquele catálogo, inclusive responder ou atender providência. Cecília Moura é a
 /// Gestor de proteção de dados.

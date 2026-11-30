@@ -9,6 +9,6 @@ public enum CadastroDoCatalogo
     /// <summary>O cadastro de tipos de documento.</summary>
     TipoDocumento,
 
-    /// <summary>O cadastro de fatos do candidato.</summary>
-    Fato,
+    /// <summary>O cadastro de dados do candidato.</summary>
+    Dado,
 }

@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// precisa dizer quem acessou, e a consulta por pessoa depende disso. O <c>jti</c>
 /// identifica a sessão e não entra. A correlação com a requisição fica pelo
 /// <see cref="RequestId"/>. O resource entra por metadados (tipo, identificadores
-/// de escopo e, na revelação, o código do fato), nunca por conteúdo.
+/// de escopo e, na revelação, o código do dado), nunca por conteúdo.
 /// </para>
 /// <para>
 /// Os valores de enumeração são gravados já no <b>valor canônico</b>
@@ -77,12 +77,12 @@ public sealed record RegistroDecisaoAcesso
     public Guid? InscricaoId { get; private init; }
 
     /// <summary>
-    /// Código do fato revelado, quando o acesso recai sobre um único campo. É o código do catálogo, que não é dado
+    /// Código do dado revelado, quando o acesso recai sobre um único campo. É o código do catálogo, que não é dado
     /// pessoal (ADR-0019).
     /// </summary>
-    public string? FatoCodigo { get; private init; }
+    public string? DadoCodigo { get; private init; }
 
-    /// <summary>Ocorrência do fato revelado, quando o campo está num grupo que se repete.</summary>
+    /// <summary>Ocorrência do dado revelado, quando o campo está num grupo que se repete.</summary>
     public string? Ocorrencia { get; private init; }
 
     /// <summary>Canal pelo qual a requisição chegou, em valor canônico.</summary>
@@ -180,7 +180,7 @@ public sealed record RegistroDecisaoAcesso
             ChamadaId = resource.ChamadaId,
             ResourceId = resource.ResourceId,
             InscricaoId = resource.InscricaoId,
-            FatoCodigo = resource.FatoCodigo,
+            DadoCodigo = resource.DadoCodigo,
             Ocorrencia = resource.Ocorrencia,
         };
 
@@ -231,7 +231,7 @@ public sealed record RegistroDecisaoAcesso
             throw new InvalidOperationException("Só a decisão permitida gera registro por resource.");
         }
 
-        if (FatoCodigo is not null)
+        if (DadoCodigo is not null)
         {
             throw new InvalidOperationException("A revelação de um campo é sempre de um resource só.");
         }
@@ -260,7 +260,7 @@ public sealed record RegistroDecisaoAcesso
             Permissao,
             ResourceTipo,
             ResourceId,
-            FatoCodigo,
+            DadoCodigo,
             Ocorrencia,
             UnidadeProprietariaId,
             ProcessoId,

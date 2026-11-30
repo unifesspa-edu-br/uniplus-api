@@ -30,7 +30,7 @@ public sealed class RepeticaoPorGrupoTests
         processo.DefinirCronogramaFases([compartilhada], []).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.IsencaoTaxa, compartilhada.Id, null, FormularioDeTeste.Paginas())
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [], [GrupoDaComposicao()])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [], [GrupoDaComposicao()])
             .IsSuccess.Should().BeTrue();
 
         return (processo, compartilhada);
@@ -54,7 +54,7 @@ public sealed class RepeticaoPorGrupoTests
 
         processo.DefinirDocumentosExigidos(
                 [RegraDeComprovacao.CriarRegraDeDocumento(Documento(inscricao.Id, PapelDoFormularioDeTeste.Inscricao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!])
-            .Error!.Code.Should().Be(DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior);
+            .Error!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
         processo.DefinirDocumentosExigidos(
                 [RegraDeComprovacao.CriarRegraDeDocumento(Documento(habilitacao.Id, PapelDoFormularioDeTeste.Habilitacao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!])
             .IsSuccess.Should().BeTrue();
@@ -65,8 +65,8 @@ public sealed class RepeticaoPorGrupoTests
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComCampos(
-                FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
-                FatoColetadoDeTeste.Coletando("MORA_JUNTO", 1).ComRotulo("Mora junto").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+                DadoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
+                DadoColetadoDeTeste.Coletando("MORA_JUNTO", 1).ComRotulo("Mora junto").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
 
     [Fact(DisplayName = "Repetir na inscrição por grupo cujos campos só se conhecem na habilitação recusa cada campo, e não só o primeiro")]
@@ -74,13 +74,13 @@ public sealed class RepeticaoPorGrupoTests
     {
         (ProcessoSeletivo processo, FaseCronograma inscricao, _) = Processo();
         GrupoColetado grupo = GrupoComDoisCamposDeFasePosterior();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [grupo]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], [grupo]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirDocumentosExigidos(
             [RegraDeComprovacao.CriarRegraDeDocumento(Documento(inscricao.Id, PapelDoFormularioDeTeste.Inscricao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!]);
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Equal(
-            DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior);
+            DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior);
     }
 
     [Theory(DisplayName = "Na fase que divide inscrição e isenção, repetir pelo grupo coletado só na isenção vale só no documento da isenção")]
@@ -96,7 +96,7 @@ public sealed class RepeticaoPorGrupoTests
         resultado.IsSuccess.Should().Be(aceito, resultado.Error?.Message);
         if (!aceito)
         {
-            resultado.Error!.Code.Should().Be(DocumentoExigidoErrorCodes.FatoDeFormularioNaoAlcancado);
+            resultado.Error!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
         }
     }
 
@@ -108,7 +108,7 @@ public sealed class RepeticaoPorGrupoTests
                 [RegraDeComprovacao.CriarRegraDeDocumento(Documento(habilitacao.Id, PapelDoFormularioDeTeste.Habilitacao), 0, grupoDoFormularioParaRepeticao: Composicao).Value!])
             .IsSuccess.Should().BeTrue();
 
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], []).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], []).IsSuccess.Should().BeTrue();
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code.Should().Be("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado");
     }

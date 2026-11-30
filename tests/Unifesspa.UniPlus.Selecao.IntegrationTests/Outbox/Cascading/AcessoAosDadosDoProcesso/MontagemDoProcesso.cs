@@ -20,15 +20,15 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
 /// Monta o processo no banco do host de teste: o rascunho semeado e o processo publicado de verdade, com uma exigência de
-/// documento de cada classificação de proteção e o fato de membro de grupo no formulário de inscrição, pelas mesmas
+/// documento de cada classificação de proteção e o dado de membro de grupo no formulário de inscrição, pelas mesmas
 /// requisições administrativas que a produção atende.
 /// </summary>
 internal sealed class MontagemDoProcesso(CascadingFixture fixture, RequisicoesAutenticadas http)
 {
-    private static readonly (ClassificacaoDeProtecao Classificacao, string Prefixo, string[] FatosComprovados)[] TiposExigidos =
+    private static readonly (ClassificacaoDeProtecao Classificacao, string Prefixo, string[] DadosComprovados)[] TiposExigidos =
     [
         (ClassificacaoDeProtecao.Pessoal, TiposDeDocumentoDoCenario.Pessoal, []),
-        (ClassificacaoDeProtecao.Sensivel, TiposDeDocumentoDoCenario.Sensivel, [FatosDoCenario.Sensivel]),
+        (ClassificacaoDeProtecao.Sensivel, TiposDeDocumentoDoCenario.Sensivel, [DadosDoCenario.Sensivel]),
         (ClassificacaoDeProtecao.Publico, TiposDeDocumentoDoCenario.Publico, []),
         (ClassificacaoDeProtecao.Interno, TiposDeDocumentoDoCenario.Interno, []),
         (ClassificacaoDeProtecao.Identificador, TiposDeDocumentoDoCenario.Identificador, []),
@@ -48,15 +48,15 @@ internal sealed class MontagemDoProcesso(CascadingFixture fixture, RequisicoesAu
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
         (Guid processoId, Guid documentoEdital, Guid faseId) = await SemearProcessoAsync(nome);
-        string fatoDoGrupo = await SemearFatoIdentificadorDeMembroAsync();
+        string dadoDoGrupo = await SemearDadoIdentificadorDeMembroAsync();
         object[] exigencias = await SemearExigenciasAsync(faseId);
         string rota = $"/api/selecao/processos-seletivos/{processoId}";
 
-        await ExigirSemConteudoAsync(HttpMethod.Put, $"/api/selecao/admin/processos-seletivos/{processoId}/formularios/INSCRICAO/itens", CorposDasRequisicoesDoProcesso.ItensDoFormulario(fatoDoGrupo));
+        await ExigirSemConteudoAsync(HttpMethod.Put, $"/api/selecao/admin/processos-seletivos/{processoId}/formularios/INSCRICAO/itens", CorposDasRequisicoesDoProcesso.ItensDoFormulario(dadoDoGrupo));
         await ExigirSemConteudoAsync(HttpMethod.Put, $"{rota}/documentos-exigidos", exigencias);
         await ExigirSemConteudoAsync(HttpMethod.Post, $"{rota}/publicacao", CorposDasRequisicoesDoProcesso.CorpoDoAto(documentoEdital));
 
-        return await LerPublicadoAsync(processoId, faseId, fatoDoGrupo);
+        return await LerPublicadoAsync(processoId, faseId, dadoDoGrupo);
     }
 
     private async Task<(Guid ProcessoId, Guid DocumentoEdital, Guid FaseId)> SemearProcessoAsync(string nome)
@@ -71,10 +71,10 @@ internal sealed class MontagemDoProcesso(CascadingFixture fixture, RequisicoesAu
     private async Task<object[]> SemearExigenciasAsync(Guid faseId)
     {
         List<object> regras = [];
-        foreach ((ClassificacaoDeProtecao classificacao, string prefixo, string[] fatosComprovados) in TiposExigidos)
+        foreach ((ClassificacaoDeProtecao classificacao, string prefixo, string[] dadosComprovados) in TiposExigidos)
         {
             Guid tipoId = await SemearTipoAsync(classificacao, prefixo);
-            regras.Add(CorposDasRequisicoesDoProcesso.RegraDeDocumento(faseId, tipoId, fatosComprovados));
+            regras.Add(CorposDasRequisicoesDoProcesso.RegraDeDocumento(faseId, tipoId, dadosComprovados));
         }
 
         return [.. regras];
@@ -87,7 +87,7 @@ internal sealed class MontagemDoProcesso(CascadingFixture fixture, RequisicoesAu
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
     }
 
-    private async Task<ProcessoPublicado> LerPublicadoAsync(Guid processoId, Guid faseId, string fatoDoGrupo)
+    private async Task<ProcessoPublicado> LerPublicadoAsync(Guid processoId, Guid faseId, string dadoDoGrupo)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -96,15 +96,15 @@ internal sealed class MontagemDoProcesso(CascadingFixture fixture, RequisicoesAu
         List<DocumentoExigido> exigidos = await contexto.Set<DocumentoExigido>().AsNoTracking()
             .Where(d => d.ProcessoSeletivoId == processoId).ToListAsync();
 
-        return new ProcessoPublicado(processoId, await UnidadeDoProcessoAsync(processoId), versaoId, faseId, fatoDoGrupo, exigidos);
+        return new ProcessoPublicado(processoId, await UnidadeDoProcessoAsync(processoId), versaoId, faseId, dadoDoGrupo, exigidos);
     }
 
-    private async Task<string> SemearFatoIdentificadorDeMembroAsync()
+    private async Task<string> SemearDadoIdentificadorDeMembroAsync()
     {
         string codigo = $"RG_RESPONSAVEL_{Guid.NewGuid():N}"[..30].ToUpperInvariant();
-        Result<FatoCandidato> criado = CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, "RG do responsável", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, "INSCRICAO", EscopoFato.MembroGrupo, ClassificacaoDeProtecao.Identificador, "Identificação do responsável legal", HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
+        Result<DadoCandidato> criado = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, "RG do responsável", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Texto, QuantidadeDeValores.ValorUnico, null, FormatoTexto.Livre, "INSCRICAO", EscopoDado.MembroGrupo, ClassificacaoDeProtecao.Identificador, "Identificação do responsável legal", HipoteseLegalTratamento.CumprimentoObrigacaoLegal));
         criado.IsSuccess.Should().BeTrue(string.Join("; ", criado.Errors.Select(e => e.Error.Message)));
         await GravarNoCatalogoAprovadoAsync(criado.Value!);
         return codigo;

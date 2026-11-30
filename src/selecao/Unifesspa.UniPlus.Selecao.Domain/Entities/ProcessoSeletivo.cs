@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fada;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
@@ -86,21 +86,21 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public IReadOnlyCollection<DocumentoExigido> DocumentosExigidos => _documentosExigidos.AsReadOnly();
 
     /// <summary>Todo campo que o processo coleta: os itens dos formulários e os campos dos grupos repetíveis, que se distinguem pelo grupo.</summary>
-    private readonly List<FatoColetado> _campos = [];
+    private readonly List<DadoColetado> _campos = [];
 
-    /// <summary>Os itens dos formulários, com a ordem e a pré-condição de cada um; a pré-condição só cita fatos anteriores.</summary>
-    public IReadOnlyCollection<FatoColetado> FatosColetados => [.. Itens];
+    /// <summary>Os itens dos formulários, com a ordem e a pré-condição de cada um; a pré-condição só cita dados anteriores.</summary>
+    public IReadOnlyCollection<DadoColetado> DadosColetados => [.. Itens];
 
     /// <summary>Os itens dos formulários: os campos fora de grupo repetível.</summary>
-    private IEnumerable<FatoColetado> Itens => Declaracao().Coleta.Itens;
+    private IEnumerable<DadoColetado> Itens => Declaracao().Coleta.Itens;
 
     private readonly List<GrupoColetado> _gruposColetados = [];
 
-    /// <summary>Os grupos repetíveis (UNI-REQ-0146), donos dos seus campos, que não entram em <see cref="FatosColetados"/>.</summary>
+    /// <summary>Os grupos repetíveis (UNI-REQ-0146), donos dos seus campos, que não entram em <see cref="DadosColetados"/>.</summary>
     public IReadOnlyList<GrupoColetado> GruposColetados => [.. OrdemDaConfiguracao.Grupos(_gruposColetados, _formularios)];
 
     /// <summary>Os itens e os campos dos grupos: todo campo que o processo apresenta ao candidato.</summary>
-    public IReadOnlyList<FatoColetado> Campos => [.. OrdemDaConfiguracao.Campos(_campos, _formularios)];
+    public IReadOnlyList<DadoColetado> Campos => [.. OrdemDaConfiguracao.Campos(_campos, _formularios)];
 
     private readonly List<OpcaoDoDado> _opcoesDeclaradas = [];
 
@@ -137,13 +137,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
             AplicarMudanca);
     }
 
-    private readonly List<ConfiguracaoDerivacaoFato> _regrasDerivacao = [];
+    private readonly List<ConfiguracaoDerivacaoDado> _regrasDerivacao = [];
 
     /// <summary>As regras de derivação configuradas no processo; as da oferta de vagas entram em <see cref="DerivacoesEfetivas"/>.</summary>
-    public IReadOnlyCollection<ConfiguracaoDerivacaoFato> RegrasDerivacao => _regrasDerivacao.AsReadOnly();
+    public IReadOnlyCollection<ConfiguracaoDerivacaoDado> RegrasDerivacao => _regrasDerivacao.AsReadOnly();
 
     /// <summary>As derivações configuradas e as que a oferta de vagas define.</summary>
-    public IReadOnlyList<ConfiguracaoDerivacaoFato> DerivacoesEfetivas() =>
+    public IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesEfetivas() =>
         Declaracao().DerivacoesEfetivas();
 
     private readonly List<RegraDeComprovacao> _regrasDeComprovacao = [];
@@ -155,7 +155,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     public IReadOnlyList<RegraDeComprovacao> RegrasDeComprovacaoSemGrupo => [.. OrdemDaConfiguracao.RegrasDeComprovacao(_regrasDeComprovacao.Where(static n => n.RegraQueContemId is null))];
 
     /// <summary>Âncora que resolve FAIXA_ETARIA; sem ela nenhum gatilho por idade pode existir.</summary>
-    public ReferenciaTemporalFatos? ReferenciaTemporalFatos { get; private set; }
+    public ReferenciaTemporalDados? ReferenciaTemporalDados { get; private set; }
 
     public AtendimentoEspecializado? AtendimentoEspecializado { get; private set; }
 
@@ -214,7 +214,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         new AvaliacaoDeclarada(Etapas, CriteriosDesempate, Classificacao),
         new VagasDeclaradas([.. _distribuicaoVagas], NumeroDeOpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
         new ExigenciasDeclaradas([.. _documentosExigidos], RegrasDeComprovacao),
-        ColetaDeclarada.ComOpcoesDosDados(OpcoesDosDados, Campos, GruposColetados, Formularios, TermosExigidos, [.. _regrasDerivacao], ReferenciaTemporalFatos),
+        ColetaDeclarada.ComOpcoesDosDados(OpcoesDosDados, Campos, GruposColetados, Formularios, TermosExigidos, [.. _regrasDerivacao], ReferenciaTemporalDados),
         new DivulgacaoETaxaDeclaradas(ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao))
     {
         ProvaPresencial = ProvaPresencial,
@@ -272,7 +272,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         (NumeroDeOpcoesDeCurso, AplicaFada, Fada) = (declarada.Vagas.NumeroDeOpcoesDeCurso, declarada.Vagas.AplicaFada, Vincular(declarada.Vagas.Fada));
         (Cascata, AtendimentoEspecializado) = (Vincular(declarada.Vagas.Cascata), Vincular(declarada.Vagas.AtendimentoEspecializado));
         (ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao) = (Vincular(declarada.DivulgacaoETaxa.ConfiguracaoDivulgacao), Vincular(declarada.DivulgacaoETaxa.ConfiguracaoTaxaInscricao));
-        (Classificacao, ReferenciaTemporalFatos) = (Vincular(declarada.Avaliacao.Classificacao), declarada.Coleta.ReferenciaTemporalFatos);
+        (Classificacao, ReferenciaTemporalDados) = (Vincular(declarada.Avaliacao.Classificacao), declarada.Coleta.ReferenciaTemporalDados);
         (ProvaPresencial, ImportacaoDoResultado, ManifestacaoDeInteresse) = (declarada.ProvaPresencial, declarada.ImportacaoDoResultado, declarada.ManifestacaoDeInteresse);
         SubstituirCadastroDeReserva(declarada.CadastroDeReserva);
     }
@@ -300,13 +300,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Substitui a distribuição de vagas: uma configuração por oferta de curso, sem repetir a oferta.</summary>
     public Result DefinirDistribuicaoVagas(
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicaoVagas,
-        FatosDeModalidade fatosDeModalidade)
+        DadosDeModalidade dadosDeModalidade)
     {
         ArgumentNullException.ThrowIfNull(distribuicaoVagas);
-        ArgumentNullException.ThrowIfNull(fatosDeModalidade);
+        ArgumentNullException.ThrowIfNull(dadosDeModalidade);
 
         return Editar(
-            () => RegrasDaDistribuicaoDeVagas.ConferirSubstituicao(Declaracao(), distribuicaoVagas, fatosDeModalidade).Com(distribuicaoVagas),
+            () => RegrasDaDistribuicaoDeVagas.ConferirSubstituicao(Declaracao(), distribuicaoVagas, dadosDeModalidade).Com(distribuicaoVagas),
             novas => Substituir(_distribuicaoVagas, novas));
     }
 
@@ -378,7 +378,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Define o formulário do código declarado; o que nasce com <paramref name="itensDaCriacao"/> nasce com eles, numa operação só.</summary>
     public Result DefinirFormulario(
         FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario> paginas,
-        IReadOnlyList<FatoColetado>? itensDaCriacao = null, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null, JanelaDeTempo? prazoDeEnvio = null)
+        IReadOnlyList<DadoColetado>? itensDaCriacao = null, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null, JanelaDeTempo? prazoDeEnvio = null)
     {
         ArgumentNullException.ThrowIfNull(declarado);
         ArgumentNullException.ThrowIfNull(paginas);
@@ -440,19 +440,19 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>
-    /// Substitui os itens do formulário do código — quais fatos ele coleta, em que ordem e sob qual
+    /// Substitui os itens do formulário do código — quais dados ele coleta, em que ordem e sob qual
     /// pré-condição cada campo aparece — sem mexer nos dos outros formulários. Sem grupos informados, os do
     /// formulário ficam como estão; a lista vazia os remove. Editável só em rascunho.
     /// </summary>
-    public Result DefinirFatosColetados(
+    public Result DefinirDadosColetados(
         CodigoDoFormulario codigo,
-        IReadOnlyList<FatoColetado> fatosColetados,
+        IReadOnlyList<DadoColetado> dadosColetados,
         IReadOnlyList<GrupoColetado>? grupos = null)
     {
         ArgumentNullException.ThrowIfNull(codigo);
-        ArgumentNullException.ThrowIfNull(fatosColetados);
+        ArgumentNullException.ThrowIfNull(dadosColetados);
 
-        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, fatosColetados, grupos), AplicarMudanca);
+        return Editar(() => RegrasDaColeta.Planejar(Declaracao(), codigo, dadosColetados, grupos), AplicarMudanca);
     }
 
     /// <summary>Refaz a cópia dos itens, a das unidades das fases, a proteção das exigências e os nomes dos municípios de prova vindos do Geo, nessa ordem, antes de canonicalizar; a recusa dos itens deixa o resto como está.</summary>
@@ -460,7 +460,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     {
         ArgumentNullException.ThrowIfNull(copias);
 
-        Result<PlanoDaRecopiaDoCatalogo> plano = RegrasDaColeta.PlanejarRecopia(Declaracao(), copias.CopiasDoCatalogo, copias.FatosJaColetados);
+        Result<PlanoDaRecopiaDoCatalogo> plano = RegrasDaColeta.PlanejarRecopia(Declaracao(), copias.CopiasDoCatalogo, copias.DadosJaColetados);
         if (plano.IsFailure)
         {
             return Result.ValidationFailure(plano.Errors);
@@ -473,7 +473,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         return Result.Success();
     }
 
-    public Result DefinirRegrasDerivacao(IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao)
+    public Result DefinirRegrasDerivacao(IReadOnlyList<ConfiguracaoDerivacaoDado> regrasDerivacao)
     {
         ArgumentNullException.ThrowIfNull(regrasDerivacao);
 
@@ -483,10 +483,10 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>Define a âncora de <c>FAIXA_ETARIA</c>; nula é válida enquanto nenhuma exigência tem gatilho por idade.</summary>
-    public Result DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos? referencia) =>
+    public Result DefinirReferenciaTemporalDados(ReferenciaTemporalDados? referencia) =>
         Editar(
-            () => ReferenciaTemporalDosFatos.RecusaDaFaseForaDoCronograma(Declaracao(), referencia).Com(referencia),
-            nova => ReferenciaTemporalFatos = nova);
+            () => ReferenciaTemporalDosDados.RecusaDaFaseForaDoCronograma(Declaracao(), referencia).Com(referencia),
+            nova => ReferenciaTemporalDados = nova);
 
     /// <summary>Declara ou troca o identificador legível; não há remoção, o certame sempre tem um.</summary>
     public Result DefinirIdentificadorLegivel(IdentificadorLegivel identificador)

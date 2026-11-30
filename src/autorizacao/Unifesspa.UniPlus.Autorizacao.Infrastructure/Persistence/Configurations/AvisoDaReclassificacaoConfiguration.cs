@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
-/// Configuração EF Core do estado de entrega dos avisos da reclassificação: a unicidade por origem e fato deduplica o aviso.
+/// Configuração EF Core do estado de entrega dos avisos da reclassificação: a unicidade por origem e dado deduplica o aviso.
 /// </summary>
 [SuppressMessage(
     "Performance",
@@ -36,6 +36,6 @@ internal sealed class AvisoDaReclassificacaoConfiguration : IEntityTypeConfigura
         builder.Property(a => a.OrigemId).IsRequired();
         builder.Property(a => a.EnviadoEm).IsRequired();
 
-        builder.HasIndex(a => new { a.Origem, a.OrigemId }).IsUnique().HasDatabaseName("ux_avisos_da_reclassificacao_fato");
+        builder.HasIndex(a => new { a.Origem, a.OrigemId }).IsUnique().HasDatabaseName("ux_avisos_da_reclassificacao_dado");
     }
 }

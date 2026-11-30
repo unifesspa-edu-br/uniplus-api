@@ -62,7 +62,7 @@ public sealed class RegistroDecisaoAcessoTests
     }
 
     [Fact(DisplayName = "A revelação de um campo é sempre de um resource só: não gera registro por resource")]
-    public void ParaCadaResource_ComFatoRevelado_Recusa()
+    public void ParaCadaResource_ComDadoRevelado_Recusa()
     {
         ResourceContext resource = ResourceContext.From(
             "inscricao", ClassificacaoDeProtecao.Identificador, resourceId: Guid.CreateVersion7())
@@ -133,8 +133,8 @@ public sealed class RegistroDecisaoAcessoTests
         registro.Permitido.Should().Be(esperado == "permitido");
     }
 
-    [Fact(DisplayName = "O registro da revelação leva o código do fato e a ocorrência")]
-    public void Registro_Revelacao_LevaOFatoEAOcorrencia()
+    [Fact(DisplayName = "O registro da revelação leva o código do dado e a ocorrência")]
+    public void Registro_Revelacao_LevaODadoEAOcorrencia()
     {
         ResourceContext resource = ResourceContext.From(
             "inscricao", ClassificacaoDeProtecao.Identificador, resourceId: Guid.CreateVersion7())
@@ -142,7 +142,7 @@ public sealed class RegistroDecisaoAcessoTests
 
         RegistroDecisaoAcesso registro = Permitido(resource);
 
-        registro.FatoCodigo.Should().Be("CPF");
+        registro.DadoCodigo.Should().Be("CPF");
         registro.Ocorrencia.Should().Be("membro-1");
     }
 
