@@ -86,11 +86,13 @@ public static class ClassificacaoDosBlocosDoCertame
     /// Blocos que são públicos, mas por outro contrato — não se projetam aqui para não criar duas
     /// fontes do mesmo conteúdo. Os formulários e a apresentação dos pressupostos deles já são
     /// servidos, um por código, pelo endpoint de apresentação.
+    /// As opções que o processo configura para um dado do candidato chegam pelo mesmo endpoint, como valores selecionáveis do campo.
     /// </summary>
     public static readonly IReadOnlySet<string> PublicosPorOutroContrato = new HashSet<string>(StringComparer.Ordinal)
     {
         "formularios",
         "dadosCitadosSemPergunta",
+        "opcoesDosDados",
     };
 
     /// <summary>Todo bloco classificado, em qualquer das três categorias.</summary>
