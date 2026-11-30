@@ -65,7 +65,7 @@ internal static class ProcessoSeletivoEnemComCalculoLocalSeeder
     {
         // Classificação baseada em ENEM exige ao menos uma edição admitida.
         Result opcoesResult = processo.DefinirOpcoesDeclaradas(
-            "EDICAO_ENEM", [OpcaoDeclaradaFato.Criar("EDICAO_ENEM", "2026", "2026", 0).Value!]);
+            "EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]);
         opcoesResult.IsSuccess.Should().BeTrue(opcoesResult.Error?.Message);
     }
 }

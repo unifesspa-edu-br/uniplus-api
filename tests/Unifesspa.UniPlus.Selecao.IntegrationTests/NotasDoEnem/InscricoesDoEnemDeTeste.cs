@@ -126,7 +126,7 @@ internal static class InscricoesDoEnemDeTeste
     {
         await using UniPlusDbContext context = fixture.CreateDbContext();
         await context.RespostasDaInscricao
-            .Where(r => r.InscricaoId == inscricaoId && r.FatoCodigo == EdicaoDoEnem.Fato)
+            .Where(r => r.InscricaoId == inscricaoId && r.FatoCodigo == EdicoesDoEnem.Fato)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ValorCodigo, novaEdicao));
     }
 
@@ -134,7 +134,7 @@ internal static class InscricoesDoEnemDeTeste
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricaoId,
-        FatoCodigo = EdicaoDoEnem.Fato,
+        FatoCodigo = EdicoesDoEnem.Fato,
         Origem = OrigemDaResposta.Informada,
         Tipo = TipoDoValorDeResposta.Opcao,
         ValorCodigo = edicao,

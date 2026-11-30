@@ -112,7 +112,7 @@ internal static class ModelosDaSementePsrMedicina2027
 
     private static ItemDoModelo[] CamposDoEnemEDaEscolaridade() =>
     [
-        Campo(EdicaoDoEnem.Fato, 100, Enem, "Qual edição do ENEM você vai usar?", TipoDeCampo.EscolhaUnica,
+        Campo(EdicoesDoEnem.Fato, 100, Enem, "Quais edições do ENEM você vai usar?", TipoDeCampo.EscolhaMultipla,
             "Só aparecem as edições que o edital aceita."),
         Campo(OrigemEscolar.FatoFormaDeConclusao, 101, Escolaridade, "Como você concluiu o ensino médio?", TipoDeCampo.EscolhaUnica, null),
         Campo(OrigemEscolar.FatoOndeCursou, 102, Escolaridade, "Onde você cursou o ensino médio?", TipoDeCampo.EscolhaUnica,

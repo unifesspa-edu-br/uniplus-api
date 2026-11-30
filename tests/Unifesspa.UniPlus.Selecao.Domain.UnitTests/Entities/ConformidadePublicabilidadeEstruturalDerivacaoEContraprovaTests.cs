@@ -182,7 +182,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
     {
         ProcessoSeletivo processo = ProcessoConformeComEtapaQueCompoeNota();
         processo.DefinirClassificacao(ClassificacaoEnemPelaMediaPonderada()).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas("EDICAO_ENEM", [OpcaoDeclaradaFato.Criar("EDICAO_ENEM", "2026", "2026", 0).Value!])
+        processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
 
         return processo;

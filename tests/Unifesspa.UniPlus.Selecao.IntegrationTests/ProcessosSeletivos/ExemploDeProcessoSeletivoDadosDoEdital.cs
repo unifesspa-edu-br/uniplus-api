@@ -86,7 +86,7 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
             [CandidatoComoMembro.FatoParentesco] = NaOrdemDeInsercao(ValoresDeParentesco(), permutarValores),
             ["NATURALIDADE_UF"] = NaOrdemDeInsercao(ValoresDeUf(), permutarValores),
             // As opções do processo vêm das edições declaradas, que o processo rico admite.
-            [EdicaoDoEnem.Fato] = EdicoesDoEnemDoExemplo(),
+            [EdicoesDoEnem.Fato] = EdicoesDoEnemDoExemplo(),
         };
 
         return CatalogoDoConjuntoBasico.ComValoresCongelados(valores);

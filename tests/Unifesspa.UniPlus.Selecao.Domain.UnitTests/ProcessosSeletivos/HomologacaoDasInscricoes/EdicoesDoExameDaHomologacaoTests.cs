@@ -24,7 +24,7 @@ public sealed class EdicoesDoExameDaHomologacaoTests
     private const string Motivo = "SEM_RESULTADO_INEP";
     private const string CampoDaPrimeiraCondicao = "fases[1].regraDeHomologacao.alternativas[0].condicoes[0].edicaoDoExame";
 
-    private static OpcaoDeclaradaFato Edicao(string codigo) => OpcaoDeclaradaFato.Criar("EDICAO_ENEM", codigo, codigo, 0).Value!;
+    private static OpcaoDeclaradaFato Edicao(string codigo) => OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", codigo, codigo, 0).Value!;
 
     private static OpcaoDeclaradaFato OpcaoDeOutroFato(string codigo) => OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", codigo, codigo, 0).Value!;
 

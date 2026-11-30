@@ -285,7 +285,7 @@ internal static class FormularioDeTeste
     /// processo é baseada em ENEM; as opções são as edições declaradas pelo processo.
     /// </summary>
     public static FatoColetado CampoDaEdicaoDoEnem(int ordem) =>
-        FatoColetadoDeTeste.Coletando(EdicaoDoEnem.Fato, ordem)
+        FatoColetadoDeTeste.Coletando(EdicoesDoEnem.Fato, ordem)
             .ComRotulo("Qual edição do ENEM você vai usar?")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
