@@ -277,3 +277,13 @@ A `v1` ganha a propriedade `manifestacaoDeInteresse` em `documento.schema.json`,
 Sai da fase do cronograma e da etapa a propriedade `emiteParecerIndividual`, como decide a emenda 6 da [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md). A fase ou a etapa que ainda a traz é recusada como propriedade desconhecida, com o caminho. A mudança é feita na própria `v1` pelo mesmo motivo das emendas de 2026-11-20: a `v1` ainda não foi fechada (não existe a pasta `publicadas/`, e nenhuma tag do repositório contém a `v1`). O exemplo em `contracts/selecao/configuracao/exemplos/` acompanha o contrato novo.
 
 **Confirmação:** o teste de contrato confere que o exemplo publicado valida contra o esquema e que o documento com `emiteParecerIndividual` na fase e na etapa é recusado como propriedade desconhecida, com o caminho.
+
+## Emenda (2026-11-30) — opções e quantidades do dado, dentro da `v1`
+
+Sai `opcoes` do item em `item-do-formulario.schema.json`. Entra `coleta.opcoesDosDados`: cada item tem `dadoCodigo`, `opcoes`, `quantidadeMinimaDeEscolhas` e `quantidadeMaximaDeEscolhas`. As quantidades são inteiros ou nulos. Cada opção tem `codigo` e `rotulo`, sem `ordem`; a posição na lista determina a ordem, como na emenda de 2026-11-28 e na [ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md).
+
+Embora esta ADR preveja uma `v2` para a retirada de propriedade, a mudança é feita na própria `v1`, como na [ADR-0179](0179-consequencia-do-descumprimento-declarada-na-parte-do-processo.md), até a primeira publicação em produção. A `v1` ainda não foi fechada: a pasta `publicadas/` não existe e nenhuma tag a contém. O item do formulário que ainda traz `opcoes` é recusado como propriedade desconhecida, com o caminho.
+
+Ao salvar e importar o rascunho, as recusas de negócio não impedem o salvamento e aparecem como diagnóstico. Na publicação e na retificação, impedem a operação com resposta 422. O erro de domínio aponta o caminho no documento, por exemplo `/coleta/opcoesDosDados/0/opcoes/1/codigo`, conforme as [ADR-0173](0173-regras-da-configuracao-sobre-declaracoes-parciais.md) e [ADR-0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md).
+
+**Confirmação:** o teste de contrato valida o exemplo publicado e recusa o item que ainda traz `opcoes`.
