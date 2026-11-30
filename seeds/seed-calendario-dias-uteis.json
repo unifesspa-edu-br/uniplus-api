@@ -1,6 +1,6 @@
 [
   {
-    "versaoDoCalendario": "2026-referencia-selecao",
+    "versaoDoCalendario": "2026-2027-referencia-selecao",
     "diasNaoUteis": [
       { "abrangencia": "NACIONAL", "data": "2026-01-01", "descricao": "Confraternização Universal (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" },
       { "abrangencia": "INSTITUCIONAL", "data": "2026-02-16", "descricao": "Carnaval, ponto facultativo (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" },
@@ -21,7 +21,18 @@
       { "abrangencia": "NACIONAL", "data": "2026-11-15", "descricao": "Proclamação da República (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" },
       { "abrangencia": "NACIONAL", "data": "2026-11-20", "descricao": "Dia Nacional de Zumbi e da Consciência Negra (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" },
       { "abrangencia": "MUNICIPAL", "municipioIbge": "1504208", "municipioNome": "Marabá", "municipioUf": "PA", "data": "2026-11-20", "descricao": "São Félix de Valois, padroeiro de Marabá (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" },
-      { "abrangencia": "NACIONAL", "data": "2026-12-25", "descricao": "Natal (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" }
+      { "abrangencia": "NACIONAL", "data": "2026-12-25", "descricao": "Natal (Calendário Administrativo 2026 — Portaria Unifesspa nº 058/2026)" },
+      { "abrangencia": "NACIONAL", "data": "2027-01-01", "descricao": "Confraternização Universal (Lei nº 662/1949 e Lei nº 10.607/2002)" },
+      { "abrangencia": "NACIONAL", "data": "2027-04-21", "descricao": "Tiradentes (Lei nº 662/1949 e Lei nº 10.607/2002)" },
+      { "abrangencia": "NACIONAL", "data": "2027-05-01", "descricao": "Dia Mundial do Trabalho (Lei nº 662/1949 e Lei nº 10.607/2002)" },
+      { "abrangencia": "ESTADUAL", "uf": "PA", "data": "2027-08-15", "descricao": "Adesão do Grão-Pará à Independência do Brasil (mesmo feriado estadual do calendário 2026)" },
+      { "abrangencia": "NACIONAL", "data": "2027-09-07", "descricao": "Independência do Brasil (Lei nº 662/1949 e Lei nº 10.607/2002)" },
+      { "abrangencia": "NACIONAL", "data": "2027-10-12", "descricao": "Nossa Senhora Aparecida, Padroeira do Brasil (Lei nº 6.802/1980)" },
+      { "abrangencia": "NACIONAL", "data": "2027-11-02", "descricao": "Finados (Lei nº 662/1949 e Lei nº 10.607/2002)" },
+      { "abrangencia": "NACIONAL", "data": "2027-11-15", "descricao": "Proclamação da República (Lei nº 662/1949 e Lei nº 10.607/2002)" },
+      { "abrangencia": "NACIONAL", "data": "2027-11-20", "descricao": "Dia Nacional de Zumbi e da Consciência Negra (Lei nº 14.759/2023)" },
+      { "abrangencia": "MUNICIPAL", "municipioIbge": "1504208", "municipioNome": "Marabá", "municipioUf": "PA", "data": "2027-11-20", "descricao": "São Félix de Valois, padroeiro de Marabá (mesmo feriado municipal do calendário 2026)" },
+      { "abrangencia": "NACIONAL", "data": "2027-12-25", "descricao": "Natal (Lei nº 662/1949 e Lei nº 10.607/2002)" }
     ]
   }
 ]

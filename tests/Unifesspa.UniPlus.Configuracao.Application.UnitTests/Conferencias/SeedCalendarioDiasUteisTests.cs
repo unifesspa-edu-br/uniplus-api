@@ -26,10 +26,10 @@ public sealed class SeedCalendarioDiasUteisTests
     private static readonly string[] AbrangenciasValidas = ["NACIONAL", "ESTADUAL", "MUNICIPAL", "INSTITUCIONAL"];
     private static readonly JsonSerializerOptions Opcoes = new(JsonSerializerDefaults.Web);
 
-    [Fact(DisplayName = "O arquivo de seed existe e traz os vinte dias não úteis do calendário de referência")]
-    public void Seed_TrazOsVinteDias()
+    [Fact(DisplayName = "O arquivo de seed existe e traz os 31 dias não úteis do calendário de referência de 2026 e 2027")]
+    public void Seed_TrazOsTrintaEUmDiasDe2026E2027()
     {
-        Carregar().DiasNaoUteis.Should().HaveCount(20);
+        Carregar().DiasNaoUteis.Should().HaveCount(31);
     }
 
     [Fact(DisplayName = "Toda abrangência do seed está no vocabulário fechado, em UPPER_SNAKE")]
@@ -87,11 +87,11 @@ public sealed class SeedCalendarioDiasUteisTests
 
         IReadOnlyList<string> municipais =
             [.. calendario.DiasNaoUteis.Where(d => d.Abrangencia == "MUNICIPAL").Select(d => d.Data).Order(StringComparer.Ordinal)];
-        municipais.Should().BeEquivalentTo(["2026-04-05", "2026-11-20"]);
+        municipais.Should().BeEquivalentTo(["2026-04-05", "2026-11-20", "2027-11-20"]);
 
         IReadOnlyList<string> estaduais =
             [.. calendario.DiasNaoUteis.Where(d => d.Abrangencia == "ESTADUAL").Select(d => d.Data).Order(StringComparer.Ordinal)];
-        estaduais.Should().BeEquivalentTo(["2026-08-15"]);
+        estaduais.Should().BeEquivalentTo(["2026-08-15", "2027-08-15"]);
     }
 
     [Fact(DisplayName = "Nenhum dia não útil está duplicado")]
@@ -114,13 +114,13 @@ public sealed class SeedCalendarioDiasUteisTests
         }
     }
 
-    [Fact(DisplayName = "Toda data do calendário pertence ao ano de referência (2026)")]
-    public void Seed_TodaDataEmDoisMilESeis()
+    [Fact(DisplayName = "Toda data do calendário pertence aos anos de referência 2026 ou 2027")]
+    public void Seed_TodaDataEm2026Ou2027()
     {
         foreach (DiaSeed dia in Carregar().DiasNaoUteis)
         {
-            DateOnly.Parse(dia.Data, CultureInfo.InvariantCulture).Year.Should().Be(
-                2026, $"{dia.Data} deveria pertencer ao calendário de referência 2026");
+            DateOnly.Parse(dia.Data, CultureInfo.InvariantCulture).Year.Should().BeOneOf(
+                [2026, 2027], $"{dia.Data} deveria pertencer ao calendário de referência 2026 ou 2027");
         }
     }
 
