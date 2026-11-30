@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -64,6 +65,32 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
         await gerador.DidNotReceive().ProximoAsync(Arg.Any<CancellationToken>());
         await cenario.Inscricoes.DidNotReceive().AtualizarAsync(Arg.Any<Inscricao>(), Arg.Any<CancellationToken>());
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CampoObrigatorioComLista_RecusaSomenteTipo()
+    {
+        CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, MontarVersaoComItemObrigatorioETermo());
+        Dictionary<string, JsonElement> respostas = RespostasDoConjuntoBasico(cenario.Cpf);
+        respostas["APELIDO"] = JsonSerializer.SerializeToElement(new[] { "Nanda" });
+        InscricaoRequest pedido = new(OfertaDo(cenario.Configuracao), respostas, null,
+            [new AceiteDeTermoInput(FormularioDeTeste.CodigoDaInscricao, "TERMO_VERACIDADE", cenario.Termo.VersaoId, cenario.Termo.Hash)]);
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(pedido);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("APELIDO", InscricaoErrorCodes.ValorForaDoTipo));
+    }
+
+    [Theory]
+    [InlineData("ESCOLHA")]
+    [InlineData("ESCOLHA[0]")]
+    public void ManterRecusa_CampoObrigatorioComOpcaoInvalida_SuprimeAusencia(string caminho)
+    {
+        FieldError recusa = new(caminho, new DomainError(InscricaoErrorCodes.OpcaoNaoPermitida, "opção inválida"));
+
+        FieldError ausencia = new("ESCOLHA", new DomainError(InscricaoErrorCodes.ItemObrigatorioAusente, "ausente"));
+        FieldError outraAusencia = new("OUTRO", new DomainError(InscricaoErrorCodes.ItemObrigatorioAusente, "ausente"));
+        ConferenciaDoEnvioDaInscricao.ManterRecusa(ausencia, [recusa]).Should().BeFalse();
+        ConferenciaDoEnvioDaInscricao.ManterRecusa(outraAusencia, [recusa]).Should().BeTrue();
+        ConferenciaDoEnvioDaInscricao.ManterRecusa(recusa, [recusa]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Termo obrigatório não aceito recusa a submissão, mesmo com o item obrigatório respondido")]

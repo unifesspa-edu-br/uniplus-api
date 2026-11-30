@@ -29,7 +29,16 @@ public sealed record ItemPortavel(
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     RegrasDoCampoInput? Regras,
     IReadOnlyList<string>? Oferta = null,
-    [property: AceitaCodigosDe<FormatoTexto>] string? Formato = null);
+    [property: AceitaCodigosDe<FormatoTexto>] string? Formato = null)
+{
+    public bool? Multivalorado { get; init; }
+
+    public bool? CampoDeEscolha { get; init; }
+
+    public int? QuantidadeMinimaDeEscolhas { get; init; }
+
+    public int? QuantidadeMaximaDeEscolhas { get; init; }
+}
 
 /// <summary>Um grupo repetível: as ocorrências admitidas, a exibição e a obrigatoriedade e os subitens.</summary>
 public sealed record GrupoPortavel(

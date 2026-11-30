@@ -1,0 +1,58 @@
+{
+  "descricao": "Resposta escalar em campo multivalorado é recusada",
+  "regras": {
+    "paginas": [
+      {
+        "codigo": "DADOS",
+        "exibicao": null,
+        "itens": [
+          {
+            "fatoCodigo": "ESCOLHAS",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": [
+              "A",
+              "B",
+              "C"
+            ],
+            "formato": null,
+            "quantidadeMinimaDeEscolhas": 2,
+            "quantidadeMaximaDeEscolhas": 2,
+            "multivalorado": true
+          }
+        ],
+        "grupos": []
+      }
+    ],
+    "termos": [],
+    "derivacoes": [],
+    "agregados": []
+  },
+  "respostas": {
+    "ESCOLHAS": "X"
+  },
+  "grupos": {},
+  "paginasConcluidas": [
+    "DADOS"
+  ],
+  "pressupostos": {},
+  "esperado": {
+    "recusasDasEscolhas": [
+      {
+        "campo": "ESCOLHAS",
+        "codigo": "valor_fora_do_tipo"
+      }
+    ]
+  },
+  "envio": {
+    "instante": "2026-11-30T12:00:00Z",
+    "fuso": "America/Sao_Paulo"
+  }
+}

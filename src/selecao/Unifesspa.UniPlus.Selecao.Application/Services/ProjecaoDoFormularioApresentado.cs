@@ -53,17 +53,52 @@ public static class ProjecaoDoFormularioApresentado
         CronogramaDoProcesso cronograma,
         IReadOnlyList<DataDeReferenciaDoDado> datasDeReferenciaDosDados)
     {
-        CamposApresentados campos = new(avaliavel.ValoresSelecionaveis, DeclaracoesDosFormularios(coleta, cronograma));
+        Dictionary<string, OpcoesDoDado> opcoes = coleta.OpcoesDosDados.ToDictionary(static o => o.DadoCodigo, StringComparer.Ordinal);
+        CamposApresentados campos = new(avaliavel.ValoresSelecionaveis, DeclaracoesDosFormularios(coleta, cronograma), opcoes);
         RecorteDoFormulario recorte = RecorteDoFormulario.De(avaliavel.Definicao, formulario.Codigo.Valor, avaliavel.Ofertas);
 
-        return new FormularioApresentado(
+        return MontarFormulario(formulario, avaliavel, coleta, campos, recorte, opcoes, datasDeReferenciaDosDados);
+    }
+
+    private static FormularioApresentado MontarFormulario(
+        FormularioProcesso formulario, DefinicaoAvaliavel avaliavel, ColetaDeclarada coleta, CamposApresentados campos,
+        RecorteDoFormulario recorte, Dictionary<string, OpcoesDoDado> opcoes, IReadOnlyList<DataDeReferenciaDoDado> datasDeReferenciaDosDados) =>
+        new(
             formulario.Titulo,
             [.. formulario.Paginas.Select(e => Secao(formulario.Codigo, e))],
             [.. coleta.TermosExigidos.Where(t => t.FormularioId == formulario.Id).OrderBy(static t => t.Ordem).Select(t => Termo(formulario.Codigo, t))],
             Coleta(formulario, coleta, campos),
-            recorte.Regras,
+            ComLimites(recorte.Regras, opcoes, coleta),
             Pressupostos(formulario, coleta, campos, avaliavel, recorte, datasDeReferenciaDosDados));
+
+    private static FormularioPortavel ComLimites(FormularioPortavel regras, Dictionary<string, OpcoesDoDado> opcoes, ColetaDeclarada coleta)
+    {
+        return regras with
+        {
+            Paginas = regras.Paginas?.Select(p => p with
+            {
+                Itens = p.Itens?.Select(item => ItemComLimites(item, opcoes, coleta)).ToArray(),
+                Grupos = p.Grupos?.Select(g => g with { Subitens = g.Subitens?.Select(item => ItemComLimites(item, opcoes, coleta)).ToArray() }).ToArray(),
+            }).ToArray(),
+        };
     }
+
+    private static ItemPortavel ItemComLimites(ItemPortavel item, Dictionary<string, OpcoesDoDado> opcoes, ColetaDeclarada coleta) => item with
+    {
+        Multivalorado = MultivaloradoDoCampo(coleta, item.FatoCodigo),
+        CampoDeEscolha = coleta.Campos.FirstOrDefault(f => f.FatoCodigo == item.FatoCodigo)?.TipoDeCampo
+            is TipoDeCampo.EscolhaUnica or TipoDeCampo.EscolhaMultipla or TipoDeCampo.Municipio,
+        QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(item.FatoCodigo, opcoes.GetValueOrDefault(item.FatoCodigo)?.QuantidadeMinimaDeEscolhas),
+        QuantidadeMaximaDeEscolhas = opcoes.GetValueOrDefault(item.FatoCodigo)?.QuantidadeMaximaDeEscolhas,
+    };
+
+    private static bool? MultivaloradoDoCampo(ColetaDeclarada coleta, string codigo) =>
+        coleta.Campos.FirstOrDefault(f => f.FatoCodigo == codigo)?.TipoDeCampo switch
+        {
+            TipoDeCampo.EscolhaMultipla => true,
+            TipoDeCampo.EscolhaUnica or TipoDeCampo.Municipio or TipoDeCampo.Texto or TipoDeCampo.SimOuNao => false,
+            _ => null,
+        };
 
     private static PressupostosDoFormulario Pressupostos(
         FormularioProcesso formulario,
@@ -107,7 +142,8 @@ public static class ProjecaoDoFormularioApresentado
     /// </summary>
     private sealed record CamposApresentados(
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> Valores,
-        IReadOnlyDictionary<Guid, DeclaracaoDoFormulario> DeclaracaoPorFormulario)
+        IReadOnlyDictionary<Guid, DeclaracaoDoFormulario> DeclaracaoPorFormulario,
+        IReadOnlyDictionary<string, OpcoesDoDado> Opcoes)
     {
         public GrupoApresentado Grupo(GrupoColetado grupo) => new(
             grupo.Codigo,
@@ -117,7 +153,13 @@ public static class ProjecaoDoFormularioApresentado
             new OcorrenciasDoGrupoDto(grupo.Minimo, grupo.IncluiCandidato, grupo.Maximo),
             [.. grupo.Subitens.OrderBy(static s => s.Ordem).Select(Campo)]);
 
-        public CampoApresentado Campo(FatoColetado fato) => new(
+        public CampoApresentado Campo(FatoColetado fato) => CampoComLimites(fato) with
+        {
+            QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(fato.FatoCodigo, Opcoes.GetValueOrDefault(fato.FatoCodigo)?.QuantidadeMinimaDeEscolhas),
+            QuantidadeMaximaDeEscolhas = Opcoes.GetValueOrDefault(fato.FatoCodigo)?.QuantidadeMaximaDeEscolhas,
+        };
+
+        private CampoApresentado CampoComLimites(FatoColetado fato) => new(
             fato.FatoCodigo,
             fato.Ordem,
             fato.PaginaCodigo,

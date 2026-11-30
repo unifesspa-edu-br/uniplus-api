@@ -13,4 +13,6 @@ O `esperado` é comparado como subconjunto:
 - cada objeto de uma lista esperada precisa ser encontrado em algum objeto da lista do resultado;
 - valor simples e lista de valores simples são comparados por igualdade.
 
+A lista `recusasDasEscolhas`, quando presente no esperado, é comparada integralmente e na ordem recebida.
+
 Na API, o teste `CorpusDeAvaliacaoTests` (`tests/Unifesspa.UniPlus.Configuracao.Application.UnitTests`) roda todos os arquivos desta pasta. Um caso novo entra só com o arquivo.

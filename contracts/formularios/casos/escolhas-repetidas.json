@@ -1,0 +1,60 @@
+{
+  "descricao": "escolhas repetidas",
+  "regras": {
+    "paginas": [
+      {
+        "codigo": "DADOS",
+        "exibicao": null,
+        "itens": [
+          {
+            "fatoCodigo": "ESCOLHAS",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": [
+              "A",
+              "B",
+              "C"
+            ],
+            "formato": null,
+            "quantidadeMinimaDeEscolhas": 2,
+            "quantidadeMaximaDeEscolhas": 2
+          }
+        ],
+        "grupos": []
+      }
+    ],
+    "termos": [],
+    "derivacoes": [],
+    "agregados": []
+  },
+  "respostas": {
+    "ESCOLHAS": [
+      "A",
+      "A"
+    ]
+  },
+  "grupos": {},
+  "paginasConcluidas": [
+    "DADOS"
+  ],
+  "pressupostos": {},
+  "esperado": {
+    "recusasDasEscolhas": [
+      {
+        "campo": "ESCOLHAS[1]",
+        "codigo": "valor_repetido"
+      }
+    ]
+  },
+  "envio": {
+    "instante": "2026-11-30T12:00:00Z",
+    "fuso": "America/Sao_Paulo"
+  }
+}

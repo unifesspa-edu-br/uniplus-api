@@ -1,10 +1,12 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
 using System.ComponentModel;
+using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
@@ -102,8 +104,65 @@ public sealed record FormularioPortavel(
             return Result<AvaliacaoFormulario>.ValidationFailure(definicao.Errors);
         }
 
-        return Result<AvaliacaoFormulario>.Success(AvaliadorFormulario.Avaliar(definicao.Value!, DentroDaOferta(entrada)));
+        AvaliacaoFormulario avaliacao = AvaliadorFormulario.Avaliar(definicao.Value!, DentroDaOferta(entrada));
+        return Result<AvaliacaoFormulario>.Success(avaliacao with { RecusasDasEscolhas = ConferirEscolhas(entrada, avaliacao) });
     }
+
+    private List<FieldError> ConferirEscolhas(EntradaAvaliacaoFormulario entrada, AvaliacaoFormulario avaliacao)
+    {
+        List<FieldError> recusas = [];
+        foreach (PaginaPortavel pagina in Paginas ?? [])
+        {
+            ConferirItens(pagina.Itens ?? [], entrada.Respostas, avaliacao.Itens, null, entrada.Envio is not null, recusas);
+            foreach (GrupoPortavel grupo in pagina.Grupos ?? [])
+                ConferirGrupo(grupo, entrada, avaliacao, recusas);
+        }
+        return recusas;
+    }
+
+    private static void ConferirGrupo(GrupoPortavel grupo, EntradaAvaliacaoFormulario entrada, AvaliacaoFormulario avaliacao, List<FieldError> recusas)
+    {
+        AvaliacaoGrupo? avaliado = avaliacao.Grupos.FirstOrDefault(g => g.Codigo == grupo.Codigo);
+        if (avaliado is null || avaliado.Visivel != Ternario.Verdadeiro || entrada.RespostasDosGrupos is null || !entrada.RespostasDosGrupos.TryGetValue(grupo.Codigo, out IReadOnlyList<OcorrenciaRespondida>? ocorrencias)) return;
+        foreach (OcorrenciaRespondida ocorrencia in ocorrencias)
+        {
+            AvaliacaoOcorrencia? resultado = avaliado.Ocorrencias.FirstOrDefault(o => o.Id == ocorrencia.Id);
+            if (resultado is not null)
+                ConferirItens(grupo.Subitens ?? [], ocorrencia.Respostas, resultado.Itens, $"{grupo.Codigo}.{ocorrencia.Id}", entrada.Envio is not null, recusas);
+        }
+    }
+
+    private static void ConferirItens(IReadOnlyList<ItemPortavel> itens, IReadOnlyDictionary<string, JsonElement> respostas,
+        IReadOnlyList<AvaliacaoItem> avaliados, string? prefixo, bool envio, List<FieldError> recusas)
+    {
+        foreach (ItemPortavel item in itens)
+        {
+            if (avaliados.Any(a => a.FatoCodigo == item.FatoCodigo && a.Visivel == Ternario.Verdadeiro)
+                && respostas.TryGetValue(item.FatoCodigo, out JsonElement valor) && valor.ValueKind != JsonValueKind.Null)
+                ConferirItem(item, valor, prefixo, envio, recusas);
+        }
+    }
+
+    private static void ConferirItem(ItemPortavel item, JsonElement valor, string? prefixo, bool envio, List<FieldError> recusas)
+    {
+        string campo = prefixo is null ? item.FatoCodigo : $"{prefixo}.{item.FatoCodigo}";
+        bool lista = item.Multivalorado ?? valor.ValueKind == JsonValueKind.Array;
+        if (!TipoAceito(item, valor, lista))
+        {
+            recusas.Add(new(campo, new(CodigosDasEscolhas.ValorForaDoTipo, "A resposta não tem o tipo que o campo pede.")));
+            return;
+        }
+        if (RespostaDeCampo.Codigos(valor) is not { } escolhas) return;
+        if (!lista && item.Oferta is null) return;
+        IReadOnlySet<string>? oferta = item.Oferta is null ? null : new HashSet<string>(item.Oferta, StringComparer.Ordinal);
+        recusas.AddRange(ConferenciaDasEscolhas.Conferir(campo, escolhas, new(lista, oferta, item.Oferta is not null,
+            item.QuantidadeMinimaDeEscolhas, item.QuantidadeMaximaDeEscolhas, envio)));
+    }
+
+    private static bool TipoAceito(ItemPortavel item, JsonElement valor, bool lista) =>
+        item.Oferta is not null || item.CampoDeEscolha == true
+            ? ConferenciaDasEscolhas.Aceita(valor, lista)
+            : item.Multivalorado is null || ConferenciaDasEscolhas.FormaAceita(valor, lista);
 
     private EntradaAvaliacaoFormulario DentroDaOferta(EntradaAvaliacaoFormulario entrada)
     {

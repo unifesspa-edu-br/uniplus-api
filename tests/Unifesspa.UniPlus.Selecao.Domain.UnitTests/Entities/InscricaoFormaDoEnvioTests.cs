@@ -6,6 +6,9 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -100,6 +103,122 @@ public sealed class InscricaoFormaDoEnvioTests
 
         resultado.IsSuccess.Should().BeTrue();
         inscricao.Estado.NumeroInscricao.Should().Be("000123");
+    }
+
+    [Fact]
+    public void RecusasDeForma_RespostaGuardadaOcultaDepoisVisivel_RecusaValorRepetido()
+    {
+        Inscricao inscricao = NovaInscricao();
+        RespostasAdmitidas admitidas = AdmitidasComEscolha();
+        AvaliacaoFormulario oculto = AvaliacaoDoCampo(Ternario.Falso);
+        PreenchimentoDoCandidato recebido = Recebido(new Dictionary<string, JsonElement> { ["CAMPO"] = JsonSerializer.SerializeToElement(new[] { "A", "A" }) });
+        inscricao.Salvar(recebido.ComAvaliacao(oculto), admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
+        IReadOnlyDictionary<string, JsonElement> mesclado = inscricao.Formulario.Preenchimento.RespostasAposMesclar(new Dictionary<string, JsonElement>());
+        AvaliacaoFormulario visivel = AvaliacaoDoCampo(Ternario.Verdadeiro);
+        List<FieldError> erros = PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
+            PreenchimentoDoCandidato.RecusasDeForma(mesclado, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), admitidas, envio: true)
+                .Where(PreenchimentoDoCandidato.EhRecusaDeValor), visivel);
+        erros.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("CAMPO[1]", InscricaoErrorCodes.ValorRepetido));
+    }
+
+    private static AvaliacaoFormulario AvaliacaoDoCampo(Ternario visibilidade) => FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
+    {
+        Itens = [new AvaliacaoItem("CAMPO", "PAGINA", visibilidade, Ternario.Falso, [])],
+    };
+
+    private static RespostasAdmitidas AdmitidasComEscolha() => Admitidas with
+    {
+        Definicoes = new Dictionary<string, DefinicaoDaResposta>
+        {
+            ["CAMPO"] = new(TipoDoValorDeResposta.Opcao, true, false)
+            {
+                OpcoesPermitidas = new HashSet<string> { "A" },
+            },
+        },
+    };
+
+    [Theory]
+    [InlineData(false, Ternario.Falso)]
+    [InlineData(true, Ternario.Falso)]
+    [InlineData(false, Ternario.Indeterminado)]
+    [InlineData(true, Ternario.Indeterminado)]
+    public void Preenchimento_CampoNaoVisivelComTipoInvalido_NaoRecusa(bool envio, Ternario visibilidade)
+    {
+        AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
+        {
+            Itens = [new AvaliacaoItem("CAMPO", "PAGINA", visibilidade, Ternario.Falso, [])],
+        };
+        ConferirOculto(envio, Recebido(ValorForaDoFormato()), Admitidas, avaliacao);
+    }
+
+    [Theory]
+    [InlineData(Ternario.Falso)]
+    [InlineData(Ternario.Indeterminado)]
+    public void SemRecusasDeValoresOcultos_GrupoNaoVisivel_PreservaARecusaDoCampoVisivel(Ternario visibilidade)
+    {
+        AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
+        {
+            Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", visibilidade, Ternario.Falso,
+                EstadoFato.NaoAplicavel, true, true, [])],
+        };
+        FieldError tipoOculto = new("GRUPO.membro.CAMPO", new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "tipo"));
+        FieldError escolhaOculta = new("GRUPO.membro.OUTRO[0]", new DomainError(InscricaoErrorCodes.OpcaoNaoPermitida, "opção"));
+        FieldError visivel = new("CAMPO", new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "tipo"));
+
+        PreenchimentoDoCandidato.SemRecusasDeValoresOcultos([tipoOculto, escolhaOculta, visivel], avaliacao).Should().Equal(visivel);
+    }
+
+    [Fact]
+    public void SemRecusasDeValoresOcultos_SubitemIndeterminado_PreservaRecusaDoSubitemVisivel()
+    {
+        AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
+        {
+            Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", Ternario.Verdadeiro, Ternario.Falso,
+                EstadoFato.Resolvido, true, true, [new AvaliacaoOcorrencia("membro",
+                    [new AvaliacaoItem("CAMPO", "PAGINA", Ternario.Indeterminado, Ternario.Falso, []),
+                     new AvaliacaoItem("OUTRO", "PAGINA", Ternario.Verdadeiro, Ternario.Falso, [])],
+                    new Dictionary<string, FatoResolvido>(), EstadoFato.Resolvido)])],
+        };
+        FieldError indeterminado = new("GRUPO.membro.CAMPO[0]", new DomainError(InscricaoErrorCodes.OpcaoNaoPermitida, "opção"));
+        FieldError visivel = new("GRUPO.membro.OUTRO", new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "tipo"));
+
+        PreenchimentoDoCandidato.SemRecusasDeValoresOcultos([indeterminado, visivel], avaliacao).Should().Equal(visivel);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Preenchimento_GrupoOcultoComTipoInvalido_NaoRecusa(bool envio)
+    {
+        RespostasAdmitidas admitidas = Admitidas with
+        {
+            SubitensPorGrupo = new Dictionary<string, IReadOnlySet<string>> { ["GRUPO"] = new HashSet<string> { "NOME_MEMBRO" } },
+        };
+        PreenchimentoDoCandidato recebido = GrupoComTipoInvalido();
+        AvaliacaoFormulario avaliacao = FormularioDeTeste.AvaliacaoSemOcultos.Formulario with
+        {
+            Grupos = [new AvaliacaoGrupo("GRUPO", "PAGINA", Ternario.Falso, Ternario.Falso, EstadoFato.NaoAplicavel, true, true, [])],
+        };
+        ConferirOculto(envio, recebido, admitidas, avaliacao);
+    }
+
+    private static PreenchimentoDoCandidato GrupoComTipoInvalido() => PreenchimentoDoCandidato.Criar(
+        OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
+        new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>
+        {
+            ["GRUPO"] = [new("membro", new Dictionary<string, JsonElement> { ["NOME_MEMBRO"] = JsonSerializer.SerializeToElement(42) })],
+        }, []);
+
+    private static void ConferirOculto(bool envio, PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, AvaliacaoFormulario avaliacao)
+    {
+        Inscricao inscricao = NovaInscricao();
+        PrecondicaoIfMatch precondicao = PrecondicaoIfMatch.DeTags([inscricao.ETag]);
+        ApuracaoDoEnvio apuracao = new(FormularioDeTeste.AvaliacaoSemOcultos with { Formulario = avaliacao },
+            new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), []);
+        IReadOnlyList<FieldError> erros = envio
+            ? inscricao.Submeter("000123", recebido.ComAvaliacao(avaliacao), admitidas, apuracao, precondicao, Instante).Errors
+            : inscricao.Salvar(recebido.ComAvaliacao(avaliacao), admitidas, precondicao).Errors;
+        erros.Should().NotContain(e => e.Error.Code == InscricaoErrorCodes.ValorForaDoTipo);
     }
 
     private static RespostasAdmitidas AdmitidasComEndereco => Admitidas with

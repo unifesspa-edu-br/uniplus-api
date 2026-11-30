@@ -14,13 +14,19 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandidato>
 {
     private PreenchimentoDoCandidato(OpcoesDeCursoDaInscricao opcoes, IReadOnlyDictionary<string, JsonElement> respostas,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, IReadOnlyList<AceiteDeTermo> aceites, bool copiar = true)
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, IReadOnlyList<AceiteDeTermo> aceites, bool copiar = true, AvaliacaoFormulario? avaliacao = null)
     {
+        _avaliacao = avaliacao;
         Opcoes = opcoes;
         Respostas = copiar ? CopiarRespostas(respostas) : respostas;
         Grupos = copiar ? CopiarGrupos(grupos) : grupos;
         Aceites = copiar ? Array.AsReadOnly(aceites.ToArray()) : aceites;
     }
+
+    private readonly AvaliacaoFormulario? _avaliacao;
+
+    public PreenchimentoDoCandidato ComAvaliacao(AvaliacaoFormulario avaliacao) =>
+        new(Opcoes, Respostas, Grupos, Aceites, copiar: false, avaliacao: avaliacao ?? throw new ArgumentNullException(nameof(avaliacao)));
 
     public OpcoesDeCursoDaInscricao Opcoes { get; }
     public IReadOnlyDictionary<string, JsonElement> Respostas { get; }
@@ -167,10 +173,11 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
     }
 
     public IReadOnlyList<FieldError> RecusasDeForma(RespostasAdmitidas admitidas)
-        => RecusasDeForma(Respostas, Grupos, admitidas);
+        => _avaliacao is null ? RecusasDeForma(Respostas, Grupos, admitidas)
+            : SemRecusasDeValoresOcultos(RecusasDeForma(Respostas, Grupos, admitidas), _avaliacao);
 
     public static IReadOnlyList<FieldError> RecusasDeForma(IReadOnlyDictionary<string, JsonElement> respostas,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, RespostasAdmitidas admitidas)
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, RespostasAdmitidas admitidas, bool envio = false)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(grupos);
@@ -178,28 +185,28 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         bool SoDeGrupo(string fato) => admitidas.Definicoes.ContainsKey(fato) && !admitidas.DoNivelSuperior.Contains(fato);
         List<FieldError> recusas = [.. respostas.Keys.Where(SoDeGrupo).Select(fato => new FieldError(fato, new DomainError(
             InscricaoErrorCodes.FatoSoDeGrupo, "Este campo só pode ser respondido dentro de uma ocorrência do grupo. Remova-o das respostas de nível superior e informe-o na ocorrência.")))];
-        recusas.AddRange(ConferirValores(respostas.Where(r => !SoDeGrupo(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), grupos, admitidas.Definicoes, admitidas.SubitensPorGrupo));
+        recusas.AddRange(ConferirValores(respostas.Where(r => !SoDeGrupo(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), grupos, admitidas.Definicoes, admitidas.SubitensPorGrupo, envio));
         return recusas;
     }
 
     public static List<FieldError> ConferirValores(IReadOnlyDictionary<string, JsonElement> respostas,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes,
-        IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo)
+        IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo, bool envio = false)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(grupos);
         ArgumentNullException.ThrowIfNull(definicoes);
         ArgumentNullException.ThrowIfNull(subitensPorGrupo);
-        List<FieldError> recusas = [.. RecusasDeValor(respostas, definicoes, string.Empty)];
+        List<FieldError> recusas = [.. RecusasDeValor(respostas, definicoes, string.Empty, envio)];
         foreach ((string codigo, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias) in grupos)
         {
-            recusas.AddRange(RecusasDoGrupo(codigo, ocorrencias, definicoes, subitensPorGrupo));
+            recusas.AddRange(RecusasDoGrupo(codigo, ocorrencias, definicoes, subitensPorGrupo, envio));
         }
         return recusas;
     }
 
     private static IEnumerable<FieldError> RecusasDoGrupo(string codigo, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias,
-        IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo)
+        IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, IReadOnlyDictionary<string, IReadOnlySet<string>> subitensPorGrupo, bool envio)
     {
         if (!subitensPorGrupo.TryGetValue(codigo, out IReadOnlySet<string>? subitens))
         {
@@ -209,7 +216,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         HashSet<int> semIdentidade = [.. PosicoesSemIdentidade(ocorrencias)];
         return [.. ocorrencias.SelectMany((o, posicao) => semIdentidade.Contains(posicao)
             ? [RecusaDeIdentidade(codigo, o)]
-            : RecusasDaOcorrencia(codigo, o, subitens, definicoes))];
+            : RecusasDaOcorrencia(codigo, o, subitens, definicoes, envio))];
     }
 
     /// <summary>
@@ -243,15 +250,15 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
             "Cada ocorrência do grupo precisa de um identificador próprio, não vazio e não repetido."));
 
     private static IEnumerable<FieldError> RecusasDaOcorrencia(string grupo, OcorrenciaDeGrupoInscricao ocorrencia,
-        IReadOnlySet<string> subitens, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes)
+        IReadOnlySet<string> subitens, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, bool envio)
     {
         string prefixo = $"{grupo}.{ocorrencia.Id}.";
         return ocorrencia.Respostas.Keys.Where(fato => !subitens.Contains(fato)).Select(fato => new FieldError(prefixo + fato,
             new DomainError(InscricaoErrorCodes.FatoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir.")))
-            .Concat(RecusasDeValor(ocorrencia.Respostas.Where(r => subitens.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), definicoes, prefixo));
+            .Concat(RecusasDeValor(ocorrencia.Respostas.Where(r => subitens.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), definicoes, prefixo, envio));
     }
 
-    private static IEnumerable<FieldError> RecusasDeValor(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, string prefixo)
+    private static IEnumerable<FieldError> RecusasDeValor(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, string prefixo, bool envio)
     {
         foreach ((string codigo, JsonElement valor) in respostas)
         {
@@ -259,8 +266,53 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
                 yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.FatoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."));
             else if (valor.ValueKind != JsonValueKind.Null && !definicao.Aceita(valor))
                 yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "A resposta não tem o tipo que o campo pede."));
+            else if (valor.ValueKind != JsonValueKind.Null)
+                foreach (FieldError recusa in definicao.RecusasDasEscolhas(prefixo + codigo, valor, envio)) yield return recusa;
         }
     }
+
+    /// <summary>Remove recusas de valor dos itens e grupos que a avaliação não declarou visíveis.</summary>
+    public static List<FieldError> SemRecusasDeValoresOcultos(IEnumerable<FieldError> recusas, AvaliacaoFormulario avaliacao)
+    {
+        ArgumentNullException.ThrowIfNull(recusas);
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        HashSet<string> ocultos = CamposOcultos(avaliacao);
+        List<FieldError> aplicaveis = [.. recusas.Where(r => !EhRecusaDeValor(r) || r.Field is null || !ocultos.Any(c =>
+            c.EndsWith('.') ? r.Field.StartsWith(c, StringComparison.Ordinal)
+                : r.Field == c || r.Field.StartsWith(c + "[", StringComparison.Ordinal)))];
+        return OrdenarRecusasDeValor(aplicaveis, avaliacao);
+    }
+
+    private static HashSet<string> CamposOcultos(AvaliacaoFormulario avaliacao)
+    {
+        HashSet<string> ocultos = [.. avaliacao.Itens.Where(static i => i.Visivel != Ternario.Verdadeiro).Select(static i => i.FatoCodigo)];
+        foreach (AvaliacaoGrupo grupo in avaliacao.Grupos)
+        {
+            if (grupo.Visivel != Ternario.Verdadeiro) ocultos.Add(grupo.Codigo + ".");
+            foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
+                foreach (AvaliacaoItem item in ocorrencia.Itens.Where(static i => i.Visivel != Ternario.Verdadeiro))
+                    ocultos.Add($"{grupo.Codigo}.{ocorrencia.Id}.{item.FatoCodigo}");
+        }
+        return ocultos;
+    }
+
+    private static List<FieldError> OrdenarRecusasDeValor(List<FieldError> recusas, AvaliacaoFormulario avaliacao)
+    {
+        List<string> campos = [];
+        foreach (AvaliacaoPagina pagina in avaliacao.Paginas)
+        {
+            campos.AddRange(avaliacao.Itens.Where(i => i.PaginaCodigo == pagina.Codigo).Select(static i => i.FatoCodigo));
+            foreach (AvaliacaoGrupo grupo in avaliacao.Grupos.Where(g => g.PaginaCodigo == pagina.Codigo))
+                foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
+                    campos.AddRange(ocorrencia.Itens.Select(i => $"{grupo.Codigo}.{ocorrencia.Id}.{i.FatoCodigo}"));
+        }
+        int Ordem(FieldError erro) => campos.FindIndex(c => erro.Field == c || erro.Field?.StartsWith(c + "[", StringComparison.Ordinal) == true) is int indice && indice >= 0 ? indice : int.MaxValue;
+        Queue<FieldError> ordenadas = new(recusas.Where(EhRecusaDeValor).OrderBy(Ordem));
+        return [.. recusas.Select(r => EhRecusaDeValor(r) ? ordenadas.Dequeue() : r)];
+    }
+
+    public static bool EhRecusaDeValor(FieldError recusa) => (recusa ?? throw new ArgumentNullException(nameof(recusa))).Error.Code is
+        InscricaoErrorCodes.ValorForaDoTipo or InscricaoErrorCodes.OpcaoNaoPermitida or InscricaoErrorCodes.ValorRepetido or InscricaoErrorCodes.QuantidadeAcimaDoMaximo or InscricaoErrorCodes.QuantidadeAbaixoDoMinimo;
 
     public IEnumerable<FieldError> RecusasDoEndereco(RespostasAdmitidas admitidas) =>
         EnderecosRecusados(admitidas ?? throw new ArgumentNullException(nameof(admitidas)));
