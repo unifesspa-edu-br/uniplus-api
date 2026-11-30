@@ -43,6 +43,11 @@ public sealed class ColetaPublicadaComOpcoesTests
 
         obtido.Bytes.Should().Equal(esperado.Bytes);
         PerfilCanonicoV1.Instancia.HashHex(obtido.Bytes).Should().Be(PerfilCanonicoV1.Instancia.HashHex(esperado.Bytes));
+        ConferirLimites(obtido, entrada);
+    }
+
+    private static void ConferirLimites(SnapshotCanonico obtido, EntradaCanonicalizacao entrada)
+    {
         Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(Versao(obtido, entrada));
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
         lido.Value!.Configuracao.Coleta.OpcoesDosDados.Single().QuantidadeMinimaDeEscolhas.Should().Be(1);

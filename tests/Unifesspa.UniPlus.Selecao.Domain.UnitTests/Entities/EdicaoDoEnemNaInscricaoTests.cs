@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -186,6 +187,49 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         resultado.Errors.Should().ContainSingle(e =>
             e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
         processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void DefinirClassificacao_EdicaoCitadaPorRegraDeDerivacao_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessoDoEnem();
+        CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, EdicaoDoEnem.Fato, Operador.Igual, JsonSerializer.SerializeToElement("2026")).Value!;
+        RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, "SIM", [condicao]).Value!;
+        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoFato.Criar("RESULTADO", [regra]).Value!]).IsSuccess.Should().BeTrue();
+
+        Result resultado = processo.DefinirClassificacao(ClassificacaoImportadaSemEnem());
+
+        resultado.Errors.Should().ContainSingle(e => e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void DefinirClassificacao_EdicaoCitadaPorAgregado_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessoDoEnem();
+        CondicaoRegraDerivacao condicao = CondicaoRegraDerivacao.Criar(0, "AGREGADO_ENEM", Operador.Igual, JsonSerializer.SerializeToElement("2026")).Value!;
+        RegraDerivacaoConfigurada regra = RegraDerivacaoConfigurada.Criar(0, "SIM", [condicao]).Value!;
+        processo.DefinirRegrasDerivacao([ConfiguracaoDerivacaoFato.Criar("RESULTADO", [regra]).Value!]).IsSuccess.Should().BeTrue();
+
+        Result resultado = processo.DefinirClassificacao(ClassificacaoImportadaSemEnem(), ["AGREGADO_ENEM"]);
+
+        resultado.Errors.Should().ContainSingle(e => e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Planejar_SemReferencia_RetiraOpcoesELimitesDoEnem()
+    {
+        ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoEnemLocal(
+            [ApoioConformidadePublicabilidadeEstrutural.OfertaAmpla(10, ApoioConformidadePublicabilidadeEstrutural.GrupoTecnologica)]);
+        LimitesDeEscolhasDoDado limites = LimitesDeEscolhasDoDado.Criar(EdicaoDoEnem.Fato, 1, 2);
+        LimitesDeEscolhasDoDado outros = LimitesDeEscolhasDoDado.Criar("OUTRO", 1, 2);
+
+        Result<PlanoDaClassificacao> plano = RegrasDaClassificacao.Planejar(processo.Declaracao(), ClassificacaoImportadaSemEnem(), [limites, outros], []);
+
+        plano.IsSuccess.Should().BeTrue();
+        plano.Value!.Mudanca.OpcoesDeclaradas.Saem.Should().ContainSingle();
+        plano.Value.Mudanca.LimitesDeEscolhas.Saem.Should().ContainSingle().Which.Should().BeSameAs(limites);
     }
 
     [Theory(DisplayName = "Sem classificação baseada em ENEM, a publicação e o checklist recusam o formulário que pede a edição")]
