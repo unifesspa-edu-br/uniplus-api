@@ -82,12 +82,16 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
         return ProjecaoDoFormularioApresentado.Projetar(
             codigo, avaliavel, declaracao.Coleta, CronogramaDoProcesso.Do(declaracao.Cronograma.CronogramaFases),
             [.. DatasDeReferenciaDosDados.ResolverEmMontagem(declaracao, CatalogoDosFatosCitadosDoVivo.De(catalogo), fuso).Select(static d => new DataDeReferenciaDoDado(d.Dado, d.Data))]) is { } formulario
-            ? Result<FormularioApresentadoDoProcessoDto>.Success(DoRascunho(formulario, declaracao.Coleta.FormularioDe(codigo)!))
+            ? Result<FormularioApresentadoDoProcessoDto>.Success(DoRascunho(formulario, declaracao.Coleta.FormularioDe(codigo)!, CronogramaDoProcesso.Do(declaracao.Cronograma.CronogramaFases)))
             : NaoEncontrado();
     }
 
-    private static FormularioApresentadoDoProcessoDto DoRascunho(FormularioApresentado apresentado, FormularioProcesso formulario) =>
-        new(apresentado, formulario.Codigo.Valor, formulario.FaseId, formulario.Obrigatorio, null, null, null);
+    private static FormularioApresentadoDoProcessoDto DoRascunho(FormularioApresentado apresentado, FormularioProcesso formulario, CronogramaDoProcesso cronograma)
+    {
+        JanelaDeTempo prazo = PrazosDeEnvioDosFormularios.Resolvido(formulario, cronograma);
+        return new(apresentado, formulario.Codigo.Valor, formulario.FaseId, formulario.Obrigatorio, null, null, null)
+        { PrazoDeEnvio = new(prazo.Inicio, prazo.Fim) };
+    }
 
     private static Result<FormularioApresentadoDoProcessoDto> NaoEncontrado() =>
         Result<FormularioApresentadoDoProcessoDto>.Failure(AcessoAoProcesso.NaoEncontrado());

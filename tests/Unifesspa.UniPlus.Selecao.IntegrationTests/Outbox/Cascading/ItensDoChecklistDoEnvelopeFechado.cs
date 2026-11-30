@@ -191,6 +191,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "formulario_inscricao_sem_conjunto_basico",
         "formulario_inscricao_sem_edicao_enem",
         "formulario_fase_incoerente",
+        "formulario_prazo_de_envio_fora_da_fase",
         "formulario_isencao_sem_taxa",
         "formulario_chamadas_sem_obrigatorio",
         "formulario_item_fora_de_secao",

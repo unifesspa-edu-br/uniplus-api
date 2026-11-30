@@ -53,6 +53,8 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         ProcessoSeletivo processo = Processo();
         processo.DefinirItensComFaseDeInscricao([Item("QUILOMBOLA", 0)]).IsSuccess.Should().BeTrue();
         Guid? fase = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.FaseId;
+        JanelaDeTempo prazo = new(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), null);
+        processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.DeclararPrazoDeEnvio(prazo);
 
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("COR_RACA", 0)));
 
@@ -60,6 +62,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         processo.FatosColetados.Select(static f => f.FatoCodigo).Should().Equal("COR_RACA");
         FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
         formulario.FaseId.Should().NotBeNull().And.Be(fase);
+        formulario.PrazoDeEnvio.Should().Be(prazo);
         formulario.ModeloDeOrigem.Should().Be(Origem);
     }
 

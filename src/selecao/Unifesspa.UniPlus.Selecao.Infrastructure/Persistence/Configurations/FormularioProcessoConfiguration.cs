@@ -48,6 +48,15 @@ public sealed class FormularioProcessoConfiguration : IEntityTypeConfiguration<F
         builder.Property(f => f.Obrigatorio).IsRequired()
             .HasComment("Indica se o candidato é obrigado a enviar o formulário.");
         builder.OwnsOne(f => f.ModeloDeOrigem, ConfigurarModeloDeOrigem);
+        builder.OwnsOne(f => f.PrazoDeEnvio, prazo =>
+        {
+            prazo.ClassificaPorPadrao(ClassificacaoDeProtecao.Publico);
+            prazo.Property(p => p.Inicio).HasColumnName("inicio_do_envio").HasColumnType("timestamptz").HasComment("Início próprio do envio do formulário.");
+            prazo.Property(p => p.Fim).HasColumnName("fim_do_envio").HasColumnType("timestamptz").HasComment("Fim próprio do envio do formulário.");
+            prazo.Ignore(p => p.Completa);
+            prazo.Ignore(p => p.Invertida);
+            prazo.Ignore(p => p.ExtremoAusente);
+        });
         builder.Property(f => f.ConsequenciaDaFaltaDeEnvio).HasMaxLength(30)
             .ClassificaComo(ClassificacaoDeProtecao.Publico)
             .HasComment("Consequência própria da falta de envio do formulário pelo candidato, nula quando o edital não a declara.");

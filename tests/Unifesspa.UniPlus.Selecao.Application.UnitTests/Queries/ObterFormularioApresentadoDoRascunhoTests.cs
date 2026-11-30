@@ -40,6 +40,19 @@ public sealed class ObterFormularioApresentadoDoRascunhoTests
         resultado.Value.Obrigatorio.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Handle_PrazoProprioParcial_CombinaComPeriodoDaFase()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026", out Guid fase);
+        FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
+        DateTimeOffset fim = new(2026, 3, 10, 0, 0, 0, TimeSpan.Zero);
+        formulario.DeclararPrazoDeEnvio(new(null, fim));
+        Result<FormularioApresentadoDoProcessoDto> resultado = await ObterAsync(processo, FormularioDeTeste.CodigoDaInscricao);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.PrazoDeEnvio.Inicio.Should().Be(processo.CronogramaFases.Single(f => f.Id == fase).Inicio);
+        resultado.Value.PrazoDeEnvio.Fim.Should().Be(fim);
+    }
+
     [Fact(DisplayName = "O formulário do rascunho que o processo declara com outro código é encontrado só por esse código")]
     public async Task Handle_FormularioDeOutroCodigo_EncontradoSoPeloCodigo()
     {

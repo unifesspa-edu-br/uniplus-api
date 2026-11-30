@@ -37,6 +37,7 @@ internal static class ColetaDoDocumentoLida
     {
         Obrigatorio = Valor<bool>(formulario, "obrigatorio"),
         Titulo = Texto(formulario, "titulo"),
+        PrazoDeEnvio = new(Valor<DateTimeOffset>(formulario, "inicioDoEnvio"), Valor<DateTimeOffset>(formulario, "fimDoEnvio")),
         ConsequenciaDaFaltaDeEnvio = CodigoDoCatalogo<ConsequenciaDoDescumprimento>(Texto(formulario, "consequenciaDaFaltaDeEnvio")),
         Paginas = [.. Itens(formulario, "paginas").Select(static item => Pagina(item.Posicao, item.Item))],
         Itens = ItensDoFormularioLidos.ItensDe(formulario, "itens"),

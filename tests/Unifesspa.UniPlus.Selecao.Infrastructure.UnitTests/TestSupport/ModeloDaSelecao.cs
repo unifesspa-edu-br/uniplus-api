@@ -20,6 +20,9 @@ internal static class ModeloDaSelecao
             ?? throw new InvalidOperationException($"A propriedade {entidade.Name}.{nome} não está no modelo.");
     }
 
+    public static IProperty PropriedadeDoTipoProprio(Type entidade, string navegacao, string nome) =>
+        Entidade(entidade).FindNavigation(navegacao)!.TargetEntityType.FindProperty(nome)!;
+
     public static IEntityType Entidade(Type entidade)
     {
         ArgumentNullException.ThrowIfNull(entidade);

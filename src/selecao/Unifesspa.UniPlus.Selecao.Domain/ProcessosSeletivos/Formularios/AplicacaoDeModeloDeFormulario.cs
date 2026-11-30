@@ -38,6 +38,7 @@ internal static class AplicacaoDeModeloDeFormulario
 
         // O modelo não traz a consequência da falta de envio: a declaração que o processo já tem se mantém.
         formulario.Value!.DeclararConsequenciaDaFaltaDeEnvio(existente.ConsequenciaDaFaltaDeEnvio);
+        formulario.Value.DeclararPrazoDeEnvio(existente.PrazoDeEnvio);
         return ConferirCopia(configuracao, copia, formulario.Value!, existente);
     }
 

@@ -58,7 +58,7 @@ internal static class ProcessoDoGrafoLidoDeTeste
         foreach (ColetaDoFormularioLido coleta in ColetasNaOrdemDasFases(grafo))
         {
             Aceita(processo.DefinirFormulario(coleta.Formulario.Declarado, coleta.Formulario.Titulo,
-                [.. coleta.Formulario.Paginas], coleta.Itens, coleta.Formulario.ConsequenciaDaFaltaDeEnvio));
+                [.. coleta.Formulario.Paginas], coleta.Itens, coleta.Formulario.ConsequenciaDaFaltaDeEnvio, coleta.Formulario.PrazoDeEnvio));
             DefinirColeta(processo, coleta);
         }
 

@@ -366,13 +366,13 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Define o formulário do código declarado; o que nasce com <paramref name="itensDaCriacao"/> nasce com eles, numa operação só.</summary>
     public Result DefinirFormulario(
         FormularioDeclarado declarado, string? titulo, IReadOnlyList<PaginaDoFormulario> paginas,
-        IReadOnlyList<FatoColetado>? itensDaCriacao = null, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null)
+        IReadOnlyList<FatoColetado>? itensDaCriacao = null, ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null, JanelaDeTempo? prazoDeEnvio = null)
     {
         ArgumentNullException.ThrowIfNull(declarado);
         ArgumentNullException.ThrowIfNull(paginas);
 
         return Editar(
-            () => RegrasDosFormularios.PlanejarDefinicao(Declaracao(), declarado, titulo, paginas, itensDaCriacao, consequenciaDaFaltaDeEnvio),
+            () => RegrasDosFormularios.PlanejarDefinicao(Declaracao(), declarado, titulo, paginas, itensDaCriacao, consequenciaDaFaltaDeEnvio, prazoDeEnvio),
             Aplicar);
     }
 

@@ -175,6 +175,8 @@
     },
     {
       "codigo": "RECURSO_RESULTADO_FINAL",
+      "inicioDoEnvio": "2027-02-02T03:00:00Z",
+      "fimDoEnvio": "2027-02-10T14:00:00Z",
       "obrigatorio": false,
       "faseChave": "fase_resultado_final",
       "titulo": "Formulário de recurso do resultado final",

@@ -287,6 +287,20 @@ public sealed class DefinirFormularioCommandHandlerTests
         result.Errors.Select(static e => e.Field).Should().BeEquivalentTo(["paginas[0].apresentacao.titulo", "consequenciaDaFaltaDeEnvio"]);
     }
 
+    [Fact]
+    public async Task Handle_PrazoDeclaradoEDepoisAusente_GravaERetira()
+    {
+        ProcessoSeletivo processo = ProcessoSemEtapas();
+        IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
+        repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
+        JanelaDeTempo prazo = new(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), null);
+        DefinirFormularioCommand command = new(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null, null, true, PaginasValidas()) { PrazoDeEnvio = prazo };
+        (await DefinirFormularioCommandHandler.Handle(command, repository, Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
+        processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().Be(prazo);
+        (await DefinirFormularioCommandHandler.Handle(command with { PrazoDeEnvio = null }, repository, Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
+        processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().BeNull();
+    }
+
     private static PaginaDoFormularioInput[] PaginasValidas() =>
     [
         EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados").Construir(),

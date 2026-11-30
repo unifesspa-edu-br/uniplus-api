@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Um formulário como o documento o traz, copiado sem conferir regra, com a posição que tinha na lista enviada. O código do
@@ -18,6 +19,8 @@ public sealed record FormularioNoDocumento(
     public string? Titulo { get; init; }
 
     public ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio { get; init; }
+
+    public JanelaDeTempo? PrazoDeEnvio { get; init; }
 
     /// <summary>As páginas na ordem do documento: a posição na lista é a ordem.</summary>
     public IReadOnlyList<PaginaNoDocumento> Paginas { get; init; } = [];

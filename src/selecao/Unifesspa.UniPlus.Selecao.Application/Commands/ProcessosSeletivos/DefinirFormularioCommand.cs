@@ -20,7 +20,10 @@ public sealed record DefinirFormularioCommand(
     string? Titulo,
     bool? Obrigatorio,
     IReadOnlyList<PaginaDoFormularioInput>? Paginas,
-    [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null) : ICommand<Result>;
+    [property: AceitaCodigosDe<ConsequenciaDoDescumprimento>] string? ConsequenciaDaFaltaDeEnvio = null) : ICommand<Result>
+{
+    public JanelaDeTempo? PrazoDeEnvio { get; init; }
+}
 
 /// <summary>Remove o formulário do código informado, com os itens e os termos dele. Só em rascunho.</summary>
 public sealed record RemoverFormularioCommand(
