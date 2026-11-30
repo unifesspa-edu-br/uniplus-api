@@ -4,7 +4,7 @@
   "enabled": true,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
-  "ssoSessionMaxLifespan": 36000,
+  "ssoSessionMaxLifespan": 86400,
   "registrationAllowed": false,
   "rememberMe": false,
   "verifyEmail": false,
