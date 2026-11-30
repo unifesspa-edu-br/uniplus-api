@@ -35,7 +35,7 @@ public sealed class DadoDoCandidatoNaRecusaDoCatalogoTests
     [Fact(DisplayName = "O dado de membro de grupo posto num campo comum é recusado com o nome do catálogo")]
     public void FatoDoItem_DadoDeMembroDeGrupo_RecusaComONome()
     {
-        DomainError? recusa = ConferenciaNoCatalogo.FatoDoItem("PARENTESCO", Catalogo(Dado("PARENTESCO", "Grau de parentesco", escopo: EscopoFato.MembroGrupo)));
+        DomainError? recusa = ConferenciaNoCatalogo.FatoDoItem("PARENTESCO_MEMBRO_FAMILIA", Catalogo(Dado("PARENTESCO_MEMBRO_FAMILIA", "Grau de parentesco", escopo: EscopoFato.MembroGrupo)));
 
         recusa.Should().Be(new DomainError(
             ItemFormularioErrorCodes.FatoNaoColetavel,

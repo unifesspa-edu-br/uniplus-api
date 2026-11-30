@@ -25,9 +25,9 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     [Fact(DisplayName = "O campo não lido de um grupo com a ajuda acima de 1000 caracteres é recusado na posição do grupo e do campo")]
     public void Ler_CampoNaoLidoDeGrupoComAjudaLonga_RecusaNaPosicaoDoCampo()
     {
-        FatoColetadoInput naoLido = Montar("MAIOR_IDADE", 1).NaSecao(null).ComObrigatoriedade("INEXISTENTE").ComAjuda(AjudaLonga).Construir();
+        FatoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 1).NaSecao(null).ComObrigatoriedade("INEXISTENTE").ComAjuda(AjudaLonga).Construir();
 
-        DaLeitura(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(Campo("SEM_RENDA", 0), naoLido)] }).Should().Equal(
+        DaLeitura(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(Campo("SEM_RENDA_MEMBRO_FAMILIA", 0), naoLido)] }).Should().Equal(
             ("grupos[0].subitens[1].regras.obrigatoriedade", "ModeloFormulario.ObrigatoriedadeInvalida"),
             ("grupos[0].subitens[1].apresentacao.ajuda", "ItemFormulario.AjudaTamanho"));
     }
@@ -35,7 +35,7 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     [Fact(DisplayName = "O campo lido de um grupo recusado com fato desconhecido é recusado pelo catálogo na posição do campo")]
     public async Task Criar_CampoLidoDeGrupoRecusadoComFatoDesconhecido_RecusaNoCatalogo()
     {
-        FatoColetadoInput naoLido = Montar("MAIOR_IDADE", 0).ComObrigatoriedade("INEXISTENTE").Construir();
+        FatoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComObrigatoriedade("INEXISTENTE").Construir();
         ConteudoDoModeloInput conteudo = Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(naoLido, Campo("FATO_FORA_DO_CATALOGO", 1))] };
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
@@ -46,12 +46,12 @@ public sealed class CamposEDocumentosDeGrupoNaoLidoTests
     [Fact(DisplayName = "O campo lido do grupo recusado fica fora do conteúdo e dentro da conferência no catálogo")]
     public void Ler_GrupoRecusado_GuardaOsCamposLidosForaDoConteudo()
     {
-        FatoColetadoInput naoLido = Montar("MAIOR_IDADE", 0).ComObrigatoriedade("INEXISTENTE").Construir();
+        FatoColetadoInput naoLido = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComObrigatoriedade("INEXISTENTE").Construir();
 
-        DaLeituraComOConteudo(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(naoLido, Campo("SEM_RENDA", 1))] }, out ConteudoLido lido);
+        DaLeituraComOConteudo(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [Grupo(naoLido, Campo("SEM_RENDA_MEMBRO_FAMILIA", 1))] }, out ConteudoLido lido);
 
         lido.Grupos.Lidos.Should().BeEmpty();
-        lido.Grupos.CamposDeGruposNaoLidos.Select(static c => (c.Caminho, c.Campo.FatoCodigo)).Should().Equal(("grupos[0].subitens[1]", "SEM_RENDA"));
+        lido.Grupos.CamposDeGruposNaoLidos.Select(static c => (c.Caminho, c.Campo.FatoCodigo)).Should().Equal(("grupos[0].subitens[1]", "SEM_RENDA_MEMBRO_FAMILIA"));
         lido.ParaConteudo().Grupos.Should().BeEmpty();
     }
 

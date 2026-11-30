@@ -65,7 +65,7 @@ public sealed class RepeticaoPorGrupoTests
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComCampos(
-                FatoColetadoDeTeste.Coletando("SOB_GUARDA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
+                FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir(),
                 FatoColetadoDeTeste.Coletando("MORA_JUNTO", 1).ComRotulo("Mora junto").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
 

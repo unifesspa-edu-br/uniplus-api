@@ -21,10 +21,10 @@ public sealed class ConteudoDoModeloRegrasTests
         ConteudoDoModelo conteudo = Vazio with
         {
             Itens = [Item("RENDA"), Item("COR_RACA", 1)],
-            Grupos = [Grupo("COMPOSICAO", 0, null, Item("MAIOR_IDADE"), Item("SEM_RENDA", 1)), Grupo("DEPENDENTES", 1, null, Item("PARENTESCO"))],
+            Grupos = [Grupo("COMPOSICAO", 0, null, Item("DECLARA_IRPF_MEMBRO_FAMILIA"), Item("SEM_RENDA_MEMBRO_FAMILIA", 1)), Grupo("DEPENDENTES", 1, null, Item("PARENTESCO_MEMBRO_FAMILIA"))],
         };
 
-        conteudo.Campos().Select(static c => c.FatoCodigo).Should().Equal("RENDA", "COR_RACA", "MAIOR_IDADE", "SEM_RENDA", "PARENTESCO");
+        conteudo.Campos().Select(static c => c.FatoCodigo).Should().Equal("RENDA", "COR_RACA", "DECLARA_IRPF_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "PARENTESCO_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "O modelo sem itens nem grupos não tem campos")]
@@ -37,7 +37,7 @@ public sealed class ConteudoDoModeloRegrasTests
         {
             Paginas = [Pagina(exibicao: Quando("DA_PAGINA"))],
             Itens = [Item("RENDA", exibicao: Quando("DO_ITEM"))],
-            Grupos = [Grupo("COMPOSICAO", 0, Quando("DO_GRUPO"), Item("MAIOR_IDADE", exibicao: Quando("DO_CAMPO_DE_GRUPO")))],
+            Grupos = [Grupo("COMPOSICAO", 0, Quando("DO_GRUPO"), Item("DECLARA_IRPF_MEMBRO_FAMILIA", exibicao: Quando("DO_CAMPO_DE_GRUPO")))],
             Termos = [Termo("LGPD", exibicao: Quando("DO_TERMO"))],
             ConjuntoDeDocumentos = Conjunto(Documento("LAUDO", Quando("DO_DOCUMENTO"))),
         };
@@ -84,7 +84,7 @@ public sealed class ConteudoDoModeloRegrasTests
         .ComImpedimento(new Impedimento(Quando("DO_IMPEDIMENTO"), "Já possui o certificado."));
 
     private static GrupoDoModelo GrupoComRegras() =>
-        Grupo("COMPOSICAO", 0, Quando("DA_EXIBICAO_DO_GRUPO"), Item("MAIOR_IDADE", exibicao: Quando("DO_CAMPO_DE_GRUPO")))
+        Grupo("COMPOSICAO", 0, Quando("DA_EXIBICAO_DO_GRUPO"), Item("DECLARA_IRPF_MEMBRO_FAMILIA", exibicao: Quando("DO_CAMPO_DE_GRUPO")))
             .ComObrigatoriedade(Obrigatoriedade.Quando(Quando("DA_OBRIGATORIEDADE_DO_GRUPO")));
 
     private static TermoDoModelo TermoComRegras() =>

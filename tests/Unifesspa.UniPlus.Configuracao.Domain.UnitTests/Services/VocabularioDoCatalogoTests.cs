@@ -155,20 +155,20 @@ public sealed class VocabularioDoCatalogoTests
     [Fact(DisplayName = "As opções do campo de grupo vêm do catálogo como as dos itens, e o agregado oferece as opções do fato de membro")]
     public void OpcoesDoModelo_CampoDeGrupoEAgregado_OpcoesDoFatoDeMembro()
     {
-        FatoCandidato membro = FatoGlobalComValores("CATEGORIA_RENDA", EscopoFato.MembroGrupo, ("RURAL", true), ("URBANA", true));
+        FatoCandidato membro = FatoGlobalComValores("CATEGORIA_RENDA_MEMBRO_FAMILIA", EscopoFato.MembroGrupo, ("RURAL", true), ("URBANA", true));
         FatoCandidato agregado = CriacaoDoFato.CriarAgregadoDoAdministrador(
             new DescritivoDoFato("CATEGORIAS_RENDA_FAMILIA", "Categorias de renda", "Descrição do fato."),
-            "CATEGORIA_RENDA",
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA",
             new CatalogoDeFatos([membro], []),
             new DefinicaoDoFato(null, null, null, null, "INSCRICAO", null, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         ConteudoDoModelo conteudo = ConteudoCom(
-            [ConteudosDoModeloDeTeste.Grupo("FAMILIA", 0, null, ConteudosDoModeloDeTeste.Item("CATEGORIA_RENDA"))], "CATEGORIAS_RENDA_FAMILIA");
+            [ConteudosDoModeloDeTeste.Grupo("FAMILIA", 0, null, ConteudosDoModeloDeTeste.Item("CATEGORIA_RENDA_MEMBRO_FAMILIA"))], "CATEGORIAS_RENDA_FAMILIA");
 
         Dictionary<string, IReadOnlyList<ValorSelecionavel>?> opcoes = VocabularioDoCatalogo.OpcoesDoModelo([membro, agregado], conteudo);
 
-        opcoes.Keys.Should().Equal("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA");
+        opcoes.Keys.Should().Equal("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA");
         opcoes["CATEGORIAS_RENDA_FAMILIA"]!.Select(static opcao => opcao.Codigo).Should().Equal("RURAL", "URBANA");
-        opcoes["CATEGORIA_RENDA"]!.Select(static opcao => opcao.Codigo).Should().Equal("RURAL", "URBANA");
+        opcoes["CATEGORIA_RENDA_MEMBRO_FAMILIA"]!.Select(static opcao => opcao.Codigo).Should().Equal("RURAL", "URBANA");
     }
 
     [Fact(DisplayName = "O descritor do agregado categórico leva os códigos dos valores do fato de membro, na ordem em que o membro os declara, ativos ou não")]
@@ -181,8 +181,8 @@ public sealed class VocabularioDoCatalogoTests
 
         doPredicado.Keys.Should().Equal("CATEGORIAS_RENDA_FAMILIA");
         doPredicado["CATEGORIAS_RENDA_FAMILIA"].ValoresDominio.Should().Equal("RURAL", "URBANA");
-        doFormulario.Keys.Should().Equal("CATEGORIA_RENDA", "CATEGORIAS_RENDA_FAMILIA");
-        doFormulario["CATEGORIA_RENDA"].ValoresDominio.Should().Equal("RURAL", "URBANA");
+        doFormulario.Keys.Should().Equal("CATEGORIA_RENDA_MEMBRO_FAMILIA", "CATEGORIAS_RENDA_FAMILIA");
+        doFormulario["CATEGORIA_RENDA_MEMBRO_FAMILIA"].ValoresDominio.Should().Equal("RURAL", "URBANA");
         doFormulario["CATEGORIAS_RENDA_FAMILIA"].ValoresDominio.Should().Equal("RURAL", "URBANA");
     }
 
@@ -194,7 +194,7 @@ public sealed class VocabularioDoCatalogoTests
         Dictionary<string, FatoDoCatalogo> fatos = VocabularioDoCatalogo.ParaRegras([membro, agregado]);
 
         fatos["CATEGORIAS_RENDA_FAMILIA"].Valores.Should().Equal(new ValorDoCatalogo("RURAL", "Rural", true), new ValorDoCatalogo("URBANA", "Urbana", false));
-        fatos["CATEGORIA_RENDA"].Valores.Should().Equal(new ValorDoCatalogo("RURAL", "Rural", true), new ValorDoCatalogo("URBANA", "Urbana", false));
+        fatos["CATEGORIA_RENDA_MEMBRO_FAMILIA"].Valores.Should().Equal(new ValorDoCatalogo("RURAL", "Rural", true), new ValorDoCatalogo("URBANA", "Urbana", false));
     }
 
     [Fact(DisplayName = "A apresentação do fato traz o nome do catálogo e o tipo de campo que o domínio e a fonte dos valores admitem")]
@@ -245,12 +245,12 @@ public sealed class VocabularioDoCatalogoTests
 
     private static (FatoCandidato Membro, FatoCandidato Agregado) MembroEAgregadoDeRenda()
     {
-        FatoCandidato membro = Fato("CATEGORIA_RENDA", TipoDoDado.Opcao, FonteValoresFato.Catalogo, EscopoFato.MembroGrupo);
+        FatoCandidato membro = Fato("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, FonteValoresFato.Catalogo, EscopoFato.MembroGrupo);
         membro.AdicionarValorDominio("RURAL", "Rural", 2, ativo: true).IsSuccess.Should().BeTrue();
         membro.AdicionarValorDominio("URBANA", "Urbana", 1, ativo: false).IsSuccess.Should().BeTrue();
         FatoCandidato agregado = CriacaoDoFato.CriarAgregadoDoAdministrador(
             new DescritivoDoFato("CATEGORIAS_RENDA_FAMILIA", "Categorias de renda", "Descrição do fato."),
-            "CATEGORIA_RENDA",
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA",
             new CatalogoDeFatos([membro], []),
             new DefinicaoDoFato(null, null, null, null, "INSCRICAO", null, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         return (membro, agregado);

@@ -141,11 +141,11 @@ public sealed class ConferenciaDoConteudoDoModeloGrafoTests
     [Fact(DisplayName = "O campo opcional que alimenta a negação de uma regra é recusado; obrigatório passa")]
     public void CampoOpcional_AlimentaNegacao_Recusa()
     {
-        ItemDoModelo cota = Item("COTA", 1, Quando("MAIOR_IDADE", Operador.Diferente));
+        ItemDoModelo cota = Item("COTA", 1, Quando("DECLARA_IRPF_MEMBRO_FAMILIA", Operador.Diferente));
 
-        Conferir(Conteudo(Opcional("MAIOR_IDADE"), cota)).Should().ContainSingle()
+        Conferir(Conteudo(Opcional("DECLARA_IRPF_MEMBRO_FAMILIA"), cota)).Should().ContainSingle()
             .Which.Error.Code.Should().Be(ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
-        Conferir(Conteudo(Item("MAIOR_IDADE"), cota)).Should().BeEmpty();
+        Conferir(Conteudo(Item("DECLARA_IRPF_MEMBRO_FAMILIA"), cota)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O campo opcional que alimenta derivado citado, direta ou por outro derivado, é recusado")]

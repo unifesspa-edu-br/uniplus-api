@@ -110,7 +110,7 @@ public sealed class GruposEInscricaoNaColetaDeFatosTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.GruposColetados.Should().ContainSingle().Which.Subitens.Select(static s => s.FatoCodigo)
-            .Should().BeEquivalentTo(["PARENTESCO", "MENOR_SOB_GUARDA"]);
+            .Should().BeEquivalentTo(["PARENTESCO_MEMBRO_FAMILIA", "MENOR_SOB_GUARDA"]);
     }
 
     [Fact(DisplayName = "Campo de grupo com fato do candidato é recusado no caminho do campo")]

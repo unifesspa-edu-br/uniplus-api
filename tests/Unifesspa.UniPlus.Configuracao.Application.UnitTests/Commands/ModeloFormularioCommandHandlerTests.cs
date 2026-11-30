@@ -78,16 +78,16 @@ public sealed class ModeloFormularioCommandHandlerTests
         await _cenario.Repository.AdicionarAsync(Arg.Do<ModeloFormulario>(m => gravado = m), Arg.Any<CancellationToken>());
 
         Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(
-            Campo("MAIOR_IDADE", 0), Montar("SEM_RENDA", 1).NaSecao(null).ExibidoQuando(Quando("MAIOR_IDADE", true)).Construir()));
+            Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), Montar("SEM_RENDA_MEMBRO_FAMILIA", 1).NaSecao(null).ExibidoQuando(Quando("DECLARA_IRPF_MEMBRO_FAMILIA", true)).Construir()));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        gravado!.Conteudo.Grupos.Single().Subitens.Select(static s => s.FatoCodigo).Should().Equal("MAIOR_IDADE", "SEM_RENDA");
+        gravado!.Conteudo.Grupos.Single().Subitens.Select(static s => s.FatoCodigo).Should().Equal("DECLARA_IRPF_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "Grupo que inclui o candidato sem o campo de parentesco é recusado no modelo")]
     public async Task Criar_GrupoQueIncluiOCandidatoSemParentesco_Recusa()
     {
-        ConteudoDoModeloInput conteudo = ComComposicao(Campo("MAIOR_IDADE", 0));
+        ConteudoDoModeloInput conteudo = ComComposicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0));
         conteudo = conteudo with { Grupos = [conteudo.Grupos![0] with { Ocorrencias = new OcorrenciasDoGrupoInput(1, IncluiCandidato: true, Maximo: 10) }] };
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
@@ -99,7 +99,7 @@ public sealed class ModeloFormularioCommandHandlerTests
     [Fact(DisplayName = "Grupo que inclui o candidato sem o mínimo é recusado só no mínimo, e o modelo não é gravado")]
     public async Task Criar_GrupoSemMinimoComInclusaoDoCandidato_RecusaSoOMinimo()
     {
-        ConteudoDoModeloInput conteudo = ComComposicao(Campo("MAIOR_IDADE", 0));
+        ConteudoDoModeloInput conteudo = ComComposicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0));
         conteudo = conteudo with { Grupos = [conteudo.Grupos![0] with { Ocorrencias = new OcorrenciasDoGrupoInput(null, IncluiCandidato: true, Maximo: 10) }] };
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
@@ -112,7 +112,7 @@ public sealed class ModeloFormularioCommandHandlerTests
     [Fact(DisplayName = "Grupo sem as ocorrências é recusado no mínimo e na inclusão do candidato, antes das regras do grupo")]
     public async Task Criar_GrupoSemOcorrencias_RecusaOMinimoEAInclusaoAntesDasRegras()
     {
-        Result<Guid> resultado = await _cenario.CriarAsync(SemOcorrenciasEComObrigatoriedadeInvalida(ComComposicao(Campo("MAIOR_IDADE", 0))));
+        Result<Guid> resultado = await _cenario.CriarAsync(SemOcorrenciasEComObrigatoriedadeInvalida(ComComposicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0))));
 
         resultado.Errors.Select(static e => e.Field).Should().ContainInOrder(
             "conteudo.grupos[0].ocorrencias.minimo", "conteudo.grupos[0].ocorrencias.incluiCandidato", "conteudo.grupos[0].regras.obrigatoriedade");
@@ -139,7 +139,7 @@ public sealed class ModeloFormularioCommandHandlerTests
     {
         _cenario.MaiorIdade.Desativar().IsSuccess.Should().BeTrue();
 
-        Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Campo("MAIOR_IDADE", 0)));
+        Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(VinculoCatalogoErrorCodes.FatoDesativado);
     }

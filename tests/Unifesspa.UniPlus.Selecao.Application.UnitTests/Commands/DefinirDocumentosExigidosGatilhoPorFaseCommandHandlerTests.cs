@@ -43,7 +43,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
         Result resultado = await HandleAsync(mocks, new DefinirDocumentosExigidosCommand(processo.Id, [regraSemGrupo]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.DocumentosExigidos.Should().ContainSingle(d => d.Condicoes.Any(c => c.Fato == "MAIOR_IDADE"));
+        processo.DocumentosExigidos.Should().ContainSingle(d => d.Condicoes.Any(c => c.Fato == "DECLARA_IRPF_MEMBRO_FAMILIA"));
     }
 
     [Fact(DisplayName = "Fora das regras repetidas, o campo do grupo não é citável")]
@@ -181,7 +181,7 @@ public sealed class DefinirDocumentosExigidosGatilhoPorFaseCommandHandlerTests
 
     private static ItemDocumentoExigidoDeTeste ItemDoMembroMaiorDeIdade(Guid faseId, Guid tipoDocumentoId) =>
         ApoioDosDocumentosExigidos.GeralNoFormularioDaExigencia(faseId, tipoDocumentoId)
-            .Condicional(new CondicaoGatilhoInput(0, "MAIOR_IDADE", "IGUAL", "true"))
+            .Condicional(new CondicaoGatilhoInput(0, "DECLARA_IRPF_MEMBRO_FAMILIA", "IGUAL", "true"))
             .Facultativa()
             .ComConsequencia("ELIMINA_DO_PROCESSO");
 }

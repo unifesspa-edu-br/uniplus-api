@@ -146,7 +146,7 @@ public sealed class AplicarModeloFormularioEndpointTests
 
         reaplicado.StatusCode.Should().Be(HttpStatusCode.OK, await reaplicado.Content.ReadAsStringAsync());
         ProcessoSeletivo processo = await LerProcessoAsync(processoId);
-        processo.GruposColetados.Should().ContainSingle().Which.Subitens.Should().ContainSingle().Which.FatoCodigo.Should().Be("MAIOR_IDADE");
+        processo.GruposColetados.Should().ContainSingle().Which.Subitens.Should().ContainSingle().Which.FatoCodigo.Should().Be("DECLARA_IRPF_MEMBRO_FAMILIA");
         ExigirItensLigadosAoFormularioDaInscricao(processo);
         processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("QUILOMBOLA");
     }
@@ -219,7 +219,7 @@ public sealed class AplicarModeloFormularioEndpointTests
                     "COMPOSICAO_FAMILIAR", 1, "DADOS", "Composição familiar", new OcorrenciasDoGrupo(1, 10, IncluiCandidato: false),
                     new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre),
                     [new ItemDoModelo(
-                        "MAIOR_IDADE", 0, null, new ApresentacaoDoCampo("Maior de idade", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []))]),
+                        "DECLARA_IRPF_MEMBRO_FAMILIA", 0, null, new ApresentacaoDoCampo("Declara imposto de renda", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []))]),
             ],
         };
 

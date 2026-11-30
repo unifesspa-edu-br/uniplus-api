@@ -203,7 +203,7 @@ public sealed class FormaDosItensDaColetaDeFatosTests
     [Fact(DisplayName = "Opções com um grupo nulo e outro com condição inválida recusam os dois, cada um no caminho do seu grupo")]
     public async Task Handle_OpcoesComGrupoNuloEGrupoRecusado_RecusaOsDoisGrupos()
     {
-        CondicaoPrecondicaoInput condicaoInvalida = new("MAIOR_IDADE", "OPERADOR_QUE_NAO_EXISTE", JsonSerializer.SerializeToElement(true));
+        CondicaoPrecondicaoInput condicaoInvalida = new("DECLARA_IRPF_MEMBRO_FAMILIA", "OPERADOR_QUE_NAO_EXISTE", JsonSerializer.SerializeToElement(true));
         RestricaoValorInput opcoes = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput(["A"], [[condicaoInvalida]])]);
 
         Result resultado = await DefinirNaHabilitacaoAsync(

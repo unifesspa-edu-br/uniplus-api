@@ -54,7 +54,7 @@ public sealed class DefinirFatosColetadosCommandHandlerTests
 
     private static GrupoColetado ComposicaoFamiliar(int ordem) => GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", ordem)
             .ComOcorrencias(0, 10)
-            .ComCampos(FatoColetadoDeTeste.Coletando("PARENTESCO", 0)
+            .ComCampos(FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
                 .ComRotulo("Parentesco")
                 .DoTipo(TipoDeCampo.EscolhaUnica)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)

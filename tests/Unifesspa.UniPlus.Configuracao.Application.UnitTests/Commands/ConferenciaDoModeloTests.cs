@@ -37,7 +37,7 @@ public sealed class ConferenciaDoModeloTests
     private readonly CatalogoDoModelo _catalogo = CatalogoDoModelo.De(
     [
         Declarado("CERTIFICADO", nome: "Certificado de conclusão"),
-        Declarado("MAIOR_IDADE", escopo: EscopoFato.MembroGrupo, nome: "Maioridade do membro"),
+        Declarado("DECLARA_IRPF_MEMBRO_FAMILIA", escopo: EscopoFato.MembroGrupo, nome: "Maioridade do membro"),
         Declarado("DESATIVADO", desativado: true, nome: "Situação de moradia"),
         Declarado("ANTIGO", desativado: true),
         Declarado("PENDENTE", aprovado: false, nome: "Renda familiar per capita"),
@@ -117,7 +117,7 @@ public sealed class ConferenciaDoModeloTests
                 .ComObrigatoriedade("QUANDO", CitandoFatoInexistente).Construir(),
             EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO", 1).DaVersao(TermoJaVinculado, VersaoJaVinculada).ExibidoQuando(CitandoFatoInexistente).Construir(),
         ],
-        ["NAO_EXISTE", string.Empty, "CERTIFICADO", "MAIOR_IDADE"],
+        ["NAO_EXISTE", string.Empty, "CERTIFICADO", "DECLARA_IRPF_MEMBRO_FAMILIA"],
         [GrupoQueRecusa()],
         "Habilitação",
         ConjuntoQueRecusa());
@@ -153,7 +153,7 @@ public sealed class ConferenciaDoModeloTests
     private static GrupoColetadoInput GrupoQueRecusa() =>
         EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").ComOcorrencias(1, 5)
             .ExibidoQuando(CitandoFatoInexistente).ComObrigatoriedade("QUANDO", CitandoFatoInexistente)
-            .ComCampos(Item("CERTIFICADO", 0), Item("MAIOR_IDADE", 1, "NUMERO")).Construir();
+            .ComCampos(Item("CERTIFICADO", 0), Item("DECLARA_IRPF_MEMBRO_FAMILIA", 1, "NUMERO")).Construir();
 
     private static ConjuntoDeDocumentosDoModeloInput ConjuntoQueRecusa() => ConjuntoDeDocumentosDoModeloBuilder.Vazio()
         .ComDocumentos(DocumentosQueRecusam())
@@ -199,7 +199,7 @@ public sealed class ConferenciaDoModeloTests
         ("grupos[0].subitens[0].fatoCodigo", ItemFormularioErrorCodes.FatoNaoColetavel,
             "O dado do candidato 'Certificado de conclusão' não é coletável num campo do grupo: só o dado declarado de membro de grupo é respondido em cada ocorrência — dados do próprio candidato, derivados e calculados não."),
         ("grupos[0].subitens[1].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoIncoerenteComDominio,
-            "O tipo de campo 'NUMERO' não é coerente com o tipo do dado 'SIM_OU_NAO', a quantidade de valores 'VALOR_UNICO' e a fonte de valores 'nenhuma' do dado 'MAIOR_IDADE'."),
+            "O tipo de campo 'NUMERO' não é coerente com o tipo do dado 'SIM_OU_NAO', a quantidade de valores 'VALOR_UNICO' e a fonte de valores 'nenhuma' do dado 'DECLARA_IRPF_MEMBRO_FAMILIA'."),
     ];
 
     private static Recusa[] RecusasDosDocumentos() =>

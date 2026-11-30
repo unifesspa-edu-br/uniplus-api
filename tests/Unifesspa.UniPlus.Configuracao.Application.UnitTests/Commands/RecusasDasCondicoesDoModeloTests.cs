@@ -18,12 +18,12 @@ public sealed class RecusasDasCondicoesDoModeloTests
     [Fact]
     public async Task Criar_ExibicaoComDuasCondicoesInvalidas_RecusaCadaPosicao()
     {
-        ConteudoDoModeloInput conteudo = ComComposicao(Campo("MAIOR_IDADE", 0));
+        ConteudoDoModeloInput conteudo = ComComposicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0));
         GrupoColetadoInput grupo = conteudo.Grupos![0];
         CondicaoPrecondicaoInput[] condicoes =
         [
             new("", "IGUAL", JsonSerializer.SerializeToElement(true)),
-            new("MAIOR_IDADE", "XPTO", JsonSerializer.SerializeToElement(true)),
+            new("DECLARA_IRPF_MEMBRO_FAMILIA", "XPTO", JsonSerializer.SerializeToElement(true)),
         ];
         conteudo = conteudo with { Grupos = [grupo with { Regras = grupo.Regras! with { Exibicao = [condicoes] } }] };
 

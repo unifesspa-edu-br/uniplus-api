@@ -100,6 +100,6 @@ public sealed class ModeloFormularioAvaliacaoEndpointTests
         paginas = new[] { new { codigo = "DADOS", exibicao = (object?)null, itens = Array.Empty<object>(), grupos = Array.Empty<object>() } },
         termos = Array.Empty<object>(),
         derivacoes = Array.Empty<object>(),
-        agregados = new[] { new { codigo = "ALGUEM", grupoCodigo = "FAMILIA", fatoDeMembro = "SEM_RENDA", operacao = "SOMA" } },
+        agregados = new[] { new { codigo = "ALGUEM", grupoCodigo = "FAMILIA", fatoDeMembro = "SEM_RENDA_MEMBRO_FAMILIA", operacao = "SOMA" } },
     };
 }

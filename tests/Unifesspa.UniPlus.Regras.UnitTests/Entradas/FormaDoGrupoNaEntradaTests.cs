@@ -32,7 +32,7 @@ public sealed class FormaDoGrupoNaEntradaTests
     [Fact(DisplayName = "O máximo zero sem mínimo declarado recusa o máximo, e o mínimo fica com a leitura")]
     public void Conferir_MinimoAusenteEMaximoZero_RecusaSoOMaximo()
     {
-        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(null, false, 0), Campo("MAIOR_IDADE"));
+        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(null, false, 0), Campo("DECLARA_IRPF_MEMBRO_FAMILIA"));
 
         List<FieldError> recusas =
             FormaDoGrupoNaEntrada.Conferir(entrada, OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias), null, Obrigatoriedade.Nunca, [null]);
@@ -43,10 +43,10 @@ public sealed class FormaDoGrupoNaEntradaTests
     [Fact(DisplayName = "O candidato incluído sem parentesco recusa o parentesco ausente")]
     public void Conferir_CandidatoIncluidoSemParentesco_RecusaOParentescoAusente()
     {
-        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(1, true, 5), Campo("MAIOR_IDADE"));
+        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(1, true, 5), Campo("DECLARA_IRPF_MEMBRO_FAMILIA"));
 
         List<FieldError> recusas = FormaDoGrupoNaEntrada.Conferir(
-            entrada, OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias), null, Obrigatoriedade.Sempre, [("MAIOR_IDADE", false, Obrigatoriedade.Sempre, [])]);
+            entrada, OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias), null, Obrigatoriedade.Sempre, [("DECLARA_IRPF_MEMBRO_FAMILIA", false, Obrigatoriedade.Sempre, [])]);
 
         recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(("subitens", GrupoFormularioErrorCodes.CandidatoComoMembroIncompleto));
     }
@@ -63,7 +63,7 @@ public sealed class FormaDoGrupoNaEntradaTests
     [Fact(DisplayName = "A obrigatoriedade que não se leu vale nunca, e a exibição que cita o grupo é recusada")]
     public void Conferir_ObrigatoriedadeNaoLidaEExibicaoAutorreferente_RecusaAAutorreferencia()
     {
-        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(0, false, 5), Campo("MAIOR_IDADE"));
+        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(0, false, 5), Campo("DECLARA_IRPF_MEMBRO_FAMILIA"));
         PredicadoDnf exibicao = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(0, CondicaoDnf.Criar("COMPOSICAO", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
@@ -96,7 +96,7 @@ public sealed class FormaDoGrupoNaEntradaTests
     [Fact(DisplayName = "A ordem do grupo ausente é recusada como obrigatória, junto das demais recusas do grupo")]
     public void Conferir_OrdemAusente_RecusaComoObrigatoria()
     {
-        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(0, false, 5), Campo("MAIOR_IDADE")) with { Ordem = null, Rotulo = " " };
+        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(0, false, 5), Campo("DECLARA_IRPF_MEMBRO_FAMILIA")) with { Ordem = null, Rotulo = " " };
 
         FormaDoGrupoNaEntrada.Conferir(entrada, OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias), null, Obrigatoriedade.Nunca, [null])
             .Select(static r => (r.Field, r.Error.Code)).Should().Equal(

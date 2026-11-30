@@ -55,7 +55,7 @@ public sealed class OrdemDasListasDaEntidadeDonaTests
         FatoColetado[] campos =
         [
             FatoColetadoDeTeste.Coletando("RENDA", 2).NoFormulario(formulario).Construir(),
-            FatoColetadoDeTeste.Coletando("PARENTESCO", 0).NoFormulario(formulario).Construir(),
+            FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).NoFormulario(formulario).Construir(),
             FatoColetadoDeTeste.Coletando("NOME_DO_MEMBRO", 1).NoFormulario(formulario).Construir(),
         ];
 
@@ -63,8 +63,8 @@ public sealed class OrdemDasListasDaEntidadeDonaTests
             "COMPOSICAO_FAMILIAR", 0, FormularioDeTeste.Secao, "Composição familiar", new OcorrenciasDoGrupo(0, 5, IncluiCandidato: false),
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Nunca), campos).Value!;
 
-        grupo.Subitens.Select(static campo => campo.FatoCodigo).Should().Equal("PARENTESCO", "NOME_DO_MEMBRO", "RENDA");
-        grupo.ParaGrafo().Subitens.Select(static campo => campo.FatoCodigo).Should().Equal("PARENTESCO", "NOME_DO_MEMBRO", "RENDA");
+        grupo.Subitens.Select(static campo => campo.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
+        grupo.ParaGrafo().Subitens.Select(static campo => campo.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
     }
 
     [Fact(DisplayName = "As regras de cálculo de um dado saem na ordem declarada")]

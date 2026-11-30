@@ -193,7 +193,7 @@ public sealed class ModeloFormularioAdminEndpointTests
         using HttpClient client = _fixture.Factory.CreateClient();
         JsonNode corpo = JsonSerializer.SerializeToNode(Habilitacao(CodigoUnico()))!;
         GrupoColetadoInput comOcorrencias = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").ComObrigatoriedade("SEMPRE")
-            .ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("MAIOR_IDADE").ComRotulo("Maior de idade").DoTipo("SIM_OU_NAO").Construir()).Construir();
+            .ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir()).Construir();
         GrupoColetadoInput grupo = comOcorrencias with { Ocorrencias = new OcorrenciasDoGrupoInput(null, false, 0) };
         corpo["conteudo"]!["grupos"] = new JsonArray(JsonSerializer.SerializeToNode(grupo));
 

@@ -32,7 +32,7 @@ internal static class ApoioDaRepeticaoPorGrupo
     internal static GrupoColetado GrupoDaComposicao() => GrupoColetadoDeTeste.Agrupando(Composicao, 0)
         .ComOcorrencias(1, 10)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
     internal static DocumentoExigido Documento(Guid faseId, PapelDoFormularioDeTeste papel) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()

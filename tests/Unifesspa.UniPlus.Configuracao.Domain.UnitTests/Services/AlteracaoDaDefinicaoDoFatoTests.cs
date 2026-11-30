@@ -73,7 +73,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoTests
         {
             PontoResolucao = "HABILITACAO",
             ClassificacaoProtecao = ClassificacaoDeProtecao.Sensivel,
-            Binding = "RESUMO_DE_GRUPO:CATEGORIA_RENDA",
+            Binding = "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA",
         });
 
     [Fact(DisplayName = "Agregado mantém o domínio, a fonte e o escopo do membro quando troca o ponto e a proteção")]
@@ -174,7 +174,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoTests
     public void EixoInferido_Informado_Recusa()
     {
         FatoCandidato derivado = Derivado("PERFIL");
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro);
 
         derivado.AlterarDefinicao(Definicao(TipoDoDado.SimOuNao, cardinalidade: QuantidadeDeValores.VariosValores), Catalogo(derivado))
@@ -241,7 +241,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoTests
 
     private static FatoCandidato AgregadoComPontoEProtecaoTrocados()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro);
 
         Result resultado = agregado.AlterarDefinicao(

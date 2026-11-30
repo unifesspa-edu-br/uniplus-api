@@ -131,7 +131,7 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
     private static GrupoColetado GrupoDaComposicao() => GrupoColetadoDeTeste.Agrupando(Composicao, 0)
         .ComOcorrencias(1, 10)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
     private static FatoColetado[] ItensDaInscricao(ProcessoSeletivo processo) =>
@@ -141,17 +141,17 @@ public sealed class RepeticaoPorGrupoNaPublicacaoTests
         .NaSecao(paginaCodigo)
         .ComOcorrencias(1, 10)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+        .ComCampos(FatoColetadoDeTeste.Coletando("SOB_GUARDA_MEMBRO_FAMILIA", 0).ComRotulo("Sob guarda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
         .Construir();
 
     private static IFatoCandidatoReader Catalogo(string pontoResolucao = "INSCRICAO")
     {
         FatoCandidatoView sobGuarda = CatalogoDoConjuntoBasico.Fatos.Single(static fato => fato.Codigo == "DESEJA_NOME_SOCIAL") with
         {
-            Codigo = "SOB_GUARDA",
+            Codigo = "SOB_GUARDA_MEMBRO_FAMILIA",
             PontoResolucao = pontoResolucao,
             Nome = "Sob guarda",
-            Binding = "CAMPO_FORMULARIO:SOB_GUARDA",
+            Binding = "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA",
             Escopo = CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")),
         };
         IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();

@@ -45,7 +45,7 @@ public sealed class CodigosNaAlteracaoDaDefinicaoTests
     [Fact]
     public void AlterarDefinicao_EscopoDesconhecidoEmAgregado_RecusaSomenteEixoNaoEditavel()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato fato = Agregado("CATEGORIAS_RENDA", membro);
         DefinicaoDoFato definicao = Definicao(null, escopo: null) with { Escopo = CodigoInformado<EscopoFato>.Ler("INEXISTENTE") };
         fato.AlterarDefinicao(definicao, Catalogo(membro, fato)).Errors.Should().ContainSingle()

@@ -269,7 +269,7 @@ internal sealed class CenarioDeInscricaoPublicada
                     new OcorrenciaDeGrupoInscricaoInput("membro-1", new Dictionary<string, JsonElement>(StringComparer.Ordinal)
                     {
                         ["RG_NUMERO_MEMBRO"] = JsonSerializer.SerializeToElement("7654321"),
-                        ["PARENTESCO"] = JsonSerializer.SerializeToElement("Mãe"),
+                        ["PARENTESCO_MEMBRO_FAMILIA"] = JsonSerializer.SerializeToElement("Mãe"),
                     }),
                 ],
             };

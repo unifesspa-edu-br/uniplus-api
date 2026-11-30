@@ -60,8 +60,8 @@ public sealed class ModeloFormularioCriacaoAcumulaRecusasTests
         {
             Grupos =
             [
-                Grupo("COMPOSICAO_FAMILIAR", 1, "MAIOR_IDADE").SemOcorrencias().Construir(),
-                Grupo("OUTRA_COMPOSICAO", 2, "SEM_RENDA").ComRotulo(string.Empty).Construir(),
+                Grupo("COMPOSICAO_FAMILIAR", 1, "DECLARA_IRPF_MEMBRO_FAMILIA").SemOcorrencias().Construir(),
+                Grupo("OUTRA_COMPOSICAO", 2, "SEM_RENDA_MEMBRO_FAMILIA").ComRotulo(string.Empty).Construir(),
             ],
         };
 

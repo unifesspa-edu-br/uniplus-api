@@ -121,7 +121,7 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
     [Fact(DisplayName = "Com 201 campos num grupo lido e um de fato desconhecido, saem o excesso e a recusa do catálogo na posição do campo")]
     public async Task Criar_GrupoLidoComDuzentosEUmCamposEFatoDesconhecido_RecusaOExcessoEOCatalogo()
     {
-        FatoColetadoInput[] campos = [.. Enumerable.Range(0, 200).Select(static posicao => Campo("MAIOR_IDADE", posicao)), Campo("FATO_FORA_DO_CATALOGO", 200)];
+        FatoColetadoInput[] campos = [.. Enumerable.Range(0, 200).Select(static posicao => Campo("DECLARA_IRPF_MEMBRO_FAMILIA", posicao)), Campo("FATO_FORA_DO_CATALOGO", 200)];
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10)
             .ComObrigatoriedade("SEMPRE").ComCampos(campos).Construir();
 
@@ -157,5 +157,5 @@ public sealed class TetoDeItensDoPedidoNaLeituraTests
 
     private static GrupoColetadoInput Grupo(string codigo, int ordem, int campos) =>
         EntradaDoGrupoColetadoDeTeste.Compondo(codigo, ordem).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE")
-            .ComCampos([.. Enumerable.Range(0, campos).Select(static posicao => Campo("MAIOR_IDADE", posicao))]).Construir();
+            .ComCampos([.. Enumerable.Range(0, campos).Select(static posicao => Campo("DECLARA_IRPF_MEMBRO_FAMILIA", posicao))]).Construir();
 }

@@ -55,10 +55,10 @@ public sealed class FatoCandidatoSementeDosEixosTests
         ("UF_RESIDENCIA", "020", TipoDoDado.Opcao, OrigemFato.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:UF_RESIDENCIA", "INSCRICAO"),
         ("MUNICIPIO_RESIDENCIA", "021", TipoDoDado.Opcao, OrigemFato.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:MUNICIPIO_RESIDENCIA", "INSCRICAO"),
         ("MODALIDADE_CONVOCACAO", "022", TipoDoDado.Opcao, OrigemFato.Calculado, QuantidadeDeValores.ValorUnico, "CLASSIFICACAO:MODALIDADE_CONVOCACAO", "RESULTADO_FINAL"),
-        ("MAIOR_IDADE", "023", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:MAIOR_IDADE", "INSCRICAO"),
-        ("SEM_RENDA", "024", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:SEM_RENDA", "INSCRICAO"),
-        ("SOB_GUARDA", "025", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:SOB_GUARDA", "INSCRICAO"),
-        ("PARENTESCO", "026", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:PARENTESCO", "INSCRICAO"),
+        ("MAIOR_IDADE_MEMBRO_FAMILIA", "023", TipoDoDado.SimOuNao, OrigemFato.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:MAIOR_IDADE_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("SEM_RENDA_MEMBRO_FAMILIA", "024", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:SEM_RENDA_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("SOB_GUARDA_MEMBRO_FAMILIA", "025", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("PARENTESCO_MEMBRO_FAMILIA", "026", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:PARENTESCO_MEMBRO_FAMILIA", "INSCRICAO"),
         ("NOME", "027", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:NOME", "INSCRICAO"),
         ("DESEJA_NOME_SOCIAL", "028", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DESEJA_NOME_SOCIAL", "INSCRICAO"),
         ("NOME_SOCIAL", "029", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:NOME_SOCIAL", "INSCRICAO"),
@@ -92,6 +92,14 @@ public sealed class FatoCandidatoSementeDosEixosTests
         ("ORIENTACAO_SEXUAL", "059", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:ORIENTACAO_SEXUAL", "INSCRICAO"),
         ("MODALIDADE_SEGUNDA_OPCAO", "060", TipoDoDado.Opcao, OrigemFato.Calculado, QuantidadeDeValores.VariosValores, "ATRIBUTO_CANDIDATO:MODALIDADE_SEGUNDA_OPCAO", "INSCRICAO"),
         ("CIDADE_DE_PROVA", "061", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CIDADE_DE_PROVA", "INSCRICAO"),
+        ("CATEGORIA_RENDA_MEMBRO_FAMILIA", "069", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.VariosValores, "CAMPO_FORMULARIO:CATEGORIA_RENDA_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("DATA_NASCIMENTO_MEMBRO_FAMILIA", "070", TipoDoDado.Data, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DATA_NASCIMENTO_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("RENDA_BRUTA_MENSAL_MEMBRO_FAMILIA", "071", TipoDoDado.Numerico, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:RENDA_BRUTA_MENSAL_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("DECLARA_IRPF_MEMBRO_FAMILIA", "072", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DECLARA_IRPF_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("DESEMPREGADO_ULTIMOS_3_MESES_MEMBRO_FAMILIA", "073", TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DESEMPREGADO_ULTIMOS_3_MESES_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("NOME_MEMBRO_FAMILIA", "074", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:NOME_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("CPF_MEMBRO_FAMILIA", "075", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CPF_MEMBRO_FAMILIA", "INSCRICAO"),
+        ("IDADE_MEMBRO_FAMILIA", "076", TipoDoDado.Numerico, OrigemFato.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:IDADE_MEMBRO_FAMILIA", "INSCRICAO"),
         ("DOCUMENTO_IDENTIFICACAO", "062", TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO", "INSCRICAO"),
         ("DOCUMENTO_IDENTIFICACAO_NUMERO", "063", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_NUMERO", "INSCRICAO"),
         ("DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "064", TipoDoDado.Texto, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:DOCUMENTO_IDENTIFICACAO_ORGAO_EMISSOR", "INSCRICAO"),
@@ -126,7 +134,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
         }
     }
 
-    [Fact(DisplayName = "Origem: os calculados de atributo, a modalidade e a modalidade da convocação são Derivado; os demais são Declarado (ADR-0116)")]
+    [Fact(DisplayName = "Origem: os calculados, inclusive os dados de idade do membro, são Derivado; os demais são Declarado (ADR-0116)")]
     public async Task Seed_OrigemReclassificadaConformeADR0116()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -147,7 +155,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
         // dos fatos declarados contra as regras congeladas do processo (ADR-0116, emenda 2026-07-22).
         // O egresso de escola pública deriva das duas perguntas da origem escolar (UNI-REQ-0148).
         derivados.Should().Equal(
-            "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
+            "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "MAIOR_IDADE_MEMBRO_FAMILIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
             "MUNICIPIO_RESIDENCIA", "OPTOU_PELAS_COTAS_DA_LEI", "RENDA_PER_CAPITA", "UF_RESIDENCIA");
         fatos.Where(f => f.Origem != OrigemFato.Calculado)
             .Should().OnlyContain(f => f.Origem == OrigemFato.Declarado);
@@ -165,7 +173,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
         fatos.Single(static f => f.Codigo == "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO").PontoResolucao.Should().Be("SOLICITACAO_ISENCAO");
     }
 
-    [Fact(DisplayName = "Cardinalidade: só MODALIDADE, MODALIDADE_SEGUNDA_OPCAO, CONDICAO_ATENDIMENTO e RECURSO_ACESSIBILIDADE são multivalorados; os demais escalares")]
+    [Fact(DisplayName = "Cardinalidade: categoria de renda do membro, modalidades, condição de atendimento e recurso de acessibilidade são multivalorados; os demais escalares")]
     public async Task Seed_CardinalidadeCoerente()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -177,7 +185,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
             .Select(f => f.Codigo)
             .OrderBy(c => c, StringComparer.Ordinal)];
 
-        multivalorados.Should().Equal("CONDICAO_ATENDIMENTO", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO", "RECURSO_ACESSIBILIDADE");
+        multivalorados.Should().Equal("CATEGORIA_RENDA_MEMBRO_FAMILIA", "CONDICAO_ATENDIMENTO", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO", "RECURSO_ACESSIBILIDADE");
         fatos.Where(f => f.Cardinalidade != QuantidadeDeValores.VariosValores)
             .Should().OnlyContain(f => f.Cardinalidade == QuantidadeDeValores.ValorUnico);
     }
@@ -191,7 +199,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
         List<FatoValorDominio> valores = await ctx.FatosValorDominio.AsNoTracking()
             .Where(v => ctx.Set<FatoCandidato>().Any(f => f.Id == v.FatoCandidatoId && f.SemeadoPeloSistema))
             .ToListAsync();
-        valores.Should().HaveCount(FatoValorDominioSeed.Itens.Count).And.HaveCount(88);
+        valores.Should().HaveCount(FatoValorDominioSeed.Itens.Count).And.HaveCount(95);
 
         await ConferirCorRacaAsync(ctx, valores);
         await ConferirSexoENacionalidadeAsync(ctx, valores);
@@ -232,7 +240,7 @@ public sealed class FatoCandidatoSementeDosEixosTests
 
     private static async Task ConferirValoresFamiliaresAsync(UniPlusDbContext ctx, List<FatoValorDominio> valores)
     {
-        FatoCandidato parentesco = await ctx.FatosCandidato.AsNoTracking().SingleAsync(f => f.Codigo == "PARENTESCO");
+        FatoCandidato parentesco = await ctx.FatosCandidato.AsNoTracking().SingleAsync(f => f.Codigo == "PARENTESCO_MEMBRO_FAMILIA");
         string[] codigosParentesco = [.. valores
             .Where(v => v.FatoCandidatoId == parentesco.Id)
             .OrderBy(v => v.Ordem)
@@ -296,7 +304,8 @@ public sealed class FatoCandidatoSementeDosEixosTests
     private static void ConferirFatosEsperados(List<FatoCandidato> fatos)
     {
         // Os campos de membro da composição familiar; todos os demais são do candidato.
-        HashSet<string> deMembroDeGrupo = ["MAIOR_IDADE", "SEM_RENDA", "SOB_GUARDA", "PARENTESCO"];
+        HashSet<string> deMembroDeGrupo = ["MAIOR_IDADE_MEMBRO_FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "SOB_GUARDA_MEMBRO_FAMILIA", "PARENTESCO_MEMBRO_FAMILIA",
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA", "DATA_NASCIMENTO_MEMBRO_FAMILIA", "RENDA_BRUTA_MENSAL_MEMBRO_FAMILIA", "DECLARA_IRPF_MEMBRO_FAMILIA", "DESEMPREGADO_ULTIMOS_3_MESES_MEMBRO_FAMILIA", "NOME_MEMBRO_FAMILIA", "CPF_MEMBRO_FAMILIA", "IDADE_MEMBRO_FAMILIA"];
 
         Dictionary<string, string[]> dependencias = DependenciasDosFatos();
 

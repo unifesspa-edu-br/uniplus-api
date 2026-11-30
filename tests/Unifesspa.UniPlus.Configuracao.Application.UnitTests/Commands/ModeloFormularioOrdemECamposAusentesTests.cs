@@ -39,7 +39,7 @@ public sealed class ModeloFormularioOrdemECamposAusentesTests
     public async Task Criar_GrupoSemOrdemESemCampos_RecusaAsDuas()
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO_FAMILIAR", 1).ComRotulo("Composição familiar").NaSecao("DADOS")
-            .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("MAIOR_IDADE", 0)).Construir() with
+            .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)).Construir() with
         { Ordem = null, Subitens = null };
 
         Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [grupo] })).Should().Equal(
@@ -51,7 +51,7 @@ public sealed class ModeloFormularioOrdemECamposAusentesTests
     public async Task Criar_GrupoSoSemSubitens_RecusaSoOCampoObrigatorio()
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO_FAMILIAR", 1).ComRotulo("Composição familiar").NaSecao("DADOS")
-            .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("MAIOR_IDADE", 0)).Construir() with
+            .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)).Construir() with
         { Subitens = null };
 
         Recusas(await _cenario.CriarAsync(Conteudo(Item("CERTIFICADO", 0)) with { Grupos = [grupo] })).Should().Equal(

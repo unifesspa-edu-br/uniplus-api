@@ -57,7 +57,7 @@ public sealed class ModeloFormularioReaderTests
 
         lido!.Conteudo.Itens!.Single().FatoCodigo.Should().Be("CERTIFICADO");
         GrupoColetadoInput grupo = lido.Conteudo.Grupos!.Single();
-        grupo.Subitens!.Select(static s => s.FatoCodigo).Should().Equal(CandidatoComoMembro.FatoParentesco, "MAIOR_IDADE");
+        grupo.Subitens!.Select(static s => s.FatoCodigo).Should().Equal(CandidatoComoMembro.FatoParentesco, "DECLARA_IRPF_MEMBRO_FAMILIA");
         grupo.Ocorrencias!.Maximo.Should().BeNull("o grupo sem máximo é gravado e lido sem máximo");
         grupo.Ocorrencias.IncluiCandidato.Should().BeTrue();
     }
@@ -108,6 +108,6 @@ public sealed class ModeloFormularioReaderTests
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre),
             [
                 new(CandidatoComoMembro.FatoParentesco, 0, null, new ApresentacaoDoCampo("Parentesco", TipoDeCampo.EscolhaUnica), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])),
-                new("MAIOR_IDADE", 1, null, new ApresentacaoDoCampo("Maior de idade", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])),
+                new("DECLARA_IRPF_MEMBRO_FAMILIA", 1, null, new ApresentacaoDoCampo("Declara imposto de renda", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])),
             ]);
 }

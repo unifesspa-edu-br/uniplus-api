@@ -71,7 +71,7 @@ public sealed class TextosNaoGravaveisNasPartesNaoLidasTests
     [Fact(DisplayName = "O rótulo do grupo e o do campo de grupo com nulo, em grupo não lido, são recusados cada um uma vez")]
     public void Ler_RotulosComNuloEmGrupoNaoLido_RecusaCadaUm()
     {
-        FatoColetadoInput campo = Montar("MAIOR_IDADE", 0).ComRotulo($"Campo{Nulo}").NaSecao(null).Construir();
+        FatoColetadoInput campo = Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo($"Campo{Nulo}").NaSecao(null).Construir();
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo($"Grupo{Nulo}").NaSecao("DADOS").ComOcorrencias(1, 10)
             .ComObrigatoriedade("TALVEZ").ComCampos(campo).Construir();
 

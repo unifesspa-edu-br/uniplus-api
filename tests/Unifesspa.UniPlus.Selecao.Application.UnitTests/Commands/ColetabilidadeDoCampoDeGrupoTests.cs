@@ -28,7 +28,7 @@ public sealed class ColetabilidadeDoCampoDeGrupoTests
     public void Conferir_CampoDeGrupo_ExigeFatoDeMembro(string escopo, bool coletavel)
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Grupo", OrigemCandidatos.ImportacaoExterna);
-        FatoColetado campo = FatoColetadoDeTeste.Coletando("PARENTESCO", 0)
+        FatoColetado campo = FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
@@ -40,11 +40,28 @@ public sealed class ColetabilidadeDoCampoDeGrupoTests
         resultado.IsSuccess.Should().Be(coletavel);
     }
 
+    [Fact]
+    public void Conferir_MaioridadeCalculadaComoCampo_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Grupo", OrigemCandidatos.ImportacaoExterna);
+        FatoColetado campo = FatoColetadoDeTeste.Coletando("MAIOR_IDADE_MEMBRO_FAMILIA", 0).ComRotulo("Maioridade").Construir();
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO", 0).ComCampos(campo).Construir();
+        processo.DefinirItens([], grupos: [grupo], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+        FatoCandidatoView dado = ParentescoNoCatalogo("MEMBRO_GRUPO")["PARENTESCO_MEMBRO_FAMILIA"] with
+        {
+            Codigo = "MAIOR_IDADE_MEMBRO_FAMILIA",
+            Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado),
+            Binding = "ATRIBUTO_CANDIDATO:MAIOR_IDADE_MEMBRO_FAMILIA",
+        };
+        Result resultado = ConferenciaDeColetabilidadeDeFatos.Conferir(processo, new Dictionary<string, FatoCandidatoView> { [dado.Codigo] = dado });
+        resultado.IsSuccess.Should().BeFalse();
+    }
+
     private static Dictionary<string, FatoCandidatoView> ParentescoNoCatalogo(string escopo) =>
         new(StringComparer.Ordinal)
         {
-            ["PARENTESCO"] = new(
-                Guid.CreateVersion7(), "PARENTESCO", "Parentesco", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
-                "CAMPO_FORMULARIO:PARENTESCO", null, FonteValores: null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter(escopo)), ProtecaoAprovada: true),
+            ["PARENTESCO_MEMBRO_FAMILIA"] = new(
+                Guid.CreateVersion7(), "PARENTESCO_MEMBRO_FAMILIA", "Parentesco", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
+                "CAMPO_FORMULARIO:PARENTESCO_MEMBRO_FAMILIA", null, FonteValores: null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter(escopo)), ProtecaoAprovada: true),
         };
 }

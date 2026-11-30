@@ -80,7 +80,7 @@ public sealed class InscricaoComprovantesTests
     {
         Inscricao inscricao = NovaInscricao();
 
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = FamiliaComMembro(("RG_NUMERO", "25.062.156-3"), ("PARENTESCO", "FILHO"));
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = FamiliaComMembro(("RG_NUMERO", "25.062.156-3"), ("PARENTESCO_MEMBRO_FAMILIA", "FILHO"));
 
         Result<ComprovanteInscricao> resultado = inscricao.Submeter("000123",
             Recebido(Respostas(), grupos, SemAceites()), Admitidas,
@@ -90,7 +90,7 @@ public sealed class InscricaoComprovantesTests
             .ContainKey("COMPOSICAO_FAMILIAR").WhoseValue;
         ocorrencias.Should().ContainSingle().Which.Id.Should().Be("membro-1");
         ocorrencias.Single().Respostas.Should().NotContainKey("RG_NUMERO");
-        ocorrencias.Single().Respostas.Should().ContainKey("PARENTESCO");
+        ocorrencias.Single().Respostas.Should().ContainKey("PARENTESCO_MEMBRO_FAMILIA");
     }
 
     private static RespostasAdmitidas ComCpfClassificadoComoPessoal() =>

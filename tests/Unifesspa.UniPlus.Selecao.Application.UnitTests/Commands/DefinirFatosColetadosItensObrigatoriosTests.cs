@@ -60,7 +60,7 @@ public sealed class DefinirFatosColetadosItensObrigatoriosTests
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
         GrupoColetadoInput grupoSemRotulo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO_FAMILIAR", 1).ComRotulo("")
-            .ComOcorrencias(0, 10).ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO").ComRotulo("Parentesco").DoTipo("ESCOLHA_UNICA").Construir())
+            .ComOcorrencias(0, 10).ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").ComRotulo("Parentesco").DoTipo("ESCOLHA_UNICA").Construir())
             .Construir();
 
         Result resultado = await HandleAsync(NovosMocks(processo, processo.Id), ComItens(processo, itens: null, [grupoSemRotulo]));

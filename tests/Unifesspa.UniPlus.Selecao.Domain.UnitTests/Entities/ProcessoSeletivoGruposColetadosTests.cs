@@ -31,7 +31,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        Result resultado = processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO", 0))]);
+        Result resultado = processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("RENDA");
@@ -46,7 +46,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void DefinirFatosColetados_GruposOmitidosFicam_ListaVaziaRemove(bool listaVazia, int esperados)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
 
         processo.DefinirItens([Item("RENDA", 0)], grupos: listaVazia ? [] : null).IsSuccess.Should().BeTrue();
 
@@ -58,7 +58,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void DefinirFatosColetados_ItemQueCitaCampoDoGrupo_Recusa()
     {
         Result resultado = NovoProcesso().DefinirItens(
-            [Item("RENDA", 2, citado: "PARENTESCO")], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO", 0))]);
+            [Item("RENDA", 2, citado: "PARENTESCO_MEMBRO_FAMILIA")], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         resultado.Error!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -68,7 +68,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     {
         FatoColetado[] itens = [.. Enumerable.Range(0, FormaDoItem.MaximoDeItens - 1).Select(static i => Item($"ITEM_{i}", i))];
 
-        Result resultado = NovoProcesso().DefinirItens(itens, grupos: [Grupo("COMPOSICAO", FormaDoItem.MaximoDeItens, Campo("PARENTESCO", 0))]);
+        Result resultado = NovoProcesso().DefinirItens(itens, grupos: [Grupo("COMPOSICAO", FormaDoItem.MaximoDeItens, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.ItensEmExcesso);
     }
@@ -77,10 +77,10 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void DefinirFatosColetados_CampoDeGrupoJaProduzidoEmOutroFormulario_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirItens(
-            [], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("FAMILIA", 0, Campo("PARENTESCO", 0))]);
+            [], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("FAMILIA", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         resultado.Error!.Code.Should().Be(FatoColetadoErrorCodes.FatoDuplicado);
     }
@@ -94,7 +94,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         // Habilitação e isenção não conhecem os fatos uma da outra: a recusa é a do processo, não a do grafo.
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirItens(
-            [Item("RENDA", 0)], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO", 0))])
+            [Item("RENDA", 0)], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))])
             .IsSuccess.Should().BeTrue();
 
         Result resultado = processo.DefinirItens(
@@ -108,7 +108,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     [Fact]
     public void DefinirFatosColetados_GrupoForaDeSecao_Recusa()
     {
-        Result resultado = NovoProcesso().DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, secao: "INEXISTENTE", campos: Campo("PARENTESCO", 0))]);
+        Result resultado = NovoProcesso().DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, secao: "INEXISTENTE", campos: Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
@@ -132,7 +132,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void DefinirFormulario_PaginasSemASecaoDoGrupo_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
         PaginaDoFormulario[] semADeDados =
         [
             FormularioDeTeste.Paginas()[0],
@@ -162,7 +162,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void RemoverFormulario_RemoveOsGruposDoFormulario()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
 
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Inscricao).IsSuccess.Should().BeTrue();
 
@@ -173,7 +173,7 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void AplicarModeloDeFormulario_SubstituiOFormularioInteiro_InclusiveOsGrupos()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([], grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
         CopiaDeModeloDeFormulario copia = new(
             FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 0)], [], [], [], OrigemDoModelo);
 
@@ -189,11 +189,11 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         CopiaDeModeloDeFormulario copia = new(
             FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 0)],
-            [Grupo("COMPOSICAO", 1, Campo("PARENTESCO", 0), Campo("MAIOR_IDADE", 1))], [], [], OrigemDoModelo);
+            [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0), Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 1))], [], [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia).IsSuccess.Should().BeTrue();
 
-        processo.GruposColetados.Single().Subitens.Select(static s => s.FatoCodigo).Should().Equal("PARENTESCO", "MAIOR_IDADE");
+        processo.GruposColetados.Single().Subitens.Select(static s => s.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "DECLARA_IRPF_MEMBRO_FAMILIA");
         processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().Equal("RENDA");
     }
 
@@ -203,8 +203,8 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         ProcessoSeletivo processo = NovoProcesso();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         CopiaDeModeloDeFormulario copia = new(
-            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 2, citado: "PARENTESCO")],
-            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))], [], [], OrigemDoModelo);
+            FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), "Formulário", FormularioDeTeste.Paginas(), [Item("RENDA", 2, citado: "PARENTESCO_MEMBRO_FAMILIA")],
+            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))], [], [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia)
             .Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
@@ -214,11 +214,11 @@ public sealed class ProcessoSeletivoGruposColetadosTests
     public void AplicarModeloDeFormulario_CampoDeGrupoColetadoPorOutroFormulario_Recusa()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([Item("PARENTESCO", 0)]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([Item("PARENTESCO_MEMBRO_FAMILIA", 0)]).IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
         CopiaDeModeloDeFormulario copia = new(
             FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao), "Formulário", FormularioDeTeste.Paginas(), [],
-            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))], [], [], OrigemDoModelo);
+            [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))], [], [], OrigemDoModelo);
 
         processo.AplicarModeloDeFormulario(copia)
             .Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e => e.Field == "grupos[0]" && e.Error.Code == FatoColetadoErrorCodes.FatoDuplicado);
@@ -226,11 +226,11 @@ public sealed class ProcessoSeletivoGruposColetadosTests
 
     [Theory]
     [InlineData("COMPOSICAO")]
-    [InlineData("PARENTESCO")]
+    [InlineData("PARENTESCO_MEMBRO_FAMILIA")]
     public void AplicarModeloDeFormulario_ItemComCodigoDeGrupoDeOutroFormulario_Recusa(string codigo)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO", 0))])
+        processo.DefinirItens([], papel: PapelDoFormularioDeTeste.Habilitacao, grupos: [Grupo("COMPOSICAO", 0, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))])
             .IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Inscricao);
         CopiaDeModeloDeFormulario copia = new(
@@ -244,11 +244,11 @@ public sealed class ProcessoSeletivoGruposColetadosTests
 
     [Theory]
     [InlineData("COMPOSICAO")]
-    [InlineData("PARENTESCO")]
+    [InlineData("PARENTESCO_MEMBRO_FAMILIA")]
     public void DefinirRegrasDerivacao_ComCodigoDeGrupoOuDeCampo_Recusa(string codigo)
     {
         ProcessoSeletivo processo = NovoProcesso();
-        processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+        processo.DefinirItens([Item("RENDA", 0)], grupos: [Grupo("COMPOSICAO", 1, Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
         ConfiguracaoDerivacaoFato derivacao = ConfiguracaoDerivacaoFato.Criar(
             codigo,
             [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, "RENDA", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!])
@@ -266,11 +266,11 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirItens(
             [Item("COR_RACA", 0)],
-            grupos: [Grupo("COMPOSICAO", 1, exibicao: Predicado("COR_RACA", "PRETA"), campos: Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+            grupos: [Grupo("COMPOSICAO", 1, exibicao: Predicado("COR_RACA", "PRETA"), campos: Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
 
         VinculosDeFatos vinculos = ReferenciasVivas.Vinculos(processo.Declaracao());
 
-        vinculos.Fatos.Should().Contain("PARENTESCO");
+        vinculos.Fatos.Should().Contain("PARENTESCO_MEMBRO_FAMILIA");
         vinculos.Valores.Should().Contain(("COR_RACA", "PRETA"));
     }
 
@@ -280,12 +280,12 @@ public sealed class ProcessoSeletivoGruposColetadosTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirItens(
             [Item("CONCORRER_RENDA", 0)],
-            grupos: [Grupo("COMPOSICAO", 1, exibicao: Predicado("CONCORRER_RENDA", true), campos: Campo("PARENTESCO", 0))]).IsSuccess.Should().BeTrue();
+            grupos: [Grupo("COMPOSICAO", 1, exibicao: Predicado("CONCORRER_RENDA", true), campos: Campo("PARENTESCO_MEMBRO_FAMILIA", 0))]).IsSuccess.Should().BeTrue();
 
         GrafoDependenciaConjunta grafo = CitacoesDosFormularios.ConstruirGrafoDependencia(processo.Declaracao()).Value!;
 
         grafo.Dependencias.Should().Contain(new DependenciaEntrePartes(
-            MotivoDaDependencia.CondicionaExibicao, new ParteDaConfiguracao(TipoDeParteDaConfiguracao.Dado, "CONCORRER_RENDA"), new ParteDaConfiguracao(TipoDeParteDaConfiguracao.Campo, "PARENTESCO")));
+            MotivoDaDependencia.CondicionaExibicao, new ParteDaConfiguracao(TipoDeParteDaConfiguracao.Dado, "CONCORRER_RENDA"), new ParteDaConfiguracao(TipoDeParteDaConfiguracao.Campo, "PARENTESCO_MEMBRO_FAMILIA")));
     }
 
     private static ProcessoSeletivo NovoProcesso() => ProcessoSeletivo.Criar(
