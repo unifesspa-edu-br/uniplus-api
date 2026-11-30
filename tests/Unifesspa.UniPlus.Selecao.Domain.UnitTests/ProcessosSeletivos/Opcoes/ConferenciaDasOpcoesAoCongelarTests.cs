@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Opcoes;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -135,6 +138,67 @@ public sealed class ConferenciaDasOpcoesAoCongelarTests
         erro.Field.Should().Be("coleta.opcoesDosDados");
         erro.Error.Code.Should().Be(OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta);
     }
+
+    [Fact]
+    public void Conferir_TodasAsRecusasDasOpcoes_RecusaNaOrdemDosAssuntos()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoComTodasAsRecusas(processo);
+
+        string[] codigos = [.. ConfiguracaoAptaACongelar.Conferir(processo.Id, configuracao, CadastrosComTodasAsRecusas(processo)).Errors
+            .Select(static erro => erro.Error.Code).Where(static codigo => codigo.StartsWith("OpcoesDoDado.", StringComparison.Ordinal)
+                || codigo.StartsWith("EdicoesDoEnem.", StringComparison.Ordinal))];
+
+        codigos.Should().Equal(CodigosDasRecusasNaOrdem());
+    }
+
+    private static ConfiguracaoDeclarada ConfiguracaoComTodasAsRecusas(ProcessoSeletivo processo)
+    {
+        DadoColetado incompleto = DadoColetadoDeTeste.Coletando("INCOMPLETO", 0).ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).Construir();
+        processo.DefinirItens([incompleto]).IsSuccess.Should().BeTrue();
+        ConfiguracaoDeclarada original = Configuracao(processo, OpcoesComTodasAsRecusas());
+        ColetaDeclarada coleta = original.Coleta;
+        ConfiguracaoDerivacaoDado regra = ConfiguracaoDerivacaoDado.Criar("DERIVADO",
+            [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, "RELACAO", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "AUSENTE" })).Value!]).Value!]).Value!;
+        ColetaDeclarada nova = ColetaDeclarada.ComOpcoesDosDados(coleta.OpcoesDosDados, coleta.Campos, coleta.GruposColetados,
+            coleta.Formularios, coleta.TermosExigidos, [regra], coleta.ReferenciaTemporalDados);
+        return new(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas, original.Exigencias, nova, original.DivulgacaoETaxa);
+    }
+
+    private static OpcoesDoDado[] OpcoesComTodasAsRecusas() =>
+    [
+        new(Dado, [Opcao(Dado, "A", 0)], -1, 0),
+        new(AtendimentoEspecializado.DadoCondicaoAtendimento, [Opcao(AtendimentoEspecializado.DadoCondicaoAtendimento, "A", 0)], null, null),
+        new("UNICO", [Opcao("UNICO", "A", 0)], 0, 1),
+        new("RELACAO", [Opcao("RELACAO", "A", 0), Opcao("RELACAO", "A", 1)], 3, 2),
+        new(EdicoesDoEnem.Dado, [Opcao(EdicoesDoEnem.Dado, "24", 0), Opcao(EdicoesDoEnem.Dado, "2023", 1)], 0, 0),
+    ];
+
+    private static CadastrosDaConfiguracao CadastrosComTodasAsRecusas(ProcessoSeletivo processo)
+    {
+        CadastrosDaConfiguracao c = Cadastros(processo);
+        return new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
+        {
+            CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias, Regras = c.Regras,
+            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal)
+            {
+                [Dado] = new(false, true, []), ["UNICO"] = new(true, false, []), ["RELACAO"] = new(true, true, []),
+                [EdicoesDoEnem.Dado] = new(true, true, []), ["INCOMPLETO"] = new(true, true, []),
+            },
+        };
+    }
+
+    private static string[] CodigosDasRecusasNaOrdem() =>
+    [
+        OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel, OpcoesDoDadoErrorCodes.QuantidadeMinimaInvalida,
+        OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida, OpcoesDoDadoErrorCodes.GeridasPeloAtendimentoEspecializado,
+        OpcoesDoDadoErrorCodes.LimitesNaoPermitidos, OpcoesDoDadoErrorCodes.LimitesNaoPermitidos,
+        OpcoesDoDadoErrorCodes.CodigoRepetido, OpcoesDoDadoErrorCodes.QuantidadeMinimaMaiorQueMaxima,
+        OpcoesDoDadoErrorCodes.QuantidadeMaximaMaiorQueOpcoes, EdicoesDoEnemErrorCodes.AnoDaEdicaoInvalido,
+        EdicoesDoEnemErrorCodes.EdicaoSemLeiaute, OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida,
+        EdicoesDoEnemErrorCodes.QuantidadeMinimaNaoConfiguravel, OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada,
+        EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida, OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta,
+    ];
 
     [Fact]
     public void Retificar_ConfiguracaoComOpcoesInvalidas_RecusaMesmasRegras()
