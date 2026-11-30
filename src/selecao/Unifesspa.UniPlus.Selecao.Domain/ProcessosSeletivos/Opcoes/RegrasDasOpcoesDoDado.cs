@@ -9,12 +9,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As regras da configuração das opções e dos limites de escolhas de um dado no processo. Cada regra é uma função;
 /// a gravação por dado e a conferência da publicação chamam as mesmas. As recusas saem juntas, na ordem: forma e
-/// valores individuais, opções repetidas, relações entre limites e opções, e por fim referências e aplicação.
+/// origem, limites permitidos, ano e leiaute, valores dos limites, repetição, relações, referências e aplicação.
 /// Uma recusa só impede a regra que lê o valor recusado.
 /// </summary>
 internal static class RegrasDasOpcoesDoDado
@@ -29,22 +30,38 @@ internal static class RegrasDasOpcoesDoDado
 
     /// <summary>Todas as recusas da configuração proposta para o dado, sem a completude, que só a publicação exige.</summary>
     internal static IReadOnlyList<FieldError> RecusasDaConfiguracao(
-        ConfiguracaoDeclarada configuracao, OpcoesDoDado proposta, DadoDoCatalogoParaOpcoes? dado, CatalogoDeLeiautesDoInep leiautes)
+        ConfiguracaoDeclarada configuracao, OpcoesDoDado proposta, DadoDoCatalogoParaOpcoes? dado, CatalogoDeLeiautesDoInep leiautes,
+        IReadOnlyList<RecusaDeUmaParte> recusasDeForma)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(proposta);
         ArgumentNullException.ThrowIfNull(leiautes);
         FieldError[] limitesRecusados = [.. LimitesSoEmDadoDeVariosValores(proposta, dado)];
-        bool limitesLidos = limitesRecusados.Length == 0;
-        return
-        [
-            .. OrigemDasOpcoesCompativel(proposta.DadoCodigo, dado), .. limitesRecusados,
-            .. EdicoesComAnoELeiaute(proposta, leiautes), .. (limitesLidos ? LimitesValidos(proposta) : []),
-            .. CodigosSemRepeticao(proposta.Opcoes), .. (limitesLidos ? RelacoesEntreLimitesEOpcoes(proposta) : []),
-            .. EdicoesDoEnemPermitidasNoProcesso(configuracao, proposta.DadoCodigo),
-            .. OpcoesRetiradasSemReferencia(configuracao, proposta, dado?.Agregados ?? []),
-        ];
+        return [.. RecusasDasDeclaracoes(proposta, dado, leiautes, recusasDeForma, limitesRecusados),
+            .. RecusasDasRelacoesEReferencias(configuracao, proposta, dado, recusasDeForma, limitesRecusados.Length == 0),
+            .. EdicoesDoEnemPermitidasNoProcesso(configuracao, proposta.DadoCodigo)];
     }
+
+    private static IEnumerable<FieldError> RecusasDasRelacoesEReferencias(
+        ConfiguracaoDeclarada configuracao, OpcoesDoDado proposta, DadoDoCatalogoParaOpcoes? dado,
+        IReadOnlyList<RecusaDeUmaParte> recusasDeForma, bool limitesLidos)
+    {
+        bool codigoRecusado = recusasDeForma.Any(static recusa => FormaDasOpcoes.RecusaDoCodigo(recusa.Causa));
+        return [.. (limitesLidos ? MinimaCabeNaMaxima(proposta) : []),
+            .. (limitesLidos && !codigoRecusado ? MaximaCabeNasOpcoes(proposta) : []),
+            .. (codigoRecusado ? [] : OpcoesRetiradasSemReferencia(configuracao, proposta, dado?.Agregados ?? []))];
+    }
+
+    private static IEnumerable<FieldError> RecusasDasDeclaracoes(
+        OpcoesDoDado proposta, DadoDoCatalogoParaOpcoes? dado, CatalogoDeLeiautesDoInep leiautes,
+        IReadOnlyList<RecusaDeUmaParte> recusasDeForma, FieldError[] limitesRecusados) =>
+    [
+        .. recusasDeForma.Select(static recusa => recusa.Causa.NoCaminhoDoItem($"opcoes[{recusa.PosicaoNoDocumento}]")),
+        .. OrigemDasOpcoesCompativel(proposta.DadoCodigo, dado), .. limitesRecusados,
+        .. EdicoesComAnoELeiaute(proposta, leiautes, posicaoOriginal: true),
+        .. (limitesRecusados.Length == 0 ? LimitesValidos(proposta) : []),
+        .. CodigosSemRepeticao(proposta.Opcoes, posicaoOriginal: true),
+    ];
 
     internal static IEnumerable<FieldError> OrigemDasOpcoesCompativel(string dadoCodigo, DadoDoCatalogoParaOpcoes? dado)
     {
@@ -72,7 +89,7 @@ internal static class RegrasDasOpcoesDoDado
     }
 
     /// <summary>O ano malformado não recebe também a recusa de falta de leiaute.</summary>
-    internal static IEnumerable<FieldError> EdicoesComAnoELeiaute(OpcoesDoDado proposta, CatalogoDeLeiautesDoInep leiautes)
+    internal static IEnumerable<FieldError> EdicoesComAnoELeiaute(OpcoesDoDado proposta, CatalogoDeLeiautesDoInep leiautes, bool posicaoOriginal = false)
     {
         if (!SaoEdicoesDoEnem(proposta.DadoCodigo))
         {
@@ -80,9 +97,9 @@ internal static class RegrasDasOpcoesDoDado
         }
 
         return proposta.Opcoes.Select((opcao, posicao) => AnoDaEdicao(opcao.Codigo) is not { } ano
-                ? Recusa(CampoDoCodigo(posicao), EdicoesDoEnemErrorCodes.AnoDaEdicaoInvalido, "Informe o ano da edição com quatro algarismos.")
+                ? Recusa(CampoDoCodigo(posicaoOriginal ? opcao.Ordem : posicao), EdicoesDoEnemErrorCodes.AnoDaEdicaoInvalido, "Informe o ano da edição com quatro algarismos.")
                 : leiautes.AtendeEdicao(ano) ? null
-                : Recusa(CampoDoCodigo(posicao), EdicoesDoEnemErrorCodes.EdicaoSemLeiaute, "Não há leiaute de retorno do INEP disponível para esta edição."))
+                : Recusa(CampoDoCodigo(posicaoOriginal ? opcao.Ordem : posicao), EdicoesDoEnemErrorCodes.EdicaoSemLeiaute, "Não há leiaute de retorno do INEP disponível para esta edição."))
             .OfType<FieldError>();
     }
 
@@ -108,14 +125,14 @@ internal static class RegrasDasOpcoesDoDado
             : [];
 
     /// <summary>A partir da segunda ocorrência de um código, na posição recebida.</summary>
-    internal static IEnumerable<FieldError> CodigosSemRepeticao(IReadOnlyList<OpcaoDoDado> opcoes)
+    internal static IEnumerable<FieldError> CodigosSemRepeticao(IReadOnlyList<OpcaoDoDado> opcoes, bool posicaoOriginal = false)
     {
         HashSet<string> vistos = new(StringComparer.Ordinal);
         for (int posicao = 0; posicao < opcoes.Count; posicao++)
         {
             if (!vistos.Add(opcoes[posicao].Codigo))
             {
-                yield return Recusa(CampoDoCodigo(posicao), OpcoesDoDadoErrorCodes.CodigoRepetido, "Cada opção deve aparecer uma única vez.");
+                yield return Recusa(CampoDoCodigo(posicaoOriginal ? opcoes[posicao].Ordem : posicao), OpcoesDoDadoErrorCodes.CodigoRepetido, "Cada opção deve aparecer uma única vez.");
             }
         }
     }

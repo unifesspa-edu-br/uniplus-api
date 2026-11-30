@@ -63,7 +63,7 @@ internal static class ConferenciaDasOpcoesAoCongelar
         int origem = contexto.Configuracao.Origem.PosicaoDeOrigem("coleta.opcoesDosDados", indice);
         string prefixo = $"coleta.opcoesDosDados[{origem}].opcoes[";
         return contexto.Configuracao.Origem.PartesRecusadas.Any(parte => parte.Caminho.StartsWith(prefixo, StringComparison.Ordinal)
-            && parte.Causa.Error.Code == OpcoesDoDadoErrorCodes.CodigoInvalido);
+            && FormaDasOpcoes.RecusaDoCodigo(parte.Causa));
     }
 
     internal static IEnumerable<FieldError> Completude(ContextoDaConferencia contexto)

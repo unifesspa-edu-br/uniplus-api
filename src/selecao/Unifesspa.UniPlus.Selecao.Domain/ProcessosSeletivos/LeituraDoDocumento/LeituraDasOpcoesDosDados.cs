@@ -1,9 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class LeituraDasOpcoesDosDados
@@ -29,22 +27,6 @@ internal static class LeituraDasOpcoesDosDados
         return OrigemNoDocumento.DasPosicoes(posicoes);
     }
 
-    private static OpcoesLidas Ler(OpcoesDoDadoNoDocumento dado)
-    {
-        if (string.IsNullOrWhiteSpace(dado.DadoCodigo)) return OpcoesLidas.Nenhuma;
-        List<OpcaoDoDado> adotadas = [];
-        List<RecusaDeUmaParte> recusadas = [];
-        foreach (OpcaoNoDocumento opcao in dado.Opcoes)
-            LerUma(dado.DadoCodigo, opcao, adotadas, recusadas);
-        return new(adotadas, recusadas);
-    }
-
-    private static void LerUma(string dado, OpcaoNoDocumento opcao, List<OpcaoDoDado> adotadas, List<RecusaDeUmaParte> recusadas)
-    {
-        Result<OpcaoDoDado> criada = OpcaoDoDado.Criar(dado, opcao.Codigo, opcao.Rotulo, opcao.PosicaoNoDocumento);
-        recusadas.AddRange(criada.Errors.Select(erro => new RecusaDeUmaParte(opcao.PosicaoNoDocumento, opcao.Codigo, erro)));
-        if (criada.IsSuccess) adotadas.Add(criada.Value!);
-        else if (!criada.Errors.Any(erro => erro.Error.Code == OpcoesDoDadoErrorCodes.CodigoInvalido))
-            adotadas.Add(OpcaoDoDado.Criar(dado, opcao.Codigo, "-", opcao.PosicaoNoDocumento).Value!);
-    }
+    private static OpcoesLidas Ler(OpcoesDoDadoNoDocumento dado) =>
+        string.IsNullOrWhiteSpace(dado.DadoCodigo) ? OpcoesLidas.Nenhuma : FormaDasOpcoes.Ler(dado.DadoCodigo, dado.Opcoes);
 }

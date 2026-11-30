@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +39,7 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
         ProcessoSeletivo processo = NovoProcesso("Processo ENEM", TiposDeProcessoDeTeste.Sisu);
         ConfiguracaoClassificacao enem = CriarClassificacao(ClassificacaoPonderada(baseadoEmEnem: true));
         processo.DefinirClassificacao(enem).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado, [OpcaoDoDado.Criar(EdicaoDoEnem.Dado, "2026", "ENEM 2026", 0).Value!], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDoDado(EdicaoDoEnem.Dado, [new OpcaoNoDocumento(0, "2026", "ENEM 2026")], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         await _cenario.PersistirAsync(processo);
         await RetirarEnemAsync(processo.Id);
         await AfirmarRetiradaAsync(processo.Id);

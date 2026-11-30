@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
@@ -34,7 +36,7 @@ public sealed class ColetaPublicadaComOpcoesTests
         SnapshotPublicacaoCanonicalizer canonicalizador = new();
         SnapshotCanonico esperado = canonicalizador.Canonicalizar(entrada);
         OpcaoDoDado[] opcoes = [OpcaoDoDado.Criar("DADO", "A", "A", 0).Value!, OpcaoDoDado.Criar("DADO", "B", "B", 1).Value!];
-        entrada.Processo.DefinirOpcoesDoDado("DADO", opcoes, 1, 2, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+        entrada.Processo.DefinirOpcoesDoDado("DADO", [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], 1, 2, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         ConfiguracaoDeclarada declarada = entrada.Processo.Declaracao();
         ConfiguracaoPublicada publicada = new(declarada.Cronograma, declarada.Avaliacao, declarada.Vagas,
             declarada.Exigencias, declarada.Coleta, declarada.DivulgacaoETaxa, null);

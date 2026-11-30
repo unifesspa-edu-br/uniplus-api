@@ -5,6 +5,7 @@ using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Leiautes;
 using Domain.ProcessosSeletivos.Opcoes;
+using Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Kernel.Results;
 
@@ -47,8 +48,7 @@ public static class DefinirOpcoesDoDadoCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        // Sem as opções montadas, o agregado não tem o que conferir: as recusas de código e rótulo saem sozinhas.
-        Result<IReadOnlyList<OpcaoDoDado>> opcoes = ConferirOpcoes(command);
+        Result<IReadOnlyList<OpcaoNoDocumento>> opcoes = ConferirOpcoes(command);
         if (opcoes.IsFailure)
         {
             return Result.ValidationFailure(opcoes.Errors);
@@ -61,21 +61,11 @@ public static class DefinirOpcoesDoDadoCommandHandler
         return definida.IsFailure ? definida : await GravarAsync(unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static Result<IReadOnlyList<OpcaoDoDado>> ConferirOpcoes(DefinirOpcoesDoDadoCommand command) =>
+    private static Result<IReadOnlyList<OpcaoNoDocumento>> ConferirOpcoes(DefinirOpcoesDoDadoCommand command) =>
         command.Opcoes is { } opcoes
-            ? ConferirCadaOpcao(command.DadoCodigo, opcoes)
-            : Result<IReadOnlyList<OpcaoDoDado>>.ValidationFailure([new FieldError(
+            ? Result<IReadOnlyList<OpcaoNoDocumento>>.Success([.. opcoes.Select((input, posicao) => new OpcaoNoDocumento(posicao, input.Codigo, input.Rotulo))])
+            : Result<IReadOnlyList<OpcaoNoDocumento>>.ValidationFailure([new FieldError(
                 "opcoes", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe as opções do dado."))]);
-
-    private static Result<IReadOnlyList<OpcaoDoDado>> ConferirCadaOpcao(string dadoCodigo, IReadOnlyList<OpcaoDoDadoInput> opcoes)
-    {
-        List<(int Ordem, Result<OpcaoDoDado> Opcao)> criadas =
-            [.. opcoes.Select((input, ordem) => (ordem, OpcaoDoDado.Criar(dadoCodigo, input.Codigo, input.Rotulo, ordem)))];
-        FieldError[] erros = [.. criadas.SelectMany(static c => c.Opcao.Errors.Select(e => e.NoCaminhoDoItem($"opcoes[{c.Ordem}]")))];
-        return erros.Length > 0
-            ? Result<IReadOnlyList<OpcaoDoDado>>.ValidationFailure(erros)
-            : Result<IReadOnlyList<OpcaoDoDado>>.Success([.. criadas.Select(static c => c.Opcao.Value!)]);
-    }
 
     private static async Task<DadoDoCatalogoParaOpcoes?> DadoNoCatalogoAsync(
         string dadoCodigo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)

@@ -1,10 +1,15 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Opcoes;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -51,10 +56,99 @@ public sealed class DefinirOpcoesDoDadoTests
     private static OpcaoDoDado Opcao(string dado, string codigo, int ordem = 0) => OpcaoDoDado.Criar(dado, codigo, $"Opção {codigo}", ordem).Value!;
 
     private static Result Definir(ProcessoSeletivo processo, string dado, IReadOnlyList<OpcaoDoDado> opcoes, int? minima, int? maxima) =>
-        processo.DefinirOpcoesDoDado(dado, opcoes, minima, maxima, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        processo.DefinirOpcoesDoDado(dado, [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], minima, maxima, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(Result resultado) =>
         resultado.Errors.Select(static e => (e.Field, e.Error.Code));
+
+    [Fact]
+    public void Definir_CodigoInvalidoEOrigemIncompativel_RecusaNaOrdem()
+    {
+        Result resultado = ProcessoConformeFactory.Criar().DefinirOpcoesDoDado(DadoGenerico, [new(0, "", "x")], null, null,
+            VariosValores with { OpcoesVemDoProcesso = false }, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
+            ("dadoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel));
+    }
+
+    [Fact]
+    public void Definir_CodigosERotulosInvalidos_RecusaNaOrdem()
+    {
+        Result resultado = ProcessoConformeFactory.Criar().DefinirOpcoesDoDado(DadoGenerico, [new(0, "", ""), new(1, "A", "")], null, null,
+            VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
+            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido), ("opcoes[1].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido));
+    }
+
+    [Fact]
+    public void Definir_RotuloInvalidoECodigoRepetido_RecusaNaOrdem()
+    {
+        Result resultado = ProcessoConformeFactory.Criar().DefinirOpcoesDoDado(DadoGenerico, [new(0, "A", "A"), new(1, "A", "")], null, null,
+            VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[1].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
+            ("opcoes[1].codigo", OpcoesDoDadoErrorCodes.CodigoRepetido));
+    }
+
+    [Fact]
+    public void Definir_DoisCodigosInvalidos_NaoAcusaRepeticao()
+    {
+        Result resultado = ProcessoConformeFactory.Criar().DefinirOpcoesDoDado(DadoGenerico, [new(0, "", "A"), new(1, "", "B")], null, null,
+            VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
+            ("opcoes[1].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido));
+    }
+
+    [Fact]
+    public void Definir_EnemComCodigoInvalidoEAnoInvalido_RecusaNaPosicaoRecebida()
+    {
+        Result resultado = ProcessoDoEnem().DefinirOpcoesDoDado(EdicoesDoEnem.Dado, [new(0, "", "x"), new(1, "20x6", "y")], null, null,
+            VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
+            ("opcoes[1].codigo", EdicoesDoEnemErrorCodes.AnoDaEdicaoInvalido));
+    }
+
+    [Fact]
+    public void Definir_CodigoInvalido_SuspendeComparacaoDaMaximaComOpcoes()
+    {
+        Result resultado = ProcessoConformeFactory.Criar().DefinirOpcoesDoDado(DadoGenerico, [new(0, "A", "A"), new(1, "", "B")], 0, 2,
+            VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[1].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido));
+    }
+
+    [Fact]
+    public void Definir_CodigoInvalidoEIntervaloInvertido_ComparaMinimaEMaxima()
+    {
+        Result resultado = ProcessoConformeFactory.Criar().DefinirOpcoesDoDado(DadoGenerico, [new(0, "", "B")], 3, 2,
+            VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
+            ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMinimaMaiorQueMaxima));
+    }
+
+    private static void Referenciar(ProcessoSeletivo processo, string dado, string codigo)
+    {
+        processo.DefinirRegrasDerivacao([
+            ConfiguracaoDerivacaoDado.Criar("DADO_DERIVADO", [RegraDerivacaoConfigurada.Criar(0, "SIM",
+                [CondicaoRegraDerivacao.Criar(0, dado, Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { codigo })).Value!]).Value!]).Value!,
+        ]).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Definir_CodigoInvalidoEReferencia_SuspendeConferenciaDaReferencia()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        Referenciar(processo, DadoGenerico, "A");
+        Result resultado = processo.DefinirOpcoesDoDado(DadoGenerico, [new(0, "", "B")], null, null, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido));
+    }
+
+    [Fact]
+    public void Definir_EnemNaoPermitidoEReferencia_RecusaNaOrdem()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        Referenciar(processo, EdicoesDoEnem.Dado, "2024");
+        Result resultado = processo.DefinirOpcoesDoDado(EdicoesDoEnem.Dado, [new(0, "2025", "2025")], null, null, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Recusas(resultado).Should().Equal(("opcoes", OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada),
+            ("dadoCodigo", EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida));
+    }
 
     [Fact(DisplayName = "As opções e os limites gravam juntos e saem por dado, na ordem recebida")]
     public void Grava_OpcoesELimites()
@@ -100,7 +194,7 @@ public sealed class DefinirOpcoesDoDadoTests
         string dado = EdicoesDoEnem.Dado;
         OpcaoDoDado[] opcoes = [Opcao(dado, "24"), Opcao(dado, "2023", 1), Opcao(dado, "2024", 2), Opcao(dado, "2024", 3)];
 
-        Result resultado = processo.DefinirOpcoesDoDado(dado, opcoes, 1, 0, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+        Result resultado = processo.DefinirOpcoesDoDado(dado, [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], 1, 0, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
 
         Recusas(resultado).Should().Equal(
             ("opcoes[0].codigo", EdicoesDoEnemErrorCodes.AnoDaEdicaoInvalido),
@@ -117,7 +211,7 @@ public sealed class DefinirOpcoesDoDadoTests
         DadoDoCatalogoParaOpcoes semOpcoesDoProcesso = VariosValores with { OpcoesVemDoProcesso = false };
 
         Result resultado = processo.DefinirOpcoesDoDado(
-            DadoGenerico, [Opcao(DadoGenerico, "A"), Opcao(DadoGenerico, "A", 1)], 3, 2, semOpcoesDoProcesso, CatalogoDeLeiautesDoInep.Padrao);
+            DadoGenerico, [new OpcaoNoDocumento(0, "A", "Opção A"), new OpcaoNoDocumento(1, "A", "Opção A")], 3, 2, semOpcoesDoProcesso, CatalogoDeLeiautesDoInep.Padrao);
 
         Recusas(resultado).Should().Equal(
             ("dadoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel),
@@ -134,7 +228,7 @@ public sealed class DefinirOpcoesDoDadoTests
             ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMinimaInvalida));
 
         DadoDoCatalogoParaOpcoes valorUnico = VariosValores with { AceitaVariosValores = false };
-        Recusas(processo.DefinirOpcoesDoDado(DadoGenerico, [Opcao(DadoGenerico, "A")], -1, 0, valorUnico, CatalogoDeLeiautesDoInep.Padrao))
+        Recusas(processo.DefinirOpcoesDoDado(DadoGenerico, [new OpcaoNoDocumento(0, "A", "Opção A")], -1, 0, valorUnico, CatalogoDeLeiautesDoInep.Padrao))
             .Should().Equal(
                 ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.LimitesNaoPermitidos),
                 ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.LimitesNaoPermitidos));

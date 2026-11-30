@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
@@ -11,7 +13,7 @@ internal static class OpcoesDoDadoDeTeste
     internal static Result DefinirOpcoesSemLimites(
         this ProcessoSeletivo processo, string dadoCodigo, IReadOnlyList<OpcaoDoDado> opcoes, IReadOnlyCollection<string>? agregados = null) =>
         processo.DefinirOpcoesDoDado(
-            dadoCodigo, opcoes, quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: null,
+            dadoCodigo, [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: null,
             new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, agregados ?? []),
             CatalogoDeLeiautesDoInep.Padrao);
 }

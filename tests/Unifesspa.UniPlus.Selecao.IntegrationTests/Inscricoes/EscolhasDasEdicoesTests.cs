@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -272,7 +274,7 @@ public sealed class EscolhasDasEdicoesTests
     }
 
     private static void DefinirEdicoesDoEnem(ProcessoSeletivo processo, IReadOnlyList<OpcaoDoDado> opcoes, int quantidadeMaxima) =>
-        processo.DefinirOpcoesDoDado(Dado, opcoes, quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: quantidadeMaxima,
+        processo.DefinirOpcoesDoDado(Dado, [.. opcoes.Select((o, i) => new OpcaoNoDocumento(i, o.Codigo, o.Rotulo))], quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: quantidadeMaxima,
             new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []), CatalogoDeLeiautesDoInep.Padrao)
             .IsSuccess.Should().BeTrue();
 
