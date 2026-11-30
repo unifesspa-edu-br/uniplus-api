@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 internal static class LeituraDasOpcoesDoItem
 {
     private static readonly DomainError CodigoRepetido = new(
-        OpcaoDeclaradaFatoErrorCodes.CodigoRepetido, "Cada opção do fato precisa de um código próprio.");
+        OpcoesDoDadoErrorCodes.CodigoRepetido, "Cada opção do fato precisa de um código próprio.");
 
     internal static OpcoesLidas Ler(ItemNoDocumento item)
     {
@@ -22,7 +22,7 @@ internal static class LeituraDasOpcoesDoItem
         }
 
         HashSet<string> jaEscritos = new(StringComparer.Ordinal);
-        List<OpcaoDeclaradaFato> adotadas = [];
+        List<OpcaoDoDado> adotadas = [];
         RecusaDeUmaParte[] recusadas =
         [
             .. item.Opcoes.SelectMany(opcao => LerUma(item.CodigoDoDado, opcao, jaEscritos, adotadas)
@@ -32,9 +32,9 @@ internal static class LeituraDasOpcoesDoItem
         return new(adotadas, recusadas);
     }
 
-    private static FieldError[] LerUma(string dado, OpcaoNoDocumento opcao, HashSet<string> jaEscritos, List<OpcaoDeclaradaFato> adotadas)
+    private static FieldError[] LerUma(string dado, OpcaoNoDocumento opcao, HashSet<string> jaEscritos, List<OpcaoDoDado> adotadas)
     {
-        Result<OpcaoDeclaradaFato> criada = OpcaoDeclaradaFato.Criar(dado, opcao.Codigo, opcao.Rotulo, opcao.PosicaoNoDocumento);
+        Result<OpcaoDoDado> criada = OpcaoDoDado.Criar(dado, opcao.Codigo, opcao.Rotulo, opcao.PosicaoNoDocumento);
         bool repetida = opcao.Codigo?.Trim() is { Length: > 0 } codigo && !jaEscritos.Add(codigo);
         FieldError[] recusas = [.. criada.Errors, .. repetida ? [new FieldError("codigo", CodigoRepetido)] : Array.Empty<FieldError>()];
         if (recusas.Length == 0)

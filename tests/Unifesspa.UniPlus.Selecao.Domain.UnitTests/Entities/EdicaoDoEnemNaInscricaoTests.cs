@@ -41,8 +41,8 @@ public sealed class EdicaoDoEnemNaInscricaoTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         processo.DefinirClassificacao(ClassificacaoImportadaDoEnem()).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas(
-                EdicaoDoEnem.Fato, [OpcaoDeclaradaFato.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!])
+        processo.DefinirOpcoesSemLimites(
+                EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
         return processo;
     }
@@ -181,7 +181,7 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         Result resultado = processo.DefinirClassificacao(ClassificacaoImportadaSemEnem());
 
         resultado.Errors.Should().ContainSingle(e =>
-            e.Field == "baseadoEmEnem" && e.Error.Code == OpcaoDeclaradaFatoErrorCodes.ReferenciadaPorExigenciaViva);
+            e.Field == "baseadoEmEnem" && e.Error.Code == OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
         processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().ContainSingle();
     }
 

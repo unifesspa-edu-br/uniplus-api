@@ -164,7 +164,8 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
         query
             .Include(p => p.Campos).ThenInclude(f => f.Precondicoes)
             .Include(p => p.GruposColetados).ThenInclude(g => g.Subitens)
-            .Include(p => p.OpcoesDeclaradas);
+            .Include(p => p.OpcoesDeclaradas)
+            .Include(p => p.LimitesDeEscolhas);
 
     private static IQueryable<ProcessoSeletivo> ComTermosEFormularios(IQueryable<ProcessoSeletivo> query) =>
         query

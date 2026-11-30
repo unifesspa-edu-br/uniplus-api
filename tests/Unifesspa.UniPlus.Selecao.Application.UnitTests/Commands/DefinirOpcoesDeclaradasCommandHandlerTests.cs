@@ -34,7 +34,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
             new DefinirOpcoesDeclaradasCommand(processo.Id, codigo, [new OpcaoDeclaradaInput("RURAL", "Rural")]),
             CriarRepositorio(processo), CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Error!.Code.Should().Be("OpcaoDeclaradaFato.FonteNaoEhDoProcesso");
+        resultado.Error!.Code.Should().Be("OpcoesDoDado.OrigemDasOpcoesIncompativel");
         resultado.Error.Message.Should().NotContain(codigo);
         processo.OpcoesDeclaradas.Should().BeEmpty();
     }
@@ -57,7 +57,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
             new DefinirOpcoesDeclaradasCommand(processo.Id, "COR_RACA", [new OpcaoDeclaradaInput("PRETA", "Preta")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Error!.Code.Should().Be("OpcaoDeclaradaFato.FonteNaoEhDoProcesso");
+        resultado.Error!.Code.Should().Be("OpcoesDoDado.OrigemDasOpcoesIncompativel");
         processo.OpcoesDeclaradas.Should().BeEmpty();
     }
 
@@ -73,7 +73,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
             new DefinirOpcoesDeclaradasCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new OpcaoDeclaradaInput("URBANA", "Urbana")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Error!.Code.Should().Be(OpcaoDeclaradaFatoErrorCodes.ReferenciadaPorExigenciaViva);
+        resultado.Error!.Code.Should().Be(OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
     }
     [Fact]
     public async Task Handle_OpcaoSemRotulo_ApontaOCampoDaOpcao()
@@ -97,8 +97,8 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
         Result resultado = await HandleOpcaoSemRotuloAsync(CriarRepositorio(processo), reader, processo.Id);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("opcoes[0].rotulo", OpcaoDeclaradaFatoErrorCodes.RotuloInvalido),
-            ("fatoCodigo", OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso));
+            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
+            ("fatoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel));
     }
 
     [Fact(DisplayName = "Opção sem rótulo e fato gerido pelo atendimento especializado são recusados juntos")]
@@ -112,8 +112,8 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
             comando, CriarRepositorio(processo), reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain([
-            ("opcoes[0].rotulo", OpcaoDeclaradaFatoErrorCodes.RotuloInvalido),
-            ("fatoCodigo", OpcaoDeclaradaFatoErrorCodes.GeridasPeloAtendimentoEspecializado)]);
+            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
+            ("fatoCodigo", OpcoesDoDadoErrorCodes.GeridasPeloAtendimentoEspecializado)]);
     }
 
     [Fact(DisplayName = "Processo inexistente é recusado antes da conferência das opções, sem ler o catálogo de dados do candidato")]
@@ -152,9 +152,9 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
             comando, CriarRepositorio(processo), CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("opcoes[0].codigo", OpcaoDeclaradaFatoErrorCodes.CodigoInvalido),
-            ("opcoes[0].rotulo", OpcaoDeclaradaFatoErrorCodes.RotuloInvalido),
-            ("opcoes[1].rotulo", OpcaoDeclaradaFatoErrorCodes.RotuloInvalido));
+            ("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
+            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
+            ("opcoes[1].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido));
     }
 
     private static Task<Result> HandleOpcaoSemRotuloAsync(IProcessoSeletivoRepository repositorio, IFatoCandidatoReader reader, Guid processoId) =>
@@ -169,8 +169,8 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
 
     private static void PrepararRegras(ProcessoSeletivo processo)
     {
-        processo.DefinirOpcoesDeclaradas(
-            "CATEGORIA_RENDA_MEMBRO_FAMILIA", [OpcaoDeclaradaFato.Criar("CATEGORIA_RENDA_MEMBRO_FAMILIA", "RURAL", "Rural", 0).Value!])
+        processo.DefinirOpcoesSemLimites(
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA", [OpcaoDoDado.Criar("CATEGORIA_RENDA_MEMBRO_FAMILIA", "RURAL", "Rural", 0).Value!])
             .IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao(
         [

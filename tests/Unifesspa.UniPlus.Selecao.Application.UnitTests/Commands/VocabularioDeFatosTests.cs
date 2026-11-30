@@ -148,8 +148,8 @@ public sealed class VocabularioDeFatosTests
     public void DominiosDinamicos_AgregadoComOpcoesDoProcesso_OpcoesDoMembro()
     {
         ProcessoSeletivo processo = Processo();
-        processo.DefinirOpcoesDeclaradas(
-            "CATEGORIA_RENDA_MEMBRO_FAMILIA", [OpcaoDeclaradaFato.Criar("CATEGORIA_RENDA_MEMBRO_FAMILIA", "RURAL", "Trabalhador rural", 0).Value!])
+        processo.DefinirOpcoesSemLimites(
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA", [OpcaoDoDado.Criar("CATEGORIA_RENDA_MEMBRO_FAMILIA", "RURAL", "Trabalhador rural", 0).Value!])
             .IsSuccess.Should().BeTrue();
 
         VocabularioDeFatos.DominiosDinamicos(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA")])["CATEGORIAS_RENDA_FAMILIA"]

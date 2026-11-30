@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// A leitura do que o processo coleta devolve as opções declaradas agrupadas por fato, os fatos em ordem
@@ -40,7 +41,7 @@ public sealed class ProjecaoDaColetaTests
         dtos[1].Opcoes.Should().ContainSingle().Which.Codigo.Should().Be("INGLES");
     }
 
-    [Fact(DisplayName = "As opções de cada fato saem pela ordem declarada, com código, rótulo e ordem")]
+    [Fact(DisplayName = "As opções de cada dado saem na ordem recebida, com código, rótulo e a posição como ordem")]
     public void ProjetarOpcoesDeclaradas_OpcoesForaDeOrdem_SaemPelaOrdemDeclarada()
     {
         ProcessoSeletivo processo = ProcessoComOpcoesDeDoisFatos();
@@ -48,7 +49,7 @@ public sealed class ProjecaoDaColetaTests
         OpcoesDeclaradasDoFatoDto cidades = ProjecaoDaColeta.ProjetarOpcoesDeclaradas(processo)[0];
 
         cidades.Opcoes.Should().Equal(
-            new OpcaoDoProcessoDto("MARABA", "Marabá", 1), new OpcaoDoProcessoDto("ALTAMIRA", "Altamira", 2));
+            new OpcaoDoProcessoDto("MARABA", "Marabá", 0), new OpcaoDoProcessoDto("ALTAMIRA", "Altamira", 1));
     }
 
     [Fact(DisplayName = "Sem referência temporal declarada a projeção devolve referência ausente")]
@@ -80,14 +81,14 @@ public sealed class ProjecaoDaColetaTests
     private static ProcessoSeletivo ProcessoComOpcoesDeDoisFatos()
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("Processo com opções", OrigemCandidatos.InscricaoPropria);
-        processo.DefinirOpcoesDeclaradas("IDIOMA_DA_PROVA", [Opcao("IDIOMA_DA_PROVA", "INGLES", "Inglês", 1)]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas(
+        processo.DefinirOpcoesSemLimites("IDIOMA_DA_PROVA", [Opcao("IDIOMA_DA_PROVA", "INGLES", "Inglês", 1)]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites(
             "CIDADE_DE_PROVA",
-            [Opcao("CIDADE_DE_PROVA", "ALTAMIRA", "Altamira", 2), Opcao("CIDADE_DE_PROVA", "MARABA", "Marabá", 1)]).IsSuccess.Should().BeTrue();
+            [Opcao("CIDADE_DE_PROVA", "MARABA", "Marabá", 0), Opcao("CIDADE_DE_PROVA", "ALTAMIRA", "Altamira", 1)]).IsSuccess.Should().BeTrue();
 
         return processo;
     }
 
-    private static OpcaoDeclaradaFato Opcao(string fato, string codigo, string rotulo, int ordem) =>
-        OpcaoDeclaradaFato.Criar(fato, codigo, rotulo, ordem).Value!;
+    private static OpcaoDoDado Opcao(string fato, string codigo, string rotulo, int ordem) =>
+        OpcaoDoDado.Criar(fato, codigo, rotulo, ordem).Value!;
 }

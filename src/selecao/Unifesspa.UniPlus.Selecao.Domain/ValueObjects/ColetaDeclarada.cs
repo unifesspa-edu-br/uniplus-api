@@ -12,7 +12,7 @@ public sealed class ColetaDeclarada
         IReadOnlyList<GrupoColetado> gruposColetados,
         IReadOnlyList<FormularioProcesso> formularios,
         IReadOnlyList<TermoExigidoFormulario> termosExigidos,
-        IReadOnlyList<OpcaoDeclaradaFato> opcoesDeclaradas,
+        IReadOnlyList<OpcaoDoDado> opcoesDeclaradas,
         IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao,
         ReferenciaTemporalFatos? referenciaTemporalFatos)
     {
@@ -54,8 +54,8 @@ public sealed class ColetaDeclarada
         ReferenciaTemporalFatos? referenciaTemporalFatos) =>
         new(opcoesDosDados, campos, gruposColetados, formularios, termosExigidos, regrasDerivacao, referenciaTemporalFatos);
 
-    private static OpcoesDoDado[] Agrupar(IReadOnlyList<OpcaoDeclaradaFato> opcoes) =>
-        [.. opcoes.GroupBy(static opcao => opcao.FatoCodigo, StringComparer.Ordinal)
+    private static OpcoesDoDado[] Agrupar(IReadOnlyList<OpcaoDoDado> opcoes) =>
+        [.. opcoes.GroupBy(static opcao => opcao.DadoCodigo, StringComparer.Ordinal)
             .Select(static grupo => new OpcoesDoDado(grupo.Key, [.. grupo.OrderBy(static opcao => opcao.Ordem)], null, null))];
 
     public IReadOnlyList<OpcoesDoDado> OpcoesDosDados { get; }
@@ -68,7 +68,7 @@ public sealed class ColetaDeclarada
 
     public IReadOnlyList<TermoExigidoFormulario> TermosExigidos { get; }
 
-    public IReadOnlyList<OpcaoDeclaradaFato> OpcoesDeclaradas { get; }
+    public IReadOnlyList<OpcaoDoDado> OpcoesDeclaradas { get; }
 
     public IReadOnlyList<ConfiguracaoDerivacaoFato> RegrasDerivacao { get; }
 

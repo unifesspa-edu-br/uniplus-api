@@ -66,10 +66,10 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
     {
         ProcessoSeletivo processo = NovoProcesso();
         ColetarNaHabilitacao(processo, CampoDeSelecaoComOpcoesDoProcesso("FATO_OPCAO_DE_TESTE", 0, "Fato de opção do processo"));
-        processo.DefinirOpcoesDeclaradas(
+        processo.DefinirOpcoesSemLimites(
             "FATO_OPCAO_DE_TESTE",
-            [OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
-             OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
+            [OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
+             OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
 
         IReadOnlyList<ValorDominioDeclaradoCongelado>? valores = ValoresCongeladosDe(processo, FatoCategoricoDeEscopoProcesso("FATO_OPCAO_DE_TESTE"));
 
@@ -94,11 +94,11 @@ public sealed class ResolvedorValoresSelecionaveisCongeladosTests
 
     private static void DefinirAsOpcoesDeclaradas(ProcessoSeletivo processo, string[] opcoesDaFonte)
     {
-        processo.DefinirOpcoesDeclaradas("OPCAO_CURSO_1",
-            [.. opcoesDaFonte.Select(static (o, i) => OpcaoDeclaradaFato.Criar("OPCAO_CURSO_1", o, o, i).Value!)])
+        processo.DefinirOpcoesSemLimites("OPCAO_CURSO_1",
+            [.. opcoesDaFonte.Select(static (o, i) => OpcaoDoDado.Criar("OPCAO_CURSO_1", o, o, i).Value!)])
             .IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas("OPCAO_LISTA_ESPERA",
-            [OpcaoDeclaradaFato.Criar("OPCAO_LISTA_ESPERA", "MEDICINA", "MEDICINA", 0).Value!])
+        processo.DefinirOpcoesSemLimites("OPCAO_LISTA_ESPERA",
+            [OpcaoDoDado.Criar("OPCAO_LISTA_ESPERA", "MEDICINA", "MEDICINA", 0).Value!])
             .IsSuccess.Should().BeTrue();
     }
 

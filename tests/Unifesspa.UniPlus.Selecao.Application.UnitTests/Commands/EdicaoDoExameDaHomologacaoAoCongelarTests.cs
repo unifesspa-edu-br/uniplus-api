@@ -28,8 +28,8 @@ public sealed class EdicaoDoExameDaHomologacaoAoCongelarTests
     {
         ProcessoSeletivo processo = Criar("PS Edições do ENEM");
         processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas(
-            "EDICOES_DO_ENEM", [.. edicoes.Select(static (edicao, ordem) => OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
+        processo.DefinirOpcoesSemLimites(
+            "EDICOES_DO_ENEM", [.. edicoes.Select(static (edicao, ordem) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
             .IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
 

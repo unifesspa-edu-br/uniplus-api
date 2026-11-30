@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
 using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -24,5 +26,5 @@ public sealed class OpcoesDosDadosNoEnvelopeTests
         perfil.HashHex(perfil.Serializar(refeito)).Should().Be(perfil.HashHex(perfil.Serializar(original)));
     }
 
-    private static OpcaoDeclaradaFato Opcao(string codigo, int ordem) => OpcaoDeclaradaFato.Criar("DADO", codigo, codigo, ordem).Value!;
+    private static OpcaoDoDado Opcao(string codigo, int ordem) => OpcaoDoDado.Criar("DADO", codigo, codigo, ordem).Value!;
 }

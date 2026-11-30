@@ -85,7 +85,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(
         {
             return new(NotasDoEnemErrorCodes.EtapaSemNotaDoEnem, "A etapa informada não recebe a nota do ENEM.");
         }
-        return configuracaoPublicada.Coleta.OpcoesDeclaradas.Any(o => string.Equals(o.FatoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal)
+        return configuracaoPublicada.Coleta.OpcoesDeclaradas.Any(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal)
             && string.Equals(o.Codigo, edicao, StringComparison.Ordinal))
             ? null : new(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, "A edição informada não é uma das edições do ENEM que o processo admite.");
     }

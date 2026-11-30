@@ -81,7 +81,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
         string resolucao = "Resolução 805/2024";
         ProcessoSeletivo processo = ProcessoMinimo(Classificacao(resolucao.Normalize(NormalizationForm.FormD)), etapaDeNotaDoEnem: false);
         processo.Classificacao!.ResolucaoPesoAreaEnem.Should().Be(resolucao.Normalize(NormalizationForm.FormC));
-        processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]).IsSuccess.Should().BeTrue();
         EnvelopeReidratado lido = Conferir(processo, ExemploDeProcessoSeletivoEntrada.Entrada(processo));
         lido.Configuracao.Avaliacao.Classificacao!.ResolucaoPesoAreaEnem.Should().Be(resolucao.Normalize(NormalizationForm.FormC));
         lido.Configuracao.Avaliacao.Classificacao!.QuadroPesoAreaEnem.Should().HaveCount(4);
@@ -91,7 +91,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
     public void Reidratar_NotaDoEnem_LeOAtributoEmitidoPeloEncoder()
     {
         ProcessoSeletivo processo = ProcessoMinimo(Classificacao(QuadroPesoAreaEnemDeTeste.Resolucao), etapaDeNotaDoEnem: true);
-        processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]).IsSuccess.Should().BeTrue();
         EntradaCanonicalizacao entrada = ExemploDeProcessoSeletivoEntrada.Entrada(processo);
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(entrada);
         Envelope(congelado)["etapas"]![0]!["tipoEtapa"]!["notaDeOrigemNoEnem"]!.GetValue<bool>().Should().BeTrue();
@@ -108,7 +108,7 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
         SnapshotCanonico congelado = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(entrada);
         processo.DefinirItens([]).IsSuccess.Should().BeTrue();
         EnvelopeReidratado lido = Conferir(processo, entrada, congelado);
-        lido.Configuracao.Coleta.OpcoesDeclaradas.Where(o => o.FatoCodigo == "FATO_OPCAO_DE_TESTE")
+        lido.Configuracao.Coleta.OpcoesDeclaradas.Where(o => o.DadoCodigo == "FATO_OPCAO_DE_TESTE")
             .Select(o => (o.Codigo, o.Rotulo, o.Ordem)).Should().Equal(("2025", "Opção 2025", 0), ("2024", "Opção 2024", 1));
     }
 
@@ -138,8 +138,8 @@ public sealed class EnvelopeCodecEnemEOpcoesTests
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
             .Construir()]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
-            OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2025", "Opção 2025", 0).Value!,
+            OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", "2024", "Opção 2024", 1).Value!]).IsSuccess.Should().BeTrue();
     }
 
 

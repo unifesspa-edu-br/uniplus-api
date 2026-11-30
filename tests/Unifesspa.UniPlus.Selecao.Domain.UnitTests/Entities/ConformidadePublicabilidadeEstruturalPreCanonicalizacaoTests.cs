@@ -153,7 +153,7 @@ public sealed class ConformidadePublicabilidadeEstruturalPreCanonicalizacaoTests
             .Construir();
         processo.DefinirItensNaFaseDaImportacao([fato]).IsSuccess.Should().BeTrue();
 
-        RegrasDasOpcoesDeclaradas.OrigemDasOpcoes(processo.Campos.Single(static c => c.FatoCodigo == "TIPO_DEFICIENCIA")).Should().Be(OrigemValoresColeta.Catalogo);
+        OpcoesDoProcessoPorDado.OrigemDasOpcoes(processo.Campos.Single(static c => c.FatoCodigo == "TIPO_DEFICIENCIA")).Should().Be(OrigemValoresColeta.Catalogo);
         Result<VersaoConfiguracao> resultado = Publicar(processo);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }

@@ -29,7 +29,7 @@ internal sealed class InscricaoAdministrativaDeTeste
     public const string Hipotese = "CUMPRIMENTO_OBRIGACAO_LEGAL";
 
     private readonly List<FatoColetado> _fatos = [];
-    private readonly List<OpcaoDeclaradaFato> _opcoes = [];
+    private readonly List<OpcaoDoDado> _opcoes = [];
     private readonly List<GrupoColetado> _grupos = [];
     private readonly List<DocumentoExigido> _exigencias = [];
     private readonly Dictionary<string, FatoDerivadoCongelado> _derivados = new(StringComparer.Ordinal);
@@ -67,7 +67,7 @@ internal sealed class InscricaoAdministrativaDeTeste
 
     public InscricaoAdministrativaDeTeste OpcaoCongelada(string fato, string codigo, string rotulo)
     {
-        Result<OpcaoDeclaradaFato> opcao = OpcaoDeclaradaFato.Criar(fato, codigo, rotulo, _opcoes.Count);
+        Result<OpcaoDoDado> opcao = OpcaoDoDado.Criar(fato, codigo, rotulo, _opcoes.Count);
         _opcoes.Add(opcao.IsSuccess ? opcao.Value! : throw new InvalidOperationException("Opção inválida."));
         return this;
     }

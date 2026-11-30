@@ -166,7 +166,7 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
     {
         ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, grupoAreaEnem: null)]);
         processo.DefinirClassificacao(ClassificacaoImportadaBaseadaEmEnem()).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
+        processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
 
         AfirmarSemItensDaMediaPorAreaEPublicacaoAceita(processo);
@@ -185,23 +185,22 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
             .Which.Codigo.Should().Be("fato_coletavel_sem_valores_ofertados");
 
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
             .IsSuccess.Should().BeTrue();
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull();
         processo.OpcoesDoProcesso("FATO_OPCAO_DE_TESTE").Should().ContainSingle().Which.Codigo.Should().Be("2025");
     }
 
-    [Theory(DisplayName = "Definir opções declaradas recusa fato do atendimento especializado, lista vazia e código repetido")]
-    [InlineData("CONDICAO_ATENDIMENTO", 1, "OpcaoDeclaradaFato.GeridasPeloAtendimentoEspecializado")]
-    [InlineData("FATO_OPCAO_DE_TESTE", 0, "OpcaoDeclaradaFato.ListaVazia")]
-    [InlineData("FATO_OPCAO_DE_TESTE", 2, "OpcaoDeclaradaFato.CodigoRepetido")]
+    [Theory(DisplayName = "Definir opções do dado recusa dado do atendimento especializado e código repetido")]
+    [InlineData("CONDICAO_ATENDIMENTO", 1, "OpcoesDoDado.GeridasPeloAtendimentoEspecializado")]
+    [InlineData("FATO_OPCAO_DE_TESTE", 2, "OpcoesDoDado.CodigoRepetido")]
     public void DefinirOpcoesDeclaradas_Recusa(string fato, int quantidade, string codigoEsperado)
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        List<OpcaoDeclaradaFato> opcoes = [.. Enumerable.Range(0, quantidade).Select(static i => Opcao("2025", i))];
+        List<OpcaoDoDado> opcoes = [.. Enumerable.Range(0, quantidade).Select(static i => Opcao("2025", i))];
 
-        processo.DefinirOpcoesDeclaradas(fato, opcoes)
+        processo.DefinirOpcoesSemLimites(fato, opcoes)
             .Error!.Code.Should().Be(codigoEsperado);
     }
 
@@ -209,14 +208,14 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
     public void DefinirOpcoesDeclaradas_OpcaoCitadaPorExigencia_Recusa()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [Opcao("2024"), Opcao("2025", 1)])
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2024"), Opcao("2025", 1)])
             .IsSuccess.Should().BeTrue();
         Guid faseId = processo.CronogramaFases.Single(static f => !f.ColetaInscricao).Id;
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaCondicionalPelaOpcao(faseId, "2024"), 0).Value!])
             .IsSuccess.Should().BeTrue();
 
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
-            .Error!.Code.Should().Be("OpcaoDeclaradaFato.ReferenciadaPorExigenciaViva");
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
+            .Error!.Code.Should().Be("OpcoesDoDado.OpcaoAindaReferenciada");
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════

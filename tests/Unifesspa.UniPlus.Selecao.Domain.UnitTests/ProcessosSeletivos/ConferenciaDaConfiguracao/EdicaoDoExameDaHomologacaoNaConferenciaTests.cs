@@ -30,7 +30,7 @@ public sealed class EdicaoDoExameDaHomologacaoNaConferenciaTests
     private static ProcessoSeletivo ProcessoComAsEdicoes(params string[] edicoes)
     {
         ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
-        processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [.. edicoes.Select(static (edicao, ordem) => OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
+        processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [.. edicoes.Select(static (edicao, ordem) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
             .IsSuccess.Should().BeTrue();
         return processo;
     }
@@ -59,7 +59,7 @@ public sealed class EdicaoDoExameDaHomologacaoNaConferenciaTests
     {
         ProcessoSeletivo processo = ProcessoEnemLocal([OfertaAmpla(10, GrupoTecnologica)]);
 
-        Result salvo = processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2024", "2024", 0).Value!]);
+        Result salvo = processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2024", "2024", 0).Value!]);
 
         salvo.IsSuccess.Should().BeTrue(salvo.Error?.Message);
     }

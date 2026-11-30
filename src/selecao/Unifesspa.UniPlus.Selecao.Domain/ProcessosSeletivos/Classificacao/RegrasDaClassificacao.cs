@@ -29,7 +29,7 @@ internal static class RegrasDaClassificacao
         DomainError? erroDaEtapaDoEnem = RegrasDasEtapas.ConferirEtapaDeNotaDoEnem(configuracao.Avaliacao.Etapas, classificacao);
         erros.AddRange(RecusasDoCalculoLocalEDoDesempate(configuracao, classificacao, erroDaEtapaDoEnem));
 
-        List<OpcaoDeclaradaFato> edicoesARetirar = EdicoesDoEnemSemClassificacaoEnem(configuracao, classificacao);
+        List<OpcaoDoDado> edicoesARetirar = EdicoesDoEnemSemClassificacaoEnem(configuracao, classificacao);
         erros.AddRange(RecusaDasEdicoesDoEnemCitadas(configuracao, edicoesARetirar));
 
         DomainError? erroDasEtapas = classificacao.CalculaPelosPesosPorAreaDoEnem ? erroDaEtapaDoEnem : null;
@@ -40,7 +40,7 @@ internal static class RegrasDaClassificacao
         ConfiguracaoClassificacao classificacao,
         List<FieldError> erros,
         DomainError? erroDasEtapas,
-        List<OpcaoDeclaradaFato> edicoesARetirar)
+        List<OpcaoDoDado> edicoesARetirar)
     {
         if (erros.Count > 0)
         {
@@ -87,7 +87,7 @@ internal static class RegrasDaClassificacao
 
     // As edições do ENEM só existem com classificação baseada em ENEM; uma condição viva que cite
     // uma delas ficaria sem como se satisfazer.
-    private static List<FieldError> RecusaDasEdicoesDoEnemCitadas(ConfiguracaoDeclarada configuracao, List<OpcaoDeclaradaFato> edicoesARetirar)
+    private static List<FieldError> RecusaDasEdicoesDoEnemCitadas(ConfiguracaoDeclarada configuracao, List<OpcaoDoDado> edicoesARetirar)
     {
         if (edicoesARetirar.Count == 0 || !ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, EdicaoDoEnem.Fato, []))
         {
@@ -95,7 +95,7 @@ internal static class RegrasDaClassificacao
         }
 
         return [new("baseadoEmEnem", new DomainError(
-            OpcaoDeclaradaFatoErrorCodes.ReferenciadaPorExigenciaViva,
+            OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada,
             "Uma condição viva (exigência documental, pré-condição de campo ou regra de derivação) cita uma edição do ENEM, que deixaria de existir com a classificação sem ENEM — ajuste ou remova a condição antes."))];
     }
 
@@ -123,10 +123,10 @@ internal static class RegrasDaClassificacao
                 DesempatePorAreaEnemErrorCodes.ForaDoQuadro,
                 $"O critério de desempate na ordem {criterio.Key} cita área que o quadro de pesos por área desta classificação não tem em todos os grupos.")));
 
-    private static List<OpcaoDeclaradaFato> EdicoesDoEnemSemClassificacaoEnem(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao) =>
+    private static List<OpcaoDoDado> EdicoesDoEnemSemClassificacaoEnem(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao) =>
         classificacao.BaseadoEmEnem
             ? []
-            : [.. configuracao.Coleta.OpcoesDeclaradas.Where(static o => string.Equals(o.FatoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))];
+            : [.. configuracao.Coleta.OpcoesDeclaradas.Where(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))];
 
     /// <summary>
     /// Os campos da classificação que impedem o cálculo local do ENEM — e com ele o quadro de pesos por

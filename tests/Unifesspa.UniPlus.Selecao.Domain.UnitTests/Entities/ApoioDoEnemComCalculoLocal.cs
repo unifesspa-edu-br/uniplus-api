@@ -39,7 +39,7 @@ internal static class ApoioDoEnemComCalculoLocal
         // Classificação baseada em ENEM exige ao menos uma edição admitida — sem
         // ela, o item "classificacao_edicao_enem_nao_declarada" ficaria vermelho e interferiria
         // nos testes desta classe, que focam nos itens do quadro de pesos por área.
-        processo.DefinirOpcoesDeclaradas("EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
+        processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
         return processo;

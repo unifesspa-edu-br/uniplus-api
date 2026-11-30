@@ -6,13 +6,12 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
-/// Recusas das opções declaradas pelo processo e da inscrição do candidato.
+/// Recusas da inscrição do candidato.
 /// </summary>
 internal static class ErrosDaInscricao
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
-        .. OpcoesDeclaradasDoFato(),
         .. IdentidadeDoTokenEDonoDaInscricao(),
         .. CicloDeVidaDaInscricao(),
         .. CondicoesDoProcessoParaReceberInscricao(),
@@ -25,18 +24,6 @@ internal static class ErrosDaInscricao
         .. OfertaESegundaOpcaoDeCurso(),
         .. CondicoesParaSubmeterAInscricao(),
         .. ComprovanteDaInscricao(),
-    ];
-
-    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> OpcoesDeclaradasDoFato() =>
-    [
-        new(OpcaoDeclaradaFatoErrorCodes.CodigoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.codigo_invalido", "O código da opção é obrigatório e respeita o tamanho máximo")),
-        new(OpcaoDeclaradaFatoErrorCodes.RotuloInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.rotulo_invalido", "O rótulo da opção é obrigatório e respeita o tamanho máximo")),
-        new(OpcaoDeclaradaFatoErrorCodes.ListaVazia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.lista_vazia", "Declare ao menos uma opção para o fato")),
-        new(OpcaoDeclaradaFatoErrorCodes.CodigoRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.codigo_repetido", "Cada opção do fato precisa de um código próprio")),
-        new(OpcaoDeclaradaFatoErrorCodes.GeridasPeloAtendimentoEspecializado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.geridas_pelo_atendimento_especializado", "As opções deste fato vêm do atendimento especializado")),
-        new(OpcaoDeclaradaFatoErrorCodes.ReferenciadaPorExigenciaViva, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.referenciada_por_exigencia_viva", "Uma exigência documental cita uma opção que deixaria de existir")),
-        new(OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.fonte_nao_eh_do_processo", "Só se declaram opções para um fato cuja fonte dos valores é o processo")),
-        new(OpcaoDeclaradaFatoErrorCodes.EdicaoEnemForaDeProcessoEnem, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.opcao_declarada_fato.edicao_enem_fora_de_processo_enem", "As edições do ENEM só podem ser declaradas quando a classificação do processo é baseada em ENEM")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> IdentidadeDoTokenEDonoDaInscricao() =>

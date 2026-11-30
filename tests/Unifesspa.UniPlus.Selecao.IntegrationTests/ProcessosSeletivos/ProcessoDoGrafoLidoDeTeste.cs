@@ -62,9 +62,9 @@ internal static class ProcessoDoGrafoLidoDeTeste
             DefinirColeta(processo, coleta);
         }
 
-        foreach (IGrouping<string, OpcaoDeclaradaFato> opcoes in grafo.Coleta.OpcoesDeclaradas.GroupBy(o => o.FatoCodigo))
+        foreach (IGrouping<string, OpcaoDoDado> opcoes in grafo.Coleta.OpcoesDeclaradas.GroupBy(o => o.DadoCodigo))
         {
-            Aceita(processo.DefinirOpcoesDeclaradas(opcoes.Key, [.. opcoes]));
+            Aceita(processo.DefinirOpcoesSemLimites(opcoes.Key, [.. opcoes]));
         }
     }
 

@@ -24,9 +24,9 @@ public sealed class EdicoesDoExameDaHomologacaoTests
     private const string Motivo = "SEM_RESULTADO_INEP";
     private const string CampoDaPrimeiraCondicao = "fases[1].regraDeHomologacao.alternativas[0].condicoes[0].edicaoDoExame";
 
-    private static OpcaoDeclaradaFato Edicao(string codigo) => OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", codigo, codigo, 0).Value!;
+    private static OpcaoDoDado Edicao(string codigo) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", codigo, codigo, 0).Value!;
 
-    private static OpcaoDeclaradaFato OpcaoDeOutroFato(string codigo) => OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", codigo, codigo, 0).Value!;
+    private static OpcaoDoDado OpcaoDeOutroFato(string codigo) => OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", codigo, codigo, 0).Value!;
 
     private static CronogramaDoProcesso Cronograma(params RegraDeHomologacaoDasInscricoes[] regras) =>
         CronogramaDoProcesso.Do([.. regras.Select(static (regra, indice) => FaseHomologando(indice, regra).Adotada())]);
@@ -37,7 +37,7 @@ public sealed class EdicoesDoExameDaHomologacaoTests
     private static RegraDeHomologacaoDasInscricoes Regra(params int[] edicoes) =>
         RegraDeHomologacaoDasInscricoes.Declarar(Resultado, [.. edicoes.Select(static edicao => Alternativa(ConfirmacaoDoInep(edicao, Motivo)))]);
 
-    private static IReadOnlyList<FieldError> Causas(CronogramaDoProcesso cronograma, params OpcaoDeclaradaFato[] opcoes) =>
+    private static IReadOnlyList<FieldError> Causas(CronogramaDoProcesso cronograma, params OpcaoDoDado[] opcoes) =>
         EdicoesDoExameDaHomologacao.Causas(cronograma, opcoes);
 
     [Fact(DisplayName = "A edição da condição que o processo declara é aceita")]

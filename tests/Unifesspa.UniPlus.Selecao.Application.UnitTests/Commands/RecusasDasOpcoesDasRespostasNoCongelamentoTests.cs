@@ -98,7 +98,7 @@ public sealed class RecusasDasOpcoesDasRespostasNoCongelamentoTests
     }
 
     private static void Opcoes(ProcessoSeletivo processo, string fato, params string[] codigos) =>
-        processo.DefinirOpcoesDeclaradas(fato, [.. codigos.Select((c, i) => OpcaoDeclaradaFato.Criar(fato, c, c, i).Value!)])
+        processo.DefinirOpcoesSemLimites(fato, [.. codigos.Select((c, i) => OpcaoDoDado.Criar(fato, c, c, i).Value!)])
             .IsSuccess.Should().BeTrue();
 
     private static FatoColetado CampoDoProcesso(string codigo, int ordem, string[] formadoPor) =>

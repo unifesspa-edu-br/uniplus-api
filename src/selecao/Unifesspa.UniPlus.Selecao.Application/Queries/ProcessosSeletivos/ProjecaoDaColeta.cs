@@ -33,7 +33,7 @@ internal static class ProjecaoDaColeta
 
     internal static IReadOnlyList<OpcoesDeclaradasDoFatoDto> ProjetarOpcoesDeclaradas(ProcessoSeletivo processo) =>
         [.. processo.OpcoesDeclaradas
-            .GroupBy(static o => o.FatoCodigo, StringComparer.Ordinal)
+            .GroupBy(static o => o.DadoCodigo, StringComparer.Ordinal)
             .Select(ProjetarOpcoesDoFato)];
 
     internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(
@@ -102,14 +102,14 @@ internal static class ProjecaoDaColeta
         fato.Impedimento?.ToDto(quantidades));
 
     private static IReadOnlyList<OpcaoDoProcessoDto>? ProjetarOpcoesDoFato(ProcessoSeletivo processo, FatoColetado fato) =>
-        Domain.ProcessosSeletivos.Opcoes.RegrasDasOpcoesDeclaradas.OrigemDasOpcoes(fato) == OrigemValoresColeta.OpcoesDoProcesso
+        Domain.ProcessosSeletivos.Opcoes.OpcoesDoProcessoPorDado.OrigemDasOpcoes(fato) == OrigemValoresColeta.OpcoesDoProcesso
             ? [.. processo.OpcoesDoProcesso(fato.FatoCodigo).Select(ProjetarOpcao)] : null;
 
     private static OpcaoDoProcessoDto ProjetarOpcao(OpcaoDoProcesso opcao) => new(opcao.Codigo, opcao.Rotulo, opcao.Ordem);
 
-    private static OpcaoDoProcessoDto ProjetarOpcao(OpcaoDeclaradaFato opcao) => new(opcao.Codigo, opcao.Rotulo, opcao.Ordem);
+    private static OpcaoDoProcessoDto ProjetarOpcao(OpcaoDoDado opcao) => new(opcao.Codigo, opcao.Rotulo, opcao.Ordem);
 
-    private static OpcoesDeclaradasDoFatoDto ProjetarOpcoesDoFato(IGrouping<string, OpcaoDeclaradaFato> opcoes) => new(
+    private static OpcoesDeclaradasDoFatoDto ProjetarOpcoesDoFato(IGrouping<string, OpcaoDoDado> opcoes) => new(
         opcoes.Key, [.. opcoes.Select(ProjetarOpcao)]);
 
     private static ConfiguracaoDerivacaoDto ProjetarDerivacao(ConfiguracaoDerivacaoFato config, QuantidadesDosDadosCitados quantidades) => new(

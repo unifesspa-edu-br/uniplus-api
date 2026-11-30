@@ -113,5 +113,5 @@ public sealed record DefinicaoDaResposta(
     private static bool AceitaNumero(JsonElement valor) => valor.ValueKind == JsonValueKind.Number && valor.TryGetDecimal(out _);
 
     private static bool AceitaOpcao(JsonElement valor) => valor.ValueKind == JsonValueKind.String
-        && valor.GetString() is { Length: > 0 and <= OpcaoDeclaradaFato.CodigoMaxLength };
+        && valor.GetString() is { Length: > 0 and <= OpcaoDoDado.CodigoMaxLength };
 }

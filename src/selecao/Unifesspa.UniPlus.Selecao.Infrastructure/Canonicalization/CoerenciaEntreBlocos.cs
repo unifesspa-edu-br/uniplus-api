@@ -39,7 +39,7 @@ internal static class CoerenciaEntreBlocos
         }
 
         IReadOnlyList<FatoColetado> itensEDeGrupos = [.. blocos.Coleta.FatosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)];
-        Result<IReadOnlyList<OpcaoDeclaradaFato>> opcoesDeclaradas =
+        Result<IReadOnlyList<OpcaoDoDado>> opcoesDeclaradas =
             LeituraDosValoresDeDominio.ReconstruirOpcoesDeclaradas(itensEDeGrupos, blocos.Coleta.ValoresSelecionaveis);
         return opcoesDeclaradas.IsFailure
             ? Result<EnvelopeReidratado>.Failure(opcoesDeclaradas.Error!)
@@ -118,7 +118,7 @@ internal static class CoerenciaEntreBlocos
             : null;
 
     private static EnvelopeReidratado Montar(
-        BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> todasAsRegras, IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDeclaradaFato> opcoesDeclaradas)
+        BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> todasAsRegras, IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDoDado> opcoesDeclaradas)
     {
         ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDoEnvelope.Montar(blocos, todasAsRegras, campos, opcoesDeclaradas);
         return new EnvelopeReidratado(

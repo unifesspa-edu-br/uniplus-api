@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
@@ -101,28 +102,39 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <summary>Os itens e os campos dos grupos: todo campo que o processo apresenta ao candidato.</summary>
     public IReadOnlyList<FatoColetado> Campos => [.. OrdemDaConfiguracao.Campos(_campos, _formularios)];
 
-    private readonly List<OpcaoDeclaradaFato> _opcoesDeclaradas = [];
+    private readonly List<OpcaoDoDado> _opcoesDeclaradas = [];
 
-    /// <summary>As opções que o processo declara para os fatos de fonte do processo; as do atendimento especializado vêm dele.</summary>
-    public IReadOnlyList<OpcaoDeclaradaFato> OpcoesDeclaradas => [.. OrdemDaConfiguracao.OpcoesDeclaradas(_opcoesDeclaradas)];
+    /// <summary>As opções que o processo declara para os dados de opções do processo; as do atendimento especializado vêm dele.</summary>
+    public IReadOnlyList<OpcaoDoDado> OpcoesDeclaradas => [.. OrdemDaConfiguracao.OpcoesDeclaradas(_opcoesDeclaradas)];
 
-    /// <summary>As opções do processo para o fato: as do atendimento especializado, quando ele gere o fato, ou as declaradas.</summary>
-    public IReadOnlyList<OpcaoDoProcesso> OpcoesDoProcesso(string fatoCodigo) =>
-        RegrasDasOpcoesDeclaradas.OpcoesDoProcesso(Declaracao(), fatoCodigo);
+    private readonly List<LimitesDeEscolhasDoDado> _limitesDeEscolhas = [];
+
+    /// <summary>As quantidades de escolhas declaradas por dado, uma linha por dado, mesmo sem opções.</summary>
+    public IReadOnlyList<LimitesDeEscolhasDoDado> LimitesDeEscolhas => _limitesDeEscolhas.AsReadOnly();
+
+    /// <summary>A configuração de cada dado: as opções na ordem e os limites de escolhas.</summary>
+    public IReadOnlyList<OpcoesDoDado> OpcoesDosDados => ConfiguracaoDasOpcoes.Agrupar(OpcoesDeclaradas, _limitesDeEscolhas);
+
+    /// <summary>As opções do processo para o dado: as do atendimento especializado, quando ele gere o dado, ou as declaradas.</summary>
+    public IReadOnlyList<OpcaoDoProcesso> OpcoesDoProcesso(string dadoCodigo) =>
+        OpcoesDoProcessoPorDado.OpcoesDoProcesso(Declaracao(), dadoCodigo);
 
     /// <summary>
-    /// Substitui as opções declaradas de um fato de fonte do processo, sem deixar de fora um código que uma exigência viva ainda cita.
+    /// Substitui por inteiro as opções e os limites de escolhas do dado: limite omitido fica ausente. Com qualquer recusa,
+    /// nada muda; as recusas saem todas juntas.
     /// </summary>
-    /// <param name="agregadosDoFato">Os agregados sobre grupo repetível cujo fato de membro é este, lidos do catálogo.</param>
-    public Result DefinirOpcoesDeclaradas(
-        string fatoCodigo, IReadOnlyList<OpcaoDeclaradaFato> opcoes, IReadOnlyCollection<string>? agregadosDoFato = null)
+    /// <param name="dadoNoCatalogo">O que o catálogo diz do dado; nulo quando o dado não está no catálogo.</param>
+    /// <param name="leiautes">Os leiautes do INEP, que dizem quais edições do ENEM podem ser lidas.</param>
+    public Result DefinirOpcoesDoDado(
+        string dadoCodigo, IReadOnlyList<OpcaoDoDado> opcoes, int? quantidadeMinimaDeEscolhas, int? quantidadeMaximaDeEscolhas,
+        DadoDoCatalogoParaOpcoes? dadoNoCatalogo, CatalogoDeLeiautesDoInep leiautes)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fatoCodigo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dadoCodigo);
         ArgumentNullException.ThrowIfNull(opcoes);
-
+        OpcoesDoDado proposta = new(dadoCodigo, [.. opcoes], quantidadeMinimaDeEscolhas, quantidadeMaximaDeEscolhas);
         return Editar(
-            () => RegrasDasOpcoesDeclaradas.ConferirSubstituicao(Declaracao(), fatoCodigo, opcoes, agregadosDoFato).Com(opcoes),
-            novas => SubstituirOnde(_opcoesDeclaradas, o => string.Equals(o.FatoCodigo, fatoCodigo, StringComparison.Ordinal), novas));
+            () => ConfiguracaoDasOpcoes.Planejar(Declaracao(), proposta, dadoNoCatalogo, leiautes, _opcoesDeclaradas, _limitesDeEscolhas),
+            AplicarMudanca);
     }
 
     private readonly List<ConfiguracaoDerivacaoFato> _regrasDerivacao = [];
@@ -589,6 +601,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         Trocar(_formularios, mudanca.Formularios);
         Trocar(_termosExigidos, mudanca.TermosExigidos);
         Trocar(_opcoesDeclaradas, mudanca.OpcoesDeclaradas);
+        Trocar(_limitesDeEscolhas, mudanca.LimitesDeEscolhas);
         Trocar(_regrasDerivacao, mudanca.RegrasDerivacao);
         Trocar(_distribuicaoVagas, mudanca.DistribuicaoVagas);
         Trocar(_criteriosDesempate, mudanca.CriteriosDesempate);
@@ -621,8 +634,4 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     private void Substituir<T>(List<T> lista, IEnumerable<T> novas)
         where T : class, IParteDoProcesso =>
         Trocar(lista, Troca.Substituindo(lista, novas));
-
-    private void SubstituirOnde<T>(List<T> lista, Predicate<T> saem, IEnumerable<T> novas)
-        where T : class, IParteDoProcesso =>
-        Trocar(lista, Troca.Substituindo(lista.FindAll(saem), novas));
 }

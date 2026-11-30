@@ -17,7 +17,7 @@ internal static class PartesDeclaradasDoFormulario
     internal static IEnumerable<TermoExigidoFormulario> Termos(this FormularioLido formulario) =>
         formulario.Recusado ? [] : formulario.Termos.Select(static termo => termo.Termo).OfType<TermoExigidoFormulario>();
 
-    internal static IEnumerable<OpcaoDeclaradaFato> Opcoes(this FormularioLido formulario)
+    internal static IEnumerable<OpcaoDoDado> Opcoes(this FormularioLido formulario)
     {
         if (formulario.Recusado)
         {

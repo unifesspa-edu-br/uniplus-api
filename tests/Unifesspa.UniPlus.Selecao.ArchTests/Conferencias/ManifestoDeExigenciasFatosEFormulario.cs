@@ -122,7 +122,7 @@ internal static class ManifestoDeExigenciasFatosEFormulario
 
         // Opções declaradas pelo processo — congeladas nos valores selecionáveis do
         // fato coletado de fonte do processo, e reconstruídas deles pelo decoder.
-        [typeof(OpcaoDeclaradaFato)] = (
+        [typeof(OpcaoDoDado)] = (
             ["FatoCodigo", "Codigo", "Rotulo", "Ordem"],
             [("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2).")]),
 

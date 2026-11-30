@@ -55,7 +55,7 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
 
     private static OpcoesDoDado[] OpcoesDeclaradas(FormularioLido[] formularios, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
         opcoes.Count > 0 ? LeituraDasOpcoesDosDados.Declarar(opcoes) :
-        [.. formularios.SelectMany(static formulario => formulario.Opcoes()).GroupBy(static opcao => opcao.FatoCodigo, StringComparer.Ordinal)
+        [.. formularios.SelectMany(static formulario => formulario.Opcoes()).GroupBy(static opcao => opcao.DadoCodigo, StringComparer.Ordinal)
             .Select(static grupo => new OpcoesDoDado(grupo.Key, [.. grupo], null, null))];
 
     private static ParteRecusada[] PartesRecusadas(FormularioLido[] formularios, CalculoLido[] calculos, ParteLida<ReferenciaTemporalFatos> referencia, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
