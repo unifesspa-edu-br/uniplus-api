@@ -180,6 +180,8 @@ public sealed record EntradaCanonicalizacao(
     ResultadoConformidade? Conformidade,
     DadosDeCatalogoDaConfiguracaoPublicada DadosDeCatalogo)
 {
+    public IReadOnlyList<Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado>? DatasDeReferenciaDosDados { get; init; }
+
     public ConfiguracaoDeclarada? Configuracao { get; init; }
 
     public ConfiguracaoPublicada? ConfiguracaoPublicada { get; init; }

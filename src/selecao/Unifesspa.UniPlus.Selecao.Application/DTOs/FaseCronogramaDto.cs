@@ -89,7 +89,11 @@ public sealed record FaseCronogramaDto(
     FaseCanonicaCongeladaDto FaseCanonica,
     CronogramaDaFaseDto Cronograma,
     PublicacoesDaFaseDto Publicacoes,
-    IReadOnlyList<BancaRequeridaDto> BancasRequeridas);
+    IReadOnlyList<BancaRequeridaDto> BancasRequeridas,
+    ReferenciaTemporalDaFaseDto? ReferenciaTemporalDosDados = null);
+
+/// <summary>Referência temporal própria da fase, com a fase citada pela identidade canônica.</summary>
+public sealed record ReferenciaTemporalDaFaseDto(CodigoComRotulo<ReferenciaTipo> Tipo, DateOnly? Data, Guid? FaseCanonicaId);
 
 /// <summary>Os traços que a fase herda da fase canônica, congelados na definição do cronograma (ADR-0061).</summary>
 /// <param name="OrigemId">O id da fase canônica de que a fase foi copiada.</param>

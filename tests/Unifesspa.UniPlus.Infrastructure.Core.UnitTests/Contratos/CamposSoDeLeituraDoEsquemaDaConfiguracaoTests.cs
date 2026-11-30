@@ -86,7 +86,7 @@ public sealed class CamposSoDeLeituraDoEsquemaDaConfiguracaoTests
     [InlineData("formulario.schema.json", "$defs/pagina/properties/blocoRotulo")]
     [InlineData("identificacao.schema.json", "properties/origemCandidatosRotulo")]
     [InlineData("motivo.schema.json", "properties/tipoDeDecisaoCodigoRotulo")]
-    [InlineData("coleta.schema.json", "properties/referenciaTemporalDosDados/properties/tipoRotulo")]
+    [InlineData("coleta.schema.json", "$defs/referenciaTemporalDosDados/properties/tipoRotulo")]
     [InlineData("taxa-de-inscricao.schema.json", "properties/fundamentosRotulos")]
     public void Campo_EReadOnlyComDescricao(string arquivo, string caminho)
     {

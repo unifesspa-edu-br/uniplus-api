@@ -23,7 +23,10 @@ internal static class ColetaDoDocumentoLida
         [.. Itens(Objeto(documento, "coleta"), "calculosDosDados").Select(static item => Calculo(item.Posicao, item.Item))];
 
     internal static ReferenciaTemporalNoDocumento? ReferenciaTemporal(JsonObject documento) =>
-        Objeto(Objeto(documento, "coleta"), "referenciaTemporalDosDados") is { } referencia
+        ReferenciaDaParte(Objeto(documento, "coleta"));
+
+    internal static ReferenciaTemporalNoDocumento? ReferenciaDaParte(JsonObject? parte) =>
+        Objeto(parte, "referenciaTemporalDosDados") is { } referencia
             ? new(Texto(referencia, "tipo"), Texto(referencia, "data"), Texto(referencia, "faseChave"))
             : null;
 

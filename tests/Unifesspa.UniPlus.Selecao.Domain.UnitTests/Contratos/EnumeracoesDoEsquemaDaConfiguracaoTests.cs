@@ -41,7 +41,7 @@ public sealed class EnumeracoesDoEsquemaDaConfiguracaoTests
         (Bancas, $"{Deliberacao}/desempate", () => Codigos<DesempateDaVotacao>(static v => v.Codigo())),
         (Bancas, $"{Deliberacao}/encerramento", () => Codigos<EncerramentoDaVotacao>(static v => v.Codigo())),
         (Bancas, $"{Deliberacao}/semUnanimidade", () => Codigos<ResultadoSemUnanimidade>(static v => v.Codigo())),
-        ("coleta.schema.json", "/properties/referenciaTemporalDosDados/properties/tipo", () => Codigos<ReferenciaTipo>(static v => v.Codigo())),
+        ("coleta.schema.json", "/$defs/referenciaTemporalDosDados/properties/tipo", () => Codigos<ReferenciaTipo>(static v => v.Codigo())),
         (Comuns, "/$defs/publicacaoPrevista/properties/papel", () => Codigos<PapelDaPublicacaoPrevista>(static v => v.Codigo())),
         (Comuns, $"{Recurso}/prazoUnidade", () => Codigos<UnidadePrazo>(static v => v.Codigo())),
         (Comuns, $"{Recurso}/prazoSegundaInstanciaUnidade", () => Codigos<UnidadePrazo>(static v => v.Codigo())),

@@ -36,15 +36,15 @@ internal static class LeituraDosFatos
     /// <summary>
     /// A política de referência temporal como foi congelada, insumo de <see cref="Entities.ProcessoSeletivo.ResolverDataReferenciaFatos"/>.
     /// </summary>
-    internal static ReferenciaTemporalFatos? LerReferenciaTemporalFatosPolitica(LeitorEnvelope leitor, JsonObject bloco)
+    internal static ReferenciaTemporalFatos? LerReferenciaTemporalFatosPolitica(LeitorEnvelope leitor, JsonObject bloco, string caminho = "documentosExigidos")
     {
-        JsonObject? json = leitor.ObjetoOpcional(bloco, "referenciaTemporalDosDados", "documentosExigidos");
+        JsonObject? json = leitor.ObjetoOpcional(bloco, "referenciaTemporalDosDados", caminho);
         if (leitor.Falhou || json is null)
         {
             return null;
         }
 
-        const string path = "documentosExigidos.referenciaTemporalDosDados";
+        string path = $"{caminho}.referenciaTemporalDosDados";
         leitor.ExigirChaves(json, path, "tipo", "data", "faseId");
         string tipoCodigo = leitor.TextoNaoVazio(json, "tipo", path);
         DateOnly? data = leitor.DataOpcional(json, "data", path);

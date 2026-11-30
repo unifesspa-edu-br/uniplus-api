@@ -142,7 +142,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
             []);
 
         return new ContextoDaVersaoFixada(
-            null, new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), RespostasAdmitidasVazias(),
+            [], new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), RespostasAdmitidasVazias(),
             configuracao, AtoId, configuracao, null, []);
     }
 

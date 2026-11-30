@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -125,15 +126,19 @@ public sealed class ReferenciaTemporalFatosResolucaoTests
                 null)).Value!;
 
     private static SnapshotCanonico Canonicalizar(ProcessoSeletivo processo) =>
-        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(processo, DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(processo, DadosDeReferencia(), HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao))
+        {
+            DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId), "FAIXA_ETARIA")!.Value, null)],
+        });
 
     private static string? DataReferenciaFatos(SnapshotCanonico snapshot)
     {
         JsonObject envelope = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(snapshot.Bytes))!.AsObject();
-        return envelope["documentosExigidos"]!["dataDeReferenciaDosDados"]?.GetValue<string>();
+        return envelope["documentosExigidos"]!["datasDeReferenciaDosDados"]!.AsArray()
+            .SingleOrDefault(static item => item!["dado"]!.GetValue<string>() == "FAIXA_ETARIA")?["data"]?.GetValue<string>();
     }
 
-    [Fact(DisplayName = "B-03: uma retificação que muda a política de ReferenciaTemporalFatos não altera a dataDeReferenciaDosDados já congelada de uma versão anterior")]
+    [Fact(DisplayName = "B-03: uma retificação que muda a política de ReferenciaTemporalFatos não altera a data de referência já congelada de uma versão anterior")]
     public void RetificacaoMudaPolitica_PreservaDataReferenciaFatosCongeladaDaVersaoAnterior()
     {
         ProcessoSeletivo processo = NovoProcessoConformeComGatilhoPorFaixaEtaria(out _);

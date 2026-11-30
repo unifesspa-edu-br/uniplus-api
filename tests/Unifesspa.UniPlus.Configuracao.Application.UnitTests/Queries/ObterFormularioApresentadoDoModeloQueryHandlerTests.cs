@@ -217,7 +217,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         FormularioApresentado resultado = (await ObterAsync(modelo)).Value!;
 
         resultado.Pressupostos.Fatos.Select(static p => p.FatoCodigo).Should().Equal("CONCLUSAO_REGULAR");
-        resultado.Pressupostos.DataReferenciaFatos.Should().BeNull();
+        resultado.Pressupostos.DatasDeReferenciaDosDados.Should().BeEmpty();
         resultado.Pressupostos.FusoDoEnvio.Should().BeNull();
     }
 

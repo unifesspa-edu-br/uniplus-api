@@ -17,6 +17,8 @@ internal sealed record BlocosDosDocumentos
 
     public required ReferenciaTemporalFatos? ReferenciaTemporalFatos { get; init; }
 
+    public IReadOnlyList<Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
+
     public required IReadOnlyDictionary<string, MetadadoFatoCongelado>? MetadadosFatosCongelados { get; init; }
 
     public required IReadOnlyList<FormularioProcesso> Formularios { get; init; }

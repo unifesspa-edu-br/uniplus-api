@@ -91,7 +91,7 @@ public sealed class RecusasDaPublicacaoTests
         public SnapshotCanonico Canonicalizar(EntradaCanonicalizacao entrada)
         {
             FoiInvocado = true;
-            ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(entrada.Processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId));
+            ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(entrada.Processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId), "FAIXA_ETARIA");
             return new SnapshotCanonico(EnvelopeProjetavelDeTeste.Bytes, "1.2", "canonical-json/sha256@v1");
         }
     }

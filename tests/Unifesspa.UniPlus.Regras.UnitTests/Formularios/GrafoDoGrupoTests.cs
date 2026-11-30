@@ -85,6 +85,18 @@ public sealed class GrafoDoGrupoTests
     [Theory]
     [InlineData(0, null)]
     [InlineData(2, GrafoFormularioErrorCodes.CitaFatoPosterior)]
+    public void ValidarColeta_IdadeDoMembro_DependeDeNascimentoAnterior(int ordem, string? esperado)
+    {
+        DomainError? erro = Validar([], [Grupo("COMPOSICAO", 1, [],
+            Subitem("DATA_NASCIMENTO_MEMBRO_FAMILIA", ordem),
+            Subitem("RENDA_DO_MEMBRO", 1, "MAIOR_IDADE_MEMBRO_FAMILIA"))]);
+
+        erro?.Code.Should().Be(esperado);
+    }
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(2, GrafoFormularioErrorCodes.CitaFatoPosterior)]
     public void ValidarColeta_CampoQueCitaOutroCampoDoGrupo_SoAceitaOAnterior(int ordemDoCitado, string? esperado)
     {
         DomainError? erro = Validar(

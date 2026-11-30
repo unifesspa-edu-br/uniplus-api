@@ -62,7 +62,7 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
             + $"/modelos-de-documento/0199a000-0000-7000-8000-0000000000aa/{new string('a', 64)}.odt"));
 
     private static string ExigenciasDasFases(Guid faseHabilitacao, Guid faseInscricao) => $$"""
-            {"documentosExigidos": {"dataDeReferenciaDosDados": null, "exigencias": [
+            {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
               {{Exigencia("Documento de identidade", "GERAL", faseHabilitacao, "HABILITACAO")}},
               {{Exigencia("Comprovante de inscrição", "GERAL", faseInscricao, "INSCRICAO")}},
               {{Exigencia("Autodeclaração étnico-racial", "CONDICIONAL", faseHabilitacao, "HABILITACAO", Modelo)}}
@@ -85,7 +85,7 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
     }
 
     private static string ExigenciaComModeloNaFase(Guid fase) => $$"""
-        {"documentosExigidos": {"dataDeReferenciaDosDados": null, "exigencias": [
+        {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
           {{Exigencia("Autodeclaração étnico-racial", "CONDICIONAL", fase, "HABILITACAO", Modelo)}}
         ] } }
         """;
@@ -113,7 +113,7 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
     }
 
     private static string ExigenciasDaFaseCompartilhada(Guid fase) => $$"""
-            {"documentosExigidos": {"dataDeReferenciaDosDados": null, "exigencias": [
+            {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
               {{Exigencia("Documento de identidade", "GERAL", fase, "INSCRICAO")}},
               {{Exigencia("Comprovante de renda", "GERAL", fase, "ISENCAO_TAXA")}},
               {{Exigencia("Laudo da banca", "GERAL", fase, null)}}
@@ -129,7 +129,7 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
     public async Task Handle_BlocoDeComprovacaoComFaseOuCodigoAusente_Recusa(bool formularioComFase, string faseDaExigencia, string codigoDaExigencia)
     {
         string envelope = $$"""
-            {"documentosExigidos": {"dataDeReferenciaDosDados": null, "exigencias": [
+            {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
               {"tipoDocumentoNome": "Documento de identidade", "aplicabilidade": "GERAL", "obrigatorio": true, "exigidoNaFaseId": {{faseDaExigencia}},
                {{codigoDaExigencia}} "formatosPermitidos": {"lista": null, "qualquer": true}, "prazoDeEmissao": null, "validade": null, "modelo": null }
             ] } }
@@ -150,7 +150,7 @@ public sealed class ObterFormularioApresentadoComprovacaoDocumentalTests
         EnvelopeReidratado reidratado = EnvelopeCom(Formulario(CodigoDaHabilitacao, faseHabilitacao, comComprovacao: true));
         Guid faseDoCronograma = reidratado.Configuracao.Cronograma.CronogramaFases[0].Id;
         string envelope = $$"""
-            {"documentosExigidos": {"dataDeReferenciaDosDados": null, "exigencias": [
+            {"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [
               {{ExigenciaComPrazo(faseHabilitacao, faseDoCronograma)}}
             ] } }
             """;

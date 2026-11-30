@@ -28,14 +28,17 @@ internal static class SerializacaoDasExigencias
         ProcessoSeletivo processo,
         ResultadoConformidade? conformidade,
         IReadOnlyDictionary<string, MetadadoFatoCongelado>? metadadosFatosCongelados,
-        TimeZoneInfo fusoHorario) => new()
+        IReadOnlyList<Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> datas) => new()
         {
             ["exigencias"] = SerializarExigencias(processo.DocumentosExigidos),
             ["obrigatoriedades"] = SerializarObrigatoriedades(conformidade),
-            ["referenciaTemporalDosDados"] = processo.ReferenciaTemporalFatos is { } referencia ? SerializarReferencia(referencia) : null,
-            ["dataDeReferenciaDosDados"] = Domain.ProcessosSeletivos.Fatos.ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(processo.Declaracao(), fusoHorario) is { } data
-            ? data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-            : null,
+            ["referenciaTemporalDosDados"] = processo.ReferenciaTemporalFatos is { } referencia ? SerializacaoDaReferenciaTemporal.Serializar(referencia) : null,
+            ["datasDeReferenciaDosDados"] = new JsonArray([.. datas.OrderBy(static item => item.Dado, StringComparer.Ordinal).Select(static item => (JsonNode)new JsonObject
+            {
+                ["dado"] = item.Dado,
+                ["data"] = item.Data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["faseDeOrigemId"] = item.FaseDeOrigemId,
+            })]),
             ["definicoesDosDados"] = SerializacaoDosFatos.SerializarMetadadosFatos(metadadosFatosCongelados),
         };
 
@@ -245,13 +248,6 @@ internal static class SerializacaoDasExigencias
         ["baseLegal"] = HashCanonicalComputer.NormalizeNfc(regra.BaseLegal),
         ["atoNormativoUrl"] = regra.AtoNormativoUrl is { } url ? HashCanonicalComputer.NormalizeNfc(url) : null,
     };
-
-    private static JsonObject SerializarReferencia(ReferenciaTemporalFatos referencia)
-    {
-        JsonObject objeto = new() { ["tipo"] = referencia.Tipo.Codigo(), ["data"] = referencia.Data?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["faseId"] = referencia.FaseId };
-        ContextoDosRotulos.Acrescentar(objeto, "tipo", (ReferenciaTipo?)referencia.Tipo);
-        return objeto;
-    }
 
     private static JsonObject SerializarFormatoPermitido(FormatoPermitidoEntry formato)
     {

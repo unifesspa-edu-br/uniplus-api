@@ -70,7 +70,7 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         IReadOnlySet<string> citados = AvaliacaoDaInscricao.DerivadosDoSistemaCitados(contexto.Configuracao);
         bool residenciaDoEnvio = !inscricao.EhRascunho && !TrazEnderecoResidencial(respostasRecebidas);
         Dictionary<string, FatoResolvido> derivados = new(await DerivadosDoSistemaInscricao.ApurarAsync(
-            respostas, contexto.DataReferenciaFatos, conferenciaEnderecoGeo,
+            respostas, contexto.DatasDeReferenciaDosDados, conferenciaEnderecoGeo,
             residenciaDoEnvio ? citados.Except(DerivadosDoSistemaInscricao.FatosDaResidencia).ToHashSet(StringComparer.Ordinal) : citados,
             cancellationToken).ConfigureAwait(false), StringComparer.Ordinal);
         if (residenciaDoEnvio)

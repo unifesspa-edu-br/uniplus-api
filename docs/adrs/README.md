@@ -209,6 +209,8 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0179](0179-consequencia-do-descumprimento-declarada-na-parte-do-processo.md) | A consequência do descumprimento é declarada na parte do processo que exige, com três consequências; emenda as ADRs 0109, 0142, 0172 e 0174 | accepted | 2026-11-25 |
 | [0180](0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md) | O código dos handlers do Wolverine é gerado na montagem da imagem; o host roda em modo `Static` fora de Development | accepted | 2026-11-29 |
 
+| [0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md) | A data de referência é por fase e os dados de idade e maioridade dos membros são calculados pelo sistema | accepted | 2026-11-29 |
+
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
 ## Como adicionar um novo ADR

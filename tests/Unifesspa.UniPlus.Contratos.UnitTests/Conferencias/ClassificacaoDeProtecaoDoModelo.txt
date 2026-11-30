@@ -1643,6 +1643,9 @@ selecao.fases_cronograma.organizada_em_chamadas: Interno
 selecao.fases_cronograma.origem_data: Interno
 selecao.fases_cronograma.permite_pedido_de_reenvio: Interno
 selecao.fases_cronograma.processo_seletivo_id: Interno
+selecao.fases_cronograma.referencia_temporal_dados_data: Interno
+selecao.fases_cronograma.referencia_temporal_dados_fase_id: Interno
+selecao.fases_cronograma.referencia_temporal_dados_tipo: Interno
 selecao.fases_cronograma.regra_de_homologacao: Interno
 selecao.fases_cronograma.tipo_fase_nome: Interno
 selecao.fases_cronograma.tipo_fase_origem_id: Interno

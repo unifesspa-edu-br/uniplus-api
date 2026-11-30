@@ -289,7 +289,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
                 dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: Valores, AgregadosDosGrupos: Agregados));
 
             return ProjecaoDoFormularioApresentado.Projetar(
-                CodigoDoFormulario.Criar(codigo).Value!, DefinicaoAvaliavelDoProcesso.DoCongelado(envelope).Value!, configuracao.Coleta, Cenario.Cronograma, dataReferenciaFatos: null);
+                CodigoDoFormulario.Criar(codigo).Value!, DefinicaoAvaliavelDoProcesso.DoCongelado(envelope).Value!, configuracao.Coleta, Cenario.Cronograma, datasDeReferenciaDosDados: []);
         }
 
         private ConfiguracaoPublicada ConfiguracaoPublicadaDe(Cenario cenario)

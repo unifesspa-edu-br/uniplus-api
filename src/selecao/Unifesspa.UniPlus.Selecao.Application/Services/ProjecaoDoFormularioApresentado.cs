@@ -31,7 +31,7 @@ public static class ProjecaoDoFormularioApresentado
         DefinicaoAvaliavel avaliavel,
         ColetaDeclarada coleta,
         CronogramaDoProcesso cronograma,
-        DateOnly? dataReferenciaFatos)
+        IReadOnlyList<DataDeReferenciaDoDado> datasDeReferenciaDosDados)
     {
         ArgumentNullException.ThrowIfNull(codigo);
         ArgumentNullException.ThrowIfNull(avaliavel);
@@ -39,7 +39,7 @@ public static class ProjecaoDoFormularioApresentado
         ArgumentNullException.ThrowIfNull(cronograma);
 
         return coleta.FormularioDe(codigo) is { } formulario
-            ? Formulario(formulario, avaliavel, coleta, cronograma, dataReferenciaFatos)
+            ? Formulario(formulario, avaliavel, coleta, cronograma, datasDeReferenciaDosDados)
             : null;
     }
 
@@ -51,7 +51,7 @@ public static class ProjecaoDoFormularioApresentado
         DefinicaoAvaliavel avaliavel,
         ColetaDeclarada coleta,
         CronogramaDoProcesso cronograma,
-        DateOnly? dataReferenciaFatos)
+        IReadOnlyList<DataDeReferenciaDoDado> datasDeReferenciaDosDados)
     {
         CamposApresentados campos = new(avaliavel.ValoresSelecionaveis, DeclaracoesDosFormularios(coleta, cronograma));
         RecorteDoFormulario recorte = RecorteDoFormulario.De(avaliavel.Definicao, formulario.Codigo.Valor, avaliavel.Ofertas);
@@ -62,7 +62,7 @@ public static class ProjecaoDoFormularioApresentado
             [.. coleta.TermosExigidos.Where(t => t.FormularioId == formulario.Id).OrderBy(static t => t.Ordem).Select(t => Termo(formulario.Codigo, t))],
             Coleta(formulario, coleta, campos),
             recorte.Regras,
-            Pressupostos(formulario, coleta, campos, avaliavel, recorte, dataReferenciaFatos));
+            Pressupostos(formulario, coleta, campos, avaliavel, recorte, datasDeReferenciaDosDados));
     }
 
     private static PressupostosDoFormulario Pressupostos(
@@ -71,14 +71,14 @@ public static class ProjecaoDoFormularioApresentado
         CamposApresentados campos,
         DefinicaoAvaliavel avaliavel,
         RecorteDoFormulario recorte,
-        DateOnly? dataReferenciaFatos)
+        IReadOnlyList<DataDeReferenciaDoDado> datasDeReferenciaDosDados)
     {
         DescricaoDosPressupostos descricao = new(
             [.. coleta.Itens.Where(f => f.FormularioId != formulario.Id).Select(campos.Campo)],
             avaliavel.ApresentacaoDosPressupostos,
             avaliavel.Definicao.Agregados);
 
-        return new PressupostosDoFormulario(descricao.Descrever(recorte.Pressupostos), dataReferenciaFatos, FusoInstitucional.ZoneId);
+        return new PressupostosDoFormulario(descricao.Descrever(recorte.Pressupostos), datasDeReferenciaDosDados, FusoInstitucional.ZoneId);
     }
 
     private static ColetaApresentada Coleta(FormularioProcesso formulario, ColetaDeclarada coleta, CamposApresentados campos) => new(

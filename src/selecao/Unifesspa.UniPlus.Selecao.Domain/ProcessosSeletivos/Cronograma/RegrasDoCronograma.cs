@@ -102,8 +102,21 @@ internal static class RegrasDoCronograma
             [.. fases.Where(f => antigasPorOrigem.ContainsKey(f.FaseCanonicaOrigemId)).Select(f => (antigasPorOrigem[f.FaseCanonicaOrigemId], f))];
         List<FaseCronograma> resultantes = [.. fases.Select(f => antigasPorOrigem.GetValueOrDefault(f.FaseCanonicaOrigemId) ?? f)];
         List<FaseCronograma> removidas = [.. antigasPorOrigem.Values.Where(f => !novasPorOrigem.ContainsKey(f.FaseCanonicaOrigemId))];
+        AjustarReferencias(fases, antigasPorOrigem);
         MudancaDaConfiguracao poda = PodaDoCronograma.Planejar(configuracao, removidas);
         return new PlanoDoCronograma(retidas, poda with { CronogramaFases = Troca.Substituindo(configuracao.Cronograma.CronogramaFases, resultantes) });
+    }
+
+    private static void AjustarReferencias(IReadOnlyList<FaseCronograma> fases, Dictionary<Guid, FaseCronograma> antigas)
+    {
+        Dictionary<Guid, Guid> ids = fases.ToDictionary(f => f.Id, f => antigas.GetValueOrDefault(f.FaseCanonicaOrigemId)?.Id ?? f.Id);
+        foreach (FaseCronograma fase in fases)
+        {
+            if (fase.ReferenciaTemporalDosDados is { FaseId: { } id } referencia && ids.TryGetValue(id, out Guid mantido))
+            {
+                fase.DefinirReferenciaTemporalDosDados(ReferenciaTemporalFatos.Criar(referencia.Tipo, referencia.Data, mantido).Value);
+            }
+        }
     }
 
     private static DomainError? RecusaDaFaseQueSai(

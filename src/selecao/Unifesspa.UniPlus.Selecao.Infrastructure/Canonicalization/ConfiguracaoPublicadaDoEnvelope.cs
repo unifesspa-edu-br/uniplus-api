@@ -11,6 +11,7 @@ internal static class ConfiguracaoPublicadaDoEnvelope
         Cronograma(blocos), Avaliacao(blocos), Vagas(blocos), Exigencias(blocos, regras), Coleta(blocos, campos, opcoes),
         DivulgacaoETaxa(blocos), blocos.Publicacao.IdentificadorLegivel)
         {
+            DatasDeReferenciaDosDados = blocos.Documentos.DatasDeReferenciaDosDados,
             MotivosDeDecisao = blocos.Configuracao.MotivosDeDecisao,
             ProvaPresencial = blocos.Configuracao.ProvaPresencial,
             ImportacaoDoResultado = blocos.Configuracao.ImportacaoDoResultado,

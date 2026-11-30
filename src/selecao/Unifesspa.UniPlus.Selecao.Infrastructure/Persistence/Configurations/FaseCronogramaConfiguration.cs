@@ -56,6 +56,14 @@ public sealed class FaseCronogramaConfiguration : IEntityTypeConfiguration<FaseC
         builder.Property(f => f.OrigemData).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
             .HasComment("Momento em que as datas da fase são definidas.");
 
+        builder.OwnsOne(f => f.ReferenciaTemporalDosDados, referencia =>
+        {
+            referencia.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+            referencia.Property(r => r.Tipo).HasColumnName("referencia_temporal_dados_tipo").HasMaxLength(20);
+            referencia.Property(r => r.Data).HasColumnName("referencia_temporal_dados_data");
+            referencia.Property(r => r.FaseId).HasColumnName("referencia_temporal_dados_fase_id");
+        });
+
         builder.OwnsOne(f => f.UnidadeResponsavel, unidade =>
         {
             unidade.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);

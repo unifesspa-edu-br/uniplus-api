@@ -14,9 +14,20 @@ public static class DerivadosDoSistema
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"],
+            ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
+            ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
             ["UF_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
             ["MUNICIPIO_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
         };
+
+    public static IReadOnlyList<string> DadosQueDependemDeData { get; } =
+        ["FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "MAIOR_IDADE_MEMBRO_FAMILIA"];
+
+    /// <summary>As dependências por ocorrência dos dados calculados de membro.</summary>
+    public static IEnumerable<string> DependenciasDoMembro(string fato) =>
+        fato is "IDADE_MEMBRO_FAMILIA" or "MAIOR_IDADE_MEMBRO_FAMILIA"
+            ? Dependencias[fato].SelectMany(DependenciasDoMembro)
+            : [fato];
 
     /// <summary>
     /// As derivações que o grafo do formulário confere: as dadas, por regra, e as dos derivados do

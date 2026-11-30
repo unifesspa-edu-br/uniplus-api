@@ -47,7 +47,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
         ConferenciaDosEnderecos endereco = await enderecos.ConferirAsync(conferiveis, pedido.Contexto.Admitidas, aoEnviar: true, cancellationToken).ConfigureAwait(false);
         recusas.AddRange(endereco.Recusas);
-        DerivadosCalculados derivados = DerivadosDoSistemaInscricao.Calcular(mesclado.Respostas, pedido.Contexto.DataReferenciaFatos, endereco);
+        DerivadosCalculados derivados = DerivadosDoSistemaInscricao.Calcular(mesclado.Respostas, pedido.Contexto.DatasDeReferenciaDosDados, endereco);
         Result<TimeZoneInfo> resolvido = fuso.Resolver();
         return resolvido.IsFailure
             ? Result<EnvioConferido>.Failure(resolvido.Error!)

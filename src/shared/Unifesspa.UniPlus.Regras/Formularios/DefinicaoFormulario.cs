@@ -217,7 +217,7 @@ public sealed record DefinicaoGrupo
             HashSet<string> dosSubitens = new(Subitens.Select(static s => s.FatoCodigo), StringComparer.Ordinal);
             return [.. (Exibicao?.FatosCitados ?? [])
                 .Concat(Obrigatoriedade.FatosCitados)
-                .Concat(Subitens.SelectMany(static s => s.FatosCitados).Where(f => !dosSubitens.Contains(f)))
+                .Concat(Subitens.SelectMany(static s => s.FatosCitados).SelectMany(DerivadosDoSistema.DependenciasDoMembro).Where(f => !dosSubitens.Contains(f)))
                 .Distinct(StringComparer.Ordinal)];
         }
     }

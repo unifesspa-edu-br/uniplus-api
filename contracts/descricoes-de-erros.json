@@ -26086,12 +26086,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_ausente",
       "requisitos": [],
       "oQueAconteceu": [
-        "Alguma regra do processo — a condição de uma exigência documental ou uma regra de\nformulário — cita a faixa etária do candidato, mas o processo não tem a\nreferência temporal dos fatos definida. Sem ela o sistema não sabe em que data\ncontar a idade do candidato, e não assume uma data por conta própria.",
-        "A referência temporal só é exigida quando alguma regra usa a faixa etária; sem\nessa regra, ela é opcional. A recusa acontece ao tentar congelar uma versão\n(publicação inicial ou retificação em ato único), e nada é congelado."
+        "Um dado citado depende de data e não há referência temporal na fase em que ele fica conhecido nem no processo.",
+        "A resposta identifica os códigos dos dados afetados; cada origem produz no máximo uma recusa."
       ],
       "comoResolver": [
-        "Defina a referência temporal dos fatos do processo, escolhendo de onde vem a data\nde contagem da idade: o fim da inscrição, o início ou o fim de uma fase do\ncronograma, ou uma data específica. Se nenhuma regra deveria usar a faixa\netária, remova a regra que a cita.",
-        "Em processo já publicado, a alteração é feita numa retificação. Depois, repita a\noperação recusada."
+        "Defina a referência temporal na fase ou no processo."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -26102,13 +26101,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_extremo_ausente",
       "requisitos": [],
       "oQueAconteceu": [
-        "A referência temporal dos fatos do processo conta a idade do candidato a partir\ndo início ou do fim de uma fase, mas essa fase não tem definida a data do\nextremo escolhido. Se a referência é o início da fase, falta o início; se é o\nfim, falta o fim. O sistema não assume outra data no lugar.",
-        "A conferência só vale quando alguma regra do processo cita a faixa etária do\ncandidato. A recusa acontece ao tentar congelar uma versão (publicação inicial ou retificação em ato único), e nada é congelado.\nA mensagem da resposta diz qual extremo falta."
+        "A referência temporal usada pelos dados citados aponta para um início ou fim de fase ainda não definido.",
+        "A resposta identifica os códigos dos dados afetados; cada origem produz no máximo uma recusa."
       ],
       "comoResolver": [
-        "Defina no cronograma a data de início ou de fim da fase escolhida como\nreferência, conforme o extremo que a referência usa. Alternativamente, defina de\nnovo a referência temporal dos fatos com outra fase ou outro tipo de referência.",
-        "Se nenhuma regra deveria usar a faixa etária, remover a regra que a cita também\nafasta a recusa.",
-        "Em processo já publicado, a alteração é feita numa retificação. Depois, repita a\noperação recusada."
+        "Defina o extremo da fase ou escolha outra referência temporal."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -26119,13 +26116,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_fase_inexistente",
       "requisitos": [],
       "oQueAconteceu": [
-        "A referência temporal dos fatos do processo conta a idade do candidato a partir\ndo início ou do fim de uma fase, mas essa fase não pertence (mais) ao cronograma\ndo processo. Isso acontece quando o cronograma é redefinido depois que a\nreferência foi escolhida e a fase escolhida sai dele.",
-        "A conferência só vale quando alguma regra do processo cita a faixa etária do\ncandidato. A recusa acontece ao tentar congelar uma versão (publicação inicial ou retificação em ato único), e nada é congelado."
+        "A referência temporal usada pelos dados citados aponta para uma fase fora do cronograma.",
+        "A resposta identifica os códigos dos dados afetados; cada origem produz no máximo uma recusa."
       ],
       "comoResolver": [
-        "Defina de novo a referência temporal dos fatos, escolhendo uma fase que esteja no\ncronograma atual, ou outro tipo de referência. Alternativamente, devolva ao\ncronograma a fase que servia de referência.",
-        "Se nenhuma regra deveria usar a faixa etária, remover a regra que a cita também\nafasta a recusa.",
-        "Em processo já publicado, a alteração é feita numa retificação. Depois, repita a\noperação recusada."
+        "Escolha uma fase do cronograma ou outro tipo de referência."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -26136,13 +26131,11 @@
       "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_fim_inscricao_indisponivel",
       "requisitos": [],
       "oQueAconteceu": [
-        "A referência temporal dos fatos do processo conta a idade do candidato a partir\ndo fim da inscrição, mas o cronograma não tem nenhuma fase que colete inscrição\ncom a data de fim definida. Sem essa data o sistema não tem de onde tirar o dia\nde referência, e não assume outro.",
-        "A conferência só vale quando alguma regra do processo cita a faixa etária do\ncandidato. A recusa acontece ao tentar congelar uma versão (publicação inicial ou retificação em ato único), e nada é congelado."
+        "A referência temporal usada pelos dados citados é o fim da inscrição, mas nenhuma fase de coleta tem fim definido.",
+        "A resposta identifica os códigos dos dados afetados; cada origem produz no máximo uma recusa."
       ],
       "comoResolver": [
-        "Defina o fim do período de uma fase do cronograma que colete inscrição — ou\ninclua uma fase assim no cronograma. Alternativamente, defina de novo a\nreferência temporal dos fatos com outro tipo de referência.",
-        "Se nenhuma regra deveria usar a faixa etária, remover a regra que a cita também\nafasta a recusa.",
-        "Em processo já publicado, a alteração é feita numa retificação. Depois, repita a\noperação recusada."
+        "Defina o fim de uma fase de coleta ou escolha outra referência temporal."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
