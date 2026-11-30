@@ -143,7 +143,7 @@ public sealed class LeituraDaInscricaoGravadaTests
         {
             ["COMPOSICAO_FAMILIAR"] =
             [
-                new OcorrenciaDeGrupoInscricao("membro-1", Respostas(("RG_NUMERO", "25.062.156-3"), ("PARENTESCO", "FILHO"))),
+                new OcorrenciaDeGrupoInscricao("membro-1", Respostas(("RG_NUMERO", "25.062.156-3"), ("PARENTESCO_MEMBRO_FAMILIA", "FILHO"))),
             ],
         };
 

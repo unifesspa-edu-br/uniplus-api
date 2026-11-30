@@ -201,7 +201,7 @@ public sealed class ModeloFormularioMappingTests
         [new TermoDoModelo("TERMO_USO", 0, TermoId, VersaoId, new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre))],
         [],
         [new GrupoDoModelo(
-            "FAMILIA", 0, null, "Família", new OcorrenciasDoGrupo(1, null, IncluiCandidato: false), new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Nunca), [ItemMinimo("PARENTESCO", 0)])],
+            "FAMILIA", 0, null, "Família", new OcorrenciasDoGrupo(1, null, IncluiCandidato: false), new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Nunca), [ItemMinimo("PARENTESCO_MEMBRO_FAMILIA", 0)])],
         new ConjuntoDeDocumentosDoModelo(
             [new DocumentoExigidoDoModelo("INSCRICAO", "RG", null, new IndeferimentoDoDocumentoDoModelo(true, "ELIMINA_DO_PROCESSO", []), RequisitosDoDocumentoDoModelo.AindaNaoEscolhidos)], []));
 
@@ -238,7 +238,7 @@ public sealed class ModeloFormularioMappingTests
     private static GrupoDoModelo GrupoCompleto() => new(
         "FAMILIA", 2, "DADOS", "Composição familiar", new OcorrenciasDoGrupo(1, 5, true),
         new ExibicaoEObrigatoriedade(Quando("QUILOMBOLA", true), Obrigatoriedade.Quando(Quando("BAIXA_RENDA", true))),
-        [ItemMinimo("PARENTESCO", 0), ItemMinimo("RENDA_MEMBRO", 1)]);
+        [ItemMinimo("PARENTESCO_MEMBRO_FAMILIA", 0), ItemMinimo("RENDA_MEMBRO", 1)]);
 
     private static DocumentoExigidoDoModelo DocumentoCompleto() => new(
         "HABILITACAO", "CERTIDAO", Quando("QUILOMBOLA", true),
@@ -276,7 +276,7 @@ public sealed class ModeloFormularioMappingTests
         [EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoId, VersaoId).Construir()],
         [],
         [EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA").ComRotulo("Família").ComOcorrencias(1)
-            .ComCampos(ItemMinimoNaEntrada("PARENTESCO", 0)).Construir()],
+            .ComCampos(ItemMinimoNaEntrada("PARENTESCO_MEMBRO_FAMILIA", 0)).Construir()],
         ConjuntoDeDocumentos: ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(
             new DocumentoExigidoDoModeloInput("INSCRICAO", "RG", new IndeferimentoDoDocumentoDoModeloInput(true, "ELIMINA_DO_PROCESSO", []), null, NenhumaEscolha)));
 
@@ -300,7 +300,7 @@ public sealed class ModeloFormularioMappingTests
         EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA", 2).ComRotulo("Composição familiar").NaSecao("DADOS")
             .ComOcorrencias(1, 5).IncluindoOCandidato().ExibidoQuando(QuandoNaEntrada("QUILOMBOLA", true))
             .ComObrigatoriedade("QUANDO", QuandoNaEntrada("BAIXA_RENDA", true))
-            .ComCampos(ItemMinimoNaEntrada("PARENTESCO", 0), ItemMinimoNaEntrada("RENDA_MEMBRO", 1)).Construir();
+            .ComCampos(ItemMinimoNaEntrada("PARENTESCO_MEMBRO_FAMILIA", 0), ItemMinimoNaEntrada("RENDA_MEMBRO", 1)).Construir();
 
     private static DocumentoExigidoDoModeloInput DocumentoCompletoNaEntrada() => new(
         "HABILITACAO",

@@ -80,14 +80,14 @@ public sealed class ModeloFormularioPersistenceTests
         new("COMPOSICAO_FAMILIAR", 2, "ESCOLA", "Composição familiar", new OcorrenciasDoGrupo(1, 10, IncluiCandidato: false),
             new ExibicaoEObrigatoriedade(Quando("FORMA_CONCLUSAO", "REGULAR"), Obrigatoriedade.Sempre),
         [
-            new("PARENTESCO", 0, null,
+            new("PARENTESCO_MEMBRO_FAMILIA", 0, null,
                 new ApresentacaoDoCampo("Parentesco", TipoDeCampo.EscolhaUnica, "Em relação ao candidato"),
                 null,
                 new RegrasDoCampo(null, Obrigatoriedade.Sempre, [])),
             new("RENDA_MEMBRO", 1, null,
                 new ApresentacaoDoCampo("Renda", TipoDeCampo.SimOuNao),
                 null,
-                new RegrasDoCampo(Quando("PARENTESCO", "CONJUGE"), Obrigatoriedade.Quando(Quando("PARENTESCO", "CONJUGE")), [])),
+                new RegrasDoCampo(Quando("PARENTESCO_MEMBRO_FAMILIA", "CONJUGE"), Obrigatoriedade.Quando(Quando("PARENTESCO_MEMBRO_FAMILIA", "CONJUGE")), [])),
         ]);
 
     private static ModeloFormulario NovoDeInscricaoComImpedimento(Impedimento impedimento)

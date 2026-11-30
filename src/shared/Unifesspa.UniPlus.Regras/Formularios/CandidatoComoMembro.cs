@@ -16,7 +16,7 @@ using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Re
 /// </summary>
 public static class CandidatoComoMembro
 {
-    public const string FatoParentesco = "PARENTESCO";
+    public const string FatoParentesco = "PARENTESCO_MEMBRO_FAMILIA";
     public const string ProprioCandidato = "PROPRIO_CANDIDATO";
 
     /// <summary>

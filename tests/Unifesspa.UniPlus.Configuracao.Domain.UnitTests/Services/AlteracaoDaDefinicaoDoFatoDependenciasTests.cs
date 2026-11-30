@@ -28,7 +28,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
         FatoCandidato renda = Declarado("TEM_RENDA", classificacao: ClassificacaoDeProtecao.Pessoal);
         FatoCandidato derivado = Derivado("PERFIL", classificacao: ClassificacaoDeProtecao.Pessoal);
         derivado.DefinirRegrasPadrao([Booleana(("TEM_RENDA", true))], Catalogo(renda, derivado)).IsSuccess.Should().BeTrue();
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", classificacao: ClassificacaoDeProtecao.Sensivel);
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", classificacao: ClassificacaoDeProtecao.Sensivel);
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro, ClassificacaoDeProtecao.Sensivel);
 
         derivado.AlterarDefinicao(Definicao(TipoDoDado.SimOuNao, classificacao: ClassificacaoDeProtecao.Publico), Catalogo(renda, derivado))
@@ -44,7 +44,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
         FatoCandidato derivado = Derivado("PERFIL", ponto: "HABILITACAO");
         CatalogoDeFatos catalogoDoDerivado = new([renda, derivado], InscricaoAntesDeHabilitacao);
         derivado.DefinirRegrasPadrao([Booleana(("TEM_RENDA", true))], catalogoDoDerivado).IsSuccess.Should().BeTrue();
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", ponto: "HABILITACAO");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", ponto: "HABILITACAO");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro, ponto: "HABILITACAO", precedencias: InscricaoAntesDeHabilitacao);
 
         derivado.AlterarDefinicao(Definicao(TipoDoDado.SimOuNao, ponto: "INSCRICAO"), catalogoDoDerivado)
@@ -57,11 +57,11 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
     [Fact(DisplayName = "O agregado deixa de valer quando o membro troca de domínio, de fonte ou de escopo")]
     public void MotivosPelosQuaisDeixaDeAgregar_MembroMudou()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro);
-        FatoCandidato comOutraFonte = DeMembro("CATEGORIA_RENDA", fonte: FonteValoresFato.OpcoesDoProcesso);
-        FatoCandidato booleano = DeMembro("CATEGORIA_RENDA", TipoDoDado.SimOuNao);
-        FatoCandidato foraDeGrupo = Declarado("CATEGORIA_RENDA", TipoDoDado.Opcao, FonteValoresFato.Catalogo);
+        FatoCandidato comOutraFonte = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", fonte: FonteValoresFato.OpcoesDoProcesso);
+        FatoCandidato booleano = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.SimOuNao);
+        FatoCandidato foraDeGrupo = Declarado("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, FonteValoresFato.Catalogo);
         CatalogoDeFatos catalogo = Catalogo(membro, agregado);
 
         agregado.MotivosPelosQuaisDeixaDeAgregar(membro, catalogo).Should().BeEmpty();
@@ -79,7 +79,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
 
         derivado.Should().BeEquivalentTo(new { cadastrado.Cardinalidade, cadastrado.FonteValores });
 
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro);
         agregado.MotivosPelosQuaisDeixaDeAgregar(membro, Catalogo(membro, agregado)).Should().BeEmpty();
     }
@@ -115,7 +115,7 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
     [Fact(DisplayName = "Recusa do agregado que já existia antes da alteração não a trava; a que a alteração causa, sim")]
     public void RecusaPreexistenteDoAgregado_NaoBloqueia_RecusaNova_Bloqueia()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", ponto: "HABILITACAO");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", ponto: "HABILITACAO");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro, ponto: "HABILITACAO", precedencias: InscricaoAntesDeHabilitacao);
         CatalogoDeFatos catalogoDoAgregado = new([membro, agregado], InscricaoAntesDeHabilitacao);
         agregado.AlterarDefinicao(Definicao(dominio: null, escopo: null, ponto: "HABILITACAO", finalidade: "Outra finalidade."), catalogoDoAgregado)
@@ -127,10 +127,10 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
     [Fact(DisplayName = "Agregado deixa de valer com o membro desativado")]
     public void MotivosPelosQuaisDeixaDeAgregar_MembroInativo()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro);
         CatalogoDeFatos catalogo = Catalogo(membro, agregado);
-        FatoCandidato inativo = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato inativo = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         inativo.Desativar().IsSuccess.Should().BeTrue();
 
         agregado.MotivosPelosQuaisDeixaDeAgregar(inativo, catalogo).Should().ContainSingle().Which.Error.Message.Should().Contain("desativado");
@@ -152,9 +152,9 @@ public sealed class AlteracaoDaDefinicaoDoFatoDependenciasTests
     [Fact(DisplayName = "O motivo do agregado tem identidade estável")]
     public void MotivoDoAgregado_TemCodigoECampoEstaveis()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         FatoCandidato agregado = Agregado("CATEGORIAS_RENDA", membro);
-        FatoCandidato inativo = DeMembro("CATEGORIA_RENDA");
+        FatoCandidato inativo = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA");
         inativo.Desativar().IsSuccess.Should().BeTrue();
         FieldError motivo = agregado.MotivosPelosQuaisDeixaDeAgregar(inativo, Catalogo(membro, agregado)).Should().ContainSingle().Subject;
         motivo.Error.Code.Should().Be(FatoCandidatoErrorCodes.AlteracaoQuebraAgregadoDoFato);

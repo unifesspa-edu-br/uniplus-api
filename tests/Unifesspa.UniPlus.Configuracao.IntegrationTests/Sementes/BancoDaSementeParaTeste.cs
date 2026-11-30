@@ -80,7 +80,7 @@ internal static class BancoDaSementeParaTeste
 
     /// <summary>O resumo do banco em que a semente gravou tudo: os termos, as versões, os modelos, o tipo PSR e os fatos.</summary>
     public static ResumoDaSemente ResumoCompleto { get; } = new(
-        Termos: 5, Versoes: 5, Modelos: ModelosOrdenados(CodigosDosModelos), Tipos: 1, Fatos: 11);
+        Termos: 5, Versoes: 5, Modelos: ModelosOrdenados(CodigosDosModelos), Tipos: 1, Fatos: 10);
 
     public static string ModelosOrdenados(IEnumerable<string> codigos) => string.Join(',', codigos.Order(StringComparer.Ordinal));
 

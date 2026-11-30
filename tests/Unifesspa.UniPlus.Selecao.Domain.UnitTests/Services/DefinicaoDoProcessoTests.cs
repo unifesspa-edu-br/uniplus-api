@@ -47,7 +47,7 @@ public sealed class DefinicaoDoProcessoTests
         .NaSecao("FAMILIA")
         .ComOcorrencias(1, null)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
-        .ComCampos(FatoColetadoDeTeste.Coletando("PARENTESCO", 0)
+        .ComCampos(FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

@@ -192,8 +192,8 @@ public static class SementePsrMedicina2027
         // Habilitação: a categoria de renda de cada membro da composição familiar (edital, item
         // 9.39.2) e as categorias presentes na família, que os documentos de renda citam.
         new(9, _ => CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato("CATEGORIA_RENDA", "Categoria de renda", "As fontes de renda do membro da composição familiar, que definem os documentos de renda que ele apresenta."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresFato.Catalogo, null, PontoHabilitacao, EscopoFato.MembroGrupo, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
+            new DescritivoDoFato("CATEGORIA_RENDA_MEMBRO_FAMILIA", "Categoria de renda", "As fontes de renda do membro da composição familiar, que definem os documentos de renda que ele apresenta."),
+            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.VariosValores, FonteValoresFato.Catalogo, null, "INSCRICAO", EscopoFato.MembroGrupo, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
             [("ASSALARIADO", "Assalariado"), ("ATIVIDADE_RURAL", "Atividade rural"),
              ("APOSENTADO_OU_PENSIONISTA", "Aposentado ou pensionista"),
              ("AUTONOMO_OU_PROFISSIONAL_LIBERAL", "Autônomo ou profissional liberal"),
@@ -201,7 +201,7 @@ public static class SementePsrMedicina2027
              ("DESEMPREGADO", "Desempregado")]),
         new(10, catalogo => CriacaoDoFato.CriarAgregadoDoAdministrador(
             new DescritivoDoFato("CATEGORIAS_RENDA_FAMILIA", "Categorias de renda presentes na família", "As categorias de renda que aparecem entre os membros da composição familiar, calculadas a partir das respostas de cada membro."),
-            "CATEGORIA_RENDA",
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA",
             catalogo,
             new DefinicaoDoFato(null, null, null, null, PontoHabilitacao, null, ClassificacaoDeProtecao.Pessoal, FinalidadeDaFamilia, HipoteseLegal)),
             Sem()),
@@ -224,7 +224,7 @@ public static class SementePsrMedicina2027
     /// </summary>
     internal static IReadOnlyList<string> ComandosDosFatos(IReadOnlyList<FatoDaSemente> fatos) =>
     [
-        .. Construir(fatos).SelectMany(static c =>
+        .. Construir(fatos).Where(static c => c.Fato.Codigo != "CATEGORIA_RENDA_MEMBRO_FAMILIA").SelectMany(static c =>
             new[] { ComandoDoFato(Id(TabelaFato, c.Semente.N), c.Fato) }.Concat(c.Fato.ValoresDominioDeclarados.Select((valor, i) =>
                 ComandoDoValor(Id(TabelaValor, (c.Semente.N * 100) + i + 1), Id(TabelaFato, c.Semente.N), valor)))),
     ];

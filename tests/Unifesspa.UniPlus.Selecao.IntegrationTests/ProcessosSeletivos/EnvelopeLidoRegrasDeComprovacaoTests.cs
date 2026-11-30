@@ -90,7 +90,7 @@ public sealed class EnvelopeLidoRegrasDeComprovacaoTests
             GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
                 .ComOcorrencias(1, 10)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
-                .ComCampos(FatoColetadoDeTeste.Coletando("SEM_RENDA", 0).ComRotulo("Sem renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+                .ComCampos(FatoColetadoDeTeste.Coletando("SEM_RENDA_MEMBRO_FAMILIA", 0).ComRotulo("Sem renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
                 .Construir(),
         ]).IsSuccess.Should().BeTrue();
 

@@ -128,7 +128,7 @@ public sealed class FatoCandidatoSementeTests
     {
         List<FatoCandidato> fatos = await FatosDeSistemaAsync();
 
-        fatos.Should().HaveCount(FatoCandidatoSeed.Itens.Count).And.HaveCount(66);
+        fatos.Should().HaveCount(FatoCandidatoSeed.Itens.Count).And.HaveCount(74);
         fatos.Select(f => f.Codigo).Should().OnlyHaveUniqueItems();
 
         foreach (FatoCandidatoSeedItem item in FatoCandidatoSeed.Itens)
@@ -239,13 +239,13 @@ public sealed class FatoCandidatoSementeTests
             "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO");
     }
 
-    [Fact(DisplayName = "CPF, RG e documento do estrangeiro são identificador")]
+    [Fact(DisplayName = "CPF do candidato e do membro, RG e documento do estrangeiro são identificador")]
     public async Task Seed_ClassificacaoIdentificador()
     {
         List<FatoCandidato> fatos = await FatosDeSistemaAsync();
 
         CodigosComClassificacao(fatos, ClassificacaoDeProtecao.Identificador).Should().Equal(
-            "CPF", "DOCUMENTO_IDENTIFICACAO_NUMERO", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
+            "CPF", "CPF_MEMBRO_FAMILIA", "DOCUMENTO_IDENTIFICACAO_NUMERO", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
     }
 
     [Fact(DisplayName = "Nenhum fato de sistema é público; o nome social e os demais são pessoais")]

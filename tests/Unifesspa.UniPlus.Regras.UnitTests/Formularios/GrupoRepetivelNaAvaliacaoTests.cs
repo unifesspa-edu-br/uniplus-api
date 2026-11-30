@@ -17,12 +17,12 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     {
         DefinicaoGrupo grupo = Grupo(
             Obrigatoriedade.Sempre, minimo: 1, maximo: 5,
-            Item("PARENTESCO"),
-            Item("SOB_GUARDA", exibicao: Predicado(Condicao("PARENTESCO", Operador.Igual, "FILHO"))));
+            Item("PARENTESCO_MEMBRO_FAMILIA"),
+            Item("SOB_GUARDA_MEMBRO_FAMILIA", exibicao: Predicado(Condicao("PARENTESCO_MEMBRO_FAMILIA", Operador.Igual, "FILHO"))));
 
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
             ComGrupo(grupo),
-            EntradaComGrupo(paginaConcluida: false, [Ocorrencia("m1", ("PARENTESCO", "FILHO")), Ocorrencia("m2", ("PARENTESCO", "MAE"))])).Grupos.Single();
+            EntradaComGrupo(paginaConcluida: false, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "FILHO")), Ocorrencia("m2", ("PARENTESCO_MEMBRO_FAMILIA", "MAE"))])).Grupos.Single();
 
         avaliacao.Ocorrencias.Select(static o => o.Itens[1].Visivel).Should().Equal(Ternario.Verdadeiro, Ternario.Falso);
         avaliacao.Ocorrencias.Select(static o => o.Estado).Should().Equal(EstadoFato.Indeterminado, EstadoFato.Resolvido);
@@ -33,12 +33,12 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     public void Grupo_OsFatosDeMembroNaoEntramNosFatosDoCandidato()
     {
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(
-            ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: 5, Item("PARENTESCO"))),
-            EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO", "MAE"))]));
+            ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
+            EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "MAE"))]));
 
-        avaliacao.Fatos.Should().NotContainKey("PARENTESCO");
+        avaliacao.Fatos.Should().NotContainKey("PARENTESCO_MEMBRO_FAMILIA");
         avaliacao.Grupos.Single().Estado.Should().Be(EstadoFato.Resolvido);
-        avaliacao.Grupos.Single().Ocorrencias.Single().Fatos["PARENTESCO"].Estado.Should().Be(EstadoFato.Resolvido);
+        avaliacao.Grupos.Single().Ocorrencias.Single().Fatos["PARENTESCO_MEMBRO_FAMILIA"].Estado.Should().Be(EstadoFato.Resolvido);
     }
 
     [Theory]
@@ -48,8 +48,8 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     [InlineData(4, false)]
     public void Grupo_ContagemForaDoIntervalo_NaoValeComoResposta(int quantas, bool valida)
     {
-        DefinicaoGrupo grupo = Grupo(Obrigatoriedade.Sempre, minimo: 2, maximo: 3, Item("PARENTESCO"));
-        (string, (string, object)[])[] ocorrencias = [.. Enumerable.Range(0, quantas).Select(i => Ocorrencia($"m{i}", ("PARENTESCO", "MAE")))];
+        DefinicaoGrupo grupo = Grupo(Obrigatoriedade.Sempre, minimo: 2, maximo: 3, Item("PARENTESCO_MEMBRO_FAMILIA"));
+        (string, (string, object)[])[] ocorrencias = [.. Enumerable.Range(0, quantas).Select(i => Ocorrencia($"m{i}", ("PARENTESCO_MEMBRO_FAMILIA", "MAE")))];
 
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: true, ocorrencias)).Grupos.Single();
 
@@ -60,8 +60,8 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     [Fact]
     public void Grupo_SemMaximo_AceitaQualquerQuantidadeDeOcorrencias()
     {
-        DefinicaoGrupo grupo = Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: null, Item("PARENTESCO"));
-        (string, (string, object)[])[] ocorrencias = [.. Enumerable.Range(0, 1000).Select(i => Ocorrencia($"m{i}", ("PARENTESCO", "MAE")))];
+        DefinicaoGrupo grupo = Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: null, Item("PARENTESCO_MEMBRO_FAMILIA"));
+        (string, (string, object)[])[] ocorrencias = [.. Enumerable.Range(0, 1000).Select(i => Ocorrencia($"m{i}", ("PARENTESCO_MEMBRO_FAMILIA", "MAE")))];
 
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: true, ocorrencias)).Grupos.Single();
 
@@ -74,7 +74,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     public void GrupoObrigatorio_ListaVazia_ResolveSoComMinimoZero(int minimo, EstadoFato esperado)
     {
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
-            ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo, maximo: 5, Item("PARENTESCO"))),
+            ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
             EntradaComGrupo(paginaConcluida: true, [])).Grupos.Single();
 
         avaliacao.Estado.Should().Be(esperado);
@@ -86,7 +86,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     public void GrupoOpcional_ListaVazia_EhNaoInformado_MesmoComMinimoAcimaDeZero(bool paginaConcluida)
     {
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
-            ComGrupo(Grupo(Obrigatoriedade.Nunca, minimo: 2, maximo: 5, Item("PARENTESCO"))),
+            ComGrupo(Grupo(Obrigatoriedade.Nunca, minimo: 2, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
             EntradaComGrupo(paginaConcluida, [])).Grupos.Single();
 
         avaliacao.ContagemValida.Should().BeTrue("o opcional aceita zero ocorrência");
@@ -99,7 +99,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     public void GrupoOpcional_SemResposta_SoViraNaoInformadoComAPaginaConcluida(bool paginaConcluida, EstadoFato esperado)
     {
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
-            ComGrupo(Grupo(Obrigatoriedade.Nunca, minimo: 0, maximo: 5, Item("PARENTESCO"))),
+            ComGrupo(Grupo(Obrigatoriedade.Nunca, minimo: 0, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
             Entrada(paginaConcluida)).Grupos.Single();
 
         avaliacao.Estado.Should().Be(esperado);
@@ -109,8 +109,8 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     public void Grupo_OcorrenciasComAMesmaIdentidade_SaoRecusadas()
     {
         Action avaliar = () => AvaliarDefinicao(
-            ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: 5, Item("PARENTESCO"))),
-            EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO", "MAE")), Ocorrencia("m1", ("PARENTESCO", "PAI"))]));
+            ComGrupo(Grupo(Obrigatoriedade.Sempre, minimo: 1, maximo: 5, Item("PARENTESCO_MEMBRO_FAMILIA"))),
+            EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "MAE")), Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "PAI"))]));
 
         avaliar.Should().Throw<ArgumentException>().WithMessage("*'m1'*");
     }
@@ -131,8 +131,8 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     [InlineData(new[] { "PROPRIO_CANDIDATO", "PROPRIO_CANDIDATO" }, false)]
     public void GrupoQueIncluiOCandidato_ValeSoComExatamenteUmaOcorrenciaDele(string[] parentescos, bool valida)
     {
-        DefinicaoGrupo grupo = new("COMPOSICAO", exibicao: null, Obrigatoriedade.Sempre, minimo: 1, maximo: null, [Item("PARENTESCO")], incluiCandidato: true);
-        (string, (string, object)[])[] ocorrencias = [.. parentescos.Select((p, i) => Ocorrencia($"m{i}", ("PARENTESCO", p)))];
+        DefinicaoGrupo grupo = new("COMPOSICAO", exibicao: null, Obrigatoriedade.Sempre, minimo: 1, maximo: null, [Item("PARENTESCO_MEMBRO_FAMILIA")], incluiCandidato: true);
+        (string, (string, object)[])[] ocorrencias = [.. parentescos.Select((p, i) => Ocorrencia($"m{i}", ("PARENTESCO_MEMBRO_FAMILIA", p)))];
 
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: true, ocorrencias)).Grupos.Single();
 
@@ -143,7 +143,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     [Fact]
     public void GrupoOpcionalQueIncluiOCandidato_ListaVazia_EhNaoInformado()
     {
-        DefinicaoGrupo grupo = new("COMPOSICAO", exibicao: null, Obrigatoriedade.Nunca, minimo: 1, maximo: null, [Item("PARENTESCO")], incluiCandidato: true);
+        DefinicaoGrupo grupo = new("COMPOSICAO", exibicao: null, Obrigatoriedade.Nunca, minimo: 1, maximo: null, [Item("PARENTESCO_MEMBRO_FAMILIA")], incluiCandidato: true);
 
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(ComGrupo(grupo), EntradaComGrupo(paginaConcluida: false, [])).Grupos.Single();
 
@@ -162,7 +162,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
                 Obrigatoriedade.Sempre,
                 minimo: 1,
                 maximo: 5,
-                [Item("PARENTESCO")],
+                [Item("PARENTESCO_MEMBRO_FAMILIA")],
                 incluiCandidato: false)])],
         termos: [],
         derivacoes: []);
@@ -172,7 +172,7 @@ public class GrupoRepetivelNaAvaliacaoTests : TestesDeAvaliacao
     {
         AvaliacaoGrupo avaliacao = AvaliarDefinicao(
             FormularioComGrupoExibidoSoParaQuemConcorrePorRenda(),
-            EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO", "MAE"))], ("CONCORRER_RENDA", false))).Grupos.Single();
+            EntradaComGrupo(paginaConcluida: true, [Ocorrencia("m1", ("PARENTESCO_MEMBRO_FAMILIA", "MAE"))], ("CONCORRER_RENDA", false))).Grupos.Single();
 
         avaliacao.Visivel.Should().Be(Ternario.Falso);
         avaliacao.Estado.Should().Be(EstadoFato.NaoAplicavel);

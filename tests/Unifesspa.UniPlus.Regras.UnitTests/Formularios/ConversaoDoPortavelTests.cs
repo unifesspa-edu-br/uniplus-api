@@ -54,7 +54,7 @@ public sealed class ConversaoDoPortavelTests
             FormularioPortavelErrorCodes.DerivacaoInvalida
         },
         {
-            Formulario(Item("ELEGIVEL")) with { Agregados = [new AgregadoPortavel("ALGUEM", "FAMILIA", "SEM_RENDA", "SOMA")] },
+            Formulario(Item("ELEGIVEL")) with { Agregados = [new AgregadoPortavel("ALGUEM", "FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "SOMA")] },
             FormularioPortavelErrorCodes.OperacaoDeAgregadoInvalida
         },
     };
@@ -99,7 +99,7 @@ public sealed class ConversaoDoPortavelTests
             "O formato de texto 'TELEGRAMA' não é do vocabulário do catálogo."
         },
         {
-            Formulario(Item("ELEGIVEL")) with { Agregados = [new AgregadoPortavel("ALGUEM", "FAMILIA", "SEM_RENDA", "EXISTE")] },
+            Formulario(Item("ELEGIVEL")) with { Agregados = [new AgregadoPortavel("ALGUEM", "FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "EXISTE")] },
             FormularioPortavelErrorCodes.EstruturaInvalida,
             "O agregado 'ALGUEM' é sobre o grupo 'FAMILIA', que o formulário não tem."
         },
@@ -144,7 +144,7 @@ public sealed class ConversaoDoPortavelTests
             "Uma derivação do formulário não tem o código do fato."
         },
         {
-            Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA", "EXISTE")] },
+            Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "EXISTE")] },
             FormularioPortavelErrorCodes.EstruturaInvalida,
             "Um agregado do formulário não tem código."
         },
@@ -204,7 +204,7 @@ public sealed class ConversaoDoPortavelTests
             [$"termos[0].codigo {FormularioPortavelErrorCodes.EstruturaInvalida}"]
         },
         {
-            Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA", "SOMA")] },
+            Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "SOMA")] },
             [
                 $"agregados[0].operacao {FormularioPortavelErrorCodes.OperacaoDeAgregadoInvalida}",
                 $"agregados[0] {FormularioPortavelErrorCodes.EstruturaInvalida}",
@@ -302,7 +302,7 @@ public sealed class ConversaoDoPortavelTests
     [Fact(DisplayName = "A recusa do agregado traz a operação e a conferência do próprio agregado")]
     public void ParaDefinicao_AgregadoComOperacaoECodigoRecusados_RecusaOsDois()
     {
-        FormularioPortavel formulario = Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA", "SOMA")] };
+        FormularioPortavel formulario = Formulario(Item("RENDA")) with { Agregados = [new AgregadoPortavel("", "FAMILIA", "SEM_RENDA_MEMBRO_FAMILIA", "SOMA")] };
 
         Result<DefinicaoFormulario> definicao = formulario.ParaDefinicao();
 

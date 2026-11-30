@@ -118,7 +118,7 @@ public sealed class VocabularioDeFatosTests
         ProcessoSeletivo processo = Processo();
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO", 0)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(FatoColetadoDeTeste.Coletando("CATEGORIA_RENDA", 0)
+            .ComCampos(FatoColetadoDeTeste.Coletando("CATEGORIA_RENDA_MEMBRO_FAMILIA", 0)
                 .ComRotulo("Categoria de renda")
                 .DoTipo(TipoDeCampo.EscolhaUnica)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -126,7 +126,7 @@ public sealed class VocabularioDeFatosTests
             .Construir();
         processo.DefinirItens([], grupos: [grupo], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
-        VocabularioDeFatos.QueOProcessoResolve(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA"), Agregado("SOB_GUARDA_NA_FAMILIA", "MENOR_SOB_GUARDA")])
+        VocabularioDeFatos.QueOProcessoResolve(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA"), Agregado("SOB_GUARDA_NA_FAMILIA", "MENOR_SOB_GUARDA")])
             .Should().BeEquivalentTo(["CATEGORIAS_RENDA_FAMILIA"], "o fato de membro do outro agregado não é campo de grupo do processo");
     }
 
@@ -149,10 +149,10 @@ public sealed class VocabularioDeFatosTests
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirOpcoesDeclaradas(
-            "CATEGORIA_RENDA", [OpcaoDeclaradaFato.Criar("CATEGORIA_RENDA", "RURAL", "Trabalhador rural", 0).Value!])
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA", [OpcaoDeclaradaFato.Criar("CATEGORIA_RENDA_MEMBRO_FAMILIA", "RURAL", "Trabalhador rural", 0).Value!])
             .IsSuccess.Should().BeTrue();
 
-        VocabularioDeFatos.DominiosDinamicos(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA")])["CATEGORIAS_RENDA_FAMILIA"]
+        VocabularioDeFatos.DominiosDinamicos(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA")])["CATEGORIAS_RENDA_FAMILIA"]
             .Contem("RURAL").Should().BeTrue();
     }
 

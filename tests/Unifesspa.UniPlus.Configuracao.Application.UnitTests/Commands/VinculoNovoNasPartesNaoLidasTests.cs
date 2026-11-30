@@ -47,21 +47,21 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
     {
         _cenario.MaiorIdade.Desativar().IsSuccess.Should().BeTrue();
 
-        Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Montar("MAIOR_IDADE", 0, "TIPO_INEXISTENTE").NaSecao(null).Construir()));
+        Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0, "TIPO_INEXISTENTE").NaSecao(null).Construir()));
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("MAIOR_IDADE");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("DECLARA_IRPF_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "O campo que a leitura aceitou em grupo recusado e tem dado desativado recebe a recusa do vínculo novo")]
     public async Task Criar_CampoLidoDeGrupoRecusadoComDadoDesativado_RecusaOVinculo()
     {
         _cenario.SemRenda.Desativar().IsSuccess.Should().BeTrue();
-        ConteudoDoModeloInput conteudo = ComComposicao(Campo("SEM_RENDA", 0));
+        ConteudoDoModeloInput conteudo = ComComposicao(Campo("SEM_RENDA_MEMBRO_FAMILIA", 0));
         conteudo = conteudo with { Grupos = [.. conteudo.Grupos!.Select(static g => g with { Regras = g.Regras! with { Obrigatoriedade = new("INEXISTENTE", null) } })] };
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("SEM_RENDA");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("SEM_RENDA_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "O dado desativado citado por dois itens recusados é recusado uma só vez")]
@@ -108,7 +108,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
     [Fact(DisplayName = "O item recusado pela obrigatoriedade com dado de membro de grupo recebe a recusa de dado não coletável")]
     public async Task Criar_ItemRecusadoComDadoDeMembroDeGrupo_RecusaODadoNaoColetavel()
     {
-        Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("MAIOR_IDADE", 0)));
+        Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("DECLARA_IRPF_MEMBRO_FAMILIA", 0)));
 
         Campos(resultado).Should().Contain(("conteudo.itens[0].fatoCodigo", ItemFormularioErrorCodes.FatoNaoColetavel));
     }

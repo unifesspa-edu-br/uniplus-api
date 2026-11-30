@@ -103,10 +103,10 @@ public sealed class RecusasJuntasDoVinculoNovoNaColetaDeDadosTests
     public async Task Handle_CampoDeGrupoRecusadoComDadoDesativado_AcusaAsDuas()
     {
         ProcessoSeletivo processo = ProcessoEmRascunho();
-        Mocks mocks = MocksComCatalogo(processo, static f => f.Codigo == "PARENTESCO" ? f with { Ativo = false } : f);
+        Mocks mocks = MocksComCatalogo(processo, static f => f.Codigo == "PARENTESCO_MEMBRO_FAMILIA" ? f with { Ativo = false } : f);
         GrupoColetadoInput grupo = Composicao() with
         {
-            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO").DoTipo("TIPO_QUE_NAO_EXISTE").Construir()],
+            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").DoTipo("TIPO_QUE_NAO_EXISTE").Construir()],
         };
 
         Result resultado = await HandleAsync(mocks, ComGrupo(processo, grupo));

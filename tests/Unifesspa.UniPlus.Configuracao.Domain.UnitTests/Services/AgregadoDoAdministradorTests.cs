@@ -40,9 +40,9 @@ public sealed class AgregadoDoAdministradorTests
     [Fact]
     public void CriarAgregado_SobreFatoCategorico_EhValoresPresentesComAFonteDoFatoDeMembro()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", TipoDoDado.Opcao);
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao);
 
-        FatoCandidato agregado = Criar("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA", membro).Value!;
+        FatoCandidato agregado = Criar("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA", membro).Value!;
 
         agregado.Dominio.Should().Be(TipoDoDado.Opcao);
         agregado.Cardinalidade.Should().Be(QuantidadeDeValores.VariosValores);
@@ -179,8 +179,8 @@ public sealed class AgregadoDoAdministradorTests
     [Fact]
     public void AdicionarValorDominio_NoAgregado_RecusaPorqueOsValoresSaoDoFatoDeMembro()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", TipoDoDado.Opcao, fonte: FonteValoresFato.Catalogo);
-        FatoCandidato agregado = Criar("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA", membro).Value!;
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, fonte: FonteValoresFato.Catalogo);
+        FatoCandidato agregado = Criar("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA", membro).Value!;
 
         agregado.AdicionarValorDominio("RURAL", null, 0, ativo: true).Error!.Code.Should().Be(FatoCandidatoErrorCodes.AgregadoNaoTemValoresProprios);
     }
@@ -188,8 +188,8 @@ public sealed class AgregadoDoAdministradorTests
     [Fact]
     public void CorrigirEReordenarValores_NoAgregado_RecusaPorqueOsValoresSaoDoFatoDeMembro()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", TipoDoDado.Opcao, fonte: FonteValoresFato.Catalogo);
-        FatoCandidato agregado = Criar("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA", membro).Value!;
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, fonte: FonteValoresFato.Catalogo);
+        FatoCandidato agregado = Criar("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA", membro).Value!;
 
         agregado.CorrigirValor("RURAL", "Rural", null).Error!.Code.Should().Be(FatoCandidatoErrorCodes.AgregadoNaoTemValoresProprios);
         agregado.ReordenarValores([]).Error!.Code.Should().Be(FatoCandidatoErrorCodes.AgregadoNaoTemValoresProprios);
@@ -247,7 +247,7 @@ public sealed class AgregadoDoAdministradorTests
 
     private static FatoCandidato DeMembroCategoricoComValorRural()
     {
-        FatoCandidato membro = DeMembro("CATEGORIA_RENDA", TipoDoDado.Opcao, ponto: "INSCRICAO", fonte: FonteValoresFato.Catalogo);
+        FatoCandidato membro = DeMembro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, ponto: "INSCRICAO", fonte: FonteValoresFato.Catalogo);
         membro.AdicionarValorDominio("RURAL", "Trabalho rural", 0, ativo: true).IsSuccess.Should().BeTrue();
         return membro;
     }
@@ -255,7 +255,7 @@ public sealed class AgregadoDoAdministradorTests
     private static FatoCandidato AgregadoDeCategorias(FatoCandidato membro) =>
         CriacaoDoFato.CriarAgregadoDoAdministrador(
             new DescritivoDoFato("CATEGORIAS_RENDA_FAMILIA", "Categorias de renda", "Descrição do fato."),
-            "CATEGORIA_RENDA",
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA",
             new CatalogoDeFatos([membro], []),
             new DefinicaoDoFato(null, null, null, null, "INSCRICAO", null, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)).Value!;
 

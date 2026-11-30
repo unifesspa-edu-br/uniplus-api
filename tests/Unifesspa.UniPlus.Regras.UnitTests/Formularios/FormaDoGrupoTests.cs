@@ -39,9 +39,9 @@ public sealed class FormaDoGrupoTests
     }
 
     [Theory]
-    [InlineData("PARENTESCO", false)]
+    [InlineData("PARENTESCO_MEMBRO_FAMILIA", false)]
     [InlineData("COMPOSICAO", false)]
-    [InlineData("PARENTESCO", true)]
+    [InlineData("PARENTESCO_MEMBRO_FAMILIA", true)]
     public void Conferir_RegraDoGrupoQueCitaOProprioGrupo_RecusaNaRegraQueCita(string citado, bool naObrigatoriedade)
     {
         List<FieldError> erros = naObrigatoriedade
@@ -105,13 +105,13 @@ public sealed class FormaDoGrupoTests
 
     [Fact]
     public void Conferir_CampoComSecaoPropria_Recusa() =>
-        Conferir(subitens: [("PARENTESCO", "DADOS", false)]).Should().ContainSingle()
+        Conferir(subitens: [("PARENTESCO_MEMBRO_FAMILIA", "DADOS", false)]).Should().ContainSingle()
             .Which.Should().Be(new FieldError("subitens[0].paginaCodigo", new DomainError(
                 GrupoFormularioErrorCodes.CampoComSecaoPropria, "O campo segue a seção do grupo e não declara seção própria.")));
 
     [Fact]
     public void Conferir_CampoComImpedimento_RecusaSemRepetirOCodigoDoDado() =>
-        Conferir(subitens: [("PARENTESCO", null, true)]).Should().ContainSingle()
+        Conferir(subitens: [("PARENTESCO_MEMBRO_FAMILIA", null, true)]).Should().ContainSingle()
             .Which.Should().Be(new FieldError("subitens[0].regras.impedimento", new DomainError(
                 GrupoFormularioErrorCodes.CampoComImpedimento, "O campo é de membro: o impedimento é da inscrição do candidato, não de um membro.")));
 
@@ -126,7 +126,7 @@ public sealed class FormaDoGrupoTests
             1,
             "Composição familiar",
             new OcorrenciasDoGrupo(minimo, maximo, IncluiCandidato: false),
-            subitens ?? [("PARENTESCO", null, false)],
+            subitens ?? [("PARENTESCO_MEMBRO_FAMILIA", null, false)],
             new ExibicaoEObrigatoriedade(exibicao, obrigatoriedade ?? Obrigatoriedade.Sempre));
 
     private static PredicadoDnf Predicado(string fato) =>

@@ -32,7 +32,7 @@ public sealed class SementePsrMedicina2027Tests
     [
         "SOLICITA_FATOR_ATENUACAO", "CAMINHO_FATOR_ATENUACAO", "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO",
         "SOLICITA_ATENDIMENTO_ESPECIALIZADO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO",
-        "CERTIFICADO_EM_EMITIDO", "HABILITACAO_POR_PROCURADOR", "VINCULO_OUTRA_IES_PUBLICA_OU_PROUNI", "CATEGORIA_RENDA",
+        "CERTIFICADO_EM_EMITIDO", "HABILITACAO_POR_PROCURADOR", "VINCULO_OUTRA_IES_PUBLICA_OU_PROUNI", "CATEGORIA_RENDA_MEMBRO_FAMILIA",
         "CATEGORIAS_RENDA_FAMILIA",
     ];
 
@@ -296,9 +296,10 @@ public sealed class SementePsrMedicina2027Tests
             .Where(f => CodigosDosFatos.Contains(f.Codigo))
             .ToListAsync();
         fatos.Select(static f => f.Codigo).Should().BeEquivalentTo(CodigosDosFatos);
-        fatos.Should().OnlyContain(static f => !f.SemeadoPeloSistema && f.Ativo && !string.IsNullOrWhiteSpace(f.Descricao));
-        fatos.Single(static f => f.Codigo == "CATEGORIA_RENDA").ValoresDominioDeclarados.Should().HaveCount(7);
-        fatos.Single(static f => f.Codigo == "CATEGORIAS_RENDA_FAMILIA").Binding.Should().Be("RESUMO_DE_GRUPO:CATEGORIA_RENDA");
+        fatos.Should().OnlyContain(static f => (f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA" || !f.SemeadoPeloSistema) && f.Ativo && !string.IsNullOrWhiteSpace(f.Descricao));
+        fatos.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").SemeadoPeloSistema.Should().BeTrue();
+        fatos.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").ValoresDominioDeclarados.Should().HaveCount(7);
+        fatos.Single(static f => f.Codigo == "CATEGORIAS_RENDA_FAMILIA").Binding.Should().Be("RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA");
     }
 
     /// <summary>A condição de atendimento que dispara o documento: cada documento tem uma só cláusula.</summary>

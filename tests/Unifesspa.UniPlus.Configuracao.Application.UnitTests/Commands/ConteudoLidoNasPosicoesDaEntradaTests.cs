@@ -114,7 +114,7 @@ public sealed class ConteudoLidoNasPosicoesDaEntradaTests
 
     private static EntradaDoGrupoColetadoDeTeste Grupo(string codigo, int ordem) =>
         EntradaDoGrupoColetadoDeTeste.Compondo(codigo, ordem).ComRotulo("Composição").NaSecao("DADOS")
-            .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("MAIOR_IDADE", 0), Campo("SEM_RENDA", 1));
+            .ComOcorrencias(1, 10).ComObrigatoriedade("SEMPRE").ComCampos(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), Campo("SEM_RENDA_MEMBRO_FAMILIA", 1));
 
     private static DocumentoExigidoDoModeloInput DocumentoLido() =>
         new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", []), null);

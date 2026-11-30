@@ -19,8 +19,8 @@ public sealed class GrafoDoGrupoTests
     public void ValidarColeta_ItemQueCitaCampoDoGrupo_RecusaComoMembroForaDoGrupo()
     {
         DomainError? erro = Validar(
-            [Item("RENDA", 2, "PARENTESCO")],
-            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0))]);
+            [Item("RENDA", 2, "PARENTESCO_MEMBRO_FAMILIA")],
+            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -30,7 +30,7 @@ public sealed class GrafoDoGrupoTests
     {
         DomainError? erro = Validar(
             [],
-            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0)), Grupo("BENS", 2, [], Subitem("VALOR", 0, "PARENTESCO"))]);
+            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)), Grupo("BENS", 2, [], Subitem("VALOR", 0, "PARENTESCO_MEMBRO_FAMILIA"))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -40,7 +40,7 @@ public sealed class GrafoDoGrupoTests
     {
         DomainError? erro = Validar(
             [],
-            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0)), Grupo("BENS", 2, ["PARENTESCO"], Subitem("VALOR", 0))]);
+            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)), Grupo("BENS", 2, ["PARENTESCO_MEMBRO_FAMILIA"], Subitem("VALOR", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -50,10 +50,10 @@ public sealed class GrafoDoGrupoTests
     {
         DomainError? erro = GrafoDoFormulario.ValidarColeta(
             [],
-            [new PaginaDoGrafo("RENDA", 1, ["PARENTESCO"])],
+            [new PaginaDoGrafo("RENDA", 1, ["PARENTESCO_MEMBRO_FAMILIA"])],
             NenhumConhecidoAntes,
             SemDerivacoes,
-            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0))]);
+            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -66,7 +66,7 @@ public sealed class GrafoDoGrupoTests
             [new PaginaDoGrafo("FAMILIA", 1, ["RENDA"])],
             NenhumConhecidoAntes,
             SemDerivacoes,
-            [new GrupoDoGrafo("COMPOSICAO", 1, "FAMILIA", [], [Subitem("PARENTESCO", 0)])]);
+            [new GrupoDoGrafo("COMPOSICAO", 1, "FAMILIA", [], [Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)])]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
     }
@@ -74,10 +74,10 @@ public sealed class GrafoDoGrupoTests
     [Fact]
     public void CitacaoInvalida_TermoQueCitaCampoDoGrupo_RecusaComoMembroForaDoGrupo()
     {
-        GrupoDoGrafo grupo = Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0));
+        GrupoDoGrafo grupo = Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0));
 
         DomainError? erro = GrafoDoFormulario.CitacaoInvalida(
-            [], [], [new TermoDoGrafo("BANCO_CENTRAL", ["PARENTESCO"])], Dependencias([]), [grupo]);
+            [], [], [new TermoDoGrafo("BANCO_CENTRAL", ["PARENTESCO_MEMBRO_FAMILIA"])], Dependencias([]), [grupo]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -89,7 +89,7 @@ public sealed class GrafoDoGrupoTests
     {
         DomainError? erro = Validar(
             [],
-            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", ordemDoCitado), Subitem("SOB_GUARDA", 1, "PARENTESCO"))]);
+            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", ordemDoCitado), Subitem("SOB_GUARDA_MEMBRO_FAMILIA", 1, "PARENTESCO_MEMBRO_FAMILIA"))]);
 
         erro?.Code.Should().Be(esperado);
         (erro is null).Should().Be(esperado is null);
@@ -113,7 +113,7 @@ public sealed class GrafoDoGrupoTests
     {
         DomainError? erro = Validar(
             [Item("CONCORRER_RENDA", 2)],
-            [Grupo("COMPOSICAO", 1, ["CONCORRER_RENDA"], Subitem("PARENTESCO", 0))]);
+            [Grupo("COMPOSICAO", 1, ["CONCORRER_RENDA"], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoPosterior);
     }
@@ -127,7 +127,7 @@ public sealed class GrafoDoGrupoTests
     {
         DomainError? erro = Validar(
             [Item("RENDA", 0)],
-            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0)), Grupo(codigoDoSegundoGrupo, 2, [], Subitem(campoDoSegundoGrupo, 0))]);
+            [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0)), Grupo(codigoDoSegundoGrupo, 2, [], Subitem(campoDoSegundoGrupo, 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.FatoDuplicado);
     }
@@ -145,7 +145,7 @@ public sealed class GrafoDoGrupoTests
         }
 
         DomainError? erro = GrafoDoFormulario.ValidarColeta(
-            [], [], conhecidosAntes, derivacoes, [Grupo("RENDA_PER_CAPITA", 1, [], Subitem("PARENTESCO", 0))]);
+            [], [], conhecidosAntes, derivacoes, [Grupo("RENDA_PER_CAPITA", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.FatoDuplicado);
     }
@@ -164,7 +164,7 @@ public sealed class GrafoDoGrupoTests
     [Fact]
     public void ValidarColeta_GrupoNaOrdemDeUmItem_Recusa()
     {
-        DomainError? erro = Validar([Item("RENDA", 1)], [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0))]);
+        DomainError? erro = Validar([Item("RENDA", 1)], [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.OrdemDuplicada);
     }
@@ -172,7 +172,7 @@ public sealed class GrafoDoGrupoTests
     [Fact]
     public void ValidarColeta_DoisCamposDoGrupoNaMesmaOrdem_Recusa()
     {
-        DomainError? erro = Validar([], [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO", 0), Subitem("IDADE", 0))]);
+        DomainError? erro = Validar([], [Grupo("COMPOSICAO", 1, [], Subitem("PARENTESCO_MEMBRO_FAMILIA", 0), Subitem("IDADE", 0))]);
 
         erro!.Code.Should().Be(GrafoFormularioErrorCodes.OrdemDuplicada);
     }

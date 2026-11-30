@@ -131,7 +131,7 @@ public sealed class DefinirFatosColetadosCommandValidatorTests
 
     private static GrupoColetadoInput? GrupoAdulterado(string caso)
     {
-        FatoColetadoInput campo = Item("PARENTESCO", "Parentesco", "ESCOLHA_UNICA").Construir();
+        FatoColetadoInput campo = Item("PARENTESCO_MEMBRO_FAMILIA", "Parentesco", "ESCOLHA_UNICA").Construir();
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").NaSecao("DADOS")
             .ComOcorrencias(0, 5).ComCampos(campo).Construir();
         return caso switch

@@ -186,7 +186,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
         GrupoColetado composicao = GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(FatoColetadoDeTeste.Coletando("MAIOR_IDADE", 0).ComRotulo("Maior de idade").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+            .ComCampos(FatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
         Result formulario = processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, fase.Id, null, FormularioDeTeste.Paginas());
         formulario.IsSuccess.Should().BeTrue(formulario.Error?.Message);

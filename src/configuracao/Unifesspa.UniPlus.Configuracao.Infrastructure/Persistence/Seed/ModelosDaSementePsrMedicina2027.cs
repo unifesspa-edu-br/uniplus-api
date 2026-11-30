@@ -278,9 +278,9 @@ internal static class ModelosDaSementePsrMedicina2027
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre),
             [
                 Campo(CandidatoComoMembro.FatoParentesco, 1, null, "Parentesco com você", TipoDeCampo.EscolhaUnica, null),
-                Campo("CATEGORIA_RENDA", 2, null, "Fontes de renda desta pessoa", TipoDeCampo.EscolhaMultipla,
+                Campo("CATEGORIA_RENDA_MEMBRO_FAMILIA", 2, null, "Fontes de renda desta pessoa", TipoDeCampo.EscolhaMultipla,
                     "Marque todas. Elas definem os documentos de renda a apresentar."),
-                Campo("SOB_GUARDA", 3, null, "É menor de idade sob guarda?", TipoDeCampo.SimOuNao,
+                Campo("SOB_GUARDA_MEMBRO_FAMILIA", 3, null, "É menor de idade sob guarda?", TipoDeCampo.SimOuNao,
                     "Sob a sua guarda ou a de alguém da família."),
             ]);
 

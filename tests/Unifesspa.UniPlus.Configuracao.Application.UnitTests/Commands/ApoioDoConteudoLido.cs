@@ -35,7 +35,7 @@ internal static class ApoioDoConteudoLido
     internal static IReadOnlyList<string> CamposRecusadosDoItemCom(RestricaoValorInput restricao)
     {
         LeituraDoConteudo leitura = new(Formatos);
-        leitura.Ler(new ConteudoDoModeloInput(null, [Item("MAIOR_IDADE", 0).ComRestricoes(restricao).Construir()], [], [], []));
+        leitura.Ler(new ConteudoDoModeloInput(null, [Item("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRestricoes(restricao).Construir()], [], [], []));
         return [.. leitura.Recusas.Select(static e => e.Field!)];
     }
 
@@ -75,7 +75,7 @@ internal static class ApoioDoConteudoLido
             .ComRestricoes(ElementoNulo<RestricaoValorInput>(), new RestricaoValorInput("DESCONHECIDA"))
             .ComImpedimento(new ImpedimentoInput(PredicadoSemCondicao, null))
             .Construir(),
-        Item("MAIOR_IDADE", 2).ComObrigatoriedade("QUANDO").ComImpedimento(new ImpedimentoInput(null, null)).Construir(),
+        Item("DECLARA_IRPF_MEMBRO_FAMILIA", 2).ComObrigatoriedade("QUANDO").ComImpedimento(new ImpedimentoInput(null, null)).Construir(),
     ];
 
     internal static Recusa[] RecusasDosItens() =>
@@ -113,7 +113,7 @@ internal static class ApoioDoConteudoLido
         GrupoValido() with
         {
             Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("QUANDO", PredicadoSemCondicao), PredicadoSemCondicao),
-            Subitens = [ElementoNulo<FatoColetadoInput>(), Item("MAIOR_IDADE", 1).ExibidoQuando(PredicadoSemCondicao).Construir()],
+            Subitens = [ElementoNulo<FatoColetadoInput>(), Item("DECLARA_IRPF_MEMBRO_FAMILIA", 1).ExibidoQuando(PredicadoSemCondicao).Construir()],
         },
         GrupoValido() with { Regras = new ExibicaoEObrigatoriedadeInput(new ObrigatoriedadeInput("TALVEZ"), null) },
     ];
@@ -131,7 +131,7 @@ internal static class ApoioDoConteudoLido
     ];
 
     internal static Recusa ParentescoAusente(string grupo) =>
-        ($"{grupo}.subitens", GrupoFormularioErrorCodes.CandidatoComoMembroIncompleto, "O grupo que inclui o candidato pede o parentesco (PARENTESCO) em cada ocorrência.");
+        ($"{grupo}.subitens", GrupoFormularioErrorCodes.CandidatoComoMembroIncompleto, "O grupo que inclui o candidato pede o parentesco (PARENTESCO_MEMBRO_FAMILIA) em cada ocorrência.");
 
     internal static DocumentoExigidoDoModeloInput[] DocumentosRecusados() =>
     [
@@ -160,9 +160,9 @@ internal static class ApoioDoConteudoLido
         EntradaDoFatoColetadoDeTeste.Coletando("CPF_RESPONSAVEL")
             .ComRotulo("CPF do responsável").DoTipo("TEXTO").ComAjuda("Ajuda").PedindoConfirmacao().NaSecao("DADOS")
             .ExibidoQuando(Quando("CERTIFICADO"))
-            .ComObrigatoriedade("QUANDO", Quando("MAIOR_IDADE"))
+            .ComObrigatoriedade("QUANDO", Quando("DECLARA_IRPF_MEMBRO_FAMILIA"))
             .ComRestricoes(new RestricaoValorInput("TAMANHO_TEXTO", 11, 11))
-            .ComImpedimento(new ImpedimentoInput(Quando("SEM_RENDA"), "Mensagem"))
+            .ComImpedimento(new ImpedimentoInput(Quando("SEM_RENDA_MEMBRO_FAMILIA"), "Mensagem"))
             .Construir();
 
     internal static ItemDoModelo ItemEsperado() =>
@@ -174,9 +174,9 @@ internal static class ApoioDoConteudoLido
             "CPF",
             new RegrasDoCampo(
                 Predicado("CERTIFICADO"),
-                Obrigatoriedade.Quando(Predicado("MAIOR_IDADE")),
+                Obrigatoriedade.Quando(Predicado("DECLARA_IRPF_MEMBRO_FAMILIA")),
                 [RestricoesDeValor.Tamanho(11, 11).Value!],
-                new Impedimento(Predicado("SEM_RENDA"), "Mensagem")));
+                new Impedimento(Predicado("SEM_RENDA_MEMBRO_FAMILIA"), "Mensagem")));
 
     internal static TermoExigidoInput TermoValido() =>
         EntradaDoTermoExigidoDeTeste.Exigindo("TERMO_USO").DaVersao(TermoId, VersaoId).ExibidoQuando(Quando("CERTIFICADO")).ComObrigatoriedade("NUNCA").Construir();
@@ -186,13 +186,13 @@ internal static class ApoioDoConteudoLido
 
     internal static GrupoColetadoInput GrupoValido() =>
         EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").NaSecao("DADOS").ComOcorrencias(1, 5).IncluindoOCandidato()
-            .ExibidoQuando(Quando("CERTIFICADO")).ComObrigatoriedade("SEMPRE").ComCampos(Item("MAIOR_IDADE", 0).Construir()).Construir();
+            .ExibidoQuando(Quando("CERTIFICADO")).ComObrigatoriedade("SEMPRE").ComCampos(Item("DECLARA_IRPF_MEMBRO_FAMILIA", 0).Construir()).Construir();
 
     internal static GrupoDoModelo GrupoEsperado() =>
         new("COMPOSICAO", 1, "DADOS", "Composição", new OcorrenciasDoGrupo(1, 5, true),
             new ExibicaoEObrigatoriedade(Predicado("CERTIFICADO"), Obrigatoriedade.Sempre),
             [new ItemDoModelo(
-                "MAIOR_IDADE", 0, null, new ApresentacaoDoCampo("MAIOR_IDADE", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []))]);
+                "DECLARA_IRPF_MEMBRO_FAMILIA", 0, null, new ApresentacaoDoCampo("DECLARA_IRPF_MEMBRO_FAMILIA", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []))]);
 
     internal static DocumentoExigidoDoModeloInput DocumentoValido() =>
         new("INSCRICAO", "LAUDO_MEDICO", new IndeferimentoDoDocumentoDoModeloInput(true, "RETIRA_O_ACRESCIMO", [new BaseLegalDoModeloInput("Lei 12.711/2012", "FEDERAL", "RESOLVIDO", null)]), Quando("CERTIFICADO"), PorOpcao: new ExigenciaPorOpcaoInput("CONDICAO", ["OUTRA", "TERCEIRA"]));

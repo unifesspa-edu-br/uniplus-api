@@ -99,7 +99,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
     [Fact(DisplayName = "O rótulo do grupo e o código do campo de grupo são recusados no caminho do grupo")]
     public void Grupo_RotuloECampo_Recusa()
     {
-        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, null, Item("MAIOR_IDADE"), Item(ComNulo, 1).ComRotulo("Maior idade")) with { Rotulo = ComNulo };
+        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, null, Item("DECLARA_IRPF_MEMBRO_FAMILIA"), Item(ComNulo, 1).ComRotulo("Maior idade")) with { Rotulo = ComNulo };
 
         CamposRecusados(Vazio with { Grupos = [grupo] }).Should().Equal("grupos[0].rotulo", "grupos[0].subitens[1].fatoCodigo");
     }
@@ -127,8 +127,8 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
     [Fact(DisplayName = "A exibição e a obrigatoriedade do campo de grupo são recusadas na precondição e no predicado de obrigatoriedade")]
     public void Subitem_ExibicaoEObrigatoriedade_RecusaNosCamposDoContrato()
     {
-        ItemDoModelo subitem = Item("SEM_RENDA", 1, QuandoOValorE(ValorComNulo)).ComObrigatoriedade(Obrigatoriedade.Quando(QuandoOValorE(ValorComNulo)));
-        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, null, Item("MAIOR_IDADE"), subitem);
+        ItemDoModelo subitem = Item("SEM_RENDA_MEMBRO_FAMILIA", 1, QuandoOValorE(ValorComNulo)).ComObrigatoriedade(Obrigatoriedade.Quando(QuandoOValorE(ValorComNulo)));
+        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, null, Item("DECLARA_IRPF_MEMBRO_FAMILIA"), subitem);
 
         CamposRecusados(Vazio with { Grupos = [grupo] }).Should().Equal("grupos[0].subitens[1].regras.exibicao", "grupos[0].subitens[1].regras.obrigatoriedade.predicado");
     }
@@ -136,7 +136,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
     [Fact(DisplayName = "A exibição do grupo é recusada na exibição e a obrigatoriedade no predicado de obrigatoriedade")]
     public void Grupo_ExibicaoEObrigatoriedade_RecusaNosCamposDoContrato()
     {
-        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, QuandoOValorE(ValorComNulo), Item("MAIOR_IDADE"))
+        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, QuandoOValorE(ValorComNulo), Item("DECLARA_IRPF_MEMBRO_FAMILIA"))
             .ComObrigatoriedade(Obrigatoriedade.Quando(QuandoOValorE(ValorComNulo)));
 
         CamposRecusados(Vazio with { Grupos = [grupo] }).Should().Equal("grupos[0].regras.exibicao", "grupos[0].regras.obrigatoriedade.predicado");
@@ -183,7 +183,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
         ItemDoModelo campo = Item("CERTIFICADO", exibicao: ruim)
             .ComObrigatoriedade(Obrigatoriedade.Quando(ruim))
             .ComImpedimento(new Impedimento(ruim, "Já possui o certificado."));
-        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, ruim, Item("MAIOR_IDADE")).ComObrigatoriedade(Obrigatoriedade.Quando(ruim));
+        GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, ruim, Item("DECLARA_IRPF_MEMBRO_FAMILIA")).ComObrigatoriedade(Obrigatoriedade.Quando(ruim));
         TermoDoModelo termo = Termo("LGPD", exibicao: ruim).ComObrigatoriedade(Obrigatoriedade.Quando(ruim));
 
         return Vazio with { Paginas = [Pagina(exibicao: ruim)], Itens = [campo], Grupos = [grupo], Termos = [termo], ConjuntoDeDocumentos = Conjunto(Documento("LAUDO", ruim)) };

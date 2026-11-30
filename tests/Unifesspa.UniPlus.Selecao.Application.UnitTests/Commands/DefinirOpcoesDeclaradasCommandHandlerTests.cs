@@ -24,8 +24,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
 {
     [Theory]
-    [InlineData(" CATEGORIA_RENDA")]
-    [InlineData("CATEGORIA_RENDA ")]
+    [InlineData(" CATEGORIA_RENDA_MEMBRO_FAMILIA")]
+    [InlineData("CATEGORIA_RENDA_MEMBRO_FAMILIA ")]
     [InlineData("categoria_renda")]
     public async Task Handle_CodigoDeFatoDiferenteDoCatalogo_Recusa(string codigo)
     {
@@ -70,7 +70,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
         IFatoCandidatoReader reader = CriarReader();
 
         Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
-            new DefinirOpcoesDeclaradasCommand(processo.Id, "CATEGORIA_RENDA", [new OpcaoDeclaradaInput("URBANA", "Urbana")]),
+            new DefinirOpcoesDeclaradasCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new OpcaoDeclaradaInput("URBANA", "Urbana")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(OpcaoDeclaradaFatoErrorCodes.ReferenciadaPorExigenciaViva);
@@ -80,7 +80,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
     {
         ProcessoSeletivo processo = CriarProcesso();
         IProcessoSeletivoRepository repositorio = CriarRepositorio(processo);
-        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CATEGORIA_RENDA", [new("RURAL", "")]);
+        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]);
 
         Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
             comando, repositorio, CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
@@ -146,7 +146,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
     public async Task Handle_OpcaoSemCodigoNemRotulo_AcumulaOsDoisCampos(string? valor)
     {
         ProcessoSeletivo processo = CriarProcesso();
-        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CATEGORIA_RENDA", [new(valor, valor), new("RURAL", null)]);
+        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new(valor, valor), new("RURAL", null)]);
 
         Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
             comando, CriarRepositorio(processo), CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
@@ -159,7 +159,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
 
     private static Task<Result> HandleOpcaoSemRotuloAsync(IProcessoSeletivoRepository repositorio, IFatoCandidatoReader reader, Guid processoId) =>
         DefinirOpcoesDeclaradasCommandHandler.Handle(
-            new DefinirOpcoesDeclaradasCommand(processoId, "CATEGORIA_RENDA", [new("RURAL", "")]),
+            new DefinirOpcoesDeclaradasCommand(processoId, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
     private static ProcessoSeletivo CriarProcesso() => ProcessoSeletivo.Criar(
@@ -170,7 +170,7 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
     private static void PrepararRegras(ProcessoSeletivo processo)
     {
         processo.DefinirOpcoesDeclaradas(
-            "CATEGORIA_RENDA", [OpcaoDeclaradaFato.Criar("CATEGORIA_RENDA", "RURAL", "Rural", 0).Value!])
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA", [OpcaoDeclaradaFato.Criar("CATEGORIA_RENDA_MEMBRO_FAMILIA", "RURAL", "Rural", 0).Value!])
             .IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao(
         [
@@ -184,15 +184,15 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
 
     private static IFatoCandidatoReader CriarReader()
     {
-        FatoCandidatoView membro = new(Guid.CreateVersion7(), "CATEGORIA_RENDA", "Categoria de renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
-            CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "HABILITACAO", "CAMPO_FORMULARIO:CATEGORIA_RENDA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
+        FatoCandidatoView membro = new(Guid.CreateVersion7(), "CATEGORIA_RENDA_MEMBRO_FAMILIA", "Categoria de renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
+            CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "HABILITACAO", "CAMPO_FORMULARIO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
         IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
-        reader.ObterPorCodigoAsync("CATEGORIA_RENDA", Arg.Any<CancellationToken>()).Returns(membro);
+        reader.ObterPorCodigoAsync("CATEGORIA_RENDA_MEMBRO_FAMILIA", Arg.Any<CancellationToken>()).Returns(membro);
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
         [
             membro,
             new FatoCandidatoView(Guid.CreateVersion7(), "CATEGORIAS_RENDA_FAMILIA", "Categorias de renda da família", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao),
-                CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+                CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
         ]));
 
         return reader;

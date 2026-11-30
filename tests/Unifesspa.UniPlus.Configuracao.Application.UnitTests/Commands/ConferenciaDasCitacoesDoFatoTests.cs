@@ -54,7 +54,7 @@ public sealed class ConferenciaDasCitacoesDoFatoTests
     {
         DefinicaoDoFato fonteNova = Definicao(TipoDoDado.Opcao, FonteValoresFato.OpcoesDoProcesso, escopo: EscopoFato.MembroGrupo);
 
-        List<FieldError> erros = Conferir(new CatalogoDeFatosBuilder(), "CATEGORIA_RENDA", fonteNova);
+        List<FieldError> erros = Conferir(new CatalogoDeFatosBuilder(), "CATEGORIA_RENDA_MEMBRO_FAMILIA", fonteNova);
 
         erros.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
             e.Field == "citacoes.agregados.CATEGORIAS_RENDA" && e.Error.Code == FatoCandidatoErrorCodes.AlteracaoQuebraAgregadoDoFato);
@@ -99,7 +99,7 @@ public sealed class ConferenciaDasCitacoesDoFatoTests
         DefinicaoDoFato outraFinalidade = Definicao(
             TipoDoDado.Opcao, FonteValoresFato.Catalogo, "HABILITACAO", EscopoFato.MembroGrupo, "Outra finalidade.");
 
-        List<FieldError> erros = Conferir(montagem, "CATEGORIA_RENDA", outraFinalidade);
+        List<FieldError> erros = Conferir(montagem, "CATEGORIA_RENDA_MEMBRO_FAMILIA", outraFinalidade);
 
         erros.Should().BeEmpty();
     }

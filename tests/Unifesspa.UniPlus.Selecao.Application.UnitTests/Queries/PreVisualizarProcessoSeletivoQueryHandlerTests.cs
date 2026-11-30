@@ -243,7 +243,7 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
     private static OcorrenciaSimuladaInput Membro(string id, string categoriaRenda, bool menorSobGuarda) =>
         new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
         {
-            ["CATEGORIA_RENDA"] = Json(categoriaRenda),
+            ["CATEGORIA_RENDA_MEMBRO_FAMILIA"] = Json(categoriaRenda),
             ["MENOR_SOB_GUARDA"] = Json(menorSobGuarda),
         });
 
@@ -289,7 +289,7 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
         .ExibidoQuando(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("COR_RACA", Operador.AlgumDe, Json(new[] { "PRETA", "PARDA", "INDIGENA" })).Value!)]).Value!)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComCampos(
-            FatoColetadoDeTeste.Coletando("CATEGORIA_RENDA", 0)
+            FatoColetadoDeTeste.Coletando("CATEGORIA_RENDA_MEMBRO_FAMILIA", 0)
                 .ComRotulo("Categoria de renda")
                 .DoTipo(TipoDeCampo.EscolhaUnica)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -334,12 +334,12 @@ public sealed class PreVisualizarProcessoSeletivoQueryHandlerTests
         leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
         [
             .. CadastrosVivos.FatosDeModalidade(),
-            Membro("CATEGORIA_RENDA", TipoDoDado.Opcao, ["URBANO", "RURAL"]),
+            Membro("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, ["URBANO", "RURAL"]),
             Membro("MENOR_SOB_GUARDA", TipoDoDado.SimOuNao, null),
             new(Guid.CreateVersion7(), "VINCULO_PARFOR", "Vínculo com o PARFOR", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "INSCRICAO",
                 "CAMPO_FORMULARIO:VINCULO_PARFOR", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
             new(Guid.CreateVersion7(), "CATEGORIAS_RENDA_FAMILIA", "Categorias de renda da família", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
-                null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+                null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
         ]));
         return leitor;
     }
