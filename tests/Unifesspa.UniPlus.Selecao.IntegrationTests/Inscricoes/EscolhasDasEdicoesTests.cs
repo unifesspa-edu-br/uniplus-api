@@ -7,10 +7,12 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -21,6 +23,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -176,8 +180,8 @@ public sealed class EscolhasDasEdicoesTests
     private async Task<ProcessoSeletivo> RetificarOfertaAsync(string nome, Guid processoId, DadosEdital dados)
     {
         ProcessoSeletivo retificado = Processo(nome);
-        retificado.DefinirOpcoesDeclaradas(Dado,
-            [OpcaoDeclaradaFato.Criar(Dado, "2026", "ENEM 2026 retificado", 0).Value!]).IsSuccess.Should().BeTrue();
+        DefinirEdicoesDoEnem(retificado,
+            [OpcaoDoDado.Criar(Dado, "2026", "ENEM 2026 retificado", 0).Value!], 1);
         await using UniPlusDbContext divulgacao = _cenario.CriarDbContext();
         await DivulgarRetificacaoAsync(divulgacao, processoId, retificado, dados);
         return retificado;
@@ -271,8 +275,8 @@ public sealed class EscolhasDasEdicoesTests
     private async Task DivulgarNovaOfertaAsync(Guid processoId, DadosEdital dados)
     {
         ProcessoSeletivo retificado = Processo(nameof(Correcao_ComDuasEdicoes_ComprovantesMostramAVersaoFixada));
-        retificado.DefinirOpcoesDeclaradas(Dado,
-            [OpcaoDeclaradaFato.Criar(Dado, "2025", "Novo rótulo", 0).Value!]).IsSuccess.Should().BeTrue();
+        DefinirEdicoesDoEnem(retificado,
+            [OpcaoDoDado.Criar(Dado, "2025", "Novo rótulo", 0).Value!], 1);
         await using UniPlusDbContext divulgacao = _cenario.CriarDbContext();
         await DivulgarRetificacaoAsync(divulgacao, processoId, retificado, dados);
     }
@@ -307,12 +311,32 @@ public sealed class EscolhasDasEdicoesTests
             .ExibidoQuando(ocultavel ? Clausulas([("INFORMAR_ENEM", true)]) : null)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).NaSecao(FormularioDeTeste.Secao).Construir();
         FatoColetado controle = FatoColetadoDeTeste.Coletando("INFORMAR_ENEM", 1).NaSecao(FormularioDeTeste.Secao).Construir();
-        ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, camposAdicionais: ocultavel ? [controle, campo] : [campo]);
-        processo.DefinirOpcoesDeclaradas(Dado,
-            [OpcaoDeclaradaFato.Criar(Dado, "2024", "ENEM 2024", 0).Value!, OpcaoDeclaradaFato.Criar(Dado, "2025", "ENEM 2025", 1).Value!])
-            .IsSuccess.Should().BeTrue();
+        ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, camposAdicionais: ocultavel ? [controle, campo] : [campo],
+            grupoAreaEnem: ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"));
+        DefinirClassificacaoEnem(processo);
+        DefinirEdicoesDoEnem(processo,
+            [OpcaoDoDado.Criar(Dado, "2024", "ENEM 2024", 0).Value!, OpcaoDoDado.Criar(Dado, "2025", "ENEM 2025", 1).Value!,
+             OpcaoDoDado.Criar(Dado, "2027", "ENEM 2027", 2).Value!], 3);
         return processo;
     }
+
+    private static void DefinirEdicoesDoEnem(ProcessoSeletivo processo, IReadOnlyList<OpcaoDoDado> opcoes, int quantidadeMaxima) =>
+        processo.DefinirOpcoesDoDado(Dado, opcoes, quantidadeMinimaDeEscolhas: null, quantidadeMaximaDeEscolhas: quantidadeMaxima,
+            new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []), CatalogoDeLeiautesDoInep.Padrao)
+            .IsSuccess.Should().BeTrue();
+
+    private static void DefinirClassificacaoEnem(ProcessoSeletivo processo) =>
+        processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+        {
+            RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.MediaPonderada.Codigo(), "v1", new string('b', 64)),
+            RegraArredondamento = ReferenciaRegra.De(RegraDeArredondamentoDaNota.Truncar.Codigo(), "v1", new string('c', 64)),
+            CasasArredondamento = 2,
+            RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", new string('d', 64)),
+            BaseadoEmEnem = true,
+            ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
+            QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
+            EscalaNotaFinal = 100m,
+        }).Value!).IsSuccess.Should().BeTrue();
 
     private static InscricaoRequest Pedido(ProcessoSeletivo processo, params string[] edicoes) =>
         PedidoDeEnvio(processo, new Dictionary<string, JsonElement> { [Dado] = JsonSerializer.SerializeToElement(edicoes) });

@@ -205,8 +205,8 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         return new(cenario, [cenario.Inscricao],
             [Campo("EDICOES_DO_ENEM", 0, TipoDeCampo.EscolhaMultipla, cenario.Inscricao)], [], [])
         {
-            Opcoes = [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2024", "ENEM 2024", 0).Value!,
-                OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2025", "ENEM 2025", 1).Value!],
+            Opcoes = [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2024", "ENEM 2024", 0).Value!,
+                OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2025", "ENEM 2025", 1).Value!],
             Valores = new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>
             {
                 ["EDICOES_DO_ENEM"] = [new("2024", "ENEM 2024", 0), new("2025", "ENEM 2025", 1)],
@@ -309,7 +309,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         public IReadOnlyList<DefinicaoAgregado> Agregados { get; init; } = [];
 
-        public IReadOnlyList<OpcaoDeclaradaFato> Opcoes { get; init; } = [];
+        public IReadOnlyList<OpcaoDoDado> Opcoes { get; init; } = [];
 
         public FormularioApresentado? Projetar(string codigo)
         {
