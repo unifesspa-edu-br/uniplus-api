@@ -286,8 +286,8 @@ internal static class FormularioDeTeste
     /// </summary>
     public static FatoColetado CampoDaEdicaoDoEnem(int ordem) =>
         FatoColetadoDeTeste.Coletando(EdicoesDoEnem.Fato, ordem)
-            .ComRotulo("Qual edição do ENEM você vai usar?")
-            .DoTipo(TipoDeCampo.EscolhaUnica)
+            .ComRotulo("Quais edições do ENEM você vai usar?")
+            .DoTipo(TipoDeCampo.EscolhaMultipla)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemValoresColeta.OpcoesDoProcesso)
             .Construir();

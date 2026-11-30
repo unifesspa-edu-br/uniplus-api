@@ -171,7 +171,7 @@ internal static class PayloadsDoEnvelopeFechado
         FormularioDeInscricaoHttp.Item(
             "BAIXA_RENDA", 0, "Baixa renda", TipoDeCampo.SimOuNao.Codigo(),
             exibicao: new[] { new[] { new { fato = "COR_RACA", @operador = Operador.Igual.Codigo(), valor = "PRETA" } } }),
-        FormularioDeInscricaoHttp.Item("EDICOES_DO_ENEM", 1, "Qual edição do ENEM você vai usar?", TipoDeCampo.EscolhaUnica.Codigo()),
+        FormularioDeInscricaoHttp.Item("EDICOES_DO_ENEM", 1, "Quais edições do ENEM você vai usar?", TipoDeCampo.EscolhaMultipla.Codigo()),
         .. PerguntasDaReserva(),
     ];
 

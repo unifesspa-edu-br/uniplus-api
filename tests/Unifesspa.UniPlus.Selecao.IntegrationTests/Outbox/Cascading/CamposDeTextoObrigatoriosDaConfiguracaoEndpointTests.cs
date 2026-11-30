@@ -58,7 +58,7 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
     [InlineData("""{ "opcoes": [{ "codigo": "", "rotulo": "" }] }""")]
     public async Task Opcao_SemCodigoNemRotulo_RecusaOsCampos(string corpo)
     {
-        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/EDICAO_ENEM/opcoes", corpo);
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/EDICOES_DO_ENEM/opcoes", corpo);
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
