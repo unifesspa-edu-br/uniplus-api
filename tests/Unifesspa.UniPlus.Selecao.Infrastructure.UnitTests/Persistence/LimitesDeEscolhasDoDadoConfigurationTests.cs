@@ -7,9 +7,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 public sealed class LimitesDeEscolhasDoDadoConfigurationTests
 {
     [Theory]
-    [InlineData("ck_limites_escolhas_minima", "quantidade_minima_de_escolhas >= 0")]
-    [InlineData("ck_limites_escolhas_maxima", "quantidade_maxima_de_escolhas >= 1")]
-    [InlineData("ck_limites_escolhas_intervalo", "quantidade_minima_de_escolhas <= quantidade_maxima_de_escolhas")]
+    [InlineData("ck_limites_de_escolhas_do_dado_minima", "quantidade_minima_de_escolhas >= 0")]
+    [InlineData("ck_limites_de_escolhas_do_dado_maxima", "quantidade_maxima_de_escolhas >= 1")]
+    [InlineData("ck_limites_de_escolhas_do_dado_intervalo", "quantidade_minima_de_escolhas <= quantidade_maxima_de_escolhas")]
     public void Restricao_Quantidade_ConfereIntervalo(string nome, string sql)
     {
         ModeloDaSelecao.SqlDaRestricao(typeof(LimitesDeEscolhasDoDado), nome).Should().Be(sql);
@@ -18,7 +18,7 @@ public sealed class LimitesDeEscolhasDoDadoConfigurationTests
     [Fact]
     public void Indice_ProcessoEDado_EhUnico()
     {
-        IndiceDoModelo indice = ModeloDaSelecao.Indice("limites_de_escolhas_do_dado", "ux_limites_escolhas_processo_dado");
+        IndiceDoModelo indice = ModeloDaSelecao.Indice("limites_de_escolhas_do_dado", "ux_limites_de_escolhas_do_dado_processo_dado");
 
         indice.Unico.Should().BeTrue();
         indice.Colunas.Should().Equal("ProcessoSeletivoId", "CodigoDoDado");
