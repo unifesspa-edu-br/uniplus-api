@@ -45,7 +45,7 @@ public sealed class OpcoesDeclaradasEndpointTests
             new { itens = Array.Empty<object>(), grupos = Array.Empty<object>() });
 
     private static async Task DeclareAsEdicoesDoEnemAsync(HttpClient client, Guid processoId) =>
-        await PutSemConteudoAsync(client, $"/api/selecao/processos-seletivos/{processoId}/fatos/EDICAO_ENEM/opcoes",
+        await PutSemConteudoAsync(client, $"/api/selecao/processos-seletivos/{processoId}/fatos/EDICOES_DO_ENEM/opcoes",
             new { opcoes = new[] { new { codigo = "2026", rotulo = "ENEM 2026" }, new { codigo = "2025", rotulo = "ENEM 2025" } } });
 
     private static async Task PutSemConteudoAsync(HttpClient client, string rota, object corpo)
@@ -70,12 +70,12 @@ public sealed class OpcoesDeclaradasEndpointTests
         processo.RootElement.GetProperty("formularios").EnumerateArray()
             .SelectMany(static f => FormularioNaRespostaDoProcesso.Itens(f))
             .Select(static f => f.GetProperty("fatoCodigo").GetString())
-            .Should().NotContain("EDICAO_ENEM");
+            .Should().NotContain("EDICOES_DO_ENEM");
 
     private static void ConfiraAsEdicoesDeclaradasNaOrdem(JsonDocument processo)
     {
         JsonElement edicoes = processo.RootElement.GetProperty("opcoesDeclaradas").EnumerateArray()
-            .Single(static o => o.GetProperty("fatoCodigo").GetString() == "EDICAO_ENEM");
+            .Single(static o => o.GetProperty("fatoCodigo").GetString() == "EDICOES_DO_ENEM");
         edicoes.GetProperty("opcoes").EnumerateArray()
             .Select(static o => (o.GetProperty("codigo").GetString(), o.GetProperty("rotulo").GetString(), o.GetProperty("ordem").GetInt32()))
             .Should().Equal(("2026", "ENEM 2026", 0), ("2025", "ENEM 2025", 1));
