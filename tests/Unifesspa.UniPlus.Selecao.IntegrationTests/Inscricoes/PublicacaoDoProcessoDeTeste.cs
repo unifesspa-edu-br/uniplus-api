@@ -21,6 +21,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>Publica e divulga o processo com os repositórios de produção, e grava e divulga a retificação que o sucede.</summary>
 internal static class PublicacaoDoProcessoDeTeste
 {
+    private static readonly DateTimeOffset InstantePadrao = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly SnapshotPublicacaoCanonicalizer Canonicalizer = new();
 
     /// <summary>O congelamento do processo como a publicação o faz, com os valores selecionáveis do conjunto básico e os dos campos.</summary>
@@ -77,20 +79,30 @@ internal static class PublicacaoDoProcessoDeTeste
     internal static async Task<(Guid ProcessoId, DadosEdital Dados)> PublicarEDivulgarAsync(
         UniPlusDbContext db,
         ProcessoSeletivo processo,
-        IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? valoresDosCampos = null)
+        IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? valoresDosCampos = null,
+        bool processoJaGravado = false,
+        TimeProvider? relogio = null)
     {
-        await db.ProcessosSeletivos.AddAsync(processo);
+        await AdicionarSeNovoAsync(db, processo, processoJaGravado);
         await db.SaveChangesAsync();
 
         DadosEdital dados = DadosDoEdital();
         SnapshotCanonico congelado = CongelarProcesso(processo, dados, HashDoDocumento, valoresDosCampos);
-        VersaoConfiguracao versao = Publicar(processo, dados, congelado, HashDoDocumento);
+        VersaoConfiguracao versao = Publicar(processo, dados, congelado, HashDoDocumento, relogio ?? new RelogioFixo(InstantePadrao));
         ProcessoSeletivoRepository processoRepository = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         await processoRepository.AdicionarVersaoConfiguracaoAsync(versao, CancellationToken.None);
-        await DivulgarAsync(db, processo, versao, dados, HashDoDocumento);
+        await DivulgarAsync(db, processo, versao, dados, HashDoDocumento, relogio);
         await db.SaveChangesAsync();
 
         return (processo.Id, dados);
+    }
+
+    private static async Task AdicionarSeNovoAsync(UniPlusDbContext db, ProcessoSeletivo processo, bool processoJaGravado)
+    {
+        if (!processoJaGravado)
+        {
+            await db.ProcessosSeletivos.AddAsync(processo);
+        }
     }
 
     private const string HashDoDocumento = "3333333333333333333333333333333333333333333333333333333333333333";
@@ -99,16 +111,16 @@ internal static class PublicacaoDoProcessoDeTeste
         "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)),
         new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), Guid.CreateVersion7()).Value!;
 
-    private static VersaoConfiguracao Publicar(ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, string hash64)
+    private static VersaoConfiguracao Publicar(ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, string hash64, TimeProvider relogio)
     {
         Result<VersaoConfiguracao> publicar = processo.Publicar(
-            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico(), MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo) });
+            new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico(), MotivosEscolhidos = MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo), Relogio = relogio });
         publicar.IsSuccess.Should().BeTrue(publicar.Error?.Message);
 
         return publicar.Value!;
     }
 
-    private static async Task DivulgarAsync(UniPlusDbContext db, ProcessoSeletivo processo, VersaoConfiguracao versao, DadosEdital dados, string hash64)
+    private static async Task DivulgarAsync(UniPlusDbContext db, ProcessoSeletivo processo, VersaoConfiguracao versao, DadosEdital dados, string hash64, TimeProvider? relogio)
     {
         await new CertameDivulgadoRepository(db).AdicionarAsync(
             CertameDivulgado.Criar(
@@ -116,7 +128,7 @@ internal static class PublicacaoDoProcessoDeTeste
                 new FacetasDoCertameDivulgado(
                     processo.Identidade.IdentificadorLegivel!.Value.Valor, processo.Identidade.Nome!, dados.Numero, ["AC"],
                     dados.PeriodoInscricaoInicio, dados.PeriodoInscricaoFim),
-                """{"nome":"documento"}""", TimeProvider.System.GetUtcNow()),
+                """{"nome":"documento"}""", relogio?.GetUtcNow() ?? InstantePadrao),
             CancellationToken.None);
     }
 
@@ -129,7 +141,7 @@ internal static class PublicacaoDoProcessoDeTeste
         SnapshotCanonico congelado = CongelarProcesso(retificado, dados, hash, valoresDosCampos: null, new RetificacaoDoEdital(anterior.AtoCriadorId, "Retificação de teste", []));
         VersaoConfiguracao sucessora = VersaoConfiguracao.Suceder(
             anterior, new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash),
-            Guid.CreateVersion7(), "integration-test-user", TimeProvider.System.GetUtcNow());
+            Guid.CreateVersion7(), "integration-test-user", InstantePadrao);
         await processos.AdicionarVersaoConfiguracaoAsync(sucessora, CancellationToken.None);
         await db.SaveChangesAsync();
         return sucessora;
@@ -143,7 +155,7 @@ internal static class PublicacaoDoProcessoDeTeste
             versao.NumeroVersao, versao.AtoCriadorId, new string('4', 64), "1",
             new FacetasDoCertameDivulgado(
                 divulgado.IdentificadorLegivel, divulgado.Nome, divulgado.Numero, ["AC"], divulgado.InscricoesDe, divulgado.InscricoesAte),
-            """{"nome":"documento"}""", TimeProvider.System.GetUtcNow());
+            """{"nome":"documento"}""", InstantePadrao);
         await db.SaveChangesAsync();
     }
 
