@@ -21,13 +21,14 @@ public sealed class CronogramaComAFaseOrganizadaEmChamadasTests
 {
     private const string Chave = "organizadaEmChamadas";
 
-    private static FaseCronograma Fase(bool organizada) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma Fase(bool organizada, ReferenciaTemporalFatos? referencia = null) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         new Guid("6666aaaa-0000-4000-8000-000000000003"),
         OrigensDoTipoDeFaseDeTeste.Da(
             new Guid("4444dddd-0000-4000-8000-000000000003"), "HABILITACAO", OrigemDataFase.NoEdital,
             agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(organizada),
         new DecisoesDeCronogramaDaFase(
-            Ordem: 2, Inicio: null, Fim: null, UnidadeResponsavel: new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000003"), "CEPS", "CEPS", "Centro de Processos Seletivos")),
+            Ordem: 2, Inicio: null, Fim: null, UnidadeResponsavel: new UnidadeResponsavelSnapshot(new Guid("5555eeee-0000-4000-8000-000000000003"), "CEPS", "CEPS", "Centro de Processos Seletivos"))
+        { ReferenciaTemporalDosDados = referencia },
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []);
 
@@ -48,6 +49,18 @@ public sealed class CronogramaComAFaseOrganizadaEmChamadasTests
         });
 
         return leitor;
+    }
+
+    [Fact]
+    public void Fase_ComReferenciaTemporal_GravaERestauraReferencia()
+    {
+        ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value!;
+        JsonObject item = SacarFase(Fase(false, referencia));
+
+        LeitorEnvelope leitor = Ler(item, out IReadOnlyList<FaseCronograma> fases);
+
+        leitor.Falhou.Should().BeFalse();
+        fases.Single().ReferenciaTemporalDosDados.Should().Be(referencia);
     }
 
     [Theory(DisplayName = "A fase grava a chave da marca, marcada ou não, e a restaura fielmente")]

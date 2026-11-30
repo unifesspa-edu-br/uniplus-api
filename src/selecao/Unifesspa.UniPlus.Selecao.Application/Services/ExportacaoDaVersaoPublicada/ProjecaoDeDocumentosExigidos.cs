@@ -31,15 +31,8 @@ internal static class ProjecaoDeDocumentosExigidos
         {
             exigencia["etapaChave"] = chaves.Etapa(etapa.ToString());
         }
-        PrepararReferenciaDeFase(exigencia["prazoDeEmissao"], chaves);
-        PrepararReferenciaDeFase(exigencia["validade"], chaves);
-    }
-    private static void PrepararReferenciaDeFase(JsonNode? prazoOuValidade, ChavesDoDocumentoCongelado chaves)
-    {
-        if (prazoOuValidade?["referencia"] is JsonObject referencia && referencia["faseId"] is { } fase)
-        {
-            referencia["faseChave"] = chaves.Fase(fase.ToString());
-        }
+        ProjecaoDeParte.TraduzirReferenciaDeFase(exigencia["prazoDeEmissao"]?["referencia"], chaves);
+        ProjecaoDeParte.TraduzirReferenciaDeFase(exigencia["validade"]?["referencia"], chaves);
     }
     private static void PrepararRegras(JsonArray? regras, ChavesDoDocumentoCongelado chaves)
     {

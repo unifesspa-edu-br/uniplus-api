@@ -33,7 +33,7 @@ public static class RotulosDosCodigosDeContrato
         CodigoDeContratoNoEsquema.De<DesempateDaVotacao>(Bancas + "desempate"),
         CodigoDeContratoNoEsquema.De<EncerramentoDaVotacao>(Bancas + "encerramento"),
         CodigoDeContratoNoEsquema.De<ResultadoSemUnanimidade>(Bancas + "semUnanimidade"),
-        CodigoDeContratoNoEsquema.De<ReferenciaTipo>("coleta.schema.json#/properties/referenciaTemporalDosDados/properties/tipo"),
+        CodigoDeContratoNoEsquema.De<ReferenciaTipo>("coleta.schema.json#/$defs/referenciaTemporalDosDados/properties/tipo"),
         CodigoDeContratoNoEsquema.De<PapelDaPublicacaoPrevista>(Comuns + "publicacaoPrevista/properties/papel"),
         CodigoDeContratoNoEsquema.De<UnidadePrazo>(Recurso + "prazoUnidade"),
         CodigoDeContratoNoEsquema.De<UnidadePrazo>(Recurso + "prazoSegundaInstanciaUnidade"),

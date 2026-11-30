@@ -68,10 +68,41 @@ internal sealed class FasesEmMontagem
             }
         }
 
-        return _recusas.Count > 0
-            ? Result<List<FaseCronograma>>.ValidationFailure(_recusas)
-            : Result<List<FaseCronograma>>.Success(_fases);
+        ResolverReferencias(fases);
+        return ResultadoDaMontagem();
     }
+
+    private Result<List<FaseCronograma>> ResultadoDaMontagem() => _recusas.Count > 0
+        ? Result<List<FaseCronograma>>.ValidationFailure(_recusas)
+        : Result<List<FaseCronograma>>.Success(_fases);
+
+    private void ResolverReferencias(IReadOnlyList<FaseCronogramaInput> fases)
+    {
+        for (int indice = 0; indice < fases.Count; indice++)
+        {
+            ResolverReferencia(fases[indice], fases, indice);
+        }
+    }
+
+    private void ResolverReferencia(FaseCronogramaInput input, IReadOnlyList<FaseCronogramaInput> fases, int indice)
+    {
+        if (input.ReferenciaTemporalDosDados is not { } referencia) return;
+        bool fora = referencia.FaseCanonicaId is { } id && !fases.Any(f => f.FaseCanonicaId == id);
+        Guid? faseId = IdDaFaseCitada(referencia.FaseCanonicaId);
+        Result<ReferenciaTemporalFatos> criada = ReferenciaTemporalFatos.Criar(referencia.Tipo, referencia.Data, faseId);
+        _recusas.AddRange(criada.Errors.Select(e => ComIndice(NoCampoDaReferencia(e), indice)));
+        if (fora) _recusas.Add(new($"fases[{indice}].referenciaTemporalDosDados.faseCanonicaId", new DomainError(
+            "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso", "A fase de referência da data deve ser uma das fases do cronograma do processo.")));
+        if (criada.IsSuccess && !fora) _fases.FirstOrDefault(f => f.FaseCanonicaOrigemId == input.FaseCanonicaId)?.DefinirReferenciaTemporalDosDados(criada.Value);
+    }
+
+    private Guid? IdDaFaseCitada(Guid? canonicaId) => canonicaId is null ? null
+        : _fases.FirstOrDefault(f => f.FaseCanonicaOrigemId == canonicaId)?.Id ?? Guid.NewGuid();
+
+    private static FieldError NoCampoDaReferencia(FieldError erro) => erro with
+    {
+        Field = $"referenciaTemporalDosDados.{(erro.Field == "faseId" ? "faseCanonicaId" : erro.Field)}",
+    };
 
     private Result<List<FaseCronograma>> FalhaInterrompida(Result interrupcao, IReadOnlyList<FaseCronogramaInput> fases, int indice) =>
         Result<List<FaseCronograma>>.ValidationFailure([.. _recusas, .. interrupcao.Errors, .. CamposAusentesDasFasesSeguintes(fases, indice)]);

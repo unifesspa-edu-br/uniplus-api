@@ -165,6 +165,7 @@ internal static class PassosDoEnvelopeFechado
     // a classificação baseada em ENEM exige ao menos uma edição declarada para o fato EDICAO_ENEM.
     internal static async Task DeclararDesempateEClassificacaoAsync(Cenario c)
     {
+        await ExecutarPassoAsync(() => c.Ctx.PutReferenciaTemporalFatosAsync(), HttpStatusCode.NoContent, "PUT referencia-temporal-fatos", "/referencia-temporal-fatos");
         await ExecutarPassoAsync(() => c.Ctx.PutCriteriosDesempateAsync(c.ObjetivaId), HttpStatusCode.NoContent, "PUT criterios-desempate", "/criterios-desempate");
         c.ResolucaoPesoAreaEnem = await PesosAreaEnemSeeder.SemearResolucaoAsync(c.Api);
 

@@ -63,6 +63,7 @@ internal static class SerializacaoDoCronograma
 
     private static void AcrescentarDecisoesDeCronograma(JsonObject item, FaseCronograma fase)
     {
+        item["referenciaTemporalDosDados"] = fase.ReferenciaTemporalDosDados is { } referencia ? SerializacaoDaReferenciaTemporal.Serializar(referencia) : null;
         item["ordem"] = fase.Ordem;
         item["noMesmoMomentoDaAnterior"] = fase.NoMesmoMomentoDaAnterior;
         item["inicio"] = fase.Inicio is { } inicio ? HashCanonicalComputer.SerializeInstantCanonical(inicio) : null;

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Abstractions;
 
+using Domain.ProcessosSeletivos.Fatos;
 using Domain.ProcessosSeletivos.Publicacao;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
@@ -16,10 +17,7 @@ public sealed class MontagemDoCongelamento(ISnapshotPublicacaoCanonicalizer cano
     internal PedidoDeCongelamento Montar(ConfiguracaoConferida conferida, DateTimeOffset instante)
     {
         EntradaCanonicalizacao entrada = conferida.Entrada;
-        SnapshotCanonico canonico = canonicalizer.Canonicalizar(entrada with
-        {
-            DadosDeCatalogo = entrada.DadosDeCatalogo with { CalendarioDiasUteis = conferida.Cadastros.ContagemDePrazos.CalendarioVigente },
-        });
+        SnapshotCanonico canonico = Canonicalizar(entrada, conferida);
 
         return new PedidoDeCongelamento
         {
@@ -30,4 +28,14 @@ public sealed class MontagemDoCongelamento(ISnapshotPublicacaoCanonicalizer cano
             ConfiguracaoApta = conferida.ConfiguracaoApta,
         };
     }
+
+    private SnapshotCanonico Canonicalizar(EntradaCanonicalizacao entrada, ConfiguracaoConferida conferida) =>
+        canonicalizer.Canonicalizar(entrada with
+        {
+            DatasDeReferenciaDosDados = ResolverDatas(entrada, conferida),
+            DadosDeCatalogo = entrada.DadosDeCatalogo with { CalendarioDiasUteis = conferida.Cadastros.ContagemDePrazos.CalendarioVigente },
+        });
+
+    private static IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> ResolverDatas(EntradaCanonicalizacao entrada, ConfiguracaoConferida conferida) =>
+        DatasDeReferenciaDosDados.Resolver(entrada.Configuracao ?? entrada.Processo.Declaracao(), conferida.Cadastros, TimeZoneInfo.FindSystemTimeZoneById(entrada.FusoHorario));
 }

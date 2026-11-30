@@ -66,6 +66,9 @@
           "description": "Instante em que a fase termina, em UTC. Ausente enquanto não definido.",
           "$ref": "comuns.schema.json#/$defs/instante"
         },
+        "referenciaTemporalDosDados": {
+          "$ref": "coleta.schema.json#/$defs/referenciaTemporalDosDados"
+        },
         "unidadeResponsavelCodigo": {
           "title": "Unidade responsável pela fase",
           "description": "Código estável da unidade responsável por conduzir a fase.",

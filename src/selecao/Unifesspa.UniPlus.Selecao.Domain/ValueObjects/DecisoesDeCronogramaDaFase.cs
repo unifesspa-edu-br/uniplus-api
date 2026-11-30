@@ -12,4 +12,7 @@ public sealed record DecisoesDeCronogramaDaFase(
 {
     /// <summary>A fase acontece no mesmo momento da fase que a antecede na lista; sem a marca, acontece depois dela.</summary>
     public bool NoMesmoMomentoDaAnterior { get; init; }
+
+    /// <summary>Referência temporal própria da fase, quando declarada.</summary>
+    public ReferenciaTemporalFatos? ReferenciaTemporalDosDados { get; init; }
 }

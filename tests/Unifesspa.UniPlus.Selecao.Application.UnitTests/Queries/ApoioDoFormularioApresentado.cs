@@ -126,7 +126,9 @@ internal static class ApoioDoFormularioApresentado
     /// A reidratação de um processo com os formulários dados, sobre a estrutura de um processo
     /// conforme. Sem formulários, nenhum código tem o que servir.
     /// </summary>
-    internal static EnvelopeReidratado EnvelopeCom(params FormularioProcesso[] formularios)
+    internal static EnvelopeReidratado EnvelopeCom(params FormularioProcesso[] formularios) => EnvelopeComDatas([], formularios);
+
+    internal static EnvelopeReidratado EnvelopeComDatas(IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> datas, params FormularioProcesso[] formularios)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU");
         return new EnvelopeReidratado(
@@ -136,9 +138,9 @@ internal static class ApoioDoFormularioApresentado
             new VagasDeclaradas([.. processo.DistribuicaoVagas], 1, processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
-            new ColetaDeclarada([], [], formularios, [],
-                [], [], null),
-            new DivulgacaoETaxaDeclaradas(null, null), null),
+            new ColetaDeclarada([], [], formularios, [], [], [], null),
+            new DivulgacaoETaxaDeclaradas(null, null), null)
+            { DatasDeReferenciaDosDados = datas },
             DadosEdital.Criar(
                 "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada());

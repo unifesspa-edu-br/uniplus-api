@@ -15,8 +15,23 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasFases
 {
-    internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros) =>
-        NaOrdemDaConfiguracao([.. fases.Select(fase => LerFase(fase, cadastros))]);
+    internal static FasesLidas Ler(IReadOnlyList<FaseNoDocumento> fases, CadastrosCitadosNoDocumento cadastros)
+    {
+        FaseLida[] lidas = [.. fases.Select(fase => LerFase(fase, cadastros))];
+        FasesLidas adotadas = NaOrdemDaConfiguracao(lidas);
+        return NaOrdemDaConfiguracao([.. lidas.Select((lida, indice) => LerReferencia(lida, fases[indice], adotadas))]);
+    }
+
+    private static FaseLida LerReferencia(FaseLida lida, FaseNoDocumento fase, FasesLidas adotadas)
+    {
+        ParteLida<ReferenciaTemporalFatos> referencia = ReferenciaTemporalLida.Ler(fase.ReferenciaTemporalDosDados, adotadas, "referenciaTemporalDosDados");
+        lida.Fase?.DefinirReferenciaTemporalDosDados(referencia.Valor);
+        return lida with
+        {
+            Recusas = [.. lida.Recusas, .. referencia.Recusas.Select(e => new RecusaDaParte(
+                "referenciaTemporalDosDados", e.Field ?? "referenciaTemporalDosDados", null, null, e.Error))],
+        };
+    }
 
     private static FaseLida LerFase(FaseNoDocumento fase, CadastrosCitadosNoDocumento cadastros)
     {

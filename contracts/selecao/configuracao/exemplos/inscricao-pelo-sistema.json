@@ -263,6 +263,10 @@
         "chave": "fase_avaliacao",
         "tipoFaseCodigo": "AVALIACAO",
         "tipoFaseNome": "Avaliação",
+        "referenciaTemporalDosDados": {
+          "tipo": "FIM_FASE",
+          "faseChave": "fase_inscricao"
+        },
         "inicio": "2027-01-25T11:00:00Z",
         "fim": "2027-01-25T16:00:00Z",
         "unidadeResponsavelCodigo": "CEPS",

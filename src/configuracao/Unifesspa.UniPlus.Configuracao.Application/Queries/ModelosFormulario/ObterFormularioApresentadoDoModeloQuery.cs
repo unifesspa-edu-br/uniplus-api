@@ -81,7 +81,7 @@ public static class ObterFormularioApresentadoDoModeloQueryHandler
                 [.. conteudo.Itens.OrderBy(static i => i.Ordem).Select(i => Campo(declaracao, i, simulacao.Opcoes))],
                 [.. conteudo.Grupos.OrderBy(static g => g.Ordem).Select(g => Grupo(declaracao, g, simulacao.Opcoes))]),
             recorte.Regras,
-            new PressupostosDoFormulario(descricao.Descrever(recorte.Pressupostos), null, null));
+            new PressupostosDoFormulario(descricao.Descrever(recorte.Pressupostos), [], null));
     }
 
     private static async Task<IReadOnlyList<TermoApresentado>> TermosAsync(

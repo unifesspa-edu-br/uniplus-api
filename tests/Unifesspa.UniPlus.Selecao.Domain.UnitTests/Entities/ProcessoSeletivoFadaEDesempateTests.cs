@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoProcessoSeletivoEmRascunho;
@@ -17,6 +18,15 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoProcesso
 /// </summary>
 public sealed class ProcessoSeletivoFadaEDesempateTests
 {
+    [Fact]
+    public void ReferenciasVivas_CriterioIdoso_CitaFaixaEtaria()
+    {
+        ProcessoSeletivo processo = NovoProcesso();
+        processo.DefinirCriteriosDesempate([CriterioIdoso(1)]).IsSuccess.Should().BeTrue();
+
+        ReferenciasVivas.DadosCitados(processo.Declaracao()).Should().Contain("FAIXA_ETARIA");
+    }
+
     [Fact(DisplayName = "DefinirFada declara que aplica e depois que não aplica, removendo a configuração (Fator de Atenuação das Desigualdades de Acesso, UNI-REQ-0015)")]
     public void DefinirFada_DefineERemove()
     {

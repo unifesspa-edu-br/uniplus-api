@@ -792,6 +792,14 @@ definir_fada() {
     ok "FADA definido (acréscimo de 15% sobre a média ponderada, itens 1.6 e 5.1)"
 }
 
+definir_referencia_temporal_dos_dados() {
+    log "Definir referência temporal dos dados"
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/referencia-temporal-fatos" '{
+        "tipo": "FIM_INSCRICAO", "data": null, "faseId": null
+    }' >/dev/null
+    ok "referência temporal dos dados definida (fim das inscrições)"
+}
+
 definir_criterios_desempate() {
     log "Definir Critérios de Desempate"
     # O critério de desempate configurado é a maior idade.
@@ -1313,6 +1321,7 @@ main() {
     definir_cascata_remanejamento
     definir_fada
     definir_criterios_desempate
+    definir_referencia_temporal_dos_dados
     definir_classificacao
     definir_edicoes_enem
     definir_taxa_inscricao

@@ -528,3 +528,7 @@ O código novo é o que o banco, o predicado de aplicabilidade, o conteúdo cong
 ## Emenda 5 (2026-11-23) — origem do dado
 
 A origem do dado passa a ser um enum único no projeto compartilhado de regras (ADR-0176), sem membro "nenhuma": a origem é obrigatória, e a ausência é recusada no cadastro. O código `DERIVADO` passa a `CALCULADO`, porque o valor do dado é calculado pelo sistema ou por uma regra, e `DECLARADO` e `INTEGRACAO` não mudam. A regra desta ADR de que o dado calculado não pode ser insumo de si mesmo nem de uma condição avaliada antes da etapa que o produz vale com o código novo. O código novo é o que o banco, o catálogo lido pela Seleção, o conteúdo congelado e a resposta do catálogo gravam e mostram.
+
+## Emenda pela ADR-0181
+
+A data congelada é individual para cada dado calculado a partir de data citado pela configuração, conforme a fase em que fica conhecido; sem data resolvida, a publicação é recusada. Veja a [ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md).

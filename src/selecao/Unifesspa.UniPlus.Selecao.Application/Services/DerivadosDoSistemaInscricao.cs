@@ -5,6 +5,7 @@ using System.Text.Json;
 using Abstractions;
 
 using Domain.Enums;
+using Domain.ProcessosSeletivos.Fatos;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -59,7 +60,7 @@ public static class DerivadosDoSistemaInscricao
     /// <param name="respostas">As respostas do estado final do envio, inclusive o endereço residencial já recusado.</param>
     /// <param name="enderecos">O que a conferência dos endereços apurou.</param>
     public static DerivadosCalculados Calcular(
-        IReadOnlyDictionary<string, JsonElement> respostas, DateOnly? dataReferenciaFatos, ConferenciaDosEnderecos enderecos)
+        IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, ConferenciaDosEnderecos enderecos)
     {
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(enderecos);
@@ -67,7 +68,7 @@ public static class DerivadosDoSistemaInscricao
         Dictionary<string, JsonElement> valores = new(StringComparer.Ordinal);
         Dictionary<string, string> nomes = new(StringComparer.Ordinal);
 
-        if (FaixaEtaria(respostas, dataReferenciaFatos) is { } idade)
+        if (FaixaEtaria(respostas, DataDaFaixaEtaria(datas)) is { } idade)
         {
             valores["FAIXA_ETARIA"] = JsonSerializer.SerializeToElement(idade);
         }
@@ -103,7 +104,7 @@ public static class DerivadosDoSistemaInscricao
     /// </summary>
     public static async Task<IReadOnlyDictionary<string, FatoResolvido>> ApurarAsync(
         IReadOnlyDictionary<string, JsonElement> respostas,
-        DateOnly? dataReferenciaFatos,
+        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
         IConferenciaEnderecoGeo conferencia,
         IReadOnlySet<string> pedidos,
         CancellationToken cancellationToken = default)
@@ -113,7 +114,7 @@ public static class DerivadosDoSistemaInscricao
         ArgumentNullException.ThrowIfNull(pedidos);
 
         Dictionary<string, FatoResolvido> apurados = new(StringComparer.Ordinal);
-        AcrescentarFaixaEtaria(apurados, respostas, dataReferenciaFatos, pedidos);
+        AcrescentarFaixaEtaria(apurados, respostas, DataDaFaixaEtaria(datas), pedidos);
 
         if (pedidos.Overlaps(FatosDaResidencia))
         {
@@ -123,6 +124,9 @@ public static class DerivadosDoSistemaInscricao
 
         return apurados;
     }
+
+    private static DateOnly? DataDaFaixaEtaria(IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas) =>
+        datas.FirstOrDefault(static item => string.Equals(item.Dado, "FAIXA_ETARIA", StringComparison.Ordinal))?.Data;
 
     private static void AcrescentarFaixaEtaria(
         Dictionary<string, FatoResolvido> apurados, IReadOnlyDictionary<string, JsonElement> respostas,

@@ -158,7 +158,14 @@ public sealed record FaseCronogramaInput(
     [ObrigatorioNoContrato]
     [Description("A fase acontece no mesmo momento da fase de ordem imediatamente anterior, e não depois dela. Vale a partir da segunda fase. A gravação substitui a fase inteira. Obrigatório; ausente ou nulo é recusado (422), e falso informado é aceito.")]
     public bool? NoMesmoMomentoDaAnterior { get; init; }
+
+    /// <summary>Referência temporal própria; ausente apaga a referência. Devolva a referência lida na consulta.</summary>
+    [Description("Referência temporal própria da fase. Ausente ou nula apaga a referência; devolva a referência lida na consulta.")]
+    public ReferenciaTemporalDaFaseInput? ReferenciaTemporalDosDados { get; init; }
 }
+
+/// <summary>Referência temporal da fase, com a fase citada pela identidade canônica.</summary>
+public sealed record ReferenciaTemporalDaFaseInput(string? Tipo, DateOnly? Data, Guid? FaseCanonicaId);
 
 /// <summary>
 /// Substitui integralmente o cronograma de fases do processo (CA-06):

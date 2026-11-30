@@ -18,6 +18,9 @@ public sealed record FaseNoDocumento(
 {
     /// <summary>A fase acontece no mesmo momento da fase que a antecede na lista; o documento sem o campo vale sem a marca.</summary>
     public bool NoMesmoMomentoDaAnterior { get; init; }
+
+    /// <summary>Referência temporal própria da fase.</summary>
+    public ReferenciaTemporalNoDocumento? ReferenciaTemporalDosDados { get; init; }
 }
 
 /// <summary>O que a fase cita por código: a fase canônica e a unidade que responde por ela.</summary>

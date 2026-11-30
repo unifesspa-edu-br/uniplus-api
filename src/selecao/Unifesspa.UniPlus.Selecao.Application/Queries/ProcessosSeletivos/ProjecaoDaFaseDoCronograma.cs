@@ -23,7 +23,14 @@ internal static class ProjecaoDaFaseDoCronograma
 {
     internal static IReadOnlyList<FaseCronogramaDto> ProjetarCronograma(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        [.. processo.CronogramaFases.Select(f => ProjetarFase(f, quantidades))];
+        [.. processo.CronogramaFases.Select(f => ProjetarFase(f, quantidades) with
+        {
+            ReferenciaTemporalDosDados = ProjetarReferencia(f.ReferenciaTemporalDosDados, processo.CronogramaFases),
+        })];
+
+    private static ReferenciaTemporalDaFaseDto? ProjetarReferencia(ReferenciaTemporalFatos? referencia, IEnumerable<FaseCronograma> fases) =>
+        referencia is null ? null : new(CodigoComRotulo<ReferenciaTipo>.De(referencia.Tipo), referencia.Data,
+            fases.FirstOrDefault(f => f.Id == referencia.FaseId)?.FaseCanonicaOrigemId);
 
     internal static FaseCronogramaDto ProjetarFase(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(
         fase.Id,

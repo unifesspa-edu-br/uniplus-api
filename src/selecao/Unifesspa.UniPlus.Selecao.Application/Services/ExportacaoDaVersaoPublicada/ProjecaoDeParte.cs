@@ -9,6 +9,14 @@ internal static class ProjecaoDeParte
     public static JsonObject? CopiarObjeto(JsonObject congelado, string nome, FormaDoNo forma) =>
         congelado[nome] is JsonObject objeto ? CopiaPeloEsquema.Copiar(objeto, forma) : null;
 
+    public static void TraduzirReferenciaDeFase(JsonNode? referencia, ChavesDoDocumentoCongelado chaves)
+    {
+        if (referencia is JsonObject objeto && objeto["faseId"] is { } identificador)
+        {
+            objeto["faseChave"] = chaves.Fase(identificador.ToString());
+        }
+    }
+
     public static void Transferir(JsonObject destino, string nomeDestino, JsonNode? valor)
     {
         if (valor is not null)

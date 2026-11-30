@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Regras.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
 
 internal sealed class CitacoesDoGrupo(GrupoDoGrafo grupo, DependenciasDoFormulario dependencias)
 {
@@ -18,14 +19,15 @@ internal sealed class CitacoesDoGrupo(GrupoDoGrafo grupo, DependenciasDoFormular
 
     private DomainError? CitacaoInvalidaDoSubitem(ItemDoGrafo subitem, Dictionary<string, int> ordens)
     {
-        string? posterior = subitem.FatosCitados.FirstOrDefault(citado => ordens.TryGetValue(citado, out int ordem) && ordem >= subitem.Ordem);
+        string[] citados = [.. subitem.FatosCitados.SelectMany(DerivadosDoSistema.DependenciasDoMembro)];
+        string? posterior = citados.FirstOrDefault(citado => ordens.TryGetValue(citado, out int ordem) && ordem >= subitem.Ordem);
         if (posterior is not null)
         {
             return new DomainError(GrafoFormularioErrorCodes.CitaFatoPosterior,
                 $"Uma regra do fato '{subitem.FatoCodigo}' cita '{posterior}', campo do grupo '{grupo.Codigo}' que vem nele ou depois dele — "
                 + "o campo dependeria de uma resposta ainda não dada na ocorrência.");
         }
-        RegraQueCita regra = new($"do fato '{subitem.FatoCodigo}'", [.. subitem.FatosCitados.Where(citado => !ordens.ContainsKey(citado))], grupo.Codigo);
+        RegraQueCita regra = new($"do fato '{subitem.FatoCodigo}'", [.. citados.Where(citado => !ordens.ContainsKey(citado))], grupo.Codigo);
         return regra.CitacaoInvalidaNaPosicao(grupo.Ordem, dependencias);
     }
 }

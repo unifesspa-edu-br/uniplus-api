@@ -318,6 +318,8 @@ public sealed class FatoCandidatoSementeDosEixosTests
     private static Dictionary<string, string[]> DependenciasDosFatos() => new(StringComparer.Ordinal)
     {
         ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"],
+        ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
+        ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
         ["UF_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
         ["MUNICIPIO_RESIDENCIA"] = ["ENDERECO_RESIDENCIAL"],
     };

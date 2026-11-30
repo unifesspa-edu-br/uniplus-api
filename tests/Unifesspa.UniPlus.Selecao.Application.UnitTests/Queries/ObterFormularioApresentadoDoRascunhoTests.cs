@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -12,7 +14,9 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -48,6 +52,24 @@ public sealed class ObterFormularioApresentadoDoRascunhoTests
         daHabilitacao.IsSuccess.Should().BeTrue(daHabilitacao.Error?.Message);
         daHabilitacao.Value!.Codigo.Should().Be(CodigoDaHabilitacao);
         daHabilitacao.Value.Formulario.Coleta.Itens.Select(static i => i.FatoCodigo).Should().Equal("CONDICAO_DA_HABILITACAO");
+    }
+
+    [Fact(DisplayName = "O rascunho apresenta a data resolvida para a faixa etária citada")]
+    public async Task Handle_FaixaEtariaCitada_ApresentaDataResolvida()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Data do rascunho", out Guid fase);
+        processo.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
+        CondicaoGatilho condicao = CondicaoGatilho.Criar(0, "FAIXA_ETARIA", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!;
+        DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo().NaFase(fase)
+            .ComTipo("DECLARACAO_MAIORIDADE", "Declaração de maioridade", "PESSOAL")
+            .Condicional([condicao]).NoFormulario(PapelDoFormularioDeTeste.Inscricao).Criar().Value!;
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
+
+        Result<FormularioApresentadoDoProcessoDto> resultado = await ObterAsync(processo, FormularioDeTeste.CodigoDaInscricao);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Formulario.Pressupostos.DatasDeReferenciaDosDados.Should().ContainSingle()
+            .Which.Data.Should().Be(new DateOnly(2026, 1, 31));
     }
 
     [Theory(DisplayName = "O código que o processo não declara ou que não segue o formato não encontra formulário")]

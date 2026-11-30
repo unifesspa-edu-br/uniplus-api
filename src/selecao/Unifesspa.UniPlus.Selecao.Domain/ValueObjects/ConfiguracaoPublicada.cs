@@ -35,6 +35,7 @@ public sealed class ConfiguracaoPublicada
         IdentificadorLegivel = identificadorLegivel;
     }
 
+    public IReadOnlyList<ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
     public CronogramaDeclarado Cronograma { get; }
     public AvaliacaoDeclarada Avaliacao { get; }
     public VagasDeclaradas Vagas { get; }

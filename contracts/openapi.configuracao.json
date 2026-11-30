@@ -19646,6 +19646,22 @@
           }
         }
       },
+      "DataDeReferenciaDoDado": {
+        "required": [
+          "dado",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "dado": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "DataDeReferenciaDoDocumentoDoModeloDto": {
         "required": [
           "tipo",
@@ -23714,7 +23730,7 @@
       "PressupostosDoFormulario": {
         "required": [
           "fatos",
-          "dataReferenciaFatos",
+          "datasDeReferenciaDosDados",
           "fusoDoEnvio"
         ],
         "type": "object",
@@ -23725,12 +23741,11 @@
               "$ref": "#/components/schemas/FatoPressuposto"
             }
           },
-          "dataReferenciaFatos": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
+          "datasDeReferenciaDosDados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataDeReferenciaDoDado"
+            }
           },
           "fusoDoEnvio": {
             "type": [
