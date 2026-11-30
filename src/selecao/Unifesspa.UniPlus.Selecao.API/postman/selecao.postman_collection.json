@@ -1502,7 +1502,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/selecao/processos-seletivos/{{processo_id}}/fatos/CONDICAO_ATENDIMENTO/opcoes",
+              "raw": "{{base_url}}/api/selecao/processos-seletivos/{{processo_id}}/dados/CONDICAO_ATENDIMENTO/opcoes",
               "host": [
                 "{{base_url}}"
               ],
@@ -1511,7 +1511,7 @@
                 "selecao",
                 "processos-seletivos",
                 "{{processo_id}}",
-                "fatos",
+                "dados",
                 "CONDICAO_ATENDIMENTO",
                 "opcoes"
               ]

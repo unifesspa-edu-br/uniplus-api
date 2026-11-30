@@ -58,7 +58,7 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
     [InlineData("""{ "opcoes": [{ "codigo": "", "rotulo": "" }] }""")]
     public async Task Opcao_SemCodigoNemRotulo_RecusaOsCampos(string corpo)
     {
-        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/EDICOES_DO_ENEM/opcoes", corpo);
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "dados/EDICOES_DO_ENEM/opcoes", corpo);
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
@@ -69,7 +69,7 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
     [Fact(DisplayName = "A opção sem código e sem rótulo, em fato cuja fonte não é o processo, é recusada nos dois campos e no fato")]
     public async Task Opcao_EmFatoDeFonteDoCatalogo_RecusaOsCamposEOFato()
     {
-        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "fatos/CATEGORIA_RENDA_MEMBRO_FAMILIA/opcoes", """{ "opcoes": [{ }] }""");
+        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "dados/CATEGORIA_RENDA_MEMBRO_FAMILIA/opcoes", """{ "opcoes": [{ }] }""");
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,

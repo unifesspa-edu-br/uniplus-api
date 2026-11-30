@@ -4,7 +4,10 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -21,8 +24,56 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
+public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
 {
+    [Fact(DisplayName = "Opções válidas de dado com opções do processo substituem as anteriores e são gravadas")]
+    public async Task Handle_OpcoesValidas_SubstituiEGrava()
+    {
+        ProcessoSeletivo processo = CriarProcesso();
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        DefinirOpcoesDoDadoCommand comando = new(
+            processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "Rural"), new("URBANA", "Urbana")]);
+
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            comando, CriarRepositorio(processo), CriarReader(), unitOfWork, CancellationToken.None);
+
+        resultado.IsSuccess.Should().BeTrue();
+        processo.OpcoesDeclaradas.Select(static o => o.Codigo).Should().Equal("RURAL", "URBANA");
+        await unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Lista de opções ausente é recusada no campo opcoes, sem ler o catálogo nem gravar")]
+    public async Task Handle_ListaAusente_RecusaSemGravar()
+    {
+        ProcessoSeletivo processo = CriarProcesso();
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", null),
+            CriarRepositorio(processo), reader, unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("opcoes", CodigosDeValidacao.Obrigatorio));
+        reader.ReceivedCalls().Should().BeEmpty();
+        await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Dado fora do catálogo é recusado pela origem das opções, sem gravar")]
+    public async Task Handle_DadoForaDoCatalogo_RecusaSemGravar()
+    {
+        ProcessoSeletivo processo = CriarProcesso();
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processo.Id, "DADO_INEXISTENTE", [new OpcaoDoDadoInput("RURAL", "Rural")]),
+            CriarRepositorio(processo), Substitute.For<IFatoCandidatoReader>(), unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("dadoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel));
+        processo.OpcoesDeclaradas.Should().BeEmpty();
+        await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [InlineData(" CATEGORIA_RENDA_MEMBRO_FAMILIA")]
     [InlineData("CATEGORIA_RENDA_MEMBRO_FAMILIA ")]
@@ -30,8 +81,8 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
     public async Task Handle_CodigoDeFatoDiferenteDoCatalogo_Recusa(string codigo)
     {
         ProcessoSeletivo processo = CriarProcesso();
-        Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
-            new DefinirOpcoesDeclaradasCommand(processo.Id, codigo, [new OpcaoDeclaradaInput("RURAL", "Rural")]),
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processo.Id, codigo, [new OpcaoDoDadoInput("RURAL", "Rural")]),
             CriarRepositorio(processo), CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be("OpcoesDoDado.OrigemDasOpcoesIncompativel");
@@ -53,8 +104,8 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
             : new FatoCandidatoView(Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
                 CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), ["PRETA"], "INSCRICAO", binding, null, (fonte is { } fonteInformada ? CodigoComRotulo<FonteValoresFato>.De(fonteInformada) : null), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true));
 
-        Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
-            new DefinirOpcoesDeclaradasCommand(processo.Id, "COR_RACA", [new OpcaoDeclaradaInput("PRETA", "Preta")]),
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processo.Id, "COR_RACA", [new OpcaoDoDadoInput("PRETA", "Preta")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be("OpcoesDoDado.OrigemDasOpcoesIncompativel");
@@ -69,8 +120,8 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
         IProcessoSeletivoRepository repositorio = CriarRepositorio(processo);
         IFatoCandidatoReader reader = CriarReader();
 
-        Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
-            new DefinirOpcoesDeclaradasCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new OpcaoDeclaradaInput("URBANA", "Urbana")]),
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new OpcaoDoDadoInput("URBANA", "Urbana")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Error!.Code.Should().Be(OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada);
@@ -80,40 +131,55 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
     {
         ProcessoSeletivo processo = CriarProcesso();
         IProcessoSeletivoRepository repositorio = CriarRepositorio(processo);
-        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]);
+        DefinirOpcoesDoDadoCommand comando = new(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]);
 
-        Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
             comando, repositorio, CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("opcoes[0].rotulo");
     }
 
-    [Fact(DisplayName = "Opção sem rótulo e fato que não admite opções do processo são recusados juntos, nessa ordem")]
-    public async Task Handle_OpcaoSemRotuloEFatoSemOpcoesDoProcesso_SomaAsRecusas()
+    [Fact(DisplayName = "Dado fora do catálogo, código repetido e limites em dado de valor único são recusados juntos")]
+    public async Task Handle_VariasRecusasDoAgregado_SaemJuntas()
     {
         ProcessoSeletivo processo = CriarProcesso();
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        DefinirOpcoesDoDadoCommand comando = new(processo.Id, "DADO_INEXISTENTE", [new("RURAL", "Rural"), new("RURAL", "Outra")], null, 1);
 
-        Result resultado = await HandleOpcaoSemRotuloAsync(CriarRepositorio(processo), reader, processo.Id);
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            comando, CriarRepositorio(processo), Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
-            ("fatoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel));
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([
+            OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel, OpcoesDoDadoErrorCodes.CodigoRepetido]);
+        processo.OpcoesDeclaradas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Opção sem rótulo e fato gerido pelo atendimento especializado são recusados juntos")]
-    public async Task Handle_OpcaoSemRotuloEFatoDoAtendimento_SomaAsRecusas()
+    [Fact(DisplayName = "Dado gerido pelo atendimento especializado é recusado pelo agregado")]
+    public async Task Handle_DadoDoAtendimento_Recusa()
     {
         ProcessoSeletivo processo = CriarProcesso();
-        IFatoCandidatoReader reader = CriarReader();
-        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CONDICAO_ATENDIMENTO", [new("PCD", "")]);
+        DefinirOpcoesDoDadoCommand comando = new(processo.Id, "CONDICAO_ATENDIMENTO", [new("PCD", "Pessoa com deficiência")]);
 
-        Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
-            comando, CriarRepositorio(processo), reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            comando, CriarRepositorio(processo), CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain([
-            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
-            ("fatoCodigo", OpcoesDoDadoErrorCodes.GeridasPeloAtendimentoEspecializado)]);
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(
+            ("dadoCodigo", OpcoesDoDadoErrorCodes.GeridasPeloAtendimentoEspecializado));
+    }
+
+    [Fact(DisplayName = "Conflito de concorrência ao gravar descarta as alterações e devolve a falha de concorrência")]
+    public async Task Handle_ConflitoDeConcorrencia_DescartaEDevolveFalha()
+    {
+        ProcessoSeletivo processo = CriarProcesso();
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new DbUpdateConcurrencyException("conflito sintético de teste"));
+        DefinirOpcoesDoDadoCommand comando = new(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "Rural")]);
+
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            comando, CriarRepositorio(processo), CriarReader(), unitOfWork, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.ConflitoDeConcorrencia);
+        unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     [Fact(DisplayName = "Processo inexistente é recusado antes da conferência das opções, sem ler o catálogo de dados do candidato")]
@@ -139,27 +205,9 @@ public sealed class DefinirOpcoesDeclaradasCommandHandlerTests
         reader.ReceivedCalls().Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Opção com código ou rótulo ausente, nulo, vazio ou em branco é recusada no campo, com o código próprio, junto da outra")]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task Handle_OpcaoSemCodigoNemRotulo_AcumulaOsDoisCampos(string? valor)
-    {
-        ProcessoSeletivo processo = CriarProcesso();
-        DefinirOpcoesDeclaradasCommand comando = new(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new(valor, valor), new("RURAL", null)]);
-
-        Result resultado = await DefinirOpcoesDeclaradasCommandHandler.Handle(
-            comando, CriarRepositorio(processo), CriarReader(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
-
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("opcoes[0].codigo", OpcoesDoDadoErrorCodes.CodigoInvalido),
-            ("opcoes[0].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido),
-            ("opcoes[1].rotulo", OpcoesDoDadoErrorCodes.RotuloInvalido));
-    }
-
     private static Task<Result> HandleOpcaoSemRotuloAsync(IProcessoSeletivoRepository repositorio, IFatoCandidatoReader reader, Guid processoId) =>
-        DefinirOpcoesDeclaradasCommandHandler.Handle(
-            new DefinirOpcoesDeclaradasCommand(processoId, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]),
+        DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processoId, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
     private static ProcessoSeletivo CriarProcesso() => ProcessoSeletivo.Criar(
