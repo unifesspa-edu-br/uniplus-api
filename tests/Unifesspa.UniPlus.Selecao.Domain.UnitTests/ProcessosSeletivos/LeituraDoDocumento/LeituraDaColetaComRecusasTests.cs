@@ -73,6 +73,16 @@ public sealed class LeituraDaColetaComRecusasTests
         lida.Origem.PartesRecusadas.Select(static parte => parte.Causa.Error.Message).Should().NotContain(mensagem => mensagem.Contains("digitada", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "O código repetido é recusado no segundo formulário, sem repetir o código na mensagem")]
+    public void CodigoRepetido_RecusaOCampoDoSegundoFormulario()
+    {
+        ColetaLida lida = Ler(DoFormulario(0, "INSCRICAO"), DoFormulario(1, "INSCRICAO"));
+
+        lida.Coleta.Formularios.Should().ContainSingle();
+        Causas(lida).Should().Equal(("/formularios/1/codigo", "FormularioProcesso.CodigoDuplicado"));
+        lida.Origem.PartesRecusadas.Should().ContainSingle().Which.Causa.Error.Message.Should().NotContain("INSCRICAO");
+    }
+
     [Fact(DisplayName = "O termo cuja versão o cadastro não tem é recusado no campo do termo, e o formulário que o usa continua declarado")]
     public void TermoSemVersaoNoCadastro_ERecusadoNoTermo()
     {
