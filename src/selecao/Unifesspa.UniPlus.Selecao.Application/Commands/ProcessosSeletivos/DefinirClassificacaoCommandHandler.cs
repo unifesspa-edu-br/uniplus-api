@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.Opcoes;
 
 using Kernel.Results;
 
@@ -55,10 +56,28 @@ public static class DefinirClassificacaoCommandHandler
         RegrasCitadasNaClassificacao regras = await cadastros.ResolverRegrasAsync(command, cancellationToken).ConfigureAwait(false);
         QuadroDePesosResolvido quadro = await cadastros.ResolverQuadroAsync(regras.Calculo, command, cancellationToken).ConfigureAwait(false);
 
-        string[] agregados = await AgregadosDoEnemAsync(fatos, cancellationToken).ConfigureAwait(false);
-        return regras.TodasResolvidas
-            ? DefinirNoProcesso(processo, ConfiguracaoClassificacao.Criar(regras.Declaracao(command, quadro)), quadro, agregados)
-            : Result.ValidationFailure(RecusasDoPedido(regras.Campos(command, quadro), regras, quadro));
+        if (!regras.TodasResolvidas)
+        {
+            return Result.ValidationFailure(RecusasDoPedido(regras.Campos(command, quadro), regras, quadro));
+        }
+
+        return await ValidarEDefinirAsync(processo, regras.Declaracao(command, quadro), quadro, fatos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result> ValidarEDefinirAsync(
+        ProcessoSeletivo processo, DeclaracaoDaClassificacao declaracao, QuadroDePesosResolvido quadro, IFatoCandidatoReader fatos, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoClassificacao> configuracao = ConfiguracaoClassificacao.Criar(declaracao);
+        List<FieldError> erros = quadro.RecusasJuntoCom(configuracao.IsFailure ? configuracao.Errors : []);
+        if (erros.Count > 0)
+        {
+            return Result.ValidationFailure(erros);
+        }
+
+        string[] agregados = RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(processo.Identidade.OrigemCandidatos.GetValueOrDefault(), configuracao.Value!)
+            ? [] : await AgregadosDoEnemAsync(fatos, cancellationToken).ConfigureAwait(false);
+        Result definido = processo.DefinirClassificacao(configuracao.Value!, agregados);
+        return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : definido;
     }
 
     private static async Task<string[]> AgregadosDoEnemAsync(IFatoCandidatoReader fatos, CancellationToken cancellationToken)
@@ -75,17 +94,4 @@ public static class DefinirClassificacaoCommandHandler
         .. quadro.RecusasJuntoCom(ConfiguracaoClassificacao.ConferirCampos(campos)),
         .. regras.Recusas,
     ];
-
-    private static Result DefinirNoProcesso(
-        ProcessoSeletivo processo, Result<ConfiguracaoClassificacao> configuracao, QuadroDePesosResolvido quadro, IReadOnlyCollection<string> agregados)
-    {
-        List<FieldError> erros = quadro.RecusasJuntoCom(configuracao.IsFailure ? configuracao.Errors : []);
-        if (erros.Count > 0)
-        {
-            return Result.ValidationFailure(erros);
-        }
-
-        Result definido = processo.DefinirClassificacao(configuracao.Value!, agregados);
-        return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : definido;
-    }
 }
