@@ -20548,7 +20548,7 @@
         "UNI-REQ-0144"
       ],
       "oQueAconteceu": [
-        "O formulário do processo é ligado a uma fase do cronograma e abre e fecha com o\nprazo dela; só é publicado ligado a uma fase que existe no cronograma\n(UNI-REQ-0144). A fase indicada no formulário não faz parte do cronograma do\nprocesso. Há duas ocasiões:",
+        "O formulário do processo é ligado a uma fase do cronograma e recebe envios em seu\npróprio período, dentro do período da fase; se não declarar início ou fim, vale o\nperíodo da fase. O formulário obrigatório da inscrição segue o período da inscrição.\nEle só é publicado ligado a uma fase que existe no cronograma (UNI-REQ-0144). A fase indicada no formulário não faz parte do\ncronograma do processo. Há duas ocasiões:",
         "- **Gravação do formulário** (`PUT .../formularios/{codigo}` com `faseId`): o\n  identificador de fase informado não corresponde a nenhuma fase do cronograma\n  atual. A recusa vem em `faseId` e soma-se, no array `errors[]`, às recusas das\n  páginas do mesmo formulário. Nada é gravado.\n- **Publicação e retificação em ato único**: a\n  fase gravada no formulário não é encontrada no cronograma no momento de\n  congelar a configuração. Esses dois caminhos conferem a prontidão na mesma\n  ordem e devolvem a primeira pendência; as pendências do formulário vêm depois\n  das da inscrição, dos dados básicos e da edição do ENEM.",
         "A redefinição do cronograma que retirasse uma fase em que um formulário é\nrespondido é recusada, e a mensagem pede a troca da fase do formulário antes\n([`fase_referenciada_por_formulario`](/erros/uniplus.selecao.processo_seletivo.fase_referenciada_por_formulario)).\nPor isso, a conferência da prontidão não deve encontrar a fase fora do cronograma\nquando a configuração foi gravada pelas operações normais; não foi encontrado,\nno código, caminho de edição que a produza."
       ],
@@ -25337,7 +25337,7 @@
         "UNI-REQ-0144"
       ],
       "oQueAconteceu": [
-        "O novo cronograma deixa de incluir uma fase na qual um formulário do processo é\nrespondido. O formulário fica ligado a uma fase do cronograma e abre e fecha com o prazo\ndela; sem a fase, ele ficaria sem onde ser respondido. A mensagem de detalhe cita a fase\n(com o nome e a ordem) e o código do formulário. A recusa sai com **422** e o\ncronograma anterior permanece.",
+        "O novo cronograma deixa de incluir uma fase na qual um formulário do processo é\nrespondido. O formulário fica ligado a uma fase do cronograma e recebe envios em\nseu próprio período, dentro do período da fase; se não declarar início ou fim, vale o período\nda fase. O formulário obrigatório da inscrição segue o período da inscrição. Sem a\nfase, faltaria o período da fase que serve de base para o período do formulário. A\nmensagem de detalhe cita a fase (com o nome e a ordem) e o código do formulário. A recusa sai com **422** e o\ncronograma anterior permanece.",
         "Se a fase removida também sustenta outras coisas, a recusa vem primeiro pela que o\nsistema confere antes: a idade máxima de emissão de documento exigido em outra fase e a\netapa citada por critério de desempate ou regra de eliminação. Este código aparece\nquando resta o formulário."
       ],
       "comoResolver": [
@@ -25584,7 +25584,7 @@
         "UNI-REQ-0144"
       ],
       "oQueAconteceu": [
-        "O processo tem um formulário que não declara a fase do cronograma em que é respondido. O\nformulário abre e fecha com o prazo da fase a que está ligado, e sem a fase não\nhá período para ele. O rascunho aceita o formulário sem fase, porque a\nconfiguração se monta aos poucos; a publicação e a retificação em ato único não.",
+        "O processo tem um formulário que não declara a fase do cronograma em que é respondido. O\nformulário recebe envios em seu próprio período, dentro do período da fase; se não\ndeclarar início ou fim, vale o período da fase. O formulário obrigatório da\ninscrição segue o período da inscrição. Sem a fase, não há período da fase que\nsirva de base para o período do formulário. O rascunho aceita o formulário sem\nfase, porque a configuração se monta aos poucos; a publicação e a retificação em ato único não.",
         "A mensagem da resposta diz que o formulário ainda não declara a fase em que é respondido, sem\ntrazer o código dele. Havendo mais de um,\na recusa trata do primeiro, na ordem dos formulários do processo, e os demais aparecem nas repetições da operação."
       ],
       "comoResolver": [
