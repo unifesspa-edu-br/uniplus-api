@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261129205116_Inicial")]
+    [Migration("20261130031052_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -4743,19 +4743,19 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000023"),
                             Ativo = true,
-                            Binding = "CAMPO_FORMULARIO:MAIOR_IDADE",
+                            Binding = "ATRIBUTO_CANDIDATO:MAIOR_IDADE_MEMBRO_FAMILIA",
                             Cardinalidade = "VALOR_UNICO",
                             ClassificacaoProtecao = "PESSOAL",
-                            Codigo = "MAIOR_IDADE",
+                            Codigo = "MAIOR_IDADE_MEMBRO_FAMILIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            Dependencias = new string[0],
-                            Descricao = "Se o membro da composição familiar é maior de idade.",
+                            Dependencias = new[] { "IDADE_MEMBRO_FAMILIA" },
+                            Descricao = "Se o membro da composição familiar tem 18 anos ou mais, calculado a partir da idade.",
                             Dominio = "SIM_OU_NAO",
                             Escopo = "MEMBRO_GRUPO",
                             FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             Nome = "Maior de idade",
-                            Origem = "DECLARADO",
+                            Origem = "CALCULADO",
                             PontoResolucao = "INSCRICAO",
                             RegrasPadrao = "[]",
                             SemeadoPeloSistema = true
@@ -4764,10 +4764,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000024"),
                             Ativo = true,
-                            Binding = "CAMPO_FORMULARIO:SEM_RENDA",
+                            Binding = "CAMPO_FORMULARIO:SEM_RENDA_MEMBRO_FAMILIA",
                             Cardinalidade = "VALOR_UNICO",
                             ClassificacaoProtecao = "PESSOAL",
-                            Codigo = "SEM_RENDA",
+                            Codigo = "SEM_RENDA_MEMBRO_FAMILIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Dependencias = new string[0],
                             Descricao = "Se o membro da composição familiar não tem renda.",
@@ -4785,10 +4785,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000025"),
                             Ativo = true,
-                            Binding = "CAMPO_FORMULARIO:SOB_GUARDA",
+                            Binding = "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA",
                             Cardinalidade = "VALOR_UNICO",
                             ClassificacaoProtecao = "PESSOAL",
-                            Codigo = "SOB_GUARDA",
+                            Codigo = "SOB_GUARDA_MEMBRO_FAMILIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Dependencias = new string[0],
                             Descricao = "Se o membro da composição familiar está sob guarda.",
@@ -4806,10 +4806,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ativo = true,
-                            Binding = "CAMPO_FORMULARIO:PARENTESCO",
+                            Binding = "CAMPO_FORMULARIO:PARENTESCO_MEMBRO_FAMILIA",
                             Cardinalidade = "VALOR_UNICO",
                             ClassificacaoProtecao = "PESSOAL",
-                            Codigo = "PARENTESCO",
+                            Codigo = "PARENTESCO_MEMBRO_FAMILIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Dependencias = new string[0],
                             Descricao = "Parentesco do membro da composição familiar com o candidato.",
@@ -4820,6 +4820,177 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
                             Nome = "Parentesco",
                             Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:CATEGORIA_RENDA_MEMBRO_FAMILIA",
+                            Cardinalidade = "VARIOS_VALORES",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "CATEGORIA_RENDA_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Fontes de renda do membro da família.",
+                            Dominio = "OPCAO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            FonteValores = "CATALOGO",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Categoria de renda",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000070"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DATA_NASCIMENTO_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DATA_NASCIMENTO_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Data de nascimento do membro da família.",
+                            Dominio = "DATA",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Data de nascimento",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000071"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:RENDA_BRUTA_MENSAL_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "RENDA_BRUTA_MENSAL_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Renda bruta mensal do membro da família.",
+                            Dominio = "NUMERICO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Renda bruta mensal",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000072"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DECLARA_IRPF_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DECLARA_IRPF_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Se o membro da família declara imposto de renda.",
+                            Dominio = "SIM_OU_NAO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Declara imposto de renda",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000073"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:DESEMPREGADO_ULTIMOS_3_MESES_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "DESEMPREGADO_ULTIMOS_3_MESES_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Se o membro da família esteve desempregado nos últimos três meses.",
+                            Dominio = "SIM_OU_NAO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Desempregado nos últimos três meses",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000074"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:NOME_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "NOME_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "Nome do membro da família.",
+                            Dominio = "TEXTO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            Formato = "NOME_PESSOA",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Nome",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000075"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:CPF_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "IDENTIFICADOR",
+                            Codigo = "CPF_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new string[0],
+                            Descricao = "CPF do membro da família.",
+                            Dominio = "TEXTO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            Formato = "CPF",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "CPF",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "INSCRICAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000076"),
+                            Ativo = true,
+                            Binding = "ATRIBUTO_CANDIDATO:IDADE_MEMBRO_FAMILIA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "IDADE_MEMBRO_FAMILIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Dependencias = new[] { "DATA_NASCIMENTO_MEMBRO_FAMILIA" },
+                            Descricao = "Idade em anos completos do membro da família, calculada a partir da data de nascimento.",
+                            Dominio = "NUMERICO",
+                            Escopo = "MEMBRO_GRUPO",
+                            FinalidadeTratamento = "Comprovação documental dos membros da composição familiar do candidato no processo seletivo.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Idade",
+                            Origem = "CALCULADO",
                             PontoResolucao = "INSCRICAO",
                             RegrasPadrao = "[]",
                             SemeadoPeloSistema = true
@@ -6091,6 +6262,76 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 11,
                             Orientacao = "Pessoa sem parentesco com o candidato que integra o grupo familiar."
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000091"),
+                            Ativo = true,
+                            Codigo = "ASSALARIADO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Assalariado",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 0
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000092"),
+                            Ativo = true,
+                            Codigo = "ATIVIDADE_RURAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Atividade rural",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000093"),
+                            Ativo = true,
+                            Codigo = "APOSENTADO_OU_PENSIONISTA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Aposentado ou pensionista",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000094"),
+                            Ativo = true,
+                            Codigo = "AUTONOMO_OU_PROFISSIONAL_LIBERAL",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Autônomo ou profissional liberal",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000095"),
+                            Ativo = true,
+                            Codigo = "ALUGUEL_OU_ARRENDAMENTO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Renda de aluguel ou arrendamento",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 4
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000096"),
+                            Ativo = true,
+                            Codigo = "SEM_RENDA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Sem renda",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 5
+                        },
+                        new
+                        {
+                            Id = new Guid("fa70d000-0000-7000-8000-000000000097"),
+                            Ativo = true,
+                            Codigo = "DESEMPREGADO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Desempregado",
+                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                            Ordem = 6
                         },
                         new
                         {
@@ -18573,6 +18814,70 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000070"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000071"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000072"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000073"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000074"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000075"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000076"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
                                     FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000027"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
@@ -21934,6 +22239,36 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_fases_cronograma_processo_seletivo_processo_seletivo_id");
 
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalFatos", "ReferenciaTemporalDosDados", b1 =>
+                        {
+                            b1.Property<Guid>("FaseCronogramaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateOnly?>("Data")
+                                .HasColumnType("date")
+                                .HasColumnName("referencia_temporal_dados_data");
+
+                            b1.Property<Guid?>("FaseId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("referencia_temporal_dados_fase_id");
+
+                            b1.Property<string>("Tipo")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("referencia_temporal_dados_tipo")
+                                .HasComment("Códigos: FIM_INSCRICAO, INICIO_FASE, FIM_FASE, DATA_ESPECIFICA.");
+
+                            b1.HasKey("FaseCronogramaId");
+
+                            b1.ToTable("fases_cronograma", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FaseCronogramaId")
+                                .HasConstraintName("fk_fases_cronograma_fases_cronograma_id");
+                        });
+
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeResponsavelSnapshot", "UnidadeResponsavel", b1 =>
                         {
                             b1.Property<Guid>("FaseCronogramaId")
@@ -21975,6 +22310,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_fases_cronograma_fases_cronograma_id");
                         });
 
+                    b.Navigation("ReferenciaTemporalDosDados");
+
                     b.Navigation("UnidadeResponsavel");
                 });
 
@@ -22009,6 +22346,31 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_formularios_processo_processo_seletivo");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.JanelaDeTempo", "PrazoDeEnvio", b1 =>
+                        {
+                            b1.Property<Guid>("FormularioProcessoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTimeOffset?>("Fim")
+                                .HasColumnType("timestamptz")
+                                .HasColumnName("fim_do_envio")
+                                .HasComment("Fim próprio do envio do formulário.");
+
+                            b1.Property<DateTimeOffset?>("Inicio")
+                                .HasColumnType("timestamptz")
+                                .HasColumnName("inicio_do_envio")
+                                .HasComment("Início próprio do envio do formulário.");
+
+                            b1.HasKey("FormularioProcessoId");
+
+                            b1.ToTable("formularios_processo", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FormularioProcessoId")
+                                .HasConstraintName("fk_formularios_processo_formularios_processo_id");
+                        });
 
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ModeloDeOrigem", "ModeloDeOrigem", b1 =>
                         {
@@ -22045,6 +22407,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
 
                     b.Navigation("ModeloDeOrigem");
+
+                    b.Navigation("PrazoDeEnvio");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.GeracaoDeEnvioAoInep", b =>
@@ -22333,6 +22697,38 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(16)")
                                 .HasColumnName("algoritmo_contagem_prazo_versao")
                                 .HasComment("Versão da entrada declarada — evolução da convenção é versão nova, nunca alteração da vigente.");
+
+                            b1.HasKey("ProcessoSeletivoId");
+
+                            b1.ToTable("processos_seletivos", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProcessoSeletivoId")
+                                .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
+                        });
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalFatos", "ReferenciaTemporalFatos", b1 =>
+                        {
+                            b1.Property<Guid>("ProcessoSeletivoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateOnly?>("Data")
+                                .HasColumnType("date")
+                                .HasColumnName("referencia_temporal_dados_data")
+                                .HasComment("Data escolhida quando a referência para apurar os dados do candidato é uma data específica.");
+
+                            b1.Property<Guid?>("FaseId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("referencia_temporal_dados_fase_id")
+                                .HasComment("Identificador da fase escolhida quando a referência para apurar os dados do candidato é o início ou o fim de uma fase.");
+
+                            b1.Property<string>("Tipo")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("referencia_temporal_dados_tipo")
+                                .HasComment("Referência para apurar os dados do candidato. Ausente quando não declarada. Códigos: FIM_INSCRICAO, INICIO_FASE, FIM_FASE, DATA_ESPECIFICA.");
 
                             b1.HasKey("ProcessoSeletivoId");
 
@@ -22750,38 +23146,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("localidade_uf")
                                 .IsFixedLength()
                                 .HasComment("UF da localidade regente — guardado para exibição; a UF que vale é a derivada do prefixo do código.");
-
-                            b1.HasKey("ProcessoSeletivoId");
-
-                            b1.ToTable("processos_seletivos", "selecao");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProcessoSeletivoId")
-                                .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
-                        });
-
-                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalFatos", "ReferenciaTemporalFatos", b1 =>
-                        {
-                            b1.Property<Guid>("ProcessoSeletivoId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("id");
-
-                            b1.Property<DateOnly?>("Data")
-                                .HasColumnType("date")
-                                .HasColumnName("referencia_temporal_dados_data")
-                                .HasComment("Data escolhida quando a referência para apurar os dados do candidato é uma data específica.");
-
-                            b1.Property<Guid?>("FaseId")
-                                .HasColumnType("uuid")
-                                .HasColumnName("referencia_temporal_dados_fase_id")
-                                .HasComment("Identificador da fase escolhida quando a referência para apurar os dados do candidato é o início ou o fim de uma fase.");
-
-                            b1.Property<string>("Tipo")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("referencia_temporal_dados_tipo")
-                                .HasComment("Referência para apurar os dados do candidato. Ausente quando não declarada. Códigos: FIM_INSCRICAO, INICIO_FASE, FIM_FASE, DATA_ESPECIFICA.");
 
                             b1.HasKey("ProcessoSeletivoId");
 

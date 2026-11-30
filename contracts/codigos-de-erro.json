@@ -6102,6 +6102,21 @@
       "titulo": "A primeira fase depois da importação não tem formulário obrigatório"
     },
     {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_comeca_antes_da_fase",
+      "status": 422,
+      "titulo": "O prazo de envio do formulário começa antes da fase"
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_comeca_depois_do_fim",
+      "status": 422,
+      "titulo": "O prazo de envio do formulário começa depois de terminar"
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_termina_depois_da_fase",
+      "status": 422,
+      "titulo": "O prazo de envio do formulário termina depois da fase"
+    },
+    {
       "codigo": "uniplus.selecao.formulario_processo.remocao_de_formulario_com_exigencia",
       "status": 422,
       "titulo": "O formulário entrega exigência de documento e não pode ser removido"
