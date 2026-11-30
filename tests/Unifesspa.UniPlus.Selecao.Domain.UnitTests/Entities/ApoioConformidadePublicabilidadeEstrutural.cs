@@ -45,8 +45,8 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
         .Construir();
 
-    internal static OpcaoDeclaradaFato Opcao(string codigo, int ordem = 0) =>
-        OpcaoDeclaradaFato.Criar("FATO_OPCAO_DE_TESTE", codigo, $"Opção {codigo}", ordem).Value!;
+    internal static OpcaoDoDado Opcao(string codigo, int ordem = 0) =>
+        OpcaoDoDado.Criar("FATO_OPCAO_DE_TESTE", codigo, $"Opção {codigo}", ordem).Value!;
 
     internal static AtendimentoEspecializado OfertaComCondicaoPcd() => AtendimentoEspecializado.Criar(
         [CondicaoOfertada.Criar(Guid.CreateVersion7(), AtendimentoEspecializado.CodigoCondicaoPcd, "Pessoa com deficiência")],

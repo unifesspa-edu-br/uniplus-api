@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -32,7 +33,7 @@ public sealed class ColetaPublicadaComOpcoesTests
         entrada = entrada with { DadosDeCatalogo = new(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado> { [ato.Codigo] = ato }) };
         entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
         ConfiguracaoDeclarada declarada = entrada.Processo.Declaracao();
-        OpcaoDeclaradaFato opcao = OpcaoDeclaradaFato.Criar("DADO", "A", "A", 0).Value!;
+        OpcaoDoDado opcao = OpcaoDoDado.Criar("DADO", "A", "A", 0).Value!;
         ColetaDeclarada coleta = ColetaDeclarada.ComOpcoesDosDados([new("DADO", [opcao], 1, 2)], [], [], [], [], [], null);
         ConfiguracaoPublicada publicada = new(declarada.Cronograma, declarada.Avaliacao, declarada.Vagas,
             declarada.Exigencias, coleta, declarada.DivulgacaoETaxa, null);

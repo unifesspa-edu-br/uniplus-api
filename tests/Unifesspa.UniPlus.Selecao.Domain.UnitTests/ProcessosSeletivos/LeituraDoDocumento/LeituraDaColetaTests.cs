@@ -98,7 +98,7 @@ public sealed class LeituraDaColetaTests
         ColetaLida lida = Ler(formulario);
 
         lida.Coleta.OpcoesDeclaradas.Select(static opcao => opcao.Rotulo).Should().Equal("Ensino médio", "Ensino superior");
-        Causas(lida).Should().Equal(("/formularios/0/itens/0/opcoes/1/codigo", OpcaoDeclaradaFatoErrorCodes.CodigoRepetido));
+        Causas(lida).Should().Equal(("/formularios/0/itens/0/opcoes/1/codigo", OpcoesDoDadoErrorCodes.CodigoRepetido));
         lida.Coleta.Campos.Should().ContainSingle();
     }
 

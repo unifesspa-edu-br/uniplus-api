@@ -1,0 +1,181 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Opcoes;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// A gravação das opções e dos limites de escolhas de um dado: substitui por inteiro, recusa tudo de uma vez, na ordem
+/// das regras, e com qualquer recusa não grava nada.
+/// </summary>
+public sealed class DefinirOpcoesDoDadoTests
+{
+    private const string DadoGenerico = "FATO_OPCAO_DE_TESTE";
+    private static readonly DadoDoCatalogoParaOpcoes VariosValores = new(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []);
+
+    private static ProcessoSeletivo ProcessoDoEnem()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+        {
+            RegraCalculo = ProcessoConformeFactory.Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "a"),
+            RegraOrdemAlocacao = ProcessoConformeFactory.Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "c"),
+            BaseadoEmEnem = true,
+        }).Value!).IsSuccess.Should().BeTrue();
+        return processo;
+    }
+
+    private static OpcaoDoDado Opcao(string dado, string codigo, int ordem = 0) => OpcaoDoDado.Criar(dado, codigo, $"Opção {codigo}", ordem).Value!;
+
+    private static Result Definir(ProcessoSeletivo processo, string dado, IReadOnlyList<OpcaoDoDado> opcoes, int? minima, int? maxima) =>
+        processo.DefinirOpcoesDoDado(dado, opcoes, minima, maxima, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+
+    private static IEnumerable<(string? Campo, string Codigo)> Recusas(Result resultado) =>
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code));
+
+    [Fact(DisplayName = "As opções e os limites gravam juntos e saem por dado, na ordem recebida")]
+    public void Grava_OpcoesELimites()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+
+        Definir(processo, DadoGenerico, [Opcao(DadoGenerico, "B"), Opcao(DadoGenerico, "A")], 1, 2).IsSuccess.Should().BeTrue();
+
+        OpcoesDoDado gravado = processo.OpcoesDosDados.Should().ContainSingle().Subject;
+        gravado.Opcoes.Select(static o => o.Codigo).Should().Equal("B", "A");
+        (gravado.QuantidadeMinimaDeEscolhas, gravado.QuantidadeMaximaDeEscolhas).Should().Be((1, 2));
+    }
+
+    [Fact(DisplayName = "A substituição é integral: limite omitido fica ausente e a lista vazia limpa as opções")]
+    public void Substitui_PorInteiro()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        Definir(processo, DadoGenerico, [Opcao(DadoGenerico, "A")], 0, 1).IsSuccess.Should().BeTrue();
+
+        Definir(processo, DadoGenerico, [], null, 3).IsSuccess.Should().BeTrue();
+
+        OpcoesDoDado gravado = processo.OpcoesDosDados.Should().ContainSingle().Subject;
+        gravado.Opcoes.Should().BeEmpty();
+        (gravado.QuantidadeMinimaDeEscolhas, gravado.QuantidadeMaximaDeEscolhas).Should().Be((null, 3));
+        processo.LimitesDeEscolhas.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "As recusas independentes saem todas juntas, na ordem das regras")]
+    public void Recusa_TodasJuntas()
+    {
+        ProcessoSeletivo processo = ProcessoDoEnem();
+        string dado = EdicoesDoEnem.Fato;
+        OpcaoDoDado[] opcoes = [Opcao(dado, "24"), Opcao(dado, "2023", 1), Opcao(dado, "2024", 2), Opcao(dado, "2024", 3)];
+
+        Result resultado = processo.DefinirOpcoesDoDado(dado, opcoes, 1, 0, VariosValores, CatalogoDeLeiautesDoInep.Padrao);
+
+        Recusas(resultado).Should().Equal(
+            ("opcoes[0].codigo", EdicoesDoEnemErrorCodes.AnoDaEdicaoInvalido),
+            ("opcoes[1].codigo", EdicoesDoEnemErrorCodes.EdicaoSemLeiaute),
+            ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida),
+            ("quantidadeMinimaDeEscolhas", EdicoesDoEnemErrorCodes.QuantidadeMinimaNaoConfiguravel),
+            ("opcoes[3].codigo", OpcoesDoDadoErrorCodes.CodigoRepetido));
+    }
+
+    [Fact(DisplayName = "No dado genérico, mínima maior que a máxima e máxima acima das opções distintas saem juntas com a origem")]
+    public void Recusa_RelacoesEOrigem()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        DadoDoCatalogoParaOpcoes semOpcoesDoProcesso = VariosValores with { OpcoesVemDoProcesso = false };
+
+        Result resultado = processo.DefinirOpcoesDoDado(
+            DadoGenerico, [Opcao(DadoGenerico, "A"), Opcao(DadoGenerico, "A", 1)], 3, 2, semOpcoesDoProcesso, CatalogoDeLeiautesDoInep.Padrao);
+
+        Recusas(resultado).Should().Equal(
+            ("dadoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel),
+            ("opcoes[1].codigo", OpcoesDoDadoErrorCodes.CodigoRepetido),
+            ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMinimaMaiorQueMaxima),
+            ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMaximaMaiorQueOpcoes));
+    }
+
+    [Fact(DisplayName = "A mínima inválida não entra na comparação com a máxima; o dado de valor único recusa os limites e só isso")]
+    public void Recusa_CortesDasQuantidades()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        Recusas(Definir(processo, DadoGenerico, [Opcao(DadoGenerico, "A")], -1, 1)).Should().Equal(
+            ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMinimaInvalida));
+
+        DadoDoCatalogoParaOpcoes valorUnico = VariosValores with { AceitaVariosValores = false };
+        Recusas(processo.DefinirOpcoesDoDado(DadoGenerico, [Opcao(DadoGenerico, "A")], -1, 0, valorUnico, CatalogoDeLeiautesDoInep.Padrao))
+            .Should().Equal(
+                ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.LimitesNaoPermitidos),
+                ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.LimitesNaoPermitidos));
+    }
+
+    [Theory(DisplayName = "A mínima declarada nas edições do ENEM é recusada com qualquer valor, inclusive 1, e nada é gravado")]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Enem_MinimaDeclarada_Recusa(int minima)
+    {
+        ProcessoSeletivo processo = ProcessoDoEnem();
+        string dado = EdicoesDoEnem.Fato;
+
+        Result resultado = Definir(processo, dado, [Opcao(dado, "2024"), Opcao(dado, "2025", 1)], minima, 2);
+
+        Recusas(resultado).Should().Equal(("quantidadeMinimaDeEscolhas", EdicoesDoEnemErrorCodes.QuantidadeMinimaNaoConfiguravel));
+        processo.OpcoesDosDados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "As edições do ENEM com só a máxima são aceitas")]
+    public void Enem_SoMaxima_Aceita()
+    {
+        ProcessoSeletivo processo = ProcessoDoEnem();
+        string dado = EdicoesDoEnem.Fato;
+
+        Definir(processo, dado, [Opcao(dado, "2024"), Opcao(dado, "2025", 1)], null, 2).IsSuccess.Should().BeTrue();
+
+        processo.OpcoesDosDados.Should().ContainSingle().Which.QuantidadeMaximaDeEscolhas.Should().Be(2);
+    }
+
+    [Fact(DisplayName = "As edições do ENEM sem classificação baseada em ENEM são recusadas")]
+    public void Enem_SemClassificacao_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        string dado = EdicoesDoEnem.Fato;
+
+        Recusas(Definir(processo, dado, [Opcao(dado, "2024")], null, 1))
+            .Should().Equal(("dadoCodigo", EdicoesDoEnemErrorCodes.ConfiguracaoNaoPermitida));
+    }
+
+    [Fact(DisplayName = "Com uma recusa, as opções e os limites gravados ficam como estavam")]
+    public void Recusa_NaoGravaParcialmente()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        Definir(processo, DadoGenerico, [Opcao(DadoGenerico, "A"), Opcao(DadoGenerico, "B", 1)], 1, 2).IsSuccess.Should().BeTrue();
+        IReadOnlyList<OpcaoDoDado> opcoesAntes = processo.OpcoesDeclaradas;
+        IReadOnlyList<LimitesDeEscolhasDoDado> limitesAntes = processo.LimitesDeEscolhas;
+
+        Definir(processo, DadoGenerico, [Opcao(DadoGenerico, "C")], 0, 5).IsFailure.Should().BeTrue();
+
+        processo.OpcoesDeclaradas.Should().Equal(opcoesAntes);
+        processo.LimitesDeEscolhas.Should().Equal(limitesAntes);
+    }
+
+    [Fact(DisplayName = "A conferência da publicação acusa só a falta das opções e da máxima; a mínima ausente vale 0")]
+    public void Completude_ParaPublicar()
+    {
+        OpcoesDoDado incompleta = new(DadoGenerico, [], null, null);
+
+        RegrasDasOpcoesDoDado.OpcoesCompletasParaPublicar(incompleta, aceitaVariosValores: true)
+            .Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+                ("opcoes", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta),
+                ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta));
+        RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta).Should().Be(0);
+        RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta with { DadoCodigo = EdicoesDoEnem.Fato }).Should().Be(1);
+    }
+}

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using System.Text.Json.Nodes;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -34,18 +35,18 @@ internal static class OpcoesDosDadosNoEnvelope
         return new(codigo, leitor.Falhou ? [] : LerOpcoes(leitor, codigo, opcoes, caminho), minima, maxima);
     }
 
-    private static List<OpcaoDeclaradaFato> LerOpcoes(LeitorEnvelope leitor, string codigo, JsonArray opcoes, string caminho)
+    private static List<OpcaoDoDado> LerOpcoes(LeitorEnvelope leitor, string codigo, JsonArray opcoes, string caminho)
     {
-        List<OpcaoDeclaradaFato> lidas = [];
+        List<OpcaoDoDado> lidas = [];
         for (int indice = 0; indice < opcoes.Count && !leitor.Falhou; indice++)
         {
-            OpcaoDeclaradaFato? opcao = LerOpcao(leitor, codigo, opcoes, caminho, indice);
+            OpcaoDoDado? opcao = LerOpcao(leitor, codigo, opcoes, caminho, indice);
             if (opcao is not null) { lidas.Add(opcao); }
         }
         return lidas;
     }
 
-    private static OpcaoDeclaradaFato? LerOpcao(LeitorEnvelope leitor, string codigo, JsonArray opcoes, string caminho, int indice)
+    private static OpcaoDoDado? LerOpcao(LeitorEnvelope leitor, string codigo, JsonArray opcoes, string caminho, int indice)
     {
         JsonObject opcao = leitor.ItemObjeto(opcoes, indice, $"{caminho}.opcoes");
         string local = $"{caminho}.opcoes[{indice}]";
@@ -54,7 +55,7 @@ internal static class OpcoesDosDadosNoEnvelope
         string valor = leitor.Texto(opcao, "codigo", local);
         string rotulo = leitor.Texto(opcao, "rotulo", local);
         if (leitor.Falhou) { return null; }
-        Result<OpcaoDeclaradaFato> criada = OpcaoDeclaradaFato.Criar(codigo, valor, rotulo, indice);
-        return criada.IsSuccess ? criada.Value : leitor.Malformado<OpcaoDeclaradaFato>(local, "opção inválida.");
+        Result<OpcaoDoDado> criada = OpcaoDoDado.Criar(codigo, valor, rotulo, indice);
+        return criada.IsSuccess ? criada.Value : leitor.Malformado<OpcaoDoDado>(local, "opção inválida.");
     }
 }

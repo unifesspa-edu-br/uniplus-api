@@ -97,35 +97,35 @@ internal static class LeituraDosValoresDeDominio
     /// congelados dos fatos coletados cuja fonte é o processo — o envelope não guarda uma segunda
     /// cópia delas. As dos fatos de atendimento não entram: vêm do atendimento especializado, reposto à parte.
     /// </summary>
-    internal static Result<IReadOnlyList<OpcaoDeclaradaFato>> ReconstruirOpcoesDeclaradas(
+    internal static Result<IReadOnlyList<OpcaoDoDado>> ReconstruirOpcoesDeclaradas(
         IReadOnlyList<FatoColetado> fatos,
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valoresSelecionaveis)
     {
-        List<OpcaoDeclaradaFato> opcoes = [];
+        List<OpcaoDoDado> opcoes = [];
         foreach (FatoColetado fato in fatos)
         {
             Result resultado = ReconstruirOpcoesDoFato(fato, valoresSelecionaveis, opcoes);
             if (resultado.IsFailure)
             {
-                return Result<IReadOnlyList<OpcaoDeclaradaFato>>.Failure(resultado.Error!);
+                return Result<IReadOnlyList<OpcaoDoDado>>.Failure(resultado.Error!);
             }
         }
 
-        return Result<IReadOnlyList<OpcaoDeclaradaFato>>.Success(opcoes);
+        return Result<IReadOnlyList<OpcaoDoDado>>.Success(opcoes);
     }
 
     private static Result ReconstruirOpcoesDoFato(
-        FatoColetado fato, IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores, List<OpcaoDeclaradaFato> opcoes) =>
+        FatoColetado fato, IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores, List<OpcaoDoDado> opcoes) =>
         !fato.OpcoesDoProcesso || AtendimentoEspecializado.GereOpcoesDoFato(fato.FatoCodigo)
             ? Result.Success()
             : AdicionarOpcoesDoFato(fato, valores.GetValueOrDefault(fato.FatoCodigo) ?? [], opcoes);
 
     private static Result AdicionarOpcoesDoFato(
-        FatoColetado fato, IReadOnlyList<ValorDominioDeclaradoCongelado> valores, List<OpcaoDeclaradaFato> opcoes)
+        FatoColetado fato, IReadOnlyList<ValorDominioDeclaradoCongelado> valores, List<OpcaoDoDado> opcoes)
     {
         foreach (ValorDominioDeclaradoCongelado valor in valores)
         {
-            Result<OpcaoDeclaradaFato> opcao = OpcaoDeclaradaFato.Criar(
+            Result<OpcaoDoDado> opcao = OpcaoDoDado.Criar(
                 fato.FatoCodigo, valor.Codigo, valor.Descricao ?? string.Empty, valor.Ordem);
             if (opcao.IsFailure)
             {

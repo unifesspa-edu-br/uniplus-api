@@ -159,7 +159,7 @@ internal static class ResolvedorValoresSelecionaveisCongelados
         // A origem é a copiada para o campo, a mesma que o agregado confere na publicação: o rascunho a recopia do catálogo ao
         // publicar, e depois de congelada ela não muda mais. O catálogo só responde pelo campo cuja origem é ele.
         private Result<ValoresDoCampo> ResolverOrigemDosValores(FatoColetado fato, FatoCandidatoView fatoNoCatalogo) =>
-            RegrasDasOpcoesDeclaradas.OrigemDasOpcoes(fato) switch
+            OpcoesDoProcessoPorDado.OrigemDasOpcoes(fato) switch
             {
                 OrigemValoresColeta.OpcoesDoProcesso => Result<ValoresDoCampo>.Success(OpcoesDoProcesso(fato)),
                 OrigemValoresColeta.MunicipiosDoFada => Result<ValoresDoCampo>.Success(MunicipiosDoFada()),

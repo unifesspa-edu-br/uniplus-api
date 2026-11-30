@@ -43,6 +43,7 @@ internal sealed class SelecaoDomainErrorRegistration : IDomainErrorRegistration
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaInscricaoEmDiante() =>
     [
         .. ErrosDosDocumentosExigidos.Mapeamentos(),
+        .. ErrosDasOpcoesDoDado.Mapeamentos(),
         .. ErrosDaInscricao.Mapeamentos(),
         .. ErrosDasRegrasDeComprovacao.Mapeamentos(),
         .. ErrosDaAdministracaoDoProcesso.Mapeamentos(),

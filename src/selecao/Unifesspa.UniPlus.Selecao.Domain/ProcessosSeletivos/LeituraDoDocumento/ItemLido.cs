@@ -16,7 +16,7 @@ internal sealed record ItemLido(
 }
 
 /// <summary>As opções de um item que a leitura adotou, na ordem enviada, e as que recusou, cada uma com a posição enviada e a causa.</summary>
-internal sealed record OpcoesLidas(IReadOnlyList<OpcaoDeclaradaFato> Adotadas, IReadOnlyList<RecusaDeUmaParte> Recusadas)
+internal sealed record OpcoesLidas(IReadOnlyList<OpcaoDoDado> Adotadas, IReadOnlyList<RecusaDeUmaParte> Recusadas)
 {
     internal static OpcoesLidas Nenhuma { get; } = new([], []);
 }

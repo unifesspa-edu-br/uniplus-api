@@ -66,7 +66,7 @@ internal static class PublicacaoDoProcessoDeTeste
     {
         // O campo cujas opções o processo oferta congela essas opções, pela mesma leitura que o
         // resolvedor da publicação usa.
-        foreach (FatoColetado campo in processo.Campos.Where(static c => RegrasDasOpcoesDeclaradas.OrigemDasOpcoes(c) == OrigemValoresColeta.OpcoesDoProcesso))
+        foreach (FatoColetado campo in processo.Campos.Where(static c => OpcoesDoProcessoPorDado.OrigemDasOpcoes(c) == OrigemValoresColeta.OpcoesDoProcesso))
         {
             valoresDoConjuntoBasico[campo.FatoCodigo] = [.. processo.OpcoesDoProcesso(campo.FatoCodigo)
                 .Select(static o => new ValorDominioDeclaradoCongelado(o.Codigo, o.Rotulo, o.Ordem))];

@@ -181,11 +181,11 @@ public static class OrdemDaConfiguracao
     }
 
     /// <summary>As opções declaradas, pelo código do dado, pela ordem declarada e pelo código da opção.</summary>
-    public static IOrderedEnumerable<OpcaoDeclaradaFato> OpcoesDeclaradas(IEnumerable<OpcaoDeclaradaFato> opcoes)
+    public static IOrderedEnumerable<OpcaoDoDado> OpcoesDeclaradas(IEnumerable<OpcaoDoDado> opcoes)
     {
         ArgumentNullException.ThrowIfNull(opcoes);
 
-        return opcoes.OrderBy(static opcao => opcao.FatoCodigo, StringComparer.Ordinal)
+        return opcoes.OrderBy(static opcao => opcao.DadoCodigo, StringComparer.Ordinal)
             .ThenBy(static opcao => opcao.Ordem)
             .ThenBy(static opcao => opcao.Codigo, StringComparer.Ordinal);
     }

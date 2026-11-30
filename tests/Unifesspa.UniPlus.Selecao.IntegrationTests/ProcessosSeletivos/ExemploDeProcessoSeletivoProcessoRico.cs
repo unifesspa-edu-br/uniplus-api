@@ -125,8 +125,8 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
         DefinirCriteriosDeDesempate(processo, variante, permutar);
         DefinirClassificacao(processo, variante, permutar);
         // Classificação baseada em ENEM exige ao menos uma edição admitida; a regra de homologação confirma as edições de 2024 a 2026.
-        processo.DefinirOpcoesDeclaradas(
-            "EDICOES_DO_ENEM", [.. new[] { "2024", "2025", "2026" }.Select(static (edicao, ordem) => OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
+        processo.DefinirOpcoesSemLimites(
+            "EDICOES_DO_ENEM", [.. new[] { "2024", "2025", "2026" }.Select(static (edicao, ordem) => OpcaoDoDado.Criar("EDICOES_DO_ENEM", edicao, edicao, ordem).Value!)])
             .IsSuccess.Should().BeTrue();
     }
 

@@ -70,7 +70,7 @@ internal sealed class CenarioDoEnemDeTeste
     private ConfiguracaoPublicada MontarConfiguracao(bool semFormularioDeInscricao, string[] edicoesDivulgadas)
     {
         (_, ConfiguracaoPublicada modelo) = DivulgacaoDeTeste.VersaoConforme(ProcessoId);
-        OpcaoDeclaradaFato[] opcoes = [.. edicoesDivulgadas.Select((e, i) => OpcaoDeclaradaFato.Criar(EdicaoDoEnem.Fato, e, $"ENEM {e}", i + 1).Value!)];
+        OpcaoDoDado[] opcoes = [.. edicoesDivulgadas.Select((e, i) => OpcaoDoDado.Criar(EdicaoDoEnem.Fato, e, $"ENEM {e}", i + 1).Value!)];
         return new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. modelo.Cronograma.CronogramaFases]),
             new AvaliacaoDeclarada([EtapaDoEnem, EtapaSemEnem], [.. modelo.Avaliacao.CriteriosDesempate], ClassificacaoPelosPesosDoEnem()),

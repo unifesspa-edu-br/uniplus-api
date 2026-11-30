@@ -64,7 +64,7 @@ public sealed class BlocosDaConfiguracaoCopiasTests
     public void ColetaDeclarada_ListasOriginaisMutadas_ConservaTermosOpcoesEDerivacoes()
     {
         List<TermoExigidoFormulario> termos = [];
-        List<OpcaoDeclaradaFato> opcoes = [];
+        List<OpcaoDoDado> opcoes = [];
         List<ConfiguracaoDerivacaoFato> derivacoes = [];
         ColetaDeclarada bloco = new([], [], [], termos, opcoes, derivacoes, null);
 

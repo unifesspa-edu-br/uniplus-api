@@ -267,6 +267,19 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         builder.Navigation(p => p.OpcoesDeclaradas)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        // Limites de escolhas por dado: uma linha por dado, substituída junto com as opções do dado.
+        builder.HasMany(p => p.LimitesDeEscolhas)
+            .WithOne()
+            .HasForeignKey(l => l.ProcessoSeletivoId)
+            .HasConstraintName("fk_limites_de_escolhas_do_dado_processo_seletivo_processo_sele")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(p => p.LimitesDeEscolhas)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // A configuração de cada dado é montada das duas coleções acima; não é gravada à parte.
+        builder.Ignore(p => p.OpcoesDosDados);
+
         // Regras de derivação — mesma disciplina de FatosColetados: FK obrigatória,
         // cascade, substituição por inteiro pelo agregado.
         builder.HasMany(p => p.RegrasDerivacao)

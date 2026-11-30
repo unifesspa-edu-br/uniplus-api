@@ -18,7 +18,7 @@ internal static class EdicoesDoExameDaHomologacao
 {
     private const string CampoDaEdicao = "edicaoDoExame";
 
-    internal static IReadOnlyList<FieldError> Causas(CronogramaDoProcesso cronograma, IReadOnlyList<OpcaoDeclaradaFato> opcoesDeclaradas)
+    internal static IReadOnlyList<FieldError> Causas(CronogramaDoProcesso cronograma, IReadOnlyList<OpcaoDoDado> opcoesDeclaradas)
     {
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(opcoesDeclaradas);
@@ -33,9 +33,9 @@ internal static class EdicoesDoExameDaHomologacao
                 .SelectMany(par => CausasDaRegra(par.Fase.Atos.RegraDeHomologacao!, par.Posicao, declaradas))];
     }
 
-    private static HashSet<string> EdicoesDeclaradas(IReadOnlyList<OpcaoDeclaradaFato> opcoesDeclaradas) =>
+    private static HashSet<string> EdicoesDeclaradas(IReadOnlyList<OpcaoDoDado> opcoesDeclaradas) =>
         [.. opcoesDeclaradas
-            .Where(static opcao => string.Equals(opcao.FatoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))
+            .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))
             .Select(static opcao => opcao.Codigo)];
 
     private static IEnumerable<FieldError> CausasDaRegra(RegraDeHomologacaoDasInscricoes regra, int posicaoDaFase, HashSet<string> declaradas) =>

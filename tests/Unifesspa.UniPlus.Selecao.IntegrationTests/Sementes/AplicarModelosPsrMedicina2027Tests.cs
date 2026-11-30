@@ -300,8 +300,8 @@ public sealed class AplicarModelosPsrMedicina2027Tests
     {
         Result classificada = processo.DefinirClassificacao(ClassificacaoPelasNotasDoEnem());
         classificada.IsSuccess.Should().BeTrue(classificada.Error?.Message);
-        Result edicoes = processo.DefinirOpcoesDeclaradas(
-            EdicaoDoEnem.Fato, [OpcaoDeclaradaFato.Criar(EdicaoDoEnem.Fato, "2025", "ENEM 2025", 0).Value!]);
+        Result edicoes = processo.DefinirOpcoesSemLimites(
+            EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2025", "ENEM 2025", 0).Value!]);
         edicoes.IsSuccess.Should().BeTrue(edicoes.Error?.Message);
     }
 

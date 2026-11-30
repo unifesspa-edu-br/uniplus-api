@@ -151,7 +151,7 @@ internal static class ItensEstruturaisDeConformidade
                     "classificacao_edicao_enem_nao_declarada",
                     DimensaoConformidade.Classificacao,
                     "Edições do ENEM admitidas (classificação baseada em ENEM com inscrição própria)",
-                    configuracao.Coleta.OpcoesDeclaradas.Any(static o => string.Equals(o.FatoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))),
+                    configuracao.Coleta.OpcoesDeclaradas.Any(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))),
             ]
             : [];
 

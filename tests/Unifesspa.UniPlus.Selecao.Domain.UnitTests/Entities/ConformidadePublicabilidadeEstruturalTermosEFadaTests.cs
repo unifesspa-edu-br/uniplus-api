@@ -77,7 +77,7 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     {
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirItensNaFaseDaImportacao([FatoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [Opcao("2025")]).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2025")]).IsSuccess.Should().BeTrue();
         processo.DefinirTermosNaFaseDaImportacao([Termo("DECLARACAO", 0, exibicao: CondicaoDeOpcaoDeTeste("2025"))])
             .IsSuccess.Should().BeTrue();
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().BeNull();
@@ -92,13 +92,13 @@ public sealed class ConformidadePublicabilidadeEstruturalTermosEFadaTests
     {
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirItensNaFaseDaImportacao([FatoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [Opcao("2024"), Opcao("2025", 1)])
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2024"), Opcao("2025", 1)])
             .IsSuccess.Should().BeTrue();
         processo.DefinirTermosNaFaseDaImportacao([Termo("DECLARACAO", 0, exibicao: CondicaoDeOpcaoDeTeste("2024"))])
             .IsSuccess.Should().BeTrue();
 
-        processo.DefinirOpcoesDeclaradas("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
-            .Error!.Code.Should().Be("OpcaoDeclaradaFato.ReferenciadaPorExigenciaViva");
+        processo.DefinirOpcoesSemLimites("FATO_OPCAO_DE_TESTE", [Opcao("2025")])
+            .Error!.Code.Should().Be("OpcoesDoDado.OpcaoAindaReferenciada");
     }
 
     // ══════════════════════════════════════════════════════════════════════════════════════

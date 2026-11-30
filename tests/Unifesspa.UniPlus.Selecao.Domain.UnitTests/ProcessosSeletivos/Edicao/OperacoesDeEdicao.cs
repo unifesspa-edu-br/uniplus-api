@@ -24,9 +24,9 @@ internal sealed record OperacaoDeEdicao(
 
     internal static readonly IReadOnlyList<OperacaoDeEdicao> Todas =
     [
-        new(nameof(ProcessoSeletivo.DefinirOpcoesDeclaradas),
-            p => p.DefinirOpcoesDeclaradas("FATO_DE_TESTE", [OpcaoDeclaradaFato.Criar("FATO_DE_TESTE", "A", "A", 0).Value!]),
-            p => p.DefinirOpcoesDeclaradas("FATO_DE_TESTE", null!)),
+        new(nameof(ProcessoSeletivo.DefinirOpcoesDoDado),
+            p => p.DefinirOpcoesSemLimites("FATO_DE_TESTE", [OpcaoDoDado.Criar("FATO_DE_TESTE", "A", "A", 0).Value!]),
+            p => p.DefinirOpcoesSemLimites("FATO_DE_TESTE", null!)),
         new(nameof(ProcessoSeletivo.DefinirEtapas),
             p => p.DefinirEtapas([.. p.Etapas]),
             p => p.DefinirEtapas(null!)),

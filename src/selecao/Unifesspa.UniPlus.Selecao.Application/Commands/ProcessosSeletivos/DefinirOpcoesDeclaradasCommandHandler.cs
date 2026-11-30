@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
+using Domain.Leiautes;
+using Domain.ProcessosSeletivos.Opcoes;
 
 using Kernel.Results;
 
@@ -48,7 +50,7 @@ public static class DefinirOpcoesDeclaradasCommandHandler
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<OpcaoDeclaradaFato>> opcoes = ConferirOpcoes(command);
+        Result<IReadOnlyList<OpcaoDoDado>> opcoes = ConferirOpcoes(command);
         FatoCandidatoView? fato = await fatoCandidatoReader.ObterPorCodigoAsync(command.FatoCodigo, cancellationToken).ConfigureAwait(false);
         FieldError[] recusasDoFato = [.. RecusaDoFato(fato), .. RecusaDoFatoGeridoPeloAtendimento(command.FatoCodigo)];
 
@@ -58,26 +60,26 @@ public static class DefinirOpcoesDeclaradasCommandHandler
             : await GravarAsync(processo, fato!, opcoes.Value!, fatoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
-    private static Result<IReadOnlyList<OpcaoDeclaradaFato>> ConferirOpcoes(DefinirOpcoesDeclaradasCommand command) =>
+    private static Result<IReadOnlyList<OpcaoDoDado>> ConferirOpcoes(DefinirOpcoesDeclaradasCommand command) =>
         command.Opcoes is { } opcoes
             ? ConferirCadaOpcao(command.FatoCodigo, opcoes)
-            : Result<IReadOnlyList<OpcaoDeclaradaFato>>.ValidationFailure([new FieldError(
+            : Result<IReadOnlyList<OpcaoDoDado>>.ValidationFailure([new FieldError(
                 "opcoes", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe as opções do fato."))]);
 
-    private static Result<IReadOnlyList<OpcaoDeclaradaFato>> ConferirCadaOpcao(string fatoCodigo, IReadOnlyList<OpcaoDeclaradaInput> opcoes)
+    private static Result<IReadOnlyList<OpcaoDoDado>> ConferirCadaOpcao(string fatoCodigo, IReadOnlyList<OpcaoDeclaradaInput> opcoes)
     {
-        List<(int Ordem, Result<OpcaoDeclaradaFato> Opcao)> criadas =
-            [.. opcoes.Select((input, ordem) => (ordem, OpcaoDeclaradaFato.Criar(fatoCodigo, input.Codigo, input.Rotulo, ordem)))];
+        List<(int Ordem, Result<OpcaoDoDado> Opcao)> criadas =
+            [.. opcoes.Select((input, ordem) => (ordem, OpcaoDoDado.Criar(fatoCodigo, input.Codigo, input.Rotulo, ordem)))];
         FieldError[] erros = [.. criadas.SelectMany(static c => c.Opcao.Errors.Select(e => e.NoCaminhoDoItem($"opcoes[{c.Ordem}]")))];
         return erros.Length > 0
-            ? Result<IReadOnlyList<OpcaoDeclaradaFato>>.ValidationFailure(erros)
-            : Result<IReadOnlyList<OpcaoDeclaradaFato>>.Success([.. criadas.Select(static c => c.Opcao.Value!)]);
+            ? Result<IReadOnlyList<OpcaoDoDado>>.ValidationFailure(erros)
+            : Result<IReadOnlyList<OpcaoDoDado>>.Success([.. criadas.Select(static c => c.Opcao.Value!)]);
     }
 
     private static IEnumerable<FieldError> RecusaDoFatoGeridoPeloAtendimento(string fatoCodigo) =>
         AtendimentoEspecializado.GereOpcoesDoFato(fatoCodigo)
             ? [new FieldError(CampoDoFato, new DomainError(
-                OpcaoDeclaradaFatoErrorCodes.GeridasPeloAtendimentoEspecializado,
+                OpcoesDoDadoErrorCodes.GeridasPeloAtendimentoEspecializado,
                 "As opções deste fato vêm do atendimento especializado; defina-as nele."))]
             : [];
 
@@ -94,17 +96,20 @@ public static class DefinirOpcoesDeclaradasCommandHandler
     }
 
     private static FieldError RecusaDaFonte(string mensagem) =>
-        new(CampoDoFato, new DomainError(OpcaoDeclaradaFatoErrorCodes.FonteNaoEhDoProcesso, mensagem));
+        new(CampoDoFato, new DomainError(OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel, mensagem));
 
     private static async Task<Result> GravarAsync(
         ProcessoSeletivo processo,
         FatoCandidatoView fato,
-        IReadOnlyList<OpcaoDeclaradaFato> opcoes,
+        IReadOnlyList<OpcaoDoDado> opcoes,
         IFatoCandidatoReader fatoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result definida = processo.DefinirOpcoesDeclaradas(fato.Codigo, opcoes, await AgregadosDoFatoAsync(fato, fatoCandidatoReader, cancellationToken).ConfigureAwait(false));
+        DadoDoCatalogoParaOpcoes dado = new(
+            OpcoesVemDoProcesso: true, fato.CardinalidadeValor == QuantidadeDeValores.VariosValores,
+            await AgregadosDoFatoAsync(fato, fatoCandidatoReader, cancellationToken).ConfigureAwait(false));
+        Result definida = processo.DefinirOpcoesDoDado(fato.Codigo, opcoes, null, null, dado, CatalogoDeLeiautesDoInep.Padrao);
         if (definida.IsFailure)
         {
             return Result.Failure(definida.Error!);

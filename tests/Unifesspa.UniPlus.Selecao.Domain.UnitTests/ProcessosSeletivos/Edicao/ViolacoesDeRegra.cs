@@ -12,6 +12,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -38,10 +40,12 @@ internal sealed record ViolacaoDeRegra(
 
     internal static readonly IReadOnlyDictionary<string, ViolacaoDeRegra> PorOperacao = new Dictionary<string, ViolacaoDeRegra>(StringComparer.Ordinal)
     {
-        [nameof(ProcessoSeletivo.DefinirOpcoesDeclaradas)] = new(
-            p => p.DefinirOpcoesDeclaradas("FATO_DE_TESTE", []),
-            OpcaoDeclaradaFatoErrorCodes.ListaVazia,
-            static p => [.. p.OpcoesDeclaradas]),
+        [nameof(ProcessoSeletivo.DefinirOpcoesDoDado)] = new(
+            p => p.DefinirOpcoesDoDado(
+                "FATO_DE_TESTE", [OpcaoDoDado.Criar("FATO_DE_TESTE", "B", "B", 0).Value!], null, 0,
+                new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []), CatalogoDeLeiautesDoInep.Padrao),
+            OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida,
+            static p => [.. p.OpcoesDeclaradas, .. p.LimitesDeEscolhas]),
         [nameof(ProcessoSeletivo.DefinirEtapas)] = new(
             p => p.DefinirEtapas([EtapaSoEliminatoria()]),
             "ProcessoSeletivo.NenhumaEtapaComponeNota",

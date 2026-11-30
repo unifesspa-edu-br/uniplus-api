@@ -64,8 +64,8 @@ internal static class ProcessoSeletivoEnemComCalculoLocalSeeder
     private static void AdmitirEdicaoDoEnem(ProcessoSeletivo processo)
     {
         // Classificação baseada em ENEM exige ao menos uma edição admitida.
-        Result opcoesResult = processo.DefinirOpcoesDeclaradas(
-            "EDICOES_DO_ENEM", [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]);
+        Result opcoesResult = processo.DefinirOpcoesSemLimites(
+            "EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!]);
         opcoesResult.IsSuccess.Should().BeTrue(opcoesResult.Error?.Message);
     }
 }

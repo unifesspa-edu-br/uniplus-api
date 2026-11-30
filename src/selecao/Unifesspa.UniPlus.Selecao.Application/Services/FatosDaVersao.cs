@@ -44,11 +44,11 @@ internal sealed record FatosDaVersao(
     private static Dictionary<string, Dictionary<string, string>> OpcoesDeclaradasPorFato(EnvelopeReidratado envelope)
     {
         Dictionary<string, Dictionary<string, string>> doProcesso = [];
-        foreach (OpcaoDeclaradaFato opcao in envelope.Configuracao.Coleta.OpcoesDeclaradas)
+        foreach (OpcaoDoDado opcao in envelope.Configuracao.Coleta.OpcoesDeclaradas)
         {
-            if (!doProcesso.TryGetValue(opcao.FatoCodigo, out Dictionary<string, string>? porCodigo))
+            if (!doProcesso.TryGetValue(opcao.DadoCodigo, out Dictionary<string, string>? porCodigo))
             {
-                doProcesso[opcao.FatoCodigo] = porCodigo = new Dictionary<string, string>(StringComparer.Ordinal);
+                doProcesso[opcao.DadoCodigo] = porCodigo = new Dictionary<string, string>(StringComparer.Ordinal);
             }
 
             porCodigo[opcao.Codigo] = opcao.Rotulo;

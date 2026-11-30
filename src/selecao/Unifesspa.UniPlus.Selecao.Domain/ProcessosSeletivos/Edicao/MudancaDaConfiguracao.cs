@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -25,7 +26,9 @@ internal sealed record MudancaDaConfiguracao
 
     internal Troca<TermoExigidoFormulario> TermosExigidos { get; init; }
 
-    internal Troca<OpcaoDeclaradaFato> OpcoesDeclaradas { get; init; }
+    internal Troca<OpcaoDoDado> OpcoesDeclaradas { get; init; }
+
+    internal Troca<LimitesDeEscolhasDoDado> LimitesDeEscolhas { get; init; }
 
     internal Troca<ConfiguracaoDerivacaoFato> RegrasDerivacao { get; init; }
 
@@ -56,6 +59,7 @@ internal sealed record MudancaDaConfiguracao
         Formularios = Entrando(coleta.Formularios),
         TermosExigidos = Entrando(coleta.TermosExigidos),
         OpcoesDeclaradas = Entrando(coleta.OpcoesDeclaradas),
+        LimitesDeEscolhas = Entrando(ConfiguracaoDasOpcoes.LimitesDeclarados(coleta.OpcoesDosDados)),
         RegrasDerivacao = Entrando(coleta.RegrasDerivacao),
     };
 

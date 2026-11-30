@@ -124,9 +124,9 @@ public static class PendenciasDosFatos
         && PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Avaliacao.Classificacao) is not null;
 
     private static DomainError? SemValoresOfertados(ConfiguracaoDeclarada configuracao, FatoColetado fato) =>
-        RegrasDasOpcoesDeclaradas.OrigemDasOpcoes(fato) switch
+        OpcoesDoProcessoPorDado.OrigemDasOpcoes(fato) switch
         {
-            OrigemValoresColeta.OpcoesDoProcesso when RegrasDasOpcoesDeclaradas.OpcoesDoProcesso(configuracao, fato.FatoCodigo).Count == 0 =>
+            OrigemValoresColeta.OpcoesDoProcesso when OpcoesDoProcessoPorDado.OpcoesDoProcesso(configuracao, fato.FatoCodigo).Count == 0 =>
                 new DomainError(
                     "ProcessoSeletivo.FatoColetadoSemValoresOfertados",
                     $"O fato '{fato.FatoCodigo}' é coletável, mas o processo não declara nenhuma opção para ele."),

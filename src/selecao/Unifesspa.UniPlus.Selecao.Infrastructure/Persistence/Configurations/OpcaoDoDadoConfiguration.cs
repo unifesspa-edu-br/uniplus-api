@@ -9,19 +9,19 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
-/// Configuração EF Core de <see cref="OpcaoDeclaradaFato"/> (issue #1619) — entidade filha de
+/// Configuração EF Core de <see cref="OpcaoDoDado"/> (issue #1619) — entidade filha de
 /// <c>ProcessoSeletivo</c>, <c>EntityBase</c> puro, substituída por fato pelo agregado.
 /// </summary>
-public sealed class OpcaoDeclaradaFatoConfiguration : IEntityTypeConfiguration<OpcaoDeclaradaFato>
+public sealed class OpcaoDoDadoConfiguration : IEntityTypeConfiguration<OpcaoDoDado>
 {
-    public void Configure(EntityTypeBuilder<OpcaoDeclaradaFato> builder)
+    public void Configure(EntityTypeBuilder<OpcaoDoDado> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
         builder.Property(o => o.ProcessoSeletivoId).HasComment("Identificador do processo seletivo ao qual pertence.");
-        builder.Property(o => o.FatoCodigo).HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+        builder.Property(o => o.DadoCodigo).HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
         builder.Property(o => o.Codigo).HasComment("Código da opção de resposta.");
         builder.Property(o => o.Rotulo).HasComment("Texto apresentado à pessoa candidata.");
         builder.Property(o => o.Ordem).HasComment("Posição de apresentação ou avaliação no conjunto.");
@@ -30,14 +30,14 @@ public sealed class OpcaoDeclaradaFatoConfiguration : IEntityTypeConfiguration<O
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).ValueGeneratedNever();
 
-        builder.Property(o => o.FatoCodigo).HasColumnName("codigo_do_dado").HasMaxLength(OpcaoDeclaradaFato.FatoCodigoMaxLength).IsRequired();
-        builder.Property(o => o.Codigo).HasMaxLength(OpcaoDeclaradaFato.CodigoMaxLength).IsRequired();
-        builder.Property(o => o.Rotulo).HasMaxLength(OpcaoDeclaradaFato.RotuloMaxLength).IsRequired();
+        builder.Property(o => o.DadoCodigo).HasColumnName("codigo_do_dado").HasMaxLength(OpcaoDoDado.DadoCodigoMaxLength).IsRequired();
+        builder.Property(o => o.Codigo).HasMaxLength(OpcaoDoDado.CodigoMaxLength).IsRequired();
+        builder.Property(o => o.Rotulo).HasMaxLength(OpcaoDoDado.RotuloMaxLength).IsRequired();
         builder.Property(o => o.Ordem).IsRequired();
 
         // Código único por fato no processo: invariante do agregado, também contra escrita
         // concorrente e caminho que não passe por ele.
-        builder.HasIndex(o => new { o.ProcessoSeletivoId, o.FatoCodigo, o.Codigo })
+        builder.HasIndex(o => new { o.ProcessoSeletivoId, o.DadoCodigo, o.Codigo })
             .IsUnique()
             .HasDatabaseName("ux_opcoes_declaradas_do_dado_processo_dado_codigo");
     }
