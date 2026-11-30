@@ -90,6 +90,11 @@ public sealed class ProjecaoDaColetaTests
         OpcoesDoDado cidades = dados.Single(d => d.DadoCodigo == "CIDADE_DE_PROVA");
         cidades.Opcoes.Select(o => (o.Codigo, o.Rotulo, o.Ordem)).Should().Equal(
             ("ALTAMIRA", "Altamira", 0), ("MARABA", "Marabá", 1));
+        ConferirIdiomaEVazio(dados);
+    }
+
+    private static void ConferirIdiomaEVazio(IReadOnlyList<OpcoesDoDado> dados)
+    {
         OpcoesDoDado idioma = dados.Single(d => d.DadoCodigo == "IDIOMA_DA_PROVA");
         idioma.Opcoes.Select(o => (o.Codigo, o.Rotulo, o.Ordem)).Should().Equal(("INGLES", "Inglês", 0));
         idioma.QuantidadeMinimaDeEscolhas.Should().Be(0);

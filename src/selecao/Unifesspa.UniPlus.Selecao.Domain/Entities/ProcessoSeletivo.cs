@@ -362,12 +362,12 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     }
 
     /// <summary>Define a classificação, conferindo o que depende de outras dimensões (etapa de cada eliminação, quadro de pesos do desempate).</summary>
-    public Result DefinirClassificacao(ConfiguracaoClassificacao classificacao)
+    public Result DefinirClassificacao(ConfiguracaoClassificacao classificacao, IReadOnlyCollection<string>? agregadosDoEnem = null)
     {
         ArgumentNullException.ThrowIfNull(classificacao);
 
         return Editar(
-            () => RegrasDaClassificacao.Planejar(Declaracao(), classificacao),
+            () => RegrasDaClassificacao.Planejar(Declaracao(), classificacao, LimitesDeEscolhas, agregadosDoEnem),
             plano =>
             {
                 AplicarMudanca(plano.Mudanca);

@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -19,7 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class RegrasDaClassificacao
 {
-    internal static Result<PlanoDaClassificacao> Planejar(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao)
+    internal static Result<PlanoDaClassificacao> Planejar(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao,
+        IReadOnlyCollection<LimitesDeEscolhasDoDado> limites, IReadOnlyCollection<string>? agregadosDoEnem)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
@@ -30,17 +31,17 @@ internal static class RegrasDaClassificacao
         erros.AddRange(RecusasDoCalculoLocalEDoDesempate(configuracao, classificacao, erroDaEtapaDoEnem));
 
         List<OpcaoDoDado> edicoesARetirar = EdicoesDoEnemSemClassificacaoEnem(configuracao, classificacao);
-        erros.AddRange(RecusaDasEdicoesDoEnemCitadas(configuracao, edicoesARetirar));
+        erros.AddRange(RecusaDasEdicoesDoEnemCitadas(configuracao, classificacao, agregadosDoEnem));
 
         DomainError? erroDasEtapas = classificacao.CalculaPelosPesosPorAreaDoEnem ? erroDaEtapaDoEnem : null;
-        return ResultadoDoPlano(classificacao, erros, erroDasEtapas, edicoesARetirar);
+        return ResultadoDoPlano(configuracao, classificacao, erros, erroDasEtapas, edicoesARetirar, limites);
     }
 
     private static Result<PlanoDaClassificacao> ResultadoDoPlano(
-        ConfiguracaoClassificacao classificacao,
+        ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao,
         List<FieldError> erros,
         DomainError? erroDasEtapas,
-        List<OpcaoDoDado> edicoesARetirar)
+        List<OpcaoDoDado> edicoesARetirar, IReadOnlyCollection<LimitesDeEscolhasDoDado> limites)
     {
         if (erros.Count > 0)
         {
@@ -50,7 +51,11 @@ internal static class RegrasDaClassificacao
         return erroDasEtapas is not null
             ? Result<PlanoDaClassificacao>.Failure(erroDasEtapas)
             : Result<PlanoDaClassificacao>.Success(new PlanoDaClassificacao(
-                classificacao, new MudancaDaConfiguracao { OpcoesDeclaradas = Troca.Retirando(edicoesARetirar) }));
+                classificacao, new MudancaDaConfiguracao
+                {
+                    OpcoesDeclaradas = Troca.Retirando(edicoesARetirar),
+                    LimitesDeEscolhas = Troca.Retirando(RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao) ? [] : limites.Where(static l => l.CodigoDoDado == EdicaoDoEnem.Fato)),
+                }));
     }
 
     // A etapa de nota do ENEM e o desempate sem quadro pedem a mesma correção, nos mesmos campos:
@@ -87,17 +92,13 @@ internal static class RegrasDaClassificacao
 
     // As edições do ENEM só existem com classificação baseada em ENEM; uma condição viva que cite
     // uma delas ficaria sem como se satisfazer.
-    private static List<FieldError> RecusaDasEdicoesDoEnemCitadas(ConfiguracaoDeclarada configuracao, List<OpcaoDoDado> edicoesARetirar)
-    {
-        if (edicoesARetirar.Count == 0 || !ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, EdicaoDoEnem.Fato, []))
-        {
-            return [];
-        }
-
-        return [new("baseadoEmEnem", new DomainError(
-            OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada,
-            "Uma condição viva (exigência documental, pré-condição de campo ou regra de derivação) cita uma edição do ENEM, que deixaria de existir com a classificação sem ENEM — ajuste ou remova a condição antes."))];
-    }
+    private static List<FieldError> RecusaDasEdicoesDoEnemCitadas(
+        ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao, IReadOnlyCollection<string>? agregadosDoEnem) =>
+        !RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao) && RegrasDasOpcoesDoDado.OpcoesRetiradasSemReferencia(
+            configuracao, new OpcoesDoDado(EdicaoDoEnem.Fato, [], null, null), agregadosDoEnem ?? []).Any()
+            ? [new("baseadoEmEnem", new DomainError(OpcoesDoDadoErrorCodes.OpcaoAindaReferenciada,
+                "Uma condição ou regra ainda usa uma opção retirada."))]
+            : [];
 
     private static List<FieldError> EtapasDeEliminacaoRecusadas(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao) =>
     [
@@ -124,7 +125,7 @@ internal static class RegrasDaClassificacao
                 $"O critério de desempate na ordem {criterio.Key} cita área que o quadro de pesos por área desta classificação não tem em todos os grupos.")));
 
     private static List<OpcaoDoDado> EdicoesDoEnemSemClassificacaoEnem(ConfiguracaoDeclarada configuracao, ConfiguracaoClassificacao classificacao) =>
-        classificacao.BaseadoEmEnem
+        RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao.Identidade.OrigemCandidatos.GetValueOrDefault(), classificacao)
             ? []
             : [.. configuracao.Coleta.OpcoesDeclaradas.Where(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))];
 

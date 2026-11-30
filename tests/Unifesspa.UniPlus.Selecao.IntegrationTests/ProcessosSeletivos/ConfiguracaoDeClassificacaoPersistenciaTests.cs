@@ -7,8 +7,10 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -28,6 +30,42 @@ public sealed class ConfiguracaoDeClassificacaoPersistenciaTests
 
     public ConfiguracaoDeClassificacaoPersistenciaTests(ProcessoSeletivoDbFixture fixture) =>
         _cenario = new CenarioDeClassificacaoPersistida(fixture);
+
+    [Fact]
+    public async Task DefinirClassificacao_SemEnem_RemoveOpcoesELimitesPersistidos()
+    {
+        ProcessoSeletivo processo = NovoProcesso("Processo ENEM", TiposDeProcessoDeTeste.Sisu);
+        ConfiguracaoClassificacao enem = CriarClassificacao(ClassificacaoPonderada(baseadoEmEnem: true));
+        processo.DefinirClassificacao(enem).IsSuccess.Should().BeTrue();
+        processo.DefinirOpcoesDoDado(EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!], null, 1, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+        await _cenario.PersistirAsync(processo);
+        await RetirarEnemAsync(processo.Id);
+        await AfirmarRetiradaAsync(processo.Id);
+    }
+
+    private async Task RetirarEnemAsync(Guid processoId)
+    {
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(contexto);
+        ProcessoSeletivo processo = (await repository.ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
+        processo.LimitesDeEscolhas.Should().ContainSingle();
+        ConfiguracaoClassificacao semEnem = CriarClassificacao(new DeclaracaoDaClassificacao
+        {
+            RegraCalculo = Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "1"),
+            RegraOrdemAlocacao = Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "2"),
+        });
+        processo.DefinirClassificacao(semEnem).IsSuccess.Should().BeTrue();
+        await contexto.SaveChangesAsync();
+    }
+
+    private async Task AfirmarRetiradaAsync(Guid processoId)
+    {
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(contexto);
+        ProcessoSeletivo processo = (await repository.ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
+        processo.OpcoesDoProcesso(EdicaoDoEnem.Fato).Should().BeEmpty();
+        processo.LimitesDeEscolhas.Should().BeEmpty();
+    }
 
     [Fact(DisplayName = "O comentário de schema de baseado_em_enem não enumera as regras de eliminação")]
     public async Task ComentarioDeBaseadoEmEnem_NaoEnumeraAsRegras()
