@@ -4,7 +4,7 @@ public sealed record DomainError(string Code, string Message);
 
 /// <summary>
 /// O identificador estável de um item de lista que o campo de um <see cref="FieldError"/> atravessa: o nome da lista e o
-/// identificador do item, que é um código de catálogo ou um identificador opaco, nunca dado pessoal.
+/// identificador do item, que é o código do tipo de fase, o código do formulário ou um identificador opaco, nunca dado pessoal.
 /// </summary>
 public sealed record IdentificadorDoItem(string Lista, string Identificador);
 

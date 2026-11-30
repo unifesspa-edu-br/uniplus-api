@@ -60,6 +60,42 @@ public sealed class IdentificacaoDosItensDaCausaTests
     private static FieldError[] Identificar(ConfiguracaoDeclarada configuracao, params string?[] campos) =>
         [.. IdentificacaoDosItensDaCausa.Identificar([.. campos.Select(static campo => new FieldError(campo, Erro))], configuracao)];
 
+    [Theory(DisplayName = "A causa no formulário leva o código, inclusive nos itens internos")]
+    [InlineData("formularios[0]")]
+    [InlineData("formularios[0].fimDoEnvio")]
+    [InlineData("formularios[0].paginas[0].itens[0].fatoCodigo")]
+    public void Identificar_CausaNoFormulario_LevaOCodigo(string campo)
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+
+        Identificar(configuracao, campo).Single().Identificadores.Should().Equal(
+            new IdentificadorDoItem("formularios", configuracao.Coleta.Formularios.ElementAt(0).Codigo.Valor));
+    }
+
+    [Theory(DisplayName = "A lista inteira, o ponteiro e o formulário inexistente não levam identificador")]
+    [InlineData("formularios")]
+    [InlineData("/formularios/0/codigo")]
+    [InlineData("formularios[99].codigo")]
+    public void Identificar_FormularioSemPosicaoValida_NaoLevaIdentificador(string campo)
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+
+        Identificar(processo.Declaracao(), campo).Single().Identificadores.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "A posição do formulário segue a ordem dos códigos")]
+    public void Identificar_FormulariosForaDaOrdem_UsaOrdemDosCodigos()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+        FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+        ConfiguracaoDeclarada configuracao = processo.Declaracao();
+
+        configuracao.Coleta.Formularios.Select(static f => f.Codigo.Valor).Should().Equal("HABILITACAO", "INSCRICAO");
+        Identificar(configuracao, "formularios[0].codigo", "formularios[1].codigo")
+            .Select(static causa => causa.Identificadores!.Single().Identificador).Should().Equal("HABILITACAO", "INSCRICAO");
+    }
+
     [Fact(DisplayName = "A causa em uma fase leva o código do tipo de fase dela")]
     public void Identificar_CausaNaFase_LevaOCodigoDaFase()
     {
