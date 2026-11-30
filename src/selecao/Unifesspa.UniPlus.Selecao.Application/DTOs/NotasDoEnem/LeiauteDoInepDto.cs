@@ -18,6 +18,10 @@ public sealed record LeiauteDoInepDto(
     string Hash,
     int QuantidadeDeCampos)
 {
+    public int? PrimeiraEdicaoAtendida { get; init; }
+
+    public int? UltimaEdicaoAtendida { get; init; }
+
     public static LeiauteDoInepDto De(ILeiauteDeArquivoDoInep leiaute)
     {
         ArgumentNullException.ThrowIfNull(leiaute);
@@ -28,6 +32,10 @@ public sealed record LeiauteDoInepDto(
             CodigoComRotulo<TipoDeLeiauteDoInep>.De(leiaute.Tipo),
             leiaute.Descricao,
             leiaute.Hash,
-            leiaute.QuantidadeDeCampos);
+            leiaute.QuantidadeDeCampos)
+        {
+            PrimeiraEdicaoAtendida = (leiaute as LeiauteDeRetornoDoInep)?.PrimeiraEdicaoAtendida,
+            UltimaEdicaoAtendida = (leiaute as LeiauteDeRetornoDoInep)?.UltimaEdicaoAtendida,
+        };
     }
 }
