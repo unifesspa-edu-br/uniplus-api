@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261130141322_Inicial")]
+    [Migration("20261130235547_Inicial")]
     partial class Inicial
     {
         /// <inheritdoc />
@@ -184,7 +184,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("Origem", "OrigemId")
                         .IsUnique()
-                        .HasDatabaseName("ux_avisos_da_reclassificacao_fato");
+                        .HasDatabaseName("ux_avisos_da_reclassificacao_dado");
 
                     b.ToTable("avisos_da_reclassificacao", "autorizacao");
                 });
@@ -2149,7 +2149,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.HasIndex("ImplantacaoId", "PerfilId", "Codigo")
                         .IsUnique()
-                        .HasDatabaseName("ux_reclassificacoes_da_permissao_fato");
+                        .HasDatabaseName("ux_reclassificacoes_da_permissao_dado");
 
                     b.HasIndex("PerfilId", "Codigo", "OrdemNoHistorico")
                         .IsDescending(false, false, true)
@@ -2926,13 +2926,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("mensagem_id");
 
+                    b.Property<Guid>("DadoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dado_id");
+
                     b.Property<DateTimeOffset>("EmitidoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("emitido_em");
-
-                    b.Property<Guid>("FatoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("fato_id");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -2943,8 +2943,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_avisos_emitidos");
 
-                    b.HasIndex("Tipo", "FatoId")
-                        .HasDatabaseName("ix_avisos_emitidos_tipo_fato");
+                    b.HasIndex("Tipo", "DadoId")
+                        .HasDatabaseName("ix_avisos_emitidos_tipo_dado");
 
                     b.ToTable("avisos_emitidos", "autorizacao");
                 });
@@ -3716,79 +3716,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DiaNaoUtil", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Abrangencia")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("abrangencia")
-                        .HasComment("Códigos: NACIONAL, ESTADUAL, MUNICIPAL, INSTITUCIONAL.");
-
-                    b.Property<Guid>("CalendarioDiasUteisId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("calendario_dias_uteis_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasComment("Data e hora de criação do registro.");
-
-                    b.Property<DateOnly>("Data")
-                        .HasColumnType("date")
-                        .HasColumnName("data");
-
-                    b.Property<string>("Descricao")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("descricao");
-
-                    b.Property<string>("MunicipioIbge")
-                        .HasMaxLength(7)
-                        .HasColumnType("character varying(7)")
-                        .HasColumnName("municipio_ibge");
-
-                    b.Property<string>("MunicipioNome")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("municipio_nome");
-
-                    b.Property<string>("MunicipioUf")
-                        .HasMaxLength(2)
-                        .HasColumnType("character varying(2)")
-                        .HasColumnName("municipio_uf");
-
-                    b.Property<string>("Uf")
-                        .HasMaxLength(2)
-                        .HasColumnType("character varying(2)")
-                        .HasColumnName("uf");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at")
-                        .HasComment("Data e hora da última alteração, quando houver.");
-
-                    b.HasKey("Id")
-                        .HasName("pk_dias_nao_uteis");
-
-                    b.HasIndex("CalendarioDiasUteisId", "Data")
-                        .HasDatabaseName("ix_dias_nao_uteis_calendario_data");
-
-                    b.ToTable("dias_nao_uteis", "configuracao", t =>
-                        {
-                            t.HasCheckConstraint("ck_dias_nao_uteis_municipio_coerente", "(abrangencia = 'MUNICIPAL') = (municipio_ibge IS NOT NULL) AND (abrangencia = 'MUNICIPAL') = (municipio_nome IS NOT NULL) AND (abrangencia = 'MUNICIPAL') = (municipio_uf IS NOT NULL)");
-
-                            t.HasCheckConstraint("ck_dias_nao_uteis_uf_coerente", "(abrangencia = 'ESTADUAL') = (uf IS NOT NULL)");
-                        });
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoCandidato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoCandidato", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -4118,7 +4046,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "FAIXA_ETARIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Dependencias = new[] { "DATA_NASCIMENTO" },
-                            Descricao = "Idade em anos completos do candidato na data de referência dos fatos do processo, calculada pelo sistema a partir da data de nascimento, para verificar os requisitos de participação.",
+                            Descricao = "Idade em anos completos do candidato na data de referência dos dados do processo, calculada pelo sistema a partir da data de nascimento, para verificar os requisitos de participação.",
                             Dominio = "NUMERICO",
                             Escopo = "CANDIDATO",
                             FinalidadeTratamento = "Verificação dos requisitos de participação e das exigências documentais do processo seletivo.",
@@ -5453,19 +5381,19 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             Id = new Guid("fa700000-0000-7000-8000-000000000049"),
                             Ativo = true,
-                            Binding = "CAMPO_FORMULARIO:EDICAO_ENEM",
-                            Cardinalidade = "VALOR_UNICO",
+                            Binding = "CAMPO_FORMULARIO:EDICOES_DO_ENEM",
+                            Cardinalidade = "VARIOS_VALORES",
                             ClassificacaoProtecao = "PESSOAL",
-                            Codigo = "EDICAO_ENEM",
+                            Codigo = "EDICOES_DO_ENEM",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Dependencias = new string[0],
-                            Descricao = "Edição do ENEM cujas notas são importadas para a classificação do candidato.",
+                            Descricao = "Edições do ENEM cujas notas são importadas para a classificação do candidato.",
                             Dominio = "OPCAO",
                             Escopo = "CANDIDATO",
                             FinalidadeTratamento = "Importação das notas do ENEM da edição escolhida pelo candidato, na classificação do processo seletivo.",
                             FonteValores = "OPCOES_DO_PROCESSO",
                             HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
-                            Nome = "Edição do ENEM",
+                            Nome = "Edições do ENEM",
                             Origem = "DECLARADO",
                             PontoResolucao = "INSCRICAO",
                             RegrasPadrao = "[]",
@@ -5602,7 +5530,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoValorDominio", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoValorDominio", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -5626,16 +5554,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<Guid>("DadoCandidatoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dado_do_candidato_id")
+                        .HasComment("Identificador do dado ao qual a opção pertence.");
+
                     b.Property<string>("Descricao")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("descricao")
                         .HasComment("Descrição da opção, quando informada.");
-
-                    b.Property<Guid>("FatoCandidatoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("dado_do_candidato_id")
-                        .HasComment("Identificador do dado ao qual a opção pertence.");
 
                     b.Property<int>("Ordem")
                         .HasColumnType("integer")
@@ -5656,7 +5584,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_opcoes_dos_dados");
 
-                    b.HasIndex("FatoCandidatoId", "Codigo")
+                    b.HasIndex("DadoCandidatoId", "Codigo")
                         .IsUnique()
                         .HasDatabaseName("ux_opcoes_dos_dados_dado_codigo");
 
@@ -5674,8 +5602,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "RG",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "RG",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 0
                         },
                         new
@@ -5684,8 +5612,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CIN",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "CIN",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 1
                         },
                         new
@@ -5694,8 +5622,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CNH",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "CNH",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 2
                         },
                         new
@@ -5704,8 +5632,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CARTEIRA_DE_TRABALHO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "Carteira de trabalho",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 3
                         },
                         new
@@ -5714,8 +5642,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CARTEIRA_CONSELHO_PROFISSIONAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "Carteira profissional emitida por conselho",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 4
                         },
                         new
@@ -5724,8 +5652,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PASSAPORTE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "Passaporte",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 5
                         },
                         new
@@ -5734,8 +5662,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "IDENTIDADE_FUNCIONAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "Carteira de identificação funcional",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 6
                         },
                         new
@@ -5744,8 +5672,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "IDENTIDADE_MILITAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Descricao = "Identidade militar",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                             Ordem = 7
                         },
                         new
@@ -5754,8 +5682,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "BRANCA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Descricao = "Branca",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Ordem = 0
                         },
                         new
@@ -5764,8 +5692,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PRETA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Descricao = "Preta",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Ordem = 1,
                             Orientacao = "Quem concorre às vagas para pretos e pardos passa pela heteroidentificação da Unifesspa (Lei 12.711/2012)."
                         },
@@ -5775,8 +5703,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PARDA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Descricao = "Parda",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Ordem = 2,
                             Orientacao = "Quem concorre às vagas para pretos e pardos passa pela heteroidentificação da Unifesspa (Lei 12.711/2012)."
                         },
@@ -5786,8 +5714,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "AMARELA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Descricao = "Amarela",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Ordem = 3,
                             Orientacao = "Pessoa de origem asiática."
                         },
@@ -5797,8 +5725,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "INDIGENA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Descricao = "Indígena",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Ordem = 4,
                             Orientacao = "Pessoa que se reconhece como pertencente a um povo indígena."
                         },
@@ -5808,8 +5736,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "NAO_INFORMADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Descricao = "Prefiro não informar",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                             Ordem = 5,
                             Orientacao = "Sem essa informação, você não concorre às vagas reservadas por cor ou raça."
                         },
@@ -5819,8 +5747,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "FEMININO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Descricao = "Feminino",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Ordem = 0
                         },
                         new
@@ -5829,8 +5757,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "MASCULINO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Descricao = "Masculino",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Ordem = 1
                         },
                         new
@@ -5839,8 +5767,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "INTERSEXO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Descricao = "Intersexo",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                             Ordem = 2,
                             Orientacao = "Pessoa com variação natural das características sexuais."
                         },
@@ -5850,8 +5778,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "NATO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                             Descricao = "Brasileiro nato",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                             Ordem = 0,
                             Orientacao = "Nascido no Brasil ou nas condições previstas pela Constituição."
                         },
@@ -5861,8 +5789,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "NATURALIZADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                             Descricao = "Brasileiro naturalizado",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                             Ordem = 1,
                             Orientacao = "Com processo de naturalização reconhecido."
                         },
@@ -5872,8 +5800,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ESTRANGEIRO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                             Descricao = "Estrangeiro",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                             Ordem = 2
                         },
                         new
@@ -5882,8 +5810,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PROPRIO_CANDIDATO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "O próprio candidato",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 0
                         },
                         new
@@ -5892,8 +5820,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CONJUGE_OU_COMPANHEIRO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Cônjuge ou companheiro(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 1
                         },
                         new
@@ -5902,8 +5830,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "FILHO_OU_ENTEADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Filho(a) ou enteado(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 2
                         },
                         new
@@ -5912,8 +5840,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PAI_OU_MAE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Pai ou mãe",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 3
                         },
                         new
@@ -5922,8 +5850,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PADRASTO_OU_MADRASTA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Padrasto ou madrasta",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 4
                         },
                         new
@@ -5932,8 +5860,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "IRMAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Irmão ou irmã",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 5
                         },
                         new
@@ -5942,8 +5870,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "AVO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Avô ou avó",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 6
                         },
                         new
@@ -5952,8 +5880,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "NETO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Neto(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 7
                         },
                         new
@@ -5962,8 +5890,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SOGRO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Sogro ou sogra",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 8
                         },
                         new
@@ -5972,8 +5900,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "GENRO_OU_NORA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Genro ou nora",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 9
                         },
                         new
@@ -5982,8 +5910,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "OUTRO_PARENTE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Outro parente",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 10
                         },
                         new
@@ -5992,8 +5920,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "NAO_PARENTE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Descricao = "Sem parentesco",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                             Ordem = 11,
                             Orientacao = "Pessoa sem parentesco com o candidato que integra o grupo familiar."
                         },
@@ -6003,8 +5931,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ASSALARIADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Assalariado",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 0
                         },
                         new
@@ -6013,8 +5941,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ATIVIDADE_RURAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Atividade rural",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 1
                         },
                         new
@@ -6023,8 +5951,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "APOSENTADO_OU_PENSIONISTA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Aposentado ou pensionista",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 2
                         },
                         new
@@ -6033,8 +5961,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "AUTONOMO_OU_PROFISSIONAL_LIBERAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Autônomo ou profissional liberal",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 3
                         },
                         new
@@ -6043,8 +5971,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ALUGUEL_OU_ARRENDAMENTO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Renda de aluguel ou arrendamento",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 4
                         },
                         new
@@ -6053,8 +5981,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SEM_RENDA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Sem renda",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 5
                         },
                         new
@@ -6063,8 +5991,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "DESEMPREGADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Descricao = "Desempregado",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                             Ordem = 6
                         },
                         new
@@ -6073,8 +6001,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SOLTEIRO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Descricao = "Solteiro(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Ordem = 0
                         },
                         new
@@ -6083,8 +6011,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CASADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Descricao = "Casado(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Ordem = 1
                         },
                         new
@@ -6093,8 +6021,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "UNIAO_ESTAVEL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Descricao = "Em união estável",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Ordem = 2
                         },
                         new
@@ -6103,8 +6031,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SEPARADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Descricao = "Separado(a) judicialmente",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Ordem = 3
                         },
                         new
@@ -6113,8 +6041,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "DIVORCIADO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Descricao = "Divorciado(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Ordem = 4
                         },
                         new
@@ -6123,8 +6051,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "VIUVO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Descricao = "Viúvo(a)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                             Ordem = 5
                         },
                         new
@@ -6133,8 +6061,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SSP",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Secretaria de Segurança Pública (SSP)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 0
                         },
                         new
@@ -6143,8 +6071,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PC",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Polícia Civil (PC)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 1
                         },
                         new
@@ -6153,8 +6081,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "DETRAN",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Departamento Estadual de Trânsito (DETRAN)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 2
                         },
                         new
@@ -6163,8 +6091,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "IFP",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Instituto Félix Pacheco (IFP)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 3
                         },
                         new
@@ -6173,8 +6101,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PM",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Polícia Militar (PM)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 4
                         },
                         new
@@ -6183,8 +6111,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CBM",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Corpo de Bombeiros Militar (CBM)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 5
                         },
                         new
@@ -6193,8 +6121,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "EB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Exército Brasileiro (EB)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 6
                         },
                         new
@@ -6203,8 +6131,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "MB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Marinha do Brasil (MB)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 7
                         },
                         new
@@ -6213,8 +6141,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "FAB",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Força Aérea Brasileira (FAB)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 8
                         },
                         new
@@ -6223,8 +6151,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "DPF",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Departamento de Polícia Federal (DPF)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 9
                         },
                         new
@@ -6233,8 +6161,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "MRE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Ministério das Relações Exteriores (MRE)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 10
                         },
                         new
@@ -6243,8 +6171,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "OUTRO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Descricao = "Outro",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                             Ordem = 11
                         },
                         new
@@ -6253,8 +6181,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "URBANO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Zona urbana",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 0
                         },
                         new
@@ -6263,8 +6191,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "RURAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Zona rural",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 1
                         },
                         new
@@ -6273,8 +6201,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ALDEIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Aldeia indígena",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 2
                         },
                         new
@@ -6283,8 +6211,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "COMUNIDADE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Comunidade tradicional",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 3,
                             Orientacao = "Comunidade ribeirinha, extrativista, de pescadores ou outra comunidade tradicional."
                         },
@@ -6294,8 +6222,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "QUILOMBO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Quilombo",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 4
                         },
                         new
@@ -6304,8 +6232,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "VILA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Vila",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 5
                         },
                         new
@@ -6314,8 +6242,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "OUTRO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Descricao = "Outro",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                             Ordem = 6
                         },
                         new
@@ -6324,8 +6252,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "REGULAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Descricao = "Ensino médio regular",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Ordem = 0
                         },
                         new
@@ -6334,8 +6262,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "EJA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Descricao = "Educação de Jovens e Adultos (EJA)",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Ordem = 1
                         },
                         new
@@ -6344,8 +6272,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ENCCEJA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Descricao = "Certificação pelo ENCCEJA",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Ordem = 2
                         },
                         new
@@ -6354,8 +6282,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PROFICIENCIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Descricao = "Exame de proficiência dos sistemas estaduais de ensino",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Ordem = 3
                         },
                         new
@@ -6364,8 +6292,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ENEM",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Descricao = "Certificação pelo ENEM",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                             Ordem = 4
                         },
                         new
@@ -6374,8 +6302,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SOMENTE_PUBLICA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Somente em escola pública",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 0,
                             Orientacao = "Todos os anos que você cursou, mesmo que tenha concluído por certificação sem cursar todos."
                         },
@@ -6385,8 +6313,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "COMUNITARIA_CAMPO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Escola comunitária do campo conveniada com o poder público",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 1
                         },
                         new
@@ -6395,8 +6323,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PRIVADA_BOLSA_INTEGRAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Escola privada com bolsa integral",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 2
                         },
                         new
@@ -6405,8 +6333,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PRIVADA_BOLSA_PARCIAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Escola privada com bolsa parcial",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 3
                         },
                         new
@@ -6415,8 +6343,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PRIVADA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Escola privada",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 4
                         },
                         new
@@ -6425,8 +6353,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PUBLICA_E_PRIVADA_BOLSA_INTEGRAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Parte em escola pública e parte em escola privada com bolsa integral",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 5
                         },
                         new
@@ -6435,8 +6363,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PUBLICA_E_FORA_DA_REDE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Parte na rede pública (escola pública ou comunitária do campo conveniada) e parte fora dela, nos demais casos",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 6,
                             Orientacao = "A parte fora da rede pública em escola privada sem bolsa integral, no Sistema S ou no exterior."
                         },
@@ -6446,8 +6374,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PUBLICA_E_COMUNITARIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Parte em escola pública e parte em escola comunitária do campo conveniada",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 7
                         },
                         new
@@ -6456,8 +6384,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "SISTEMA_S",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Sistema S",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 8,
                             Orientacao = "Escolas do SESI, SENAI, SESC, SENAC e demais serviços sociais autônomos."
                         },
@@ -6467,8 +6395,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "EXTERIOR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Exterior",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 9
                         },
                         new
@@ -6477,8 +6405,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "MAIS_DE_UM_FORA_DA_REDE",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Mais de um tipo de escola fora da rede pública",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 10,
                             Orientacao = "Escola privada, Sistema S ou exterior, sem passar pela rede pública."
                         },
@@ -6488,8 +6416,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "CERTIFICACAO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Descricao = "Concluí por certificação",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                             Ordem = 11,
                             Orientacao = "Para quem concluiu pelo ENCCEJA, por exame de proficiência ou pelo ENEM sem frequentar o ensino médio."
                         },
@@ -6499,8 +6427,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "FEMININO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000057"),
                             Descricao = "Feminino",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000057"),
                             Ordem = 0
                         },
                         new
@@ -6509,8 +6437,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "MASCULINO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000057"),
                             Descricao = "Masculino",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000057"),
                             Ordem = 1
                         },
                         new
@@ -6519,8 +6447,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PESSOA_CIS",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Pessoa cisgênero",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Ordem = 0
                         },
                         new
@@ -6529,8 +6457,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PESSOA_TRANSGENERO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Pessoa transgênero",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Ordem = 1
                         },
                         new
@@ -6539,8 +6467,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "TRAVESTI",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Travesti",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Ordem = 2
                         },
                         new
@@ -6549,8 +6477,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "TRANSEXUAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Transexual",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Ordem = 3
                         },
                         new
@@ -6559,8 +6487,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PESSOA_NAO_BINARIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Pessoa não binária",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Ordem = 4
                         },
                         new
@@ -6569,8 +6497,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PREFIRO_NAO_INFORMAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Descricao = "Prefiro não informar",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                             Ordem = 5
                         },
                         new
@@ -6579,8 +6507,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "HETEROSSEXUAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Heterossexual",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Ordem = 0
                         },
                         new
@@ -6589,8 +6517,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "HOMOSSEXUAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Homossexual",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Ordem = 1
                         },
                         new
@@ -6599,8 +6527,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "BISSEXUAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Bissexual",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Ordem = 2
                         },
                         new
@@ -6609,8 +6537,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "ASSEXUAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Assexual",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Ordem = 3
                         },
                         new
@@ -6619,8 +6547,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PANSEXUAL",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Pansexual",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Ordem = 4
                         },
                         new
@@ -6629,9 +6557,81 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Ativo = true,
                             Codigo = "PREFIRO_NAO_INFORMAR",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Descricao = "Prefiro não informar",
-                            FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                             Ordem = 5
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DiaNaoUtil", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Abrangencia")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("abrangencia")
+                        .HasComment("Códigos: NACIONAL, ESTADUAL, MUNICIPAL, INSTITUCIONAL.");
+
+                    b.Property<Guid>("CalendarioDiasUteisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calendario_dias_uteis_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("MunicipioIbge")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("municipio_ibge");
+
+                    b.Property<string>("MunicipioNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("municipio_nome");
+
+                    b.Property<string>("MunicipioUf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("municipio_uf");
+
+                    b.Property<string>("Uf")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("uf");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dias_nao_uteis");
+
+                    b.HasIndex("CalendarioDiasUteisId", "Data")
+                        .HasDatabaseName("ix_dias_nao_uteis_calendario_data");
+
+                    b.ToTable("dias_nao_uteis", "configuracao", t =>
+                        {
+                            t.HasCheckConstraint("ck_dias_nao_uteis_municipio_coerente", "(abrangencia = 'MUNICIPAL') = (municipio_ibge IS NOT NULL) AND (abrangencia = 'MUNICIPAL') = (municipio_nome IS NOT NULL) AND (abrangencia = 'MUNICIPAL') = (municipio_uf IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_dias_nao_uteis_uf_coerente", "(abrangencia = 'ESTADUAL') = (uf IS NOT NULL)");
                         });
                 });
 
@@ -12413,17 +12413,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<Guid>("DocumentoExigidoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("documento_exigido_id")
-                        .HasComment("Identificador do documento exigido ao qual a condição pertence.");
-
-                    b.Property<string>("Fato")
+                    b.Property<string>("Dado")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo_do_dado")
                         .HasComment("Código do dado do candidato usado na condição. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+
+                    b.Property<Guid>("DocumentoExigidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("documento_exigido_id")
+                        .HasComment("Identificador do documento exigido ao qual a condição pertence.");
 
                     b.Property<string>("Operador")
                         .IsRequired()
@@ -12506,7 +12506,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("condicoes_ofertadas", "selecao");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoPrecondicaoFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoPrecondicaoDado", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -12522,14 +12522,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<string>("Fato")
+                    b.Property<string>("Dado")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo_do_dado")
                         .HasComment("Código do dado do candidato usado na condição. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
 
-                    b.Property<Guid>("FatoColetadoId")
+                    b.Property<Guid>("DadoColetadoId")
                         .HasColumnType("uuid")
                         .HasColumnName("dado_do_formulario_id")
                         .HasComment("Identificador do dado do formulário ao qual a condição pertence.");
@@ -12555,7 +12555,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_condicoes_de_exibicao_do_dado");
 
-                    b.HasIndex("FatoColetadoId")
+                    b.HasIndex("DadoColetadoId")
                         .HasDatabaseName("ix_condicoes_de_exibicao_do_dado_dado_do_formulario_id");
 
                     b.ToTable("condicoes_de_exibicao_do_dado", "selecao", t =>
@@ -12580,7 +12580,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<string>("Fato")
+                    b.Property<string>("Dado")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -12715,13 +12715,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("configuracoes_classificacao", "selecao");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoDado", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("CodigoFato")
+                    b.Property<string>("CodigoDado")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -12746,7 +12746,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_calculos_dos_dados");
 
-                    b.HasIndex("ProcessoSeletivoId", "CodigoFato")
+                    b.HasIndex("ProcessoSeletivoId", "CodigoDado")
                         .IsUnique()
                         .HasDatabaseName("ux_calculos_dos_dados_processo_dado");
 
@@ -12916,18 +12916,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.Property<string>("DadoElegibilidadeCodigo")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_do_dado_de_elegibilidade")
+                        .HasComment("Código do dado do candidato que decide a elegibilidade ao Fator de Atenuação das Desigualdades de Acesso (FADA), quando definido.");
+
                     b.Property<string>("Descricao")
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("descricao")
                         .HasComment("Descrição da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA), copiada na configuração.");
-
-                    b.Property<string>("FatoElegibilidadeCodigo")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("codigo_do_dado_de_elegibilidade")
-                        .HasComment("Código do dado do candidato que decide a elegibilidade ao Fator de Atenuação das Desigualdades de Acesso (FADA), quando definido.");
 
                     b.Property<decimal>("Fator")
                         .HasPrecision(6, 4)
@@ -13067,6 +13067,170 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_criterios_desempate_processo_ordem");
 
                     b.ToTable("criterios_desempate", "selecao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DadoColetado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Ajuda")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("ajuda")
+                        .HasComment("Orientação adicional exibida junto ao campo, quando houver.");
+
+                    b.Property<string>("ClassificacaoProtecao")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("classificacao_protecao")
+                        .HasComment("Classificação de proteção do dado coletado.");
+
+                    b.Property<string>("ComponenteExibicao")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("componente_exibicao")
+                        .HasComment("Componente usado para exibir o dado, quando especificado.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("DadoCodigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_do_dado")
+                        .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descricao")
+                        .HasComment("Descrição do dado solicitado.");
+
+                    b.Property<string>("FinalidadeTratamento")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("finalidade_tratamento")
+                        .HasComment("Finalidade informada para o tratamento do dado.");
+
+                    b.Property<string>("Formato")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("formato")
+                        .HasComment("Formato esperado da resposta, quando especificado.");
+
+                    b.Property<Guid>("FormularioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("formulario_id")
+                        .HasComment("Identificador do formulário em que o dado é solicitado.");
+
+                    b.Property<Guid?>("GrupoColetadoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grupo_coletado_id")
+                        .HasComment("Identificador do grupo repetível ao qual o dado pertence, quando houver.");
+
+                    b.Property<string>("HipoteseLegal")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("hipotese_legal")
+                        .HasComment("Hipótese legal que fundamenta o tratamento do dado.");
+
+                    b.Property<string>("Impedimento")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("impedimento")
+                        .HasComment("Regra de impedimento associada à resposta, em JSON, quando houver.");
+
+                    b.Property<string>("Obrigatoriedade")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("obrigatoriedade")
+                        .HasComment("Regra que determina quando a resposta é obrigatória, em JSON.");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem")
+                        .HasComment("Posição de apresentação ou avaliação no conjunto.");
+
+                    b.Property<string>("OrigemValores")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("origem_valores")
+                        .HasComment("Origem das opções. Códigos: CATALOGO, OPCOES_DO_PROCESSO, MUNICIPIOS_DO_FADA, UNIDADES_FEDERATIVAS, MUNICIPIOS_DA_PROVA_PRESENCIAL.");
+
+                    b.Property<string>("PaginaCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("pagina_codigo")
+                        .HasComment("Código da página do formulário, quando houver.");
+
+                    b.Property<bool>("PedirConfirmacao")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pedir_confirmacao")
+                        .HasComment("Indica se a resposta deve ser confirmada pela pessoa candidata.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Identificador do processo seletivo ao qual pertence.");
+
+                    b.Property<string>("Restricoes")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("restricoes")
+                        .HasComment("Restrições aplicadas à resposta, em JSON.");
+
+                    b.Property<string>("Rotulo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("rotulo")
+                        .HasComment("Texto apresentado à pessoa candidata.");
+
+                    b.Property<string>("TipoDeCampo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo_de_campo")
+                        .HasComment("Tipo de campo: NUMERO, SIM_OU_NAO, ESCOLHA_UNICA, ESCOLHA_MULTIPLA, TEXTO, DATA, ENDERECO ou MUNICIPIO. Códigos: NUMERO, SIM_OU_NAO, ESCOLHA_UNICA, ESCOLHA_MULTIPLA, TEXTO, DATA, ENDERECO, MUNICIPIO.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dados_dos_formularios");
+
+                    b.HasIndex("FormularioId", "Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("ux_dados_dos_formularios_formulario_ordem")
+                        .HasFilter("grupo_coletado_id IS NULL");
+
+                    b.HasIndex("GrupoColetadoId", "Ordem")
+                        .IsUnique()
+                        .HasDatabaseName("ux_dados_dos_formularios_grupo_ordem");
+
+                    b.HasIndex("ProcessoSeletivoId", "DadoCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_dados_dos_formularios_processo_dado");
+
+                    b.ToTable("dados_dos_formularios", "selecao", t =>
+                        {
+                            t.HasComment("Dados solicitados nos formulários de um processo seletivo.");
+
+                            t.HasCheckConstraint("ck_dados_dos_formularios_origem_valores", "origem_valores IN ('CATALOGO', 'OPCOES_DO_PROCESSO', 'MUNICIPIOS_DO_FADA', 'UNIDADES_FEDERATIVAS', 'MUNICIPIOS_DA_PROVA_PRESENCIAL')");
+
+                            t.HasCheckConstraint("ck_dados_dos_formularios_pagina_codigo_formato", "pagina_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+                        });
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DeficienciaAtendida", b =>
@@ -13319,6 +13483,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
+                    b.PrimitiveCollection<string[]>("DadosComprovados")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("dados_comprovados")
+                        .HasComment("Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados.");
+
                     b.Property<Guid?>("ExigidoNaEtapaId")
                         .HasColumnType("uuid")
                         .HasColumnName("exigido_na_etapa_id")
@@ -13328,12 +13498,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("exigido_na_fase_id")
                         .HasComment("Fase do cronograma do processo em que o documento é exigido.");
-
-                    b.PrimitiveCollection<string[]>("FatosComprovados")
-                        .IsRequired()
-                        .HasColumnType("text[]")
-                        .HasColumnName("dados_comprovados")
-                        .HasComment("Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados.");
 
                     b.Property<string>("FinalidadeTratamento")
                         .IsRequired()
@@ -13787,170 +13951,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FatoColetado", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Ajuda")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("ajuda")
-                        .HasComment("Orientação adicional exibida junto ao campo, quando houver.");
-
-                    b.Property<string>("ClassificacaoProtecao")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("classificacao_protecao")
-                        .HasComment("Classificação de proteção do dado coletado.");
-
-                    b.Property<string>("ComponenteExibicao")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("componente_exibicao")
-                        .HasComment("Componente usado para exibir o dado, quando especificado.");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasComment("Data e hora de criação do registro.");
-
-                    b.Property<string>("Descricao")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("descricao")
-                        .HasComment("Descrição do dado solicitado.");
-
-                    b.Property<string>("FatoCodigo")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("codigo_do_dado")
-                        .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
-
-                    b.Property<string>("FinalidadeTratamento")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("finalidade_tratamento")
-                        .HasComment("Finalidade informada para o tratamento do dado.");
-
-                    b.Property<string>("Formato")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("formato")
-                        .HasComment("Formato esperado da resposta, quando especificado.");
-
-                    b.Property<Guid>("FormularioId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("formulario_id")
-                        .HasComment("Identificador do formulário em que o dado é solicitado.");
-
-                    b.Property<Guid?>("GrupoColetadoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("grupo_coletado_id")
-                        .HasComment("Identificador do grupo repetível ao qual o dado pertence, quando houver.");
-
-                    b.Property<string>("HipoteseLegal")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("hipotese_legal")
-                        .HasComment("Hipótese legal que fundamenta o tratamento do dado.");
-
-                    b.Property<string>("Impedimento")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("impedimento")
-                        .HasComment("Regra de impedimento associada à resposta, em JSON, quando houver.");
-
-                    b.Property<string>("Obrigatoriedade")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("obrigatoriedade")
-                        .HasComment("Regra que determina quando a resposta é obrigatória, em JSON.");
-
-                    b.Property<int>("Ordem")
-                        .HasColumnType("integer")
-                        .HasColumnName("ordem")
-                        .HasComment("Posição de apresentação ou avaliação no conjunto.");
-
-                    b.Property<string>("OrigemValores")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("origem_valores")
-                        .HasComment("Origem das opções. Códigos: CATALOGO, OPCOES_DO_PROCESSO, MUNICIPIOS_DO_FADA, UNIDADES_FEDERATIVAS, MUNICIPIOS_DA_PROVA_PRESENCIAL.");
-
-                    b.Property<string>("PaginaCodigo")
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)")
-                        .HasColumnName("pagina_codigo")
-                        .HasComment("Código da página do formulário, quando houver.");
-
-                    b.Property<bool>("PedirConfirmacao")
-                        .HasColumnType("boolean")
-                        .HasColumnName("pedir_confirmacao")
-                        .HasComment("Indica se a resposta deve ser confirmada pela pessoa candidata.");
-
-                    b.Property<Guid>("ProcessoSeletivoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("processo_seletivo_id")
-                        .HasComment("Identificador do processo seletivo ao qual pertence.");
-
-                    b.Property<string>("Restricoes")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("restricoes")
-                        .HasComment("Restrições aplicadas à resposta, em JSON.");
-
-                    b.Property<string>("Rotulo")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("rotulo")
-                        .HasComment("Texto apresentado à pessoa candidata.");
-
-                    b.Property<string>("TipoDeCampo")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("tipo_de_campo")
-                        .HasComment("Tipo de campo: NUMERO, SIM_OU_NAO, ESCOLHA_UNICA, ESCOLHA_MULTIPLA, TEXTO, DATA, ENDERECO ou MUNICIPIO. Códigos: NUMERO, SIM_OU_NAO, ESCOLHA_UNICA, ESCOLHA_MULTIPLA, TEXTO, DATA, ENDERECO, MUNICIPIO.");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at")
-                        .HasComment("Data e hora da última alteração, quando houver.");
-
-                    b.HasKey("Id")
-                        .HasName("pk_dados_dos_formularios");
-
-                    b.HasIndex("FormularioId", "Ordem")
-                        .IsUnique()
-                        .HasDatabaseName("ux_dados_dos_formularios_formulario_ordem")
-                        .HasFilter("grupo_coletado_id IS NULL");
-
-                    b.HasIndex("GrupoColetadoId", "Ordem")
-                        .IsUnique()
-                        .HasDatabaseName("ux_dados_dos_formularios_grupo_ordem");
-
-                    b.HasIndex("ProcessoSeletivoId", "FatoCodigo")
-                        .IsUnique()
-                        .HasDatabaseName("ux_dados_dos_formularios_processo_dado");
-
-                    b.ToTable("dados_dos_formularios", "selecao", t =>
-                        {
-                            t.HasComment("Dados solicitados nos formulários de um processo seletivo.");
-
-                            t.HasCheckConstraint("ck_dados_dos_formularios_origem_valores", "origem_valores IN ('CATALOGO', 'OPCOES_DO_PROCESSO', 'MUNICIPIOS_DO_FADA', 'UNIDADES_FEDERATIVAS', 'MUNICIPIOS_DA_PROVA_PRESENCIAL')");
-
-                            t.HasCheckConstraint("ck_dados_dos_formularios_pagina_codigo_formato", "pagina_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
-                        });
-                });
-
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14400,6 +14400,63 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LimitesDeEscolhasDoDado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CodigoDoDado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_do_dado")
+                        .HasComment("Código do dado do candidato.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Identificador do processo seletivo.");
+
+                    b.Property<int?>("QuantidadeMaximaDeEscolhas")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade_maxima_de_escolhas")
+                        .HasComment("Quantidade máxima de escolhas, quando declarada.");
+
+                    b.Property<int?>("QuantidadeMinimaDeEscolhas")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade_minima_de_escolhas")
+                        .HasComment("Quantidade mínima de escolhas, quando declarada.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_limites_de_escolhas_do_dado");
+
+                    b.HasIndex("ProcessoSeletivoId", "CodigoDoDado")
+                        .IsUnique()
+                        .HasDatabaseName("ux_limites_de_escolhas_do_dado_processo_dado");
+
+                    b.ToTable("limites_de_escolhas_do_dado", "selecao", t =>
+                        {
+                            t.HasComment("Quantidades de escolhas declaradas para um dado do processo.");
+
+                            t.HasCheckConstraint("ck_limites_de_escolhas_do_dado_intervalo", "quantidade_minima_de_escolhas <= quantidade_maxima_de_escolhas");
+
+                            t.HasCheckConstraint("ck_limites_de_escolhas_do_dado_maxima", "quantidade_maxima_de_escolhas >= 1");
+
+                            t.HasCheckConstraint("ck_limites_de_escolhas_do_dado_minima", "quantidade_minima_de_escolhas >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14420,7 +14477,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")
                         .HasColumnName("edicao_codigo")
-                        .HasComment("O código da opção do dado EDICAO_ENEM, como o processo a declara.");
+                        .HasComment("O código da opção do dado EDICOES_DO_ENEM, como o processo a declara.");
 
                     b.Property<Guid>("EtapaProcessoId")
                         .HasColumnType("uuid")
@@ -15260,7 +15317,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDeclaradaFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDoDado", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -15278,7 +15335,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
 
-                    b.Property<string>("FatoCodigo")
+                    b.Property<string>("DadoCodigo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -15310,7 +15367,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_opcoes_declaradas_do_dado");
 
-                    b.HasIndex("ProcessoSeletivoId", "FatoCodigo", "Codigo")
+                    b.HasIndex("ProcessoSeletivoId", "DadoCodigo", "Codigo")
                         .IsUnique()
                         .HasDatabaseName("ux_opcoes_declaradas_do_dado_processo_dado_codigo");
 
@@ -16041,8 +16098,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Codigo = "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DeclaracaoDaRegra = "{}",
-                            Hash = "17872c0f3bd0fd3a1cf35702c17b45149479f386a125e30a42d82d98691435ae",
-                            Invariantes = "[\"o recurso corre em duas instâncias no Uni+; a 2ª instância existe quando o recurso admite instância superior, e o julgamento do recurso fica registrado como ato publicado\",\"o efeito suspensivo do recurso na 1ª instância vem da escolha do edital, e a escolha é obrigatória: o edital declara uma das três opções (efeito suspensivo para todos os recursos, sem efeito suspensivo, ou a unidade decide em cada recurso), e a falta da declaração é recusada\",\"o recurso na 2ª instância sempre tem efeito suspensivo, sem configuração\",\"a guarda da vaga em disputa é uma declaração separada do efeito suspensivo: a vaga fica guardada até o resultado definitivo ou não fica guardada, e, sem declaração, vale guardar até o resultado definitivo\",\"com instância superior, o edital não pode declarar que a vaga não fica guardada\",\"interposição só é aceita durante o período da fase de recurso\",\"não cabe recurso contra resultado definitivo\",\"o prazo de interposição na 1ª instância começa no instante da publicação do ato: se a publicação atrasa, o prazo acompanha o atraso, sem retificação\",\"o prazo da 2ª instância é próprio, é declarado quando o recurso admite instância superior, é recusado quando não admite, e começa na publicação do indeferimento ao candidato\",\"o evento que inicia o prazo é a publicação de uma publicação prevista preliminar da própria fase, identificada por ela e não pelo código do tipo de ato — a publicação do mesmo tipo por outra fase do cronograma não inicia o prazo desta\",\"o evento que inicia o prazo nunca é um ato que registra a configuração da versão publicada\",\"os prazos correm exclusivamente em dia útil e admitem apenas dias úteis em valor inteiro ou horas — dias corridos são recusados, e fração de dia útil também, cada um com causa própria; nunca aproximado em silêncio\",\"contagem sobre dia útil depende de duas declarações do processo, o calendário de dias úteis vigente da localidade regente e a convenção de contagem — vale para todo prazo de recurso, nas duas unidades e nas duas instâncias\",\"julgamento e retificação são novos fatos e não sobrescrevem os registros anteriores\"]",
+                            Hash = "678297ac28dbb149781dc3fe3c4bd7b33000c864985f22be9e85bc8ede45ca6c",
+                            Invariantes = "[\"o recurso corre em duas instâncias no Uni+; a 2ª instância existe quando o recurso admite instância superior, e o julgamento do recurso fica registrado como ato publicado\",\"o efeito suspensivo do recurso na 1ª instância vem da escolha do edital, e a escolha é obrigatória: o edital declara uma das três opções (efeito suspensivo para todos os recursos, sem efeito suspensivo, ou a unidade decide em cada recurso), e a falta da declaração é recusada\",\"o recurso na 2ª instância sempre tem efeito suspensivo, sem configuração\",\"a guarda da vaga em disputa é uma declaração separada do efeito suspensivo: a vaga fica guardada até o resultado definitivo ou não fica guardada, e, sem declaração, vale guardar até o resultado definitivo\",\"com instância superior, o edital não pode declarar que a vaga não fica guardada\",\"interposição só é aceita durante o período da fase de recurso\",\"não cabe recurso contra resultado definitivo\",\"o prazo de interposição na 1ª instância começa no instante da publicação do ato: se a publicação atrasa, o prazo acompanha o atraso, sem retificação\",\"o prazo da 2ª instância é próprio, é declarado quando o recurso admite instância superior, é recusado quando não admite, e começa na publicação do indeferimento ao candidato\",\"o evento que inicia o prazo é a publicação de uma publicação prevista preliminar da própria fase, identificada por ela e não pelo código do tipo de ato — a publicação do mesmo tipo por outra fase do cronograma não inicia o prazo desta\",\"o evento que inicia o prazo nunca é um ato que registra a configuração da versão publicada\",\"os prazos correm exclusivamente em dia útil e admitem apenas dias úteis em valor inteiro ou horas — dias corridos são recusados, e fração de dia útil também, cada um com causa própria; nunca aproximado em silêncio\",\"contagem sobre dia útil depende de duas declarações do processo, o calendário de dias úteis vigente da localidade regente e a convenção de contagem — vale para todo prazo de recurso, nas duas unidades e nas duas instâncias\",\"julgamento e retificação são novos dados e não sobrescrevem os registros anteriores\"]",
                             Tipo = "REGRA_PRAZO_RECURSO",
                             Versao = "v1"
                         },
@@ -16232,8 +16289,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             BaseLegal = "UNI-REQ-0383 (procedimento de recurso por matéria)",
                             Codigo = "PROCEDIMENTO_RECURSO_CONFERENCIA",
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            DeclaracaoDaRegra = "{\"revisa\":\"comprovação de um fato e aplicação da pontuação prevista por tabela\",\"evidencia\":\"o documento e a tabela\",\"corretores\":\"os_da_regra_de_consolidacao_da_etapa_quando_ha_consolidacao_humana\"}",
-                            Hash = "3ecbeea4bf0ef7dc09f58ed5fa4077f489083b81aee587a76a02cf56c0341c28",
+                            DeclaracaoDaRegra = "{\"revisa\":\"comprovação de um dado e aplicação da pontuação prevista por tabela\",\"evidencia\":\"o documento e a tabela\",\"corretores\":\"os_da_regra_de_consolidacao_da_etapa_quando_ha_consolidacao_humana\"}",
+                            Hash = "94d49d038210fc6ad2349bba3386a5dc0d4b95ef8d048710eba0a30851b7cc69",
                             Invariantes = "[\"a revisão confere o documento contra a tabela do edital\",\"há corretores só quando a etapa tem apuração; do contrário, nenhum\"]",
                             Tipo = "REGRA_PROCEDIMENTO_RECURSO",
                             Versao = "v1"
@@ -16353,7 +16410,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("ConfiguracaoDerivacaoFatoId")
+                    b.Property<Guid>("ConfiguracaoDerivacaoDadoId")
                         .HasColumnType("uuid")
                         .HasColumnName("calculo_do_dado_id")
                         .HasComment("Identificador do cálculo ao qual a regra pertence.");
@@ -16382,7 +16439,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_regras_de_calculo_dos_dados");
 
-                    b.HasIndex("ConfiguracaoDerivacaoFatoId", "Ordem")
+                    b.HasIndex("ConfiguracaoDerivacaoDadoId", "Ordem")
                         .IsUnique()
                         .HasDatabaseName("ux_regras_de_calculo_dos_dados_config_ordem");
 
@@ -16833,17 +16890,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("complemento")
                         .HasComment("Complemento do endereço, quando informado.");
 
-                    b.Property<string>("Distrito")
-                        .HasColumnType("text")
-                        .HasColumnName("distrito")
-                        .HasComment("Distrito do endereço, quando informado.");
-
-                    b.Property<string>("FatoCodigo")
+                    b.Property<string>("DadoCodigo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo_do_dado")
                         .HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+
+                    b.Property<string>("Distrito")
+                        .HasColumnType("text")
+                        .HasColumnName("distrito")
+                        .HasComment("Distrito do endereço, quando informado.");
 
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
@@ -16913,11 +16970,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("OcorrenciaId")
                         .HasDatabaseName("ix_enderecos_da_inscricao_ocorrencia_id");
 
-                    b.HasIndex("InscricaoId", "OcorrenciaId", "FatoCodigo")
+                    b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo")
                         .IsUnique()
                         .HasDatabaseName("ux_enderecos_da_inscricao_dado");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "FatoCodigo"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo"), false);
 
                     b.ToTable("enderecos_da_inscricao", "selecao", t =>
                         {
@@ -17083,7 +17140,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("FatoCodigo")
+                    b.Property<string>("DadoCodigo")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -17161,27 +17218,27 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("OcorrenciaId")
                         .HasDatabaseName("ix_respostas_da_inscricao_ocorrencia_id");
 
-                    b.HasIndex("FatoCodigo", "ValorCodigo")
+                    b.HasIndex("DadoCodigo", "ValorCodigo")
                         .HasDatabaseName("ix_respostas_da_inscricao_dado_codigo")
                         .HasFilter("valor_codigo IS NOT NULL");
 
-                    b.HasIndex("FatoCodigo", "ValorData")
+                    b.HasIndex("DadoCodigo", "ValorData")
                         .HasDatabaseName("ix_respostas_da_inscricao_dado_data")
                         .HasFilter("valor_data IS NOT NULL");
 
-                    b.HasIndex("FatoCodigo", "ValorNumero")
+                    b.HasIndex("DadoCodigo", "ValorNumero")
                         .HasDatabaseName("ix_respostas_da_inscricao_dado_numero")
                         .HasFilter("valor_numero IS NOT NULL");
 
-                    b.HasIndex("FatoCodigo", "ValorSimOuNao")
+                    b.HasIndex("DadoCodigo", "ValorSimOuNao")
                         .HasDatabaseName("ix_respostas_da_inscricao_dado_sim_ou_nao")
                         .HasFilter("valor_sim_ou_nao IS NOT NULL");
 
-                    b.HasIndex("InscricaoId", "OcorrenciaId", "FatoCodigo", "Posicao")
+                    b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "Posicao")
                         .IsUnique()
                         .HasDatabaseName("ux_respostas_da_inscricao_valor");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "FatoCodigo", "Posicao"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "OcorrenciaId", "DadoCodigo", "Posicao"), false);
 
                     b.ToTable("respostas_da_inscricao", "selecao", t =>
                         {
@@ -18321,21 +18378,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Endereco");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DiaNaoUtil", b =>
-                {
-                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.CalendarioDiasUteis", null)
-                        .WithMany("DiasNaoUteis")
-                        .HasForeignKey("CalendarioDiasUteisId")
-                        .OnDelete(DeleteBehavior.ClientNoAction)
-                        .IsRequired()
-                        .HasConstraintName("fk_dias_nao_uteis_calendario_de_dias_uteis");
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoCandidato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoCandidato", b =>
                 {
                     b.OwnsOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.AprovacaoDaProtecao", "Aprovacao", b1 =>
                         {
-                            b1.Property<Guid>("FatoCandidatoId")
+                            b1.Property<Guid>("DadoCandidatoId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
@@ -18411,18 +18458,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnName("protecao_solicitada_por")
                                 .HasComment("Identificador de quem solicitou a análise, quando houver.");
 
-                            b1.HasKey("FatoCandidatoId");
+                            b1.HasKey("DadoCandidatoId");
 
                             b1.ToTable("dados_do_candidato", "configuracao");
 
                             b1.WithOwner()
-                                .HasForeignKey("FatoCandidatoId")
+                                .HasForeignKey("DadoCandidatoId")
                                 .HasConstraintName("fk_dados_do_candidato_dados_do_candidato_id");
 
                             b1.HasData(
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000001"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18430,7 +18477,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000002"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000002"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18438,7 +18485,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000003"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000003"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18446,7 +18493,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000004"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000004"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18454,7 +18501,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000005"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000005"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18462,7 +18509,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000006"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000006"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18470,7 +18517,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000007"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18478,7 +18525,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000008"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000008"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18486,7 +18533,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000009"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000009"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18494,7 +18541,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000010"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18502,7 +18549,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000011"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000011"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18510,7 +18557,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000012"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000012"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18518,7 +18565,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000013"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000013"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18526,7 +18573,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000014"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000014"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18534,7 +18581,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000015"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000015"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18542,7 +18589,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000016"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000016"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18550,7 +18597,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000017"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000017"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18558,7 +18605,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000018"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000018"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18566,7 +18613,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000019"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000019"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18574,7 +18621,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000020"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000020"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18582,7 +18629,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000021"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000021"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18590,7 +18637,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000022"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000022"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18598,7 +18645,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000023"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000023"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18606,7 +18653,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000024"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000024"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18614,7 +18661,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000025"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000025"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18622,7 +18669,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000026"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18630,7 +18677,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000069"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18638,7 +18685,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000070"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000070"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18646,7 +18693,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000071"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000071"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18654,7 +18701,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000072"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000072"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18662,7 +18709,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000073"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000073"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18670,7 +18717,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000074"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000074"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18678,7 +18725,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000075"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000075"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18686,7 +18733,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000076"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000076"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18694,7 +18741,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000027"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000027"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18702,7 +18749,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000028"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000028"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18710,7 +18757,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000029"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000029"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18718,7 +18765,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000030"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000030"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18726,7 +18773,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000062"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18734,7 +18781,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000063"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000063"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18742,7 +18789,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000064"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000064"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18750,7 +18797,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000065"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000065"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18758,7 +18805,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000066"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000066"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18766,7 +18813,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000067"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000067"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18774,7 +18821,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000068"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000068"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18782,7 +18829,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000031"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000031"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18790,7 +18837,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000032"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18798,7 +18845,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000056"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000056"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18806,7 +18853,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000033"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000033"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18814,7 +18861,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000051"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000051"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18822,7 +18869,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000052"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000052"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18830,7 +18877,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000036"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000036"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18838,7 +18885,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000037"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000037"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18846,7 +18893,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000057"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000057"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18854,7 +18901,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000058"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18862,7 +18909,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000059"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18870,7 +18917,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000038"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18878,7 +18925,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000039"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000039"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18886,7 +18933,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000040"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000040"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18894,7 +18941,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000041"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000041"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18902,7 +18949,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000042"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000042"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18910,7 +18957,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000043"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000043"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18918,7 +18965,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000044"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18926,7 +18973,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000045"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000045"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18934,7 +18981,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000046"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18942,7 +18989,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000047"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18950,7 +18997,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000048"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000048"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18958,7 +19005,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000049"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000049"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18966,7 +19013,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000061"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000061"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18974,7 +19021,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000050"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000050"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18982,7 +19029,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000054"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000054"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18990,7 +19037,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000055"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000055"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -18998,7 +19045,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000053"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000053"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -19006,7 +19053,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
-                                    FatoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000060"),
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000060"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
@@ -19018,14 +19065,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoValorDominio", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoValorDominio", b =>
                 {
-                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoCandidato", null)
+                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoCandidato", null)
                         .WithMany("ValoresDominioDeclarados")
-                        .HasForeignKey("FatoCandidatoId")
+                        .HasForeignKey("DadoCandidatoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_opcoes_dos_dados_dados_do_candidato");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DiaNaoUtil", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Configuracao.Domain.Entities.CalendarioDiasUteis", null)
+                        .WithMany("DiasNaoUteis")
+                        .HasForeignKey("CalendarioDiasUteisId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_dias_nao_uteis_calendario_de_dias_uteis");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.LocalOferta", b =>
@@ -21233,11 +21290,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_condicoes_ofertadas_atendimento_especializado");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoPrecondicaoFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoPrecondicaoDado", b =>
                 {
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.FatoColetado", null)
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DadoColetado", null)
                         .WithMany("Precondicoes")
-                        .HasForeignKey("FatoColetadoId")
+                        .HasForeignKey("DadoColetadoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_condicoes_de_exibicao_do_dado_dado_formulario");
@@ -21423,7 +21480,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoDado", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
                         .WithMany("RegrasDerivacao")
@@ -21773,6 +21830,29 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("Regra")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DadoColetado", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", null)
+                        .WithMany()
+                        .HasForeignKey("FormularioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dados_dos_formularios_formulario_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.GrupoColetado", null)
+                        .WithMany("Subitens")
+                        .HasForeignKey("GrupoColetadoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_dados_dos_formularios_grupo_formulario");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany("Campos")
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dados_dos_formularios_processo_seletivo_processo_seletivo_id");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DeficienciaAtendida", b =>
@@ -22239,7 +22319,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_fases_cronograma_processo_seletivo_processo_seletivo_id");
 
-                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalFatos", "ReferenciaTemporalDosDados", b1 =>
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalDados", "ReferenciaTemporalDosDados", b1 =>
                         {
                             b1.Property<Guid>("FaseCronogramaId")
                                 .HasColumnType("uuid")
@@ -22313,29 +22393,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("ReferenciaTemporalDosDados");
 
                     b.Navigation("UnidadeResponsavel");
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FatoColetado", b =>
-                {
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", null)
-                        .WithMany()
-                        .HasForeignKey("FormularioId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_dados_dos_formularios_formulario_processo");
-
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.GrupoColetado", null)
-                        .WithMany("Subitens")
-                        .HasForeignKey("GrupoColetadoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .HasConstraintName("fk_dados_dos_formularios_grupo_formulario");
-
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
-                        .WithMany("Campos")
-                        .HasForeignKey("ProcessoSeletivoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_dados_dos_formularios_processo_seletivo_processo_seletivo_id");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", b =>
@@ -22526,6 +22583,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_lancamentos_de_nota_inscrito_da_importacao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LimitesDeEscolhasDoDado", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany("LimitesDeEscolhas")
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_limites_de_escolhas_do_dado_processo_seletivo_processo_sele");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -22648,7 +22715,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_ocorrencias_da_importacao_importacao_de_notas_do_enem");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDeclaradaFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDoDado", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
                         .WithMany("OpcoesDeclaradas")
@@ -22707,7 +22774,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_processos_seletivos_processos_seletivos_id");
                         });
 
-                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalFatos", "ReferenciaTemporalFatos", b1 =>
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ReferenciaTemporalDados", "ReferenciaTemporalDados", b1 =>
                         {
                             b1.Property<Guid>("ProcessoSeletivoId")
                                 .HasColumnType("uuid")
@@ -23168,7 +23235,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("ProvaPresencial");
 
-                    b.Navigation("ReferenciaTemporalFatos");
+                    b.Navigation("ReferenciaTemporalDados");
 
                     b.Navigation("_cadastroDeReserva");
                 });
@@ -23421,9 +23488,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraDerivacaoConfigurada", b =>
                 {
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoFato", null)
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoDado", null)
                         .WithMany("Regras")
-                        .HasForeignKey("ConfiguracaoDerivacaoFatoId")
+                        .HasForeignKey("ConfiguracaoDerivacaoDadoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_regras_de_calculo_dos_dados_calculo_do_dado");
@@ -23810,7 +23877,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("DiasNaoUteis");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.FatoCandidato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Configuracao.Domain.Entities.DadoCandidato", b =>
                 {
                     b.Navigation("ValoresDominioDeclarados");
                 });
@@ -23873,7 +23940,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("RegrasEliminacao");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoFato", b =>
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDerivacaoDado", b =>
                 {
                     b.Navigation("Regras");
                 });
@@ -23888,6 +23955,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDoFada", b =>
                 {
                     b.Navigation("Municipios");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DadoColetado", b =>
+                {
+                    b.Navigation("Precondicoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido", b =>
@@ -23915,11 +23987,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Produtos");
 
                     b.Navigation("RegraRecurso");
-                });
-
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FatoColetado", b =>
-                {
-                    b.Navigation("Precondicoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FormularioProcesso", b =>
@@ -23977,6 +24044,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Formularios");
 
                     b.Navigation("GruposColetados");
+
+                    b.Navigation("LimitesDeEscolhas");
 
                     b.Navigation("OpcoesDeclaradas");
 
