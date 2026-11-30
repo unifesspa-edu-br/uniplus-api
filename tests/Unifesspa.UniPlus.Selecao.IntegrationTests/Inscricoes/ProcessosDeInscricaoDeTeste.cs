@@ -34,10 +34,11 @@ internal static class ProcessosDeInscricaoDeTeste
         IReadOnlyList<FatoColetado>? camposAdicionais = null,
         IReadOnlyList<ModalidadeSelecionada>? modalidades = null,
         string? fatoDoFator = null,
-        bool comIsencao = false)
+        bool comIsencao = false,
+        (string? Codigo, string? Rotulo)? grupoAreaEnem = null)
     {
         ProcessoSeletivo processo = ProcessoComAtendimento(nome, atendimento);
-        DefinirOferta(processo, modalidades);
+        DefinirOferta(processo, modalidades, grupoAreaEnem);
         DefinirClassificacaoImportada(processo);
         DefinirCronogramaEEtapas(processo, comIsencao);
         DefinirTaxaEFada(processo, comIsencao, fatoDoFator);
@@ -129,13 +130,13 @@ internal static class ProcessosDeInscricaoDeTeste
 
     private static ModalidadeSelecionada AmplaAplicavelSoQuemConcorrePcd() => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, RegraDeAplicabilidade = Clausulas([("CONCORRER_PCD", true)]), BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
 
-    private static void DefinirOferta(ProcessoSeletivo processo, IReadOnlyList<ModalidadeSelecionada>? modalidades)
+    private static void DefinirOferta(ProcessoSeletivo processo, IReadOnlyList<ModalidadeSelecionada>? modalidades, (string? Codigo, string? Rotulo)? grupoAreaEnem)
     {
         ModalidadeSelecionada modalidade = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
         processo.DefinirDistribuicaoVagas(
             [ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
                 new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades ?? [modalidade] },
-                new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!],
+                new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!],
             FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
