@@ -50,7 +50,7 @@ public sealed class PrazoDoFormularioResolverTests
         ColetaDeclarada coleta = anterior.Coleta;
         return new ConfiguracaoPublicada(anterior.Cronograma, anterior.Avaliacao, anterior.Vagas, anterior.Exigencias,
             new ColetaDeclarada(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios.Where(f => f.Codigo != codigo)],
-                coleta.TermosExigidos, coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos),
+                coleta.TermosExigidos, coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados),
             anterior.DivulgacaoETaxa, anterior.IdentificadorLegivel);
     }
 

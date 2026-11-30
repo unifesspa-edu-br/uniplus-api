@@ -88,7 +88,7 @@ public sealed class IdentificadoresDosFormulariosAoCongelarTests
     }
 
     [Theory]
-    [InlineData(false, "ProcessoSeletivo.FatoColetadoNaoMaisDeclarado", "/formularios/0/itens/35/codigoDoDado")]
+    [InlineData(false, "ProcessoSeletivo.DadoColetadoNaoMaisDeclarado", "/formularios/0/itens/35/codigoDoDado")]
     [InlineData(true, "ItemFormulario.TipoDeCampoIncoerenteComDominio", "/formularios/0/itens/35/tipoDeCampo")]
     public async Task Publicar_CatalogoAlterado_IdentificaFormulario(bool formaIncoerente, string codigo, string ponteiro)
     {

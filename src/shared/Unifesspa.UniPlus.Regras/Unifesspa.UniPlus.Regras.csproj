@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Regras sobre fatos do candidato compartilhadas por Configuração e Seleção
+    Regras sobre dados do candidato compartilhadas por Configuração e Seleção
     (ADR-0135): predicado em forma normal disjuntiva, validador, motor de
     derivação e estado resolvido do dado. Lógica pura sobre valores — sem
     entidade, persistência nem I/O.
