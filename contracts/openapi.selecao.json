@@ -16994,6 +16994,22 @@
           }
         }
       },
+      "DataDeReferenciaDoDado": {
+        "required": [
+          "dado",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "dado": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "DataDeReferenciaDoDocumentoDto": {
         "required": [
           "tipo",
@@ -17364,6 +17380,20 @@
                 "$ref": "#/components/schemas/ConsequenciaDoDescumprimentoCodigo"
               }
             ]
+          },
+          "inicioDoEnvio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fimDoEnvio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -18411,39 +18441,7 @@
         "additionalProperties": false,
         "properties": {
           "referenciaTemporalDosDados": {
-            "title": "Refer\u00EAncia temporal dos fatos",
-            "description": "Instante a partir do qual se avaliam os fatos que dependem de data, como a idade do candidato. A fase citada \u00E9 a do cronograma deste documento.",
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "tipo": {
-                "title": "Tipo de refer\u00EAncia",
-                "description": "\u00C2ncora da refer\u00EAncia: fim da inscri\u00E7\u00E3o, in\u00EDcio ou fim de uma fase, ou uma data espec\u00EDfica.",
-                "enum": [
-                  "FIM_INSCRICAO",
-                  "INICIO_FASE",
-                  "FIM_FASE",
-                  "DATA_ESPECIFICA"
-                ]
-              },
-              "tipoRotulo": {
-                "title": "R\u00F3tulo do tipo de refer\u00EAncia",
-                "description": "R\u00F3tulo do tipo de refer\u00EAncia temporal dos dados. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
-                "type": "string",
-                "readOnly": true
-              },
-              "data": {
-                "title": "Data espec\u00EDfica",
-                "description": "Data da refer\u00EAncia, no formato AAAA-MM-DD. Usada quando o tipo \u00E9 DATA_ESPECIFICA.",
-                "type": "string",
-                "format": "date"
-              },
-              "faseChave": {
-                "title": "Fase de refer\u00EAncia",
-                "description": "Chave local da fase do cronograma que ancora a refer\u00EAncia. Usada quando o tipo \u00E9 INICIO_FASE ou FIM_FASE.",
-                "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
-              }
-            }
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoColetaReferenciaTemporalDosDados"
           },
           "calculosDosDados": {
             "title": "Regras de deriva\u00E7\u00E3o",
@@ -18498,6 +18496,41 @@
                 }
               }
             }
+          }
+        }
+      },
+      "DocumentoDaConfiguracaoColetaReferenciaTemporalDosDados": {
+        "title": "Refer\u00EAncia temporal dos fatos",
+        "description": "Instante a partir do qual se avaliam os fatos que dependem de data, como a idade do candidato. A fase citada \u00E9 a do cronograma deste documento.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "title": "Tipo de refer\u00EAncia",
+            "description": "\u00C2ncora da refer\u00EAncia: fim da inscri\u00E7\u00E3o, in\u00EDcio ou fim de uma fase, ou uma data espec\u00EDfica.",
+            "enum": [
+              "FIM_INSCRICAO",
+              "INICIO_FASE",
+              "FIM_FASE",
+              "DATA_ESPECIFICA"
+            ]
+          },
+          "tipoRotulo": {
+            "title": "R\u00F3tulo do tipo de refer\u00EAncia",
+            "description": "R\u00F3tulo do tipo de refer\u00EAncia temporal dos dados. Campo s\u00F3 de leitura: ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 o c\u00F3digo.",
+            "type": "string",
+            "readOnly": true
+          },
+          "data": {
+            "title": "Data espec\u00EDfica",
+            "description": "Data da refer\u00EAncia, no formato AAAA-MM-DD. Usada quando o tipo \u00E9 DATA_ESPECIFICA.",
+            "type": "string",
+            "format": "date"
+          },
+          "faseChave": {
+            "title": "Fase de refer\u00EAncia",
+            "description": "Chave local da fase do cronograma que ancora a refer\u00EAncia. Usada quando o tipo \u00E9 INICIO_FASE ou FIM_FASE.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
           }
         }
       },
@@ -19134,6 +19167,9 @@
             "title": "Fim da fase",
             "description": "Instante em que a fase termina, em UTC. Ausente enquanto n\u00E3o definido.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInstante"
+          },
+          "referenciaTemporalDosDados": {
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoColetaReferenciaTemporalDosDados"
           },
           "unidadeResponsavelCodigo": {
             "title": "Unidade respons\u00E1vel pela fase",
@@ -20775,6 +20811,16 @@
             "description": "T\u00EDtulo do formul\u00E1rio, de at\u00E9 300 caracteres.",
             "type": "string",
             "maxLength": 300
+          },
+          "inicioDoEnvio": {
+            "title": "In\u00EDcio do envio",
+            "description": "In\u00EDcio do envio. Instante em UTC. Ausente: o envio come\u00E7a com a fase.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInstante"
+          },
+          "fimDoEnvio": {
+            "title": "Fim do envio",
+            "description": "Fim do envio. Instante em UTC. Ausente: o envio termina com a fase. O prazo fica dentro do per\u00EDodo da fase.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInstante"
           },
           "consequenciaDaFaltaDeEnvio": {
             "title": "Consequ\u00EAncia da falta de envio",
@@ -23215,6 +23261,16 @@
             "items": {
               "$ref": "#/components/schemas/BancaRequeridaDto"
             }
+          },
+          "referenciaTemporalDosDados": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReferenciaTemporalDaFaseDto"
+              }
+            ]
           }
         }
       },
@@ -23309,6 +23365,17 @@
           "noMesmoMomentoDaAnterior": {
             "type": "boolean",
             "description": "A fase acontece no mesmo momento da fase de ordem imediatamente anterior, e n\u00E3o depois dela. Vale a partir da segunda fase. A grava\u00E7\u00E3o substitui a fase inteira. Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422), e falso informado \u00E9 aceito."
+          },
+          "referenciaTemporalDosDados": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Refer\u00EAncia temporal pr\u00F3pria da fase. Ausente ou nula apaga a refer\u00EAncia; devolva a refer\u00EAncia lida na consulta.",
+                "$ref": "#/components/schemas/ReferenciaTemporalDaFaseInput"
+              }
+            ]
           }
         }
       },
@@ -23804,6 +23871,9 @@
                 "$ref": "#/components/schemas/DependenciasDaAvaliacaoDto"
               }
             ]
+          },
+          "prazoDeEnvio": {
+            "$ref": "#/components/schemas/PrazoDeEnvioDoFormularioDto"
           }
         }
       },
@@ -23912,6 +23982,20 @@
                 "$ref": "#/components/schemas/ConsequenciaDoDescumprimento"
               }
             ]
+          },
+          "inicioDoEnvio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fimDoEnvio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -28203,6 +28287,29 @@
           }
         }
       },
+      "PrazoDeEnvioDoFormularioDto": {
+        "required": [
+          "inicio",
+          "fim"
+        ],
+        "type": "object",
+        "properties": {
+          "inicio": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fim": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "PredicadoObrigatoriedade": {
         "required": [
           "$tipo"
@@ -28363,7 +28470,7 @@
       "PressupostosDoFormulario": {
         "required": [
           "fatos",
-          "dataReferenciaFatos",
+          "datasDeReferenciaDosDados",
           "fusoDoEnvio"
         ],
         "type": "object",
@@ -28374,12 +28481,11 @@
               "$ref": "#/components/schemas/FatoPressuposto"
             }
           },
-          "dataReferenciaFatos": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date"
+          "datasDeReferenciaDosDados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataDeReferenciaDoDado"
+            }
           },
           "fusoDoEnvio": {
             "type": [
@@ -29886,6 +29992,63 @@
           },
           "baseLegal": {
             "type": "string"
+          }
+        }
+      },
+      "ReferenciaTemporalDaFaseDto": {
+        "required": [
+          "tipo",
+          "data",
+          "faseCanonicaId"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/ReferenciaTipo"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "faseCanonicaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ReferenciaTemporalDaFaseInput": {
+        "required": [
+          "tipo",
+          "data",
+          "faseCanonicaId"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "faseCanonicaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
