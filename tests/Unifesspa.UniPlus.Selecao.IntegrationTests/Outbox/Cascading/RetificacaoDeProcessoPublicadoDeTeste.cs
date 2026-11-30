@@ -34,7 +34,7 @@ internal static class RetificacaoDeProcessoPublicadoDeTeste
     }
 
     /// <summary>O corpo da retificação sem o documento da configuração, que cada teste acrescenta.</summary>
-    internal static JsonObject CorpoDa(Guid documento) => JsonSerializer.SerializeToNode(new
+    internal static JsonObject CorpoDa(Guid documento, DateOnly? dataDoAto = null) => JsonSerializer.SerializeToNode(new
     {
         motivo = "Correção do prazo de inscrição",
         numero = "001/2026-R1",
@@ -44,15 +44,15 @@ internal static class RetificacaoDeProcessoPublicadoDeTeste
             orgao = "CEPS",
             serie = "EDITAL",
             ano = 2026,
-            dataDoAto = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            dataDoAto = (dataDoAto ?? DateOnly.FromDateTime(DateTime.UtcNow)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             assinante = "Diretor do CEPS",
             tipoAtoCodigo = DadosDoAtoDeTeste.TipoRetificacao,
         },
     })!.AsObject();
 
-    internal static Task<HttpResponseMessage> EnviarComAConfiguracaoAsync(HttpClient client, Guid processoId, Guid documento, JsonObject configuracao)
+    internal static Task<HttpResponseMessage> EnviarComAConfiguracaoAsync(HttpClient client, Guid processoId, Guid documento, JsonObject configuracao, DateOnly? dataDoAto = null)
     {
-        JsonObject corpo = CorpoDa(documento);
+        JsonObject corpo = CorpoDa(documento, dataDoAto);
         corpo["configuracao"] = configuracao;
 
         return EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, corpo);

@@ -20393,6 +20393,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.formulario_processo.envio_fora_do_prazo",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O envio do formulário está fora do prazo",
+        "O formulário ainda não está aberto, já encerrou seu prazo, não tem prazo definido ou não recebe mais envios."
+      ],
+      "comoResolver": [
+        "Consulte a versão divulgada para verificar o prazo de envio do formulário."
+      ],
+      "ondeAparece": [
+        "Início do envio de documento da inscrição"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.formulario_processo.exigencia_em_formulario_de_outra_fase",
       "requisitos": [
         "UNI-REQ-0144"
@@ -20607,6 +20623,22 @@
       ],
       "ondeAparece": [
         "Publicação e retificação da configuração do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_menor_que_inscricao",
+      "requisitos": [
+        "UNI-REQ-0144"
+      ],
+      "oQueAconteceu": [
+        "O prazo do formulário obrigatório não abrange a inscrição",
+        "O prazo próprio de um formulário obrigatório da inscrição não abrange todo o período de inscrição."
+      ],
+      "comoResolver": [
+        "Ajuste o prazo do formulário para abranger todo o período de inscrição."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
       ]
     },
     {

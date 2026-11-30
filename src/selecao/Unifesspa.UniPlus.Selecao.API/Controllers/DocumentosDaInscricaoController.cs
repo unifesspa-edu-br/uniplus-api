@@ -47,7 +47,7 @@ public sealed class DocumentosDaInscricaoController : ControllerBase
     }
 
     /// <summary>
-    /// Passo 1: confere a exigência e devolve a URL pré-assinada de PUT (validade curta), o
+    /// Passo 1: confere a exigência e o prazo do formulário e devolve a URL pré-assinada de PUT (validade curta), o
     /// <c>Content-Type</c> que o PUT envia, o id do arquivo e o da apresentação. A frente e o verso do
     /// mesmo documento compartilham o <c>apresentacaoId</c>.
     /// </summary>

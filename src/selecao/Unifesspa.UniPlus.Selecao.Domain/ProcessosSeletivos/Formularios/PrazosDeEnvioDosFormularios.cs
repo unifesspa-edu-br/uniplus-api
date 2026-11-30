@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class PrazosDeEnvioDosFormularios
@@ -15,17 +18,45 @@ public static class PrazosDeEnvioDosFormularios
         return formulario.PrazoDeEnvioResolvido(Fase(formulario, cronograma)?.Janela ?? new JanelaDeTempo(null, null));
     }
 
+    public static DomainError? RecusaDoEnvio(FormularioProcesso formulario, CronogramaDoProcesso cronograma, DateTimeOffset agora, TimeZoneInfo fuso)
+    {
+        ArgumentNullException.ThrowIfNull(fuso);
+        JanelaDeTempo prazo = Resolvido(formulario, cronograma);
+        string? mensagem = prazo.Completa ? MensagemDaPosicao(prazo, agora, fuso) : "O prazo de envio deste formulário ainda não está definido.";
+        return mensagem is null ? null : new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, mensagem);
+    }
+
+    private static string? MensagemDaPosicao(JanelaDeTempo prazo, DateTimeOffset agora, TimeZoneInfo fuso) => prazo.PosicaoDe(agora) switch
+    {
+        PosicaoNaJanela.Antes => $"O envio deste formulário começa em {FormatacaoDeInstante.Formatar(prazo.Inicio!.Value, fuso)}, no horário de {FusoInstitucional.Nome}.",
+        PosicaoNaJanela.Depois => $"O envio deste formulário se encerrou em {FormatacaoDeInstante.Formatar(prazo.Fim!.Value, fuso)}, no horário de {FusoInstitucional.Nome}.",
+        _ => null,
+    };
+
     internal static IEnumerable<FieldError> Causas(ConfiguracaoDeclarada configuracao)
     {
         CronogramaDoProcesso cronograma = configuracao.CronogramaLido();
         FormularioProcesso[] formularios = [.. OrdemDaConfiguracao.Formularios(configuracao.Coleta.Formularios)];
         return configuracao.Origem.NaOrdemDeOrigem("formularios", formularios.Length)
-            .SelectMany(indice => CausasDoFormulario(formularios[indice], cronograma, indice));
+            .SelectMany(indice => CausasDoFormulario(formularios[indice], cronograma, indice)
+                .Concat(CausasDaInscricao(formularios[indice], cronograma, indice)));
     }
 
     internal static bool ComFaseSemJulgar(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
         configuracao.Coleta.Formularios.Any(formulario => formulario.PrazoDeEnvio is not null
             && (Fase(formulario, cronograma) is not { } fase || fase.Janela.Invertida));
+
+    private static IEnumerable<FieldError> CausasDaInscricao(FormularioProcesso formulario, CronogramaDoProcesso cronograma, int indice)
+    {
+        if (formulario.PrazoDeEnvio is null || !formulario.Obrigatorio || Fase(formulario, cronograma)?.ColetaInscricao != true
+            || cronograma.FaseQueAncoraOPeriodoDeInscricao?.Janela is not { Completa: true, Invertida: false } inscricao)
+            return [];
+        JanelaDeTempo prazo = Resolvido(formulario, cronograma);
+        return prazo.Inicio > inscricao.Inicio || prazo.Fim < inscricao.Fim
+            ? [Recusa(indice, prazo.Inicio > inscricao.Inicio ? "inicioDoEnvio" : "fimDoEnvio", FormularioProcessoErrorCodes.PrazoMenorQueInscricao,
+                "O prazo de envio do formulário obrigatório da inscrição precisa abranger todo o período de inscrição.")]
+            : [];
+    }
 
     private static FaseDeclarada? Fase(FormularioProcesso formulario, CronogramaDoProcesso cronograma) =>
         cronograma.Fases.FirstOrDefault(fase => fase.Id == formulario.FaseId);

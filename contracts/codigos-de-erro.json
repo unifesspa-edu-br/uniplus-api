@@ -6052,6 +6052,11 @@
       "titulo": "O formulário facultativo não declara consequência para a falta de envio"
     },
     {
+      "codigo": "uniplus.selecao.formulario_processo.envio_fora_do_prazo",
+      "status": 422,
+      "titulo": "O envio do formulário está fora do prazo"
+    },
+    {
       "codigo": "uniplus.selecao.formulario_processo.exigencia_em_formulario_de_outra_fase",
       "status": 422,
       "titulo": "O formulário citado é de outra fase que a da exigência de documento"
@@ -6115,6 +6120,11 @@
       "codigo": "uniplus.selecao.formulario_processo.prazo_de_envio_termina_depois_da_fase",
       "status": 422,
       "titulo": "O prazo de envio do formulário termina depois da fase"
+    },
+    {
+      "codigo": "uniplus.selecao.formulario_processo.prazo_menor_que_inscricao",
+      "status": 422,
+      "titulo": "O prazo do formulário obrigatório não abrange a inscrição"
     },
     {
       "codigo": "uniplus.selecao.formulario_processo.remocao_de_formulario_com_exigencia",
