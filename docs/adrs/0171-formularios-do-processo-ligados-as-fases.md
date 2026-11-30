@@ -116,3 +116,9 @@ A decisão permanece. No item "Exigência", a gravação dos documentos exigidos
 - O envio próprio de uma banca é configuração, sem código por tipo de fase ou de processo.
 - O envelope da versão publicada muda de forma e de hash. Ele é editado no lugar, sem leitor da forma antiga, porque não há produção.
 - Três códigos de erro novos, com texto público no contrato de descrições de erros e página no portal.
+
+## Emenda 5 (2026-11-30) — prazo do formulário obrigatório da inscrição
+
+**Decisão.** Por decisão do líder técnico em 30/11/2026, e no mesmo sentido da ADR-0179, a publicação e a retificação recusam, com `uniplus.selecao.formulario_processo.prazo_menor_que_inscricao`, prazo de envio que não abranja todo o período da inscrição no formulário obrigatório que a inscrição responde. Os demais formulários, como os de banca e habilitação, mantêm seus prazos próprios.
+
+**Consequência.** Cada formulário recebe envio somente no seu prazo próprio ou, na falta dele, no prazo da fase; fora desse prazo, o envio é recusado com `envio_fora_do_prazo`.
