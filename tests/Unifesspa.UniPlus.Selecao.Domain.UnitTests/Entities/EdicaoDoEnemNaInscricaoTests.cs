@@ -20,27 +20,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Com inscrição própria e classificação baseada em ENEM, o candidato escolhe na inscrição a edição
-/// do ENEM cujas notas a classificação usa: a publicação exige o campo da edição, pedido a todo
-/// candidato, e as edições admitidas. Sem inscrição própria, nenhuma das duas exigências vale.
+/// Com inscrição própria e classificação que calcula a nota localmente pelos pesos por área do ENEM, o
+/// candidato escolhe na inscrição a edição do ENEM cujas notas a classificação usa: a publicação exige o
+/// campo da edição, pedido a todo candidato, e as edições admitidas. Fora desse processo, nenhuma das duas
+/// exigências vale.
 /// </summary>
 public sealed class EdicaoDoEnemNaInscricaoTests
 {
     private const string ItemDoCampo = "formulario_inscricao_sem_edicao_enem";
     private const string ItemDasEdicoes = "classificacao_edicao_enem_nao_declarada";
 
-    private static ConfiguracaoClassificacao ClassificacaoImportadaDoEnem() =>
-        ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
-        {
-            RegraCalculo = ProcessoConformeFactory.Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "a"),
-            RegraOrdemAlocacao = ProcessoConformeFactory.Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "c"),
-            BaseadoEmEnem = true,
-        }).Value!;
-
     private static ProcessoSeletivo ProcessoDoEnem()
     {
-        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirClassificacao(ClassificacaoImportadaDoEnem()).IsSuccess.Should().BeTrue();
+        ProcessoSeletivo processo = ApoioDoEnemComCalculoLocal.ProcessoConformeComEtapaQueCompoeNota();
+        processo.DefinirClassificacao(ApoioDoEnemComCalculoLocal.ClassificacaoEnemLocal(QuadroPesoAreaEnemDeTeste.Completo()))
+            .IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesSemLimites(
                 EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2026", "ENEM 2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
@@ -134,6 +128,14 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         itens.Single(i => i.Codigo == ItemDoCampo).Ok.Should().BeTrue();
     }
 
+    private static ConfiguracaoClassificacao ClassificacaoImportadaDoEnem() =>
+        ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+        {
+            RegraCalculo = ProcessoConformeFactory.Regra(RegraDeCalculoDaNota.ClassificacaoImportada.Codigo(), "a"),
+            RegraOrdemAlocacao = ProcessoConformeFactory.Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "c"),
+            BaseadoEmEnem = true,
+        }).Value!;
+
     private static ConfiguracaoClassificacao ClassificacaoImportadaSemEnem() =>
         ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
         {
@@ -157,7 +159,8 @@ public sealed class EdicaoDoEnemNaInscricaoTests
         ProcessoSeletivo processo = ProcessoDoEnem();
         processo.DefinirClassificacao(ClassificacaoImportadaSemEnem()).IsSuccess.Should().BeTrue();
 
-        processo.DefinirClassificacao(ClassificacaoImportadaDoEnem()).IsSuccess.Should().BeTrue();
+        processo.DefinirClassificacao(ApoioDoEnemComCalculoLocal.ClassificacaoEnemLocal(QuadroPesoAreaEnemDeTeste.Completo()))
+            .IsSuccess.Should().BeTrue();
 
         ItemOk(processo, ItemDasEdicoes).Should().BeFalse();
     }

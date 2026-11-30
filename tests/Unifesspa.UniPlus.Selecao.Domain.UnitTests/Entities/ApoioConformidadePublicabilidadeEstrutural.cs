@@ -177,9 +177,11 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
     }
 
-    internal static ProcessoSeletivo ProcessoConforme(IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao = null)
+    internal static ProcessoSeletivo ProcessoConforme(
+        IReadOnlyList<ConfiguracaoDistribuicaoVagas>? distribuicao = null,
+        OrigemCandidatos origem = OrigemCandidatos.ImportacaoExterna)
     {
-        ProcessoSeletivo processo = ProcessoVazioDaMatrizEstrutural();
+        ProcessoSeletivo processo = ProcessoVazioDaMatrizEstrutural(origem);
 
         processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!)
             .IsSuccess.Should().BeTrue();
@@ -213,8 +215,8 @@ internal static class ApoioConformidadePublicabilidadeEstrutural
             null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).IsSuccess.Should().BeTrue();
     }
 
-    private static ProcessoSeletivo ProcessoVazioDaMatrizEstrutural() => ProcessoSeletivo.Criar(
-        "PS Matriz Estrutural", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(),
+    private static ProcessoSeletivo ProcessoVazioDaMatrizEstrutural(OrigemCandidatos origem) => ProcessoSeletivo.Criar(
+        "PS Matriz Estrutural", TiposDeProcessoDeTeste.Sisu, origem, Guid.NewGuid(),
         UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
         LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
 

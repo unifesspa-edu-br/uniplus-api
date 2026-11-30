@@ -3,6 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -10,7 +13,10 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioConformidadePublicabilidadeEstrutural;
 
-/// <summary>A classificação baseada em ENEM com cálculo local pelos pesos por área, montada sobre o processo conforme.</summary>
+/// <summary>
+/// A classificação baseada em ENEM com cálculo local pelos pesos por área, montada sobre o processo conforme de
+/// inscrição própria, que é onde as edições do ENEM se configuram e o candidato escolhe a sua.
+/// </summary>
 internal static class ApoioDoEnemComCalculoLocal
 {
     internal static readonly (string? Codigo, string? Rotulo) GrupoHumanisticaI = ("HUMANISTICA_I", "Humanística I");
@@ -42,8 +48,21 @@ internal static class ApoioDoEnemComCalculoLocal
         processo.DefinirOpcoesSemLimites("EDICOES_DO_ENEM", [OpcaoDoDado.Criar("EDICOES_DO_ENEM", "2026", "2026", 0).Value!])
             .IsSuccess.Should().BeTrue();
         FormularioDeTeste.GarantirFormularioDeInscricaoPropria(processo);
+        processo.DefinirItens([CampoDaEdicaoDoEnem()]).IsSuccess.Should().BeTrue();
         return processo;
     }
+
+    private static readonly DateTimeOffset InicioDasInscricoes = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FimDasInscricoes = new(2026, 1, 31, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>O campo em que o candidato escolhe, na inscrição, a edição do ENEM que a classificação usa.</summary>
+    internal static FatoColetado CampoDaEdicaoDoEnem() =>
+        FatoColetadoDeTeste.Coletando(EdicaoDoEnem.Fato, FormularioDeTeste.PrimeiraOrdemDeInscricao)
+            .ComRotulo("Qual edição do ENEM você vai usar?")
+            .DoTipo(TipoDeCampo.EscolhaUnica)
+            .ComObrigatoriedade(Obrigatoriedade.Sempre)
+            .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
+            .Construir();
 
     /// <summary>
     /// Processo conforme com uma etapa que compõe nota e a fase que a agrupa: sem elas o
@@ -52,12 +71,12 @@ internal static class ApoioDoEnemComCalculoLocal
     /// </summary>
     internal static ProcessoSeletivo ProcessoConformeComEtapaQueCompoeNota()
     {
-        ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, GrupoTecnologica)]);
+        ProcessoSeletivo processo = ProcessoConforme([OfertaAmpla(10, GrupoTecnologica)], OrigemCandidatos.InscricaoPropria);
         RemoverFormularioDoRecurso(processo);
         FormularioDeTeste.TrocarCronograma(processo, [FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
                 OrigensDoTipoDeFaseDeTeste.Da(
-                    Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NaExecucao, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-                new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
+                    Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+                new DecisoesDeCronogramaDaFase(1, Inicio: InicioDasInscricoes, Fim: FimDasInscricoes, UnidadeResponsavel: UnidadesDeTeste.Ceps),
                 HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: FormularioDoRecurso),
                 bancasRequeridas: HomologacaoDasInscricoesDeTeste.BancasDaFaseQueHomologaComRecurso()).Value!]).IsSuccess.Should().BeTrue();
         DeclararFormularioDoRecurso(processo, processo.CronogramaFases.Single());
