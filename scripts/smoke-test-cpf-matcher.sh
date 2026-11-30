@@ -244,7 +244,7 @@ main() {
     require docker
 
     # SAFETY: o smoke depende do realm fake `govbr-mock` e do user de teste
-    # `autoheal-test` no realm `unifesspa`. Esses artefatos só existem em DEV.
+    # `autoheal-test` no realm `unifesspa`. Esses artedados só existem em DEV.
     if [[ "$KC_URL" != http://localhost:* ]] && [[ "$KC_URL" != http://127.0.0.1:* ]]; then
         fail "smoke-test-cpf-matcher.sh é DEV ONLY — KC_URL='$KC_URL' não é localhost."
     fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build-keycloak-providers.sh — Builda os artefatos do repositório
+# build-keycloak-providers.sh — Builda os artedados do repositório
 # uniplus-keycloak-providers (SPIs customizados do Keycloak) via Maven em
 # container Docker, sem exigir Maven instalado no host.
 #
