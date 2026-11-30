@@ -158,6 +158,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["calculosDosDados"] = SerializacaoDosFatos.SerializarRegrasDerivacao(processo.RegrasDerivacao);
         payload["dependenciasEntreItens"] = SerializacaoDosFatos.SerializarGrafoDependencia(processo);
         payload["versaoDasRegrasDeCalculo"] = CalculoDosFatosDerivados.VersaoSemantica;
+        payload["opcoesDosDados"] = OpcoesDosDadosNoEnvelope.Serializar((entrada.ConfiguracaoPublicada?.Coleta ?? (entrada.Configuracao ?? processo.Declaracao()).Coleta).OpcoesDosDados);
         payload["dadosCalculados"] = SerializacaoDosFatos.SerializarFatosDerivados(entrada.DadosDeCatalogo.FatosDerivadosCongelados);
     }
 

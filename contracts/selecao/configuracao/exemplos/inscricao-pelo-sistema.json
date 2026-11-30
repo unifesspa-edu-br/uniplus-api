@@ -16,42 +16,25 @@
     "localidadeNome": "Marabá",
     "localidadeUf": "PA",
     "identificadorLegivel": "processo-exemplo-2027",
-    "algoritmoContagemPrazo": {
-      "codigo": "CONTAGEM_PRAZO_AVANCA_DATA_UTIL",
-      "versao": "v1"
-    }
+    "algoritmoContagemPrazo": {"codigo": "CONTAGEM_PRAZO_AVANCA_DATA_UTIL", "versao": "v1"}
   },
   "coleta": {
-    "referenciaTemporalDosDados": {
-      "tipo": "FIM_INSCRICAO"
-    },
+    "opcoesDosDados": [
+      {
+        "dadoCodigo": "EDICOES_DO_ENEM",
+        "opcoes": [{"codigo": "2024", "rotulo": "2024"}, {"codigo": "2025", "rotulo": "2025"}],
+        "quantidadeMaximaDeEscolhas": 2
+      }
+    ],
+    "referenciaTemporalDosDados": {"tipo": "FIM_INSCRICAO"},
     "calculosDosDados": [
       {
         "codigoDoDado": "FAIXA_DE_RENDA",
         "regras": [
-          {
-            "contribui": "ATE_UM_SALARIO",
-            "quando": [
-              [
-                {
-                  "codigoDoDado": "RENDA_PER_CAPITA",
-                  "operador": "MENOR_IGUAL",
-                  "valor": 1518
-                }
-              ]
-            ]
-          },
+          {"contribui": "ATE_UM_SALARIO", "quando": [[{"codigoDoDado": "RENDA_PER_CAPITA", "operador": "MENOR_IGUAL", "valor": 1518}]]},
           {
             "contribui": "ACIMA_DE_UM_SALARIO",
-            "quando": [
-              [
-                {
-                  "codigoDoDado": "RENDA_PER_CAPITA",
-                  "operador": "MAIOR_IGUAL",
-                  "valor": 1518.01
-                }
-              ]
-            ]
+            "quando": [[{"codigoDoDado": "RENDA_PER_CAPITA", "operador": "MAIOR_IGUAL", "valor": 1518.01}]]
           }
         ]
       }
@@ -64,62 +47,38 @@
       "faseChave": "fase_inscricao",
       "titulo": "Formulário de inscrição",
       "paginas": [
-        {
-          "codigo": "DADOS_PESSOAIS",
-          "tipo": "SECAO",
-          "titulo": "Dados pessoais"
-        },
-        {
-          "codigo": "DADOS_SOCIOECONOMICOS",
-          "tipo": "SECAO",
-          "titulo": "Dados socioeconômicos"
-        },
-        {
-          "codigo": "REVISAO_E_ACEITE",
-          "tipo": "BLOCO",
-          "bloco": "REVISAO_E_ACEITE",
-          "titulo": "Revisão e aceite"
-        }
+        {"codigo": "DADOS_PESSOAIS", "tipo": "SECAO", "titulo": "Dados pessoais"},
+        {"codigo": "DADOS_SOCIOECONOMICOS", "tipo": "SECAO", "titulo": "Dados socioeconômicos"},
+        {"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão e aceite"}
       ],
       "itens": [
+        {
+          "codigoDoDado": "EDICOES_DO_ENEM",
+          "paginaCodigo": "DADOS_PESSOAIS",
+          "ordem": 3,
+          "rotulo": "Quais edições do ENEM você vai usar?",
+          "obrigatoriedade": {"tipo": "SEMPRE"}
+        },
         {
           "codigoDoDado": "RENDA_PER_CAPITA",
           "paginaCodigo": "DADOS_SOCIOECONOMICOS",
           "ordem": 0,
           "rotulo": "Renda mensal per capita da família",
           "ajuda": "Informe o valor em reais.",
-          "obrigatoriedade": {
-            "tipo": "SEMPRE"
-          },
-          "restricoes": [
-            {
-              "tipo": "FAIXA_NUMERICA",
-              "minimo": 0,
-              "maximo": 100000
-            }
-          ]
+          "obrigatoriedade": {"tipo": "SEMPRE"},
+          "restricoes": [{"tipo": "FAIXA_NUMERICA", "minimo": 0, "maximo": 100000}]
         },
         {
           "codigoDoDado": "DATA_DE_NASCIMENTO",
           "paginaCodigo": "DADOS_PESSOAIS",
           "ordem": 1,
           "rotulo": "Data de nascimento",
-          "obrigatoriedade": {
-            "tipo": "SEMPRE"
-          },
+          "obrigatoriedade": {"tipo": "SEMPRE"},
           "restricoes": [
             {
               "tipo": "FAIXA_DE_DATA",
-              "dataMinima": {
-                "referenciaDaData": "ENVIO",
-                "anos": 120,
-                "dias": 0
-              },
-              "dataMaxima": {
-                "referenciaDaData": "ENVIO",
-                "anos": 10,
-                "dias": 0
-              }
+              "dataMinima": {"referenciaDaData": "ENVIO", "anos": 120, "dias": 0},
+              "dataMaxima": {"referenciaDaData": "ENVIO", "anos": 10, "dias": 0}
             }
           ]
         }
@@ -133,19 +92,8 @@
           "minimo": 0,
           "maximo": 10,
           "incluiCandidato": true,
-          "obrigatoriedade": {
-            "tipo": "NUNCA"
-          },
-          "subitens": [
-            {
-              "codigoDoDado": "NOME_DO_MEMBRO_DA_FAMILIA",
-              "ordem": 0,
-              "rotulo": "Nome do membro",
-              "obrigatoriedade": {
-                "tipo": "SEMPRE"
-              }
-            }
-          ]
+          "obrigatoriedade": {"tipo": "NUNCA"},
+          "subitens": [{"codigoDoDado": "NOME_DO_MEMBRO_DA_FAMILIA", "ordem": 0, "rotulo": "Nome do membro", "obrigatoriedade": {"tipo": "SEMPRE"}}]
         }
       ],
       "termos": [
@@ -153,9 +101,7 @@
           "codigo": "CONSENTIMENTO_LGPD",
           "termoCodigo": "TERMO_DE_CONSENTIMENTO_LGPD",
           "versaoNumero": 1,
-          "obrigatoriedade": {
-            "tipo": "SEMPRE"
-          }
+          "obrigatoriedade": {"tipo": "SEMPRE"}
         }
       ]
     },
@@ -164,14 +110,7 @@
       "obrigatorio": false,
       "faseChave": "fase_avaliacao",
       "titulo": "Formulário de recurso",
-      "paginas": [
-        {
-          "codigo": "REVISAO_E_ACEITE",
-          "tipo": "BLOCO",
-          "bloco": "REVISAO_E_ACEITE",
-          "titulo": "Revisão e aceite"
-        }
-      ]
+      "paginas": [{"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão e aceite"}]
     },
     {
       "codigo": "RECURSO_RESULTADO_FINAL",
@@ -180,74 +119,34 @@
       "obrigatorio": false,
       "faseChave": "fase_resultado_final",
       "titulo": "Formulário de recurso do resultado final",
-      "paginas": [
-        {
-          "codigo": "REVISAO_E_ACEITE",
-          "tipo": "BLOCO",
-          "bloco": "REVISAO_E_ACEITE",
-          "titulo": "Revisão e aceite"
-        }
-      ]
+      "paginas": [{"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão e aceite"}]
     }
   ],
-  "opcoesDeCurso": {
-    "numero": 1
-  },
+  "opcoesDeCurso": {"numero": 1},
   "distribuicaoVagas": [
     {
       "ofertaCursoCodigo": "ENG_CIVIL_MARABA",
       "vagasOfertadasBase": 40,
       "percentualDaReservaLegal": 0.5,
-      "regraDistribuicao": {
-        "codigo": "DISTRIB-VAGAS-LEI-12711",
-        "versao": "v1"
-      },
-      "regraAjuste": {
-        "codigo": "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO",
-        "versao": "v1"
-      },
+      "regraDistribuicao": {"codigo": "DISTRIB-VAGAS-LEI-12711", "versao": "v1"},
+      "regraAjuste": {"codigo": "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO", "versao": "v1"},
       "referenciaDemograficaCodigo": "CENSO_2022",
       "modalidades": [
-        {
-          "codigo": "AC",
-          "descricao": "Ampla concorrência"
-        },
-        {
-          "codigo": "LB_PPI",
-          "descricao": "Escola pública, baixa renda, pretos, pardos e indígenas"
-        }
+        {"codigo": "AC", "descricao": "Ampla concorrência"},
+        {"codigo": "LB_PPI", "descricao": "Escola pública, baixa renda, pretos, pardos e indígenas"}
       ],
       "cursoNome": "Engenharia Civil",
       "cursoGrau": "Bacharelado",
       "unidadeOfertanteNome": "Faculdade de Engenharia",
-      "turnos": [
-        "INTEGRAL"
-      ],
-      "quadro": [
-        {
-          "modalidadeCodigo": "AC",
-          "quantidade": 20
-        },
-        {
-          "modalidadeCodigo": "LB_PPI",
-          "quantidade": 20
-        }
-      ],
+      "turnos": ["INTEGRAL"],
+      "quadro": [{"modalidadeCodigo": "AC", "quantidade": 20}, {"modalidadeCodigo": "LB_PPI", "quantidade": 20}],
       "totalDeVagasDoEdital": 40
     }
   ],
   "ordemDeRemanejamento": {
-    "regra": {
-      "codigo": "REMANEJAMENTO_ORDEM_LEI_12711",
-      "versao": "v1"
-    },
+    "regra": {"codigo": "REMANEJAMENTO_ORDEM_LEI_12711", "versao": "v1"},
     "destinoFinalCodigo": "AC",
-    "destinos": [
-      {
-        "modalidadeOrigemCodigo": "LB_PPI",
-        "modalidadeDestinoCodigo": "AC"
-      }
-    ]
+    "destinos": [{"modalidadeOrigemCodigo": "LB_PPI", "modalidadeDestinoCodigo": "AC"}]
   },
   "cronograma": {
     "fases": [
@@ -265,10 +164,7 @@
         "chave": "fase_avaliacao",
         "tipoFaseCodigo": "AVALIACAO",
         "tipoFaseNome": "Avaliação",
-        "referenciaTemporalDosDados": {
-          "tipo": "FIM_FASE",
-          "faseChave": "fase_inscricao"
-        },
+        "referenciaTemporalDosDados": {"tipo": "FIM_FASE", "faseChave": "fase_inscricao"},
         "inicio": "2027-01-25T11:00:00Z",
         "fim": "2027-01-25T16:00:00Z",
         "unidadeResponsavelCodigo": "CEPS",
@@ -285,16 +181,8 @@
         "unidadeResponsavelNome": "Centro de Processos Seletivos",
         "unidadeResponsavelSigla": "CEPS",
         "publicacoesPrevistas": [
-          {
-            "atoCodigo": "RESULTADO_FINAL",
-            "atoNome": "Resultado final",
-            "papel": "PRELIMINAR"
-          },
-          {
-            "atoCodigo": "RESULTADO_FINAL",
-            "atoNome": "Resultado final",
-            "papel": "DEFINITIVO"
-          }
+          {"atoCodigo": "RESULTADO_FINAL", "atoNome": "Resultado final", "papel": "PRELIMINAR"},
+          {"atoCodigo": "RESULTADO_FINAL", "atoNome": "Resultado final", "papel": "DEFINITIVO"}
         ],
         "bancasRequeridas": [
           {
@@ -323,28 +211,11 @@
           "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
           "formularioCodigo": "RECURSO_RESULTADO_FINAL",
           "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
-          "procedimentosDeRecurso": [
-            {
-              "tipoDeDecisao": "HOMOLOGACAO_DAS_INSCRICOES",
-              "regra": {
-                "codigo": "PROCEDIMENTO_RECURSO_CONFERENCIA",
-                "versao": "v1"
-              }
-            }
-          ]
+          "procedimentosDeRecurso": [{"tipoDeDecisao": "HOMOLOGACAO_DAS_INSCRICOES", "regra": {"codigo": "PROCEDIMENTO_RECURSO_CONFERENCIA", "versao": "v1"}}]
         },
-        "tiposDeDecisao": [
-          "CLASSIFICACAO",
-          "HOMOLOGACAO_DAS_INSCRICOES"
-        ],
-        "regraDeHomologacao": {
-          "resultadoAtoCodigo": "RESULTADO_FINAL",
-          "alternativas": []
-        },
-        "assinantes": [
-          "0196b3c2-8a10-7c3e-b5d2-6f1e4a9c2d71",
-          "0196b3c2-8a11-7d02-9e4b-1c7a5f3b8e60"
-        ]
+        "tiposDeDecisao": ["CLASSIFICACAO", "HOMOLOGACAO_DAS_INSCRICOES"],
+        "regraDeHomologacao": {"resultadoAtoCodigo": "RESULTADO_FINAL", "alternativas": []},
+        "assinantes": ["0196b3c2-8a10-7c3e-b5d2-6f1e4a9c2d71", "0196b3c2-8a11-7d02-9e4b-1c7a5f3b8e60"]
       }
     ]
   },
@@ -359,60 +230,24 @@
       "notaMaxima": 100,
       "passoDoLancamento": 0.5,
       "formaDeAvaliacao": "HUMANA",
-      "regraDeApuracaoDaAvaliacao": {
-        "codigo": "APURACAO_AVALIACAO_UNICA",
-        "versao": "v1"
-      },
+      "regraDeApuracaoDaAvaliacao": {"codigo": "APURACAO_AVALIACAO_UNICA", "versao": "v1"},
       "itensDeAvaliacao": [
-        {
-          "chave": "item_argumentacao",
-          "rotulo": "Argumentação",
-          "pontuacaoMaxima": 60
-        },
-        {
-          "chave": "item_coesao",
-          "rotulo": "Coesão",
-          "pontuacaoMaxima": 40
-        }
+        {"chave": "item_argumentacao", "rotulo": "Argumentação", "pontuacaoMaxima": 60},
+        {"chave": "item_coesao", "rotulo": "Coesão", "pontuacaoMaxima": 40}
       ],
       "escalaDeAtendimento": [
-        {
-          "chave": "nivel_atende_plenamente",
-          "rotulo": "Atende plenamente",
-          "fracao": 1
-        },
-        {
-          "chave": "nivel_atende_parcialmente",
-          "rotulo": "Atende parcialmente",
-          "fracao": 0.5
-        },
-        {
-          "chave": "nivel_nao_atende",
-          "rotulo": "Não atende",
-          "fracao": 0
-        }
+        {"chave": "nivel_atende_plenamente", "rotulo": "Atende plenamente", "fracao": 1},
+        {"chave": "nivel_atende_parcialmente", "rotulo": "Atende parcialmente", "fracao": 0.5},
+        {"chave": "nivel_nao_atende", "rotulo": "Não atende", "fracao": 0}
       ],
       "faseChave": "fase_avaliacao",
-      "publicacoesPrevistas": [
-        {
-          "atoCodigo": "RESULTADO_PRELIMINAR",
-          "papel": "PRELIMINAR"
-        },
-        {
-          "atoCodigo": "RESULTADO_PRELIMINAR",
-          "papel": "DEFINITIVO"
-        }
-      ],
+      "publicacoesPrevistas": [{"atoCodigo": "RESULTADO_PRELIMINAR", "papel": "PRELIMINAR"}, {"atoCodigo": "RESULTADO_PRELIMINAR", "papel": "DEFINITIVO"}],
       "bancas": [
         {
           "chave": "banca_correcao_redacoes",
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
           "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
-          "regraDeDeliberacao": {
-            "modo": "ATO_INDIVIDUAL",
-            "integrantes": 1,
-            "suplentes": 0
-          }
+          "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0}
         }
       ],
       "recursos": [
@@ -431,59 +266,25 @@
           "procedimentosDeRecurso": [
             {
               "tipoDeDecisao": "CLASSIFICACAO",
-              "alvo": {
-                "itemDeAvaliacaoChave": "item_argumentacao"
-              },
-              "regra": {
-                "codigo": "PROCEDIMENTO_RECURSO_RECORRECAO",
-                "versao": "v1"
-              }
+              "alvo": {"itemDeAvaliacaoChave": "item_argumentacao"},
+              "regra": {"codigo": "PROCEDIMENTO_RECURSO_RECORRECAO", "versao": "v1"}
             },
             {
               "tipoDeDecisao": "CLASSIFICACAO",
-              "alvo": {
-                "areaDoEnem": "REDACAO"
-              },
-              "regra": {
-                "codigo": "PROCEDIMENTO_RECURSO_RECALCULO",
-                "versao": "v1"
-              }
+              "alvo": {"areaDoEnem": "REDACAO"},
+              "regra": {"codigo": "PROCEDIMENTO_RECURSO_RECALCULO", "versao": "v1"}
             }
           ]
         }
       ],
-      "tiposDeDecisao": [
-        "CLASSIFICACAO"
-      ]
+      "tiposDeDecisao": ["CLASSIFICACAO"]
     }
   ],
-  "taxaDeInscricao": {
-    "cobra": true,
-    "valor": 50.0,
-    "fundamentos": [
-      "CADASTRO_UNICO",
-      "DOACAO_MEDULA_OSSEA"
-    ]
-  },
-  "divulgacao": {
-    "camposPublicos": [
-      "NUMERO_INSCRICAO",
-      "NOME_ABREVIADO"
-    ]
-  },
+  "taxaDeInscricao": {"cobra": true, "valor": 50.0, "fundamentos": ["CADASTRO_UNICO", "DOACAO_MEDULA_OSSEA"]},
+  "divulgacao": {"camposPublicos": ["NUMERO_INSCRICAO", "NOME_ABREVIADO"]},
   "tiposDeAto": [
-    {
-      "codigo": "RESULTADO_PRELIMINAR",
-      "unicoPorObjeto": true,
-      "ehResultado": true,
-      "congelaConfiguracao": false
-    },
-    {
-      "codigo": "RESULTADO_FINAL",
-      "unicoPorObjeto": true,
-      "ehResultado": true,
-      "congelaConfiguracao": true
-    }
+    {"codigo": "RESULTADO_PRELIMINAR", "unicoPorObjeto": true, "ehResultado": true, "congelaConfiguracao": false},
+    {"codigo": "RESULTADO_FINAL", "unicoPorObjeto": true, "ehResultado": true, "congelaConfiguracao": true}
   ],
   "documentosExigidos": {
     "exigencias": [
@@ -495,9 +296,7 @@
         "formularioCodigo": "INSCRICAO",
         "aplicabilidade": "GERAL",
         "obrigatorio": true,
-        "formatosPermitidos": {
-          "qualquer": true
-        },
+        "formatosPermitidos": {"qualquer": true},
         "tamanhoMaximoBytes": 5242880
       },
       {
@@ -508,150 +307,57 @@
         "formularioCodigo": "INSCRICAO",
         "aplicabilidade": "CONDICIONAL",
         "obrigatorio": true,
-        "condicoes": [
-          [
-            {
-              "codigoDoDado": "SOLICITA_ISENCAO",
-              "operador": "IGUAL",
-              "valor": true
-            }
-          ]
-        ],
-        "basesLegais": [
-          {
-            "referencia": "Decreto 6.593/2008",
-            "abrangencia": "FEDERAL",
-            "situacao": "RESOLVIDO"
-          }
-        ],
+        "condicoes": [[{"codigoDoDado": "SOLICITA_ISENCAO", "operador": "IGUAL", "valor": true}]],
+        "basesLegais": [{"referencia": "Decreto 6.593/2008", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO"}],
         "prazoDeEmissao": {
           "escolha": "COM_PRAZO",
           "valor": 90,
           "unidade": "DIAS",
-          "referencia": { "tipo": "FIM_DAS_INSCRICOES" },
+          "referencia": {"tipo": "FIM_DAS_INSCRICOES"},
           "efeitoForaDoPrazo": "RECUSAR_DOCUMENTO"
         },
-        "validade": { "escolha": "NAO_EXIGE_DOCUMENTO_VALIDO" }
+        "validade": {"escolha": "NAO_EXIGE_DOCUMENTO_VALIDO"}
       }
     ],
     "regrasDeComprovacao": [
       {
         "forma": "TODOS_OS_ITENS",
         "itens": [
-          {
-            "exigenciaChave": "exigencia_documento_identificacao",
-            "forma": "DOCUMENTO"
-          },
-          {
-            "exigenciaChave": "exigencia_comprovante_renda",
-            "forma": "DOCUMENTO"
-          }
+          {"exigenciaChave": "exigencia_documento_identificacao", "forma": "DOCUMENTO"},
+          {"exigenciaChave": "exigencia_comprovante_renda", "forma": "DOCUMENTO"}
         ]
       }
     ]
   },
   "classificacao": {
-    "regraCalculo": {
-      "codigo": "CALCULO-MEDIA-PONDERADA",
-      "versao": "v1"
-    },
-    "regraArredondamento": {
-      "codigo": "ARREDONDAMENTO-MEIO-ACIMA",
-      "versao": "v1"
-    },
+    "regraCalculo": {"codigo": "CALCULO-MEDIA-PONDERADA", "versao": "v1"},
+    "regraArredondamento": {"codigo": "ARREDONDAMENTO-MEIO-ACIMA", "versao": "v1"},
     "casasArredondamento": 2,
     "escalaNotaFinal": 100,
-    "regraOrdemAlocacao": {
-      "codigo": "ORDEM-ALOCACAO-POR-NOTA",
-      "versao": "v1"
-    },
+    "regraOrdemAlocacao": {"codigo": "ORDEM-ALOCACAO-POR-NOTA", "versao": "v1"},
     "baseadoEmEnem": false,
     "regrasEliminacao": [
       {
-        "regra": {
-          "codigo": "ELIMINACAO_NOTA_MINIMA_ETAPA",
-          "versao": "v1"
-        },
-        "parametros": {
-          "etapaChave": "etapa_prova_objetiva",
-          "notaMinima": 30
-        }
+        "regra": {"codigo": "ELIMINACAO_NOTA_MINIMA_ETAPA", "versao": "v1"},
+        "parametros": {"etapaChave": "etapa_prova_objetiva", "notaMinima": 30}
       },
-      {
-        "regra": {
-          "codigo": "ELIMINACAO_AUSENCIA_NA_ETAPA",
-          "versao": "v1"
-        },
-        "parametros": {
-          "etapaChave": "etapa_prova_objetiva"
-        }
-      }
+      {"regra": {"codigo": "ELIMINACAO_AUSENCIA_NA_ETAPA", "versao": "v1"}, "parametros": {"etapaChave": "etapa_prova_objetiva"}}
     ],
     "criteriosDeDesempate": [
-      {
-        "regra": {
-          "codigo": "DESEMPATE_MAIOR_NOTA_ETAPA",
-          "versao": "v1"
-        },
-        "parametros": {
-          "etapaChave": "etapa_prova_objetiva"
-        }
-      },
-      {
-        "regra": {
-          "codigo": "DESEMPATE_MAIOR_IDADE",
-          "versao": "v1"
-        },
-        "parametros": {}
-      }
+      {"regra": {"codigo": "DESEMPATE_MAIOR_NOTA_ETAPA", "versao": "v1"}, "parametros": {"etapaChave": "etapa_prova_objetiva"}},
+      {"regra": {"codigo": "DESEMPATE_MAIOR_IDADE", "versao": "v1"}, "parametros": {}}
     ]
   },
   "atendimento": {
-    "condicoes": [
-      {
-        "condicaoCodigo": "MOBILIDADE_REDUZIDA",
-        "condicaoNome": "Mobilidade reduzida"
-      }
-    ],
-    "recursos": [
-      {
-        "recursoCodigo": "SALA_DE_FACIL_ACESSO",
-        "recursoNome": "Sala de fácil acesso"
-      }
-    ],
-    "tiposDeficiencia": [
-      {
-        "tipoDeficienciaCodigo": "FISICA",
-        "tipoDeficienciaNome": "Deficiência física"
-      }
-    ]
+    "condicoes": [{"condicaoCodigo": "MOBILIDADE_REDUZIDA", "condicaoNome": "Mobilidade reduzida"}],
+    "recursos": [{"recursoCodigo": "SALA_DE_FACIL_ACESSO", "recursoNome": "Sala de fácil acesso"}],
+    "tiposDeficiencia": [{"tipoDeficienciaCodigo": "FISICA", "tipoDeficienciaNome": "Deficiência física"}]
   },
-  "fada": {
-    "aplica": false
-  },
-  "provaPresencial": {
-    "temProvaPresencial": true,
-    "municipios": [
-      {
-        "codigoIbge": "1504208",
-        "uf": "PA"
-      },
-      {
-        "codigoIbge": "1505536",
-        "uf": "PA"
-      }
-    ]
-  },
+  "fada": {"aplica": false},
+  "provaPresencial": {"temProvaPresencial": true, "municipios": [{"codigoIbge": "1504208", "uf": "PA"}, {"codigoIbge": "1505536", "uf": "PA"}]},
   "cadastroDeReserva": [
-    {
-      "numeroDaChamada": 1,
-      "pessoasDaReservaPorVaga": 0
-    },
-    {
-      "numeroDaChamada": 2,
-      "pessoasDaReservaPorVaga": 2,
-      "participacaoDaReserva": "ANTECIPA_A_HABILITACAO"
-    }
+    {"numeroDaChamada": 1, "pessoasDaReservaPorVaga": 0},
+    {"numeroDaChamada": 2, "pessoasDaReservaPorVaga": 2, "participacaoDaReserva": "ANTECIPA_A_HABILITACAO"}
   ],
   "manifestacaoDeInteresse": "UMA_VEZ",
   "motivosDeDecisao": [

@@ -142,6 +142,7 @@ internal static class LeituraDoEnvelope
         Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores, IReadOnlyList<GrupoColetado> grupos,
         List<DefinicaoAgregado> agregados) => new()
         {
+            OpcoesDosDados = OpcoesDosDadosNoEnvelope.Ler(leitor, payload),
             FatosColetados = fatos,
             ValoresSelecionaveis = valores,
             GruposColetados = grupos,

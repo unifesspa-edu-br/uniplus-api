@@ -27,9 +27,38 @@ public sealed class ColetaDeclarada
         Formularios = [.. formularios];
         TermosExigidos = [.. termosExigidos];
         OpcoesDeclaradas = [.. opcoesDeclaradas];
+        OpcoesDosDados = Agrupar(opcoesDeclaradas);
         RegrasDerivacao = [.. regrasDerivacao];
         ReferenciaTemporalFatos = referenciaTemporalFatos;
     }
+
+    private ColetaDeclarada(
+        IReadOnlyList<OpcoesDoDado> opcoesDosDados,
+        IReadOnlyList<FatoColetado> campos,
+        IReadOnlyList<GrupoColetado> gruposColetados,
+        IReadOnlyList<FormularioProcesso> formularios,
+        IReadOnlyList<TermoExigidoFormulario> termosExigidos,
+        IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao,
+        ReferenciaTemporalFatos? referenciaTemporalFatos)
+        : this(campos, gruposColetados, formularios, termosExigidos,
+            [.. opcoesDosDados.SelectMany(static dado => dado.Opcoes)], regrasDerivacao, referenciaTemporalFatos)
+    {
+        ArgumentNullException.ThrowIfNull(opcoesDosDados);
+        OpcoesDosDados = [.. opcoesDosDados.Select(static dado => dado with { Opcoes = [.. dado.Opcoes] })];
+    }
+
+    public static ColetaDeclarada ComOpcoesDosDados(
+        IReadOnlyList<OpcoesDoDado> opcoesDosDados, IReadOnlyList<FatoColetado> campos,
+        IReadOnlyList<GrupoColetado> gruposColetados, IReadOnlyList<FormularioProcesso> formularios,
+        IReadOnlyList<TermoExigidoFormulario> termosExigidos, IReadOnlyList<ConfiguracaoDerivacaoFato> regrasDerivacao,
+        ReferenciaTemporalFatos? referenciaTemporalFatos) =>
+        new(opcoesDosDados, campos, gruposColetados, formularios, termosExigidos, regrasDerivacao, referenciaTemporalFatos);
+
+    private static OpcoesDoDado[] Agrupar(IReadOnlyList<OpcaoDeclaradaFato> opcoes) =>
+        [.. opcoes.GroupBy(static opcao => opcao.FatoCodigo, StringComparer.Ordinal)
+            .Select(static grupo => new OpcoesDoDado(grupo.Key, [.. grupo.OrderBy(static opcao => opcao.Ordem)], null, null))];
+
+    public IReadOnlyList<OpcoesDoDado> OpcoesDosDados { get; }
 
     public IReadOnlyList<FatoColetado> Campos { get; }
 

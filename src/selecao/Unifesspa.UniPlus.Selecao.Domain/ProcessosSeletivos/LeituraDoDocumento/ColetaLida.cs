@@ -25,8 +25,8 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
         CalculoLido[] calculos = LeituraDosCalculosDosDados.Ler(declaracoes.CalculosDosDados, cadastros, repeticoesDepois);
 
         return new(
-            Declarar(formularios, calculos, referencia.Valor),
-            OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia)), .. ListasDaColeta.Origens(formularios, calculos)]),
+            Declarar(formularios, calculos, referencia.Valor, declaracoes.OpcoesDosDados),
+            OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia, declaracoes.OpcoesDosDados)), .. ListasDaColeta.Origens(formularios, calculos)]),
             CodigosDoQueNaoFoiDeclarado(formularios, calculos));
     }
 
@@ -43,19 +43,25 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
         return ([.. lidos], contexto.Repeticoes);
     }
 
-    private static ColetaDeclarada Declarar(FormularioLido[] formularios, CalculoLido[] calculos, ReferenciaTemporalFatos? referencia) =>
-        new(
+    private static ColetaDeclarada Declarar(FormularioLido[] formularios, CalculoLido[] calculos, ReferenciaTemporalFatos? referencia, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
+        ColetaDeclarada.ComOpcoesDosDados(
+            OpcoesDeclaradas(formularios, opcoes),
             [.. formularios.SelectMany(static formulario => formulario.Itens())],
             [.. formularios.SelectMany(static formulario => formulario.Grupos())],
             [.. formularios.Select(static formulario => formulario.Formulario).OfType<Entities.FormularioProcesso>()],
             [.. formularios.SelectMany(static formulario => formulario.Termos())],
-            [.. formularios.SelectMany(static formulario => formulario.Opcoes())],
             [.. calculos.Select(static calculo => calculo.Configuracao).OfType<Entities.ConfiguracaoDerivacaoFato>()],
             referencia);
 
-    private static ParteRecusada[] PartesRecusadas(FormularioLido[] formularios, CalculoLido[] calculos, ParteLida<ReferenciaTemporalFatos> referencia) =>
+    private static OpcoesDoDado[] OpcoesDeclaradas(FormularioLido[] formularios, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
+        opcoes.Count > 0 ? LeituraDasOpcoesDosDados.Declarar(opcoes) :
+        [.. formularios.SelectMany(static formulario => formulario.Opcoes()).GroupBy(static opcao => opcao.FatoCodigo, StringComparer.Ordinal)
+            .Select(static grupo => new OpcoesDoDado(grupo.Key, [.. grupo], null, null))];
+
+    private static ParteRecusada[] PartesRecusadas(FormularioLido[] formularios, CalculoLido[] calculos, ParteLida<ReferenciaTemporalFatos> referencia, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
     [
         .. PartesRecusadasDaColeta.DosFormularios(formularios),
+        .. LeituraDasOpcoesDosDados.Recusas(opcoes),
         .. referencia.Recusas.Select(static recusa => ParteRecusada.DoBloco(ReferenciaTemporalLida.Campo, recusa)),
         .. PartesRecusadasDaColeta.DosCalculos(calculos),
     ];

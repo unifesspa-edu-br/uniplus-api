@@ -37,6 +37,8 @@ public sealed record DeclaracoesDoDocumento(IdentificacaoNoDocumento Identificac
     /// <summary>Os formulários na ordem do documento; o bloco ausente é a lista vazia.</summary>
     public IReadOnlyList<FormularioNoDocumento> Formularios { get; init; } = [];
 
+    public IReadOnlyList<OpcoesDoDadoNoDocumento> OpcoesDosDados { get; init; } = [];
+
     /// <summary>Os cálculos dos dados do candidato na ordem do documento; o bloco ausente é a lista vazia.</summary>
     public IReadOnlyList<CalculoNoDocumento> CalculosDosDados { get; init; } = [];
 

@@ -11,6 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record BlocosDeColeta
 {
+    public IReadOnlyList<OpcoesDoDado> OpcoesDosDados { get; init; } = [];
+
     public required IReadOnlyList<FatoColetado> FatosColetados { get; init; }
 
     public required IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> ValoresSelecionaveis { get; init; }

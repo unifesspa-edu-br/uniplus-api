@@ -22,6 +22,12 @@ internal static class ColetaDoDocumentoLida
     internal static CalculoNoDocumento[] CalculosDosDados(JsonObject documento) =>
         [.. Itens(Objeto(documento, "coleta"), "calculosDosDados").Select(static item => Calculo(item.Posicao, item.Item))];
 
+    internal static OpcoesDoDadoNoDocumento[] OpcoesDosDados(JsonObject documento) =>
+        [.. Itens(Objeto(documento, "coleta"), "opcoesDosDados").Select(static item => new OpcoesDoDadoNoDocumento(
+            item.Posicao, Texto(item.Item, "dadoCodigo"),
+            [.. Itens(item.Item, "opcoes").Select(static opcao => new OpcaoNoDocumento(opcao.Posicao, Texto(opcao.Item, "codigo"), Texto(opcao.Item, "rotulo")))],
+            Valor<int>(item.Item, "quantidadeMinimaDeEscolhas"), Valor<int>(item.Item, "quantidadeMaximaDeEscolhas")))];
+
     internal static ReferenciaTemporalNoDocumento? ReferenciaTemporal(JsonObject documento) =>
         ReferenciaDaParte(Objeto(documento, "coleta"));
 

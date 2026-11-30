@@ -46,6 +46,7 @@ internal static class DeclaracoesDoDocumentoLidas
     {
         Formularios = ColetaDoDocumentoLida.Formularios(documento),
         CalculosDosDados = ColetaDoDocumentoLida.CalculosDosDados(documento),
+        OpcoesDosDados = ColetaDoDocumentoLida.OpcoesDosDados(documento),
         ReferenciaTemporal = ColetaDoDocumentoLida.ReferenciaTemporal(documento),
         Divulgacao = DivulgacaoETaxaDoDocumentoLidas.Divulgacao(documento),
         Taxa = DivulgacaoETaxaDoDocumentoLidas.Taxa(documento),

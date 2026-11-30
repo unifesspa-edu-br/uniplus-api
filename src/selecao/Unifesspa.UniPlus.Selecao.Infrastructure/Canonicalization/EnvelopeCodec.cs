@@ -59,6 +59,7 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
         "dadosCitadosSemPergunta",
         "tiposDeAto",
         "dadosCalculados",
+        "opcoesDosDados",
     ];
 
     /// <summary>
