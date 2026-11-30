@@ -180,7 +180,7 @@ public sealed class ConformidadePublicabilidadeEstruturalEnemEOpcoesTests
         processo.DefinirItensNaFaseDaImportacao([DadoDeOpcaoDeTeste()]).IsSuccess.Should().BeTrue();
 
         VermelhosForaDoFormulario(processo).Should().ContainSingle()
-            .Which.Codigo.Should().Be("dado_coletavel_sem_valores_ofertados");
+            .Which.Codigo.Should().StartWith("OpcoesDoDado.ConfiguracaoIncompleta:");
 
         processo.DefinirOpcoesSemLimites("DADO_OPCAO_DE_TESTE", [Opcao("2025")])
             .IsSuccess.Should().BeTrue();

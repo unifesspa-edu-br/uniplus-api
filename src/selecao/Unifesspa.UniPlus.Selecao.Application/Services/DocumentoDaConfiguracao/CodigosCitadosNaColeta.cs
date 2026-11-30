@@ -22,7 +22,7 @@ internal static class CodigosCitadosNaColeta
         ArgumentNullException.ThrowIfNull(declaracoes);
 
         return new(
-            CodigosDistintos.De([.. declaracoes.Formularios.SelectMany(static formulario => DadosDoFormulario(formulario)), .. declaracoes.CalculosDosDados.SelectMany(static calculo => DadosDoCalculo(calculo))]),
+            CodigosDistintos.De([.. declaracoes.OpcoesDosDados.Select(static dado => dado.DadoCodigo), .. declaracoes.Formularios.SelectMany(static formulario => DadosDoFormulario(formulario)), .. declaracoes.CalculosDosDados.SelectMany(static calculo => DadosDoCalculo(calculo))]),
             VersoesDeTermoDos(declaracoes.Formularios));
     }
 

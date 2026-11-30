@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -21,6 +22,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed record ConfiguracaoLida(
     ConfiguracaoDeclarada Configuracao, IReadOnlyList<MotivoEscolhidoComOrigem> MotivosEscolhidos, ProvaPresencialLida ProvaPresencial)
 {
+    /// <summary>O catálogo lido para conferir as opções dos dados.</summary>
+    public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
+
     /// <summary>Lê o documento contra os cadastros citados, lidos antes num instante único, e acumula as recusas por bloco, na ordem em que os blocos são montados.</summary>
     /// <param name="numeroDaVersaoQueNasce">O número da versão do edital em que entram os motivos de decisão do documento.</param>
     /// <param name="limiteDeMunicipiosDeProva">O limite técnico de municípios de prova por processo.</param>
@@ -35,7 +39,7 @@ public sealed record ConfiguracaoLida(
         ComplementosDaConfiguracaoLidos complementos = ComplementosDaConfiguracaoLidos.Ler(declaracoes, cadastros, estrutura, numeroDaVersaoQueNasce, limiteDeMunicipiosDeProva);
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir([.. estrutura.Origens(), .. corpo.Origens(), .. complementos.Origens()]);
 
-        return new(Montar(estrutura, corpo, complementos, origem), complementos.Motivos.Escolhidos, complementos.ProvaPresencial);
+        return new(Montar(estrutura, corpo, complementos, origem), complementos.Motivos.Escolhidos, complementos.ProvaPresencial) { DadosParaOpcoes = cadastros.Catalogo.DadosParaOpcoes };
     }
 
     private static ConfiguracaoDeclarada Montar(

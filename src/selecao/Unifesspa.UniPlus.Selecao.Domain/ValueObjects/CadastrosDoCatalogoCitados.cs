@@ -4,6 +4,7 @@ using System.Collections.Frozen;
 
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 
 /// <summary>
 /// O que o documento cita dos catálogos, lido uma vez no mesmo instante dos demais cadastros: as regras, o vocabulário de dados do
@@ -41,6 +42,9 @@ public sealed record CadastrosDoCatalogoCitados
         get => _dadosDoCandidato;
         init => _dadosDoCandidato = Congelado(value);
     }
+
+    /// <summary>Os dados do catálogo para conferir as opções do processo.</summary>
+    public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
 
     /// <summary>As versões de termo que os formulários citam, pelo par de código do termo e número da versão; a versão que o cadastro não tem fica de fora.</summary>
     public IReadOnlyDictionary<(string Codigo, int Numero), VersaoTermoEscolhida> VersoesDeTermo

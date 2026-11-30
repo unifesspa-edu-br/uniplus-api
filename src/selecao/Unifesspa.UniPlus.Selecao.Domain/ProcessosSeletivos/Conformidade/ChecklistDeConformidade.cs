@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -78,6 +79,8 @@ public static class ChecklistDeConformidade
         .. ItensDaContagemDePrazos.Avaliar(configuracao, cadastros.ContagemDePrazos),
         .. ItensEstruturaisDeConformidade.Avaliar(configuracao),
         .. ItensDasPartesRecusadas.Itens(configuracao),
+            .. PonteiroNoDocumento.Converter(ConferenciaDasOpcoesAoCongelar.Conferir(configuracao, cadastros.DadosParaOpcoes), configuracao.Origem)
+                .Select(static causa => new ItemConformidade($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.ColetaDeDados, causa.Error.Message, false)),
     ];
 
     private static IEnumerable<ItemConformidade> ItensDasEscolhasDoProcesso(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>

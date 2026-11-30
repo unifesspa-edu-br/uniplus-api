@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -126,41 +127,40 @@ public static class PendenciasDosFormularios
     }
 
     /// <summary>
-    /// Com inscrição própria e classificação baseada em ENEM, algum formulário da inscrição pede a todo
+    /// Com inscrição própria e cálculo local pelas notas do ENEM, algum formulário da inscrição pede a todo
     /// candidato a edição do ENEM cujas notas a classificação usa: o item é obrigatório sempre, sem exibição
-    /// condicional, fora de grupo e numa seção que não se esconde. Sem formulário da inscrição, a falta é a
-    /// da obrigatoriedade dos formulários.
+    /// condicional, fora de grupo e numa seção que não se esconde, em formulário obrigatório.
     /// </summary>
-    internal static DomainError? PendenciaDaEdicaoDoEnem(ConfiguracaoDeclarada configuracao)
+    public static DomainError? PendenciaDaEdicaoDoEnem(ConfiguracaoDeclarada configuracao)
     {
-        if (configuracao.Identidade.OrigemCandidatos != OrigemCandidatos.InscricaoPropria
-            || configuracao.Avaliacao.Classificacao is not { BaseadoEmEnem: true }
-            || configuracao.DaInscricao() is not { Count: > 0 } formularios)
+        ArgumentNullException.ThrowIfNull(configuracao);
+
+        if (!RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(configuracao))
         {
             return null;
         }
 
-        return formularios.Any(formulario => PedeAEdicaoDoEnem(configuracao, formulario))
+        return configuracao.DaInscricao().Any(formulario => formulario.Obrigatorio && PedeAEdicaoDoEnem(configuracao, formulario))
             ? null
             : new DomainError(
                 FormularioProcessoErrorCodes.InscricaoSemEdicaoDoEnem,
-                "A classificação usa as notas do ENEM, e os formulários da inscrição não pedem a edição do ENEM a todo candidato: o campo da edição é obrigatório sempre, sem exibição condicional e numa seção que não se esconde.");
+                "A classificação usa as notas do ENEM, e os formulários da inscrição não pedem a edição do ENEM a todo candidato: o campo das edições deve aceitar várias escolhas, ser obrigatório sempre, ficar fora de grupo e não ter exibição condicional.");
     }
 
     private static bool PedeAEdicaoDoEnem(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario) =>
         configuracao.Coleta.ItensDo(formulario).Any(item =>
-            string.Equals(item.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal) && formulario.PedeATodoCandidato(item));
+            string.Equals(item.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal) && item.TipoDeCampo == TipoDeCampo.EscolhaMultipla && formulario.PedeATodoCandidato(item));
 
     /// <summary>
-    /// A edição do ENEM só existe com classificação baseada em ENEM: nenhum formulário a coleta fora
+    /// As edições do ENEM só existem com inscrição própria e cálculo local pelo ENEM: nenhum formulário as coleta fora
     /// disso, nem em grupo. Estática para que o codec confira o envelope pela mesma regra.
     /// </summary>
     public static DomainError? EdicaoDoEnemSemClassificacaoEnem(
-        IEnumerable<DadoColetado> campos, ConfiguracaoClassificacao? classificacao)
+        IEnumerable<DadoColetado> campos, OrigemCandidatos origem, ConfiguracaoClassificacao? classificacao)
     {
         ArgumentNullException.ThrowIfNull(campos);
 
-        return classificacao is not { BaseadoEmEnem: true }
+        return !RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(origem, classificacao)
             && campos.Any(static f => string.Equals(f.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
             ? new DomainError(
                 FormularioProcessoErrorCodes.EdicaoDoEnemSemClassificacaoEnem,

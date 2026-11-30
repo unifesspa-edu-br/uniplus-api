@@ -59,7 +59,7 @@ internal static class CoerenciaEntreBlocos
                 blocos.Documentos.TermosExigidos,
                 blocos.Configuracao.Distribuicao,
                 payload)
-            ?? CitacoesOuEnemInvalidos(blocos)
+            ?? CitacoesOuEnemInvalidos(blocos, OrigemDoPayload(payload))
             ?? ImportacaoForaDoCronograma(blocos.Configuracao.ImportacaoDoResultado, blocos.Configuracao.CronogramaFases);
     }
 
@@ -97,8 +97,12 @@ internal static class CoerenciaEntreBlocos
 
     // As regras dos itens, das seções e dos termos citam só o que o formulário delas conhece, pela mesma
     // conferência da escrita e da publicação, que inclui os dados que a oferta deriva.
-    private static DomainError? CitacoesOuEnemInvalidos(BlocosDoEnvelope blocos) =>
-        CitacaoInvalida(blocos) ?? EdicaoDoEnemInvalida(blocos);
+    private static DomainError? CitacoesOuEnemInvalidos(BlocosDoEnvelope blocos, OrigemCandidatos origem) =>
+        CitacaoInvalida(blocos) ?? EdicaoDoEnemInvalida(blocos, origem);
+
+    private static OrigemCandidatos OrigemDoPayload(JsonObject payload) =>
+        CatalogoDe<OrigemCandidatos>.TentarObter(payload["cronogramaFases"]!["origemCandidatos"]!.GetValue<string>(), out OrigemCandidatos origem)
+            ? origem : default;
 
     private static DomainError? CitacaoInvalida(BlocosDoEnvelope blocos) =>
         Domain.ProcessosSeletivos.Formularios.CitacoesDosFormularios.CitacaoInvalidaNosFormularios(
@@ -111,9 +115,9 @@ internal static class CoerenciaEntreBlocos
             ? new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "'dadosDosFormularios': uma citação não corresponde aos dados conhecidos pelo formulário.")
             : null;
 
-    private static DomainError? EdicaoDoEnemInvalida(BlocosDoEnvelope blocos) =>
+    private static DomainError? EdicaoDoEnemInvalida(BlocosDoEnvelope blocos, OrigemCandidatos origem) =>
         Domain.ProcessosSeletivos.Formularios.PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(
-            [.. blocos.Coleta.DadosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)], blocos.Configuracao.Classificacao) is not null
+            [.. blocos.Coleta.DadosColetados, .. blocos.Coleta.GruposColetados.SelectMany(static g => g.Subitens)], origem, blocos.Configuracao.Classificacao) is not null
             ? new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "'dadosDosFormularios': a edição do ENEM exige classificação pelo ENEM.")
             : null;
 

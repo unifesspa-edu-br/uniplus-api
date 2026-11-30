@@ -46,6 +46,15 @@ public sealed class OrdemDasCausasTests
         causas.Should().ContainSingle().Which.Error.Code.Should().Be("Primeiro");
     }
 
+    [Fact]
+    public void MesmoPonteiro_QuandoSolicitadasTodasAsCausas_PreservaOcorrencias()
+    {
+        FieldError[] causas = [Causa("/zeta", "Primeiro"), Causa("/zeta", "Segundo"), Causa("/zeta", "Segundo")];
+
+        OrdemDasCausas.Ordenar(causas, Documento, todasAsCausas: true)
+            .Select(static causa => causa.Error.Code).Should().Equal("Primeiro", "Segundo", "Segundo");
+    }
+
     [Fact(DisplayName = "O ponteiro com escape é desfeito para achar a posição")]
     public void PonteiroComEscape_EDesfeito()
     {

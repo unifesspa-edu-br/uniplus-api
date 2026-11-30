@@ -102,34 +102,18 @@ public static class PendenciasDosDados
     }
 
     /// <summary>
-    /// Um dado categórico coletável cujo domínio é derivado da oferta do próprio processo
-    /// (<c>CONDICAO_ATENDIMENTO</c>, <c>RECURSO_ACESSIBILIDADE</c> e o <c>TIPO_DEFICIENCIA</c> cujo campo
-    /// congelou a origem do processo antes de as opções virem do cadastro) não pode ser publicado sem pelo
-    /// menos um valor ofertado — obrigatório ou opcional, a pessoa candidata precisa de alguma
-    /// opção para responder. Sem esta conferência, <c>DefinirDadosColetadosCommandHandler</c> aceita o
-    /// vínculo (rascunho aceita configuração incompleta, de propósito) e
-    /// <c>ResolvedorValoresSelecionaveisCongelados</c> congela a lista vazia — o formulário de
-    /// inscrição publicado recebe um seletor sem nenhuma opção.
+    /// Um dado coletável que oferece os municípios do FADA exige a configuração do FADA.
+    /// As opções declaradas pelo processo são conferidas na conferência das opções ao congelar.
     /// </summary>
     internal static DomainError? PendenciaDeDadoColetadoSemValoresOfertados(ConfiguracaoDeclarada configuracao) =>
         configuracao.Coleta.Campos
             .Where(static dado => dado.TipoDeCampo.EhEscolha())
-            .Where(dado => !EdicaoDoEnemForaDaClassificacaoEnem(configuracao, dado))
             .Select(dado => SemValoresOfertados(configuracao, dado))
             .FirstOrDefault(static pendencia => pendencia is not null);
-
-    // Fora da classificação baseada em ENEM a edição não tem opções a declarar: o que se corrige é o campo ou a classificação.
-    private static bool EdicaoDoEnemForaDaClassificacaoEnem(ConfiguracaoDeclarada configuracao, DadoColetado dado) =>
-        string.Equals(dado.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)
-        && PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Avaliacao.Classificacao) is not null;
 
     private static DomainError? SemValoresOfertados(ConfiguracaoDeclarada configuracao, DadoColetado dado) =>
         OpcoesDoProcessoPorDado.OrigemDasOpcoes(dado) switch
         {
-            OrigemValoresColeta.OpcoesDoProcesso when OpcoesDoProcessoPorDado.OpcoesDoProcesso(configuracao, dado.DadoCodigo).Count == 0 =>
-                new DomainError(
-                    "ProcessoSeletivo.DadoColetadoSemValoresOfertados",
-                    $"O dado '{dado.DadoCodigo}' é coletável, mas o processo não declara nenhuma opção para ele."),
             OrigemValoresColeta.MunicipiosDoFada when configuracao.Vagas.Fada is null =>
                 new DomainError(
                     "ProcessoSeletivo.DadoColetadoSemValoresOfertados",

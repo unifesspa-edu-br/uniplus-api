@@ -138,6 +138,34 @@ public sealed class ConformidadeDoRascunhoEndpointTests : IAsyncLifetime
         (await Corpo(painel)).GetProperty("itens").EnumerateArray().Any(item =>
             !item.GetProperty("ok").GetBoolean() && item.GetProperty("codigo").GetString()!.Contains(":/identificacao/tipoProcessoCodigo", StringComparison.Ordinal));
 
+    [Theory(DisplayName = "O diagnóstico e o painel apontam as mesmas recusas das opções do dado")]
+    [InlineData("24", "24")]
+    [InlineData("2023", "2025")]
+    public async Task OpcoesInvalidas_DiagnosticoEPainelApontamMesmasCausas(string primeira, string segunda)
+    {
+        await _cliente.ConcederAsync(Leandro, UnidadesDeTeste.Ceps.OrigemId);
+        string documento = $$"""{ "formato": "uniplus.selecao.configuracao", "versaoFormato": 1, "identificacao": { "unidadeAdministradoraCodigo": "CEPS" }, "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [{ "codigo": "{{primeira}}", "rotulo": "Edição" }, { "codigo": "{{segunda}}", "rotulo": "Edição" }], "quantidadeMaximaDeEscolhas": 3 }] } }""";
+        using HttpResponseMessage criado = await _cliente.EnviarAsync(Leandro, HttpMethod.Post, Rota, documento, chave: Guid.CreateVersion7().ToString());
+        criado.StatusCode.Should().Be(HttpStatusCode.Created);
+        JsonElement corpo = await Corpo(criado);
+        using HttpResponseMessage painel = await ObterAsync(Leandro, corpo.GetProperty("id").GetGuid(), "conformidade");
+        ConferirCausasNoPainel(corpo, await Corpo(painel));
+    }
+
+    private static void ConferirCausasNoPainel(JsonElement corpo, JsonElement painel)
+    {
+        JsonElement itens = painel.GetProperty("itens");
+        JsonElement[] causas = [.. corpo.GetProperty("diagnosticos").EnumerateArray().Where(static causa =>
+            causa.GetProperty("field").GetString()!.StartsWith("/coleta/opcoesDosDados", StringComparison.Ordinal))];
+        causas.Should().NotBeEmpty();
+        foreach (JsonElement causa in causas)
+        {
+            string campo = causa.GetProperty("field").GetString()!;
+            itens.EnumerateArray().Should().Contain(item => !item.GetProperty("ok").GetBoolean()
+                && item.GetProperty("codigo").GetString()!.EndsWith($":{campo}", StringComparison.Ordinal));
+        }
+    }
+
     [Fact(DisplayName = "Quem não configura na unidade e o rascunho inexistente recebem o mesmo 404, no painel e na conformidade legal")]
     public async Task SemPermissaoOuInexistente_404()
     {
