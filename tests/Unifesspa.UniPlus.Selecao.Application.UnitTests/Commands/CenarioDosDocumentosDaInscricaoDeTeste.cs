@@ -84,6 +84,8 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         return inscricao;
     }
 
+    public PrazoDoFormularioResolver ResolverPrazo() => new(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso());
+
     public IUserContext Usuario(string contaId = "conta-1")
     {
         IUserContext contexto = Substitute.For<IUserContext>();
@@ -97,7 +99,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigencia.Id, ocorrenciaId, apresentacaoId, "application/pdf", 2048),
             Acesso(relogio: new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo)),
             new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(_certame, Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo)),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso())),
             UnidadeDeTrabalho, CancellationToken.None);
 
     /// <summary>O início do envio com a exigência e o tamanho do pedido tais como informados, inclusive ausentes.</summary>
@@ -106,7 +108,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigenciaId, ocorrenciaId, apresentacaoId, tipoDeMidia, tamanhoBytes),
             Acesso(relogio: new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(_certame, Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), new PrazoDoFormularioResolver(_certame, Processos, Codecs, DivulgacaoDeTeste.Fuso())),
             UnidadeDeTrabalho, CancellationToken.None);
 
     public Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(

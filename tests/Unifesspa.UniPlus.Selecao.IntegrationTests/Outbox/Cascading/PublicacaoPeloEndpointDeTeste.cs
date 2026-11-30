@@ -45,11 +45,11 @@ internal static class PublicacaoPeloEndpointDeTeste
     }
 
     internal static Task<HttpResponseMessage> PublicarAsync(
-        HttpClient client, Guid processoId, Guid documentoId, string? tipoAto = null) =>
+        HttpClient client, Guid processoId, Guid documentoId, string? tipoAto = null, DateOnly? dataDoAto = null) =>
         PostarComoOperadorAsync(
             client,
             $"/api/selecao/processos-seletivos/{processoId}/publicacao",
-            new { numero = "001/2026", documentoEditalId = documentoId, ato = AtoDeTeste(tipoAto ?? DadosDoAtoDeTeste.TipoAbertura) });
+            new { numero = "001/2026", documentoEditalId = documentoId, ato = AtoDeTeste(tipoAto ?? DadosDoAtoDeTeste.TipoAbertura, dataDoAto) });
 
     internal static Task<HttpResponseMessage> RetificarAsync(
         HttpClient client, Guid processoId, Guid documentoId, string? tipoAto = null, string? chaveDeIdempotencia = null) =>
@@ -65,12 +65,12 @@ internal static class PublicacaoPeloEndpointDeTeste
             },
             chaveDeIdempotencia);
 
-    private static object AtoDeTeste(string tipoAtoCodigo) => new
+    private static object AtoDeTeste(string tipoAtoCodigo, DateOnly? dataDoAto = null) => new
     {
         orgao = "CEPS",
         serie = "EDITAL",
         ano = 2026,
-        dataDoAto = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        dataDoAto = (dataDoAto ?? DateOnly.FromDateTime(DateTime.UtcNow)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         assinante = "Diretor do CEPS",
         tipoAtoCodigo,
     };

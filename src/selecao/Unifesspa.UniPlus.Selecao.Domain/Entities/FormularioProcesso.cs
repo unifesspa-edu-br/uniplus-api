@@ -221,6 +221,9 @@ public sealed class PaginaDoFormulario : EntityBase
 
 public static class FormularioProcessoErrorCodes
 {
+    public const string EnvioForaDoPrazo = "FormularioProcesso.EnvioForaDoPrazo";
+    public const string PrazoMenorQueInscricao = "FormularioProcesso.PrazoMenorQueInscricao";
+
     public const string PrazoDeEnvioComecaAntesDaFase = "FormularioProcesso.PrazoDeEnvioComecaAntesDaFase";
     public const string PrazoDeEnvioTerminaDepoisDaFase = "FormularioProcesso.PrazoDeEnvioTerminaDepoisDaFase";
     public const string PrazoDeEnvioComecaDepoisDoFim = "FormularioProcesso.PrazoDeEnvioComecaDepoisDoFim";

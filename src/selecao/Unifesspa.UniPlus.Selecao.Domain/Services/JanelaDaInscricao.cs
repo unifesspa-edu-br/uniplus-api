@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
-using System.Globalization;
-
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -48,13 +46,13 @@ public sealed record JanelaDaInscricao(DateTimeOffset Inicio, DateTimeOffset Fim
         {
             return Fechadas(
                 MotivoDasInscricoesFechadas.PeriodoNaoIniciado,
-                $"As inscrições deste processo seletivo começam em {Formatar(Inicio, fuso)} e vão até {Formatar(Fim, fuso)}, no horário de {FusoInstitucional.Nome}.");
+                $"As inscrições deste processo seletivo começam em {FormatacaoDeInstante.Formatar(Inicio, fuso)} e vão até {FormatacaoDeInstante.Formatar(Fim, fuso)}, no horário de {FusoInstitucional.Nome}.");
         }
 
         return Encerrou(agora)
             ? Fechadas(
                 MotivoDasInscricoesFechadas.PeriodoEncerrado,
-                $"As inscrições deste processo seletivo se encerraram em {Formatar(Fim, fuso)}, no horário de {FusoInstitucional.Nome}.")
+                $"As inscrições deste processo seletivo se encerraram em {FormatacaoDeInstante.Formatar(Fim, fuso)}, no horário de {FusoInstitucional.Nome}.")
             : null;
     }
 
@@ -72,7 +70,7 @@ public sealed record JanelaDaInscricao(DateTimeOffset Inicio, DateTimeOffset Fim
             ? null
             : new DomainError(
                 codigo,
-                $"As inscrições deste processo seletivo terminam em {Formatar(Fim, fuso)}, no horário de {FusoInstitucional.Nome}. {consequencia}");
+                $"As inscrições deste processo seletivo terminam em {FormatacaoDeInstante.Formatar(Fim, fuso)}, no horário de {FusoInstitucional.Nome}. {consequencia}");
     }
 
     private static InscricoesFechadas Fechadas(MotivoDasInscricoesFechadas motivo, string mensagem) =>
@@ -80,6 +78,4 @@ public sealed record JanelaDaInscricao(DateTimeOffset Inicio, DateTimeOffset Fim
 
     private bool Encerrou(DateTimeOffset agora) => agora > Fim;
 
-    private static string Formatar(DateTimeOffset instante, TimeZoneInfo fuso) =>
-        TimeZoneInfo.ConvertTime(instante, fuso).ToString("dd/MM/yyyy 'às' HH'h'mm", CultureInfo.InvariantCulture);
 }

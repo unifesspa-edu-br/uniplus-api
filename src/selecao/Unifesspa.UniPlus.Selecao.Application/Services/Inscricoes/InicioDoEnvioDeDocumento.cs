@@ -16,7 +16,7 @@ using Kernel.Results;
 public sealed class InicioDoEnvioDeDocumento(
     VersaoDaInscricaoResolver versao, ContextoDaVersaoFixadaResolver contextos,
     IInscricaoRepository inscricaoRepository, IDocumentoDaInscricaoRepository documentoRepository,
-    IArquivoDoCandidatoStorage storage, TimeProvider timeProvider)
+    IArquivoDoCandidatoStorage storage, TimeProvider timeProvider, PrazoDoFormularioResolver prazo)
 {
     public async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarAsync(
         Inscricao inscricao, IniciarEnvioDeDocumentoDaInscricaoCommand command, CancellationToken cancellationToken)
@@ -57,9 +57,19 @@ public sealed class InicioDoEnvioDeDocumento(
         }
 
         ExigenciaDaInscricao.Localizada localizada = busca.Value!;
+        IReadOnlyList<FieldError> doPrazo = await RecusasDoPrazoAsync(inscricao, localizada, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> daOcorrencia = DaOcorrencia(inscricao, localizada, pedido.OcorrenciaId);
         IReadOnlyList<FieldError> daApresentacao = await RecusasDaApresentacaoAsync(inscricao, pedido, cancellationToken).ConfigureAwait(false);
-        return [.. DaOcorrencia(inscricao, localizada, pedido.OcorrenciaId), .. daApresentacao,
+        return [.. doPrazo, .. daOcorrencia, .. daApresentacao,
             .. ArquivoDaApresentacao.RecusasDoArquivo(localizada.Exigencia, pedido.TipoDeMidia, pedido.TamanhoBytes)];
+    }
+
+    private async Task<IReadOnlyList<FieldError>> RecusasDoPrazoAsync(
+        Inscricao inscricao, ExigenciaDaInscricao.Localizada localizada, CancellationToken cancellationToken)
+    {
+        DomainError? recusa = await prazo.ConferirAsync(inscricao.ProcessoSeletivoId, localizada.Exigencia.FormularioCodigo,
+            timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return recusa is null ? [] : [new FieldError("exigenciaId", recusa)];
     }
 
     private async Task<IReadOnlyList<FieldError>> RecusasDaApresentacaoAsync(
