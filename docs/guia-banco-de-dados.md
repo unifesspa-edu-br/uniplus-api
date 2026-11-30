@@ -13,7 +13,7 @@ Referência canônica para devs que tocam persistência: naming convention, tipo
 5. [Audit trail](#5-audit-trail)
 6. [Value Objects](#6-value-objects)
 7. [Workflow de migration](#7-workflow-de-migration)
-8. [Migration regerada, não sucessora](#8-migration-regerada-não-sucessora)
+8. [Fases das migrations](#8-fases-das-migrations)
 9. [Nome da migration](#9-nome-da-migration)
 10. [Constraints e índices](#10-constraints-e-índices)
 11. [FKs e cascade](#11-fks-e-cascade)
@@ -48,7 +48,7 @@ Extensões habilitadas:
 - `btree_gist` — pré-requisito das exclusion constraints GIST sobre intervalos temporais ([ADR-0060](adrs/0060-junction-tables-por-entidade-com-view-unificada.md)) e sobre a ordem dos nós da estrutura de exigências. Existe **uma vez só**, no script compartilhado `Infrastructure.Core/Persistence/Scripts/Pre/001_extensao_btree_gist.sql` (idempotente, `CREATE EXTENSION IF NOT EXISTS`), que roda antes de tudo e antes dos scripts dos módulos. Os containers efêmeros dos testes de integração não executam o `init-db`, então esse script é a única fonte. A aplicação viva é a constraint `ex_tipos_de_ato_publicado_codigo_vigencia`, no schema `publicacoes`, que impede duas versões vivas do mesmo tipo de ato de valerem no mesmo dia. Como a constraint vive em script SQL e não no modelo do EF, `TipoAtoPublicadoPersistenceTests` consulta o `pg_constraint` para garantir que ela existe.
 - `pg_trgm` — índices GIN de trigramas da busca textual; declarada no modelo (`HasPostgresExtension`), e a migration a cria. A busca sem acento e sem caixa não usa `unaccent`: compara o termo, normalizado pela aplicação, com colunas geradas pelo banco com a função da plataforma `plataforma.normalizar_para_comparacao` (exemplo: `unidades.nome_para_busca`, cada uma com o seu índice trigrama no modelo). O `unaccent` fica só nos bancos do Portal e do Geo.
 
-Há **uma migration**, `Inicial`, do `MonolitoDbContext`, e **um histórico** (`plataforma.__EFMigrationsHistory`). O que o EF não representa vive em scripts SQL idempotentes dentro de cada módulo, e a subida roda: bloqueio consultivo do banco → scripts `Pre` → `MigrateAsync` → scripts pós → etapa posterior de cada módulo (§ 7). A subida roda antes do runtime Wolverine (ordem verificada por `MigrationBeforeWolverineRuntimeOrderTests`).
+Até a implantação em produção de 02/12/2026, há **uma migration**, `Inicial`, do `MonolitoDbContext`, gerada de novo a cada mudança de modelo. Depois da implantação, novas migrations são somadas às existentes, preservando os dados. Há **um histórico** (`plataforma.__EFMigrationsHistory`). O que o EF não representa vive em scripts SQL idempotentes dentro de cada módulo, e a subida roda: bloqueio consultivo do banco → scripts `Pre` → `MigrateAsync` → scripts pós → etapa posterior de cada módulo (§ 7). A subida roda antes do runtime Wolverine (ordem verificada por `MigrationBeforeWolverineRuntimeOrderTests`).
 
 ## 2. Naming convention
 
@@ -198,6 +198,8 @@ A leitura refaz o Value Object pelo `Criar` dele: dado gravado que não passa na
 
 ### Cenário: Story altera entity (campo novo, índice novo, FK nova)
 
+Até a implantação em produção de 02/12/2026, regenere a única migration, `Inicial`, conforme os passos abaixo. Depois da implantação, preserve as migrations existentes e os dados: edite o modelo e gere uma migration nova com nome descritivo, sem apagar a pasta ou o snapshot; revise a migration para garantir a preservação dos dados e execute as verificações correspondentes.
+
 ```bash
 # 1. Editar a entity em src/<modulo>/Unifesspa.UniPlus.<Modulo>.Domain/Entities/
 # 2. Editar a Configuration em src/<modulo>/Unifesspa.UniPlus.<Modulo>.Infrastructure/Persistence/Configurations/
@@ -226,7 +228,7 @@ dotnet test tests/Unifesspa.UniPlus.<Modulo>.IntegrationTests
 # 7. Commit migration + snapshot + Configuration juntos no MESMO PR
 ```
 
-**Ao rebasear**, descarte a migration própria (volte `Migrations/` ao estado da `main`) e gere outra do zero: o snapshot é um só e concentra os conflitos entre branches. O `has-pending-model-changes` do CI recusa o PR em que o modelo mudou e a migration não foi regerada.
+**Ao rebasear**, até a implantação, volte `Migrations/` ao estado da `main` e gere a `Inicial` de novo. Depois da implantação, mantenha as migrations já integradas e regenere apenas a migration própria ainda fora da `main`, a partir do snapshot atualizado. O snapshot é um só e concentra os conflitos entre branches. O `has-pending-model-changes` do CI recusa o PR em que o modelo mudou e a migration correspondente não foi gerada.
 
 ### O que o EF não representa: scripts SQL por módulo
 
@@ -295,18 +297,22 @@ ser tocado. Não garante que o schema novo seja compatível com a versão anteri
 para migration destrutiva promovida sem indisponibilidade, a resposta continua sendo expandir e
 contrair em duas releases.
 
-## 8. Migration regerada, não sucessora
+<a id="8-migration-regerada-não-sucessora"></a>
 
-Sem produção com dado real, não há histórico a preservar: a `Inicial` é **gerada de novo** a cada mudança de modelo, e nenhuma migration sucessora acompanha a mudança. Política:
+## 8. Fases das migrations
 
-- O que o modelo não declara não existe no banco: default de coluna, índice e constraint só nascem do modelo (migration) ou de um script do módulo.
-- `Down()` não é usado. Para reverter uma mudança, reverta o modelo e gere a migration de novo.
-- O `plataforma.__EFMigrationsHistory` tem uma linha só.
-- Quando houver um banco com dado real a preservar, esta política muda por ADR, e as migrations voltam a ser sucessivas.
+As [Emendas 2](adrs/0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md#emenda-2-2026-11-23--migrations-somadas-à-inicial-a-partir-do-fim-de-2511) e [3](adrs/0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md#emenda-3-2026-11-29--a-migration-única-vale-até-a-primeira-implantação-em-produção-em-02122026) da ADR-0170 definem duas fases:
+
+- **Até a primeira implantação em produção, em 02/12/2026:** há uma migration só, a `Inicial`. Quando o modelo muda, apague e gere de novo a `Inicial` e o snapshot. Ao rebasear, faça o mesmo sobre o modelo que já está na `main`. Não crie outra migration somada à `Inicial`. Para reverter uma mudança, reverta o modelo e gere a migration de novo; `Down()` não é usado. O `plataforma.__EFMigrationsHistory` tem uma linha só.
+- **Depois dessa implantação:** a `Inicial` fica fixa. Cada mudança de modelo entra numa migration nova, somada à `Inicial`, que preserva os dados existentes: por exemplo, uma coluna é renomeada, sem apagar e criar outra. Ao rebasear, descarte e gere de novo apenas a migration própria que ainda não está na `main`. A estrutura das tabelas do processo e as chaves do documento da versão publicada só mudam por migration nova e com o veredito do arquiteto.
+
+Nas duas fases, a base local pronta (`docker/base-local`) é gerada de novo no último commit do PR que muda o modelo. O CI continua usando `dotnet ef migrations has-pending-model-changes` para detectar mudanças de modelo sem migration. Defaults de coluna, índices e constraints devem ser declarados no modelo ou em um script do módulo.
 
 ## 9. Nome da migration
 
-A migration única chama-se **`Inicial`**, em `src/host/Unifesspa.UniPlus.Monolito.Persistencia/Migrations`. O nome do script SQL segue `NNN_assunto_no_indicativo_ou_substantivo.sql` (`001_vigencia_unica_do_calendario.sql`): o número ordena a aplicação dentro do módulo, e o assunto diz o que o script garante.
+Até a primeira implantação em produção, em 02/12/2026, a única migration chama-se **`Inicial`**. Depois dela, cada migration nova recebe um nome que diz o que ela muda, conforme as [Emendas 2](adrs/0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md#emenda-2-2026-11-23--migrations-somadas-à-inicial-a-partir-do-fim-de-2511) e [3](adrs/0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md#emenda-3-2026-11-29--a-migration-única-vale-até-a-primeira-implantação-em-produção-em-02122026) da ADR-0170. As migrations ficam em `src/host/Unifesspa.UniPlus.Monolito.Persistencia/Migrations`.
+
+O nome do script SQL segue `NNN_assunto_no_indicativo_ou_substantivo.sql` (`001_vigencia_unica_do_calendario.sql`): o número ordena a aplicação dentro do módulo, e o assunto diz o que o script garante.
 
 ## 10. Constraints e índices
 
@@ -420,15 +426,15 @@ Dados sensíveis (Idempotency-Key requests, PII) são cifrados **antes** de grav
 
 ### Preciso `ALTER COLUMN` para mudar tipo?
 
-Não: mude o modelo (a Configuration) e gere a migration `Inicial` de novo. Não há dado real a preservar, então não há `UPDATE` de validação nem cópia controlada.
+Até a implantação em produção de 02/12/2026, mude o modelo (a Configuration) e gere a única migration, `Inicial`, de novo; nessa fase não há dado real a preservar. Depois da implantação, crie uma migration nova, somada às existentes, e planeje a alteração de coluna e a preservação dos dados, inclusive validação ou cópia quando necessárias.
 
 ### Como adiciono enum value?
 
-Declare o novo membro com seu código de contrato e rótulo, conforme a [ADR-0176](adrs/0176-codigo-de-contrato-dos-enums-declarado-por-atributo-e-lido-por-catalogo-no-kernel.md). O banco grava esse código em texto; confira as restrições e gere a migration novamente se o modelo mudar. Enums ainda não migrados podem usar inteiro conforme seu mapeamento existente; para um enum PostgreSQL, altere o modelo e gere a migration novamente.
+Declare o novo membro com seu código de contrato e rótulo, conforme a [ADR-0176](adrs/0176-codigo-de-contrato-dos-enums-declarado-por-atributo-e-lido-por-catalogo-no-kernel.md). O banco grava esse código em texto; confira as restrições. Enums ainda não migrados podem usar inteiro conforme seu mapeamento existente; para um enum PostgreSQL, altere o modelo. Se o modelo mudar, até a implantação em produção de 02/12/2026 gere a única migration, `Inicial`, de novo; depois, crie uma migration nova, somada às existentes, preservando os dados.
 
 ### Como mudo tipo de coluna?
 
-Mude a propriedade na Configuration e gere a migration `Inicial` de novo.
+Mude a propriedade na Configuration. Até a implantação em produção de 02/12/2026, gere a única migration, `Inicial`, de novo; depois, crie uma migration nova, somada às existentes, planejando a conversão e a preservação dos dados.
 
 ### Posso indexar uma subpropriedade de VO?
 
@@ -461,7 +467,7 @@ Procedimentos de cluster (SSH, `psql` no host, troubleshooting) vivem no reposit
 
 ## 16. Promoção de enum → entidade
 
-Quando um enum modelado como `int4` em coluna de tabela (`HasConversion<int>`) precisa ser substituído por uma **entidade plena** (com aggregate próprio, código strongly-typed, atributos extensíveis), a mudança de schema é **uma mudança de modelo só**: a FK `<nome>_id uuid` substitui a coluna `<nome>_<enum>` (`int`), e a migration `Inicial` é gerada de novo. Não há etapas de migration preparatória nem constraint `NOT NULL` posterior, porque não há dado a migrar.
+Quando um enum modelado como `int4` em coluna de tabela (`HasConversion<int>`) precisa ser substituído por uma **entidade plena** (com aggregate próprio, código strongly-typed, atributos extensíveis), a FK `<nome>_id uuid` substitui a coluna `<nome>_<enum>` (`int`). Até a implantação em produção de 02/12/2026, a mudança de schema é **uma mudança de modelo só** e a única migration, `Inicial`, é gerada de novo; não há dado a migrar nem necessidade de etapas preparatórias. Depois da implantação, crie migration nova somada às existentes e planeje a migração e a preservação dos dados, inclusive eventuais etapas preparatórias e aplicação posterior de `NOT NULL`.
 
 - A entidade nasce com `Codigo` strongly-typed (substitui o enum), `Descricao` e audit fields; o enum legado é removido na mesma mudança.
 - DTOs e schemas OpenAPI são regerados — a baseline `contracts/openapi.<modulo>.json` muda (veja o procedimento de aprovação de referências no CONTRIBUTING.md).
@@ -474,7 +480,7 @@ Quando um enum modelado como `int4` em coluna de tabela (`HasConversion<int>`) p
 
 - **Não usar os dois** para o mesmo vocabulário: numa base recém-subida, a collection Newman faria `POST` de códigos que a semente já inseriu, recebendo conflito onde espera 200/201 — e o passo pós-deploy falha.
 - Escolhida a semente num catálogo **administrável**, ela só acrescenta (`INSERT … ON CONFLICT DO NOTHING`): nunca sobrescreve a edição do operador nem apaga a linha fisicamente, sem o soft-delete auditado da API.
-- **Item semeado que nasceu errado** se corrige no modelo ou no script, e a migration é gerada de novo; num banco que já tem a linha, a semente não a sobrescreve (a correção é ato administrativo, com autor).
+- **Item semeado que nasceu errado** se corrige no modelo ou no script. Se houver mudança de modelo, até a implantação em produção de 02/12/2026 gere a única migration, `Inicial`, de novo; depois, registre a mudança em migration nova, somada às existentes, preservando os dados. Num banco que já tem a linha, a semente não a sobrescreve (a correção é ato administrativo, com autor).
 - **Ausência de CRUD não basta:** havendo regime de congelamento, ele vem antes. `RegraCatalogo` é seed-governado e somente-leitura, mas a [ADR-0112](adrs/0112-fronteira-append-only-do-catalogo-de-regras.md) só admite substituir enquanto nenhuma `VersaoConfiguracao` referenciar a entrada. O caminho de escrita responde *quem* altera; o congelamento responde *se* ainda pode.
 
 ### Anti-patterns proibidos
