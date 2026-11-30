@@ -35,16 +35,18 @@ public sealed class SalvamentoDoRascunho(ConferenciaDoEnderecoDaInscricao confer
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(userContext);
-
         IReadOnlyList<FieldError> recusas = await RecusasAsync(pedido, cancellationToken).ConfigureAwait(false);
         if (recusas.Count > 0)
         {
             return Result.ValidationFailure(recusas);
         }
 
-        Result salvar = pedido.Inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId), pedido.Corpo.Respostas, pedido.Corpo.Grupos, pedido.Corpo.Aceites), pedido.Contexto.Admitidas with { NomeCivilDoLogin = userContext.NomeCompleto, NomeSocialDoLogin = userContext.NomeSocial }, precondicao);
+        Result salvar = SalvarPreenchimento(pedido, request, precondicao, userContext);
         return salvar.IsFailure ? Result.ValidationFailure(salvar.Errors) : await GravarAsync(pedido.Inscricao, cancellationToken).ConfigureAwait(false);
     }
+
+    private static Result SalvarPreenchimento(PedidoDoRascunho pedido, InscricaoRequest request, PrecondicaoIfMatch precondicao, IUserContext usuario) =>
+        pedido.Inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(request.OfertaCursoId, request.OfertaCursoSegundaOpcaoId), pedido.Corpo.Respostas, pedido.Corpo.Grupos, pedido.Corpo.Aceites).ComAvaliacao(AvaliarFormulario(pedido).Value!.Formulario), pedido.Contexto.Admitidas with { NomeCivilDoLogin = usuario.NomeCompleto, NomeSocialDoLogin = usuario.NomeSocial }, precondicao);
 
     private async Task<Result> GravarAsync(Inscricao inscricao, CancellationToken cancellationToken)
     {
@@ -78,17 +80,25 @@ public sealed class SalvamentoDoRascunho(ConferenciaDoEnderecoDaInscricao confer
     /// </summary>
     private static IReadOnlyList<FieldError> RecusasDoFormulario(PedidoDoRascunho pedido)
     {
-        Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliacaoDaInscricao.Avaliar(pedido.Contexto.Configuracao, EntradaDaAvaliacaoDaInscricao.Montar(
+        Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliarFormulario(pedido);
+        if (avaliacao.IsFailure) return avaliacao.Errors;
+        AvaliacaoFormulario formulario = avaliacao.Value!.Formulario;
+        IReadOnlyDictionary<string, JsonElement> respostas = pedido.Inscricao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas);
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedido.Inscricao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos);
+        return [.. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
+            PreenchimentoDoCandidato.RecusasDeForma(respostas, grupos, pedido.Contexto.Admitidas).Where(PreenchimentoDoCandidato.EhRecusaDeValor), formulario),
+            .. RecusasEstruturais(AvaliacaoDaInscricao.DaInscricao(pedido.Contexto.Configuracao, formulario), pedido.Envio.Dia)];
+    }
+
+    private static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido) => AvaliacaoDaInscricao.Avaliar(pedido.Contexto.Configuracao, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(
-            pedido.Corpo.Respostas,
-            InscricaoRequestMapper.ParaAvaliacao(pedido.Corpo.Grupos),
+            pedido.Inscricao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Corpo.Respostas),
+            InscricaoRequestMapper.ParaAvaliacao(pedido.Inscricao.Formulario.Preenchimento.GruposAposMesclar(pedido.Corpo.Grupos)),
             new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
             new HashSet<string>(StringComparer.Ordinal),
             pedido.Envio,
             EntradaDaAvaliacaoDaInscricao.SemApresentacoes,
             NaFaseDaInscricao: true)));
-        return avaliacao.IsFailure ? avaliacao.Errors : RecusasEstruturais(AvaliacaoDaInscricao.DaInscricao(pedido.Contexto.Configuracao, avaliacao.Value!.Formulario), pedido.Envio.Dia);
-    }
 
     /// <summary>
     /// Só a resposta que viola uma restrição do formulário é recusada — a ausência de resposta a um item obrigatório não é,

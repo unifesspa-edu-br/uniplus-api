@@ -26,11 +26,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
     {
         ArgumentNullException.ThrowIfNull(pedido);
         CorpoDoRascunho mesclado = Mesclar(pedido);
-        List<FieldError> recusas =
-        [
-            .. PreenchimentoDoCandidato.RecusasDeForma(pedido.Recebido.Respostas, pedido.Recebido.Grupos, pedido.Contexto.Admitidas),
-            .. pedido.Inscricao.RecusasDoEnderecoEnviado(pedido.Recebido.Respostas, pedido.Contexto.Admitidas),
-        ];
+        List<FieldError> recusas = RecusasIniciais(pedido);
         if (recusas.Any(static r => r.Error.Code == InscricaoErrorCodes.GrupoIdDuplicado))
         {
             return Result<EnvioConferido>.ValidationFailure(recusas);
@@ -39,6 +35,12 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         HashSet<string> camposRecusados = [.. recusas.Select(static r => r.Field).OfType<string>()];
         return await ConferirAvaliacaoAsync(pedido, mesclado, recusas, camposRecusados, cancellationToken).ConfigureAwait(false);
     }
+
+    private static List<FieldError> RecusasIniciais(EnvioPreparado pedido) =>
+    [
+        .. PreenchimentoDoCandidato.RecusasDeForma(pedido.Recebido.Respostas, pedido.Recebido.Grupos, pedido.Contexto.Admitidas).Where(static r => !PreenchimentoDoCandidato.EhRecusaDeValor(r)),
+        .. pedido.Inscricao.RecusasDoEnderecoEnviado(pedido.Recebido.Respostas, pedido.Contexto.Admitidas),
+    ];
 
     private async Task<Result<EnvioConferido>> ConferirAvaliacaoAsync(
         EnvioPreparado pedido, CorpoDoRascunho mesclado, List<FieldError> recusas, HashSet<string> camposRecusados, CancellationToken cancellationToken)
@@ -73,22 +75,41 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         AvaliacaoDoEnvio entrada, ArquivosDaInscricao arquivos, ResultadoDaAvaliacaoDaInscricao avaliacao,
         List<FieldError> recusas, HashSet<string> camposRecusados, CancellationToken cancellationToken)
     {
+        recusas.AddRange(RecusasDosValores(entrada, avaliacao.Formulario));
+        camposRecusados = AtualizarRecusasVisiveis(recusas, avaliacao.Formulario);
         ResultadoDaConferenciaDosMunicipios conferidos = await municipios.ConferirAsync(
             entrada.Pedido.Contexto.Configuracao.Definicao, entrada.Pedido.Contexto.Admitidas, avaliacao.Formulario,
             entrada.Mesclado.Respostas, entrada.Mesclado.Grupos, camposRecusados, cancellationToken).ConfigureAwait(false);
         RespostasAdmitidas admitidas = entrada.Pedido.Contexto.Admitidas with { NomeCivilDoLogin = usuario.NomeCompleto, NomeSocialDoLogin = usuario.NomeSocial };
-        recusas.AddRange(RecusasFinais(entrada, arquivos, avaliacao, conferidos, admitidas));
-        if (recusas.Count > 0)
-        {
-            return Result<EnvioConferido>.ValidationFailure([.. recusas]);
-        }
+        recusas.AddRange(RecusasFinais(entrada, arquivos, avaliacao, conferidos, admitidas, recusas));
+        return ResultadoDaConferencia(entrada, arquivos, avaliacao, conferidos, admitidas, recusas);
+    }
+
+    private static Result<EnvioConferido> ResultadoDaConferencia(
+        AvaliacaoDoEnvio entrada, ArquivosDaInscricao arquivos, ResultadoDaAvaliacaoDaInscricao avaliacao,
+        ResultadoDaConferenciaDosMunicipios conferidos, RespostasAdmitidas admitidas, List<FieldError> recusas)
+    {
+        if (recusas.Count > 0) return Result<EnvioConferido>.ValidationFailure([.. recusas]);
         return (entrada.Endereco.GeoIndisponivel ?? conferidos.GeoIndisponivel) is { } indisponivel
             ? Result<EnvioConferido>.Failure(indisponivel)
             : Result<EnvioConferido>.Success(new EnvioConferido(entrada, arquivos, avaliacao, conferidos, admitidas));
     }
 
+    private static List<FieldError> RecusasDosValores(AvaliacaoDoEnvio entrada, AvaliacaoFormulario formulario) =>
+        PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
+            PreenchimentoDoCandidato.RecusasDeForma(RespostasParaConferencia(entrada), GruposParaConferencia(entrada), entrada.Pedido.Contexto.Admitidas, envio: true)
+                .Where(PreenchimentoDoCandidato.EhRecusaDeValor), formulario);
+
+    private static HashSet<string> AtualizarRecusasVisiveis(List<FieldError> recusas, AvaliacaoFormulario avaliacao)
+    {
+        List<FieldError> aplicaveis = PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(recusas, avaliacao);
+        recusas.Clear();
+        recusas.AddRange(aplicaveis);
+        return [.. recusas.Select(static r => r.Field).OfType<string>()];
+    }
+
     private static IEnumerable<FieldError> RecusasFinais(
-        AvaliacaoDoEnvio entrada, ArquivosDaInscricao arquivos, ResultadoDaAvaliacaoDaInscricao avaliacao, ResultadoDaConferenciaDosMunicipios municipiosConferidos, RespostasAdmitidas admitidas)
+        AvaliacaoDoEnvio entrada, ArquivosDaInscricao arquivos, ResultadoDaAvaliacaoDaInscricao avaliacao, ResultadoDaConferenciaDosMunicipios municipiosConferidos, RespostasAdmitidas admitidas, IReadOnlyList<FieldError> recusasAnteriores)
     {
         EnvioPreparado pedido = entrada.Pedido;
         DependenciaDoGeo? dependencia = entrada.Endereco.GeoIndisponivel is null ? null
@@ -98,34 +119,46 @@ public sealed class ConferenciaDoEnvioDaInscricao(
                 new ApuracaoDoEnvio(avaliacao, entrada.Derivados.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, []), arquivos.EmVerificacao())
             .Concat(ModalidadesDoEnvio.DaAvaliacao(dependencia?.SemAsModalidadesDoGeo(avaliacao,
                 pedido.Contexto.ConfiguracaoDaPrimeiraOpcao, pedido.Contexto.ConfiguracaoDaSegundaOpcao) ?? avaliacao, opcoes).Recusas(opcoes, admitidas))
-            .Concat(RecusasDoFormulario(entrada, avaliacao, municipiosConferidos, admitidas, dependencia))
+            .Concat(RecusasDoFormulario(entrada, avaliacao, municipiosConferidos, admitidas, dependencia, recusasAnteriores))
             .Concat(municipiosConferidos.Recusas);
     }
 
     private static IEnumerable<FieldError> RecusasDoFormulario(
         AvaliacaoDoEnvio entrada, ResultadoDaAvaliacaoDaInscricao avaliacao, ResultadoDaConferenciaDosMunicipios municipiosConferidos,
-        RespostasAdmitidas admitidas, DependenciaDoGeo? dependencia)
+        RespostasAdmitidas admitidas, DependenciaDoGeo? dependencia, IReadOnlyList<FieldError> recusasAnteriores)
     {
-        Dictionary<string, JsonElement> finais = RespostasComDerivados(entrada);
         bool nomeSocialRecusado = ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoEnviar(entrada.Mesclado.Respostas, admitidas).Any();
         HashSet<string> camposDoGeo = [.. municipiosConferidos.Recusas.Select(static r => r.Field).OfType<string>()];
-        return VeredictoDeSubmissao.RecusasDeOpcaoForaDaOferta(finais, entrada.Mesclado.Grupos, entrada.Pedido.Contexto.Ofertas)
-            .Concat(VeredictoDeSubmissao.AvaliarDistinguindoOGeo(AvaliacaoDaInscricao.DaInscricao(entrada.Pedido.Contexto.Configuracao, avaliacao.Formulario),
+        return VeredictoDeSubmissao.AvaliarDistinguindoOGeo(AvaliacaoDaInscricao.DaInscricao(entrada.Pedido.Contexto.Configuracao, avaliacao.Formulario),
                     admitidas.Termos, entrada.Pedido.Recebido.Aceites, entrada.Envio.Dia, dependencia)
                 .Where(static r => !r.DependeDoGeo).Select(static r => r.Recusa)
                 .Where(e => !nomeSocialRecusado || !string.Equals(e.Field, ConjuntoBasicoDaInscricao.NomeSocial, StringComparison.Ordinal))
-                .Where(e => e.Field is null || !camposDoGeo.Contains(e.Field)));
+                .Where(e => e.Field is null || !camposDoGeo.Contains(e.Field))
+                .Where(e => ManterRecusa(e, recusasAnteriores));
     }
 
-    private static Dictionary<string, JsonElement> RespostasComDerivados(AvaliacaoDoEnvio entrada)
-    {
-        Dictionary<string, JsonElement> finais = new(entrada.Mesclado.Respostas, StringComparer.Ordinal);
-        foreach ((string codigo, JsonElement valor) in entrada.Derivados.Valores)
-        {
-            finais[codigo] = valor;
-        }
-        return finais;
-    }
+    internal static bool ManterRecusa(FieldError recusa, IReadOnlyList<FieldError> anteriores) =>
+        (recusa.Error.Code != InscricaoErrorCodes.ItemObrigatorioAusente || !OpcaoRecusada(recusa.Field, anteriores))
+        && (recusa.Error.Code != InscricaoErrorCodes.RespostaInvalida || !anteriores.Any(r => r.Field == recusa.Field && r.Error.Code == InscricaoErrorCodes.ValorForaDoTipo));
+
+    private static bool OpcaoRecusada(string? campo, IReadOnlyList<FieldError> recusas) => campo is not null && recusas.Any(r =>
+        (r.Error.Code == InscricaoErrorCodes.OpcaoNaoPermitida || r.Error.Code == InscricaoErrorCodes.ValorForaDoTipo) && r.Field is { } caminho
+        && (string.Equals(caminho, campo, StringComparison.Ordinal) || caminho.StartsWith(campo + "[", StringComparison.Ordinal)));
+
+    private static Dictionary<string, JsonElement> RespostasParaConferencia(AvaliacaoDoEnvio entrada) =>
+        entrada.Mesclado.Respostas.ToDictionary(static r => r.Key, r =>
+            !entrada.Pedido.Recebido.Respostas.ContainsKey(r.Key)
+            && entrada.Pedido.Contexto.Admitidas.Definicoes.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && definicao.EhMunicipio
+                ? ValorDeMunicipio.ComoCodigo(r.Value) : r.Value, StringComparer.Ordinal);
+
+    private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> GruposParaConferencia(AvaliacaoDoEnvio entrada) =>
+        entrada.Mesclado.Grupos.ToDictionary(static g => g.Key, g => entrada.Pedido.Recebido.Grupos.ContainsKey(g.Key) ? g.Value
+            : (IReadOnlyList<OcorrenciaDeGrupoInscricao>)[.. g.Value.Select(o => o with
+            {
+                Respostas = o.Respostas.ToDictionary(static r => r.Key, r =>
+                    entrada.Pedido.Contexto.Admitidas.Definicoes.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && definicao.EhMunicipio
+                        ? ValorDeMunicipio.ComoCodigo(r.Value) : r.Value, StringComparer.Ordinal),
+            })], StringComparer.Ordinal);
 
     private static CorpoDoRascunho Mesclar(EnvioPreparado pedido) => new(
         new Dictionary<string, JsonElement>(pedido.Inscricao.Formulario.Preenchimento.RespostasAposMesclar(pedido.Recebido.Respostas), StringComparer.Ordinal),

@@ -184,6 +184,37 @@ public sealed class ProjecaoDoFormularioApresentadoTests
         pressupostos.Single(static p => p.FatoCodigo == "FAIXA_ETARIA").TipoDeCampo.Should().BeNull();
     }
 
+    [Fact]
+    public void Projetar_EdicoesDeclaradas_LevaOpcoesELimitesAoCampoEAsRegras()
+    {
+        Configuracao configuracao = ConfiguracaoComEdicoes();
+        FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
+        CampoApresentado campo = formulario.Coleta.Itens.Single();
+        ItemPortavel regra = formulario.Regras.Paginas!.SelectMany(static p => p.Itens!).Single();
+        campo.ValoresSelecionaveis!.Select(static o => o.Codigo).Should().Equal("2024", "2025");
+        campo.QuantidadeMinimaDeEscolhas.Should().Be(1);
+        campo.QuantidadeMaximaDeEscolhas.Should().BeNull();
+        regra.CampoDeEscolha.Should().BeTrue();
+        regra.QuantidadeMinimaDeEscolhas.Should().Be(1);
+        regra.QuantidadeMaximaDeEscolhas.Should().BeNull();
+    }
+
+    private static Configuracao ConfiguracaoComEdicoes()
+    {
+        Cenario cenario = new();
+        return new(cenario, [cenario.Inscricao],
+            [Campo("EDICOES_DO_ENEM", 0, TipoDeCampo.EscolhaMultipla, cenario.Inscricao)], [], [])
+        {
+            Opcoes = [OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2024", "ENEM 2024", 0).Value!,
+                OpcaoDeclaradaFato.Criar("EDICOES_DO_ENEM", "2025", "ENEM 2025", 1).Value!],
+            Valores = new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>
+            {
+                ["EDICOES_DO_ENEM"] = [new("2024", "ENEM 2024", 0), new("2025", "ENEM 2025", 1)],
+            },
+        };
+
+    }
+
     private static string RotuloDe<T>(string codigo)
         where T : struct, Enum =>
         CatalogoDe<T>.Todos().Single(c => c.Codigo == codigo).Rotulo;
@@ -278,6 +309,8 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         public IReadOnlyList<DefinicaoAgregado> Agregados { get; init; } = [];
 
+        public IReadOnlyList<OpcaoDeclaradaFato> Opcoes { get; init; } = [];
+
         public FormularioApresentado? Projetar(string codigo)
         {
             ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDe(Cenario);
@@ -302,7 +335,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
                     estrutura.Fada, null, estrutura.AtendimentoEspecializado!),
                 new ExigenciasDeclaradas([.. estrutura.DocumentosExigidos], []),
                 new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(Fatos, Grupos), Grupos, Formularios, Termos,
-                    [], [], null),
+                    Opcoes, [], null),
                 new DivulgacaoETaxaDeclaradas(null, null), null);
         }
     }

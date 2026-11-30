@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -37,8 +38,8 @@ public sealed class OpcoesDaVersaoFixadaTests
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         ContextoDaVersaoFixada contexto = await ContextoAsync(leitura, iniciar.Formulario.VersaoFormularioId, processoId);
         contexto.Ofertas[AtendimentoEspecializado.FatoRecursoAcessibilidade].Should().BeEquivalentTo(["SALA_AMAMENTACAO"]);
-        RecusasDosRecursos(contexto).Should().ContainSingle(e => e.Field == AtendimentoEspecializado.FatoRecursoAcessibilidade
-            && e.Error.Code == "Inscricao.RespostaInvalida");
+        RecusasDosRecursos(contexto).Should().ContainSingle(e => e.Field == AtendimentoEspecializado.FatoRecursoAcessibilidade + "[1]"
+            && e.Error.Code == InscricaoErrorCodes.OpcaoNaoPermitida);
     }
 
     private static ProcessoSeletivo ProcessoComRecurso()
@@ -54,11 +55,7 @@ public sealed class OpcoesDaVersaoFixadaTests
     }
 
     private static IReadOnlyList<FieldError> RecusasDosRecursos(ContextoDaVersaoFixada contexto) =>
-        VeredictoDeSubmissao.RecusasDeOpcaoForaDaOferta(
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-            {
-                [AtendimentoEspecializado.FatoRecursoAcessibilidade] = JsonSerializer.SerializeToElement(new[] { "SALA_AMAMENTACAO", "INTERPRETE_LIBRAS" }),
-            }, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), contexto.Ofertas);
+        Conferir(contexto, AtendimentoEspecializado.FatoRecursoAcessibilidade, JsonSerializer.SerializeToElement(new[] { "SALA_AMAMENTACAO", "INTERPRETE_LIBRAS" }));
 
     [Fact(DisplayName = "A versão fixada recusa o órgão emissor fora da lista congelada")]
     public async Task OrgaoEmissor_ForaDaListaCongelada_ERecusado()
@@ -69,11 +66,13 @@ public sealed class OpcoesDaVersaoFixadaTests
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         ContextoDaVersaoFixada contexto = await ContextoAsync(leitura, iniciar.Formulario.VersaoFormularioId, processoId);
         RecusasDoOrgao(contexto, "SSP").Should().BeEmpty();
-        RecusasDoOrgao(contexto, "PA").Should().ContainSingle(static e => e.Field == "RG_ORGAO_EMISSOR" && e.Error.Code == InscricaoErrorCodes.RespostaInvalida);
+        RecusasDoOrgao(contexto, "PA").Should().ContainSingle(static e => e.Field == "RG_ORGAO_EMISSOR" && e.Error.Code == InscricaoErrorCodes.OpcaoNaoPermitida);
     }
 
     private static IReadOnlyList<FieldError> RecusasDoOrgao(ContextoDaVersaoFixada contexto, string orgao) =>
-        VeredictoDeSubmissao.RecusasDeOpcaoForaDaOferta(
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["RG_ORGAO_EMISSOR"] = JsonSerializer.SerializeToElement(orgao) },
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), contexto.Ofertas);
+        Conferir(contexto, "RG_ORGAO_EMISSOR", JsonSerializer.SerializeToElement(orgao));
+
+    private static IReadOnlyList<FieldError> Conferir(ContextoDaVersaoFixada contexto, string campo, JsonElement valor) =>
+        PreenchimentoDoCandidato.RecusasDeForma(new Dictionary<string, JsonElement> { [campo] = valor },
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), contexto.Admitidas);
 }

@@ -1,0 +1,84 @@
+{
+  "descricao": "Recusas seguem a ordem do formulário com respostas em ordem inversa",
+  "regras": {
+    "paginas": [
+      {
+        "codigo": "DADOS",
+        "exibicao": null,
+        "itens": [
+          {
+            "fatoCodigo": "PRIMEIRO",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": null,
+            "formato": null,
+            "quantidadeMinimaDeEscolhas": 2,
+            "quantidadeMaximaDeEscolhas": 2,
+            "multivalorado": true,
+            "campoDeEscolha": true
+          },
+          {
+            "fatoCodigo": "SEGUNDO",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": null,
+            "formato": null,
+            "quantidadeMinimaDeEscolhas": 2,
+            "quantidadeMaximaDeEscolhas": 2,
+            "multivalorado": true,
+            "campoDeEscolha": true
+          }
+        ],
+        "grupos": []
+      }
+    ],
+    "termos": [],
+    "derivacoes": [],
+    "agregados": []
+  },
+  "respostas": {
+    "SEGUNDO": [
+      "A",
+      1
+    ],
+    "PRIMEIRO": [
+      "B",
+      2
+    ]
+  },
+  "grupos": {},
+  "paginasConcluidas": [
+    "DADOS"
+  ],
+  "pressupostos": {},
+  "esperado": {
+    "recusasDasEscolhas": [
+      {
+        "campo": "PRIMEIRO",
+        "codigo": "valor_fora_do_tipo"
+      },
+      {
+        "campo": "SEGUNDO",
+        "codigo": "valor_fora_do_tipo"
+      }
+    ]
+  },
+  "envio": {
+    "instante": "2026-11-30T12:00:00Z",
+    "fuso": "America/Sao_Paulo"
+  }
+}

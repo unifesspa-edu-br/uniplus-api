@@ -55,7 +55,10 @@ public sealed record AvaliacaoFormulario(
     IReadOnlyList<AvaliacaoItem> Itens,
     IReadOnlyList<AvaliacaoTermo> Termos,
     IReadOnlyList<AvaliacaoGrupo> Grupos,
-    IReadOnlyList<AvaliacaoPagina> Paginas);
+    IReadOnlyList<AvaliacaoPagina> Paginas)
+{
+    public IReadOnlyList<Unifesspa.UniPlus.Kernel.Results.FieldError> RecusasDasEscolhas { get; init; } = [];
+}
 
 /// <summary>A avaliação de uma seção: se ela aparece. A seção oculta leva todos os campos dela a não aplicáveis.</summary>
 public sealed record AvaliacaoPagina(string Codigo, Ternario Visivel);

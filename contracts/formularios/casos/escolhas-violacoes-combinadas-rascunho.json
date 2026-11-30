@@ -1,0 +1,69 @@
+{
+  "descricao": "Opções inválidas, repetição e excesso preservam a ordem das recusas",
+  "regras": {
+    "paginas": [
+      {
+        "codigo": "DADOS",
+        "exibicao": null,
+        "itens": [
+          {
+            "fatoCodigo": "ESCOLHAS",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": [
+              "A",
+              "B",
+              "C"
+            ],
+            "formato": null,
+            "quantidadeMinimaDeEscolhas": 2,
+            "quantidadeMaximaDeEscolhas": 2
+          }
+        ],
+        "grupos": []
+      }
+    ],
+    "termos": [],
+    "derivacoes": [],
+    "agregados": []
+  },
+  "respostas": {
+    "ESCOLHAS": [
+      "X",
+      "X",
+      "A"
+    ]
+  },
+  "grupos": {},
+  "paginasConcluidas": [
+    "DADOS"
+  ],
+  "pressupostos": {},
+  "esperado": {
+    "recusasDasEscolhas": [
+      {
+        "campo": "ESCOLHAS[0]",
+        "codigo": "opcao_nao_permitida"
+      },
+      {
+        "campo": "ESCOLHAS[1]",
+        "codigo": "opcao_nao_permitida"
+      },
+      {
+        "campo": "ESCOLHAS[1]",
+        "codigo": "valor_repetido"
+      },
+      {
+        "campo": "ESCOLHAS",
+        "codigo": "quantidade_acima_do_maximo"
+      }
+    ]
+  }
+}

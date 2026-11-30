@@ -16,7 +16,8 @@ public sealed record AvaliacaoPortavel(
     IReadOnlyList<PaginaAvaliada> Paginas,
     IReadOnlyList<CampoAvaliado> Campos,
     IReadOnlyList<GrupoAvaliado> Grupos,
-    IReadOnlyList<TermoAvaliado> Termos)
+    IReadOnlyList<TermoAvaliado> Termos,
+    IReadOnlyList<RecusaDeEscolhaPortavel> RecusasDasEscolhas)
 {
     public static AvaliacaoPortavel De(AvaliacaoFormulario avaliacao)
     {
@@ -25,8 +26,19 @@ public sealed record AvaliacaoPortavel(
             [.. avaliacao.Paginas.Select(static e => new PaginaAvaliada(e.Codigo, e.Visivel.Codigo()))],
             [.. avaliacao.Itens.Select(i => Campo(i, avaliacao.Fatos))],
             [.. avaliacao.Grupos.Select(Grupo)],
-            [.. avaliacao.Termos.Select(static t => new TermoAvaliado(t.Codigo, t.Visivel.Codigo(), t.Obrigatorio.Codigo()))]);
+            [.. avaliacao.Termos.Select(static t => new TermoAvaliado(t.Codigo, t.Visivel.Codigo(), t.Obrigatorio.Codigo()))],
+            [.. avaliacao.RecusasDasEscolhas.Select(static r => new RecusaDeEscolhaPortavel(r.Field!, CodigoDaRecusa(r.Error.Code)))]);
     }
+
+    private static string CodigoDaRecusa(string codigo) => codigo switch
+    {
+        CodigosDasEscolhas.ValorForaDoTipo => "valor_fora_do_tipo",
+        CodigosDasEscolhas.OpcaoNaoPermitida => "opcao_nao_permitida",
+        CodigosDasEscolhas.ValorRepetido => "valor_repetido",
+        CodigosDasEscolhas.QuantidadeAbaixoDoMinimo => "quantidade_abaixo_do_minimo",
+        CodigosDasEscolhas.QuantidadeAcimaDoMaximo => "quantidade_acima_do_maximo",
+        _ => codigo,
+    };
 
     private static GrupoAvaliado Grupo(AvaliacaoGrupo grupo) => new(
         grupo.Codigo,
@@ -103,3 +115,6 @@ public sealed record OcorrenciaAvaliada(string Id, [property: AceitaCodigosDe<Es
 
 /// <summary>Um termo avaliado: se aparece e se é obrigatório.</summary>
 public sealed record TermoAvaliado(string Codigo, [property: AceitaCodigosDe<Ternario>] string Visivel, [property: AceitaCodigosDe<Ternario>] string Obrigatorio);
+
+/// <summary>Recusa de uma escolha, com o caminho e o código público.</summary>
+public sealed record RecusaDeEscolhaPortavel(string Campo, string Codigo);

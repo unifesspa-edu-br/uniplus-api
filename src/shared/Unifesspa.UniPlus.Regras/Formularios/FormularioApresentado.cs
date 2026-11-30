@@ -23,7 +23,12 @@ public sealed record CampoApresentado(
     string? PaginaCodigo,
     ApresentacaoDoCampoDto Apresentacao,
     CodigoComRotulo<FormatoTexto>? Formato,
-    IReadOnlyList<ValorSelecionavel>? ValoresSelecionaveis);
+    IReadOnlyList<ValorSelecionavel>? ValoresSelecionaveis)
+{
+    public int? QuantidadeMinimaDeEscolhas { get; init; }
+
+    public int? QuantidadeMaximaDeEscolhas { get; init; }
+}
 
 /// <summary>
 /// Um grupo repetível pronto para apresentação (UNI-REQ-0146): a posição na ordem dos itens, a seção,

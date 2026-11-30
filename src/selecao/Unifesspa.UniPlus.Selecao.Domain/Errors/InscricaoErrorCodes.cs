@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 
+using Unifesspa.UniPlus.Regras.Formularios;
+
 /// <summary>Códigos de erro da inscrição do candidato.</summary>
 public static class InscricaoErrorCodes
 {
@@ -23,7 +25,11 @@ public static class InscricaoErrorCodes
     public const string AceiteRepetido = "Inscricao.AceiteRepetido";
     public const string AceiteForaDoFormulario = "Inscricao.AceiteForaDoFormulario";
     public const string AceiteDeOutraVersao = "Inscricao.AceiteDeOutraVersao";
-    public const string ValorForaDoTipo = "Inscricao.ValorForaDoTipo";
+    public const string OpcaoNaoPermitida = CodigosDasEscolhas.OpcaoNaoPermitida;
+    public const string ValorRepetido = CodigosDasEscolhas.ValorRepetido;
+    public const string QuantidadeAbaixoDoMinimo = CodigosDasEscolhas.QuantidadeAbaixoDoMinimo;
+    public const string QuantidadeAcimaDoMaximo = CodigosDasEscolhas.QuantidadeAcimaDoMaximo;
+    public const string ValorForaDoTipo = CodigosDasEscolhas.ValorForaDoTipo;
     public const string CpfDiferenteDoDono = "Inscricao.CpfDiferenteDoDono";
     public const string CpfNaoPodeSerRemovido = "Inscricao.CpfNaoPodeSerRemovido";
     public const string NomeDiferenteDoLogin = "Inscricao.NomeDiferenteDoLogin";

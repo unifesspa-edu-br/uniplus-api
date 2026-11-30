@@ -2,10 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using System.Text.Json;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>Como o valor de um fato é gravado na inscrição.</summary>
 /// <param name="Identificador">Número de documento: gravado cifrado, nunca em claro nem no comprovante.</param>
@@ -17,6 +18,23 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 public sealed record DefinicaoDaResposta(
     TipoDoValorDeResposta Tipo, bool Multivalorado, bool Identificador, string? Formato = null, bool CifraIndividual = false)
 {
+    public IReadOnlySet<string>? OpcoesPermitidas { get; init; }
+    public bool PossuiOpcoesDeclaradas { get; init; }
+    public int? QuantidadeMinimaDeEscolhas { get; init; }
+    public int? QuantidadeMaximaDeEscolhas { get; init; }
+
+    public static int? MinimoEfetivo(string fatoCodigo, int? minimo) =>
+        string.Equals(fatoCodigo, "EDICOES_DO_ENEM", StringComparison.Ordinal) ? 1 : minimo;
+
+    public IEnumerable<FieldError> RecusasDasEscolhas(string campo, JsonElement valor, bool envio = false)
+    {
+        ArgumentNullException.ThrowIfNull(campo);
+        if (!Aceita(valor) || Tipo is not (TipoDoValorDeResposta.Opcao or TipoDoValorDeResposta.Municipio)) return [];
+        IReadOnlyList<string> escolhas = RespostaDeCampo.Codigos(valor)!;
+        return ConferenciaDasEscolhas.Conferir(campo, escolhas, new(Multivalorado, OpcoesPermitidas,
+            PossuiOpcoesDeclaradas || OpcoesPermitidas is not null, MinimoEfetivo(campo.Split('.').Last(), QuantidadeMinimaDeEscolhas), QuantidadeMaximaDeEscolhas, envio));
+    }
+
     public const string ClassificacaoIdentificador = "IDENTIFICADOR";
 
     public const string ClassificacaoSensivel = "SENSIVEL";
@@ -66,7 +84,10 @@ public sealed record DefinicaoDaResposta(
 
     /// <summary>O valor cabe no tipo: um elemento escalar, ou uma lista deles quando multivalorado.</summary>
     public bool Aceita(JsonElement valor) =>
-        Multivalorado
+        !ConferenciaDasEscolhas.FormaAceita(valor, Multivalorado) ? false
+        : Tipo is TipoDoValorDeResposta.Opcao or TipoDoValorDeResposta.Municipio
+            ? ConferenciaDasEscolhas.Aceita(valor, Multivalorado)
+            : Multivalorado
             ? valor.ValueKind == JsonValueKind.Array && valor.EnumerateArray().All(AceitaEscalar)
             : AceitaEscalar(valor);
 
@@ -103,7 +124,7 @@ public sealed record DefinicaoDaResposta(
     {
         TipoDoValorDeResposta.SimOuNao => valor.ValueKind is JsonValueKind.True or JsonValueKind.False,
         TipoDoValorDeResposta.Numero => AceitaNumero(valor),
-        TipoDoValorDeResposta.Opcao or TipoDoValorDeResposta.Municipio => AceitaOpcao(valor),
+        TipoDoValorDeResposta.Opcao or TipoDoValorDeResposta.Municipio => ConferenciaDasEscolhas.Aceita(valor, false),
         TipoDoValorDeResposta.Texto => valor.ValueKind == JsonValueKind.String,
         TipoDoValorDeResposta.Data => DiaDoCalendario.Ler(valor) is not null,
         TipoDoValorDeResposta.Endereco => EnderecoDeclarado.TentarLer(valor, out _),
@@ -112,6 +133,4 @@ public sealed record DefinicaoDaResposta(
 
     private static bool AceitaNumero(JsonElement valor) => valor.ValueKind == JsonValueKind.Number && valor.TryGetDecimal(out _);
 
-    private static bool AceitaOpcao(JsonElement valor) => valor.ValueKind == JsonValueKind.String
-        && valor.GetString() is { Length: > 0 and <= OpcaoDoDado.CodigoMaxLength };
 }

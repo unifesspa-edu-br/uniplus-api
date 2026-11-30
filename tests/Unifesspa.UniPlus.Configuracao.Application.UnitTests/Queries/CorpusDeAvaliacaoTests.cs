@@ -49,32 +49,42 @@ public sealed class CorpusDeAvaliacaoTests
         switch (esperado)
         {
             case JsonObject objeto when real is JsonObject doResultado:
-                foreach ((string chave, JsonNode? valor) in objeto)
-                {
-                    Conferir(valor, doResultado[chave], $"{caminho}.{chave}", divergencias);
-                }
-
+                ConferirObjeto(objeto, doResultado, caminho, divergencias);
                 break;
-
-            case JsonArray lista when lista.Any(static e => e is JsonObject) && real is JsonArray doResultado:
-                foreach ((JsonNode? elemento, int indice) in lista.Select(static (e, i) => (e, i)))
-                {
-                    if (!doResultado.Any(r => Contem(elemento, r)))
-                    {
-                        divergencias.Add($"{caminho}[{indice}]: nenhum elemento do resultado contém {elemento?.ToJsonString()}");
-                    }
-                }
-
+            case JsonArray lista when real is JsonArray doResultado:
+                ConferirArray(lista, doResultado, caminho, divergencias);
                 break;
-
             default:
-                if (!JsonNode.DeepEquals(esperado, real))
-                {
-                    divergencias.Add($"{caminho}: esperado {esperado?.ToJsonString() ?? "null"}, veio {real?.ToJsonString() ?? "null"}");
-                }
-
+                ConferirIgualdade(esperado, real, caminho, divergencias);
                 break;
         }
+    }
+
+    private static void ConferirArray(JsonArray esperado, JsonArray real, string caminho, List<string> divergencias)
+    {
+        if (caminho.EndsWith(".recusasDasEscolhas", StringComparison.Ordinal) || !esperado.Any(static e => e is JsonObject))
+            ConferirIgualdade(esperado, real, caminho, divergencias);
+        else
+            ConferirLista(esperado, real, caminho, divergencias);
+    }
+
+    private static void ConferirObjeto(JsonObject esperado, JsonObject real, string caminho, List<string> divergencias)
+    {
+        foreach ((string chave, JsonNode? valor) in esperado)
+            Conferir(valor, real[chave], $"{caminho}.{chave}", divergencias);
+    }
+
+    private static void ConferirLista(JsonArray esperado, JsonArray real, string caminho, List<string> divergencias)
+    {
+        foreach ((JsonNode? elemento, int indice) in esperado.Select(static (e, i) => (e, i)))
+            if (!real.Any(r => Contem(elemento, r)))
+                divergencias.Add($"{caminho}[{indice}]: nenhum elemento do resultado contém {elemento?.ToJsonString()}");
+    }
+
+    private static void ConferirIgualdade(JsonNode? esperado, JsonNode? real, string caminho, List<string> divergencias)
+    {
+        if (!JsonNode.DeepEquals(esperado, real))
+            divergencias.Add($"{caminho}: esperado {esperado?.ToJsonString() ?? "null"}, veio {real?.ToJsonString() ?? "null"}");
     }
 
     private static bool Contem(JsonNode? esperado, JsonNode? real)

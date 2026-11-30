@@ -102,6 +102,12 @@ public sealed class ContextoDaVersaoFixadaResolver(
         VersaoConfiguracao versao, EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao dasEscolhidas, ConfiguracaoAvaliavel daPrimeira, ConfiguracaoAvaliavel? daSegunda)
     {
+        admitidas = admitidas with
+        {
+            Definicoes = admitidas.Definicoes.ToDictionary(static d => d.Key,
+                d => dasEscolhidas.Avaliavel.Ofertas.TryGetValue(d.Key, out IReadOnlySet<string>? oferta)
+                    ? d.Value with { OpcoesPermitidas = oferta } : d.Value, StringComparer.Ordinal),
+        };
         return Result<ContextoDaVersaoFixada>.Success(new ContextoDaVersaoFixada(
             envelope.Configuracao.DatasDeReferenciaDosDados, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
             versao.AtoCriadorId, daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao)));
@@ -221,12 +227,25 @@ public sealed class ContextoDaVersaoFixadaResolver(
     {
         Dictionary<string, DefinicaoDaResposta> definicoes = new(StringComparer.Ordinal);
         IEnumerable<FatoColetado> coletados = configuracaoPublicada.Coleta.Campos.Where(f => formularios.Any(formulario => formulario.Id == f.FormularioId));
+        Dictionary<string, OpcoesDoDado> opcoes = configuracaoPublicada.Coleta.OpcoesDosDados
+            .ToDictionary(static o => o.DadoCodigo, StringComparer.Ordinal);
         foreach (FatoColetado fato in coletados)
         {
-            definicoes.TryAdd(fato.FatoCodigo, DefinicaoDaResposta.De(fato.TipoDeCampo, fato.ClassificacaoProtecao, fato.Formato, fato.FatoCodigo));
+            definicoes.TryAdd(fato.FatoCodigo, DefinicaoComLimites(fato, opcoes.GetValueOrDefault(fato.FatoCodigo)));
         }
 
         return definicoes;
+    }
+
+    private static DefinicaoDaResposta DefinicaoComLimites(FatoColetado fato, OpcoesDoDado? opcoes)
+    {
+        DefinicaoDaResposta definicao = DefinicaoDaResposta.De(fato.TipoDeCampo, fato.ClassificacaoProtecao, fato.Formato, fato.FatoCodigo);
+        return definicao with
+        {
+            PossuiOpcoesDeclaradas = opcoes is not null,
+            QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(fato.FatoCodigo, opcoes?.QuantidadeMinimaDeEscolhas),
+            QuantidadeMaximaDeEscolhas = opcoes?.QuantidadeMaximaDeEscolhas,
+        };
     }
 
     private static HashSet<string> FatosDeNivelSuperiorDaInscricao(
