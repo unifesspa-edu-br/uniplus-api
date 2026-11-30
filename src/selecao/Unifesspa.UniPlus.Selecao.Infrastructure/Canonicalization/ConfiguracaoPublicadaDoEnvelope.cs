@@ -33,9 +33,10 @@ internal static class ConfiguracaoPublicadaDoEnvelope
     private static ExigenciasDeclaradas Exigencias(BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> regras) => new(
         blocos.Documentos.DocumentosExigidos, regras);
 
-    private static ColetaDeclarada Coleta(BlocosDoEnvelope blocos, IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDeclaradaFato> opcoes) => new(
+    private static ColetaDeclarada Coleta(BlocosDoEnvelope blocos, IReadOnlyList<FatoColetado> campos, IReadOnlyList<OpcaoDeclaradaFato> opcoes) => ColetaDeclarada.ComOpcoesDosDados(
+        blocos.Coleta.OpcoesDosDados,
         campos, blocos.Coleta.GruposColetados, blocos.Documentos.Formularios, blocos.Documentos.TermosExigidos,
-        opcoes, blocos.Coleta.RegrasDerivacao, blocos.Documentos.ReferenciaTemporalFatos);
+        blocos.Coleta.RegrasDerivacao, blocos.Documentos.ReferenciaTemporalFatos);
 
     private static DivulgacaoETaxaDeclaradas DivulgacaoETaxa(BlocosDoEnvelope blocos) => new(
         blocos.Publicacao.Divulgacao, blocos.Publicacao.TaxaInscricao);

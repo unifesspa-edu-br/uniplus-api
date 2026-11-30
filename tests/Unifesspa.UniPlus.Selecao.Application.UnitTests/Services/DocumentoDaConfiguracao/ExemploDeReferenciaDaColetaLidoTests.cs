@@ -24,9 +24,9 @@ public sealed class ExemploDeReferenciaDaColetaLidoTests
 
         (formulario.Codigo, formulario.FaseChave).Should().Be(("INSCRICAO", "fase_inscricao"));
         formulario.Paginas.Select(static p => p.Codigo).Should().Equal("DADOS_PESSOAIS", "DADOS_SOCIOECONOMICOS", "REVISAO_E_ACEITE");
-        formulario.Itens.Select(static i => i.CodigoDoDado).Should().Equal("RENDA_PER_CAPITA", "DATA_DE_NASCIMENTO");
-        formulario.Itens[0].Restricoes.Single().Tipo.Should().Be("FAIXA_NUMERICA");
-        formulario.Itens[1].Restricoes.Single().DataMaxima.Should().Be(new LimiteDeDataNoDocumento("ENVIO", null, 10, 0));
+        formulario.Itens.Select(static i => i.CodigoDoDado).Should().Equal("EDICOES_DO_ENEM", "RENDA_PER_CAPITA", "DATA_DE_NASCIMENTO");
+        formulario.Itens[1].Restricoes.Single().Tipo.Should().Be("FAIXA_NUMERICA");
+        formulario.Itens[2].Restricoes.Single().DataMaxima.Should().Be(new LimiteDeDataNoDocumento("ENVIO", null, 10, 0));
         formulario.Termos.Single().TermoCodigo.Should().Be("TERMO_DE_CONSENTIMENTO_LGPD");
     }
 

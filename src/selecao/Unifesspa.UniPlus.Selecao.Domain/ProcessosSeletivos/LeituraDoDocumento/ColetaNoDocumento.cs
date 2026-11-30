@@ -58,3 +58,6 @@ public sealed record TermoNoDocumento(int PosicaoNoDocumento, string? Codigo, st
 
 /// <summary>Uma opção declarada de um item, com o código e o rótulo como foram escritos; a posição na lista é a ordem.</summary>
 public sealed record OpcaoNoDocumento(int PosicaoNoDocumento, string? Codigo, string? Rotulo);
+
+/// <summary>As opções de um dado e as quantidades como vieram no documento.</summary>
+public sealed record OpcoesDoDadoNoDocumento(int PosicaoNoDocumento, string? DadoCodigo, IReadOnlyList<OpcaoNoDocumento> Opcoes, int? QuantidadeMinimaDeEscolhas, int? QuantidadeMaximaDeEscolhas);

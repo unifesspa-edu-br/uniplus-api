@@ -86,15 +86,6 @@
           "$ref": "#/$defs/impedimento"
         }
       ]
-    },
-    "opcoes": {
-      "title": "Opções declaradas",
-      "description": "Opções de resposta definidas pelo processo, para fato cujos valores vêm do processo. Cada código é único no fato.",
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "$ref": "#/$defs/opcao"
-      }
     }
   },
   "$defs": {
