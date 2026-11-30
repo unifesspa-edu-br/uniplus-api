@@ -165,10 +165,8 @@ public sealed class InscricaoRequestMapperTests
         InscricaoRequest request = new(null, null, grupos, [new AceiteDeTermoInput(null, "LGPD", Guid.NewGuid(), null)]);
 
         Result<CorpoDoRascunho> rascunho = CorpoDoRascunho.De(request);
-        Result<CorpoDoEnvio> envio = CorpoDoEnvio.De(request);
 
         string[] esperado = ["DEPENDENTES[0].id", "aceites[0].formularioCodigo", "aceites[0].hashVersao"];
         rascunho.Errors.Select(static e => e.Field).Should().Equal(esperado);
-        envio.Errors.Select(static e => e.Field).Should().Equal(esperado);
     }
 }

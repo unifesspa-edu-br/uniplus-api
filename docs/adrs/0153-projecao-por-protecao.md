@@ -242,6 +242,8 @@ Descartados também, dentro da opção escolhida: a permissão de acesso ao reso
 
 ## Mais informações
 
+- [ADR-0182 — CPF mascarado também ao titular](0182-cpf-mascarado-tambem-ao-titular.md)
+
 - **Emenda a [ADR-0081](0081-lgpd-by-design-dto-por-permissao.md):** o DTO por permissão é substituído pelo DTO único classificado, com o projetor como controle primário; a defesa secundária passa de mascarar a omitir; a "visão controlada" da emenda 1.3 é a projeção na aplicação.
 - **Emenda a [ADR-0151](0151-catalogo-de-permissoes-em-codigo-por-modulo.md):** o `[Permissao]` declara a natureza, e a unicidade do par entra nas conferências da subida.
 - **Responde à pendência da [ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md)** ("Proteção dos valores"): o fato cadastrado em tempo de execução é projetado pela classificação e pela base legal congeladas no processo. O armazenamento e a cifra seguem a ADR-0141 e a ADR-0121.

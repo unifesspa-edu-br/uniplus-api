@@ -183,7 +183,7 @@ internal static class ItensDaInscricao
         _ => true,
     };
 
-    private static JsonElement Mascarado(JsonElement bruto, bool ehCpf)
+    internal static JsonElement Mascarado(JsonElement bruto, bool ehCpf)
     {
         string? texto = bruto.ValueKind == JsonValueKind.String ? bruto.GetString() : null;
         string mascara = ehCpf && texto is not null && Cpf.Criar(texto) is { IsSuccess: true } cpf ? cpf.Value!.Mascarado : MascaraTotal;

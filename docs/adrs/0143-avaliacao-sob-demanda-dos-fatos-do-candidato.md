@@ -61,4 +61,6 @@ As respostas do candidato determinam as modalidades em que ele concorre (UNI-REQ
 
 ## Mais informações
 
+- [ADR-0182 — CPF mascarado também ao titular](0182-cpf-mascarado-tambem-ao-titular.md)
+
 - [ADR-0131](0131-portal-como-bff-publico-de-dominio.md), [ADR-0139](0139-interpretador-de-regras-de-formulario-no-front.md), [ADR-0141](0141-respostas-da-inscricao-em-tabela.md).

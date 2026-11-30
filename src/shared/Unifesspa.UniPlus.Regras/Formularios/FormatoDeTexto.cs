@@ -38,6 +38,8 @@ public sealed record FormatoDeTexto : RestricaoValor
         Formato = formato;
     }
 
+    public static bool EhCpf(string? formato) => string.Equals(formato, FormatoTexto.Cpf.Codigo(), StringComparison.Ordinal);
+
     internal static string? Violacao(string formato) =>
         FormasCanonicas.ContainsKey(formato) ? null : $"O formato de texto '{formato}' não é do vocabulário do catálogo.";
 

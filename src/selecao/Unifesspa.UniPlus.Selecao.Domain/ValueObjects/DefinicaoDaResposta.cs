@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using System.Text.Json;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -27,6 +28,13 @@ public sealed record DefinicaoDaResposta(
     /// cifra dos demais fatos sensíveis — deficiência, saúde, atendimento — é decisão à parte.
     /// </summary>
     private static readonly HashSet<string> FatosComCifraIndividual = new(["IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"], StringComparer.Ordinal);
+
+    public bool EhCpf => FormatoDeTexto.EhCpf(Formato);
+
+    public bool EhAMascaraDoGravado(JsonElement recebido, JsonElement gravado) =>
+        EhCpf && recebido.ValueKind == JsonValueKind.String && gravado.ValueKind == JsonValueKind.String
+        && Cpf.Criar(gravado.GetString()) is { IsSuccess: true } cpf
+        && string.Equals(recebido.GetString(), cpf.Value!.Mascarado, StringComparison.Ordinal);
 
     /// <summary>A resposta é gravada cifrada: número de documento ou dado com cifra individual.</summary>
     public bool Cifrada => Identificador || CifraIndividual;

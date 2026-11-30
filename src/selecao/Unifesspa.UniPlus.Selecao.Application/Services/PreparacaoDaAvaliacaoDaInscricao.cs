@@ -41,7 +41,13 @@ public sealed class PreparacaoDaAvaliacaoDaInscricao(IConferenciaEnderecoGeo con
         ArgumentNullException.ThrowIfNull(conferenciaEnderecoGeo);
         ArgumentNullException.ThrowIfNull(arquivos);
 
-        IReadOnlyDictionary<string, JsonElement> respostas = inscricao.Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas);
+        PreenchimentoDoCandidato gravado = inscricao.Formulario.Preenchimento;
+        respostasRecebidas = gravado.RespostasComOCpfGravadoNoLugarDaMascara(respostasRecebidas, contexto.Admitidas.Definicoes);
+        gruposRecebidos = gruposRecebidos.ToDictionary(static g => g.Key, g => (IReadOnlyList<OcorrenciaRespondida>)[.. g.Value.Select(o => o with
+        {
+            Respostas = gravado.RespostasDaOcorrenciaComOCpfGravadoNoLugarDaMascara(g.Key, o.Id, o.Respostas, contexto.Admitidas.Definicoes),
+        })], StringComparer.Ordinal);
+        IReadOnlyDictionary<string, JsonElement> respostas = gravado.RespostasAposMesclar(respostasRecebidas);
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos = MesclarGrupos(inscricao, gruposRecebidos);
         Dictionary<string, FatoResolvido> derivados = await ApurarDerivadosAsync(inscricao, contexto, respostasRecebidas, respostas, cancellationToken).ConfigureAwait(false);
 
