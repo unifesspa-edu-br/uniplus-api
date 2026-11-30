@@ -9,16 +9,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O identificador estável de cada item de lista que o campo de uma causa atravessa. A causa aponta a fase, a etapa, o recurso e a
-/// banca pela posição canônica deles, e entre a recusa e a nova leitura outra pessoa pode gravar o processo e mudar as posições; o
+/// O identificador estável de cada item de lista que o campo de uma causa atravessa. A causa aponta a fase, a etapa, o recurso, a banca e o
+/// formulário pela posição canônica deles, e entre a recusa e a nova leitura outra pessoa pode gravar o processo e mudar as posições; o
 /// identificador deixa o cliente achar o item certo mesmo assim. A fase se identifica pelo código do tipo de fase, que é único no
-/// cronograma; a etapa, o recurso e a banca, pelo identificador deles. A banca vem depois da fase ou da etapa em que está; a causa
+/// cronograma; o formulário, pelo próprio código; a etapa, o recurso e a banca, pelo identificador deles. A banca vem depois da fase ou da etapa em que está; a causa
 /// que se refere à fase ou à etapa inteira, sem apontar uma banca, fica só com a fase ou a etapa. O item que não existe mais não
 /// aponta outro: o identificador que não acha item nenhum deixa a causa na lista que o contém. Roda antes de o campo virar ponteiro
 /// do documento, porque o índice que ele lê é o canônico.
 /// </summary>
 public static class IdentificacaoDosItensDaCausa
 {
+    private const string ListaDosFormularios = "formularios";
     private const string ListaDasEtapas = "etapas";
     private const string ListaDosRecursos = "recursos";
 
@@ -45,8 +46,18 @@ public static class IdentificacaoDosItensDaCausa
             return DaFase(fase, configuracao);
         }
 
-        return Ler(campo, ListaDasEtapas) is { } etapa ? DaEtapa(etapa, configuracao) : [];
+        if (Ler(campo, ListaDasEtapas) is { } etapa)
+        {
+            return DaEtapa(etapa, configuracao);
+        }
+
+        return Ler(campo, ListaDosFormularios) is { } formulario ? DoFormulario(formulario, configuracao) : [];
     }
+
+    private static IEnumerable<IdentificadorDoItem> DoFormulario(ItemDoCaminho caminho, ConfiguracaoDeclarada configuracao) =>
+        configuracao.Coleta.Formularios.ElementAtOrDefault(caminho.Posicao) is { } formulario
+            ? [new(ListaDosFormularios, formulario.Codigo.Valor)]
+            : [];
 
     private static IEnumerable<IdentificadorDoItem> DaFase(ItemDoCaminho caminho, ConfiguracaoDeclarada configuracao)
     {

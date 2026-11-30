@@ -10813,7 +10813,8 @@
         "Atualização de um modelo de formulário",
         "Gravação dos itens do formulário",
         "Gravação do formulário do processo",
-        "Gravação dos termos do formulário"
+        "Gravação dos termos do formulário",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -10828,7 +10829,8 @@
         "Retire a citação ao dado de integração externa. Se a decisão depende dele, use na regra um dado que o candidato responde."
       ],
       "ondeAparece": [
-        "Publicação de processo seletivo"
+        "Publicação de processo seletivo",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -10848,7 +10850,8 @@
       "ondeAparece": [
         "Criação de um modelo de formulário",
         "Atualização de um modelo de formulário",
-        "Gravação dos itens do formulário"
+        "Gravação dos itens do formulário",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -10876,7 +10879,8 @@
         "Remoção do formulário do processo",
         "Aplicação de modelo de formulário",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -10897,7 +10901,8 @@
         "Criação de um modelo de formulário",
         "Atualização de um modelo de formulário",
         "Gravação dos itens do formulário",
-        "Gravação do formulário do processo"
+        "Gravação do formulário do processo",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -10937,7 +10942,8 @@
       "ondeAparece": [
         "Criação de um modelo de formulário",
         "Atualização de um modelo de formulário",
-        "Gravação dos itens do formulário"
+        "Gravação dos itens do formulário",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -11369,7 +11375,8 @@
         "Criação de um modelo de formulário",
         "Atualização de um modelo de formulário",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -11535,7 +11542,8 @@
         "Publicação inicial do processo seletivo",
         "Retificação em ato único",
         "Pré-visualização do processo seletivo",
-        "Apresentação do formulário do rascunho"
+        "Apresentação do formulário do rascunho",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -11652,7 +11660,8 @@
         "Gravação dos itens do formulário",
         "Aplicação de modelo de formulário",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -11709,7 +11718,8 @@
         "Gravação dos itens do formulário",
         "Aplicação de modelo de formulário",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -12439,7 +12449,8 @@
         "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um fato derivado por regra",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -12503,7 +12514,8 @@
         "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um fato derivado por regra",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -12535,7 +12547,8 @@
         "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um fato derivado por regra",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -12568,7 +12581,8 @@
         "Atualização de uma modalidade de concorrência",
         "Definição das regras padrão de um fato derivado por regra",
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -17703,7 +17717,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -17719,7 +17734,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -17735,7 +17751,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20011,6 +20028,9 @@
       ],
       "comoResolver": [
         "Use a classificação aprovada para o fato no catálogo e confira se foi copiada corretamente para a configuração."
+      ],
+      "ondeAparece": [
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20025,7 +20045,8 @@
         "Tente de novo. Se a recusa persistir, informe a equipe do Uni+ com o código deste erro e o fato envolvido."
       ],
       "ondeAparece": [
-        "Configuração dos fatos coletados de um processo seletivo"
+        "Configuração dos fatos coletados de um processo seletivo",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20373,7 +20394,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20389,7 +20411,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20479,7 +20502,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20510,7 +20534,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20543,7 +20568,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20592,7 +20618,8 @@
         "Ajuste o início do envio para o início da fase ou depois."
       ],
       "ondeAparece": [
-        "Publicação e retificação da configuração do processo seletivo"
+        "Publicação e retificação da configuração do processo seletivo",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20607,7 +20634,8 @@
         "Ajuste os extremos do envio; os extremos ausentes vêm da fase."
       ],
       "ondeAparece": [
-        "Publicação e retificação da configuração do processo seletivo"
+        "Publicação e retificação da configuração do processo seletivo",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20622,7 +20650,8 @@
         "Ajuste o fim do envio para o fim da fase ou antes."
       ],
       "ondeAparece": [
-        "Publicação e retificação da configuração do processo seletivo"
+        "Publicação e retificação da configuração do processo seletivo",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -20638,7 +20667,8 @@
         "Ajuste o prazo do formulário para abranger todo o período de inscrição."
       ],
       "ondeAparece": [
-        "Publicação e retificação do processo seletivo"
+        "Publicação e retificação do processo seletivo",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -25148,7 +25178,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -25166,7 +25197,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -25212,7 +25244,8 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {
@@ -28239,7 +28272,8 @@
         "Se a recusa aparecer, a causa está na configuração do processo ou na regra de derivação do cadastro de fatos, e não no pedido enviado. Procure a equipe técnica do Uni+ e, se a causa for a regra de derivação, quem administra o cadastro de fatos."
       ],
       "ondeAparece": [
-        "Retificação em ato único"
+        "Retificação em ato único",
+        "Quando o campo é de um formulário, na publicação e na retificação em ato único, a resposta traz o código do formulário em `identificadores`, no formato `[{\"lista\": \"formularios\", \"identificador\": \"<código do formulário>\"}]`."
       ]
     },
     {

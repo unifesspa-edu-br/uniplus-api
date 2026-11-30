@@ -408,7 +408,7 @@
                       },
                       "identificador": {
                         "type": "string",
-                        "description": "O identificador est\u00E1vel do item: um c\u00F3digo de cat\u00E1logo ou um identificador opaco, nunca dado pessoal."
+                        "description": "O identificador est\u00E1vel do item: o c\u00F3digo do tipo de fase, o c\u00F3digo do formul\u00E1rio ou um identificador opaco; nunca dado pessoal."
                       }
                     }
                   },

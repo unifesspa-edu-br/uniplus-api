@@ -227,7 +227,7 @@ public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocume
             Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
             {
                 ["lista"] = Texto("O nome da lista, como aparece no caminho do campo."),
-                ["identificador"] = Texto("O identificador estável do item: um código de catálogo ou um identificador opaco, nunca dado pessoal."),
+                ["identificador"] = Texto("O identificador estável do item: o código do tipo de fase, o código do formulário ou um identificador opaco; nunca dado pessoal."),
             },
         },
     };
