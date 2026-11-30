@@ -120,9 +120,9 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     {
         // A regra de homologação do processo conforme confirma a edição 2026 do INEP, que o processo precisa declarar.
         Exigir(processo.DefinirOpcoesDeclaradas(
-            Regras.Services.EdicaoDoEnem.Fato,
+            Regras.Services.EdicoesDoEnem.Fato,
             [.. new[] { Edicao, EdicaoDaRegraDeHomologacao }.Select(static (edicao, ordem) =>
-                OpcaoDeclaradaFato.Criar(Regras.Services.EdicaoDoEnem.Fato, edicao, edicao, ordem).Value!)]));
+                OpcaoDeclaradaFato.Criar(Regras.Services.EdicoesDoEnem.Fato, edicao, edicao, ordem).Value!)]));
 
         FatoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
         Exigir(processo.DefinirItens([.. basicos, FormularioDeTeste.CampoDaEdicaoDoEnem(basicos.Max(static f => f.Ordem) + 1)]));

@@ -162,7 +162,7 @@ internal static class PassosDoEnvelopeFechado
     }
 
     // Passos 6, 7 e 7b — desempate e regras de eliminação referenciam a etapa Objetiva, já com Id real;
-    // a classificação baseada em ENEM exige ao menos uma edição declarada para o fato EDICAO_ENEM.
+    // a classificação baseada em ENEM exige ao menos uma edição declarada para o fato EDICOES_DO_ENEM.
     internal static async Task DeclararDesempateEClassificacaoAsync(Cenario c)
     {
         await ExecutarPassoAsync(() => c.Ctx.PutReferenciaTemporalFatosAsync(), HttpStatusCode.NoContent, "PUT referencia-temporal-fatos", "/referencia-temporal-fatos");
@@ -172,8 +172,8 @@ internal static class PassosDoEnvelopeFechado
         await ExecutarPassoAsync(
             () => c.Ctx.PutClassificacaoAsync(c.ObjetivaId, c.ResolucaoPesoAreaEnem), HttpStatusCode.NoContent, "PUT classificacao", "/classificacao");
         await ExecutarPassoAsync(
-            () => c.Ctx.PutOpcoesDeclaradasAsync("EDICAO_ENEM", [new { codigo = "2026", rotulo = "2026" }]),
-            HttpStatusCode.NoContent, "PUT fatos/EDICAO_ENEM/opcoes", "/fatos/EDICAO_ENEM/opcoes");
+            () => c.Ctx.PutOpcoesDeclaradasAsync("EDICOES_DO_ENEM", [new { codigo = "2026", rotulo = "2026" }]),
+            HttpStatusCode.NoContent, "PUT fatos/EDICOES_DO_ENEM/opcoes", "/fatos/EDICOES_DO_ENEM/opcoes");
     }
 
     // Passo 9 — formulário de inscrição, respondido na fase que coleta a inscrição, e os itens dele

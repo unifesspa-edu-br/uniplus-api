@@ -264,9 +264,9 @@ public static class FatoCandidatoSeed
         // edições que o processo admite, declaradas por ele (ADR-0136, fonte PROCESSO), nunca
         // uma lista fixa no código. Só existe em processo com classificação baseada em ENEM
         // (ProcessoSeletivo.DefinirOpcoesDeclaradas recusa fora desse caso).
-        new(SeedId(49), EdicaoDoEnem.Fato, "Edição do ENEM", "Edição do ENEM cujas notas são importadas para a classificação do candidato.",
-            TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, FonteValoresFato.OpcoesDoProcesso,
-            PontoResolucaoInscricao, $"CAMPO_FORMULARIO:{EdicaoDoEnem.Fato}",
+        new(SeedId(49), EdicoesDoEnem.Fato, "Edições do ENEM", "Edições do ENEM cujas notas são importadas para a classificação do candidato.",
+            TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.VariosValores, FonteValoresFato.OpcoesDoProcesso,
+            PontoResolucaoInscricao, $"CAMPO_FORMULARIO:{EdicoesDoEnem.Fato}",
             ClassificacaoDeProtecao.Pessoal, FinalidadeImportacaoDeNotasDoEnem),
 
         new(SeedId(61), "CIDADE_DE_PROVA", "Cidade de prova", "Cidade de prova escolhida pelo candidato entre as cidades de aplicação da prova.",

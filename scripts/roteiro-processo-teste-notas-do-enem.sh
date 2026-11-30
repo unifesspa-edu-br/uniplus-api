@@ -210,7 +210,7 @@ respostas_da_persona() {
             bairro: $p.bairro, distrito: null, cidade: {codigoIbge: $g.codigoIbge, nome: $g.cidade, uf: $g.uf},
             latitude: null, longitude: null, nivelResolucao: null, origem: null
         },
-        COR_RACA: "BRANCA", EDICAO_ENEM: $edicao, FORMA_CONCLUSAO_EM: "REGULAR", ONDE_CURSOU_EM: "PRIVADA",
+        COR_RACA: "BRANCA", EDICOES_DO_ENEM: [$edicao], FORMA_CONCLUSAO_EM: "REGULAR", ONDE_CURSOU_EM: "PRIVADA",
         SOLICITA_FATOR_ATENUACAO: false, PCD: false, CONCORRER_PCD: false, CONCORRER_EP: false,
         INDIGENA: false, QUILOMBOLA: false, CONCORRER_PPI: false, CONCORRER_Q: false,
         BAIXA_RENDA: false, CONCORRER_RENDA: false

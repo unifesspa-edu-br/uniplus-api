@@ -833,7 +833,7 @@ definir_edicoes_enem() {
     log "Declarar as edições do ENEM admitidas (2024, 2025 e 2026)"
     # Item 1.2: o candidato escolhe a edição entre as três, sem troca depois do
     # fim da inscrição (itens 5.2 e 5.3).
-    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/fatos/EDICAO_ENEM/opcoes" '{
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/fatos/EDICOES_DO_ENEM/opcoes" '{
         "opcoes": [
             {"codigo": "2024", "rotulo": "ENEM 2024"},
             {"codigo": "2025", "rotulo": "ENEM 2025"},

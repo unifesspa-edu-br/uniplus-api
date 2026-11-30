@@ -65,7 +65,7 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         JsonObject formulario = FormularioComTermosNoEnvelope.Formulario("INSCRICAO");
         formulario["paginas"]!.AsArray().Insert(0, FormularioComTermosNoEnvelope.Pagina("PAGINA", 0, "SECAO", null));
         formulario["paginas"]![1]!["ordem"] = 1;
-        JsonObject fato = ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Fato("EDICAO_ENEM", 0);
+        JsonObject fato = ConferenciaDoVocabularioRecusadaNoEnvelopeTests.Fato("EDICOES_DO_ENEM", 0);
         fato["rotulo"] = valor;
         JsonObject documento = FormularioComTermosNoEnvelope.Documento(formulario);
         documento["dadosDosFormularios"] = new JsonArray(fato);
