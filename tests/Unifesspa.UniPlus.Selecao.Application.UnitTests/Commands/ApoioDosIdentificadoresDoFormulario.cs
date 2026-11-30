@@ -60,8 +60,8 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
             PercentualDaReservaLegal = 1m,
             RegraDeDistribuicao = RegrasDoCatalogoDeTeste.DistribuicaoInstitucional.Referencia(),
             Modalidades = [modalidade],
-        }, new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
-        _cenario.Processo.DefinirDistribuicaoVagas([oferta], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        _cenario.Processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
     public void DeclararFormularioNaFaseDeIsencao(bool obrigatorio)
@@ -113,36 +113,36 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
 
     public void AlterarCatalogo(bool formaIncoerente)
     {
-        FatoCandidatoView fato = FatoCitadoDeTeste.FatoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
-        fato = formaIncoerente ? fato with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) }
-            : fato with { Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), Binding = "REGRA_DE_CALCULO:TEM_RENDA" };
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[fato]));
-        _cenario.Servicos.ComCatalogoDeFatos(catalogo);
+        DadoCandidatoView dado = DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
+        dado = formaIncoerente ? dado with { Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao) }
+            : dado with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), Binding = "REGRA_DE_CALCULO:TEM_RENDA" };
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[dado]));
+        _cenario.Servicos.ComCatalogoDeDados(catalogo);
     }
 
     public void AlterarDominioCitadoPeloGrupo()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!)]).Value!;
-        FatoColetado[] itens = [.. _cenario.Processo.FatosColetados];
+        DadoColetado[] itens = [.. _cenario.Processo.DadosColetados];
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", itens.Max(static f => f.Ordem) + 1)
             .NaSecao(FormularioDeTeste.Secao).ComOcorrencias(0, 10).ExibidoQuando(predicado)
-            .ComCampos(FatoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 0).ComRotulo("Menor sob guarda").Construir()).Construir();
-        Result definido = _cenario.Processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [grupo]);
+            .ComCampos(DadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 0).ComRotulo("Menor sob guarda").Construir()).Construir();
+        Result definido = _cenario.Processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, itens, [grupo]);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         ConfigurarCatalogoDoGrupo();
     }
 
     private void ConfigurarCatalogoDoGrupo()
     {
-        FatoCandidatoView vivo = FatoCitadoDeTeste.FatoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
-        FatoCandidatoView membro = vivo with { Codigo = "MENOR_SOB_GUARDA", Binding = "CAMPO_FORMULARIO:MENOR_SOB_GUARDA", Escopo = CodigoComRotulo<EscopoFato>.De(EscopoFato.MembroGrupo) };
-        IReadOnlyList<FatoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Com([vivo, membro]).Select(static f => f.Codigo != "COR_RACA" ? f : f with
+        DadoCandidatoView vivo = DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
+        DadoCandidatoView membro = vivo with { Codigo = "MENOR_SOB_GUARDA", Binding = "CAMPO_FORMULARIO:MENOR_SOB_GUARDA", Escopo = CodigoComRotulo<EscopoDado>.De(EscopoDado.MembroGrupo) };
+        IReadOnlyList<DadoCandidatoView> catalogo = [.. CatalogoDoConjuntoBasico.Com([vivo, membro]).Select(static f => f.Codigo != "COR_RACA" ? f : f with
         { ValoresDominio = [.. f.ValoresDominio!.Where(static v => v != "PRETA")], ValoresDominioDeclarados = [.. f.ValoresDominioDeclarados!.Where(static v => v.Codigo != "PRETA")] })];
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
         leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
-        _cenario.Servicos.ComCatalogoDeFatos(leitor);
+        _cenario.Servicos.ComCatalogoDeDados(leitor);
     }
 
     public async Task<Result> CongelarAsync()
@@ -151,28 +151,28 @@ internal sealed class ApoioDosIdentificadoresDoFormulario(OperacaoQueCongela ope
         return resultado;
     }
 
-    public void TornarFatoCitadoIntegracao()
+    public void TornarDadoCitadoIntegracao()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!)]).Value!;
-        FatoColetado item = FatoColetadoDeTeste.Como(_cenario.Processo.FatosColetados.Single(f => f.FatoCodigo == FatoCitadoDeTeste.Fato))
+        DadoColetado item = DadoColetadoDeTeste.Como(_cenario.Processo.DadosColetados.Single(f => f.DadoCodigo == DadoCitadoDeTeste.Dado))
             .ExibidoQuando(predicado).Construir();
-        _cenario.Processo.DefinirItens([.. _cenario.Processo.FatosColetados.Where(f => f.FatoCodigo != item.FatoCodigo), item]).IsSuccess.Should().BeTrue();
-        FatoCandidatoView vivo = FatoCitadoDeTeste.FatoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
-        IReadOnlyList<FatoCandidatoView> fatos = CatalogoDoConjuntoBasico.Com([vivo, FatoCitadoDeTeste.FatoNovoDoCatalogo(vivo)]);
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
-        leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns([.. fatos.Select(static f => f.Codigo == "COR_RACA"
-            ? f with { Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Integracao) } : f)]);
-        _cenario.Servicos.ComCatalogoDeFatos(leitor);
+        _cenario.Processo.DefinirItens([.. _cenario.Processo.DadosColetados.Where(f => f.DadoCodigo != item.DadoCodigo), item]).IsSuccess.Should().BeTrue();
+        DadoCandidatoView vivo = DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
+        IReadOnlyList<DadoCandidatoView> dados = CatalogoDoConjuntoBasico.Com([vivo, DadoCitadoDeTeste.DadoNovoDoCatalogo(vivo)]);
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
+        leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns([.. dados.Select(static f => f.Codigo == "COR_RACA"
+            ? f with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Integracao) } : f)]);
+        _cenario.Servicos.ComCatalogoDeDados(leitor);
     }
 
     public void RetirarValoresDoCatalogo()
     {
-        FatoCandidatoView vivo = FatoCitadoDeTeste.FatoDoCatalogo(Unifesspa.UniPlus.Regras.Enums.TipoDoDado.SimOuNao, "PESSOAL");
-        IReadOnlyList<FatoCandidatoView> fatos = CatalogoDoConjuntoBasico.Com([vivo, FatoCitadoDeTeste.FatoNovoDoCatalogo(vivo)]);
-        IFatoCandidatoReader leitor = Substitute.For<IFatoCandidatoReader>();
-        leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns([.. fatos.Select(static f => f.Codigo == "COR_RACA"
+        DadoCandidatoView vivo = DadoCitadoDeTeste.DadoDoCatalogo(Unifesspa.UniPlus.Regras.Enums.TipoDoDado.SimOuNao, "PESSOAL");
+        IReadOnlyList<DadoCandidatoView> dados = CatalogoDoConjuntoBasico.Com([vivo, DadoCitadoDeTeste.DadoNovoDoCatalogo(vivo)]);
+        IDadoCandidatoReader leitor = Substitute.For<IDadoCandidatoReader>();
+        leitor.ListarAsync(Arg.Any<CancellationToken>()).Returns([.. dados.Select(static f => f.Codigo == "COR_RACA"
             ? f with { ValoresDominio = null, ValoresDominioDeclarados = null } : f)]);
-        _cenario.Servicos.ComCatalogoDeFatos(leitor);
+        _cenario.Servicos.ComCatalogoDeDados(leitor);
     }
 }

@@ -63,7 +63,7 @@ public sealed class IdentificacaoDosItensDaCausaTests
     [Theory(DisplayName = "A causa no formulário leva o código, inclusive nos itens internos")]
     [InlineData("formularios[0]")]
     [InlineData("formularios[0].fimDoEnvio")]
-    [InlineData("formularios[0].paginas[0].itens[0].fatoCodigo")]
+    [InlineData("formularios[0].paginas[0].itens[0].dadoCodigo")]
     public void Identificar_CausaNoFormulario_LevaOCodigo(string campo)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();

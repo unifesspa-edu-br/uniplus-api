@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -16,15 +16,15 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class IdentificadoresNaConferenciaDasRegrasTests
 {
     [Theory]
-    [InlineData(0, GrafoFormularioErrorCodes.CitaFatoNaoConhecido, "formularios[0].itens[0].exibicao[0][0].codigoDoDado")]
-    [InlineData(1, GrafoFormularioErrorCodes.CitaFatoPosterior, "formularios[0].itens[0].exibicao[0][0].codigoDoDado")]
+    [InlineData(0, GrafoFormularioErrorCodes.CitaDadoNaoConhecido, "formularios[0].itens[0].exibicao[0][0].codigoDoDado")]
+    [InlineData(1, GrafoFormularioErrorCodes.CitaDadoPosterior, "formularios[0].itens[0].exibicao[0][0].codigoDoDado")]
     [InlineData(2, GrafoFormularioErrorCodes.GrafoComCiclo, "formularios[0]")]
-    [InlineData(3, GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo, "formularios[0].itens[0].exibicao[0][0].codigoDoDado")]
+    [InlineData(3, GrafoFormularioErrorCodes.CitaDadoDeMembroForaDoGrupo, "formularios[0].itens[0].exibicao[0][0].codigoDoDado")]
     public void Conferir_RegraRecusada_IdentificaFormulario(int caso, string codigo, string campo)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", out _);
         ColetaDoFormulario coleta = Coleta(processo, caso);
-        ConhecimentoDosFatos conhecimento = new([coleta], CatalogoDosFatosCitados.Vazio, processo.CronogramaFases);
+        ConhecimentoDosDados conhecimento = new([coleta], CatalogoDosDadosCitados.Vazio, processo.CronogramaFases);
         IReadOnlyList<FieldError> causas = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento);
         FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(causas, processo.Declaracao()).Single(c => c.Error.Code == codigo);
         recusa.Field.Should().Be(campo);
@@ -32,17 +32,17 @@ public sealed class IdentificadoresNaConferenciaDasRegrasTests
     }
 
     [Fact]
-    public void Conferir_FatoAusenteDeVersaoPublicada_IdentificaFormulario()
+    public void Conferir_DadoAusenteDeVersaoPublicada_IdentificaFormulario()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo", out _);
-        processo.DefinirItens([FatoColetadoDeTeste.Coletando("ALVO", 0).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
-        FatosDasVersoesPublicadas publicadas = VersoesPublicadasDeTeste.SoAVigente(processo);
+        processo.DefinirItens([DadoColetadoDeTeste.Coletando("ALVO", 0).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+        DadosDasVersoesPublicadas publicadas = VersoesPublicadasDeTeste.SoAVigente(processo);
         FaseCronograma posterior = FasePosterior();
         ColetaDoFormulario[] coletas = [.. OrdemDaConfiguracao.Formularios(processo.Declaracao().Coleta.Formularios).Select(f => ColetaParaVersao(f, posterior))];
-        ConhecimentoDosFatos conhecimento = new(coletas, CatalogoDosFatosCitados.Vazio, [.. processo.CronogramaFases, posterior])
+        ConhecimentoDosDados conhecimento = new(coletas, CatalogoDosDadosCitados.Vazio, [.. processo.CronogramaFases, posterior])
         { Publicadas = HistoricoDasVersoesPublicadas.Lido(publicadas) };
         IReadOnlyList<FieldError> causas = ConferenciaDasRegrasDosFormularios.Conferir(conhecimento);
-        FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(causas, processo.Declaracao()).Single(c => c.Error.Code == "Retificacao.FatoAusenteDeVersaoPublicada");
+        FieldError recusa = IdentificacaoDosItensDaCausa.Identificar(causas, processo.Declaracao()).Single(c => c.Error.Code == "Retificacao.DadoAusenteDeVersaoPublicada");
         recusa.Field.Should().Be("formularios[0].itens[0].exibicao[0][0].codigoDoDado");
         recusa.Identificadores.Should().Equal(new IdentificadorDoItem("formularios", "HABILITACAO"));
     }
