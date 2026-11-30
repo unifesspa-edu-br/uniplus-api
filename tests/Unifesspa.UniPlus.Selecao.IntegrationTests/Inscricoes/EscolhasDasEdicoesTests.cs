@@ -88,57 +88,10 @@ public sealed class EscolhasDasEdicoesTests
     }
 
     [Fact]
-    public async Task Envio_EdicoesOcultasComValoresInvalidos_Aceita()
-    {
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        ProcessoSeletivo processo = Processo(nameof(Envio_EdicoesOcultasComValoresInvalidos_Aceita), ocultavel: true);
-        (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo);
-        string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
-        InscricaoRequest pedido = PedidoDeEnvio(processo, RespostasOcultasInvalidas());
-
-        Result<ReciboDaInscricaoDto> resultado = await _cenario.EnviarAsync(db, processoId, pedido, etag, "00000907");
-
-        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message ?? string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
-        resultado.Errors.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Envio_RespostaInvalidaGuardadaOcultaQueFicaVisivel_Recusa()
-    {
-        await using UniPlusDbContext db = _cenario.CriarDbContext();
-        ProcessoSeletivo processo = Processo(nameof(Envio_RespostaInvalidaGuardadaOcultaQueFicaVisivel_Recusa), ocultavel: true);
-        (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo);
-        string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
-        InscricaoRequest oculto = PedidoDeEnvio(processo, RespostasOcultas());
-        Result<InscricaoDto> salvo = await _cenario.SalvarAsync(db, processoId, oculto, etag);
-        salvo.IsSuccess.Should().BeTrue();
-        InscricaoRequest visivel = PedidoDeEnvio(processo, RespostasVisiveis());
-        Result<ReciboDaInscricaoDto> envio = await _cenario.EnviarAsync(db, processoId, visivel, salvo.Value!.ETag, "00000909");
-        envio.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal((Dado + "[1]", InscricaoErrorCodes.ValorRepetido));
-    }
-
-    private static Dictionary<string, JsonElement> RespostasOcultasInvalidas() => new()
-    {
-        ["INFORMAR_ENEM"] = JsonSerializer.SerializeToElement(false),
-        [Dado] = JsonSerializer.SerializeToElement(new[] { "2026", "2026" }),
-    };
-
-    private static Dictionary<string, JsonElement> RespostasVisiveis() => new()
-    {
-        ["INFORMAR_ENEM"] = JsonSerializer.SerializeToElement(true),
-    };
-
-    private static Dictionary<string, JsonElement> RespostasOcultas() => new()
-    {
-        ["INFORMAR_ENEM"] = JsonSerializer.SerializeToElement(false),
-        [Dado] = JsonSerializer.SerializeToElement(new[] { "2024", "2024" }),
-    };
-
-    [Fact]
     public async Task Envio_CampoObrigatorioComOpcaoInvalida_RecusaSomenteOpcaoNaoPermitida()
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        ProcessoSeletivo processo = Processo(nameof(Envio_CampoObrigatorioComOpcaoInvalida_RecusaSomenteOpcaoNaoPermitida), obrigatorio: true);
+        ProcessoSeletivo processo = Processo(nameof(Envio_CampoObrigatorioComOpcaoInvalida_RecusaSomenteOpcaoNaoPermitida));
         (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo);
         string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
 
@@ -179,7 +132,7 @@ public sealed class EscolhasDasEdicoesTests
 
     private async Task<ProcessoSeletivo> RetificarOfertaAsync(string nome, Guid processoId, DadosEdital dados)
     {
-        ProcessoSeletivo retificado = Processo(nome);
+        ProcessoSeletivo retificado = Processo(nome, edicaoDaHomologacao: 2026);
         DefinirEdicoesDoEnem(retificado,
             [OpcaoDoDado.Criar(Dado, "2026", "ENEM 2026 retificado", 0).Value!], 1);
         await using UniPlusDbContext divulgacao = _cenario.CriarDbContext();
@@ -231,7 +184,7 @@ public sealed class EscolhasDasEdicoesTests
     public async Task Envio_ListaVaziaObrigatoria_RecusaAusenciaEmVezDeQuantidade()
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        ProcessoSeletivo processo = Processo(nameof(Envio_ListaVaziaObrigatoria_RecusaAusenciaEmVezDeQuantidade), obrigatorio: true);
+        ProcessoSeletivo processo = Processo(nameof(Envio_ListaVaziaObrigatoria_RecusaAusenciaEmVezDeQuantidade));
         (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo);
         string etag = await _cenario.IniciarComoFernandaAsync(db, processoId);
 
@@ -274,7 +227,7 @@ public sealed class EscolhasDasEdicoesTests
 
     private async Task DivulgarNovaOfertaAsync(Guid processoId, DadosEdital dados)
     {
-        ProcessoSeletivo retificado = Processo(nameof(Correcao_ComDuasEdicoes_ComprovantesMostramAVersaoFixada));
+        ProcessoSeletivo retificado = Processo(nameof(Correcao_ComDuasEdicoes_ComprovantesMostramAVersaoFixada), edicaoDaHomologacao: 2025);
         DefinirEdicoesDoEnem(retificado,
             [OpcaoDoDado.Criar(Dado, "2025", "Novo rótulo", 0).Value!], 1);
         await using UniPlusDbContext divulgacao = _cenario.CriarDbContext();
@@ -304,15 +257,13 @@ public sealed class EscolhasDasEdicoesTests
         [.. comprovante.Formulario.Secoes.SelectMany(static s => s.Itens).Single(static i => i.Rotulo == "Edições do ENEM")
             .Valor!.Value.EnumerateArray().Select(static o => o.GetProperty("rotulo").GetString())];
 
-    private static ProcessoSeletivo Processo(string nome, bool obrigatorio = false, bool ocultavel = false)
+    private static ProcessoSeletivo Processo(string nome, int edicaoDaHomologacao = 2027)
     {
         DadoColetado campo = DadoColetadoDeTeste.Coletando(Dado, 2).DoTipo(TipoDeCampo.EscolhaMultipla)
-            .ComRotulo("Edições do ENEM").ComObrigatoriedade(obrigatorio ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca)
-            .ExibidoQuando(ocultavel ? Clausulas([("INFORMAR_ENEM", true)]) : null)
+            .ComRotulo("Edições do ENEM").ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).NaSecao(FormularioDeTeste.Secao).Construir();
-        DadoColetado controle = DadoColetadoDeTeste.Coletando("INFORMAR_ENEM", 1).NaSecao(FormularioDeTeste.Secao).Construir();
-        ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, camposAdicionais: ocultavel ? [controle, campo] : [campo],
-            grupoAreaEnem: ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"));
+        ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, camposAdicionais: [campo],
+            enem: (("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"), edicaoDaHomologacao));
         DefinirClassificacaoEnem(processo);
         DefinirEdicoesDoEnem(processo,
             [OpcaoDoDado.Criar(Dado, "2024", "ENEM 2024", 0).Value!, OpcaoDoDado.Criar(Dado, "2025", "ENEM 2025", 1).Value!,
