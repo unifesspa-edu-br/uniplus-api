@@ -138,14 +138,15 @@ internal static class FormularioDoEnvioDeTeste
             new ExigenciasDeclaradas(documentos, nos),
             new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processoBase.FatosColetados], [.. processoBase.GruposColetados]), [.. processoBase.GruposColetados], [.. processoBase.Formularios], [.. processoBase.TermosExigidos],
                 [], [], null),
-            new DivulgacaoETaxaDeclaradas(null, null), null);
+            new DivulgacaoETaxaDeclaradas(null, null), null)
+        { DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)] };
     }
 
     // documentosExigidos.dataReferenciaFatos congelada: o conjunto básico traz DATA_NASCIMENTO,
     // que FAIXA_ETARIA apura contra esta data, nunca a de hoje.
     internal static VersaoConfiguracao VersaoComDataDeReferenciaFixa() => VersaoConfiguracao.Abrir(
         ProcessoId,
-        new DocumentoCongelado(Encoding.UTF8.GetBytes("""{"documentosExigidos":{"dataDeReferenciaDosDados":"2026-12-10"}}"""), "0.0.22", "canonical-json/sha256@v1", new string('a', 64)),
+        new DocumentoCongelado(Encoding.UTF8.GetBytes("""{"documentosExigidos":{"datasDeReferenciaDosDados":[{"dado":"FAIXA_ETARIA","data":"2026-12-10","faseDeOrigemId":null}]}}"""), "0.0.22", "canonical-json/sha256@v1", new string('a', 64)),
         Guid.CreateVersion7(), "user-conta-1", new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero));
 
     internal static InscricaoRequest RequestComApelidoETermoAceito(

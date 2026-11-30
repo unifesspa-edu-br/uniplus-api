@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 
 using Abstractions;
 
+using Commands.ProcessosSeletivos;
+
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.ProcessosSeletivos.Cronograma;
@@ -70,16 +72,16 @@ public static class ObterFormularioApresentadoDoRascunhoQueryHandler
         Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, catalogo);
         return avaliavel.IsFailure
             ? Result<FormularioApresentadoDoProcessoDto>.Failure(avaliavel.Error!)
-            : Projetar(processo, codigo, avaliavel.Value!, fuso.Value!);
+            : Projetar(processo, codigo, avaliavel.Value!, fuso.Value!, catalogo);
     }
 
     private static Result<FormularioApresentadoDoProcessoDto> Projetar(
-        ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinicaoAvaliavel avaliavel, TimeZoneInfo fuso)
+        ProcessoSeletivo processo, CodigoDoFormulario codigo, DefinicaoAvaliavel avaliavel, TimeZoneInfo fuso, IReadOnlyList<FatoCandidatoView> catalogo)
     {
         ConfiguracaoDeclarada declaracao = processo.Declaracao();
         return ProjecaoDoFormularioApresentado.Projetar(
             codigo, avaliavel, declaracao.Coleta, CronogramaDoProcesso.Do(declaracao.Cronograma.CronogramaFases),
-            ReferenciaTemporalDosFatos.DataReferenciaFatosEmMontagem(declaracao, fuso)) is { } formulario
+            [.. DatasDeReferenciaDosDados.ResolverEmMontagem(declaracao, CatalogoDosFatosCitadosDoVivo.De(catalogo), fuso).Select(static d => new DataDeReferenciaDoDado(d.Dado, d.Data))]) is { } formulario
             ? Result<FormularioApresentadoDoProcessoDto>.Success(DoRascunho(formulario, declaracao.Coleta.FormularioDe(codigo)!))
             : NaoEncontrado();
     }

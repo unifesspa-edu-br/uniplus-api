@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -149,14 +148,9 @@ public static class ProjecaoDoFormularioDaVersao
     private static Result<FormularioApresentadoDoProcessoDto?> ProjetarFormulario(
         ConfiguracaoLida lida, CodigoDoFormulario codigo, DocumentosDoAtoNoAcervo? acervoDaComprovacao)
     {
-        if (!TentarDataReferenciaFatos(lida.Envelope, out DateOnly? dataReferenciaFatos))
-        {
-            return ProjecaoDoCertamePublicado.Recusar<FormularioApresentadoDoProcessoDto?>("referenciaTemporalDosFatos");
-        }
-
         ConfiguracaoPublicada configuracaoPublicada = lida.Configuracao;
         return ProjecaoDoFormularioApresentado.Projetar(
-                codigo, lida.Avaliavel, configuracaoPublicada.Coleta, CronogramaDoProcesso.Do(configuracaoPublicada.Cronograma.CronogramaFases), dataReferenciaFatos) is { } formulario
+                codigo, lida.Avaliavel, configuracaoPublicada.Coleta, CronogramaDoProcesso.Do(configuracaoPublicada.Cronograma.CronogramaFases), [.. configuracaoPublicada.DatasDeReferenciaDosDados.Select(static d => new DataDeReferenciaDoDado(d.Dado, d.Data))]) is { } formulario
             ? ComporFormulario(lida, codigo, formulario, acervoDaComprovacao)
             : Result<FormularioApresentadoDoProcessoDto?>.Success(null);
     }
@@ -190,58 +184,6 @@ public static class ProjecaoDoFormularioDaVersao
         DependenciasDaAvaliacao daAvaliacao = Domain.Services.AvaliacaoDaInscricao.Dependencias(configuracao);
         DependenciasDaAvaliacao doFator = Domain.Services.AvaliacaoDaInscricao.DependenciasDoFator(configuracao, lida.Configuracao.Vagas.Fada);
         return (new DependenciasDaAvaliacaoDto(daAvaliacao.Fatos, daAvaliacao.Grupos), new DependenciasDaAvaliacaoDto(doFator.Fatos, doFator.Grupos));
-    }
-
-    /// <summary>
-    /// A mesma data de referência dos fatos que <see cref="Projetar"/> usa para montar a
-    /// apresentação — reusada pelo handler de Submeter para calcular
-    /// <c>FAIXA_ETARIA</c> na data CONGELADA na publicação, nunca na de hoje. Nula quando o
-    /// processo não declara referência temporal.
-    /// </summary>
-    public static Result<DateOnly?> ResolverDataReferenciaFatos(VersaoConfiguracao versao)
-    {
-        ArgumentNullException.ThrowIfNull(versao);
-
-        if (!EnvelopeCongelado.TentarLer(versao.ConfiguracaoCongelada, out JsonObject? envelope)
-            || !TentarDataReferenciaFatos(envelope, out DateOnly? data))
-        {
-            return Result<DateOnly?>.Failure(new DomainError(
-                "Snapshot.VigenteAusente",
-                $"A configuração congelada do processo {versao.ProcessoSeletivoId} não é um documento legível."));
-        }
-
-        return Result<DateOnly?>.Success(data);
-    }
-
-    /// <summary>
-    /// A data de referência dos fatos, já resolvida na publicação, do bloco de documentos exigidos.
-    /// Nula quando o processo não declara referência temporal; fora da forma de data, a versão não
-    /// tem apresentação.
-    /// </summary>
-    private static bool TentarDataReferenciaFatos(JsonObject envelope, out DateOnly? data)
-    {
-        data = null;
-        if (!TentarTextoDaDataDeReferencia(envelope, out string? texto))
-        {
-            return false;
-        }
-
-        return texto is null || TentarDataIso(texto, out data);
-    }
-
-    private static bool TentarTextoDaDataDeReferencia(JsonObject envelope, out string? texto)
-    {
-        texto = null;
-        return envelope.TryGetPropertyValue("documentosExigidos", out JsonNode? node)
-            && node is JsonObject documentos
-            && TentarStringOpcional(documentos, "dataDeReferenciaDosDados", out texto);
-    }
-
-    private static bool TentarDataIso(string texto, out DateOnly? data)
-    {
-        bool valida = DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly lida);
-        data = valida ? lida : null;
-        return valida;
     }
 
     /// <summary>Chave presente com valor de texto: sucesso. Ausente, nula ou de outro tipo: falha.</summary>

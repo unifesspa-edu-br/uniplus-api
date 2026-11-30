@@ -50,7 +50,7 @@ internal static class LeituraDosDocumentosExigidos
     {
         leitor.ExigirChaves(
             bloco, "documentosExigidos",
-            "exigencias", "obrigatoriedades", "referenciaTemporalDosDados", "dataDeReferenciaDosDados", "definicoesDosDados");
+            "exigencias", "obrigatoriedades", "referenciaTemporalDosDados", "datasDeReferenciaDosDados", "definicoesDosDados");
 
         IReadOnlyList<DocumentoExigido> exigencias = LeituraDasExigencias.LerExigencias(leitor, bloco);
         ResultadoConformidade? conformidade = LerObrigatoriedades(leitor, bloco);
@@ -66,7 +66,7 @@ internal static class LeituraDosDocumentosExigidos
     private static Dictionary<string, MetadadoFatoCongelado> LerDadosDeReferencia(LeitorEnvelope leitor, JsonObject bloco)
     {
         // A data resolvida participa do payload fechado; a prova de coerência é o round-trip.
-        leitor.DataOpcional(bloco, "dataDeReferenciaDosDados", "documentosExigidos");
+        leitor.Array(bloco, "datasDeReferenciaDosDados", "documentosExigidos");
         return LeituraDosMetadadosDosFatos.LerMetadadosFatos(leitor, bloco);
     }
 

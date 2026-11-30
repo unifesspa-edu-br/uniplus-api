@@ -269,3 +269,7 @@ As fontes dos valores passam a ser um enum único no projeto compartilhado de re
 ## Emenda (2026-11-23) — mecanismos do vínculo
 
 O prefixo do vínculo do dado (`MECANISMO:REFERENCIA`) passa a ser um enum único no projeto compartilhado de regras (ADR-0176), e o banco recusa um prefixo que não seja o código de um mecanismo. Os códigos são `CAMPO_FORMULARIO`, `ATRIBUTO_CANDIDATO`, `REGRA_DERIVACAO`, `CLASSIFICACAO`, `INTEGRACAO` e `RESUMO_DE_GRUPO`; este último é o antigo `AGREGACAO_GRUPO:` (ADR-0138), e o formato do vínculo não muda. O nome `REGRA_DERIVACAO` fica como está, até o líder técnico decidir o nome da regra de derivação.
+
+## Emenda pela ADR-0181
+
+Os dados de sistema incluem a data de nascimento, a idade e a maioridade de cada membro da família. A data de nascimento entra em regra por meio de dado calculado relativo à data da fase em que fica conhecido. Veja a [ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md).

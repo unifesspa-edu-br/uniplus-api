@@ -99,6 +99,7 @@ internal static class DeclaracoesDoDocumentoLidas
         Objeto(fase, "regraRecurso") is { } regraDeRecurso ? RegraDeRecurso(regraDeRecurso) : null)
     {
         NoMesmoMomentoDaAnterior = Valor<bool>(fase, "noMesmoMomentoDaAnterior") ?? false,
+        ReferenciaTemporalDosDados = ColetaDoDocumentoLida.ReferenciaDaParte(fase),
     };
 
     private static PublicacoesNoDocumento Publicacoes(JsonObject fase) => new(

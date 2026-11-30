@@ -75,3 +75,7 @@ O vínculo `AGREGACAO_GRUPO:`, que a ADR-0136 deixou reservado, passa a ser acei
 - UNI-REQ-0069, UNI-REQ-0075 e UNI-REQ-0146.
 - Emenda (03/10/2026, #1776): o máximo de ocorrências passa a ser opcional, para a composição familiar aceitar quantos membros o candidato informar.
 - ADR-0135 (projeto compartilhado de regras), ADR-0136 (catálogo de fatos administrável) e ADR-0137 (formulários por finalidade).
+
+## Emenda pela ADR-0181
+
+A regra de um subitem pode citar dado calculado da mesma ocorrência quando as dependências são subitens anteriores ou dados da pessoa candidata. Veja a [ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md).

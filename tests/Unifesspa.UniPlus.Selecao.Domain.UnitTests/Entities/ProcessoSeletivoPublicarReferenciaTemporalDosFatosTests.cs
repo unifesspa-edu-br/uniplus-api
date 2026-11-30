@@ -25,6 +25,91 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDaPublicac
 
 public sealed class ProcessoSeletivoPublicarReferenciaTemporalDosFatosTests
 {
+    [Fact]
+    public void Conferir_SemDadoCitado_NaoExigeReferencia()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+
+        DatasDeReferenciaDosDados.Conferir(processo.Declaracao(), CadastrosDeTeste.Para(processo)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Resolver_DadoCitadoUsaReferenciaDoProcesso_DevolveData()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        Guid fase = processo.CronogramaFases.Single().Id;
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaCondicionalComGatilhoPorFaixaEtaria(fase), 0).Value!]);
+        processo.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!);
+
+        DatasDeReferenciaDosDados.Resolver(processo.Declaracao(), CadastrosDeTeste.Para(processo), TimeZoneInfo.Utc)
+            .Should().ContainSingle().Which.Should().Be(new DatasDeReferenciaDosDados.DataDoDado("FAIXA_ETARIA", new DateOnly(2026, 1, 31), null));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Resolver_ReferenciaNaFase_PrefereAFase(bool comReferenciaDoProcesso)
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        FaseCronograma fase = FaseComReferencia(processo);
+        FormularioDeTeste.TrocarCronograma(processo, [fase]).IsSuccess.Should().BeTrue();
+        Guid faseId = processo.CronogramaFases.Single().Id;
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(ExigenciaCondicionalComGatilhoPorFaixaEtaria(faseId), 0).Value!]);
+        if (comReferenciaDoProcesso)
+        {
+            processo.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 1), null).Value!);
+        }
+
+        DatasDeReferenciaDosDados.Conferir(processo.Declaracao(), CadastrosDeTeste.Para(processo)).Should().BeEmpty();
+        DatasDeReferenciaDosDados.Resolver(processo.Declaracao(), CadastrosDeTeste.Para(processo), TimeZoneInfo.Utc)
+            .Should().ContainSingle().Which.Should().Be(new DatasDeReferenciaDosDados.DataDoDado("FAIXA_ETARIA", new DateOnly(2026, 2, 1), faseId));
+    }
+
+    private static FaseCronograma FaseComReferencia(ProcessoSeletivo processo)
+    {
+        FaseCronograma original = processo.CronogramaFases.Single();
+        ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value!;
+        return FaseCronograma.Criar(ChaveLocal.Criar("fase").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(origemId: original.FaseCanonicaOrigemId, codigo: original.Codigo, origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, original.Inicio, original.Fim, UnidadesDeTeste.Ceps) { ReferenciaTemporalDosDados = referencia },
+            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(), [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+    }
+
+    [Fact]
+    public void Conferir_DuasOrigensInvalidas_SomaNaOrdemDoCronograma()
+    {
+        ConfiguracaoDeclarada declaracao = DeclaracaoComDuasOrigensInvalidas();
+        CatalogoDosFatosCitados catalogo = new(new Dictionary<string, string>
+        {
+            ["FAIXA_ETARIA"] = "PRIMEIRA",
+            ["IDADE_MEMBRO_FAMILIA"] = "SEGUNDA",
+        }, [], new Dictionary<string, IReadOnlyCollection<string>>());
+
+        IReadOnlyList<FieldError> recusas = DatasDeReferenciaDosDados.Conferir(declaracao, CadastrosDeTeste.Padrao.ComCatalogoDosFatos(catalogo));
+
+        recusas.Select(static recusa => recusa.Error.Code).Should().Equal(
+            "ProcessoSeletivo.ReferenciaTemporalFatosAusente", "ProcessoSeletivo.ReferenciaTemporalFatosFaseInexistente");
+        recusas.Select(static recusa => recusa.Field).Should().Equal("coleta", "fases[0].referenciaTemporalDosDados");
+    }
+
+    private static ConfiguracaoDeclarada DeclaracaoComDuasOrigensInvalidas()
+    {
+        ConfiguracaoDeclarada original = NovoProcessoConforme().Declaracao();
+        FaseCronograma primeira = FaseParaOrigens("PRIMEIRA", 1, null);
+        ReferenciaTemporalFatos inexistente = ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, new Guid("11111111-1111-4111-8111-111111111111")).Value!;
+        FaseCronograma segunda = FaseParaOrigens("SEGUNDA", 2, inexistente);
+        DocumentoExigido faixa = ExigenciaCondicionalComGatilhoPorFaixaEtaria(primeira.Id);
+        DocumentoExigido idade = ExigenciaCondicionalComGatilhoPorFaixaEtaria(segunda.Id, dado: "IDADE_MEMBRO_FAMILIA");
+        return new ConfiguracaoDeclarada(original.Identidade, new CronogramaDeclarado(null, null, [segunda, primeira]), original.Avaliacao,
+            original.Vagas, new ExigenciasDeclaradas([faixa, idade], []), original.Coleta, original.DivulgacaoETaxa);
+    }
+
+    private static FaseCronograma FaseParaOrigens(string codigo, int ordem, ReferenciaTemporalFatos? referencia) => FaseCronograma.Reidratar(
+        ChaveLocal.Criar(codigo.ToLowerInvariant()).Value!, Guid.NewGuid(),
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), codigo, OrigemDataFase.NaExecucao, false, false, false, false),
+        new DecisoesDeCronogramaDaFase(ordem, null, null, null) { ReferenciaTemporalDosDados = referencia },
+        new PublicacoesDaFase([], null), []);
+
     [Fact(DisplayName = "No rascunho em montagem, a faixa etária citada sem referência declarada não tem data, sem recusar")]
     public void DataReferenciaFatosEmMontagem_SemReferencia_NulaSemLancar()
     {
@@ -34,12 +119,12 @@ public sealed class ProcessoSeletivoPublicarReferenciaTemporalDosFatosTests
             .IsSuccess.Should().BeTrue();
         TimeZoneInfo fuso = TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId);
 
-        ReferenciaTemporalDosFatos.DataReferenciaFatosEmMontagem(processo.Declaracao(), fuso).Should().BeNull("o rascunho ainda não declarou a referência, e a simulação não pode cair por isso");
+        ReferenciaTemporalDosFatos.DataReferenciaFatosEmMontagem(processo.Declaracao(), fuso, "FAIXA_ETARIA").Should().BeNull("o rascunho ainda não declarou a referência, e a simulação não pode cair por isso");
 
         processo.DefinirReferenciaTemporalFatos(
             ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!)
             .IsSuccess.Should().BeTrue();
-        ReferenciaTemporalDosFatos.DataReferenciaFatosEmMontagem(processo.Declaracao(), fuso).Should().Be(new DateOnly(2026, 1, 31));
+        ReferenciaTemporalDosFatos.DataReferenciaFatosEmMontagem(processo.Declaracao(), fuso, "FAIXA_ETARIA").Should().Be(new DateOnly(2026, 1, 31));
     }
 
     [Fact(DisplayName = "DefinirReferenciaTemporalFatos: fase de outro processo é recusada")]
@@ -167,7 +252,7 @@ public sealed class ProcessoSeletivoPublicarReferenciaTemporalDosFatosTests
     {
         ProcessoSeletivo processo = ProcessoComDuasFasesDeColeta();
 
-        ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)).Should().Be(new DateOnly(2026, 1, 15),
+        ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId), "FAIXA_ETARIA").Should().Be(new DateOnly(2026, 1, 15),
             "a fase de Ordem 1 (Fim 2026-01-15) precisa vencer a de Ordem 2 (Fim 2026-01-25) por Ordem — se a " +
             "escolha dependesse da ordem de inserção em _cronogramaFases, a reidratação (sempre ordenada por " +
             "Ordem) poderia resolver outra data e quebrar o round-trip");
@@ -178,15 +263,15 @@ public sealed class ProcessoSeletivoPublicarReferenciaTemporalDosFatosTests
     {
         ProcessoSeletivo processo = ProcessoComReferenciaAoFimDeMadrugada();
 
-        ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)).Should().Be(new DateOnly(2026, 3, 1),
+        ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId), "FAIXA_ETARIA").Should().Be(new DateOnly(2026, 3, 1),
             "o Fim (2026-03-02T01:30:00Z) convertido para o fuso institucional (America/Belem, UTC-3, sem DST) é 2026-03-01T22:30 — o dia LOCAL, não o dia UTC");
     }
 
     private static DocumentoExigido ExigenciaCondicionalComGatilhoPorFaixaEtaria(
-        Guid exigidoNaFaseId, PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao)
+        Guid exigidoNaFaseId, PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao, string dado = "FAIXA_ETARIA")
     {
         CondicaoGatilho condicao = CondicaoGatilho.Criar(
-            0, "FAIXA_ETARIA", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!;
+            0, dado, Operador.MaiorIgual, JsonSerializer.SerializeToElement(18)).Value!;
         return new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "DECLARACAO_MAIORIDADE", "Declaração de maioridade", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(exigidoNaFaseId, null, FormularioDeTeste.CodigoDoPapel(papel)))

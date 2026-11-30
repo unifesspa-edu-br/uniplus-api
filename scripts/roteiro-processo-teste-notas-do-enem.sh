@@ -333,6 +333,7 @@ main() {
     definir_cascata_remanejamento
     definir_fada
     definir_criterios_desempate
+    definir_referencia_temporal_dos_dados
     definir_classificacao
     definir_edicoes_enem
     definir_taxa_inscricao

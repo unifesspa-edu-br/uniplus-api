@@ -22,6 +22,7 @@ internal static class ProjecaoDeCronograma
         ProjecaoDeParte.Transferir(origem, "unidadeResponsavelCodigo", fase["unidadeResponsavel"]?["codigo"]);
         ProjecaoDeParte.Transferir(origem, "unidadeResponsavelNome", fase["unidadeResponsavel"]?["nome"]);
         ProjecaoDeParte.Transferir(origem, "unidadeResponsavelSigla", fase["unidadeResponsavel"]?["sigla"]);
+        ProjecaoDeParte.TraduzirReferenciaDeFase(origem["referenciaTemporalDosDados"], chaves);
         ProjecaoDeBancas.PrepararDaFase(origem);
         ProjecaoDeRecursos.Preparar(origem, chaves);
         ProjecaoDePublicacoesPrevistas.Preparar(origem, congelado);

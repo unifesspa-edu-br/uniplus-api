@@ -167,7 +167,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(variante: 10, comBancasExigidasNaPublicacao: true);
         DefinirHabilitacao(processo);
 
-        EntradaCanonicalizacao entrada = ExemploDeProcessoSeletivoEntrada.Entrada(processo);
+        EntradaCanonicalizacao entrada = EntradaComDataDaFaixa(processo);
         SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(entrada);
         await _cenario.PublicarEPersistirAsync(processo, entrada.Dados, congelado, entrada.HashDocumento, ExemploDeProcessoSeletivo.Ator);
 
@@ -175,6 +175,12 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
 
         ConferirPressupostosDaHabilitacao(lido);
     }
+
+    private static EntradaCanonicalizacao EntradaComDataDaFaixa(ProcessoSeletivo processo) =>
+        ExemploDeProcessoSeletivoEntrada.Entrada(processo) with
+        {
+            DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", new DateOnly(2026, 1, 31), null)],
+        };
 
     private static void ConferirPressupostosDaHabilitacao(FormularioApresentadoDoProcessoDto lido)
     {
@@ -187,7 +193,8 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         faixaEtaria.Rotulo.Should().Be("Faixa etária", "nenhum formulário a pergunta, e o rótulo é o do catálogo congelado na versão");
         faixaEtaria.TipoDeCampo!.Codigo.Should().Be("NUMERO");
         faixaEtaria.CalculadoDe.Should().Equal(["DATA_NASCIMENTO"]);
-        lido.Formulario.Pressupostos.DataReferenciaFatos.Should().Be(new DateOnly(2026, 1, 31), "a data de referência da faixa etária é a congelada na publicação");
+        lido.Formulario.Pressupostos.DatasDeReferenciaDosDados.Should().ContainSingle(static d => d.Dado == "FAIXA_ETARIA")
+            .Which.Data.Should().Be(new DateOnly(2026, 1, 31), "a data de referência da faixa etária é a congelada na publicação");
     }
 
     private static void DefinirHabilitacao(ProcessoSeletivo processo)

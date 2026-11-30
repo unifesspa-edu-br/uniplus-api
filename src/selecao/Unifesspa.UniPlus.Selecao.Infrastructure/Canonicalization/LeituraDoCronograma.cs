@@ -23,7 +23,7 @@ internal static class LeituraDoCronograma
     [
         "id", "chave", "ordem", "noMesmoMomentoDaAnterior", "tipoFaseOrigemId", "codigo", "tipoFaseNome", "origemData", "agrupaEtapas", "permitePedidoDeReenvio",
         "coletaInscricao", "coletaSolicitacaoIsencao", "organizadaEmChamadas", "inicio", "fim", "publicacoesPrevistas",
-        "bancasRequeridas", "regraRecurso", "unidadeResponsavel", "tiposDeDecisao", "regraDeHomologacao",
+        "bancasRequeridas", "regraRecurso", "unidadeResponsavel", "tiposDeDecisao", "regraDeHomologacao", "referenciaTemporalDosDados",
     ];
 
     /// <summary>
@@ -100,6 +100,7 @@ internal static class LeituraDoCronograma
         new(ordem, leitor.InstanteOpcional(item, "inicio", path), leitor.InstanteOpcional(item, "fim", path), null)
         {
             NoMesmoMomentoDaAnterior = leitor.Booleano(item, "noMesmoMomentoDaAnterior", path),
+            ReferenciaTemporalDosDados = LeituraDosFatos.LerReferenciaTemporalFatosPolitica(leitor, item, path),
         };
 
     private static FaseCronograma? LerFilhasEMontar(

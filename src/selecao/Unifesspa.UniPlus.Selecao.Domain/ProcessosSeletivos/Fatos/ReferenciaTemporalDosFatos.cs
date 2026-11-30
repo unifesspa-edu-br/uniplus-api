@@ -18,8 +18,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class ReferenciaTemporalDosFatos
 {
-    private const string FaixaEtaria = "FAIXA_ETARIA";
-
     internal static Result RecusaDaFaseForaDoCronograma(ConfiguracaoDeclarada configuracao, ReferenciaTemporalFatos? referencia)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
@@ -61,84 +59,28 @@ public static class ReferenciaTemporalDosFatos
         where TFase : class =>
         fases.Where(coletaInscricao).OrderBy(ordem).FirstOrDefault();
 
-    /// <summary>
-    /// Pendência de <see cref="ReferenciaTemporalFatos"/>, avaliada depois de
-    /// <see cref="PendenciasDasExigencias.PendenciaDasExigenciasDocumentais"/>.
-    /// </summary>
-    /// <remarks>
-    /// Sem fallback silencioso (ADR-0111:235-236): se alguma regra — gatilho de exigência ou regra
-    /// do formulário — citar <c>FAIXA_ETARIA</c>, a referência
-    /// precisa resolver para uma data concreta — política ausente, âncora de fase sem o
-    /// extremo escolhido, ou <c>FIM_INSCRICAO</c> sem fase que colete inscrição com
-    /// <c>Fim</c> definido bloqueiam a publicação. O congelamento da <c>DateOnly</c>
-    /// concreta é do congelamento; esta validação só prova que ela É resolvível.
-    /// </remarks>
-    internal static DomainError? PendenciaDaReferenciaTemporalFatos(ConfiguracaoDeclarada configuracao) =>
-        !CitaFaixaEtaria(configuracao) ? null
-        : ReferenciaTemporalFatosAusenteQuandoExigida(configuracao) ? ReferenciaAusente()
-        : ReferenciaTemporalFatosFaseNaoPertenceAoCronograma(configuracao) ? FaseQueAncoraForaDoCronograma()
-        : ReferenciaTemporalFatosExtremoDaFaseAusente(configuracao) ? ExtremoDaFaseAusente(configuracao.Coleta.ReferenciaTemporalFatos!.Tipo)
-        : ReferenciaTemporalFatosFimInscricaoIndisponivel(configuracao) ? FimDaInscricaoIndisponivel()
-        : null;
-
-    private static DomainError ReferenciaAusente() => new(
-        "ProcessoSeletivo.ReferenciaTemporalFatosAusente",
-        "Uma regra do processo (gatilho de exigência ou regra do formulário) cita FAIXA_ETARIA, mas nenhuma referência temporal de fatos foi configurada — a publicação não pode resolver a idade do candidato sem fallback silencioso (ADR-0111).");
-
     internal static DomainError FaseQueAncoraForaDoCronograma() => new(
         "ProcessoSeletivo.ReferenciaTemporalFatosFaseInexistente",
-        "A fase usada como referência temporal de fatos não pertence (mais) ao cronograma deste processo. Escolha uma fase do cronograma.");
+        "A fase usada como referência temporal de fatos não pertence ao cronograma deste processo.");
 
-    private static DomainError ExtremoDaFaseAusente(ReferenciaTipo tipo) => new(
-        "ProcessoSeletivo.ReferenciaTemporalFatosExtremoAusente",
-        $"A fase usada como referência temporal de fatos não tem a data de {(tipo == ReferenciaTipo.InicioFase ? "início" : "fim")} definida. Defina-a no cronograma.");
+    internal static bool CitaDado(ConfiguracaoDeclarada configuracao, string dado) =>
+        ReferenciasVivas.DadosCitados(configuracao).Contains(dado, StringComparer.Ordinal);
 
-    private static DomainError FimDaInscricaoIndisponivel() => new(
-        "ProcessoSeletivo.ReferenciaTemporalFatosFimInscricaoIndisponivel",
-        "FIM_INSCRICAO exige uma fase que colete inscrição com Fim definido — sem fallback silencioso.");
-
-    /// <summary>
-    /// Alguma regra viva do processo — gatilho de exigência ou regra do formulário — cita a faixa
-    /// etária; sem isso, a referência temporal é opcional.
-    /// </summary>
-    internal static bool CitaFaixaEtaria(ConfiguracaoDeclarada configuracao) =>
-        ReferenciasVivas.CondicoesVivasComOperador(configuracao).Any(static c => string.Equals(c.Fato, FaixaEtaria, StringComparison.Ordinal));
-
-    /// <summary>A fase âncora de InicioFase/FimFase — <see langword="null"/> quando o tipo não usa fase ou ela não pertence (mais) ao cronograma.</summary>
-    internal static FaseCronograma? FaseAncoraDaReferenciaTemporal(ConfiguracaoDeclarada configuracao) =>
-        configuracao.Coleta.ReferenciaTemporalFatos is { Tipo: ReferenciaTipo.InicioFase or ReferenciaTipo.FimFase } referencia
+    internal static FaseCronograma? FaseAncoraDaReferenciaTemporal(ConfiguracaoDeclarada configuracao, ReferenciaTemporalFatos referencia) =>
+        referencia.Tipo is ReferenciaTipo.InicioFase or ReferenciaTipo.FimFase
             ? configuracao.Cronograma.CronogramaFases.FirstOrDefault(f => f.Id == referencia.FaseId)
             : null;
-
-    internal static bool ReferenciaTemporalFatosAusenteQuandoExigida(ConfiguracaoDeclarada configuracao) =>
-        CitaFaixaEtaria(configuracao) && configuracao.Coleta.ReferenciaTemporalFatos is null;
-
-    internal static bool ReferenciaTemporalFatosFaseNaoPertenceAoCronograma(ConfiguracaoDeclarada configuracao) =>
-        CitaFaixaEtaria(configuracao)
-        && configuracao.Coleta.ReferenciaTemporalFatos is { Tipo: ReferenciaTipo.InicioFase or ReferenciaTipo.FimFase }
-        && FaseAncoraDaReferenciaTemporal(configuracao) is null;
-
-    internal static bool ReferenciaTemporalFatosExtremoDaFaseAusente(ConfiguracaoDeclarada configuracao) =>
-        CitaFaixaEtaria(configuracao)
-        && configuracao.Coleta.ReferenciaTemporalFatos is { Tipo: ReferenciaTipo.InicioFase or ReferenciaTipo.FimFase } referencia
-        && FaseAncoraDaReferenciaTemporal(configuracao) is { } fase
-        && (referencia.Tipo == ReferenciaTipo.InicioFase ? fase.Inicio : fase.Fim) is null;
-
-    internal static bool ReferenciaTemporalFatosFimInscricaoIndisponivel(ConfiguracaoDeclarada configuracao) =>
-        CitaFaixaEtaria(configuracao)
-        && configuracao.Coleta.ReferenciaTemporalFatos is { Tipo: ReferenciaTipo.FimInscricao }
-        && !configuracao.Cronograma.CronogramaFases.Any(static f => f.ColetaInscricao && f.Fim is not null);
 
     /// <summary>
     /// Resolve <see cref="ReferenciaTemporalFatos"/> para a <see cref="DateOnly"/> concreta
     /// que o envelope congela como <c>dataReferenciaFatos</c> — o
-    /// mesmo par (Tipo, âncora) que <see cref="ReferenciaTemporalDosFatos.PendenciaDaReferenciaTemporalFatos"/> já
+    /// mesmo par (Tipo, âncora) que <see cref="DatasDeReferenciaDosDados"/> já
     /// provou resolvível antes da transição chamar este método; aqui só se resolve, sem
     /// revalidar. A virada do dia UTC→local é a razão de existir deste método, em vez de o
     /// encoder ler <see cref="DateTimeOffset"/> cru.
     /// </summary>
     /// <returns>
-    /// <see langword="null"/> quando nenhuma regra cita <c>FAIXA_ETARIA</c> — a resolução
+    /// <see langword="null"/> quando nenhuma regra cita o dado informado — a resolução
     /// não foi provada nem é necessária, e congelar uma data não pedida por ninguém seria
     /// dado morto no envelope, não uma garantia a mais.
     /// </returns>
@@ -148,13 +90,13 @@ public static class ReferenciaTemporalDosFatos
     /// método escolher a zona sozinho faria o envelope declarar um fuso no bloco de localidade e
     /// calcular a data por outro, congelando o dia civil errado numa versão imutável.
     /// </param>
-    public static DateOnly? ResolverDataReferenciaFatos(ConfiguracaoDeclarada configuracao, TimeZoneInfo fusoHorario)
+    public static DateOnly? ResolverDataReferenciaFatos(ConfiguracaoDeclarada configuracao, TimeZoneInfo fusoHorario, string dado)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
         ArgumentNullException.ThrowIfNull(fusoHorario);
 
-        return CitaFaixaEtaria(configuracao) ? DataJaProvada(configuracao, fusoHorario) : null;
+        return CitaDado(configuracao, dado) ? DataJaProvada(configuracao, fusoHorario) : null;
     }
 
     /// <summary>A data que a pendência da referência temporal já provou resolvível; só chega aqui quem passou por ela.</summary>
@@ -173,16 +115,16 @@ public static class ReferenciaTemporalDosFatos
 
     /// <summary>
     /// A data de referência que a configuração viva já resolve, para o rascunho em montagem: nula
-    /// quando nenhuma regra cita <c>FAIXA_ETARIA</c>, quando a referência ainda não foi declarada ou
+    /// quando nenhuma regra cita o dado informado, quando a referência ainda não foi declarada ou
     /// quando a fase que a ancora ainda não tem a data. A publicação usa
     /// <see cref="ResolverDataReferenciaFatos"/>, que recusa o que não resolve.
     /// </summary>
-    public static DateOnly? DataReferenciaFatosEmMontagem(ConfiguracaoDeclarada configuracao, TimeZoneInfo fusoHorario)
+    public static DateOnly? DataReferenciaFatosEmMontagem(ConfiguracaoDeclarada configuracao, TimeZoneInfo fusoHorario, string dado)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
         ArgumentNullException.ThrowIfNull(fusoHorario);
-        return CitaFaixaEtaria(configuracao) && configuracao.Coleta.ReferenciaTemporalFatos is { } referencia ? DataDaReferencia(configuracao, referencia, fusoHorario) : null;
+        return CitaDado(configuracao, dado) && configuracao.Coleta.ReferenciaTemporalFatos is { } referencia ? DataDaReferencia(configuracao, referencia, fusoHorario) : null;
     }
 
     internal static DateOnly? DataDaReferencia(ConfiguracaoDeclarada configuracao, ReferenciaTemporalFatos referencia, TimeZoneInfo fusoHorario) =>
@@ -194,8 +136,8 @@ public static class ReferenciaTemporalDosFatos
     private static DateTimeOffset? InstanteQueAncora(ConfiguracaoDeclarada configuracao, ReferenciaTemporalFatos referencia) =>
         referencia.Tipo switch
         {
-            ReferenciaTipo.InicioFase => FaseAncoraDaReferenciaTemporal(configuracao)?.Inicio,
-            ReferenciaTipo.FimFase => FaseAncoraDaReferenciaTemporal(configuracao)?.Fim,
+            ReferenciaTipo.InicioFase => FaseAncoraDaReferenciaTemporal(configuracao, referencia)?.Inicio,
+            ReferenciaTipo.FimFase => FaseAncoraDaReferenciaTemporal(configuracao, referencia)?.Fim,
             ReferenciaTipo.FimInscricao => FimDaPrimeiraFaseDeInscricaoComFim(configuracao),
             _ => throw new InvalidOperationException($"Tipo de configuracao.Coleta.ReferenciaTemporalFatos não reconhecido: {referencia.Tipo}."),
         };

@@ -4,6 +4,7 @@ using Abstractions;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.Fatos;
 using Domain.ValueObjects;
 
 using DTOs;
@@ -29,7 +30,7 @@ using Kernel.Results;
 /// que as nomeia, para quem escolhe a opção não depender do certame vivo.
 /// </remarks>
 public sealed record ContextoDaVersaoFixada(
-    DateOnly? DataReferenciaFatos,
+    IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados,
     IReadOnlyDictionary<string, IReadOnlySet<string>> Ofertas,
     RespostasAdmitidas Admitidas,
     ConfiguracaoAvaliavel Configuracao,
@@ -101,12 +102,9 @@ public sealed class ContextoDaVersaoFixadaResolver(
         VersaoConfiguracao versao, EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao dasEscolhidas, ConfiguracaoAvaliavel daPrimeira, ConfiguracaoAvaliavel? daSegunda)
     {
-        Result<DateOnly?> dataReferencia = ProjecaoDoFormularioDaVersao.ResolverDataReferenciaFatos(versao);
-        return dataReferencia.IsFailure
-            ? Result<ContextoDaVersaoFixada>.Failure(dataReferencia.Error!)
-            : Result<ContextoDaVersaoFixada>.Success(new ContextoDaVersaoFixada(
-                dataReferencia.Value, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
-                versao.AtoCriadorId, daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao)));
+        return Result<ContextoDaVersaoFixada>.Success(new ContextoDaVersaoFixada(
+            envelope.Configuracao.DatasDeReferenciaDosDados, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
+            versao.AtoCriadorId, daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao)));
     }
 
     /// <summary>O envelope congelado da versão, lido pelo codec que sabe ler a versão de esquema dele.</summary>

@@ -70,6 +70,18 @@ public sealed class RecorteDoFormularioTests
         recorte.Regras.Ofertas().Keys.Should().Equal("CERTIFICADO");
     }
 
+    [Fact]
+    public void Recorte_IdadeDoMembroNaOcorrencia_NaoEPressupostoDaInscricao()
+    {
+        DefinicaoGrupo grupo = new("FAMILIA", null, Obrigatoriedade.Nunca, 0, null,
+            [new DefinicaoItem("DATA_NASCIMENTO_MEMBRO_FAMILIA", null, Obrigatoriedade.Sempre, []),
+             new DefinicaoItem("RENDA_DO_MEMBRO", Quando("MAIOR_IDADE_MEMBRO_FAMILIA", true), Obrigatoriedade.Sempre, [])], false);
+        DefinicaoFormulario formulario = new([new DefinicaoPagina("INSCRICAO:FAMILIA", null, [], [grupo])], [], []);
+
+        RecorteDoFormulario.De(formulario, "INSCRICAO").Pressupostos.Should().NotContain("IDADE_MEMBRO_FAMILIA")
+            .And.NotContain("MAIOR_IDADE_MEMBRO_FAMILIA").And.NotContain("DATA_NASCIMENTO_MEMBRO_FAMILIA");
+    }
+
     private static DefinicaoFormulario ProcessoComAgregadosDeDoisFormularios() => new(
         [
             new DefinicaoPagina("INSCRICAO:FAMILIA", null, [], [Grupo("FAMILIA_INSCRICAO", "TRABALHA_NO_CAMPO")]),

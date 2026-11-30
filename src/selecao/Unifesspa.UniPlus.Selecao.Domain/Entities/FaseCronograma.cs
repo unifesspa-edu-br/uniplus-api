@@ -46,6 +46,9 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     /// <summary>Se a fase acontece no mesmo momento da fase que a antecede na lista; a fase sem a marca acontece depois dela.</summary>
     public bool NoMesmoMomentoDaAnterior { get; private set; }
 
+    /// <summary>Referência temporal própria da fase, quando declarada.</summary>
+    public ReferenciaTemporalFatos? ReferenciaTemporalDosDados { get; private set; }
+
     /// <summary>Id (Guid v7) da <c>FaseCanonica</c> viva de origem, no momento do congelamento.</summary>
     public Guid FaseCanonicaOrigemId { get; private set; }
 
@@ -278,7 +281,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     { Nome = TipoFaseNome };
 
     private DecisoesDeCronogramaDaFase DecisoesDeCronograma() =>
-        new(Ordem, Inicio, Fim, UnidadeResponsavel) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior };
+        new(Ordem, Inicio, Fim, UnidadeResponsavel) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior, ReferenciaTemporalDosDados = ReferenciaTemporalDosDados };
 
     private void DefinirOrigemCanonica(OrigemCanonicaDaFase origem)
     {
@@ -293,10 +296,14 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         OrganizadaEmChamadas = origem.OrganizadaEmChamadas;
     }
 
+    /// <summary>Define a referência já resolvida para uma fase do cronograma.</summary>
+    public void DefinirReferenciaTemporalDosDados(ReferenciaTemporalFatos? referencia) => ReferenciaTemporalDosDados = referencia;
+
     private void DefinirCronograma(DecisoesDeCronogramaDaFase cronograma)
     {
         Ordem = cronograma.Ordem;
         NoMesmoMomentoDaAnterior = cronograma.NoMesmoMomentoDaAnterior;
+        ReferenciaTemporalDosDados = cronograma.ReferenciaTemporalDosDados;
         Inicio = JanelaDeTempo.EmUtc(cronograma.Inicio);
         Fim = JanelaDeTempo.EmUtc(cronograma.Fim);
         DefinirUnidadeResponsavel(cronograma.UnidadeResponsavel);

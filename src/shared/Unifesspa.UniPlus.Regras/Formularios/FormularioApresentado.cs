@@ -85,15 +85,14 @@ public sealed record ColetaApresentada(
     IReadOnlyList<GrupoApresentado> Grupos);
 
 /// <summary>
-/// O que o interpretador recebe como já conhecido: os fatos que as regras citam e o formulário não
-/// pergunta, a data em que os fatos que dependem do tempo, como a faixa etária, são calculados — nula
-/// quando o processo não declara referência temporal — e a zona, no identificador IANA, em que se conta
-/// o dia do envio, de que partem os limites da faixa de data: a do período de inscrição, nula no modelo,
-/// que não tem período de inscrição.
+/// A data de referência de um dado calculado.
 /// </summary>
+public sealed record DataDeReferenciaDoDado(string Dado, DateOnly Data);
+
+/// <summary>Os fatos conhecidos, as datas dos dados calculados e o fuso do envio, quando existente.</summary>
 public sealed record PressupostosDoFormulario(
     IReadOnlyList<FatoPressuposto> Fatos,
-    DateOnly? DataReferenciaFatos,
+    IReadOnlyList<DataDeReferenciaDoDado> DatasDeReferenciaDosDados,
     string? FusoDoEnvio);
 
 /// <summary>

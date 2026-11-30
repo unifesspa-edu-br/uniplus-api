@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -20,7 +21,7 @@ public sealed class ObterFormularioApresentadoPressupostosTests
         Guid processoId = Guid.CreateVersion7();
 
         Result<FormularioApresentadoDoProcessoDto> resultado = await HandleAsync(
-            processoId, """{"documentosExigidos": {"dataDeReferenciaDosDados": null}}""",
+            processoId, """{"documentosExigidos": {"datasDeReferenciaDosDados": []}}""",
             EnvelopeCom(Formulario(FormularioDeTeste.CodigoDaInscricao, null, comComprovacao: false)), "HABILITACAO");
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
@@ -35,32 +36,25 @@ public sealed class ObterFormularioApresentadoPressupostosTests
         Guid processoId = Guid.CreateVersion7();
 
         Result<FormularioApresentadoDoProcessoDto> resultado = await HandleAsync(
-            processoId, """{"documentosExigidos": {"dataDeReferenciaDosDados": null}}""",
+            processoId, """{"documentosExigidos": {"datasDeReferenciaDosDados": []}}""",
             EnvelopeCom(Formulario(FormularioDeTeste.CodigoDaInscricao, null, comComprovacao: false)), codigo);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
 
-    [Theory(DisplayName = "A data de referência dos fatos sai do envelope congelado; fora da forma de data, a versão não tem apresentação")]
-    [InlineData("\"2026-01-31\"", true)]
-    [InlineData("null", true)]
-    [InlineData("\"31/01/2026\"", false)]
-    public async Task Handle_DataReferenciaFatos_SaiDoEnvelope(string data, bool valida)
+    [Fact(DisplayName = "As datas de referência saem da configuração reidratada")]
+    public async Task Handle_DatasReferenciaFatos_SaemDoEnvelope()
     {
         Guid processoId = Guid.CreateVersion7();
+        EnvelopeReidratado envelope = EnvelopeComDatas(
+            [new("FAIXA_ETARIA", new DateOnly(2026, 1, 31), null)],
+            Formulario(FormularioDeTeste.CodigoDaInscricao, null, comComprovacao: false));
 
         Result<FormularioApresentadoDoProcessoDto> resultado = await HandleAsync(
-            processoId, $$"""{"documentosExigidos": {"dataDeReferenciaDosDados": {{data}} } }""",
-            EnvelopeCom(Formulario(FormularioDeTeste.CodigoDaInscricao, null, comComprovacao: false)), FormularioDeTeste.CodigoDaInscricao);
+            processoId, """{"documentosExigidos": {"datasDeReferenciaDosDados": []}}""", envelope, FormularioDeTeste.CodigoDaInscricao);
 
-        if (valida)
-        {
-            resultado.Value!.Formulario.Pressupostos.DataReferenciaFatos.Should().Be(data == "null" ? null : new DateOnly(2026, 1, 31));
-        }
-        else
-        {
-            resultado.Error!.Code.Should().Be("CertamePublicado.EnvelopeInesperado");
-        }
+        resultado.Value!.Formulario.Pressupostos.DatasDeReferenciaDosDados.Should().ContainSingle()
+            .Which.Data.Should().Be(new DateOnly(2026, 1, 31));
     }
 
     [Fact(DisplayName = "O formulário publica o fuso em que se conta o dia do envio: o do período de inscrição")]
@@ -69,7 +63,7 @@ public sealed class ObterFormularioApresentadoPressupostosTests
         Guid processoId = Guid.CreateVersion7();
 
         Result<FormularioApresentadoDoProcessoDto> resultado = await HandleAsync(
-            processoId, """{"documentosExigidos": {"dataDeReferenciaDosDados": null}}""",
+            processoId, """{"documentosExigidos": {"datasDeReferenciaDosDados": []}}""",
             EnvelopeCom(Formulario(FormularioDeTeste.CodigoDaInscricao, null, comComprovacao: false)), FormularioDeTeste.CodigoDaInscricao);
 
         resultado.Value!.Formulario.Pressupostos.FusoDoEnvio.Should().Be("America/Belem");

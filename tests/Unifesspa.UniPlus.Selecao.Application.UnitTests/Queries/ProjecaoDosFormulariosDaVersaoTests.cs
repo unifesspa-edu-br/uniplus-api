@@ -91,16 +91,5 @@ public sealed class ProjecaoDosFormulariosDaVersaoTests
         projetados.Value.Should().BeNull();
     }
 
-    [Fact(DisplayName = "Data de referência dos dados fora da forma falha a projeção dos dois formulários, sem lista parcial")]
-    public void ProjetarDaInscricao_FormularioSemApresentacao_FalhaSemLista()
-    {
-        (_, EnvelopeReidratado envelope, _) = MontarVersaoComFormularioDeInscricao(formularios: DoisObrigatorios);
-        VersaoConfiguracao semReferencia = VersaoComDocumento("""{"documentosExigidos": {"dataDeReferenciaDosDados": "31/01/2026", "exigencias": []}}""");
 
-        Result<IReadOnlyList<FormularioApresentadoDoProcessoDto>> projetados =
-            ProjecaoDoFormularioDaVersao.ProjetarDaInscricao(semReferencia, RegistroReidratando(envelope));
-
-        projetados.IsFailure.Should().BeTrue();
-        projetados.Value.Should().BeNull();
-    }
 }

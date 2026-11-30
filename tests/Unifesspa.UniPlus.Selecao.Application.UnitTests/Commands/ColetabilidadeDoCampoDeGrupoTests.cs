@@ -41,17 +41,27 @@ public sealed class ColetabilidadeDoCampoDeGrupoTests
     }
 
     [Fact]
-    public void Conferir_MaioridadeCalculadaComoCampo_Recusa()
+    public void DefinirItens_MaioridadeCalculadaComoCampo_Recusa()
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Grupo", OrigemCandidatos.ImportacaoExterna);
         FatoColetado campo = FatoColetadoDeTeste.Coletando("MAIOR_IDADE_MEMBRO_FAMILIA", 0).ComRotulo("Maioridade").Construir();
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO", 0).ComCampos(campo).Construir();
+
+        processo.DefinirItens([], grupos: [grupo], papel: PapelDoFormularioDeTeste.Habilitacao).IsFailure.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Conferir_DadoCalculadoComoCampo_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Grupo", OrigemCandidatos.ImportacaoExterna);
+        FatoColetado campo = FatoColetadoDeTeste.Coletando("RESULTADO_CALCULADO_MEMBRO", 0).ComRotulo("Maioridade").Construir();
+        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO", 0).ComCampos(campo).Construir();
         processo.DefinirItens([], grupos: [grupo], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
         FatoCandidatoView dado = ParentescoNoCatalogo("MEMBRO_GRUPO")["PARENTESCO_MEMBRO_FAMILIA"] with
         {
-            Codigo = "MAIOR_IDADE_MEMBRO_FAMILIA",
+            Codigo = "RESULTADO_CALCULADO_MEMBRO",
             Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado),
-            Binding = "ATRIBUTO_CANDIDATO:MAIOR_IDADE_MEMBRO_FAMILIA",
+            Binding = "ATRIBUTO_CANDIDATO:RESULTADO_CALCULADO_MEMBRO",
         };
         Result resultado = ConferenciaDeColetabilidadeDeFatos.Conferir(processo, new Dictionary<string, FatoCandidatoView> { [dado.Codigo] = dado });
         resultado.IsSuccess.Should().BeFalse();

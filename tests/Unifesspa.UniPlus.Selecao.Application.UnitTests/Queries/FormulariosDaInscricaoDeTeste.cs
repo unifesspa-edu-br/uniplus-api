@@ -114,7 +114,7 @@ internal static class FormulariosDaInscricaoDeTeste
             new DivulgacaoETaxaDeclaradas(null, null), null);
 
     private static VersaoConfiguracao VersaoComExigencias(string exigencias) =>
-        VersaoComDocumento($$$"""{"documentosExigidos": {"dataDeReferenciaDosDados": null, "exigencias": [{{{exigencias}}}]}}""");
+        VersaoComDocumento($$$"""{"documentosExigidos": {"datasDeReferenciaDosDados": [], "exigencias": [{{{exigencias}}}]}}""");
 
     private static string ExigenciaCondicionalDeComprovante(Guid faseDaInscricao) =>
         $$"""

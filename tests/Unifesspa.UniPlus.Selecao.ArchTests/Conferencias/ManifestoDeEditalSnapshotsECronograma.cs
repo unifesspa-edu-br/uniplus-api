@@ -101,7 +101,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
             [
                 "Chave", "Ordem", "NoMesmoMomentoDaAnterior", "FaseCanonicaOrigemId", "Codigo", "OrigemData",
                 "AgrupaEtapas", "PermitePedidoDeReenvio",
-                "ColetaInscricao", "ColetaSolicitacaoIsencao", "OrganizadaEmChamadas", "Inicio", "Fim",
+                "ColetaInscricao", "ColetaSolicitacaoIsencao", "OrganizadaEmChamadas", "Inicio", "Fim", "ReferenciaTemporalDosDados",
                 "Produtos",
                 "BancasRequeridas", "RegraRecurso", "UnidadeResponsavel", "TiposDeDecisao",
                 "TipoFaseNome", "RegraDeHomologacao",

@@ -114,6 +114,10 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
             fundamentos = (string[]?)null,
         });
 
+    public Task<HttpResponseMessage> PutReferenciaTemporalFatosAsync() => EnviarAsync(
+        HttpMethod.Put, $"{Rota}/{ProcessoId}/referencia-temporal-fatos",
+        new { tipo = ReferenciaTipo.DataEspecifica.Codigo(), data = new DateOnly(2026, 1, 31) });
+
     public Task<HttpResponseMessage> PutCriteriosDesempateAsync(Guid objetivaId)
     {
         object[] criterios =

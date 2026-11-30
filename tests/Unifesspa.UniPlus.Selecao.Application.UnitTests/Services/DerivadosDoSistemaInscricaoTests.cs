@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 
 /// <summary>
 /// Os derivados do sistema (issue #1859, ADR-0136) — <c>FAIXA_ETARIA</c> é calculada na data de
@@ -46,10 +47,21 @@ public sealed class DerivadosDoSistemaInscricaoTests
     private static ConferenciaDosEnderecos ComResidenciaResolvida(string codigoIbge, string cidade, string uf) =>
         new([], new Dictionary<string, CepResolvido>(StringComparer.Ordinal) { ["ENDERECO_RESIDENCIAL"] = new(codigoIbge, cidade, uf, "logradouro") }, null);
 
+    private static IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> Datas() =>
+        [new("IDADE_MEMBRO_FAMILIA", new DateOnly(2030, 1, 1), null), new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)];
+
+    [Fact]
+    public void Calcular_SemDataDaFaixaNaLista_NaoCalculaIdade()
+    {
+        DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
+            Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), [new("IDADE_MEMBRO_FAMILIA", new DateOnly(2030, 1, 1), null)], SemEnderecoConferido());
+        resultado.Valores.Should().NotContainKey("FAIXA_ETARIA");
+    }
+
     [Fact(DisplayName = "Sem DATA_NASCIMENTO nem ENDERECO_RESIDENCIAL, não deriva nada")]
     public void Calcular_SemRespostaNenhuma_NaoDerivaNada()
     {
-        DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(Respostas(), new DateOnly(2026, 12, 10), SemEnderecoConferido());
+        DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(Respostas(), Datas(), SemEnderecoConferido());
 
         resultado.Valores.Should().BeEmpty();
         resultado.Indeterminados.Should().BeEmpty();
@@ -62,7 +74,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     public void Calcular_ComDataNascimento_CalculaFaixaEtariaNaDataDeReferencia(string nascimento, int idadeEsperada)
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("DATA_NASCIMENTO", Texto(nascimento))), new DateOnly(2026, 12, 10), SemEnderecoConferido());
+            Respostas(("DATA_NASCIMENTO", Texto(nascimento))), Datas(), SemEnderecoConferido());
 
         resultado.Valores["FAIXA_ETARIA"].GetInt32().Should().Be(idadeEsperada);
     }
@@ -70,9 +82,9 @@ public sealed class DerivadosDoSistemaInscricaoTests
     [Fact(DisplayName = "Sem data de referência no processo ou com data de nascimento que não é data, não há faixa etária, e nunca se calcula contra hoje")]
     public void Calcular_SemReferenciaOuComDataInvalida_NaoApuraFaixaEtaria()
     {
-        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), dataReferenciaFatos: null, SemEnderecoConferido())
+        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("2008-12-10"))), [], SemEnderecoConferido())
             .Valores.Should().NotContainKey("FAIXA_ETARIA");
-        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("não é uma data"))), new DateOnly(2026, 12, 10), SemEnderecoConferido())
+        DerivadosDoSistemaInscricao.Calcular(Respostas(("DATA_NASCIMENTO", Texto("não é uma data"))), Datas(), SemEnderecoConferido())
             .Valores.Should().NotContainKey("FAIXA_ETARIA");
     }
 
@@ -80,7 +92,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     public void Calcular_EnderecoResolvidoPeloGeo_DerivaDoQueOGeoResolveu()
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("ENDERECO_RESIDENCIAL", Endereco("40020000", "1504208", "PA"))), new DateOnly(2026, 12, 10),
+            Respostas(("ENDERECO_RESIDENCIAL", Endereco("40020000", "1504208", "PA"))), Datas(),
             ComResidenciaResolvida("2927408", "Salvador", "BA"));
 
         resultado.Valores["UF_RESIDENCIA"].GetString().Should().Be("BA");
@@ -93,7 +105,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     public void Calcular_EnderecoNaoResolvido_DeixaIndeterminado()
     {
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), new DateOnly(2026, 12, 10), SemEnderecoConferido());
+            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), SemEnderecoConferido());
 
         resultado.Valores.Should().NotContainKey("UF_RESIDENCIA").And.NotContainKey("MUNICIPIO_RESIDENCIA");
         resultado.Indeterminados.Should().BeEquivalentTo(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA"]);
@@ -106,7 +118,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
         DomainError fora = new(ConferenciaEnderecoGeoErrorCodes.GeoIndisponivel, "O Geo não respondeu.");
 
         DerivadosCalculados resultado = DerivadosDoSistemaInscricao.Calcular(
-            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), new DateOnly(2026, 12, 10), SemEnderecoConferido(fora));
+            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), SemEnderecoConferido(fora));
 
         resultado.Indeterminados.Should().BeEquivalentTo(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA"]);
         resultado.GeoIndisponivel.Should().Be(fora);
@@ -132,7 +144,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
             .Returns(Result<string>.Failure(new DomainError("ConferenciaEnderecoGeo.GeoIndisponivel", "O Geo não respondeu.")));
 
         IReadOnlyDictionary<string, FatoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
-            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), new DateOnly(2026, 12, 10), conferencia,
+            Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), conferencia,
             new HashSet<string>(["UF_RESIDENCIA"], StringComparer.Ordinal));
 
         apurados["UF_RESIDENCIA"].Estado.Should().Be(EstadoFato.Indeterminado);
@@ -146,7 +158,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
 
         IReadOnlyDictionary<string, FatoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
             Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA")), ("DATA_NASCIMENTO", Texto("2008-12-10"))),
-            new DateOnly(2026, 12, 10), conferencia, new HashSet<string>(["FAIXA_ETARIA"], StringComparer.Ordinal));
+            Datas(), conferencia, new HashSet<string>(["FAIXA_ETARIA"], StringComparer.Ordinal));
 
         apurados.Should().ContainKey("FAIXA_ETARIA").And.NotContainKey("UF_RESIDENCIA");
         await conferencia.DidNotReceiveWithAnyArgs().ConferirCepAsync(default!, default!, default!, default);

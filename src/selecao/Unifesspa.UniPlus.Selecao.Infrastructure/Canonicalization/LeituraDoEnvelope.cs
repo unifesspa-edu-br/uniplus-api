@@ -100,6 +100,7 @@ internal static class LeituraDoEnvelope
             Conformidade = conformidade,
             DocumentosExigidos = documentos,
             ReferenciaTemporalFatos = referenciaTemporal,
+            DatasDeReferenciaDosDados = LeituraDasDatasDeReferencia.Ler(leitor, payload),
             MetadadosFatosCongelados = metadados,
             Formularios = formularios,
             TermosExigidos = termos,

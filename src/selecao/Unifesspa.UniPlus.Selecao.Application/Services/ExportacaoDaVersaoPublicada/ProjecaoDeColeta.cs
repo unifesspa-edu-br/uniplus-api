@@ -14,10 +14,7 @@ internal static class ProjecaoDeColeta
             return null;
         }
         JsonObject origem = new() { ["calculosDosDados"] = congelado["calculosDosDados"]?.DeepClone() };
-        if (referencia is JsonObject objeto && objeto["faseId"] is { } identificador)
-        {
-            objeto["faseChave"] = chaves.Fase(identificador.ToString());
-        }
+        ProjecaoDeParte.TraduzirReferenciaDeFase(referencia, chaves);
         origem["referenciaTemporalDosDados"] = referencia;
         return CopiaPeloEsquema.Copiar(origem, formaDaParte);
     }

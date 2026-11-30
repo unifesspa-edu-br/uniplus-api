@@ -7,39 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "referenciaTemporalDosDados": {
-      "title": "Referência temporal dos fatos",
-      "description": "Instante a partir do qual se avaliam os fatos que dependem de data, como a idade do candidato. A fase citada é a do cronograma deste documento.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tipo": {
-          "title": "Tipo de referência",
-          "description": "Âncora da referência: fim da inscrição, início ou fim de uma fase, ou uma data específica.",
-          "enum": [
-            "FIM_INSCRICAO",
-            "INICIO_FASE",
-            "FIM_FASE",
-            "DATA_ESPECIFICA"
-          ]
-        },
-        "tipoRotulo": {
-          "title": "Rótulo do tipo de referência",
-          "description": "Rótulo do tipo de referência temporal dos dados. Campo só de leitura: ignorado na importação; a referência é o código.",
-          "type": "string",
-          "readOnly": true
-        },
-        "data": {
-          "title": "Data específica",
-          "description": "Data da referência, no formato AAAA-MM-DD. Usada quando o tipo é DATA_ESPECIFICA.",
-          "type": "string",
-          "format": "date"
-        },
-        "faseChave": {
-          "title": "Fase de referência",
-          "description": "Chave local da fase do cronograma que ancora a referência. Usada quando o tipo é INICIO_FASE ou FIM_FASE.",
-          "$ref": "comuns.schema.json#/$defs/chave"
-        }
-      }
+      "$ref": "#/$defs/referenciaTemporalDosDados"
     },
     "calculosDosDados": {
       "title": "Regras de derivação",
@@ -92,6 +60,43 @@
               }
             }
           }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "referenciaTemporalDosDados": {
+      "title": "Referência temporal dos fatos",
+      "description": "Instante a partir do qual se avaliam os fatos que dependem de data, como a idade do candidato. A fase citada é a do cronograma deste documento.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "title": "Tipo de referência",
+          "description": "Âncora da referência: fim da inscrição, início ou fim de uma fase, ou uma data específica.",
+          "enum": [
+            "FIM_INSCRICAO",
+            "INICIO_FASE",
+            "FIM_FASE",
+            "DATA_ESPECIFICA"
+          ]
+        },
+        "tipoRotulo": {
+          "title": "Rótulo do tipo de referência",
+          "description": "Rótulo do tipo de referência temporal dos dados. Campo só de leitura: ignorado na importação; a referência é o código.",
+          "type": "string",
+          "readOnly": true
+        },
+        "data": {
+          "title": "Data específica",
+          "description": "Data da referência, no formato AAAA-MM-DD. Usada quando o tipo é DATA_ESPECIFICA.",
+          "type": "string",
+          "format": "date"
+        },
+        "faseChave": {
+          "title": "Fase de referência",
+          "description": "Chave local da fase do cronograma que ancora a referência. Usada quando o tipo é INICIO_FASE ou FIM_FASE.",
+          "$ref": "comuns.schema.json#/$defs/chave"
         }
       }
     }

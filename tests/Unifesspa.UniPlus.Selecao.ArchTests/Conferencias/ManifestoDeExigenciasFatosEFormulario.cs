@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.ArchTests.Conferencias;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -84,6 +85,8 @@ internal static class ManifestoDeExigenciasFatosEFormulario
         [typeof(ReferenciaTemporalFatos)] = (
             ["Tipo", "Data", "FaseId"],
             []),
+
+        [typeof(DatasDeReferenciaDosDados.DataDoDado)] = (["Dado", "Data", "FaseDeOrigemId"], []),
 
         // Coleta de fatos + derivação — congeladas nos blocos de topo
         // `fatosColetados`/`regrasDerivacao` e testemunhadas no grafo conjunto (`grafoDependencia`).
