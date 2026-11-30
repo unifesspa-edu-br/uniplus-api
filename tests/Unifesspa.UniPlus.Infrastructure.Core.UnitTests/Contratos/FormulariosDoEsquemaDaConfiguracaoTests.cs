@@ -29,7 +29,7 @@ public sealed class FormulariosDoEsquemaDaConfiguracaoTests
               "obrigatoriedade": { "tipo": "SEMPRE" },
               "restricoes": [ { "tipo": "FAIXA_NUMERICA", "minimo": 0, "maximo": 100000.5 } ],
               "impedimento": { "quando": [[ { "codigoDoDado": "RENDA_PER_CAPITA", "operador": "MAIOR_IGUAL", "valor": 5000 } ]], "mensagem": "Renda acima do limite." } },
-            { "codigoDoDado": "SITUACAO", "paginaCodigo": "DADOS", "ordem": 1, "opcoes": [ { "codigo": "A", "rotulo": "Opção A" } ] }
+            { "codigoDoDado": "SITUACAO", "paginaCodigo": "DADOS", "ordem": 1 }
           ],
           "grupos": [
             { "codigo": "FAMILIA", "paginaCodigo": "DADOS", "ordem": 2, "rotulo": "Família", "minimo": 0, "maximo": null, "incluiCandidato": true,

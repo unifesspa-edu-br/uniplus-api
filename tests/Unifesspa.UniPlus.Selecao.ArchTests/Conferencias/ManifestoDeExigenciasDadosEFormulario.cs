@@ -15,8 +15,9 @@ internal static class ManifestoDeExigenciasDadosEFormulario
     {
         [typeof(ExigenciasDeclaradas)] = (["DocumentosExigidos", "RegrasDeComprovacao"], []),
         [typeof(ColetaDeclarada)] = (
-            ["Campos", "GruposColetados", "Formularios", "TermosExigidos", "OpcoesDeclaradas", "RegrasDerivacao", "ReferenciaTemporalDados"],
+            ["Campos", "GruposColetados", "Formularios", "TermosExigidos", "OpcoesDosDados", "RegrasDerivacao", "ReferenciaTemporalDados"],
             [
+                ("OpcoesDeclaradas", "Projeção das opções dos dados, sem os limites de escolhas."),
                 ("Itens", "Projeção de Campos que exclui os campos de grupos repetíveis."),
                 ("FormulariosDeclarados", "Projeção de Formularios na forma que as regras de alcance e de código leem — recomputada, nunca persistida."),
             ]),
@@ -122,6 +123,7 @@ internal static class ManifestoDeExigenciasDadosEFormulario
 
         // Opções declaradas pelo processo — congeladas nos valores selecionáveis do
         // dado coletado de fonte do processo, e reconstruídas deles pelo decoder.
+        [typeof(OpcoesDoDado)] = (["DadoCodigo", "Opcoes", "QuantidadeMinimaDeEscolhas", "QuantidadeMaximaDeEscolhas"], []),
         [typeof(OpcaoDoDado)] = (
             ["DadoCodigo", "Codigo", "Rotulo", "Ordem"],
             [("ProcessoSeletivoId", "FK interna — reconstruída junto com o grafo, nunca congelada (ADR-0110 D2).")]),
