@@ -109,7 +109,7 @@ public sealed class RecusasAcumuladasDoGrupoNoEnvelopeTests
     [Fact]
     public void LerGruposColetados_OpcoesDeParentescoSemOProprioCandidato_RecusaUmaVezSoNasRestricoesDoCampo()
     {
-        JsonObject parentesco = GrupoNoEnvelope.Campo("PARENTESCO");
+        JsonObject parentesco = GrupoNoEnvelope.Campo("PARENTESCO_MEMBRO_FAMILIA");
         parentesco["tipoDeCampo"] = "ESCOLHA_UNICA";
         parentesco["formato"] = null;
         parentesco["valoresSelecionaveis"] = new JsonArray(

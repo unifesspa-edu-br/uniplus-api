@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Regras.Services;
 /// <summary>
 /// Fonte única do seed de <c>opcoes_dos_dados</c> (ADR-0116): a descrição por
 /// valor dos fatos categóricos <b>estáticos</b> desta colheita —
-/// <c>COR_RACA</c> (6), <c>SEXO</c> (3), <c>SEXO_CIVIL</c> (2), <c>IDENTIDADE_GENERO</c> (6), <c>ORIENTACAO_SEXUAL</c> (6), <c>NACIONALIDADE</c> (3), <c>PARENTESCO</c> (12),
-/// <c>ESTADO_CIVIL</c> (6), <c>RG_ORGAO_EMISSOR</c> (12), <c>TIPO_ENDERECO</c> (7) e a origem
+/// <c>COR_RACA</c> (6), <c>SEXO</c> (3), <c>SEXO_CIVIL</c> (2), <c>IDENTIDADE_GENERO</c> (6), <c>ORIENTACAO_SEXUAL</c> (6), <c>NACIONALIDADE</c> (3), <c>PARENTESCO_MEMBRO_FAMILIA</c> (12),
+/// <c>CATEGORIA_RENDA_MEMBRO_FAMILIA</c> (7), <c>ESTADO_CIVIL</c> (6), <c>RG_ORGAO_EMISSOR</c> (12), <c>TIPO_ENDERECO</c> (7) e a origem
 /// escolar, <c>FORMA_CONCLUSAO_EM</c> (5) e <c>ONDE_CURSOU_EM</c> (12). Consumida pela
 /// configuração EF Core (<c>HasData</c> na migration) e pelos testes de
 /// integração, mesmo papel de <see cref="FatoCandidatoSeed"/> para o pai.
@@ -44,8 +44,8 @@ public static class FatoValorDominioSeed
     private const string PrefiroNaoInformar = "PREFIRO_NAO_INFORMAR";
 
     /// <summary>
-    /// As linhas do seed (6 COR_RACA + 3 SEXO + 2 SEXO_CIVIL + 6 IDENTIDADE_GENERO + 6 ORIENTACAO_SEXUAL + 3 NACIONALIDADE + 12 PARENTESCO + 6 ESTADO_CIVIL
-    /// + 12 RG_ORGAO_EMISSOR + 7 TIPO_ENDERECO + 5 FORMA_CONCLUSAO_EM + 12 ONDE_CURSOU_EM).
+    /// As linhas do seed (6 COR_RACA + 3 SEXO + 2 SEXO_CIVIL + 6 IDENTIDADE_GENERO + 6 ORIENTACAO_SEXUAL + 3 NACIONALIDADE + 12 PARENTESCO_MEMBRO_FAMILIA + 6 ESTADO_CIVIL
+    /// + 7 CATEGORIA_RENDA_MEMBRO_FAMILIA + 12 RG_ORGAO_EMISSOR + 7 TIPO_ENDERECO + 5 FORMA_CONCLUSAO_EM + 12 ONDE_CURSOU_EM).
     /// </summary>
     public static IReadOnlyList<FatoValorDominioSeedItem> Itens { get; } =
     [
@@ -85,7 +85,7 @@ public static class FatoValorDominioSeed
             "Com processo de naturalização reconhecido."),
         new(SeedId(12), FatoCandidatoId("NACIONALIDADE"), "ESTRANGEIRO", "Estrangeiro", 2, true),
 
-        // ── PARENTESCO ───────────────────────────────────────────────────
+        // ── PARENTESCO_MEMBRO_FAMILIA ───────────────────────────────────────────────────
         // A relação de cada membro com o candidato; o próprio candidato é o membro que o grupo que
         // o inclui identifica.
         new(SeedId(13), FatoCandidatoId(CandidatoComoMembro.FatoParentesco), CandidatoComoMembro.ProprioCandidato, "O próprio candidato", 0, true),
@@ -101,6 +101,14 @@ public static class FatoValorDominioSeed
         new(SeedId(23), FatoCandidatoId(CandidatoComoMembro.FatoParentesco), "OUTRO_PARENTE", "Outro parente", 10, true),
         new(SeedId(24), FatoCandidatoId(CandidatoComoMembro.FatoParentesco), "NAO_PARENTE", "Sem parentesco", 11, true,
             "Pessoa sem parentesco com o candidato que integra o grupo familiar."),
+
+        new(SeedId(91), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "ASSALARIADO", "Assalariado", 0, true),
+        new(SeedId(92), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "ATIVIDADE_RURAL", "Atividade rural", 1, true),
+        new(SeedId(93), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "APOSENTADO_OU_PENSIONISTA", "Aposentado ou pensionista", 2, true),
+        new(SeedId(94), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "AUTONOMO_OU_PROFISSIONAL_LIBERAL", "Autônomo ou profissional liberal", 3, true),
+        new(SeedId(95), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "ALUGUEL_OU_ARRENDAMENTO", "Renda de aluguel ou arrendamento", 4, true),
+        new(SeedId(96), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "SEM_RENDA", "Sem renda", 5, true),
+        new(SeedId(97), FatoCandidatoId("CATEGORIA_RENDA_MEMBRO_FAMILIA"), "DESEMPREGADO", "Desempregado", 6, true),
 
         // ── ESTADO_CIVIL ─────────────────────────────────────────────────
         new(SeedId(27), FatoCandidatoId("ESTADO_CIVIL"), "SOLTEIRO", "Solteiro(a)", 0, true),

@@ -50,7 +50,7 @@ internal sealed class CatalogoDeFatosBuilder
     public CatalogoDeFatos Construir()
     {
         FatoCandidato renda = Declarado("RENDA");
-        FatoCandidato membro = Declarado("CATEGORIA_RENDA", TipoDoDado.Opcao, FonteValoresFato.Catalogo, EscopoFato.MembroGrupo, _pontoDoMembro);
+        FatoCandidato membro = Declarado("CATEGORIA_RENDA_MEMBRO_FAMILIA", TipoDoDado.Opcao, FonteValoresFato.Catalogo, EscopoFato.MembroGrupo, _pontoDoMembro);
         List<FatoCandidato> fatos =
         [
             Declarado("CERTIFICADO"), renda, Declarado("OPTOU"), Declarado(OpcaoPelasCotasDaLei.Fato), membro,
@@ -91,7 +91,7 @@ internal sealed class CatalogoDeFatosBuilder
     private static FatoCandidato AgregadoDeCategoriasDe(FatoCandidato membro) =>
         Conferido(CriacaoDoFato.CriarAgregadoDoAdministrador(
             new DescritivoDoFato("CATEGORIAS_RENDA", "CATEGORIAS_RENDA", "Descrição do fato."),
-            "CATEGORIA_RENDA",
+            "CATEGORIA_RENDA_MEMBRO_FAMILIA",
             new CatalogoDeFatos([membro], []),
             new DefinicaoDoFato(null, null, null, null, "INSCRICAO", null, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese)));
 

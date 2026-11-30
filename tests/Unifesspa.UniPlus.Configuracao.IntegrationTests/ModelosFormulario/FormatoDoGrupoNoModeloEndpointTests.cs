@@ -34,7 +34,7 @@ public sealed class FormatoDoGrupoNoModeloEndpointTests(ConfiguracaoEndpointFixt
     private static JsonNode GrupoComCodigoInvalido(string codigoInvalido)
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("FAMILIA", 2).ComRotulo("Família").NaSecao("DADOS")
-            .ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO").DoTipo("ESCOLHA_UNICA").Construir()).Construir();
+            .ComCampos(EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").DoTipo("ESCOLHA_UNICA").Construir()).Construir();
         JsonNode grupoInvalido = JsonSerializer.SerializeToNode(grupo, JsonSerializerOptions.Web)!;
         grupoInvalido["codigo"] = codigoInvalido;
         return grupoInvalido;

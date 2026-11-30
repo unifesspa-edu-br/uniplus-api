@@ -112,10 +112,10 @@ public sealed class RegrasPadraoTests
     [Fact(DisplayName = "Fato de membro de grupo não entra em predicado de regra padrão: fora da ocorrência, não tem valor único")]
     public void Definir_CitaFatoDeMembro_Recusa()
     {
-        FatoCandidato sobGuarda = Declarado("SOB_GUARDA", escopo: EscopoFato.MembroGrupo);
+        FatoCandidato sobGuarda = Declarado("SOB_GUARDA_MEMBRO_FAMILIA", escopo: EscopoFato.MembroGrupo);
         FatoCandidato derivado = Derivado("TEM_MENOR_SOB_GUARDA");
 
-        derivado.DefinirRegrasPadrao([Booleana(("SOB_GUARDA", true))], Catalogo(sobGuarda, derivado))
+        derivado.DefinirRegrasPadrao([Booleana(("SOB_GUARDA_MEMBRO_FAMILIA", true))], Catalogo(sobGuarda, derivado))
             .Error!.Code.Should().Be(FatoCandidatoErrorCodes.RegraCitaFatoNaoCitavel);
     }
 

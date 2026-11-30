@@ -73,9 +73,9 @@ public sealed class FormulariosPorCodigoNaConfiguracaoTests
     [Fact(DisplayName = "Os campos de um mesmo grupo saem na ordem do campo")]
     public void CamposDoGrupo_OrdenaPelaOrdemDoCampo()
     {
-        FatoColetado[] campos = [Item("RENDA", 2), Item("PARENTESCO", 0), Item("NOME_DO_MEMBRO", 1)];
+        FatoColetado[] campos = [Item("RENDA", 2), Item("PARENTESCO_MEMBRO_FAMILIA", 0), Item("NOME_DO_MEMBRO", 1)];
 
-        OrdemDaConfiguracao.CamposDoGrupo(campos).Select(static c => c.FatoCodigo).Should().Equal("PARENTESCO", "NOME_DO_MEMBRO", "RENDA");
+        OrdemDaConfiguracao.CamposDoGrupo(campos).Select(static c => c.FatoCodigo).Should().Equal("PARENTESCO_MEMBRO_FAMILIA", "NOME_DO_MEMBRO", "RENDA");
     }
 
     [Fact(DisplayName = "O item sem seção, no formulário que as exige, é recusado na publicação")]

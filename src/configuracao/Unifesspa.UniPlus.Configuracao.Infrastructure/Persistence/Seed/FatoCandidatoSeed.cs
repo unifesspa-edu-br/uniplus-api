@@ -25,7 +25,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </para>
 /// <para>
 /// Todos são fatos de <b>sistema</b>: só nome, descrição, componente de exibição e proteção de dados são editáveis (ADR-0136). Todos trazem a descrição que explica o dado a quem analisa a inscrição. São do escopo
-/// do candidato, exceto maior de idade, sem renda e sob guarda, que são campos de membro de um
+/// do candidato, exceto os dados de membro da composição familiar, que pertencem a um
 /// grupo repetível do formulário, como a composição familiar (ADR-0138). A fonte dos valores do categórico está em <see cref="FatoCandidatoSeedItem.FonteValores"/>;
 /// os valores do categórico global são os <see cref="Domain.Entities.FatoValorDominio"/> de
 /// <see cref="FatoValorDominioSeed"/>. Cor ou raça, autodeclaração quilombola e indígena, deficiência,
@@ -38,7 +38,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <para>
 /// <see cref="OrigemFato"/> (ADR-0116): <c>FAIXA_ETARIA</c> e <c>RENDA_PER_CAPITA</c>
 /// (computados de atributo do candidato), <c>MODALIDADE</c>, <c>EGRESSO_ESCOLA_PUBLICA</c> e
-/// <c>OPTOU_PELAS_COTAS_DA_LEI</c> (derivados das regras congeladas do processo), <c>MODALIDADE_SEGUNDA_OPCAO</c> (a modalidade na 2ª opção de curso, calculada pelo sistema) e <c>MODALIDADE_CONVOCACAO</c> (resultado da classificação) são
+/// <c>OPTOU_PELAS_COTAS_DA_LEI</c> (derivados das regras congeladas do processo), <c>MODALIDADE_SEGUNDA_OPCAO</c> (a modalidade na 2ª opção de curso, calculada pelo sistema) e <c>MODALIDADE_CONVOCACAO</c> (resultado da classificação), a idade e a maioridade do membro são
 /// <see cref="OrigemFato.Calculado"/>; todos os demais são
 /// <see cref="OrigemFato.Declarado"/> (resposta/seleção direta do candidato), inclusive
 /// os cinco opt-ins <c>CONCORRER_*</c> — que são seleção direta, ainda que expressem
@@ -226,19 +226,19 @@ public static class FatoCandidatoSeed
 
         // Campos de membro da composição familiar: a exigência repetida por membro cita cada um
         // na ocorrência do grupo, como a certidão pedida só do membro sob guarda.
-        new(SeedId(23), "MAIOR_IDADE", "Maior de idade", "Se o membro da composição familiar é maior de idade.",
-            TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, null,
-            PontoResolucaoInscricao, "CAMPO_FORMULARIO:MAIOR_IDADE",
+        new(SeedId(23), "MAIOR_IDADE_MEMBRO_FAMILIA", "Maior de idade", "Se o membro da composição familiar tem 18 anos ou mais, calculado a partir da idade.",
+            TipoDoDado.SimOuNao, OrigemFato.Calculado, QuantidadeDeValores.ValorUnico, null,
+            PontoResolucaoInscricao, "ATRIBUTO_CANDIDATO:MAIOR_IDADE_MEMBRO_FAMILIA",
             ClassificacaoDeProtecao.Pessoal, FinalidadeComposicaoFamiliar, EscopoFato.MembroGrupo),
 
-        new(SeedId(24), "SEM_RENDA", "Sem renda", "Se o membro da composição familiar não tem renda.",
+        new(SeedId(24), "SEM_RENDA_MEMBRO_FAMILIA", "Sem renda", "Se o membro da composição familiar não tem renda.",
             TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, null,
-            PontoResolucaoInscricao, "CAMPO_FORMULARIO:SEM_RENDA",
+            PontoResolucaoInscricao, "CAMPO_FORMULARIO:SEM_RENDA_MEMBRO_FAMILIA",
             ClassificacaoDeProtecao.Pessoal, FinalidadeComposicaoFamiliar, EscopoFato.MembroGrupo),
 
-        new(SeedId(25), "SOB_GUARDA", "Sob guarda", "Se o membro da composição familiar está sob guarda.",
+        new(SeedId(25), "SOB_GUARDA_MEMBRO_FAMILIA", "Sob guarda", "Se o membro da composição familiar está sob guarda.",
             TipoDoDado.SimOuNao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, null,
-            PontoResolucaoInscricao, "CAMPO_FORMULARIO:SOB_GUARDA",
+            PontoResolucaoInscricao, "CAMPO_FORMULARIO:SOB_GUARDA_MEMBRO_FAMILIA",
             ClassificacaoDeProtecao.Pessoal, FinalidadeComposicaoFamiliar, EscopoFato.MembroGrupo),
 
         // O parentesco de cada membro identifica, no grupo que inclui o candidato, a ocorrência
@@ -247,6 +247,8 @@ public static class FatoCandidatoSeed
             TipoDoDado.Opcao, OrigemFato.Declarado, QuantidadeDeValores.ValorUnico, FonteValoresFato.Catalogo,
             PontoResolucaoInscricao, $"CAMPO_FORMULARIO:{CandidatoComoMembro.FatoParentesco}",
             ClassificacaoDeProtecao.Pessoal, FinalidadeComposicaoFamiliar, EscopoFato.MembroGrupo),
+
+        .. DadosDaFamiliaSeed.Itens,
 
         .. DadosBasicosDoCandidatoSeed.Itens,
 

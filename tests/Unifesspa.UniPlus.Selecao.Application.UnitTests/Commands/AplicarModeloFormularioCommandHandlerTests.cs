@@ -97,19 +97,19 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
     [Fact(DisplayName = "O grupo repetível do modelo é copiado para o formulário do processo")]
     public async Task Handle_ModeloComGrupo_CopiaOGrupo()
     {
-        ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)], grupos: [Composicao(Campo("MAIOR_IDADE", 0))]);
+        ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)], grupos: [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0))]);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        _cenario.Processo.GruposColetados.Single().Subitens.Single().FatoCodigo.Should().Be("MAIOR_IDADE");
+        _cenario.Processo.GruposColetados.Single().Subitens.Single().FatoCodigo.Should().Be("DECLARA_IRPF_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "Grupo com campo de fato desativado sai da cópia inteiro e volta no relatório")]
     public async Task Handle_GrupoComCampoDesativado_DescartaOGrupo()
     {
         ModeloFormularioView modelo = Modelo(
-            PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)], grupos: [Composicao(Campo("MAIOR_IDADE", 0), Campo("SOB_GUARDA", 1))]);
+            PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)], grupos: [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), Campo("SOB_GUARDA_MEMBRO_FAMILIA", 1))]);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
 
@@ -122,7 +122,7 @@ public sealed class AplicarModeloFormularioCommandHandlerTests
     {
         ModeloFormularioView modelo = Modelo(
             PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0)],
-            grupos: [Composicao(ItemQueCita(Campo("MAIOR_IDADE", 0), "PERFIL", "IGUAL", "A"))]);
+            grupos: [Composicao(ItemQueCita(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), "PERFIL", "IGUAL", "A"))]);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(modelo);
 

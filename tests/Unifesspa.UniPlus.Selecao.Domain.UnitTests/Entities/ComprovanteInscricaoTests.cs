@@ -35,7 +35,7 @@ public sealed class ComprovanteInscricaoTests
         Valores(("UF_RESIDENCIA", "MS")),
         new(StringComparer.Ordinal)
         {
-            ["COMPOSICAO_FAMILIAR"] = [new OcorrenciaDeGrupoInscricao("membro-1", Valores(("PARENTESCO", "MAE")))],
+            ["COMPOSICAO_FAMILIAR"] = [new OcorrenciaDeGrupoInscricao("membro-1", Valores(("PARENTESCO_MEMBRO_FAMILIA", "MAE")))],
         },
         [new AceiteDeTermo(FormularioDeTeste.CodigoDaInscricao, "VERACIDADE", Guid.Parse("01a12693-0000-7000-8000-000000000001"), new string('a', 64))],
         [new ModalidadeDeConcorrencia("AC", "Ampla concorrência", 0), new ModalidadeDeConcorrencia("LI_EP", "Escola pública", 1)],
@@ -108,7 +108,7 @@ public sealed class ComprovanteInscricaoTests
         Conteudo c = Base() with { Oferta = Guid.Parse("01a12693-0000-7000-8000-0000000000aa") };
 
         ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades, new Dictionary<string, JsonElement>())
-            .HashIntegridade.Should().Be(Hash(c)).And.Be("e135df3874dfe2ec4be619127c74b9e0eee58a6d02546b5506ce780c94978775", "o hash do conteúdo canônico, com a lista de documentos, é estável");
+            .HashIntegridade.Should().Be(Hash(c)).And.Be("5d757a55ba2a6727c97e9f3bde0edf0e859bc5182a027cc7ad64fbaf1db6e289", "o hash do conteúdo canônico, com a lista de documentos, é estável");
     }
 
     [Fact(DisplayName = "O comprovante sem documentos tem o hash golden")]
@@ -116,7 +116,7 @@ public sealed class ComprovanteInscricaoTests
     {
         Conteudo c = Base() with { Oferta = Guid.Parse("01a12693-0000-7000-8000-0000000000aa"), Documentos = [] };
 
-        Hash(c).Should().Be("2b19b8d7077c785e844fea829cd60e8d7de0c0d5bb3af1d67a2f3ddd15a276ad");
+        Hash(c).Should().Be("5e55e13f83e5608d188352026ad21066f1c69ab8e8b2b848b86e07ea2dbaf80b");
     }
 
     [Fact(DisplayName = "O comprovante emitido com microssegundos no instante tem a integridade conferida")]

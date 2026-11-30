@@ -136,9 +136,9 @@ public sealed class RecusasDoPedidoDeInscricaoTests
 
     private static void ConferirRecusaDeFatoSoDeGrupo(Result<InscricaoDto> salvar, Result<ReciboDaInscricaoDto> envio)
     {
-        salvar.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO");
+        salvar.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO_MEMBRO_FAMILIA");
         salvar.Errors[0].Error.Code.Should().Be(InscricaoErrorCodes.FatoSoDeGrupo);
-        envio.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO");
+        envio.Errors.Should().ContainSingle().Which.Field.Should().Be("PARENTESCO_MEMBRO_FAMILIA");
         envio.Errors[0].Error.Code.Should().Be(InscricaoErrorCodes.FatoSoDeGrupo);
     }
 
@@ -206,7 +206,7 @@ public sealed class RecusasDoPedidoDeInscricaoTests
     {
         Dictionary<string, JsonElement> comSubitemSolto = new(pedido.Respostas!, StringComparer.Ordinal)
         {
-            ["PARENTESCO"] = JsonSerializer.SerializeToElement("Mãe"),
+            ["PARENTESCO_MEMBRO_FAMILIA"] = JsonSerializer.SerializeToElement("Mãe"),
         };
         return pedido with { Respostas = comSubitemSolto };
     }

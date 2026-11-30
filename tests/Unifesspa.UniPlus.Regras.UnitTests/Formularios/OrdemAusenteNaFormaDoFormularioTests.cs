@@ -45,12 +45,12 @@ public sealed class OrdemAusenteNaFormaDoFormularioTests
     [Fact(DisplayName = "O conjunto básico mescla itens e grupos sem ordem sem falhar, e deixa a ausência para a recusa")]
     public void ConjuntoBasico_OrdemAusente_NaoFalhaEMantemAAusencia()
     {
-        FatoColetadoInput semOrdem = EntradaDoFatoColetadoDeTeste.Coletando("MAIOR_IDADE").ComRotulo("Maior de idade").DoTipo("SIM_OU_NAO").Construir() with { Ordem = null };
+        FatoColetadoInput semOrdem = EntradaDoFatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir() with { Ordem = null };
 
         (IReadOnlyList<FatoColetadoInput> itens, _, _) =
             ConjuntoBasicoDaInscricao.MesclarItens([semOrdem], [], ConjuntoBasicoDaInscricao.Referencia([]));
 
-        itens.Single(static i => i.FatoCodigo == "MAIOR_IDADE").Ordem.Should().BeNull();
+        itens.Single(static i => i.FatoCodigo == "DECLARA_IRPF_MEMBRO_FAMILIA").Ordem.Should().BeNull();
     }
 
     [Fact(DisplayName = "O item básico igual à referência, mas sem ordem, não é coberto pela ordem da referência")]

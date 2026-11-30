@@ -20,7 +20,7 @@ internal static class ExemplosDoContratoDeInscricao
             },
             "grupos": {
                 "COMPOSICAO_FAMILIAR": [
-                    { "id": "membro-1", "respostas": { "PARENTESCO": "MAE" } }
+                    { "id": "membro-1", "respostas": { "PARENTESCO_MEMBRO_FAMILIA": "MAE" } }
                 ]
             },
             "aceites": [

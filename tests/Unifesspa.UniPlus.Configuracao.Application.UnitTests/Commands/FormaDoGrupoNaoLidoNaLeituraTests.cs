@@ -70,7 +70,7 @@ public sealed class FormaDoGrupoNaoLidoNaLeituraTests
     public void Ler_ObrigatoriedadeInvalidaEExibicaoAutorreferente_RecusaAsDuas()
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO").ComOcorrencias(0, 5)
-            .ExibidoQuando(Quando("COMPOSICAO", true)).ComObrigatoriedade("TALVEZ").ComCampos(Campo("MAIOR_IDADE", 0)).Construir();
+            .ExibidoQuando(Quando("COMPOSICAO", true)).ComObrigatoriedade("TALVEZ").ComCampos(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)).Construir();
 
         IReadOnlyList<(string Campo, string Codigo)> recusas = Ler(grupo);
 
@@ -82,7 +82,7 @@ public sealed class FormaDoGrupoNaoLidoNaLeituraTests
     public void Ler_GrupoNaoLidoComCampoLidoSemRotulo_RecusaOGrupoAntesDoCampo()
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO").ComRotulo(string.Empty).ComOcorrencias(0, 5)
-            .ComObrigatoriedade("TALVEZ").ComCampos(Montar("MAIOR_IDADE", 0).NaSecao(null).ComRotulo(string.Empty).Construir()).Construir();
+            .ComObrigatoriedade("TALVEZ").ComCampos(Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).NaSecao(null).ComRotulo(string.Empty).Construir()).Construir();
 
         IReadOnlyList<(string Campo, string Codigo)> recusas = Ler(grupo);
 
@@ -94,8 +94,8 @@ public sealed class FormaDoGrupoNaoLidoNaLeituraTests
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO").ComRotulo("Composição").ComOcorrencias(0, 5).ComObrigatoriedade("SEMPRE")
             .ComCampos(
-                Montar("MAIOR_IDADE", 0).NaSecao(null).ComRotulo(string.Empty).Construir(),
-                Montar("SEM_RENDA", 1).NaSecao(null).DoTipo("texto").Construir()).Construir();
+                Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0).NaSecao(null).ComRotulo(string.Empty).Construir(),
+                Montar("SEM_RENDA_MEMBRO_FAMILIA", 1).NaSecao(null).DoTipo("texto").Construir()).Construir();
 
         IReadOnlyList<(string Campo, string Codigo)> recusas = Ler(grupo);
 
@@ -111,5 +111,5 @@ public sealed class FormaDoGrupoNaoLidoNaLeituraTests
 
     private static GrupoColetadoInput Grupo(string codigo, int ordem) =>
         EntradaDoGrupoColetadoDeTeste.Compondo(codigo, ordem).ComRotulo("Composição").ComOcorrencias(0, 5).ComObrigatoriedade("SEMPRE")
-            .ComCampos(Campo("MAIOR_IDADE", 0)).Construir();
+            .ComCampos(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)).Construir();
 }

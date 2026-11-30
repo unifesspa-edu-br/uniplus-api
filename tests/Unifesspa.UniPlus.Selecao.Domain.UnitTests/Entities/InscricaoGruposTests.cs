@@ -114,7 +114,7 @@ public sealed class InscricaoGruposTests
     public void Salvar_GrupoOmitido_PreservaOGravado()
     {
         Inscricao inscricao = NovaInscricao();
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> comMembro = FamiliaComMembro(("PARENTESCO", "PAI_OU_MAE"));
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> comMembro = FamiliaComMembro(("PARENTESCO_MEMBRO_FAMILIA", "PAI_OU_MAE"));
         inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), comMembro, SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
 
         inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), SemGrupos(), SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]))
@@ -128,7 +128,7 @@ public sealed class InscricaoGruposTests
     public void Salvar_GrupoVazio_RetiraOcorrencias()
     {
         Inscricao inscricao = NovaInscricao();
-        inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), FamiliaComMembro(("PARENTESCO", "PAI_OU_MAE")), SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
+        inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), FamiliaComMembro(("PARENTESCO_MEMBRO_FAMILIA", "PAI_OU_MAE")), SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupoVazio = new(StringComparer.Ordinal)
         {
             ["COMPOSICAO_FAMILIAR"] = [],

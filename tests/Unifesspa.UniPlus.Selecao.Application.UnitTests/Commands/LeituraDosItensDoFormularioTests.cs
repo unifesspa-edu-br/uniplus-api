@@ -68,7 +68,7 @@ public sealed class LeituraDosItensDoFormularioTests
     {
         GrupoColetadoInput grupo = Composicao() with
         {
-            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO").DoTipo("ESCOLHA_UNICA").ComAjuda(AjudaLonga("a")).ComObrigatoriedade("TALVEZ").Construir()],
+            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").DoTipo("ESCOLHA_UNICA").ComAjuda(AjudaLonga("a")).ComObrigatoriedade("TALVEZ").Construir()],
         };
 
         GruposLidos lidos = LeituraDosItensDoFormulario.LerGrupos([grupo], Contexto());
@@ -141,7 +141,7 @@ public sealed class LeituraDosItensDoFormularioTests
     {
         GrupoColetadoInput grupo = Composicao() with
         {
-            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO").DoTipo("TIPO_QUE_NAO_EXISTE").Construir()],
+            Subitens = [EntradaDoFatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA").DoTipo("TIPO_QUE_NAO_EXISTE").Construir()],
         };
 
         GruposLidos lidos = LeituraDosItensDoFormulario.LerGrupos([grupo], Contexto());

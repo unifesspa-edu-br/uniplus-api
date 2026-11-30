@@ -184,7 +184,7 @@ public sealed class ComprovanteDoTitularTests
 
     private static GrupoColetado GrupoDeComposicao()
     {
-        FatoColetado parentesco = FatoColetadoDeTeste.Coletando("PARENTESCO", 0)
+        FatoColetado parentesco = FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
             .DeTexto("LIVRE")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -203,9 +203,9 @@ public sealed class ComprovanteDoTitularTests
         {
             ["COMPOSICAO_FAMILIAR"] =
             [
-                new("m1", Respostas(("PARENTESCO", "MAE"), ("NOME_MEMBRO", PersonasDeTeste.Candidatas[2].Nome))),
-                new("m2", Respostas(("PARENTESCO", "PROPRIO_CANDIDATO"), ("NOME_MEMBRO", PersonasDeTeste.NomeFernandaDrumond))),
-                new("m3", Respostas(("PARENTESCO", "IRMAO"), ("NOME_MEMBRO", PersonasDeTeste.NomeKevinCarvalho))),
+                new("m1", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "MAE"), ("NOME_MEMBRO", PersonasDeTeste.Candidatas[2].Nome))),
+                new("m2", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "PROPRIO_CANDIDATO"), ("NOME_MEMBRO", PersonasDeTeste.NomeFernandaDrumond))),
+                new("m3", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "IRMAO"), ("NOME_MEMBRO", PersonasDeTeste.NomeKevinCarvalho))),
             ],
         };
     }

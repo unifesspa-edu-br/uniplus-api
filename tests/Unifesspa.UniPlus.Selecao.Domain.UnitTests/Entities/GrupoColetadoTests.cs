@@ -61,7 +61,7 @@ public sealed class GrupoColetadoTests
 
     private static FatoColetado[] CamposDe(FormularioProcesso parentesco, FormularioProcesso renda) =>
     [
-        FatoColetadoDeTeste.Coletando("PARENTESCO", 0).NoFormulario(parentesco).Construir(),
+        FatoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0).NoFormulario(parentesco).Construir(),
         FatoColetadoDeTeste.Coletando("RENDA", 1).NoFormulario(renda).Construir(),
     ];
 

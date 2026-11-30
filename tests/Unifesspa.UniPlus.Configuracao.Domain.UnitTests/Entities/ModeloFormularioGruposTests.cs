@@ -23,7 +23,7 @@ public sealed class ModeloFormularioGruposTests
             DeOutraFaseObrigatoria,
             Conteudo([Item("RENDA_FAMILIAR", 0)]) with
             {
-                Grupos = [Composicao(Campo("MAIOR_IDADE", 0), Campo("SEM_RENDA", 1, exibicao: Quando("MAIOR_IDADE")))],
+                Grupos = [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), Campo("SEM_RENDA_MEMBRO_FAMILIA", 1, exibicao: Quando("DECLARA_IRPF_MEMBRO_FAMILIA")))],
             });
 
         modelo.IsSuccess.Should().BeTrue(modelo.Error?.Message);
@@ -35,7 +35,7 @@ public sealed class ModeloFormularioGruposTests
     {
         Result<ModeloFormulario> modelo = Criar(
             DeOutraFaseObrigatoria,
-            Conteudo([Item("RENDA_FAMILIAR", 2, exibicao: Quando("MAIOR_IDADE"))]) with { Grupos = [Composicao(Campo("MAIOR_IDADE", 0))] });
+            Conteudo([Item("RENDA_FAMILIAR", 2, exibicao: Quando("DECLARA_IRPF_MEMBRO_FAMILIA"))]) with { Grupos = [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0))] });
 
         modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoDeMembroForaDoGrupo);
     }
@@ -47,7 +47,7 @@ public sealed class ModeloFormularioGruposTests
             DeOutraFaseObrigatoria,
             Conteudo([]) with
             {
-                Grupos = [Composicao(Campo("MAIOR_IDADE", 0, Obrigatoriedade.Nunca), Campo("SEM_RENDA", 1, exibicao: Quando("MAIOR_IDADE", Operador.Diferente)))],
+                Grupos = [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0, Obrigatoriedade.Nunca), Campo("SEM_RENDA_MEMBRO_FAMILIA", 1, exibicao: Quando("DECLARA_IRPF_MEMBRO_FAMILIA", Operador.Diferente)))],
             });
 
         modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
@@ -62,7 +62,7 @@ public sealed class ModeloFormularioGruposTests
             DeOutraFaseObrigatoria,
             Conteudo([Item("RENDA_DECLARADA", 0, Obrigatoriedade.Nunca)]) with
             {
-                Grupos = [Composicao(Campo("SEM_RENDA", 0, exibicao: Quando("BAIXA_RENDA")))],
+                Grupos = [Composicao(Campo("SEM_RENDA_MEMBRO_FAMILIA", 0, exibicao: Quando("BAIXA_RENDA")))],
             },
             derivacoes);
 
@@ -76,7 +76,7 @@ public sealed class ModeloFormularioGruposTests
             DeOutraFaseObrigatoria,
             Conteudo([.. Enumerable.Range(0, FormaDoItem.MaximoDeItens - 2).Select(static i => Item($"ITEM_{i}", i + 1))]) with
             {
-                Grupos = [Composicao(Campo("MAIOR_IDADE", 0), Campo("SEM_RENDA", 1)) with { Ordem = 0 }],
+                Grupos = [Composicao(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0), Campo("SEM_RENDA_MEMBRO_FAMILIA", 1)) with { Ordem = 0 }],
             });
 
         modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.ItensEmExcesso);

@@ -49,8 +49,8 @@ internal sealed class CenarioDoHandlerDoModelo
         "ATRIBUTO_CANDIDATO:FAIXA_ETARIA",
         new DefinicaoDoFato(TipoDoDado.Numerico, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, Hipotese),
         sistema: true).Value!;
-    public FatoCandidato MaiorIdade { get; } = Declarado("MAIOR_IDADE", escopo: EscopoFato.MembroGrupo);
-    public FatoCandidato SemRenda { get; } = Declarado("SEM_RENDA", escopo: EscopoFato.MembroGrupo);
+    public FatoCandidato MaiorIdade { get; } = Declarado("DECLARA_IRPF_MEMBRO_FAMILIA", escopo: EscopoFato.MembroGrupo);
+    public FatoCandidato SemRenda { get; } = Declarado("SEM_RENDA_MEMBRO_FAMILIA", escopo: EscopoFato.MembroGrupo);
     public FatoCandidato Cpf { get; } = Declarado("CPF_RESPONSAVEL", TipoDoDado.Texto, FormatoTexto.Cpf);
     public FatoCandidato Idade { get; } = CriacaoDoFato.Criar(
         new DescritivoDoFato("IDADE", "Idade", "Descrição do fato."),

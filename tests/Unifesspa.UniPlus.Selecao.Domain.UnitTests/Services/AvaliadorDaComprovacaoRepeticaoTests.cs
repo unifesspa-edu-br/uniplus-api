@@ -33,13 +33,13 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
     {
         DocumentoExigido rg = DocumentoGeral("ELIMINA_DO_PROCESSO");
         DocumentoExigido cpf = DocumentoGeral("ELIMINA_DO_PROCESSO");
-        DocumentoExigido certidaoDeGuarda = DocumentoCondicional("SOB_GUARDA", "ELIMINA_DO_PROCESSO");
+        DocumentoExigido certidaoDeGuarda = DocumentoCondicional("SOB_GUARDA_MEMBRO_FAMILIA", "ELIMINA_DO_PROCESSO");
         RegraDeComprovacao regraSemGrupo = GrupoFamiliar(rg, cpf, certidaoDeGuarda);
 
         Result<ResultadoDaComprovacao> resultado = Resolver(
             Regras(regraSemGrupo),
             ocorrencias: OcorrenciasDe(
-                "COMPOSICAO_FAMILIAR", Ocorrencia("membro_1", ("SOB_GUARDA", false)), Ocorrencia("membro_2", ("SOB_GUARDA", true))));
+                "COMPOSICAO_FAMILIAR", Ocorrencia("membro_1", ("SOB_GUARDA_MEMBRO_FAMILIA", false)), Ocorrencia("membro_2", ("SOB_GUARDA_MEMBRO_FAMILIA", true))));
 
         ConferirDocumentosPendentesDosMembros(resultado.Value!, rg, cpf, certidaoDeGuarda);
     }
@@ -47,13 +47,13 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
     [Fact(DisplayName = "Atributo não aplicável da ocorrência prevalece sobre o fato do candidato")]
     public void RepeticaoPorGrupo_AtributoNaoAplicavelSobrescreveFatoDoCandidato()
     {
-        DocumentoExigido condicional = DocumentoCondicional("SEM_RENDA");
+        DocumentoExigido condicional = DocumentoCondicional("SEM_RENDA_MEMBRO_FAMILIA");
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarRegraDeDocumento(condicional, 0, grupoDoFormularioParaRepeticao: "COMPOSICAO_FAMILIAR").Value!;
 
         // O candidato declarou o fato, mas para ESTE membro da composição familiar ele não se
         // aplica — o sujeito do gatilho é a ocorrência, não o candidato.
-        Dictionary<string, FatoResolvido> fatosDoCandidato = Fatos("SEM_RENDA", true);
-        OcorrenciaDoGrupo membro = new("membro_1", new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["SEM_RENDA"] = FatoResolvido.NaoAplicavel() });
+        Dictionary<string, FatoResolvido> fatosDoCandidato = Fatos("SEM_RENDA_MEMBRO_FAMILIA", true);
+        OcorrenciaDoGrupo membro = new("membro_1", new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["SEM_RENDA_MEMBRO_FAMILIA"] = FatoResolvido.NaoAplicavel() });
 
         Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), fatosDoCandidato, ocorrencias: OcorrenciasDe("COMPOSICAO_FAMILIAR", membro));
 
@@ -105,9 +105,9 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
 
         Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = OcorrenciasDe(
             "COMPOSICAO_FAMILIAR",
-            Ocorrencia("membro_adulto_sem_renda", ("MAIOR_IDADE", true), ("SEM_RENDA", true)),
-            Ocorrencia("membro_adulto_com_renda", ("MAIOR_IDADE", true), ("SEM_RENDA", false)),
-            Ocorrencia("membro_menor", ("MAIOR_IDADE", false), ("SEM_RENDA", true)));
+            Ocorrencia("membro_adulto_sem_renda", ("MAIOR_IDADE_MEMBRO_FAMILIA", true), ("SEM_RENDA_MEMBRO_FAMILIA", true)),
+            Ocorrencia("membro_adulto_com_renda", ("MAIOR_IDADE_MEMBRO_FAMILIA", true), ("SEM_RENDA_MEMBRO_FAMILIA", false)),
+            Ocorrencia("membro_menor", ("MAIOR_IDADE_MEMBRO_FAMILIA", false), ("SEM_RENDA_MEMBRO_FAMILIA", true)));
 
         Result<ResultadoDaComprovacao> resultado = Resolver(Regras(regraSemGrupo), ocorrencias: ocorrencias);
 
@@ -242,8 +242,8 @@ public sealed class AvaliadorDaComprovacaoRepeticaoTests
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "DECL_ISENTO", "Declaração de isento", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(FaseId, null, FormularioDeTeste.FormularioDaInscricao))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [
-                CondicaoGatilho.Criar(0, "MAIOR_IDADE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
-                CondicaoGatilho.Criar(0, "SEM_RENDA", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
+                CondicaoGatilho.Criar(0, "MAIOR_IDADE_MEMBRO_FAMILIA", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
+                CondicaoGatilho.Criar(0, "SEM_RENDA_MEMBRO_FAMILIA", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
             ]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, "ELIMINA_DO_PROCESSO", []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))

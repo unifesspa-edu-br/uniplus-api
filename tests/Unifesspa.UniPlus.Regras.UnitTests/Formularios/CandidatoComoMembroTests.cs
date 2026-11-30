@@ -49,7 +49,7 @@ public sealed class CandidatoComoMembroTests
         {
             "minimoZero" => (0, [parentesco]),
             "minimoNaoDeclarado" => (null, [parentesco]),
-            "semParentesco" => (1, [new Subitem("SEM_RENDA", false, Obrigatoriedade.Sempre, [])]),
+            "semParentesco" => (1, [new Subitem("SEM_RENDA_MEMBRO_FAMILIA", false, Obrigatoriedade.Sempre, [])]),
             "parentescoOpcional" => (1, [parentesco with { Obrigatoriedade = Obrigatoriedade.Nunca }]),
             "parentescoComExibicao" => (1, [parentesco with { TemExibicao = true }]),
             "opcoesSemOCandidato" => (1, [parentesco with { Restricoes = [Opcoes("PAI_OU_MAE")] }]),

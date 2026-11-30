@@ -42,9 +42,9 @@ public sealed class ConteudoDoModeloSemCampoTests
 
     private const string CampoDoGrupo = """
         {
-          "fatoCodigo": "MAIOR_IDADE",
+          "fatoCodigo": "DECLARA_IRPF_MEMBRO_FAMILIA",
           "ordem": 0,
-          "apresentacao": { "rotulo": "Maior de idade", "tipoDeCampo": "SIM_OU_NAO" },
+          "apresentacao": { "rotulo": "Declara imposto de renda", "tipoDeCampo": "SIM_OU_NAO" },
           "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } }
         }
         """;

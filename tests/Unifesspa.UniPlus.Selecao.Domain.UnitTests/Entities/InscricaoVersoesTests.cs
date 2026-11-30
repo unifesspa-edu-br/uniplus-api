@@ -120,7 +120,7 @@ public sealed class InscricaoVersoesTests
         inscricao.Formulario.VersaoFormularioId.Should().Be(VersaoRetificada);
         inscricao.Formulario.Preenchimento.Respostas.Keys.Should().Equal("NOME_SOCIAL");
         inscricao.Formulario.Preenchimento.Grupos.Keys.Should().Equal("COMPOSICAO_FAMILIAR");
-        inscricao.Formulario.Preenchimento.Grupos["COMPOSICAO_FAMILIAR"].Single().Respostas.Keys.Should().Equal("PARENTESCO");
+        inscricao.Formulario.Preenchimento.Grupos["COMPOSICAO_FAMILIAR"].Single().Respostas.Keys.Should().Equal("PARENTESCO_MEMBRO_FAMILIA");
         inscricao.Formulario.Preenchimento.Aceites.Select(static a => a.Codigo).Should().Equal(TermoVeracidade);
         inscricao.Revisao.Should().Be(revisao + 1);
     }
@@ -143,7 +143,7 @@ public sealed class InscricaoVersoesTests
     private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> GruposDaVersaoAnterior() =>
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal)
             {
-                ["COMPOSICAO_FAMILIAR"] = [new OcorrenciaDeGrupoInscricao("m1", Respostas(("PARENTESCO", "MAE"), ("RG_NUMERO", "7654321")))],
+                ["COMPOSICAO_FAMILIAR"] = [new OcorrenciaDeGrupoInscricao("m1", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "MAE"), ("RG_NUMERO", "7654321")))],
                 ["FONTES_DE_RENDA"] = [new OcorrenciaDeGrupoInscricao("r1", Respostas(("RENDA_MENSAL", "1000")))],
             };
 
@@ -153,7 +153,7 @@ public sealed class InscricaoVersoesTests
             DoNivelSuperior = new HashSet<string>(StringComparer.Ordinal) { "NOME_SOCIAL" },
             SubitensPorGrupo = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
             {
-                ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "PARENTESCO" },
+                ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "PARENTESCO_MEMBRO_FAMILIA" },
             },
             Termos = new Dictionary<TermoNoFormulario, TermoAdmitido>()
             {

@@ -28,7 +28,7 @@ internal static class InscricaoDeTeste
         ["CPF"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true),
         ["DESEJA_NOME_SOCIAL"] = new(TipoDoValorDeResposta.SimOuNao, Multivalorado: false, Identificador: false),
         ["RG_NUMERO"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true),
-        ["PARENTESCO"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
+        ["PARENTESCO_MEMBRO_FAMILIA"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
         ["TELEFONE"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: false, Formato: "TELEFONE"),
         ["RENDA_MENSAL"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: false),
         ["SEXO_CIVIL"] = new(TipoDoValorDeResposta.Opcao, Multivalorado: false, Identificador: false),
@@ -55,7 +55,7 @@ internal static class InscricaoDeTeste
         new HashSet<string>(StringComparer.Ordinal) { "NOME_SOCIAL", "CPF", "DESEJA_NOME_SOCIAL", "RG_NUMERO", "TELEFONE", "SEXO_CIVIL", "IDENTIDADE_GENERO", "ENDERECO_RESIDENCIAL" },
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
         {
-            ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "PARENTESCO", "TELEFONE", "RG_NUMERO" },
+            ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "PARENTESCO_MEMBRO_FAMILIA", "TELEFONE", "RG_NUMERO" },
             ["FONTES_DE_RENDA"] = new HashSet<string>(StringComparer.Ordinal) { "RENDA_MENSAL" },
         },
         new HashSet<Guid> { OfertaDoProcesso },

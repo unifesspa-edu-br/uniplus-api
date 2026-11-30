@@ -79,7 +79,7 @@ public sealed class CifraDosDocumentosDaVersaoFixadaTests
             new OcorrenciaDeGrupoInscricao("membro-1", new Dictionary<string, JsonElement>(StringComparer.Ordinal)
             {
                 ["RG_NUMERO_MEMBRO"] = JsonSerializer.SerializeToElement("40.333.444-5"),
-                ["PARENTESCO"] = JsonSerializer.SerializeToElement("FILHO"),
+                ["PARENTESCO_MEMBRO_FAMILIA"] = JsonSerializer.SerializeToElement("FILHO"),
             }),
         ],
     };

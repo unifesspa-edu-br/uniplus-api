@@ -21,7 +21,7 @@ public sealed class ModeloFormularioGrupoComMaximoZeroTests
         ConteudoDoModeloInput conteudo = Conteudo(Item("CERTIFICADO", 0)) with
         {
             Grupos = [EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO", 1).ComRotulo("Composição").NaSecao("DADOS")
-                .ComOcorrencias(0, 0).ComObrigatoriedade("SEMPRE").ComCampos(Campo("MAIOR_IDADE", 0)).Construir()],
+                .ComOcorrencias(0, 0).ComObrigatoriedade("SEMPRE").ComCampos(Campo("DECLARA_IRPF_MEMBRO_FAMILIA", 0)).Construir()],
         };
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);

@@ -197,7 +197,7 @@ internal static class ProcessosDeInscricaoDeTeste
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComCampos(
                 CampoTextual("RG_NUMERO_MEMBRO", 0, "RG do membro", "IDENTIFICADOR"),
-                CampoTextual("PARENTESCO", 1, "Parentesco", "PESSOAL"))
+                CampoTextual("PARENTESCO_MEMBRO_FAMILIA", 1, "Parentesco", "PESSOAL"))
             .Construir();
         return composicaoFamiliar;
     }

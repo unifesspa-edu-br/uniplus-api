@@ -38,11 +38,11 @@ public sealed class VinculoAoFormularioTests
         ProcessoSeletivo processo = Processo();
         FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
 
-        Result definido = processo.DefinirItens([Item("QUILOMBOLA", 0)], PapelDoFormularioDeTeste.Habilitacao, [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("MAIOR_IDADE"))]);
+        Result definido = processo.DefinirItens([Item("QUILOMBOLA", 0)], PapelDoFormularioDeTeste.Habilitacao, [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("DECLARA_IRPF_MEMBRO_FAMILIA"))]);
 
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         Guid formularioId = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id;
-        processo.Campos.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["QUILOMBOLA", "MAIOR_IDADE"]);
+        processo.Campos.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["QUILOMBOLA", "DECLARA_IRPF_MEMBRO_FAMILIA"]);
         processo.Campos.Should().OnlyContain(f => f.FormularioId == formularioId);
         processo.GruposColetados.Should().ContainSingle().Which.FormularioId.Should().Be(formularioId);
     }
@@ -85,7 +85,7 @@ public sealed class VinculoAoFormularioTests
 
         aplicado.IsSuccess.Should().BeTrue(aplicado.Error?.Message);
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id.Should().Be(formularioId);
-        processo.Campos.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["COR_RACA", "PARENTESCO"]);
+        processo.Campos.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["COR_RACA", "PARENTESCO_MEMBRO_FAMILIA"]);
         processo.Campos.Should().OnlyContain(f => f.FormularioId == formularioId);
         processo.GruposColetados.Should().ContainSingle().Which.FormularioId.Should().Be(formularioId);
         processo.TermosExigidos.Should().ContainSingle().Which.FormularioId.Should().Be(formularioId);
@@ -178,7 +178,7 @@ public sealed class VinculoAoFormularioTests
         "Formulário",
         FormularioDeTeste.Paginas(papel),
         [Item("COR_RACA", 0)],
-        [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("PARENTESCO"))],
+        [Grupo("COMPOSICAO_FAMILIAR", 1, Campo("PARENTESCO_MEMBRO_FAMILIA"))],
         [ApoioFormulariosDoProcesso.Termo("VERACIDADE")],
         [],
         new ModeloDeOrigem(Guid.CreateVersion7(), "MODELO_FICTICIO", "Modelo fictício"));
