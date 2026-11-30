@@ -7,8 +7,6 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.ValueObjects;
 
-using Services;
-
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -19,8 +17,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <remarks>
 /// As respostas por fato seguem a mesma forma de <see cref="PreVisualizacaoDoProcessoInput"/>
 /// (código do fato → valor bruto) para que o avaliador de formulário leia as duas do mesmo jeito. O
-/// CPF sai mascarado. Campo ausente mantém o valor; null apaga, salvo o CPF do titular, cuja remoção é recusada.
-/// Devolver a máscara mantém o CPF gravado. Em grupos, envie a ocorrência inteira com a máscara lida ou o CPF completo.
+/// CPF nunca aparece em <see cref="Respostas"/>: ele vem do claim do token, nunca do corpo.
 /// <para>
 /// <see cref="OfertaCursoId"/> é a 1ª opção de curso e <see cref="OfertaCursoSegundaOpcaoId"/> a 2ª, que
 /// é opcional. Os dois campos substituem o que está gravado: omitidos ou nulos, a opção fica sem oferta,
@@ -55,7 +52,8 @@ public sealed record AceiteDeTermoInput(
 
 /// <summary>
 /// A inscrição do dono do token, com formulário e escolhas da versão correspondente.
-/// A avaliação é calculada a cada leitura e os campos de CPF saem mascarados (ADR-0143 e ADR-0182).
+/// A avaliação é calculada a cada leitura (ADR-0143). O CPF do dono não é incluído; os CPFs que ele
+/// informou nas respostas voltam completos, porque foi ele quem os digitou.
 /// </summary>
 public sealed record InscricaoDto
 {
@@ -70,11 +68,10 @@ public sealed record InscricaoDto
 
     /// <summary>Projeta o agregado e os dados da versão no contrato da inscrição.</summary>
     public static InscricaoDto De(
-        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, RespostasAdmitidas admitidas, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
+        Inscricao inscricao, AvaliacaoDaInscricaoDto avaliacao, int numeroDeOpcoesDeCurso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(avaliacao);
-        ArgumentNullException.ThrowIfNull(admitidas);
 
         return new InscricaoDto
         {
@@ -82,27 +79,23 @@ public sealed record InscricaoDto
             ProcessoSeletivoId = inscricao.ProcessoSeletivoId,
             Situacao = CodigoComRotulo<SituacaoInscricao>.De(inscricao.Estado.Situacao),
             NumeroInscricao = inscricao.Estado.NumeroInscricao,
-            Formulario = FormularioDe(inscricao, admitidas.Definicoes),
-            EscolhasDeCurso = EscolhasDe(inscricao, admitidas.NumeroDeOpcoesDeCurso, ofertas),
+            Formulario = FormularioDe(inscricao),
+            EscolhasDeCurso = EscolhasDe(inscricao, numeroDeOpcoesDeCurso, ofertas),
             ETag = inscricao.ETag,
             Avaliacao = avaliacao,
         };
     }
 
-    private static FormularioDaInscricaoDto FormularioDe(Inscricao inscricao, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes) => new(
+    private static FormularioDaInscricaoDto FormularioDe(Inscricao inscricao) => new(
         inscricao.Formulario.VersaoFormularioId,
-        Mascarar(inscricao.Formulario.Preenchimento.Respostas, definicoes),
+        inscricao.Formulario.Preenchimento.Respostas,
         inscricao.Formulario.Derivados,
         inscricao.Formulario.Preenchimento.Grupos.ToDictionary(
             static g => g.Key,
             g => (IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>)
-                [.. g.Value.Select(o => new OcorrenciaDeGrupoInscricaoInput(o.Id, Mascarar(o.Respostas, definicoes)))],
+                [.. g.Value.Select(static o => new OcorrenciaDeGrupoInscricaoInput(o.Id, o.Respostas))],
             StringComparer.Ordinal),
         [.. inscricao.Formulario.Preenchimento.Aceites.Select(static a => new AceiteDeTermoInput(a.FormularioCodigo, a.Codigo, a.VersaoId, a.HashVersao))]);
-
-    private static Dictionary<string, JsonElement> Mascarar(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes) =>
-        respostas.ToDictionary(static r => r.Key, r => definicoes.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && definicao.EhCpf
-            && r.Value.ValueKind != JsonValueKind.Null ? ItensDaInscricao.Mascarado(r.Value, true) : r.Value, StringComparer.Ordinal);
 
     private static EscolhasDeCursoDaInscricaoDto EscolhasDe(
         Inscricao inscricao, int numeroDeOpcoesDeCurso, IReadOnlyList<OfertaDeCursoCertameDto> ofertas)

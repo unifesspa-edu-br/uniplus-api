@@ -72,6 +72,6 @@ public sealed class LeituraDaInscricao(
         Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(avaliacao, fixado, acervo, arquivos.ParaOCandidato());
         return projetada.IsFailure
             ? Result<InscricaoDto>.Failure(projetada.Error!)
-            : Result<InscricaoDto>.Success(InscricaoDto.De(inscricao, projetada.Value!, fixado.Admitidas, fixado.OfertasDeCurso));
+            : Result<InscricaoDto>.Success(InscricaoDto.De(inscricao, projetada.Value!, fixado.Admitidas.NumeroDeOpcoesDeCurso, fixado.OfertasDeCurso));
     }
 }

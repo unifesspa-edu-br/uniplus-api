@@ -1,5 +1,5 @@
 ---
-status: "accepted"
+status: "deprecated"
 date: "2026-11-30"
 decision-makers:
   - "Tech Lead"
@@ -8,6 +8,8 @@ informed: []
 ---
 
 # ADR-0182: O CPF sai mascarado também ao titular, e a máscara devolvida mantém o CPF gravado
+
+> **Descontinuada** em 30/11/2026 por decisão do líder técnico: o dono da inscrição volta a receber completos os CPFs que ele mesmo informou na inscrição (uniplus-api#3273). O próprio CPF ele já revela a partir do login.
 
 ## Contexto e enunciado do problema
 

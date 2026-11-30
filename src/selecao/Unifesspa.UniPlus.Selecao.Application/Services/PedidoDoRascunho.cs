@@ -37,19 +37,6 @@ public sealed record CorpoDoRascunho(
     Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos,
     List<AceiteDeTermo> Aceites)
 {
-    public CorpoDoRascunho ComOCpfGravadoNoLugarDaMascara(PreenchimentoDoCandidato gravado, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes)
-    {
-        ArgumentNullException.ThrowIfNull(gravado);
-        return this with
-        {
-            Respostas = gravado.RespostasComOCpfGravadoNoLugarDaMascara(Respostas, definicoes),
-            Grupos = Grupos.ToDictionary(static g => g.Key, g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)[.. g.Value.Select(o => o with
-            {
-                Respostas = gravado.RespostasDaOcorrenciaComOCpfGravadoNoLugarDaMascara(g.Key, o.Id, o.Respostas, definicoes),
-            })], StringComparer.Ordinal),
-        };
-    }
-
     public static Result<CorpoDoRascunho> De(InscricaoRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -58,7 +58,7 @@ public sealed class RascunhoDoCandidato(
         Result<ContextoDaVersaoFixada> contexto = await ContextoDaVersaoAsync(processoSeletivoId, request, inscricao.Inscricao, cancellationToken).ConfigureAwait(false);
         Result<PedidoDoRascunho> pedido = contexto.IsFailure
             ? Result<PedidoDoRascunho>.ValidationFailure(contexto.Errors)
-            : PedidoDoCorpo(corpo.ComOCpfGravadoNoLugarDaMascara(inscricao.Inscricao.Formulario.Preenchimento, contexto.Value!.Admitidas.Definicoes), inscricao, contexto.Value!);
+            : PedidoDoCorpo(corpo, inscricao, contexto.Value!);
         return pedido.IsFailure ? pedido : ComAIdentidadeDasOcorrenciasConferida(pedido.Value!);
     }
 

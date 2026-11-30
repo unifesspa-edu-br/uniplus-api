@@ -40,7 +40,7 @@ public sealed class PreparacaoDoEnvioDaInscricao(
         Result<ContextoDaVersaoFixada> fixado = await FixarAVersaoAsync(inscricao, command, cancellationToken).ConfigureAwait(false);
         return fixado.IsFailure
             ? Result<EnvioPreparado>.Failure(fixado.Error!)
-            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value!, instante, command.Request, corpo.Value!.ComOCpfGravadoNoLugarDaMascara(inscricao.Formulario.Preenchimento, fixado.Value!.Admitidas.Definicoes)));
+            : Result<EnvioPreparado>.Success(new EnvioPreparado(inscricao, fixado.Value!, instante, command.Request, corpo.Value!));
     }
 
     private async Task<Result<ContextoDaVersaoFixada>> FixarAVersaoAsync(
@@ -55,6 +55,6 @@ public sealed class PreparacaoDoEnvioDaInscricao(
     }
 }
 
-/// <summary>As declarações recebidas, ligadas à versão fixada e ao instante que conferiu o período. Request é o corpo bruto: use-o apenas para opções de curso, nunca para respostas.</summary>
+/// <summary>As declarações recebidas, ligadas à versão fixada e ao instante que conferiu o período.</summary>
 public sealed record EnvioPreparado(
     Inscricao Inscricao, ContextoDaVersaoFixada Contexto, DateTimeOffset Instante, InscricaoRequest Request, CorpoDoRascunho Recebido);

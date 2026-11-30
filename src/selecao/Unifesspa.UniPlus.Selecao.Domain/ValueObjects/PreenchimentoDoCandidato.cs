@@ -54,24 +54,6 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         ocorrencias is null ? null : Array.AsReadOnly(ocorrencias.Select(static o =>
             o is null ? null! : new OcorrenciaDeGrupoInscricao(o.Id, o.Respostas is null ? null! : CopiarRespostas(o.Respostas))).ToArray());
 
-    public Dictionary<string, JsonElement> RespostasComOCpfGravadoNoLugarDaMascara(
-        IReadOnlyDictionary<string, JsonElement> recebidas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes) =>
-        SubstituirMascaras(recebidas, Respostas, definicoes);
-
-    public Dictionary<string, JsonElement> RespostasDaOcorrenciaComOCpfGravadoNoLugarDaMascara(
-        string grupo, string ocorrenciaId, IReadOnlyDictionary<string, JsonElement> recebidas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes)
-    {
-        IReadOnlyDictionary<string, JsonElement>? gravadas = Grupos.TryGetValue(grupo, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
-            ? ocorrencias.FirstOrDefault(o => string.Equals(o.Id, ocorrenciaId, StringComparison.Ordinal))?.Respostas : null;
-        return SubstituirMascaras(recebidas, gravadas, definicoes);
-    }
-
-    private static Dictionary<string, JsonElement> SubstituirMascaras(IReadOnlyDictionary<string, JsonElement> recebidas,
-        IReadOnlyDictionary<string, JsonElement>? gravadas, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes) =>
-        recebidas.ToDictionary(static r => r.Key, r => gravadas is not null && gravadas.TryGetValue(r.Key, out JsonElement gravado)
-            && definicoes.TryGetValue(r.Key, out DefinicaoDaResposta? definicao) && definicao.EhAMascaraDoGravado(r.Value, gravado)
-            ? gravado : r.Value, StringComparer.Ordinal);
-
     public PreenchimentoDoCandidato ComOpcoes(OpcoesDeCursoDaInscricao opcoes) => Criar(opcoes, Respostas, Grupos, Aceites);
     public PreenchimentoDoCandidato ComRespostas(IReadOnlyDictionary<string, JsonElement> respostas) => Criar(Opcoes, respostas, Grupos, Aceites);
     public PreenchimentoDoCandidato ComGrupos(IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos) => Criar(Opcoes, Respostas, grupos, Aceites);
