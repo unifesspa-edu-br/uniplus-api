@@ -69,6 +69,7 @@ public sealed class NotasDoEnemController : ControllerBase
     [ExigePermissao<PermissaoSelecao>(
         PermissaoSelecao.LeiautesInepConsultar,
         OuEmAlgumaUnidade = PermissaoSelecao.LeiautesInepConsultarNaUnidade,
+        OuTambemEmAlgumaUnidade = PermissaoSelecao.ProcessosConfigurar,
         ResourceTipo = ResourceTiposSelecao.LeiauteInep)]
     [VendorMediaType(Resource = "leiaute-de-arquivo-do-inep", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<LeiauteDoInepDto>), StatusCodes.Status200OK)]

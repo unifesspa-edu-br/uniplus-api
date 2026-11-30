@@ -40,6 +40,16 @@ public sealed class ConsultaDosLeiautesPelaUnidadeEndpointTests : IAsyncLifetime
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
     }
 
+    [Fact(DisplayName = "Quem configura processos na unidade consulta os leiautes")]
+    public async Task Listar_ComPermissaoDeConfigurarNaUnidade_200()
+    {
+        await ConcederNaUnidadeAsync(PermissaoSelecao.ProcessosConfigurar);
+
+        using HttpResponseMessage resposta = await ListarComoLeandroAsync();
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
     [Fact(DisplayName = "Sem concessão a lista de leiautes responde 403")]
     public async Task Listar_SemConcessao_403()
     {
