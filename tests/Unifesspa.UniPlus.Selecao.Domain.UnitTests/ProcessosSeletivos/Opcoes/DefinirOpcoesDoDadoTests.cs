@@ -82,6 +82,17 @@ public sealed class DefinirOpcoesDoDadoTests
         processo.LimitesDeEscolhas.Should().ContainSingle();
     }
 
+    [Fact]
+    public void Definir_ListaVaziaComQuantidades_RecusaMaximaSemGravar()
+    {
+        ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
+
+        Result resultado = Definir(processo, DadoGenerico, [], 0, 1);
+
+        Recusas(resultado).Should().Equal(("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.QuantidadeMaximaMaiorQueOpcoes));
+        processo.OpcoesDosDados.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "As recusas independentes saem todas juntas, na ordem das regras")]
     public void Recusa_TodasJuntas()
     {
@@ -211,7 +222,7 @@ public sealed class DefinirOpcoesDoDadoTests
         processo.LimitesDeEscolhas.Should().Equal(limitesAntes);
     }
 
-    [Fact(DisplayName = "A conferência da publicação acusa só a falta das opções e da máxima; a mínima ausente vale 0")]
+    [Fact(DisplayName = "A conferência da publicação acusa cada propriedade ausente; a mínima efetiva do ENEM é 1")]
     public void Completude_ParaPublicar()
     {
         OpcoesDoDado incompleta = new(DadoGenerico, [], null, null);
@@ -219,6 +230,7 @@ public sealed class DefinirOpcoesDoDadoTests
         RegrasDasOpcoesDoDado.OpcoesCompletasParaPublicar(incompleta, aceitaVariosValores: true)
             .Select(static e => (e.Field, e.Error.Code)).Should().Equal(
                 ("opcoes", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta),
+                ("quantidadeMinimaDeEscolhas", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta),
                 ("quantidadeMaximaDeEscolhas", OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta));
         RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta).Should().Be(0);
         RegrasDasOpcoesDoDado.MinimaEfetiva(incompleta with { DadoCodigo = EdicoesDoEnem.Dado }).Should().Be(1);

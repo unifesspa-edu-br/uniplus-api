@@ -123,17 +123,18 @@ internal static class RegrasDasOpcoesDoDado
     internal static IEnumerable<FieldError> RelacoesEntreLimitesEOpcoes(OpcoesDoDado proposta) =>
         [.. MinimaCabeNaMaxima(proposta), .. MaximaCabeNasOpcoes(proposta)];
 
-    /// <summary>Só com as duas quantidades declaradas e válidas; nas edições do ENEM a mínima não é configurada.</summary>
+    /// <summary>Só com as duas quantidades presentes e válidas; nas edições do ENEM a mínima é fixa.</summary>
     internal static IEnumerable<FieldError> MinimaCabeNaMaxima(OpcoesDoDado proposta) =>
-        !SaoEdicoesDoEnem(proposta.DadoCodigo)
-        && proposta is { QuantidadeMinimaDeEscolhas: >= 0 and var minima, QuantidadeMaximaDeEscolhas: >= 1 and var maxima }
-        && minima > maxima
+        (SaoEdicoesDoEnem(proposta.DadoCodigo) ? proposta.QuantidadeMinimaDeEscolhas is null : proposta.QuantidadeMinimaDeEscolhas >= 0)
+        && proposta.QuantidadeMaximaDeEscolhas is >= 1 and var maxima
+        && MinimaEfetiva(proposta) > maxima
             ? [Recusa(CampoDaMinima, OpcoesDoDadoErrorCodes.QuantidadeMinimaMaiorQueMaxima, "A quantidade mínima não pode superar a máxima.")]
             : [];
 
-    /// <summary>Conta as opções distintas; com a lista vazia a regra não roda, porque a falta de opções é pendência da publicação.</summary>
+    /// <summary>Conta as opções distintas, inclusive quando a lista está vazia.</summary>
     internal static IEnumerable<FieldError> MaximaCabeNasOpcoes(OpcoesDoDado proposta) =>
-        proposta is { QuantidadeMaximaDeEscolhas: >= 1 and var maxima, Opcoes.Count: > 0 }
+        proposta is { QuantidadeMaximaDeEscolhas: >= 1 and var maxima }
+        && (SaoEdicoesDoEnem(proposta.DadoCodigo) || proposta.QuantidadeMinimaDeEscolhas is not null)
         && maxima > proposta.Opcoes.Select(static o => o.Codigo).Distinct(StringComparer.Ordinal).Count()
             ? [Recusa(CampoDaMaxima, OpcoesDoDadoErrorCodes.QuantidadeMaximaMaiorQueOpcoes, "A quantidade máxima não pode superar a quantidade de opções disponíveis.")]
             : [];
@@ -169,14 +170,15 @@ internal static class RegrasDasOpcoesDoDado
     }
 
     /// <summary>
-    /// O que falta para publicar: as opções e, no dado de vários valores, a máxima. A mínima não declarada vale 0 e não
-    /// falta; nas edições do ENEM ela é sempre 1. Uma recusa por propriedade ausente.
+    /// O que falta para publicar: as opções e, no dado de vários valores, as quantidades. Nas edições do ENEM a mínima é fixa.
+    /// Uma recusa por propriedade ausente.
     /// </summary>
     internal static IEnumerable<FieldError> OpcoesCompletasParaPublicar(OpcoesDoDado configurada, bool aceitaVariosValores)
     {
         ArgumentNullException.ThrowIfNull(configurada);
         const string Mensagem = "Complete a configuração de opções e limites deste dado antes de publicar.";
         if (configurada.Opcoes.Count == 0) yield return Recusa(CampoDasOpcoes, OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta, Mensagem);
+        if (aceitaVariosValores && !SaoEdicoesDoEnem(configurada.DadoCodigo) && configurada.QuantidadeMinimaDeEscolhas is null) yield return Recusa(CampoDaMinima, OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta, Mensagem);
         if (aceitaVariosValores && configurada.QuantidadeMaximaDeEscolhas is null) yield return Recusa(CampoDaMaxima, OpcoesDoDadoErrorCodes.ConfiguracaoIncompleta, Mensagem);
     }
 

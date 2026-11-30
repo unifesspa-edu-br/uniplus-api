@@ -166,7 +166,8 @@ internal record PrimeiraPublicacao : OrigemDoCongelamento
 /// <param name="PosicoesNoDocumento">A posição enviada de cada parte e as partes que a leitura do documento recusou.</param>
 /// <param name="Motivos">Os motivos escolhidos que o documento traz, com o motivo de origem no cadastro.</param>
 internal sealed record PrimeiraPublicacaoDoRascunho(
-    InstanteDoComando Instante, OrigemNoDocumento PosicoesNoDocumento, IReadOnlyList<MotivoEscolhidoComOrigem> Motivos) : PrimeiraPublicacao
+    InstanteDoComando Instante, OrigemNoDocumento PosicoesNoDocumento, IReadOnlyList<MotivoEscolhidoComOrigem> Motivos,
+    IReadOnlyList<OpcoesDoDado> OpcoesDoDocumento) : PrimeiraPublicacao
 {
     public override Result<InstanteDoComando> LerOInstante(LeituraDoInstanteDoComando instantes) =>
         Result<InstanteDoComando>.Success(Instante);
@@ -175,7 +176,7 @@ internal sealed record PrimeiraPublicacaoDoRascunho(
     {
         ArgumentNullException.ThrowIfNull(processo);
 
-        return processo.Declaracao().ComOrigemDoDocumento(PosicoesNoDocumento);
+        return processo.Declaracao().ComOrigemDoDocumento(PosicoesNoDocumento).ComOpcoesDoDocumento(OpcoesDoDocumento);
     }
 
     public override Task<MotivosEscolhidos> EscolhaDeMotivosAsync(

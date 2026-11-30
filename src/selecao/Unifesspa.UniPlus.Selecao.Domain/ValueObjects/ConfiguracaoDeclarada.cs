@@ -83,6 +83,22 @@ public sealed class ConfiguracaoDeclarada
         };
     }
 
+    /// <summary>A configuração com as opções lidas do documento, preservadas até a conferência.</summary>
+    public ConfiguracaoDeclarada ComOpcoesDoDocumento(IReadOnlyList<OpcoesDoDado> opcoes)
+    {
+        ColetaDeclarada coleta = ColetaDeclarada.ComOpcoesDosDados(opcoes, Coleta.Campos, Coleta.GruposColetados, Coleta.Formularios,
+            Coleta.TermosExigidos, Coleta.RegrasDerivacao, Coleta.ReferenciaTemporalDados);
+        return new(Identidade, Cronograma, Avaliacao, Vagas, Exigencias, coleta, DivulgacaoETaxa)
+        {
+            ProvaPresencial = ProvaPresencial,
+            ImportacaoDoResultado = ImportacaoDoResultado,
+            CadastroDeReserva = CadastroDeReserva,
+            ManifestacaoDeInteresse = ManifestacaoDeInteresse,
+            MotivosDeDecisao = MotivosDeDecisao,
+            Origem = Origem,
+        };
+    }
+
     /// <summary>As derivações configuradas e as que a oferta de vagas define.</summary>
     public IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesEfetivas() =>
         DerivacoesDaOferta.Efetivas(Coleta.RegrasDerivacao, Vagas.DistribuicaoVagas);

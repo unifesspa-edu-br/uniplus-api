@@ -26,7 +26,7 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
 
         return new(
             Declarar(formularios, calculos, referencia.Valor, declaracoes.OpcoesDosDados),
-            OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia, declaracoes.OpcoesDosDados)), .. ListasDaColeta.Origens(formularios, calculos)]),
+            OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia, declaracoes.OpcoesDosDados)), LeituraDasOpcoesDosDados.Origem(declaracoes.OpcoesDosDados), .. ListasDaColeta.Origens(formularios, calculos)]),
             CodigosDoQueNaoFoiDeclarado(formularios, calculos));
     }
 

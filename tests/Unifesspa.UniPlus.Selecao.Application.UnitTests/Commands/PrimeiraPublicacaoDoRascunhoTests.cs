@@ -47,7 +47,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         TimeProvider relogio = Substitute.For<TimeProvider>();
         LeituraDoInstanteDoComando instantes = new(relogio, new ResolvedorFusoDeTeste());
         InstanteDoComando lido = new(InstanteLido, new DateOnly(2026, 11, 28));
-        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(lido, OrigemNoDocumento.Identidade, []);
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(lido, OrigemNoDocumento.Identidade, [], []);
 
         Result<InstanteDoComando> instante = origem.LerOInstante(instantes);
 
@@ -58,7 +58,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
     [Fact(DisplayName = "A publicação do rascunho tem a mesma versão, o mesmo estado e o mesmo momento da publicação de abertura")]
     public void PublicacaoDoRascunho_MantemOQueEDaAbertura()
     {
-        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, []);
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, [], []);
 
         origem.NumeroDaVersaoQueNasce.Should().Be(VersaoConfiguracao.NumeroDaAbertura);
         origem.DescricaoDaOperacao.Should().Be(new PrimeiraPublicacao().DescricaoDaOperacao);
@@ -88,6 +88,19 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         Enumerable.Range(0, 2).Select(posicao => conferida.Origem.PosicaoDeOrigem("fases", posicao)).Should().Equal(1, 2);
     }
 
+    [Fact(DisplayName = "As opções incompletas do documento sobrevivem à montagem do processo para a conferência")]
+    public void DeclaracaoConferida_OpcoesVazias_PreservaConfiguracaoDoDocumento()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        OpcoesDoDado[] opcoes = [new("DADO_DE_TESTE", [], null, null)];
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(
+            new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, [], opcoes);
+
+        ConfiguracaoDeclarada conferida = origem.DeclaracaoConferida(processo);
+
+        conferida.Coleta.OpcoesDosDados.Should().BeEquivalentTo(opcoes);
+    }
+
     [Fact(DisplayName = "A conferência da primeira publicação aponta a posição que a fase tem no documento enviado")]
     public async Task Conferencia_ApontaAPosicaoEnviada()
     {
@@ -107,7 +120,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
-        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, []);
+        OrigemDoCongelamento origem = new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), OrigemNoDocumento.Identidade, [], []);
 
         MotivosEscolhidos escolhidos = await origem.EscolhaDeMotivosAsync(servicos.MotivosEscolhidos, processo.Id, CancellationToken.None);
 
@@ -139,7 +152,7 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
     }
 
     private static PrimeiraPublicacaoDoRascunho OrigemDoRascunho(ConfiguracaoLida lida) =>
-        new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), lida.Configuracao.Origem, lida.MotivosEscolhidos);
+        new PrimeiraPublicacaoDoRascunho(new(InstanteLido, new DateOnly(2026, 11, 28)), lida.Configuracao.Origem, lida.MotivosEscolhidos, lida.Configuracao.Coleta.OpcoesDosDados);
 
     private static async Task<(ProcessoSeletivo Processo, ConfiguracaoLida Lida)> ProcessoDoDocumentoAsync()
     {
