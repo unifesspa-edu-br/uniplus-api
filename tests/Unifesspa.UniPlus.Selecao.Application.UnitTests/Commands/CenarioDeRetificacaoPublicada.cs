@@ -17,8 +17,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitadoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DublesDoCongelamentoDeTeste;
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
 /// <summary>
@@ -40,7 +40,7 @@ internal sealed class CenarioDeRetificacaoPublicada
         _configuracaoPublicada = configuracaoPublicada;
         _congelado = congelado;
         _handlers.Codecs = Substitute.For<IRegistroCodecsEnvelope>();
-        _handlers.CatalogoDeFatos = Substitute.For<IFatoCandidatoReader>();
+        _handlers.CatalogoDeDados = Substitute.For<IDadoCandidatoReader>();
         _handlers.Canonicalizer = CanonicalizerSubstituto(entrada => EntradaCanonicalizada = entrada);
     }
 
@@ -51,28 +51,28 @@ internal sealed class CenarioDeRetificacaoPublicada
     /// <summary>A entrada que o handler entregou ao canonicalizador na última chamada.</summary>
     public EntradaCanonicalizacao? EntradaCanonicalizada { get; private set; }
 
-    public static CenarioDeRetificacaoPublicada Publicado(SituacaoDoFatoCitado? situacao = null)
+    public static CenarioDeRetificacaoPublicada Publicado(SituacaoDoDadoCitado? situacao = null)
     {
-        SituacaoDoFatoCitado fato = situacao ?? new SituacaoDoFatoCitado();
-        ProcessoSeletivo processo = ProcessoQueColetaOFato(fato.ComItemNovo, fato.ExigenciaCitaFatoAusenteDoCatalogo);
+        SituacaoDoDadoCitado dado = situacao ?? new SituacaoDoDadoCitado();
+        ProcessoSeletivo processo = ProcessoQueColetaODado(dado.ComItemNovo, dado.ExigenciaCitaDadoAusenteDoCatalogo);
         VersaoConfiguracao versao = Publicar(processo);
-        CenarioDeRetificacaoPublicada cenario = new(processo, versao, ConfiguracaoPublicadaDe(processo, fato), EixosCongelados(fato.DominioCongelado));
-        cenario.Configurar(fato);
+        CenarioDeRetificacaoPublicada cenario = new(processo, versao, ConfiguracaoPublicadaDe(processo, dado), EixosCongelados(dado.DominioCongelado));
+        cenario.Configurar(dado);
 
         return cenario;
     }
 
     public static CenarioDeRetificacaoPublicada DaVersaoPublicada(ProcessoSeletivo processo, VersaoConfiguracao versao)
     {
-        SituacaoDoFatoCitado fato = new();
-        CenarioDeRetificacaoPublicada cenario = new(processo, versao, ConfiguracaoPublicadaDe(processo, fato), EixosCongelados(fato.DominioCongelado));
-        cenario.Configurar(fato);
+        SituacaoDoDadoCitado dado = new();
+        CenarioDeRetificacaoPublicada cenario = new(processo, versao, ConfiguracaoPublicadaDe(processo, dado), EixosCongelados(dado.DominioCongelado));
+        cenario.Configurar(dado);
         return cenario;
     }
 
     public Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync() => _handlers.RetificarAsync();
 
-    public string ClassificacaoDoItem(string fato) => Processo.FatosColetados.Single(f => f.FatoCodigo == fato).ClassificacaoProtecao;
+    public string ClassificacaoDoItem(string dado) => Processo.DadosColetados.Single(f => f.DadoCodigo == dado).ClassificacaoProtecao;
 
     /// <summary>O cadastro vivo das unidades: só as informadas estão vivas.</summary>
     public void ComUnidadesVivas(params UnidadeResponsavelSnapshot[] vivas) =>
@@ -99,12 +99,12 @@ internal sealed class CenarioDeRetificacaoPublicada
             .Returns([CadastrosVivos.TipoDocumento("LAUDO_MEDICO") with { ProtecaoAprovada = false }]);
     }
 
-    /// <summary>O fato que o gatilho cita voltou a pendente na proteção de dados depois de vinculado.</summary>
-    public async Task ComFatoCitadoPendenteAsync()
+    /// <summary>O dado que o gatilho cita voltou a pendente na proteção de dados depois de vinculado.</summary>
+    public async Task ComDadoCitadoPendenteAsync()
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = await _handlers.CatalogoDeFatos.ListarAsync(CancellationToken.None);
-        _handlers.CatalogoDeFatos.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns([.. catalogo.Select(f => f.Codigo == Fato ? f with { ProtecaoAprovada = false } : f)]);
+        IReadOnlyList<DadoCandidatoView> catalogo = await _handlers.CatalogoDeDados.ListarAsync(CancellationToken.None);
+        _handlers.CatalogoDeDados.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns([.. catalogo.Select(f => f.Codigo == Dado ? f with { ProtecaoAprovada = false } : f)]);
     }
 
     /// <summary>
@@ -130,9 +130,9 @@ internal sealed class CenarioDeRetificacaoPublicada
         _handlers.Atos.ListarDoProcessoAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns([PreliminarJaPublicado(Processo.Id, fase, preliminar)]);
     }
 
-    private static ConfiguracaoPublicada ConfiguracaoPublicadaDe(ProcessoSeletivo processo, SituacaoDoFatoCitado fato) =>
-        fato.PublicadoDivergeDoProcesso
-            ? VersoesPublicadasDeTeste.DoProcesso(ProcessoSoComOItemPublicado(fato.TipoDoItemPublicado))
+    private static ConfiguracaoPublicada ConfiguracaoPublicadaDe(ProcessoSeletivo processo, SituacaoDoDadoCitado dado) =>
+        dado.PublicadoDivergeDoProcesso
+            ? VersoesPublicadasDeTeste.DoProcesso(ProcessoSoComOItemPublicado(dado.TipoDoItemPublicado))
             : VersoesPublicadasDeTeste.DoProcesso(processo);
 
     private static FaseCronograma FaseDaProvaComPreliminarEDefinitivo(ProdutoDaFase preliminar) =>
@@ -170,12 +170,12 @@ internal sealed class CenarioDeRetificacaoPublicada
             ProcessoSeletivoConformeBuilder.HashFixo, "America/Sao_Paulo", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada());
     }
 
-    private void Configurar(SituacaoDoFatoCitado fato)
+    private void Configurar(SituacaoDoDadoCitado dado)
     {
         _handlers.Repositorio.ObterVersaoAtualAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns(_versao);
         _handlers.Repositorio.ObterVersoesAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns([_versao]);
-        ConfigurarCodecs(fato.Reidratavel);
-        ConfigurarCatalogoDeFatos(fato);
+        ConfigurarCodecs(dado.Reidratavel);
+        ConfigurarCatalogoDeDados(dado);
     }
 
     private void ConfigurarCodecs(bool reidratavel)
@@ -183,19 +183,19 @@ internal sealed class CenarioDeRetificacaoPublicada
         EnvelopeReidratado envelope = new(
             _configuracaoPublicada, DadosDoEdital(), ProcessoSeletivoConformeBuilder.HashFixo, "America/Sao_Paulo", retificacao: null, conformidade: null,
             dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(
-                MetadadosFatosCongelados: new Dictionary<string, MetadadoFatoCongelado> { [Fato] = MetadadoCongelado(_congelado) },
+                MetadadosDadosCongelados: new Dictionary<string, MetadadoDadoCongelado> { [Dado] = MetadadoCongelado(_congelado) },
                 TiposDeAtoCongelados: _tiposCongelados));
         _handlers.Codecs.LeAVersao(_versao.SchemaVersion).Returns(reidratavel);
         _handlers.Codecs.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(envelope));
     }
 
-    // O catálogo vivo diz o que a versão nova congelaria para o fato citado.
-    private void ConfigurarCatalogoDeFatos(SituacaoDoFatoCitado fato)
+    // O catálogo vivo diz o que a versão nova congelaria para o dado citado.
+    private void ConfigurarCatalogoDeDados(SituacaoDoDadoCitado dado)
     {
-        FatoCandidatoView vivo = FatoDoCatalogo(fato.DominioNoCatalogo, fato.ClassificacaoNoCatalogo);
-        FatoCandidatoView citado = fato.FatoCitadoReclassificadoNoCatalogo ? vivo with { Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado) } : vivo;
-        FatoCandidatoView novo = FatoNovoDoCatalogo(vivo);
-        _handlers.CatalogoDeFatos.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[citado, fato.ItemNovoReclassificadoNoCatalogo ? novo with { Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado) } : novo]));
+        DadoCandidatoView vivo = DadoDoCatalogo(dado.DominioNoCatalogo, dado.ClassificacaoNoCatalogo);
+        DadoCandidatoView citado = dado.DadoCitadoReclassificadoNoCatalogo ? vivo with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado) } : vivo;
+        DadoCandidatoView novo = DadoNovoDoCatalogo(vivo);
+        _handlers.CatalogoDeDados.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[citado, dado.ItemNovoReclassificadoNoCatalogo ? novo with { Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado) } : novo]));
     }
 }

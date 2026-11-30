@@ -25,7 +25,7 @@ public sealed class LeituraDaColetaTests
         ColetaLida lida = Ler(CadastrosComTermo(), FormularioCompleto());
 
         lida.Coleta.Formularios.Select(static f => f.Codigo.Valor).Should().Equal(Formulario);
-        lida.Coleta.Campos.Select(static campo => campo.FatoCodigo).Should().Equal(Renda, Escolaridade);
+        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda, Escolaridade);
         lida.Coleta.GruposColetados.Select(static grupo => grupo.Codigo).Should().Equal("FAMILIARES");
         lida.Coleta.TermosExigidos.Select(static termo => termo.Codigo).Should().Equal("VERACIDADE");
         lida.Coleta.OpcoesDeclaradas.Select(static opcao => opcao.Codigo).Should().Equal("MEDIO", "SUPERIOR");
@@ -71,10 +71,10 @@ public sealed class LeituraDaColetaTests
     {
         ColetaLida lida = LerCalculos(Calculo(0, BaixaRenda, Quando(0, Renda, 1500m), Quando(1, Renda, 3000m)));
 
-        ConfiguracaoDerivacaoFato derivacao = lida.Coleta.RegrasDerivacao.Should().ContainSingle().Subject;
-        derivacao.CodigoFato.Should().Be(BaixaRenda);
+        ConfiguracaoDerivacaoDado derivacao = lida.Coleta.RegrasDerivacao.Should().ContainSingle().Subject;
+        derivacao.CodigoDado.Should().Be(BaixaRenda);
         derivacao.Regras.OrderBy(static regra => regra.Ordem).Select(static regra => regra.Ordem).Should().Equal(0, 1);
-        derivacao.Regras.SelectMany(static regra => regra.Condicoes).Select(static condicao => condicao.Fato).Should().OnlyContain(fato => fato == Renda);
+        derivacao.Regras.SelectMany(static regra => regra.Condicoes).Select(static condicao => condicao.Dado).Should().OnlyContain(dado => dado == Renda);
         Causas(lida).Should().BeEmpty();
     }
 
@@ -84,7 +84,7 @@ public sealed class LeituraDaColetaTests
         ColetaLida lida = LerCalculos(Calculo(0, BaixaRenda, Quando(0, "DADO_QUE_NAO_EXISTE", 1500m)));
 
         lida.Coleta.RegrasDerivacao.Should().BeEmpty();
-        Causas(lida).Should().Equal(("/coleta/calculosDosDados/0/regras/0/quando/0/0/codigoDoDado", PredicadoDnfErrorCodes.FatoDesconhecido));
+        Causas(lida).Should().Equal(("/coleta/calculosDosDados/0/regras/0/quando/0/0/codigoDoDado", PredicadoDnfErrorCodes.DadoDesconhecido));
         lida.Origem.PartesRecusadas.Select(static parte => parte.Causa.Error.Message).Should().NotContain(mensagem => mensagem.Contains("NAO_EXISTE", StringComparison.Ordinal));
         lida.CodigosRecusados.Should().Contain(BaixaRenda);
     }
@@ -107,7 +107,7 @@ public sealed class LeituraDaColetaTests
     {
         ColetaLida lida = Ler(DoFormulario(0).ComItens(Item(0, Renda, 1), Item(1, Renda, 2)));
 
-        lida.Coleta.Campos.Select(static campo => campo.FatoCodigo).Should().Equal(Renda);
-        Causas(lida).Should().Equal(("/formularios/0/itens/1/codigoDoDado", GrafoFormularioErrorCodes.FatoDuplicado));
+        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda);
+        Causas(lida).Should().Equal(("/formularios/0/itens/1/codigoDoDado", GrafoFormularioErrorCodes.DadoDuplicado));
     }
 }

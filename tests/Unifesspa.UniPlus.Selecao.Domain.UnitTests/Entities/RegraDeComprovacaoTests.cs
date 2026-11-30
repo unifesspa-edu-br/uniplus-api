@@ -22,7 +22,7 @@ public sealed class RegraDeComprovacaoTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(aplicabilidade, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(obrigatorio, consequencia, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static BaseLegalDaComprovacao BaseLegalResolvida() =>
@@ -325,6 +325,6 @@ public sealed class RegraDeComprovacaoTests
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [regraDeDocumento]).Value!;
 
         // Aplicabilidade GERAL alcança qualquer modalidade (DocumentoExigido.PodeAlcancarModalidade).
-        grupo.PodeAlcancarModalidade("AC", FatosDeModalidadeDeTeste.DoCatalogo).Should().BeTrue();
+        grupo.PodeAlcancarModalidade("AC", DadosDeModalidadeDeTeste.DoCatalogo).Should().BeTrue();
     }
 }

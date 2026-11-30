@@ -22,7 +22,7 @@ public sealed class PedidoDeDecisaoTests
 
         PedidoDeDecisao pedido = PedidoDeDecisao.Ler(Comando("AJUSTE_RECOMENDADO", id, "DADO_DO_CANDIDATO", "SENSIVEL", "  Traz dado de saúde.  ")).Value!;
 
-        (pedido.Item.Cadastro, pedido.Item.ItemId).Should().Be((CadastroDoCatalogo.Fato, id));
+        (pedido.Item.Cadastro, pedido.Item.ItemId).Should().Be((CadastroDoCatalogo.Dado, id));
         (pedido.Decisao.Ato, pedido.Decisao.ClassificacaoRecomendada, pedido.Decisao.Justificativa!.Valor)
             .Should().Be((AtoDaProtecao.AjusteRecomendado, ClassificacaoDeProtecao.Sensivel, "Traz dado de saúde."));
         pedido.ProtecaoConferida.Should().Be(new Domain.ValueObjects.ProtecaoDeDados(

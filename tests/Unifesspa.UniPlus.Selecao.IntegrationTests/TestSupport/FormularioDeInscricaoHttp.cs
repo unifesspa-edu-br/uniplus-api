@@ -22,7 +22,7 @@ internal static class FormularioDeInscricaoHttp
     /// <paramref name="paginaCodigo"/>, o item vai sem seção, e <see cref="CorpoDosItens"/> o põe na dos dados.
     /// </summary>
     public static object Item(
-        string fatoCodigo,
+        string dadoCodigo,
         int ordem,
         string rotulo,
         string tipoDeCampo,
@@ -32,7 +32,7 @@ internal static class FormularioDeInscricaoHttp
     {
         Dictionary<string, object?> item = new()
         {
-            ["fatoCodigo"] = fatoCodigo,
+            ["dadoCodigo"] = dadoCodigo,
             ["ordem"] = ordem,
             ["apresentacao"] = new { rotulo, tipoDeCampo },
             ["regras"] = new { exibicao, obrigatoriedade = new { tipo = obrigatoriedade } },

@@ -47,9 +47,9 @@ public sealed class ModeloFormularioEdicaoAcumulaRecusasTests
         ModeloFormulario existente = Existente(tipo: null);
         ConteudoDoModelo conteudoAntes = existente.Conteudo;
 
-        Result resultado = await _cenario.AtualizarAsync(existente, new DescritivoDoModeloInput("Outro nome", "Outra descrição", null), Conteudo(Item("FATO_FORA_DO_CATALOGO", 0)));
+        Result resultado = await _cenario.AtualizarAsync(existente, new DescritivoDoModeloInput("Outro nome", "Outra descrição", null), Conteudo(Item("DADO_FORA_DO_CATALOGO", 0)));
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[0].fatoCodigo");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("conteudo.itens[0].dadoCodigo");
         existente.Nome.Should().Be("Habilitação Medicina");
         existente.Descricao.Should().BeNull();
         existente.Conteudo.Should().BeSameAs(conteudoAntes);

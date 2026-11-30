@@ -68,10 +68,10 @@ internal static class ErrosDaInscricao
     [
         new(InscricaoErrorCodes.RespostaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.resposta_invalida", "A resposta não atende a uma restrição do formulário")),
         new(InscricaoErrorCodes.DataForaDaFaixa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.data_fora_da_faixa", "A data informada fica fora dos limites que o campo admite")),
-        new(InscricaoErrorCodes.FatoForaDoFormulario, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.fato_fora_do_formulario", "A resposta é de um campo que o formulário não coleta")),
+        new(InscricaoErrorCodes.DadoForaDoFormulario, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.dado_fora_do_formulario", "A resposta é de um campo que o formulário não coleta")),
         new(InscricaoErrorCodes.GrupoForaDoFormulario, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.grupo_fora_do_formulario", "A resposta é de um grupo que o formulário não coleta")),
-        new(InscricaoErrorCodes.FatoForaDoGrupo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.fato_fora_do_grupo", "A resposta da ocorrência é de um campo que não pertence ao grupo")),
-        new(InscricaoErrorCodes.FatoSoDeGrupo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.fato_so_de_grupo", "A resposta é de um campo que só existe dentro de um grupo")),
+        new(InscricaoErrorCodes.DadoForaDoGrupo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.dado_fora_do_grupo", "A resposta da ocorrência é de um campo que não pertence ao grupo")),
+        new(InscricaoErrorCodes.DadoSoDeGrupo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.dado_so_de_grupo", "A resposta é de um campo que só existe dentro de um grupo")),
         new(InscricaoErrorCodes.GrupoMalFormado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.grupo_mal_formado", "O grupo veio sem a lista de ocorrências ou com uma ocorrência nula")),
         new(InscricaoErrorCodes.ValorForaDoTipo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.valor_fora_do_tipo", "A resposta não tem o tipo que o campo pede")),
     ];

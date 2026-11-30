@@ -31,9 +31,9 @@ internal static class ProcessosDeInscricaoDeTeste
     internal static ProcessoSeletivo NovoProcessoDeInscricao(
         string nome,
         AtendimentoEspecializado? atendimento = null,
-        IReadOnlyList<FatoColetado>? camposAdicionais = null,
+        IReadOnlyList<DadoColetado>? camposAdicionais = null,
         IReadOnlyList<ModalidadeSelecionada>? modalidades = null,
-        string? fatoDoFator = null,
+        string? dadoDoFator = null,
         bool comIsencao = false,
         (string? Codigo, string? Rotulo)? grupoAreaEnem = null)
     {
@@ -41,7 +41,7 @@ internal static class ProcessosDeInscricaoDeTeste
         DefinirOferta(processo, modalidades, grupoAreaEnem);
         DefinirClassificacaoImportada(processo);
         DefinirCronogramaEEtapas(processo, comIsencao);
-        DefinirTaxaEFada(processo, comIsencao, fatoDoFator);
+        DefinirTaxaEFada(processo, comIsencao, dadoDoFator);
         DefinirCamposDaInscricao(processo, camposAdicionais);
         DefinirFormularioDaIsencao(processo, comIsencao);
         processo.DefinirTitulo("Formulário de Inscrição").IsSuccess.Should().BeTrue();
@@ -56,7 +56,7 @@ internal static class ProcessosDeInscricaoDeTeste
     /// </summary>
     internal static ProcessoSeletivo ProcessoQueDerivaAModalidade(string nome)
     {
-        FatoColetado concorrerPcd = FatoColetadoDeTeste.Coletando("CONCORRER_PCD", 1)
+        DadoColetado concorrerPcd = DadoColetadoDeTeste.Coletando("CONCORRER_PCD", 1)
             .ComRotulo("Você quer concorrer às vagas para pessoa com deficiência?")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComClassificacao("SENSIVEL")
@@ -68,61 +68,61 @@ internal static class ProcessosDeInscricaoDeTeste
 
     internal static ProcessoSeletivo ProcessoComFator(string nome, bool comIsencao = false)
     {
-        FatoColetado pedeOFator = FatoColetadoDeTeste.Coletando("PEDE_O_FATOR", 1)
+        DadoColetado pedeOFator = DadoColetadoDeTeste.Coletando("PEDE_O_FATOR", 1)
             .ComRotulo("Você solicita o Fator de Atenuação?")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
-        return NovoProcessoDeInscricao(nome, camposAdicionais: [pedeOFator], fatoDoFator: "PEDE_O_FATOR", comIsencao: comIsencao);
+        return NovoProcessoDeInscricao(nome, camposAdicionais: [pedeOFator], dadoDoFator: "PEDE_O_FATOR", comIsencao: comIsencao);
     }
 
-    internal static PredicadoDnf Clausulas(params (string Fato, bool Valor)[][] clausulas) =>
+    internal static PredicadoDnf Clausulas(params (string Dado, bool Valor)[][] clausulas) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([.. clausulas.SelectMany(static (atomos, indice) => atomos.Select(a =>
-            (indice, CondicaoDnf.Criar(a.Fato, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)))]).Value!;
+            (indice, CondicaoDnf.Criar(a.Dado, Operador.Igual, JsonSerializer.SerializeToElement(a.Valor)).Value!)))]).Value!;
 
-    internal static ProcessoSeletivo ProcessoComUmCampo(string nome, string fato, Obrigatoriedade obrigatoriedade) =>
+    internal static ProcessoSeletivo ProcessoComUmCampo(string nome, string dado, Obrigatoriedade obrigatoriedade) =>
         NovoProcessoDeInscricao(nome, camposAdicionais:
         [
-            FatoColetadoDeTeste.Coletando(fato, 1)
+            DadoColetadoDeTeste.Coletando(dado, 1)
                 .DeTexto("LIVRE")
                 .ComObrigatoriedade(obrigatoriedade)
                 .NaSecao(FormularioDeTeste.Secao)
                 .Construir(),
         ]);
 
-    /// <summary>O processo que deriva a modalidade da resposta a CONCORRER_PCD e ainda pede <paramref name="fato"/>, obrigatório.</summary>
-    internal static ProcessoSeletivo ProcessoQueDerivaAModalidadeComUmCampo(string nome, string fato)
+    /// <summary>O processo que deriva a modalidade da resposta a CONCORRER_PCD e ainda pede <paramref name="dado"/>, obrigatório.</summary>
+    internal static ProcessoSeletivo ProcessoQueDerivaAModalidadeComUmCampo(string nome, string dado)
     {
         return NovoProcessoDeInscricao(
-            nome, camposAdicionais: [PerguntaSobreConcorrerPcd(), CampoTextualObrigatorio(fato, 2)], modalidades: [AmplaAplicavelSoQuemConcorrePcd()]);
+            nome, camposAdicionais: [PerguntaSobreConcorrerPcd(), CampoTextualObrigatorio(dado, 2)], modalidades: [AmplaAplicavelSoQuemConcorrePcd()]);
     }
 
     /// <summary>
     /// O processo cuja inscrição responde, além do formulário de inscrição, um formulário obrigatório na mesma fase
     /// para cada par de <paramref name="complementos"/>, cada um com o campo textual obrigatório dado.
     /// </summary>
-    internal static ProcessoSeletivo ProcessoComFormulariosObrigatorios(string nome, params (string Formulario, string Fato)[] complementos)
+    internal static ProcessoSeletivo ProcessoComFormulariosObrigatorios(string nome, params (string Formulario, string Dado)[] complementos)
     {
         ProcessoSeletivo processo = NovoProcessoDeInscricao(nome);
         Guid faseDaInscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.FaseId!.Value;
-        foreach ((string formulario, string fato) in complementos)
+        foreach ((string formulario, string dado) in complementos)
         {
             processo.DefinirFormularioSemConjuntoBasico(formulario, faseDaInscricao, obrigatorio: true);
-            processo.DefinirFatosColetados(FormulariosDoProcessoDeTeste.Codigo(formulario), [CampoTextualObrigatorio(fato, 0)])
+            processo.DefinirDadosColetados(FormulariosDoProcessoDeTeste.Codigo(formulario), [CampoTextualObrigatorio(dado, 0)])
                 .IsSuccess.Should().BeTrue();
         }
 
         return processo;
     }
 
-    private static FatoColetado PerguntaSobreConcorrerPcd() => FatoColetadoDeTeste.Coletando("CONCORRER_PCD", 1)
+    private static DadoColetado PerguntaSobreConcorrerPcd() => DadoColetadoDeTeste.Coletando("CONCORRER_PCD", 1)
         .ComRotulo("Você quer concorrer às vagas para pessoa com deficiência?")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComClassificacao("SENSIVEL")
         .NaSecao(FormularioDeTeste.Secao)
         .Construir();
 
-    private static FatoColetado CampoTextualObrigatorio(string fato, int ordem) => FatoColetadoDeTeste.Coletando(fato, ordem)
+    private static DadoColetado CampoTextualObrigatorio(string dado, int ordem) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .NaSecao(FormularioDeTeste.Secao)
@@ -136,8 +136,8 @@ internal static class ProcessosDeInscricaoDeTeste
         processo.DefinirDistribuicaoVagas(
             [ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
                 new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades ?? [modalidade] },
-                new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+                new DadosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!],
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
 
@@ -176,16 +176,16 @@ internal static class ProcessosDeInscricaoDeTeste
             new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: 10m, PassoDoLancamento: null, FormaDeAvaliacao: FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 
 
-    private static void DefinirTaxaEFada(ProcessoSeletivo processo, bool comIsencao, string? fatoDoFator)
+    private static void DefinirTaxaEFada(ProcessoSeletivo processo, bool comIsencao, string? dadoDoFator)
     {
         processo.DefinirTaxaInscricao(
             (comIsencao
                 ? ConfiguracaoTaxaInscricao.Criar(cobra: true, valor: 100m, fundamentosCodigos: ["CARENCIA_SOCIOECONOMICA"])
                 : ConfiguracaoTaxaInscricao.Criar(cobra: false, valor: null, fundamentosCodigos: null)).Value!).IsSuccess.Should().BeTrue();
         DeclaracoesObrigatoriasDeTeste.Declarar(processo);
-        if (fatoDoFator is not null)
+        if (dadoDoFator is not null)
         {
-            ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('d', 64)), 1.20m, null, fatoDoFator, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria de teste", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
+            ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('d', 64)), 1.20m, null, dadoDoFator, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria de teste", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
             processo.DefinirFada(aplica: true, fada).IsSuccess.Should().BeTrue();
         }
     }
@@ -204,11 +204,11 @@ internal static class ProcessosDeInscricaoDeTeste
     }
 
 
-    private static void DefinirCamposDaInscricao(ProcessoSeletivo processo, IReadOnlyList<FatoColetado>? camposAdicionais)
+    private static void DefinirCamposDaInscricao(ProcessoSeletivo processo, IReadOnlyList<DadoColetado>? camposAdicionais)
     {
         GrupoColetado composicaoFamiliar = ComposicaoFamiliar();
 
-        FatoColetado rg = FatoColetadoDeTeste.Coletando("RG_NUMERO", 0)
+        DadoColetado rg = DadoColetadoDeTeste.Coletando("RG_NUMERO", 0)
             .ComRotulo("RG")
             .DeTexto("LIVRE")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -224,12 +224,12 @@ internal static class ProcessosDeInscricaoDeTeste
     {
         if (comIsencao)
         {
-            IsencaoDaTaxaDeTeste.DefinirFormularioEFatosDaIsencao(processo, processo.CronogramaFases.Single(static f => f.ColetaSolicitacaoIsencao).Id);
+            IsencaoDaTaxaDeTeste.DefinirFormularioEDadosDaIsencao(processo, processo.CronogramaFases.Single(static f => f.ColetaSolicitacaoIsencao).Id);
         }
     }
 
 
-    private static FatoColetado CampoTextual(string codigo, int ordem, string nome, string protecao) => FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado CampoTextual(string codigo, int ordem, string nome, string protecao) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ComRotulo(nome)
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

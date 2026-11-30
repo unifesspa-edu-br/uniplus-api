@@ -15,7 +15,7 @@ internal static class RegrasDoFormularioDaConfiguracao
     internal static IReadOnlyList<RegraDoFormulario> De(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, ColetaDoFormulario coleta)
     {
         FormularioProcesso[] doFormulario = [formulario];
-        FatoColetado[] itens = [.. OrdemDaConfiguracao.Campos(configuracao.Coleta.ItensDo(formulario), doFormulario)];
+        DadoColetado[] itens = [.. OrdemDaConfiguracao.Campos(configuracao.Coleta.ItensDo(formulario), doFormulario)];
         GrupoColetado[] grupos = [.. OrdemDaConfiguracao.Grupos(configuracao.Coleta.GruposDo(formulario), doFormulario)];
 
         return
@@ -28,7 +28,7 @@ internal static class RegrasDoFormularioDaConfiguracao
         ];
     }
 
-    private static RegraDoFormulario DoCampo(string caminho, FatoColetado campo, long posicao, string? grupo, int? ordemNoGrupo) =>
+    private static RegraDoFormulario DoCampo(string caminho, DadoColetado campo, long posicao, string? grupo, int? ordemNoGrupo) =>
         new(
             caminho,
             [
@@ -36,7 +36,7 @@ internal static class RegrasDoFormularioDaConfiguracao
                 .. CitacaoDaRegra.DoPredicado(campo.Obrigatoriedade.Predicado, "obrigatoriedade.quando"),
                 .. CitacaoDaRegra.DasRestricoes(campo.Restricoes),
                 .. CitacaoDaRegra.DoPredicado(campo.Impedimento?.Quando, "impedimento.quando")
-                    .Where(citacao => !string.Equals(citacao.Fato, campo.FatoCodigo, StringComparison.Ordinal)),
+                    .Where(citacao => !string.Equals(citacao.Dado, campo.DadoCodigo, StringComparison.Ordinal)),
             ],
             grupo,
             posicao,

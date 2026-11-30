@@ -14,7 +14,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
     private readonly List<DocumentoDeGrupoNaoLido> _documentosDeGruposNaoLidos = [];
 
     /// <summary>O dado das opções que cada documento recusado multiplica, como veio no pedido.</summary>
-    public List<string> FatosPorOpcaoNaoLidos { get; } = [];
+    public List<string> DadosPorOpcaoNaoLidos { get; } = [];
 
     public ConjuntoLidoDeDocumentos Ler(ConjuntoDeDocumentosDoModeloInput? entrada) => new(
         _recusas.Lista(entrada?.DocumentosExigidos, ConjuntoDeDocumentosDoModelo.ListaDosDocumentos, LerDocumento),
@@ -105,7 +105,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
     /// <summary>
     /// Lê o documento do conjunto padrão pela forma: os códigos de fase e de tipo presentes, as condições
     /// bem formadas e os códigos dos requisitos conhecidos. Que a fase exista no cronograma e o tipo no
-    /// catálogo, e que os fatos citados sejam do processo, quem confere é a aplicação do modelo, que tem o
+    /// catálogo, e que os dados citados sejam do processo, quem confere é a aplicação do modelo, que tem o
     /// processo.
     /// </summary>
     private DocumentoExigidoDoModelo? LerDocumento(DocumentoExigidoDoModeloInput entrada, string campo)
@@ -132,26 +132,26 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
         DocumentoExigidoDoModeloInput entrada, string campo, PredicadoDnf? quando, RequisitosLidosDoDocumento requisitos)
     {
         List<(string Campo, string? Texto)> referencias = [.. requisitos.ReferenciasInformadas.Select(r => ($"{campo}.{r.Campo}", r.Texto))];
-        (string? fatoPorOpcao, IReadOnlyList<string?>? exceto) = entrada.PorOpcao is { } porOpcao
-            ? (porOpcao.FatoCodigo, porOpcao.Exceto ?? [])
+        (string? dadoPorOpcao, IReadOnlyList<string?>? exceto) = entrada.PorOpcao is { } porOpcao
+            ? (porOpcao.DadoCodigo, porOpcao.Exceto ?? [])
             : (null, null);
-        GuardarFatoPorOpcao(fatoPorOpcao);
+        GuardarDadoPorOpcao(dadoPorOpcao);
         IEnumerable<(string Campo, string? Texto)> opcoes = exceto is null
             ? []
-            : TextosDoConteudoDoModelo.DaExigenciaPorOpcao(campo, fatoPorOpcao, exceto);
+            : TextosDoConteudoDoModelo.DaExigenciaPorOpcao(campo, dadoPorOpcao, exceto);
         IEnumerable<(string Campo, string? Texto)> indeferimento = TextosDoConteudoDoModelo.DoIndeferimento(
             campo, entrada.Indeferimento?.ConsequenciaDoDescumprimento, BasesNaPosicaoDoPedido(entrada.Indeferimento?.BasesLegais));
         _recusas.Recusas.AddRange(RecusasDaLeituraDoModelo.TextosNaoGravaveis(TextosDoConteudoDoModelo.DoDocumento(
             campo, entrada.FaseCodigo, entrada.TipoDocumentoCodigo, quando, referencias, opcoes, indeferimento)));
         _recusas.Recusas.AddRange(FormatoDosCodigosDoConteudo.ConferirCodigosInformados(
-            entrada.FaseCodigo, entrada.TipoDocumentoCodigo, referencias, fatoPorOpcao, exceto, campo));
+            entrada.FaseCodigo, entrada.TipoDocumentoCodigo, referencias, dadoPorOpcao, exceto, campo));
     }
 
-    private void GuardarFatoPorOpcao(string? fatoPorOpcao)
+    private void GuardarDadoPorOpcao(string? dadoPorOpcao)
     {
-        if (CodigoFatoCandidato.EhValido(fatoPorOpcao))
+        if (CodigoDadoCandidato.EhValido(dadoPorOpcao))
         {
-            FatosPorOpcaoNaoLidos.Add(fatoPorOpcao!);
+            DadosPorOpcaoNaoLidos.Add(dadoPorOpcao!);
         }
     }
 
@@ -246,9 +246,9 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
 
     private ExigenciaPorOpcao LerExigenciaPorOpcao(ExigenciaPorOpcaoInput entrada, string campo)
     {
-        if (string.IsNullOrWhiteSpace(entrada.FatoCodigo))
+        if (string.IsNullOrWhiteSpace(entrada.DadoCodigo))
         {
-            _recusas.RecusarEntradaMalformada($"{campo}.porOpcao.fatoCodigo", "A exigência por opção precisa informar o fato cujas opções a multiplicam.");
+            _recusas.RecusarEntradaMalformada($"{campo}.porOpcao.dadoCodigo", "A exigência por opção precisa informar o dado cujas opções a multiplicam.");
         }
 
         if ((entrada.Exceto ?? []).Any(string.IsNullOrWhiteSpace))
@@ -256,7 +256,7 @@ internal sealed class LeituraDosDocumentosDoModelo(RecusasDaLeituraDoModelo _rec
             _recusas.RecusarEntradaMalformada($"{campo}.porOpcao.exceto", "A opção excetuada precisa ser um código.");
         }
 
-        return new ExigenciaPorOpcao(entrada.FatoCodigo, [.. (entrada.Exceto ?? []).OfType<string>()]);
+        return new ExigenciaPorOpcao(entrada.DadoCodigo, [.. (entrada.Exceto ?? []).OfType<string>()]);
     }
 
 }

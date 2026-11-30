@@ -21,9 +21,9 @@ public sealed class LeituraDeRegrasTests
         ["CONJUNTO"] = QuantidadeDeValores.VariosValores,
     });
 
-    private static PredicadoDnf PredicadoDoFato(string fato) =>
+    private static PredicadoDnf PredicadoDoDado(string dado) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+            [(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
     [Fact(DisplayName = "O predicado sem cláusula vai à leitura como lista vazia, nunca como ausência")]
     public void ToDto_PredicadoSemClausula_DevolveListaVazia()
@@ -36,10 +36,10 @@ public sealed class LeituraDeRegrasTests
     [Fact(DisplayName = "A obrigatoriedade QUANDO vai à leitura com o token e o predicado")]
     public void ToDto_ObrigatoriedadeQuando_LevaTokenEPredicado()
     {
-        ObrigatoriedadeDto dto = Obrigatoriedade.Quando(PredicadoDoFato("ANTERIOR")).ToDto(Quantidades);
+        ObrigatoriedadeDto dto = Obrigatoriedade.Quando(PredicadoDoDado("ANTERIOR")).ToDto(Quantidades);
 
         dto.Tipo.Codigo.Should().Be("QUANDO");
-        dto.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Fato.Should().Be("ANTERIOR");
+        dto.Predicado.Should().ContainSingle().Which.Should().ContainSingle().Which.Dado.Should().Be("ANTERIOR");
     }
 
     [Fact(DisplayName = "A obrigatoriedade SEMPRE vai à leitura sem predicado")]
@@ -71,25 +71,25 @@ public sealed class LeituraDeRegrasTests
     [Theory(DisplayName = "O operador da condição vai à leitura com o código e o rótulo no sentido da quantidade de valores do dado")]
     [InlineData("ANTERIOR", QuantidadeDeValores.ValorUnico)]
     [InlineData("CONJUNTO", QuantidadeDeValores.VariosValores)]
-    public void ToDto_Predicado_LevaOOperadorComRotuloDoSentidoDoDado(string fato, QuantidadeDeValores quantidade)
+    public void ToDto_Predicado_LevaOOperadorComRotuloDoSentidoDoDado(string dado, QuantidadeDeValores quantidade)
     {
-        CondicaoPrecondicaoDto condicao = PredicadoDoFato(fato).ToDto(Quantidades).Single().Single();
+        CondicaoPrecondicaoDto condicao = PredicadoDoDado(dado).ToDto(Quantidades).Single().Single();
 
-        condicao.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, quantidade));
+        condicao.Operador.Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, quantidade));
     }
 
     [Fact(DisplayName = "A condição sobre dado sem quantidade conhecida é defeito de quem monta a leitura")]
     public void ToDto_DadoSemQuantidade_Recusa() =>
-        FluentActions.Invoking(() => PredicadoDoFato("DESCONHECIDO").ToDto(Quantidades))
+        FluentActions.Invoking(() => PredicadoDoDado("DESCONHECIDO").ToDto(Quantidades))
             .Should().Throw<InvalidOperationException>();
 
-    [Fact(DisplayName = "O predicado vai à entrada com o fato, o código do operador e o valor")]
-    public void ParaEntrada_Predicado_LevaFatoOperadorEValor()
+    [Fact(DisplayName = "O predicado vai à entrada com o dado, o código do operador e o valor")]
+    public void ParaEntrada_Predicado_LevaDadoOperadorEValor()
     {
-        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? entrada = EntradaDeRegras.ParaEntrada(PredicadoDoFato("ANTERIOR"));
+        IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? entrada = EntradaDeRegras.ParaEntrada(PredicadoDoDado("ANTERIOR"));
 
         entrada.Should().ContainSingle().Which.Should().ContainSingle().Which.Should()
-            .BeEquivalentTo(new { Fato = "ANTERIOR", Operador = "IGUAL" });
+            .BeEquivalentTo(new { Dado = "ANTERIOR", Operador = "IGUAL" });
     }
 
     [Fact(DisplayName = "O predicado nulo continua nulo na entrada")]
@@ -99,7 +99,7 @@ public sealed class LeituraDeRegrasTests
     [Fact(DisplayName = "O impedimento vai à entrada com a condição e a mensagem; o ausente continua ausente")]
     public void ParaEntrada_Impedimento_LevaCondicaoEMensagem()
     {
-        Impedimento impedimento = new(PredicadoDoFato("ANTERIOR"), "Não pode se inscrever.");
+        Impedimento impedimento = new(PredicadoDoDado("ANTERIOR"), "Não pode se inscrever.");
 
         ImpedimentoInput? entrada = EntradaDeRegras.ParaEntrada(impedimento);
 

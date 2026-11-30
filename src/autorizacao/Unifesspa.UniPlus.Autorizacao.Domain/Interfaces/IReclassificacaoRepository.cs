@@ -11,8 +11,8 @@ public sealed record ImplantacaoNoBanco(Guid Id, ResumoSha256 Impressao, IReadOn
 /// <summary>Uma concessão não revogada que reúne a permissão reclassificada pela composição, com a base dela.</summary>
 public sealed record ConcessaoComAPermissao(Concessao Concessao, BaseDaConcessao Base);
 
-/// <summary>Um fato da reclassificação que ainda não foi avisado: a origem e o identificador.</summary>
-public sealed record FatoSemAviso(OrigemDoAviso Origem, Guid Id);
+/// <summary>Um dado da reclassificação que ainda não foi avisado: a origem e o identificador.</summary>
+public sealed record DadoSemAviso(OrigemDoAviso Origem, Guid Id);
 
 /// <summary>Repositório do catálogo gravado e das reclassificações das permissões.</summary>
 public interface IReclassificacaoRepository
@@ -71,10 +71,10 @@ public interface IReclassificacaoRepository
         IReadOnlyCollection<Guid> perfilIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Os fatos que pedem aviso e ainda não têm linha em <c>avisos_da_reclassificacao</c>, do mais antigo ao mais novo: as
+    /// Os dados que pedem aviso e ainda não têm linha em <c>avisos_da_reclassificacao</c>, do mais antigo ao mais novo: as
     /// reclassificações que sobem a classe ou mudam o escopo e as divergências da governança.
     /// </summary>
-    Task<IReadOnlyList<FatoSemAviso>> ListarFatosSemAvisoAsync(int limite, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DadoSemAviso>> ListarDadosSemAvisoAsync(int limite, CancellationToken cancellationToken = default);
 
     /// <summary>A divergência da governança, sem rastreamento.</summary>
     Task<DivergenciaDaGovernanca?> ObterDivergenciaAsync(Guid id, CancellationToken cancellationToken = default);

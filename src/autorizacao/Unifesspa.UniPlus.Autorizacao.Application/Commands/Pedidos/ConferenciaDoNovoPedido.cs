@@ -42,7 +42,7 @@ public sealed class ConferenciaDoNovoPedido
     /// <summary>
     /// Cria o pedido sem gravar, ou devolve as recusas. A leitura do perfil o trava com <c>FOR SHARE</c> até o fim da
     /// transação: a troca de vigência, que o trava para escrita, espera ou conflita, e o pedido nasce sempre na versão que
-    /// de fato está em vigor. O termo, quando exigido, é lido em seguida, sob a trava compartilhada da vigência. A revisão das
+    /// de dado está em vigor. O termo, quando exigido, é lido em seguida, sob a trava compartilhada da vigência. A revisão das
     /// concessões que bloqueia o perfil, e a recusa do solicitante, valem sozinhas.
     /// </summary>
     internal async Task<Result<NovoPedido>> ConferirAsync(

@@ -5,7 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
-/// Validação e máscara de log dos formatos de texto que o catálogo de fatos declara (ADR-0136):
+/// Validação e máscara de log dos formatos de texto que o catálogo de dados declara (ADR-0136):
 /// telefone, CEP e nome de pessoa. O valor mascarado nunca expõe o dado inteiro.
 /// </summary>
 public sealed class TelefoneCepNomePessoaTests

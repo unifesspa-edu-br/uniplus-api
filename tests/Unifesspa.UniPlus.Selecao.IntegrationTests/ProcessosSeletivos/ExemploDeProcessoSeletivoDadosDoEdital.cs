@@ -65,9 +65,9 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
     ];
 
     /// <summary>
-    /// Os valores selecionáveis dos dois fatos coletados de <see cref="ProcessoRico"/>
+    /// Os valores selecionáveis dos dois dados coletados de <see cref="ProcessoRico"/>
     /// (COR_RACA, RENDA — ambos <c>ESCOLHA_UNICA</c>, UNI-REQ-0072): totalidade exigida pelo
-    /// encoder (D1-ter) desde que qualquer processo colete um fato de seleção. Ordens não-zero
+    /// encoder (D1-ter) desde que qualquer processo colete um dado de seleção. Ordens não-zero
     /// e fora de ordem de código de propósito — a ordenação canônica (Ordem, depois Codigo) é
     /// responsabilidade do ENCODER, não de quem monta este dicionário.
     /// </summary>
@@ -83,10 +83,10 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
         {
             ["COR_RACA"] = NaOrdemDeInsercao(ValoresDeCorRaca(), permutarValores),
             ["RENDA"] = NaOrdemDeInsercao(ValoresDeRenda(), permutarValores),
-            [CandidatoComoMembro.FatoParentesco] = NaOrdemDeInsercao(ValoresDeParentesco(), permutarValores),
+            [CandidatoComoMembro.DadoParentesco] = NaOrdemDeInsercao(ValoresDeParentesco(), permutarValores),
             ["NATURALIDADE_UF"] = NaOrdemDeInsercao(ValoresDeUf(), permutarValores),
             // As opções do processo vêm das edições declaradas, que o processo rico admite.
-            [EdicoesDoEnem.Fato] = EdicoesDoEnemDoExemplo(),
+            [EdicoesDoEnem.Dado] = EdicoesDoEnemDoExemplo(),
         };
 
         return CatalogoDoConjuntoBasico.ComValoresCongelados(valores);
@@ -135,7 +135,7 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
     ];
 
     /// <summary>
-    /// O grupo repetível do exemplo rico (UNI-REQ-0146): exibido por um fato do candidato, com um
+    /// O grupo repetível do exemplo rico (UNI-REQ-0146): exibido por um dado do candidato, com um
     /// campo exibido pelo campo anterior da mesma ocorrência — o decoder remonta o grupo, as regras
     /// dele e os campos, e o grafo conjunto liga os campos às regras. Sem máximo, o envelope grava
     /// o máximo nulo; o grupo inclui o candidato, identificado pelo parentesco.
@@ -148,23 +148,23 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
         .ComCampos(Ordem([TrabalhadorRural(), MenorSobGuarda(), Parentesco()], permutar))
         .Construir();
 
-    private static FatoColetado TrabalhadorRural() => FatoColetadoDeTeste.Coletando("TRABALHADOR_RURAL", 0)
+    private static DadoColetado TrabalhadorRural() => DadoColetadoDeTeste.Coletando("TRABALHADOR_RURAL", 0)
         .ComRotulo("Trabalha no campo")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .Construir();
 
     /// <summary>
     /// A classificação Identificador existe só para provar que o codec a carrega também em subitem de grupo: não tem
-    /// relação com o conteúdo real do fato.
+    /// relação com o conteúdo real do dado.
     /// </summary>
-    private static FatoColetado MenorSobGuarda() => FatoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1)
+    private static DadoColetado MenorSobGuarda() => DadoColetadoDeTeste.Coletando("MENOR_SOB_GUARDA", 1)
         .ComRotulo("Menor sob guarda")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ExibidoQuando(ExibicaoDeTeste.Quando("TRABALHADOR_RURAL", Operador.Igual, false))
         .ComClassificacao("IDENTIFICADOR")
         .Construir();
 
-    private static FatoColetado Parentesco() => FatoColetadoDeTeste.Coletando(CandidatoComoMembro.FatoParentesco, 2)
+    private static DadoColetado Parentesco() => DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 2)
         .ComRotulo("Parentesco")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -174,7 +174,7 @@ internal static class ExemploDeProcessoSeletivoDadosDoEdital
     /// Calendário congelado do exemplo rico (UNI-REQ-0080). Traz <b>uma data de cada abrangência</b>
     /// de propósito: um exemplo só com feriado nacional deixaria as três formas territoriais sem
     /// golden, e a recusa de combinação inválida no decoder passaria a ser provada apenas por
-    /// mutação, nunca por artefato.
+    /// mutação, nunca por artedado.
     /// </summary>
     /// <remarks>
     /// O id é fixo, como os demais ids do exemplo: gerado a cada execução, a golden fixture rica

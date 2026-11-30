@@ -23,7 +23,7 @@
             },
             "subitens": [
               {
-                "fatoCodigo": "NASCIMENTO_MEMBRO",
+                "dadoCodigo": "NASCIMENTO_MEMBRO",
                 "regras": {
                   "exibicao": null,
                   "obrigatoriedade": {
@@ -36,7 +36,7 @@
                       "minimo": null,
                       "maximo": null,
                       "entradas": null,
-                      "fatos": null,
+                      "dados": null,
                       "dataMinima": {
                         "ancora": "ENVIO",
                         "data": null,
@@ -98,7 +98,7 @@
               "id": "m1",
               "campos": [
                 {
-                  "fatoCodigo": "NASCIMENTO_MEMBRO",
+                  "dadoCodigo": "NASCIMENTO_MEMBRO",
                   "estado": "RESOLVIDO",
                   "regras": {
                     "restricoesVioladas": []
@@ -110,7 +110,7 @@
               "id": "m2",
               "campos": [
                 {
-                  "fatoCodigo": "NASCIMENTO_MEMBRO",
+                  "dadoCodigo": "NASCIMENTO_MEMBRO",
                   "regras": {
                     "restricoesVioladas": [
                       "FAIXA_DE_DATA"

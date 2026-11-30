@@ -19,10 +19,10 @@ internal static class DefinicaoDosDocumentosExigidos
     {
         List<RegraInformadaConferida> conferidos = EscritaDasRegrasDeComprovacao.Conferir(entradas, processo.GruposColetados);
         List<RegraDeComprovacaoInformada> regrasDeDocumento = EscritaDasRegrasDeComprovacao.RegrasDeDocumentoConferidas(conferidos);
-        ContextoDaMontagemDasExigencias contexto = await LerContextoAsync(processo, regrasDeDocumento, EscritaDasRegrasDeComprovacao.RegrasParaLeituraDeFatos(conferidos), mantidas, cadastros, cancellationToken).ConfigureAwait(false);
+        ContextoDaMontagemDasExigencias contexto = await LerContextoAsync(processo, regrasDeDocumento, EscritaDasRegrasDeComprovacao.RegrasParaLeituraDeDados(conferidos), mantidas, cadastros, cancellationToken).ConfigureAwait(false);
         MontagemDasRegrasDeComprovacao.Montadas montadas = await new MontagemDasRegrasDeComprovacao(new MontagemDoDocumentoExigido(contexto))
             .MontarRegrasSemGrupoAsync(conferidos, ProximaOrdemDasRegras(mantidas), cancellationToken).ConfigureAwait(false);
-        return DefinirNoProcesso(processo, mantidas, montadas, contexto.Fatos);
+        return DefinirNoProcesso(processo, mantidas, montadas, contexto.Dados);
     }
 
     private static int ProximaOrdemDasRegras(IReadOnlyList<RegraDeComprovacao> mantidas) =>
@@ -32,9 +32,9 @@ internal static class DefinicaoDosDocumentosExigidos
         ProcessoSeletivo processo,
         IReadOnlyList<RegraDeComprovacao> mantidas,
         MontagemDasRegrasDeComprovacao.Montadas montadas,
-        FatosDoGatilho? fatos)
+        DadosDoGatilho? dados)
     {
-        List<FieldError> recusasAntesDoDominio = RecusasAntesDoDominio(processo, montadas, fatos);
+        List<FieldError> recusasAntesDoDominio = RecusasAntesDoDominio(processo, montadas, dados);
         return recusasAntesDoDominio.Count == 0
             ? DefinirNoAgregado(processo, mantidas, montadas.Regras)
             : Result.ValidationFailure([.. recusasAntesDoDominio, .. RecusasDoDominio(processo, mantidas, montadas)]);
@@ -42,12 +42,12 @@ internal static class DefinicaoDosDocumentosExigidos
 
     // A montagem vem antes porque as demais conferências leem o que ela monta; a pessoa corrige todos os assuntos de uma vez.
     private static List<FieldError> RecusasAntesDoDominio(
-        ProcessoSeletivo processo, MontagemDasRegrasDeComprovacao.Montadas montadas, FatosDoGatilho? fatos) =>
+        ProcessoSeletivo processo, MontagemDasRegrasDeComprovacao.Montadas montadas, DadosDoGatilho? dados) =>
         [
             .. montadas.Recusas,
             .. montadas.VinculosDosTipos,
             .. ConferenciaDosVinculosDasExigencias.Conferir(
-                processo, fatos, montadas.Regras, CaminhosDasExigencias.NasPosicoes(CaminhosDasExigencias.ListaDasRegrasNoPedido, montadas.PosicoesNoPedido)),
+                processo, dados, montadas.Regras, CaminhosDasExigencias.NasPosicoes(CaminhosDasExigencias.ListaDasRegrasNoPedido, montadas.PosicoesNoPedido)),
         ];
 
     private static Result DefinirNoAgregado(ProcessoSeletivo processo, IReadOnlyList<RegraDeComprovacao> mantidas, List<RegraDeComprovacao> regras)
@@ -74,11 +74,11 @@ internal static class DefinicaoDosDocumentosExigidos
     private static List<FieldError> NaPosicaoDoPedido(IEnumerable<FieldError> recusas, IReadOnlyList<RegraDeComprovacao> mantidas) =>
         [.. recusas.Select(erro => PosicaoDasRegrasNovas.SemAsMantidas(erro, mantidas.Count))];
 
-    // Somente os modelos do processo e os fatos necessários às regras são consultados.
+    // Somente os modelos do processo e os dados necessários às regras são consultados.
     private static async Task<ContextoDaMontagemDasExigencias> LerContextoAsync(
         ProcessoSeletivo processo,
         IReadOnlyList<RegraDeComprovacaoInformada> entradas,
-        IReadOnlyList<RegraDeComprovacaoInformada> regrasParaFatos,
+        IReadOnlyList<RegraDeComprovacaoInformada> regrasParaDados,
         IReadOnlyList<RegraDeComprovacao> mantidas,
         CadastrosDosDocumentosExigidos cadastros,
         CancellationToken cancellationToken)
@@ -88,10 +88,10 @@ internal static class DefinicaoDosDocumentosExigidos
             ? new Dictionary<Guid, ModeloDeDocumento>()
             : (await cadastros.Modelos.ListarDoProcessoAsync(processo.Id, idsDosModelos, cancellationToken).ConfigureAwait(false))
                 .ToDictionary(static m => m.Id);
-        bool existeGatilho = RegrasDeComprovacaoInformadas.ExisteGatilho(regrasParaFatos) || RegrasDeComprovacaoInformadas.ExisteFatoComprovado(entradas);
-        FatosDoGatilho? fatos = existeGatilho
-            ? await FatosDoGatilho.LerAsync(processo, cadastros.Fatos, cancellationToken).ConfigureAwait(false)
+        bool existeGatilho = RegrasDeComprovacaoInformadas.ExisteGatilho(regrasParaDados) || RegrasDeComprovacaoInformadas.ExisteDadoComprovado(entradas);
+        DadosDoGatilho? dados = existeGatilho
+            ? await DadosDoGatilho.LerAsync(processo, cadastros.Dados, cancellationToken).ConfigureAwait(false)
             : null;
-        return new ContextoDaMontagemDasExigencias(processo, cadastros.TiposDeDocumento, modelos, fatos, new ReconhecimentoDasExigencias(processo.DocumentosExigidos, mantidas, entradas));
+        return new ContextoDaMontagemDasExigencias(processo, cadastros.TiposDeDocumento, modelos, dados, new ReconhecimentoDasExigencias(processo.DocumentosExigidos, mantidas, entradas));
     }
 }

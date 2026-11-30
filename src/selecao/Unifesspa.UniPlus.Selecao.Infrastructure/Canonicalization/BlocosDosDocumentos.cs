@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os documentos exigidos, as obrigatoriedades, os metadados dos fatos e os formulários lidos do envelope.
+/// Os documentos exigidos, as obrigatoriedades, os metadados dos dados e os formulários lidos do envelope.
 /// </summary>
 internal sealed record BlocosDosDocumentos
 {
@@ -15,11 +15,11 @@ internal sealed record BlocosDosDocumentos
 
     public required IReadOnlyList<DocumentoExigido> DocumentosExigidos { get; init; }
 
-    public required ReferenciaTemporalFatos? ReferenciaTemporalFatos { get; init; }
+    public required ReferenciaTemporalDados? ReferenciaTemporalDados { get; init; }
 
-    public IReadOnlyList<Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
+    public IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
 
-    public required IReadOnlyDictionary<string, MetadadoFatoCongelado>? MetadadosFatosCongelados { get; init; }
+    public required IReadOnlyDictionary<string, MetadadoDadoCongelado>? MetadadosDadosCongelados { get; init; }
 
     public required IReadOnlyList<FormularioProcesso> Formularios { get; init; }
 

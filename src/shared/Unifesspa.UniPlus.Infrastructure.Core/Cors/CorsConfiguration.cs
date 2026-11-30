@@ -47,7 +47,7 @@ public static class CorsConfiguration
     //
     // Esta lista traz só o que a infraestrutura compartilhada emite sem que nenhum endpoint o
     // declare. Todo header que um endpoint promete no contrato (EmiteHeader, EmiteETag e EmiteEsperaEsgotadaPelaTrava) é somado
-    // à política na subida de cada aplicação, a partir dos controllers que ela de fato hospeda;
+    // à política na subida de cada aplicação, a partir dos controllers que ela de dado hospeda;
     // por isso um header de um módulo só é exposto onde esse módulo é servido, e nenhuma lista
     // paralela precisa ser mantida à mão.
     //

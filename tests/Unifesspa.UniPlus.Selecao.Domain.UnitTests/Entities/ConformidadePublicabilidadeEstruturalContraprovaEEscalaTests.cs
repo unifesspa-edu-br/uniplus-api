@@ -31,35 +31,35 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDosDocumen
 
 public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
 {
-    [Fact(DisplayName = "Contraprova: fato coletável CONDICAO_ATENDIMENTO com condição ofertada mantém o item Ok")]
-    public void Contraprova_FatoColetadoCondicaoAtendimentoComOferta_ChecklistVerde()
+    [Fact(DisplayName = "Contraprova: dado coletável CONDICAO_ATENDIMENTO com condição ofertada mantém o item Ok")]
+    public void Contraprova_DadoColetadoCondicaoAtendimentoComOferta_ChecklistVerde()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         processo.DefinirAtendimentoEspecializado(OfertaComCondicaoPcd()).IsSuccess.Should().BeTrue();
-        FatoColetado fato = FatoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
+        DadoColetado dado = DadoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
             .ComRotulo("Você se enquadra em alguma condição de atendimento?")
             .DoTipo(TipoDeCampo.EscolhaMultipla)
             .Construir();
-        processo.DefinirItensNaFaseDaImportacao([fato]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensNaFaseDaImportacao([dado]).IsSuccess.Should().BeTrue();
 
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo)).Should().Contain(
-            i => i.Codigo == "fato_coletavel_sem_valores_ofertados" && i.Ok);
+            i => i.Codigo == "dado_coletavel_sem_valores_ofertados" && i.Ok);
 
         Result<VersaoConfiguracao> resultado = Publicar(processo);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    [Fact(DisplayName = "Contraprova: fato coletável com tipo de campo Booleano não aciona a conferência, mesmo sem oferta correspondente")]
-    public void Contraprova_FatoColetadoBooleano_NaoAcionaAConferencia()
+    [Fact(DisplayName = "Contraprova: dado coletável com tipo de campo Booleano não aciona a conferência, mesmo sem oferta correspondente")]
+    public void Contraprova_DadoColetadoBooleano_NaoAcionaAConferencia()
     {
         ProcessoSeletivo processo = ProcessoConforme();
-        // Mesmo código de fato da conferência, mas TipoDeCampo fora de {SelecaoUnica, SelecaoMultipla}
+        // Mesmo código de dado da conferência, mas TipoDeCampo fora de {SelecaoUnica, SelecaoMultipla}
         // — a conferência só se aplica a campo com opções, que é o que fica vazio sem oferta.
-        FatoColetado fato = FatoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0).ComRotulo("Possui alguma condição de atendimento?").Construir();
-        processo.DefinirItensNaFaseDaImportacao([fato]).IsSuccess.Should().BeTrue();
+        DadoColetado dado = DadoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0).ComRotulo("Possui alguma condição de atendimento?").Construir();
+        processo.DefinirItensNaFaseDaImportacao([dado]).IsSuccess.Should().BeTrue();
 
         ChecklistDeConformidade.AvaliarConformidade(processo.Declaracao(), CadastrosDeTeste.Para(processo)).Should().Contain(
-            i => i.Codigo == "fato_coletavel_sem_valores_ofertados" && i.Ok);
+            i => i.Codigo == "dado_coletavel_sem_valores_ofertados" && i.Ok);
 
         Result<VersaoConfiguracao> resultado = Publicar(processo);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
@@ -81,7 +81,7 @@ public sealed class ConformidadePublicabilidadeEstruturalContraprovaEEscalaTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!,
         0).Value!;
 

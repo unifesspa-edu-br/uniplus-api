@@ -84,7 +84,7 @@ public sealed class EmissorDeAvisosTests : IDisposable
         await emissor.EmitirAsync(pedido, CancellationToken.None);
 
         await registro.Received(1).RegistrarAsync(
-            "DECISOES_ENVIADAS_COM_RECUSAS", pedido.FatoId, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2 && ids.SequenceEqual(ids.Order())), Arg.Any<CancellationToken>());
+            "DECISOES_ENVIADAS_COM_RECUSAS", pedido.DadoId, Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2 && ids.SequenceEqual(ids.Order())), Arg.Any<CancellationToken>());
         coletor.Soma("uniplus.autorizacao.avisos_sem_destinatario", "tipo", "DECISOES_ENVIADAS_COM_RECUSAS").Should().Be(0);
     }
 
@@ -100,7 +100,7 @@ public sealed class EmissorDeAvisosTests : IDisposable
         emitidos.Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "A mesma pessoa com o endereço trocado entre duas gerações do fato recebe um aviso só")]
+    [Fact(DisplayName = "A mesma pessoa com o endereço trocado entre duas gerações do dado recebe um aviso só")]
     public async Task EnderecoTrocado_NaoRepete()
     {
         PedidoDeAviso primeiro = Pedido(new DestinatarioDoAviso(Rebeca, "rebeca-lima12@uniplus-test.local"));

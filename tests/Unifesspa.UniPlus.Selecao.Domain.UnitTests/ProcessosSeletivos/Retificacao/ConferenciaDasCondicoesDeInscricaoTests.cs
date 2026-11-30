@@ -29,7 +29,7 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
     private static ConfiguracaoTaxaInscricao Taxa(bool cobra, decimal? valor, params string[] fundamentos) =>
         ConfiguracaoTaxaInscricao.Criar(cobra, valor, fundamentos).Value!;
 
-    private static FatosDaExecucao Fatos(
+    private static DadosDaExecucao Dados(
         Dictionary<Guid, IReadOnlySet<Guid>>? concorridas = null, bool inscricao = false, bool pedidoDeIsencao = false) => new()
         {
             Instante = FaseDaRetificacaoDeTeste.Instante,
@@ -49,14 +49,14 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
     [Fact(DisplayName = "A oferta em que há inscrição enviada não sai do documento")]
     public void OfertaComInscricao_Retirada_Recusa()
     {
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(OutraOferta, Ampla)], null, null, Fatos(Concorridas(Oferta, Ampla)))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(OutraOferta, Ampla)], null, null, Dados(Concorridas(Oferta, Ampla)))).Should().Equal(
             ("distribuicaoVagas", RetificacaoErrorCodes.OfertaComInscricaoNaoSai));
     }
 
     [Fact(DisplayName = "Cada modalidade concorrida que sai da oferta é recusada, ampla e cota juntas, em ordem de origem")]
     public void ModalidadesConcorridas_Retiradas_Acumulam()
     {
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta)], null, null, Fatos(Concorridas(Oferta, Cota, Ampla)))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta)], null, null, Dados(Concorridas(Oferta, Cota, Ampla)))).Should().Equal(
             ("distribuicaoVagas[0].modalidades", RetificacaoErrorCodes.ModalidadeConcorridaNaoSai),
             ("distribuicaoVagas[0].modalidades", RetificacaoErrorCodes.ModalidadeConcorridaNaoSai));
     }
@@ -64,14 +64,14 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
     [Fact(DisplayName = "A modalidade sem inscrição pode sair, e a concorrida mantida passa; acrescentar modalidade e oferta passa")]
     public void ModalidadeSemInscricao_PodeSair()
     {
-        ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla), Distribuicao(OutraOferta, Cota)], null, null, Fatos(Concorridas(Oferta, Ampla))).Should().BeEmpty();
-        ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla)], null, null, Fatos(Concorridas(Oferta, Ampla))).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla), Distribuicao(OutraOferta, Cota)], null, null, Dados(Concorridas(Oferta, Ampla))).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla)], null, null, Dados(Concorridas(Oferta, Ampla))).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Acrescentar modalidade à oferta concorrida passa")]
     public void ModalidadeAcrescentada_Passa()
     {
-        ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla, Cota)], null, null, Fatos(Concorridas(Oferta, Ampla))).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla, Cota)], null, null, Dados(Concorridas(Oferta, Ampla))).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A mesma modalidade em ofertas distintas é conferida oferta por oferta")]
@@ -79,7 +79,7 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
     {
         Dictionary<Guid, IReadOnlySet<Guid>> concorridas = new() { [Oferta] = new HashSet<Guid> { Ampla }, [OutraOferta] = new HashSet<Guid> { Ampla } };
 
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla), Distribuicao(OutraOferta, Cota)], null, null, Fatos(concorridas))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Ampla), Distribuicao(OutraOferta, Cota)], null, null, Dados(concorridas))).Should().Equal(
             ("distribuicaoVagas[1].modalidades", RetificacaoErrorCodes.ModalidadeConcorridaNaoSai));
     }
 
@@ -88,7 +88,7 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
     {
         Dictionary<Guid, IReadOnlySet<Guid>> concorridas = new() { [Oferta] = new HashSet<Guid> { Ampla }, [OutraOferta] = new HashSet<Guid> { Ampla } };
 
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Cota)], null, null, Fatos(concorridas))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([Distribuicao(Oferta, Cota)], null, null, Dados(concorridas))).Should().Equal(
             ("distribuicaoVagas", RetificacaoErrorCodes.OfertaComInscricaoNaoSai),
             ("distribuicaoVagas[0].modalidades", RetificacaoErrorCodes.ModalidadeConcorridaNaoSai));
     }
@@ -96,13 +96,13 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
     [Fact(DisplayName = "Com inscrição enviada, a taxa não declarada nos dois lados passa")]
     public void Taxa_NaoDeclaradaNosDoisLados_Passa()
     {
-        ConferenciaDasCondicoesDeInscricao.Conferir([], null, null, Fatos(inscricao: true, pedidoDeIsencao: true)).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([], null, null, Dados(inscricao: true, pedidoDeIsencao: true)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Sem inscrição enviada, oferta, modalidade e taxa mudam livremente")]
     public void SemInscricao_MudaLivremente()
     {
-        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(false, null), Fatos()).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(false, null), Dados()).Should().BeEmpty();
     }
 
     [Theory(DisplayName = "Com inscrição enviada, mudar o valor da taxa ou o cobrar é recusado, para mais ou para menos")]
@@ -115,29 +115,29 @@ public sealed class ConferenciaDasCondicoesDeInscricaoTests
         ConfiguracaoTaxaInscricao antes = Taxa(cobraAntes, valorAntes, cobraAntes ? ["CADASTRO_UNICO"] : []);
         ConfiguracaoTaxaInscricao depois = Taxa(cobraDepois, valorDepois, cobraDepois ? ["CADASTRO_UNICO"] : []);
 
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([], antes, depois, Fatos(inscricao: true))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([], antes, depois, Dados(inscricao: true))).Should().Equal(
             ("taxaDeInscricao", RetificacaoErrorCodes.TaxaComInscricaoNaoMuda));
     }
 
     [Fact(DisplayName = "Com inscrição enviada, a taxa igual passa, e os critérios de isenção mudam sem pedido de isenção")]
     public void Taxa_ComInscricao_Igual_Passa()
     {
-        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 100m, "CADASTRO_UNICO"), Fatos(inscricao: true)).Should().BeEmpty();
-        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 100m, "DOACAO_MEDULA_OSSEA"), Fatos(inscricao: true)).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 100m, "CADASTRO_UNICO"), Dados(inscricao: true)).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 100m, "DOACAO_MEDULA_OSSEA"), Dados(inscricao: true)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Com pedido de isenção feito, mudar os critérios de isenção é recusado, e a mesma lista em outra ordem passa")]
     public void CriteriosDeIsencao_ComPedido()
     {
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 100m, "DOACAO_MEDULA_OSSEA"), Fatos(inscricao: true, pedidoDeIsencao: true))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 100m, "DOACAO_MEDULA_OSSEA"), Dados(inscricao: true, pedidoDeIsencao: true))).Should().Equal(
             ("taxaDeInscricao.fundamentos", RetificacaoErrorCodes.CriteriosDeIsencaoComPedidoNaoMudam));
-        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO", "DOACAO_MEDULA_OSSEA"), Taxa(true, 100m, "DOACAO_MEDULA_OSSEA", "CADASTRO_UNICO"), Fatos(inscricao: true, pedidoDeIsencao: true)).Should().BeEmpty();
+        ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO", "DOACAO_MEDULA_OSSEA"), Taxa(true, 100m, "DOACAO_MEDULA_OSSEA", "CADASTRO_UNICO"), Dados(inscricao: true, pedidoDeIsencao: true)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "As recusas de oferta, taxa e critérios acumulam na ordem fixada")]
     public void Recusas_Acumulam()
     {
-        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 90m, "DOACAO_MEDULA_OSSEA"), Fatos(Concorridas(Oferta, Ampla), inscricao: true, pedidoDeIsencao: true))).Should().Equal(
+        Recusas(ConferenciaDasCondicoesDeInscricao.Conferir([], Taxa(true, 100m, "CADASTRO_UNICO"), Taxa(true, 90m, "DOACAO_MEDULA_OSSEA"), Dados(Concorridas(Oferta, Ampla), inscricao: true, pedidoDeIsencao: true))).Should().Equal(
             ("distribuicaoVagas", RetificacaoErrorCodes.OfertaComInscricaoNaoSai),
             ("taxaDeInscricao", RetificacaoErrorCodes.TaxaComInscricaoNaoMuda),
             ("taxaDeInscricao.fundamentos", RetificacaoErrorCodes.CriteriosDeIsencaoComPedidoNaoMudam));

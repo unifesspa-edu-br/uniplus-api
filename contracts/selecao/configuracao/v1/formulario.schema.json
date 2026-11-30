@@ -77,7 +77,7 @@
     },
     "itens": {
       "title": "Itens",
-      "description": "Fatos coletados pelo formulário.",
+      "description": "Dados coletados pelo formulário.",
       "type": "array",
       "items": {
         "$ref": "item-do-formulario.schema.json"
@@ -189,7 +189,7 @@
       "properties": {
         "codigo": {
           "title": "Código",
-          "description": "Código do grupo, único no processo e distinto de qualquer código de fato.",
+          "description": "Código do grupo, único no processo e distinto de qualquer código de dado.",
           "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
         },
         "paginaCodigo": {

@@ -53,7 +53,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Payload
 /// Nenhum cenário isolado aqui é novo: cada elo já tem dono
 /// (<c>RegistroDeAtoPorFilaDuravelTests</c>, <c>CicloDaRetificacaoEndpointTests</c>,
 /// <c>EnvelopeCodecRoundTripTests</c>, <c>PoliticaDeOrdenacaoTests</c>). O que não existia em teste
-/// algum era a <b>corrente inteira</b>, pelo caminho HTTP, com um processo que exercita fatos
+/// algum era a <b>corrente inteira</b>, pelo caminho HTTP, com um processo que exercita dados
 /// coletados, cascata de remanejamento, divulgação e formulário — o exemplo rico só era exercitado
 /// por chamada direta ao domínio (<c>ExemploDeProcessoSeletivo</c>), nunca publicado por HTTP.
 /// </para>

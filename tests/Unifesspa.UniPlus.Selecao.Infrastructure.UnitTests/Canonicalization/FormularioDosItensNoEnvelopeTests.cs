@@ -22,32 +22,32 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class FormularioDosItensNoEnvelopeTests
 {
     [Fact(DisplayName = "O campo serializado cita o código do formulário que o exige")]
-    public void SerializarFatosColetados_Campo_CitaOCodigoDoFormulario()
+    public void SerializarDadosColetados_Campo_CitaOCodigoDoFormulario()
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
-        FatoColetado campo = ItensDoFormularioDeTeste.Campo("FATO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaHabilitacao)!);
+        DadoColetado campo = ItensDoFormularioDeTeste.Campo("DADO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaHabilitacao)!);
 
-        JsonArray serializado = SerializacaoDosFatos.SerializarFatosColetados([campo], formularios.Formularios, null);
+        JsonArray serializado = SerializacaoDosDados.SerializarDadosColetados([campo], formularios.Formularios, null);
 
         serializado.Should().ContainSingle().Which!["formularioCodigo"]!.GetValue<string>().Should().Be("HABILITACAO");
     }
 
     [Fact(DisplayName = "Os campos saem pela ordem do código do formulário e, dentro dele, pela ordem do campo")]
-    public void SerializarFatosColetados_CamposDeDoisFormularios_SaemPelaOrdemDoCodigo()
+    public void SerializarDadosColetados_CamposDeDoisFormularios_SaemPelaOrdemDoCodigo()
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
         FormularioProcesso habilitacao = formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaHabilitacao)!;
         FormularioProcesso inscricao = formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!;
-        FatoColetado[] campos =
+        DadoColetado[] campos =
         [
-            ItensDoFormularioDeTeste.Campo("FATO_C", 1, inscricao),
-            ItensDoFormularioDeTeste.Campo("FATO_B", 0, inscricao),
-            ItensDoFormularioDeTeste.Campo("FATO_A", 0, habilitacao),
+            ItensDoFormularioDeTeste.Campo("DADO_C", 1, inscricao),
+            ItensDoFormularioDeTeste.Campo("DADO_B", 0, inscricao),
+            ItensDoFormularioDeTeste.Campo("DADO_A", 0, habilitacao),
         ];
 
-        JsonArray serializado = SerializacaoDosFatos.SerializarFatosColetados(campos, formularios.Formularios, null);
+        JsonArray serializado = SerializacaoDosDados.SerializarDadosColetados(campos, formularios.Formularios, null);
 
-        serializado.Select(static campo => campo!["codigoDoDado"]!.GetValue<string>()).Should().Equal("FATO_A", "FATO_B", "FATO_C");
+        serializado.Select(static campo => campo!["codigoDoDado"]!.GetValue<string>()).Should().Equal("DADO_A", "DADO_B", "DADO_C");
     }
 
     [Fact(DisplayName = "O grupo serializado e os campos dele citam o código do formulário do grupo")]
@@ -56,7 +56,7 @@ public sealed class FormularioDosItensNoEnvelopeTests
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
         GrupoColetado grupo = ItensDoFormularioDeTeste.Grupo("GRUPO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!);
 
-        JsonArray serializado = SerializacaoDosFatos.SerializarGruposColetados([grupo], formularios.Formularios, null, []);
+        JsonArray serializado = SerializacaoDosDados.SerializarGruposColetados([grupo], formularios.Formularios, null, []);
 
         JsonNode item = serializado.Should().ContainSingle().Subject!;
         item["formularioCodigo"]!.GetValue<string>().Should().Be("INSCRICAO");
@@ -64,26 +64,26 @@ public sealed class FormularioDosItensNoEnvelopeTests
     }
 
     [Fact(DisplayName = "O campo que nenhum formulário do processo exige não é serializado")]
-    public void SerializarFatosColetados_CampoSemFormulario_Falha()
+    public void SerializarDadosColetados_CampoSemFormulario_Falha()
     {
-        FatoColetado semFormulario = FatoColetadoDeTeste.Coletando("FATO", 0).Construir();
+        DadoColetado semFormulario = DadoColetadoDeTeste.Coletando("DADO", 0).Construir();
         IReadOnlyList<FormularioProcesso> formularios = FormulariosDoDocumentoDeTeste.ComFormularios().Formularios;
 
-        Action serializar = () => SerializacaoDosFatos.SerializarFatosColetados([semFormulario], formularios, null);
+        Action serializar = () => SerializacaoDosDados.SerializarDadosColetados([semFormulario], formularios, null);
 
         serializar.Should().Throw<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "O campo lido fica ligado ao formulário lido com o código citado")]
-    public void LerFatosColetados_CodigoDoFormulario_LigaOCampoAoFormulario()
+    public void LerDadosColetados_CodigoDoFormulario_LigaOCampoAoFormulario()
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
         FormularioProcesso habilitacao = formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaHabilitacao)!;
-        JsonObject documento = Documento("dadosDosFormularios", SerializacaoDosFatos.SerializarFatosColetados(
-            [ItensDoFormularioDeTeste.Campo("FATO", 0, habilitacao)], formularios.Formularios, null));
+        JsonObject documento = Documento("dadosDosFormularios", SerializacaoDosDados.SerializarDadosColetados(
+            [ItensDoFormularioDeTeste.Campo("DADO", 0, habilitacao)], formularios.Formularios, null));
         LeitorEnvelope leitor = new();
 
-        (IReadOnlyList<FatoColetado> lidos, _) = LeituraDosFatos.LerFatosColetados(leitor, documento, formularios);
+        (IReadOnlyList<DadoColetado> lidos, _) = LeituraDosDados.LerDadosColetados(leitor, documento, formularios);
 
         leitor.Falhou.Should().BeFalse();
         lidos.Should().ContainSingle().Which.FormularioId.Should().Be(habilitacao.Id);
@@ -94,7 +94,7 @@ public sealed class FormularioDosItensNoEnvelopeTests
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
         FormularioProcesso inscricao = formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!;
-        JsonObject documento = Documento("gruposDosFormularios", SerializacaoDosFatos.SerializarGruposColetados(
+        JsonObject documento = Documento("gruposDosFormularios", SerializacaoDosDados.SerializarGruposColetados(
             [ItensDoFormularioDeTeste.Grupo("GRUPO", 0, inscricao)], formularios.Formularios, null, []));
         LeitorEnvelope leitor = new();
 
@@ -111,7 +111,7 @@ public sealed class FormularioDosItensNoEnvelopeTests
     public void LerGruposColetados_FormularioDesconhecido_Recusa()
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
-        JsonObject documento = Documento("gruposDosFormularios", SerializacaoDosFatos.SerializarGruposColetados(
+        JsonObject documento = Documento("gruposDosFormularios", SerializacaoDosDados.SerializarGruposColetados(
             [ItensDoFormularioDeTeste.Grupo("GRUPO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!)], formularios.Formularios, null, []));
         documento["gruposDosFormularios"]![0]!["formularioCodigo"] = "OUTRO_FORMULARIO";
         LeitorEnvelope leitor = new();
@@ -123,15 +123,15 @@ public sealed class FormularioDosItensNoEnvelopeTests
     }
 
     [Fact(DisplayName = "O campo sem a chave do formulário é recusado")]
-    public void LerFatosColetados_ChaveDoFormularioAusente_Recusa()
+    public void LerDadosColetados_ChaveDoFormularioAusente_Recusa()
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
-        JsonObject documento = Documento("dadosDosFormularios", SerializacaoDosFatos.SerializarFatosColetados(
-            [ItensDoFormularioDeTeste.Campo("FATO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!)], formularios.Formularios, null));
+        JsonObject documento = Documento("dadosDosFormularios", SerializacaoDosDados.SerializarDadosColetados(
+            [ItensDoFormularioDeTeste.Campo("DADO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!)], formularios.Formularios, null));
         documento["dadosDosFormularios"]![0]!.AsObject().Remove("formularioCodigo");
         LeitorEnvelope leitor = new();
 
-        LeituraDosFatos.LerFatosColetados(leitor, documento, formularios);
+        LeituraDosDados.LerDadosColetados(leitor, documento, formularios);
 
         leitor.Falhou.Should().BeTrue();
         leitor.Erro.Message.Should().Contain("formularioCodigo");

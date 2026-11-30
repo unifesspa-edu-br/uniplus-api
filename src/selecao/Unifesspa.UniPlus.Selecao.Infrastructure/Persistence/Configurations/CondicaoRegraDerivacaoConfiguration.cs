@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// </summary>
 public sealed class CondicaoRegraDerivacaoConfiguration : IEntityTypeConfiguration<CondicaoRegraDerivacao>
 {
-    private const int FatoMaxLength = FatoDoCatalogo.CodigoMaxLength;
+    private const int DadoMaxLength = DadoDoCatalogo.CodigoMaxLength;
     private const int OperadorCodigoMaxLength = 20;
 
     public void Configure(EntityTypeBuilder<CondicaoRegraDerivacao> builder)
@@ -29,7 +29,7 @@ public sealed class CondicaoRegraDerivacaoConfiguration : IEntityTypeConfigurati
 
         builder.Property(c => c.RegraDerivacaoConfiguradaId).HasColumnName("regra_de_calculo_id").HasComment("Identificador da regra de cálculo à qual a condição pertence.");
         builder.Property(c => c.Clausula).HasComment("Número da alternativa que reúne condições atendidas em conjunto.");
-        builder.Property(c => c.Fato).HasComment("Código do dado do candidato usado na condição. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+        builder.Property(c => c.Dado).HasComment("Código do dado do candidato usado na condição. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
         builder.Property(c => c.Operador).HasComment("Comparação aplicada ao valor.");
         builder.Property(c => c.Valor).HasComment("Valor de comparação da condição, em JSON.");
 
@@ -41,7 +41,7 @@ public sealed class CondicaoRegraDerivacaoConfiguration : IEntityTypeConfigurati
             .HasDatabaseName("ix_condicoes_do_calculo_dos_dados_regra_id");
 
         builder.Property(c => c.Clausula).HasColumnName("alternativa").IsRequired();
-        builder.Property(c => c.Fato).HasColumnName("codigo_do_dado").HasMaxLength(FatoMaxLength).IsRequired();
+        builder.Property(c => c.Dado).HasColumnName("codigo_do_dado").HasMaxLength(DadoMaxLength).IsRequired();
 
         builder.Property(c => c.Operador)
             .HasMaxLength(OperadorCodigoMaxLength)

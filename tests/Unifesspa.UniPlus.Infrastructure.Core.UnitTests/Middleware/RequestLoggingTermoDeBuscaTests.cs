@@ -33,7 +33,7 @@ public sealed class RequestLoggingTermoDeBuscaTests
         { "GET", "/api/selecao/certames", "q" },
         { "GET", "/api/configuracao/admin/protecao-do-catalogo/decisoes", "busca" },
         { "GET", "/api/autorizacao/concessoes", "contaId" },
-        { "POST", "/api/selecao/processos-seletivos/{id}/inscricoes/{inscricaoId}/campos/{fatoCodigo}/revelacao", "ocorrencia" },
+        { "POST", "/api/selecao/processos-seletivos/{id}/inscricoes/{inscricaoId}/campos/{dadoCodigo}/revelacao", "ocorrencia" },
     };
 
     public static readonly TheoryData<string, string, string, int> ConsultasComTextoDoClientePorResposta = ComCadaResposta();

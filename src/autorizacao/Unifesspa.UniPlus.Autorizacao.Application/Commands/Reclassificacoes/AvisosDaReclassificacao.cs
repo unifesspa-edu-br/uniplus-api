@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
-/// Os avisos dos fatos da reclassificação do catálogo de permissões. A subida de classe avisa os Representantes do
+/// Os avisos dos dados da reclassificação do catálogo de permissões. A subida de classe avisa os Representantes do
 /// controlador; a mudança de escopo e a divergência da governança avisam esse grupo e os gestores de acessos que mantêm
 /// perfis. A descida não avisa: fica só
 /// na trilha. O conteúdo é o modelo fixo, sem dado pessoal nem texto livre.
@@ -51,14 +51,14 @@ public sealed class AvisosDaReclassificacao
     }
 
     /// <summary>
-    /// Monta os e-mails do fato, ou nenhum quando o fato não pede aviso ou não existe mais. Devolve nulo quando o fato não
+    /// Monta os e-mails do dado, ou nenhum quando o dado não pede aviso ou não existe mais. Devolve nulo quando o dado não
     /// foi encontrado.
     /// </summary>
-    public async Task<IReadOnlyList<EnviarEmail>?> MontarAsync(FatoSemAviso fato, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<EnviarEmail>?> MontarAsync(DadoSemAviso dado, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
 
-        FatoDoAviso? descrito = await DescreverAsync(fato, cancellationToken).ConfigureAwait(false);
+        DadoDoAviso? descrito = await DescreverAsync(dado, cancellationToken).ConfigureAwait(false);
         if (descrito is null)
         {
             return null;
@@ -68,17 +68,17 @@ public sealed class AvisosDaReclassificacao
             .ObterNomesDosPerfisAsync([descrito.PerfilId], cancellationToken).ConfigureAwait(false);
 
         return nomes.TryGetValue(descrito.PerfilId, out string? nome)
-            ? await EmitirAsync(fato.Id, descrito, nome, cancellationToken).ConfigureAwait(false)
+            ? await EmitirAsync(dado.Id, descrito, nome, cancellationToken).ConfigureAwait(false)
             : null;
     }
 
-    private Task<FatoDoAviso?> DescreverAsync(FatoSemAviso fato, CancellationToken cancellationToken) =>
-        fato.Origem == OrigemDoAviso.Reclassificacao
-            ? DaReclassificacaoAsync(fato.Id, cancellationToken)
-            : DaDivergenciaAsync(fato.Id, cancellationToken);
+    private Task<DadoDoAviso?> DescreverAsync(DadoSemAviso dado, CancellationToken cancellationToken) =>
+        dado.Origem == OrigemDoAviso.Reclassificacao
+            ? DaReclassificacaoAsync(dado.Id, cancellationToken)
+            : DaDivergenciaAsync(dado.Id, cancellationToken);
 
     private async Task<IReadOnlyList<EnviarEmail>> EmitirAsync(
-        Guid fatoId, FatoDoAviso descrito, string perfilNome, CancellationToken cancellationToken)
+        Guid dadoId, DadoDoAviso descrito, string perfilNome, CancellationToken cancellationToken)
     {
         ModeloDeAviso modelo = new(
             descrito.Tipo,
@@ -89,10 +89,10 @@ public sealed class AvisosDaReclassificacao
             Mudanca: descrito.Mudanca);
         List<DestinatarioDoAviso> destinatarios = await _grupos.ListarAsync(descrito.Grupos, cancellationToken).ConfigureAwait(false);
 
-        return await _emissor.EmitirAsync(new PedidoDeAviso(modelo, fatoId, string.Empty, destinatarios, []), cancellationToken).ConfigureAwait(false);
+        return await _emissor.EmitirAsync(new PedidoDeAviso(modelo, dadoId, string.Empty, destinatarios, []), cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<FatoDoAviso?> DaReclassificacaoAsync(Guid id, CancellationToken cancellationToken)
+    private async Task<DadoDoAviso?> DaReclassificacaoAsync(Guid id, CancellationToken cancellationToken)
     {
         ReclassificacaoDaPermissao? r = await _reclassificacoes.ObterAsync(id, cancellationToken).ConfigureAwait(false);
         if (r is null || r.Desceu && !r.MudouEscopo)
@@ -102,16 +102,16 @@ public sealed class AvisosDaReclassificacao
 
         TipoDeAviso tipo = r.MudouEscopo ? TipoDeAviso.EscopoDaPermissaoAlterado : TipoDeAviso.PermissaoReclassificada;
 
-        return new FatoDoAviso(r.PerfilId, r.Codigo.Valor, tipo, MudancaDe(r), r.MudouEscopo ? DosDoisGrupos : [GrupoDaGovernanca.RepresentanteDoControlador]);
+        return new DadoDoAviso(r.PerfilId, r.Codigo.Valor, tipo, MudancaDe(r), r.MudouEscopo ? DosDoisGrupos : [GrupoDaGovernanca.RepresentanteDoControlador]);
     }
 
-    private async Task<FatoDoAviso?> DaDivergenciaAsync(Guid id, CancellationToken cancellationToken)
+    private async Task<DadoDoAviso?> DaDivergenciaAsync(Guid id, CancellationToken cancellationToken)
     {
         DivergenciaDaGovernanca? d = await _reclassificacoes.ObterDivergenciaAsync(id, cancellationToken).ConfigureAwait(false);
 
         return d is null
             ? null
-            : new FatoDoAviso(d.PerfilId, d.Codigo, TipoDeAviso.DivergenciaDaGovernanca, $"divergência de {d.Tipo.Codigo()}", DosDoisGrupos);
+            : new DadoDoAviso(d.PerfilId, d.Codigo, TipoDeAviso.DivergenciaDaGovernanca, $"divergência de {d.Tipo.Codigo()}", DosDoisGrupos);
     }
 
     private static string MudancaDe(ReclassificacaoDaPermissao r)
@@ -138,5 +138,5 @@ public sealed class AvisosDaReclassificacao
 
     private static string Escopo(bool deUnidade) => deUnidade ? "de unidade" : "institucional";
 
-    private sealed record FatoDoAviso(Guid PerfilId, string Codigo, TipoDeAviso Tipo, string Mudanca, IReadOnlyList<GrupoDaGovernanca> Grupos);
+    private sealed record DadoDoAviso(Guid PerfilId, string Codigo, TipoDeAviso Tipo, string Mudanca, IReadOnlyList<GrupoDaGovernanca> Grupos);
 }

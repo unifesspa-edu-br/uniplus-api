@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <remarks>
 /// <para>O <see cref="Codigo"/> (value object <see cref="CodigoRecursoAcessibilidade"/>)
 /// é a identidade semântica exigida por UNI-REQ-0061: é ele que a oferta do processo
-/// congela junto com a origem e que o candidato escolhe no fato
+/// congela junto com a origem e que o candidato escolhe no dado
 /// <c>RECURSO_ACESSIBILIDADE</c>. É informado pelo operador, único entre recursos vivos
 /// (índice único parcial <c>WHERE is_deleted = false</c>) e <b>editável</b>, pois o
 /// consumo cross-módulo é por snapshot-copy desacoplado (ADR-0061): editar o código

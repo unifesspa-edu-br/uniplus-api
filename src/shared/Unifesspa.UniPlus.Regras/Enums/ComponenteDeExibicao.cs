@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// Como a tela mostra o valor de um fato do candidato quando o modo de exibição não se
-/// deduz do tipo, do formato nem da classificação do fato. Sem declaração, o fato é exibido pelo padrão
+/// Como a tela mostra o valor de um dado do candidato quando o modo de exibição não se
+/// deduz do tipo, do formato nem da classificação do dado. Sem declaração, o dado é exibido pelo padrão
 /// que a consulta resolve; o CPF e o identificador têm componente próprio, derivado do formato e da
 /// classificação, e por isso não se declaram.
 /// </summary>

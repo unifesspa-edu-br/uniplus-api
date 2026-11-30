@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// <summary>
 /// O administrador do cadastro lê, no histórico do item que administra, as manifestações técnicas de todos os ciclos,
 /// com os textos e as substituídas, sem poder se manifestar nem decidir (UNI-REQ-0205, UNI-REQ-0373, UNI-REQ-0374).
-/// Marlene só mantém os tipos de documento; Sérgio só consulta os fatos do candidato.
+/// Marlene só mantém os tipos de documento; Sérgio só consulta os dados do candidato.
 /// </summary>
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class ManifestacoesNoHistoricoDoCadastroEndpointTests : ManifestacaoDaProtecaoTestBase
@@ -30,30 +30,30 @@ public sealed class ManifestacoesNoHistoricoDoCadastroEndpointTests : Manifestac
     {
     }
 
-    [Fact(DisplayName = "Quem mantém os tipos de documento lê as manifestações do tipo, com o texto e a substituída, e não as do fato")]
+    [Fact(DisplayName = "Quem mantém os tipos de documento lê as manifestações do tipo, com o texto e a substituída, e não as do dado")]
     public async Task MantenedorDeTipos_LeOsDoTipo()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        (Guid tipo, Guid fato) = await DoisItensManifestadosAsync(client);
+        (Guid tipo, Guid dado) = await DoisItensManifestadosAsync(client);
 
         List<JsonElement> doTipo = await LerAsync(client, Marlene, $"{Tipos}/{tipo}/protecao/manifestacoes");
-        HttpResponseMessage doFato = await Enviar(client, HttpMethod.Get, $"{Fatos}/{fato}/protecao/manifestacoes", Marlene);
+        HttpResponseMessage doDado = await Enviar(client, HttpMethod.Get, $"{Dados}/{dado}/protecao/manifestacoes", Marlene);
 
         doTipo.Select(static m => (m.GetProperty("situacao").GetString(), m.GetProperty("texto").GetString())).Should().Equal(
             ("SUBSTITUIDA", "O laudo revela condição de saúde."), ("VIGENTE", "Reitero: o dado é sensível."));
-        doFato.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        doDado.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    [Fact(DisplayName = "Quem consulta os fatos do candidato lê as manifestações do fato, e não as do tipo")]
-    public async Task ConsultorDeFatos_LeOsDoFato()
+    [Fact(DisplayName = "Quem consulta os dados do candidato lê as manifestações do dado, e não as do tipo")]
+    public async Task ConsultorDeDados_LeOsDoDado()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        (Guid tipo, Guid fato) = await DoisItensManifestadosAsync(client);
+        (Guid tipo, Guid dado) = await DoisItensManifestadosAsync(client);
 
-        List<JsonElement> doFato = await LerAsync(client, Sergio, $"{Fatos}/{fato}/protecao/manifestacoes");
+        List<JsonElement> doDado = await LerAsync(client, Sergio, $"{Dados}/{dado}/protecao/manifestacoes");
         HttpResponseMessage doTipo = await Enviar(client, HttpMethod.Get, $"{Tipos}/{tipo}/protecao/manifestacoes", Sergio);
 
-        doFato.Should().ContainSingle().Which.GetProperty("autorNome").GetString().Should().Be(Kevin.Nome);
+        doDado.Should().ContainSingle().Which.GetProperty("autorNome").GetString().Should().Be(Kevin.Nome);
         doTipo.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -74,11 +74,11 @@ public sealed class ManifestacoesNoHistoricoDoCadastroEndpointTests : Manifestac
     public async Task GestorDeProtecaoDeDados_LeERegistra()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        (Guid tipo, Guid fato) = await DoisItensManifestadosAsync(client);
+        (Guid tipo, Guid dado) = await DoisItensManifestadosAsync(client);
         int antes = Registro.Registrados.Count;
 
         await LerAsync(client, Lucia, $"{Tipos}/{tipo}/protecao/manifestacoes");
-        await LerAsync(client, Lucia, $"{Fatos}/{fato}/protecao/manifestacoes");
+        await LerAsync(client, Lucia, $"{Dados}/{dado}/protecao/manifestacoes");
 
         Registro.Registrados.Skip(antes).Where(r => r.AtorContaId == Lucia.ContaId && r.Permitido)
             .Select(static r => r.Permissao).Should().HaveCount(2).And.OnlyContain(static p => p == "configuracao:protecao-do-catalogo:consultar");
@@ -94,17 +94,17 @@ public sealed class ManifestacoesNoHistoricoDoCadastroEndpointTests : Manifestac
         (await HistoricoAsync(client, Lucia, "TIPO_DOCUMENTO", tipo)).Should().HaveCount(2);
     }
 
-    // Um tipo com a manifestação de Kevin substituída por outra dele, e um fato com uma manifestação de Kevin.
-    private async Task<(Guid Tipo, Guid Fato)> DoisItensManifestadosAsync(HttpClient client)
+    // Um tipo com a manifestação de Kevin substituída por outra dele, e um dado com uma manifestação de Kevin.
+    private async Task<(Guid Tipo, Guid Dado)> DoisItensManifestadosAsync(HttpClient client)
     {
         await PrepararTodosAsync();
         await ConcederAsync(Marlene, PermissaoConfiguracao.TiposDocumentoManter);
-        await ConcederAsync(Sergio, PermissaoConfiguracao.FatosCandidatoConsultar);
-        (Guid tipo, Guid fato) = (await SolicitadoAsync(client, "TIPO_DOCUMENTO"), await SolicitadoAsync(client, "DADO_DO_CANDIDATO"));
+        await ConcederAsync(Sergio, PermissaoConfiguracao.DadosCandidatoConsultar);
+        (Guid tipo, Guid dado) = (await SolicitadoAsync(client, "TIPO_DOCUMENTO"), await SolicitadoAsync(client, "DADO_DO_CANDIDATO"));
         (await ManifestarAsync(client, Kevin, "TIPO_DOCUMENTO", tipo, "RECOMENDA_NAO_USO", "O laudo revela condição de saúde.")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ManifestarAsync(client, Kevin, "TIPO_DOCUMENTO", tipo, "RECOMENDA_NAO_USO", "Reitero: o dado é sensível.")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ManifestarAsync(client, Kevin, "DADO_DO_CANDIDATO", fato, "RECOMENDA_APROVACAO", texto: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        return (tipo, fato);
+        (await ManifestarAsync(client, Kevin, "DADO_DO_CANDIDATO", dado, "RECOMENDA_APROVACAO", texto: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        return (tipo, dado);
     }
 
     private async Task ConcederAsync(Persona quem, PermissaoConfiguracao permissao)

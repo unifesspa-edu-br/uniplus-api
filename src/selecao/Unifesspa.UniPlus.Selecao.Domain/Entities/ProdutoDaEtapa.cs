@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 /// </para>
 /// <para>
 /// <b>Declara intenção, nunca estado</b>, pelo mesmo motivo do produto da fase: o produto
-/// diz o que a etapa publicará, e o ato efetivamente publicado é fato, registrado em
+/// diz o que a etapa publicará, e o ato efetivamente publicado é dado, registrado em
 /// Publicações.
 /// </para>
 /// </remarks>

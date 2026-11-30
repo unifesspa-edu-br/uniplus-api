@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "SIGLA",
+            "dadoCodigo": "SIGLA",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -20,7 +20,7 @@
                   "minimo": null,
                   "maximo": 3,
                   "entradas": null,
-                  "fatos": null
+                  "dados": null
                 }
               ],
               "impedimento": null
@@ -45,7 +45,7 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "SIGLA",
+        "dadoCodigo": "SIGLA",
         "estado": "RESOLVIDO",
         "regras": {
           "restricoesVioladas": []

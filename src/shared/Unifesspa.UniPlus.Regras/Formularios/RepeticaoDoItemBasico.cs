@@ -15,31 +15,31 @@ internal static class RepeticaoDoItemBasico
     /// básico não é alterado pela escrita, só repetido ou omitido. A ordem e o rótulo são do
     /// conjunto, não do cliente: o item gravado antes de uma mudança neles continua repetível.
     /// </summary>
-    internal static List<FieldError> Conferir(IReadOnlyList<FatoColetadoInput> enviados, IReadOnlyList<FatoColetadoInput> referencia)
+    internal static List<FieldError> Conferir(IReadOnlyList<DadoColetadoInput> enviados, IReadOnlyList<DadoColetadoInput> referencia)
     {
-        Dictionary<string, string> canonicos = referencia.ToDictionary(static r => r.FatoCodigo, static r => FormaCanonica(SemPartesEditaveis(r)), StringComparer.Ordinal);
+        Dictionary<string, string> canonicos = referencia.ToDictionary(static r => r.DadoCodigo, static r => FormaCanonica(SemPartesEditaveis(r)), StringComparer.Ordinal);
         return [.. enviados.Index()
-            .Where(p => p.Item is { } item && ConjuntoBasicoDaInscricao.Fatos.Contains(item.FatoCodigo) && !RepeteOCanonico(item, canonicos))
-            .Select(static p => DadoBasicoAlterado(p.Index, p.Item!.FatoCodigo))];
+            .Where(p => p.Item is { } item && ConjuntoBasicoDaInscricao.Dados.Contains(item.DadoCodigo) && !RepeteOCanonico(item, canonicos))
+            .Select(static p => DadoBasicoAlterado(p.Index, p.Item!.DadoCodigo))];
     }
 
-    private static bool RepeteOCanonico(FatoColetadoInput item, Dictionary<string, string> canonicos) =>
-        canonicos.TryGetValue(item.FatoCodigo, out string? canonico)
+    private static bool RepeteOCanonico(DadoColetadoInput item, Dictionary<string, string> canonicos) =>
+        canonicos.TryGetValue(item.DadoCodigo, out string? canonico)
         && !TemValorAusente(item)
         && string.Equals(canonico, FormaCanonica(SemPartesEditaveis(item)), StringComparison.Ordinal);
 
-    private static FieldError DadoBasicoAlterado(int indice, string fatoCodigo) =>
+    private static FieldError DadoBasicoAlterado(int indice, string dadoCodigo) =>
         new($"itens[{indice}]", new DomainError(
             EstruturaFormularioErrorCodes.DadoBasicoAlterado,
-            $"O item '{fatoCodigo}' é do conjunto básico de dados do candidato: pode ser repetido como está, ou omitido, mas não alterado."));
+            $"O item '{dadoCodigo}' é do conjunto básico de dados do candidato: pode ser repetido como está, ou omitido, mas não alterado."));
 
-    private static FatoColetadoInput SemOrdemNemRotulo(FatoColetadoInput item) =>
+    private static DadoColetadoInput SemOrdemNemRotulo(DadoColetadoInput item) =>
         item with { Ordem = 0, Apresentacao = item.Apresentacao is null ? null : item.Apresentacao with { Rotulo = string.Empty } };
 
-    private static FatoColetadoInput SemPartesEditaveis(FatoColetadoInput item)
+    private static DadoColetadoInput SemPartesEditaveis(DadoColetadoInput item)
     {
-        FatoColetadoInput semOrdem = SemOrdemNemRotulo(item);
-        return item.FatoCodigo == ConjuntoBasicoDaInscricao.ItemComOpcoesConfiguraveis && semOrdem.Regras is not null
+        DadoColetadoInput semOrdem = SemOrdemNemRotulo(item);
+        return item.DadoCodigo == ConjuntoBasicoDaInscricao.ItemComOpcoesConfiguraveis && semOrdem.Regras is not null
             ? semOrdem with { Regras = semOrdem.Regras with { Restricoes = SemOpcoes(semOrdem.Regras.Restricoes) } }
             : semOrdem;
     }
@@ -51,7 +51,7 @@ internal static class RepeticaoDoItemBasico
     /// A forma canônica do item na entrada, para conferir que o item básico enviado é o de
     /// referência: os textos aparados, as listas vazias como nulas e o token da obrigatoriedade.
     /// </summary>
-    private static string FormaCanonica(FatoColetadoInput item)
+    private static string FormaCanonica(DadoColetadoInput item)
     {
         ArgumentNullException.ThrowIfNull(item);
         return JsonSerializer.Serialize(item with
@@ -103,7 +103,7 @@ internal static class RepeticaoDoItemBasico
         };
 
     /// <summary>A condição sem valor não tem forma canônica, e o item que a traz não é o de referência.</summary>
-    private static bool TemValorAusente(FatoColetadoInput item) =>
+    private static bool TemValorAusente(DadoColetadoInput item) =>
         (item.Regras?.Predicados() ?? [])
             .SelectMany(static predicado => predicado ?? [])
             .SelectMany(static clausula => clausula ?? [])

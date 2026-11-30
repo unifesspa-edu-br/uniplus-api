@@ -23,7 +23,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 public sealed class ItemAusenteNaSolicitacaoDaProtecaoTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     private Task<(Result<SolicitacaoDaProtecaoDto> Resposta, IEnumerable<object> Mensagens)> EnviarAsync(
@@ -35,14 +35,14 @@ public sealed class ItemAusenteNaSolicitacaoDaProtecaoTests
         return SolicitarAprovacaoDaProtecaoCommandHandler.Handle(
             new SolicitarAprovacaoDaProtecaoCommand(itens),
             new SolicitacaoDaProtecaoDoCatalogo(
-                _tipos, _fatos, Substitute.For<IAtoDaProtecaoDoCatalogoRepository>(), _unitOfWork, titulares, Relogio()),
+                _tipos, _dados, Substitute.For<IAtoDaProtecaoDoCatalogoRepository>(), _unitOfWork, titulares, Relogio()),
             verificador,
             UsuarioIsabella(),
             CancellationToken.None);
     }
 
-    [Fact(DisplayName = "O fato sem identificador de quem só mantém tipos de documento é recusado por falta de permissão, não por ausência")]
-    public async Task Handle_FatoSemIdentificadorSemPermissaoDeFatos_RecusaPorPermissao()
+    [Fact(DisplayName = "O dado sem identificador de quem só mantém tipos de documento é recusado por falta de permissão, não por ausência")]
+    public async Task Handle_DadoSemIdentificadorSemPermissaoDeDados_RecusaPorPermissao()
     {
         (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), new ItemParaSolicitarDto("DADO_DO_CANDIDATO", null));

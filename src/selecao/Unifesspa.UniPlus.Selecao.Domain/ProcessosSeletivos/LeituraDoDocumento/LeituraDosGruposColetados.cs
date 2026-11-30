@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
+using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>
 /// Um grupo repetível lido do documento: o grupo que a leitura adotou, ou <see langword="null"/> quando a recusou, com a posição
@@ -77,7 +77,7 @@ internal static class LeituraDosGruposColetados
             grupo.Rotulo ?? string.Empty,
             new(inteiros.Minimo.ParaConferir(0), grupo.IncluiCandidato, inteiros.Maximo.Valor),
             null,
-            [.. grupo.Subitens.Select(static campo => new FatoColetadoInput(
+            [.. grupo.Subitens.Select(static campo => new DadoColetadoInput(
                 campo.CodigoDoDado ?? string.Empty, NumeroDoDocumento.Inteiro(campo.Ordem, "ordem", ErroDaOrdemDoCampo).ParaConferir(0), null, new(null, null, null, EntradasDoItemNoDocumento.Impedimento(campo.Impedimento)), campo.PaginaCodigo))],
             grupo.PaginaCodigo);
 }
@@ -89,7 +89,7 @@ internal sealed record RegrasDoGrupoLidas(PredicadoDnf? Exibicao, Obrigatoriedad
     {
         ParteLida<PredicadoDnf> exibicao = CondicoesDoDocumento.Predicado(grupo.Exibicao, "exibicao");
         (Obrigatoriedade? obrigatoriedade, IReadOnlyList<FieldError> daObrigatoriedade) =
-            CondicoesDoDocumento.Obrigatoriedade(grupo.Obrigatoriedade, "obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida);
+            CondicoesDoDocumento.Obrigatoriedade(grupo.Obrigatoriedade, "obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida);
 
         return new(exibicao.Valor, obrigatoriedade, [.. exibicao.Recusas, .. daObrigatoriedade]);
     }

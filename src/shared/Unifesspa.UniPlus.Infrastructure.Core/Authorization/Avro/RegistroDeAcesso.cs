@@ -109,10 +109,10 @@ public sealed class RegistroDeAcesso : ISpecificRecord
     /// <summary>Inscrição a que o acesso se refere.</summary>
     public string? InscricaoId { get; set; }
 
-    /// <summary>Código do fato revelado, nunca o valor.</summary>
+    /// <summary>Código do dado revelado, nunca o valor.</summary>
     public string? CodigoDoDado { get; set; }
 
-    /// <summary>Ocorrência do fato revelado num grupo que se repete.</summary>
+    /// <summary>Ocorrência do dado revelado num grupo que se repete.</summary>
     public string? Ocorrencia { get; set; }
 
     /// <summary>Canal pelo qual a requisição chegou.</summary>

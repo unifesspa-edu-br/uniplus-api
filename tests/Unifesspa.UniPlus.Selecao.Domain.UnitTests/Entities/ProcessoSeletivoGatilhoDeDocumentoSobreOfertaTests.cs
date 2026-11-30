@@ -28,8 +28,8 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
 
     private static readonly TipoDeDocumento Identidade = new("IDENTIDADE", "Documento de identidade", "PESSOAL");
 
-    private static CondicaoGatilho CondicaoDe(string fato, string valor) => CondicaoGatilho.Criar(
-        0, fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoGatilho CondicaoDe(string dado, string valor) => CondicaoGatilho.Criar(
+        0, dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 
     private static ModalidadeSelecionada Modalidade(string codigo) => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { BaseLegal = "Res. Unifesspa 532/2021" }, 10).Value!;
 
@@ -39,7 +39,7 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
             RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", string.Concat(Enumerable.Repeat("ab01234567", 7))[..64]);
         return ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = codigosModalidade.Length * 10, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regra, Modalidades = [.. codigosModalidade.Select(Modalidade)] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
     }
 
     private static DocumentoExigido ExigenciaCondicionada(
@@ -50,15 +50,15 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [condicao]))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
-    private static ProcessoSeletivo ProcessoComModalidadeCitadaPelaExigencia(TipoDeDocumento tipoDocumento, string fato)
+    private static ProcessoSeletivo ProcessoComModalidadeCitadaPelaExigencia(TipoDeDocumento tipoDocumento, string dado)
     {
         FaseCronograma fase = Fase(1, "INSCRICAO");
         ProcessoSeletivo processo = ProcessoComFases(fase);
-        processo.DefinirDistribuicaoVagas([DistribuicaoCom("LB_PPI", "AC")], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
-        ExigirDocumentos(processo, ExigenciaCondicionada(fase.Id, tipoDocumento, CondicaoDe(fato, "LB_PPI")));
+        processo.DefinirDistribuicaoVagas([DistribuicaoCom("LB_PPI", "AC")], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        ExigirDocumentos(processo, ExigenciaCondicionada(fase.Id, tipoDocumento, CondicaoDe(dado, "LB_PPI")));
         return processo;
     }
 
@@ -86,7 +86,7 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
     {
         ProcessoSeletivo processo = ProcessoComModalidadeCitadaPelaExigencia(Identidade, "MODALIDADE");
 
-        Result resultado = processo.DefinirDistribuicaoVagas([DistribuicaoCom("AC")], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result resultado = processo.DefinirDistribuicaoVagas([DistribuicaoCom("AC")], DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.IsFailure.Should().BeTrue("LB_PPI é referenciada por uma condição de gatilho viva e deixaria de ser ofertada");
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva");
@@ -98,7 +98,7 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
         ProcessoSeletivo processo = ProcessoComModalidadeCitadaPelaExigencia(
             new TipoDeDocumento("AUTODECLARACAO_PPI", "Autodeclaração étnico-racial", "PESSOAL"), "MODALIDADE_CONVOCACAO");
 
-        Result resultado = processo.DefinirDistribuicaoVagas([DistribuicaoCom("AC")], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result resultado = processo.DefinirDistribuicaoVagas([DistribuicaoCom("AC")], DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva");
     }
@@ -108,7 +108,7 @@ public sealed class ProcessoSeletivoGatilhoDeDocumentoSobreOfertaTests
     {
         ProcessoSeletivo processo = ProcessoComModalidadeCitadaPelaExigencia(Identidade, "MODALIDADE");
 
-        Result resultado = processo.DefinirDistribuicaoVagas([DistribuicaoCom("LB_PPI", "AC", "LI_PPI")], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result resultado = processo.DefinirDistribuicaoVagas([DistribuicaoCom("LB_PPI", "AC", "LI_PPI")], DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }

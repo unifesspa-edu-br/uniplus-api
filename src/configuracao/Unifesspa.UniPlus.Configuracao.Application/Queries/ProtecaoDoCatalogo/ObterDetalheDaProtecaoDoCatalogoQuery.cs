@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public enum CadastroDaProtecaoDoCatalogo
 {
     TipoDocumento,
-    Fato,
+    Dado,
 }
 
 /// <summary>

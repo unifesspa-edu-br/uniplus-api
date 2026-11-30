@@ -145,8 +145,8 @@ public sealed class InscricaoPreenchimentoTests
         inscricao.Revisao.Should().Be(revisao);
     }
 
-    [Fact(DisplayName = "Salvar recusa resposta de fato que o formulário não coleta, sem mutar nada")]
-    public void Salvar_FatoForaDoFormulario_RecusaSemMutar()
+    [Fact(DisplayName = "Salvar recusa resposta de dado que o formulário não coleta, sem mutar nada")]
+    public void Salvar_DadoForaDoFormulario_RecusaSemMutar()
     {
         Inscricao inscricao = NovaInscricao();
         Dictionary<string, JsonElement> respostas = Respostas(("CAMPO_INVENTADO", "valor"));
@@ -154,11 +154,11 @@ public sealed class InscricaoPreenchimentoTests
         Result resultado = inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, SemGrupos(), SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("CAMPO_INVENTADO");
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.FatoForaDoFormulario);
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DadoForaDoFormulario);
         inscricao.Revisao.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Salvar recusa valor que não cabe no tipo do fato")]
+    [Fact(DisplayName = "Salvar recusa valor que não cabe no tipo do dado")]
     public void Salvar_ValorForaDoTipo_Recusa()
     {
         Inscricao inscricao = NovaInscricao();
@@ -185,8 +185,8 @@ public sealed class InscricaoPreenchimentoTests
         inscricao.Formulario.Preenchimento.Respostas.Should().NotContainKey("NOME_SOCIAL");
     }
 
-    [Fact(DisplayName = "Submeter recusa o fato derivado informado pelo candidato")]
-    public void Submeter_FatoDerivadoInformadoPeloCandidato_Recusa()
+    [Fact(DisplayName = "Submeter recusa o dado derivado informado pelo candidato")]
+    public void Submeter_DadoDerivadoInformadoPeloCandidato_Recusa()
     {
         Inscricao inscricao = NovaInscricao();
         Dictionary<string, JsonElement> respostas = Respostas(("UF_RESIDENCIA", "PA"));
@@ -195,7 +195,7 @@ public sealed class InscricaoPreenchimentoTests
             Recebido(respostas, SemGrupos(), SemAceites()), Admitidas,
             Apuracao(FormularioDeTeste.AvaliacaoSemOcultos), PrecondicaoIfMatch.DeTags([inscricao.ETag]), Instante());
 
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.FatoForaDoFormulario);
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DadoForaDoFormulario);
     }
 
     [Fact(DisplayName = "Submeter separa os derivados das respostas, na inscrição e no comprovante")]

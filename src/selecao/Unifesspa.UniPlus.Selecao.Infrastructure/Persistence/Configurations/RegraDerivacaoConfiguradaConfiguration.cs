@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// Configuração EF Core de <see cref="RegraDerivacaoConfigurada"/> (Story #927) — entidade filha de
-/// <see cref="ConfiguracaoDerivacaoFato"/>, <c>EntityBase</c> puro.
+/// <see cref="ConfiguracaoDerivacaoDado"/>, <c>EntityBase</c> puro.
 /// </summary>
 public sealed class RegraDerivacaoConfiguradaConfiguration : IEntityTypeConfiguration<RegraDerivacaoConfigurada>
 {
@@ -22,7 +22,7 @@ public sealed class RegraDerivacaoConfiguradaConfiguration : IEntityTypeConfigur
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
-        builder.Property(r => r.ConfiguracaoDerivacaoFatoId).HasComment("Identificador do cálculo ao qual a regra pertence.");
+        builder.Property(r => r.ConfiguracaoDerivacaoDadoId).HasComment("Identificador do cálculo ao qual a regra pertence.");
         builder.Property(r => r.Ordem).HasComment("Posição de apresentação ou avaliação no conjunto.");
         builder.Property(r => r.Contribui).HasComment("Código do valor produzido quando a regra é atendida, quando houver.");
 
@@ -30,13 +30,13 @@ public sealed class RegraDerivacaoConfiguradaConfiguration : IEntityTypeConfigur
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
 
-        builder.Property(r => r.ConfiguracaoDerivacaoFatoId).HasColumnName("calculo_do_dado_id");
+        builder.Property(r => r.ConfiguracaoDerivacaoDadoId).HasColumnName("calculo_do_dado_id");
         builder.Property(r => r.Ordem).IsRequired();
         builder.Property(r => r.Contribui).HasMaxLength(ContribuiMaxLength);
 
         // A ordem é total e única dentro da configuração — invariante do agregado, garantida também
         // pelo índice para a serialização determinística da regra.
-        builder.HasIndex(r => new { r.ConfiguracaoDerivacaoFatoId, r.Ordem })
+        builder.HasIndex(r => new { r.ConfiguracaoDerivacaoDadoId, r.Ordem })
             .IsUnique()
             .HasDatabaseName("ux_regras_de_calculo_dos_dados_config_ordem");
 

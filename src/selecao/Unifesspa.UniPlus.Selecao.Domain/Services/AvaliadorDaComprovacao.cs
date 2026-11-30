@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Avalia as regras de comprovação e suas consequências para um candidato.</summary>
 public sealed class AvaliadorDaComprovacao
 {
-    private readonly IReadOnlyDictionary<string, FatoResolvido> _fatos;
+    private readonly IReadOnlyDictionary<string, DadoResolvido> _dados;
     private readonly IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> _apresentacoes;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> _ocorrenciasPorGrupo;
     private readonly IReadOnlySet<Guid> _exigenciasQueAguardamDados;
@@ -23,30 +23,30 @@ public sealed class AvaliadorDaComprovacao
     private readonly List<PendenciaDeOrientacao> _pendencias = [];
 
     private AvaliadorDaComprovacao(
-        IReadOnlyDictionary<string, FatoResolvido> fatos,
+        IReadOnlyDictionary<string, DadoResolvido> dados,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, IReadOnlySet<Guid> exigenciasQueAguardamDados)
     {
-        _fatos = fatos;
+        _dados = dados;
         _apresentacoes = apresentacoes;
         _ocorrenciasPorGrupo = ocorrencias;
         _exigenciasQueAguardamDados = exigenciasQueAguardamDados;
     }
 
     public static Result<ResultadoDaComprovacao> Resolver(
-        RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos,
+        RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoesPorExigenciaId,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
-        ArgumentNullException.ThrowIfNull(fatosResolvidos);
+        ArgumentNullException.ThrowIfNull(dadosResolvidos);
         ArgumentNullException.ThrowIfNull(apresentacoesPorExigenciaId);
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = ocorrenciasPorGrupo
             ?? new Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>(StringComparer.Ordinal);
         DomainError? recusa = RecusaDasRegras(regras) ?? RecusaDasOcorrencias(ocorrencias);
         return recusa is not null ? Result<ResultadoDaComprovacao>.Failure(recusa)
             : Result<ResultadoDaComprovacao>.Success(new AvaliadorDaComprovacao(
-                fatosResolvidos, apresentacoesPorExigenciaId, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>()).Avaliar(regras!));
+                dadosResolvidos, apresentacoesPorExigenciaId, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>()).Avaliar(regras!));
     }
 
     private static DomainError? RecusaDasRegras(RegrasDeComprovacaoDaVersao regras)
@@ -119,7 +119,7 @@ public sealed class AvaliadorDaComprovacao
 
     private OcorrenciaAvaliada AvaliarOcorrencia(RegraDeComprovacao regra, OcorrenciaDoGrupo ocorrencia)
     {
-        AvaliadorDaComprovacao resolvedor = new(MesclarFatosDaOcorrencia(_fatos, ocorrencia.Atributos),
+        AvaliadorDaComprovacao resolvedor = new(MesclarDadosDaOcorrencia(_dados, ocorrencia.Atributos),
             FiltrarApresentacoesDaOcorrencia(_apresentacoes, ocorrencia.OcorrenciaId), _ocorrenciasPorGrupo, _exigenciasQueAguardamDados);
         SituacaoDaComprovacao situacao = resolvedor.ResolverRegraSemRepeticao(regra);
         resolvedor._situacoesPorRegra[regra.Id] = situacao;
@@ -127,11 +127,11 @@ public sealed class AvaliadorDaComprovacao
         return new(ocorrencia.OcorrenciaId, situacao, resolvedor._situacoesPorRegra, resolvedor._situacoesPorExigencia, resolvedor._regrasComConsequenciaAdiada);
     }
 
-    private static Dictionary<string, FatoResolvido> MesclarFatosDaOcorrencia(
-        IReadOnlyDictionary<string, FatoResolvido> fatos, IReadOnlyDictionary<string, FatoResolvido> atributos)
+    private static Dictionary<string, DadoResolvido> MesclarDadosDaOcorrencia(
+        IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyDictionary<string, DadoResolvido> atributos)
     {
-        Dictionary<string, FatoResolvido> mesclados = new(fatos, StringComparer.Ordinal);
-        foreach (KeyValuePair<string, FatoResolvido> atributo in atributos)
+        Dictionary<string, DadoResolvido> mesclados = new(dados, StringComparer.Ordinal);
+        foreach (KeyValuePair<string, DadoResolvido> atributo in atributos)
         {
             mesclados[atributo.Key] = atributo.Value;
         }
@@ -146,7 +146,7 @@ public sealed class AvaliadorDaComprovacao
     private SituacaoDaComprovacao ResolverRegraDeDocumento(RegraDeComprovacao regra)
     {
         DocumentoExigido documento = regra.DocumentoExigido!;
-        Ternario aplicavel = _exigenciasQueAguardamDados.Contains(documento.Id) ? Ternario.Indeterminado : documento.AplicavelPara(_fatos);
+        Ternario aplicavel = _exigenciasQueAguardamDados.Contains(documento.Id) ? Ternario.Indeterminado : documento.AplicavelPara(_dados);
         if (aplicavel != Ternario.Verdadeiro)
         {
             return RegistrarInaplicabilidade(documento.Id, aplicavel);

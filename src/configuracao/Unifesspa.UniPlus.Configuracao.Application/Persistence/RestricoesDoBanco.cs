@@ -27,9 +27,9 @@ public static class RestricoesDoBanco
 
     public const string TipoFaseCodigoAtivos = "ux_tipos_de_fase_codigo_ativos";
 
-    public const string FatoDoCandidatoCodigoUnico = "ux_dados_do_candidato_codigo";
+    public const string DadoDoCandidatoCodigoUnico = "ux_dados_do_candidato_codigo";
 
-    public const string ValorDeDominioDoFatoCodigoUnico = "ux_opcoes_dos_dados_dado_codigo";
+    public const string ValorDeDominioDoDadoCodigoUnico = "ux_opcoes_dos_dados_dado_codigo";
 
     public const string ManifestacaoDaProtecaoInicialDoAutorUnica = "ux_manifestacoes_da_protecao_inicial_do_autor";
 

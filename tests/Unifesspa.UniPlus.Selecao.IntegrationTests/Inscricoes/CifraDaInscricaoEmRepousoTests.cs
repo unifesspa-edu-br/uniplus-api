@@ -152,7 +152,7 @@ public sealed class CifraDaInscricaoEmRepousoTests
         List<(object Texto, byte[] Cifrado, object ColunasDoCpf)> linhas = await _cenario.ConsultarAsync(
             RespostaDoCpf, inscricaoId, static l => (l["valor_texto"], (byte[])l["valor_cifrado"], l["colunas_do_cpf"]));
 
-        linhas.Should().NotBeEmpty("o CPF da inscrição é a resposta do fato CPF");
+        linhas.Should().NotBeEmpty("o CPF da inscrição é a resposta do dado CPF");
         linhas[0].Texto.Should().Be(DBNull.Value, "o CPF nunca fica em texto claro");
         Encoding.UTF8.GetString(linhas[0].Cifrado).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
         Convert.ToInt32(linhas[0].ColunasDoCpf, System.Globalization.CultureInfo.InvariantCulture)
@@ -162,23 +162,23 @@ public sealed class CifraDaInscricaoEmRepousoTests
     private async Task ConferirQueAsRespostasSensiveisEstaoCifradasAsync(Guid inscricaoId)
     {
         Dictionary<string, (object? Codigo, byte[]? Cifrado)> linhas = (await _cenario.ConsultarAsync(RespostasDaInscricao, inscricaoId, LinhaDaResposta))
-            .ToDictionary(static l => l.Fato, static l => (l.Codigo, l.Cifrado));
+            .ToDictionary(static l => l.Dado, static l => (l.Codigo, l.Cifrado));
 
         linhas["SEXO_CIVIL"].Should().Be(("FEMININO", (byte[]?)null), "o sexo civil não é dado sensível: fica em claro");
-        foreach ((string fato, string valor) in new[] { ("IDENTIDADE_GENERO", "PESSOA_NAO_BINARIA"), ("ORIENTACAO_SEXUAL", "BISSEXUAL") })
+        foreach ((string dado, string valor) in new[] { ("IDENTIDADE_GENERO", "PESSOA_NAO_BINARIA"), ("ORIENTACAO_SEXUAL", "BISSEXUAL") })
         {
-            await ConferirQueOSensivelEstaCifradoComASuaChaveAsync(fato, valor, linhas[fato].Codigo, linhas[fato].Cifrado!);
+            await ConferirQueOSensivelEstaCifradoComASuaChaveAsync(dado, valor, linhas[dado].Codigo, linhas[dado].Cifrado!);
         }
     }
 
-    private async Task ConferirQueOSensivelEstaCifradoComASuaChaveAsync(string fato, string valor, object? codigo, byte[] cifrado)
+    private async Task ConferirQueOSensivelEstaCifradoComASuaChaveAsync(string dado, string valor, object? codigo, byte[] cifrado)
     {
-        codigo.Should().BeNull($"{fato} nunca fica na coluna em claro");
+        codigo.Should().BeNull($"{dado} nunca fica na coluna em claro");
         Encoding.UTF8.GetString(cifrado).Should().NotContain(valor);
         Encoding.UTF8.GetString(await _cenario.Encryption.DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, cifrado))
             .Should().Contain(valor, "a chave da categoria dos sensíveis decifra o valor");
         Func<Task> comChaveDeDocumento = async () => await _cenario.Encryption.DecryptAsync(SelecaoEncryptionKeys.IdentificadoresAesGcm, cifrado);
-        await comChaveDeDocumento.Should().ThrowAsync<Exception>($"{fato} não usa a chave dos números de documento");
+        await comChaveDeDocumento.Should().ThrowAsync<Exception>($"{dado} não usa a chave dos números de documento");
     }
 
     private async Task ConferirQueOComprovanteGuardaOsSensiveisCifradosAsync(Guid inscricaoId)
@@ -206,6 +206,6 @@ public sealed class CifraDaInscricaoEmRepousoTests
         relida.Formulario.DefinicoesDasRespostas["ORIENTACAO_SEXUAL"].Should().Match<DefinicaoDaResposta>(static d => d.CifraIndividual && !d.Identificador);
     }
 
-    private static (string Fato, object? Codigo, byte[]? Cifrado) LinhaDaResposta(NpgsqlDataReader leitor) =>
+    private static (string Dado, object? Codigo, byte[]? Cifrado) LinhaDaResposta(NpgsqlDataReader leitor) =>
         ((string)leitor["codigo_do_dado"], leitor["valor_codigo"] is DBNull ? null : leitor["valor_codigo"], leitor["valor_cifrado"] as byte[]);
 }

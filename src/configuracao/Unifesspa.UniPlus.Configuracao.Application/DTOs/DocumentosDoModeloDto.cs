@@ -23,8 +23,8 @@ public sealed record IndeferimentoDoDocumentoDoModeloDto(bool Obrigatorio, strin
 /// <summary>Uma base legal de uma exigência do modelo, com abrangência e situação em token canônico.</summary>
 public sealed record BaseLegalDoModeloDto(string Referencia, string Abrangencia, string Situacao, string? Observacao);
 
-/// <summary>O documento exigido uma vez por opção que o processo oferece ao fato, salvo as listadas em <see cref="Exceto"/>.</summary>
-public sealed record ExigenciaPorOpcaoDto(string FatoCodigo, IReadOnlyList<string> Exceto);
+/// <summary>O documento exigido uma vez por opção que o processo oferece ao dado, salvo as listadas em <see cref="Exceto"/>.</summary>
+public sealed record ExigenciaPorOpcaoDto(string DadoCodigo, IReadOnlyList<string> Exceto);
 
 /// <summary>
 /// O indeferimento de um grupo de documentos do modelo: a consequência de a quantidade mínima não ser

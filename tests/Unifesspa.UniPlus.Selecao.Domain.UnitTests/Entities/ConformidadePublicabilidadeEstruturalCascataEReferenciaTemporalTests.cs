@@ -79,7 +79,7 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
     {
         ConfiguracaoDistribuicaoVagas oferta = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), 'a'), Modalidades = [Modalidade("AC", NaturezaLegalModalidade.Ampla, null, 10)] },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
         ProcessoSeletivo processo = ProcessoConforme([oferta]);
         // Nenhuma modalidade desta oferta é SegueCascata — o loop por oferta não recusa nada; só
         // a checagem global (origem declarada × origens SegueCascata em alguma oferta) alcança.
@@ -220,14 +220,14 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
         AfirmarPendenciaUnicaERecusa(processo, "grupo_consequencia_incoerente_com_acao_da_vaga", "RegraDeComprovacao.ConsequenciaIncoerenteComAcaoDaVaga");
     }
 
-    [Fact(DisplayName = "Pré-canonicalização: gatilho por FAIXA_ETARIA sem referência temporal configurada — item vermelho e Publicar recusa com ReferenciaTemporalFatosAusente")]
-    public void PreCanon_ReferenciaTemporalFatosAusente()
+    [Fact(DisplayName = "Pré-canonicalização: gatilho por FAIXA_ETARIA sem referência temporal configurada — item vermelho e Publicar recusa com ReferenciaTemporalDadosAusente")]
+    public void PreCanon_ReferenciaTemporalDadosAusente()
     {
         ProcessoSeletivo processo = ProcessoConforme();
         ExigirDocumentos(processo, DocumentoCondicional(FaseDoResultado(processo), "DECLARACAO_MAIORIDADE", "Declaração de maioridade", "PESSOAL", GatilhoFaixaEtaria()));
-        // Nenhuma ReferenciaTemporalFatos configurada.
+        // Nenhuma ReferenciaTemporalDados configurada.
 
-        AfirmarPendenciaUnicaERecusa(processo, "referencia_temporal_ausente_com_gatilho_etario", "ProcessoSeletivo.ReferenciaTemporalFatosAusente");
+        AfirmarPendenciaUnicaERecusa(processo, "referencia_temporal_ausente_com_gatilho_etario", "ProcessoSeletivo.ReferenciaTemporalDadosAusente");
     }
 
     private static ConfiguracaoDistribuicaoVagas OfertaComCascataForaDoRegimeFederal()
@@ -243,7 +243,7 @@ public sealed class ConformidadePublicabilidadeEstruturalCascataEReferenciaTempo
                 Modalidade("LB_PPI", NaturezaLegalModalidade.CotaReservada, RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento, 2),
             ]
             },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
         return oferta;
     }
 

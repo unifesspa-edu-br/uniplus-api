@@ -27,13 +27,13 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [InlineData(40, 40)]
     public void MesclarItens_ItemDoCliente_SobeSoQuandoColide(int ordemEnviada, int ordemGravada)
     {
-        (IReadOnlyList<FatoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [ItemDoCliente("QUILOMBOLA", ordemEnviada)], [], ConjuntoBasicoDaInscricao.Itens);
 
         erros.Should().BeEmpty();
         itens.Should().HaveCount(Teto + 1);
-        itens.Single(static i => i.FatoCodigo == "QUILOMBOLA").Ordem.Should().Be(ordemGravada);
-        itens.Where(static i => ConjuntoBasicoDaInscricao.Fatos.Contains(i.FatoCodigo)).Should().Equal(ConjuntoBasicoDaInscricao.Itens);
+        itens.Single(static i => i.DadoCodigo == "QUILOMBOLA").Ordem.Should().Be(ordemGravada);
+        itens.Where(static i => ConjuntoBasicoDaInscricao.Dados.Contains(i.DadoCodigo)).Should().Equal(ConjuntoBasicoDaInscricao.Itens);
     }
 
     [Fact(DisplayName = "O conjunto básico traz o sexo biológico, o sexo civil, a identidade de gênero e a orientação sexual, obrigatórios")]
@@ -41,8 +41,8 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     {
         string[] codigos = ["SEXO", "SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"];
 
-        ConjuntoBasicoDaInscricao.Fatos.Should().Contain(codigos);
-        IReadOnlyList<FatoColetadoInput> itens = [.. codigos.Select(c => ConjuntoBasicoDaInscricao.Itens.Single(i => i.FatoCodigo == c))];
+        ConjuntoBasicoDaInscricao.Dados.Should().Contain(codigos);
+        IReadOnlyList<DadoColetadoInput> itens = [.. codigos.Select(c => ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == c))];
         itens.Select(static i => i.Apresentacao!.Rotulo).Should().Equal("Sexo biológico", "Sexo civil", "Identidade de gênero", "Orientação sexual");
         itens.Should().OnlyContain(static i => i.Regras!.Obrigatoriedade!.Tipo == TipoObrigatoriedade.Sempre.Codigo() && i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao);
     }
@@ -78,9 +78,9 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [Fact(DisplayName = "O item básico repetido como está é aceito, mesmo com espaços e listas vazias")]
     public void MesclarItens_BasicoRepetidoComoEsta_Aceita()
     {
-        FatoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
-        (IReadOnlyList<FatoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [nome with
             {
                 Apresentacao = nome.Apresentacao! with { Rotulo = $" {nome.Apresentacao.Rotulo} " },
@@ -96,19 +96,19 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [Fact(DisplayName = "O item básico enviado sem regras repete o básico sempre obrigatório e sem condição")]
     public void MesclarItens_BasicoSemRegras_Aceita()
     {
-        FatoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
-        (IReadOnlyList<FatoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [nome with { Regras = null }], [], ConjuntoBasicoDaInscricao.Itens);
 
         erros.Should().BeEmpty();
-        itens.Single(static i => i.FatoCodigo == ConjuntoBasicoDaInscricao.Nome).Regras.Should().NotBeNull();
+        itens.Single(static i => i.DadoCodigo == ConjuntoBasicoDaInscricao.Nome).Regras.Should().NotBeNull();
     }
 
     [Fact(DisplayName = "O item básico enviado sem apresentação é recusado como alteração: o tipo de campo é dele")]
     public void MesclarItens_BasicoSemApresentacao_Recusa()
     {
-        FatoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [nome with { Apresentacao = null }], [], ConjuntoBasicoDaInscricao.Itens);
@@ -122,7 +122,7 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [InlineData("exibicao")]
     public void MesclarItens_BasicoAlterado_Recusa(string alteracao)
     {
-        FatoColetadoInput alterado = NomeAlterado(alteracao);
+        DadoColetadoInput alterado = NomeAlterado(alteracao);
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [ItemDoCliente("QUILOMBOLA", 30), alterado], [], ConjuntoBasicoDaInscricao.Itens);
@@ -137,10 +137,10 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [Fact(DisplayName = "O item básico com valor de condição alterado é recusado")]
     public void MesclarItens_BasicoComCondicaoAlterada_Recusa()
     {
-        FatoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "CIN_DATA_VALIDADE");
+        DadoColetadoInput item = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_DATA_VALIDADE");
         IReadOnlyList<CondicaoPrecondicaoInput> clausula = item.Regras!.Exibicao![0];
         CondicaoPrecondicaoInput alterada = clausula[0] with { Valor = JsonSerializer.SerializeToElement("OUTRO") };
-        FatoColetadoInput enviado = item with { Regras = item.Regras with { Exibicao = [[alterada, .. clausula.Skip(1)]] } };
+        DadoColetadoInput enviado = item with { Regras = item.Regras with { Exibicao = [[alterada, .. clausula.Skip(1)]] } };
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([enviado], [], ConjuntoBasicoDaInscricao.Itens);
 
@@ -150,20 +150,20 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [Fact(DisplayName = "O item básico gravado com ordem e rótulo antigos é repetível e entra pela referência")]
     public void MesclarItens_BasicoComOrdemERotuloAntigos_EntraPelaReferencia()
     {
-        FatoColetadoInput sexo = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "SEXO");
+        DadoColetadoInput sexo = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "SEXO");
 
-        (IReadOnlyList<FatoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [sexo with { Ordem = 40, Apresentacao = sexo.Apresentacao! with { Rotulo = "Sexo" } }], [], ConjuntoBasicoDaInscricao.Itens);
 
         erros.Should().BeEmpty();
         itens.Should().HaveCount(Teto);
-        itens.Single(static i => i.FatoCodigo == "SEXO").Should().Be(sexo);
+        itens.Single(static i => i.DadoCodigo == "SEXO").Should().Be(sexo);
     }
 
     [Fact(DisplayName = "O item básico com condição sem valor é recusado como alteração, sem erro")]
     public void MesclarItens_BasicoComCondicaoSemValor_Recusa()
     {
-        FatoColetadoInput nomeSocial = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "NOME_SOCIAL");
+        DadoColetadoInput nomeSocial = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "NOME_SOCIAL");
 
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(
             [nomeSocial with { Regras = nomeSocial.Regras! with { Exibicao = [[new CondicaoPrecondicaoInput("DESEJA_NOME_SOCIAL", "IGUAL", default)]] } }],
@@ -176,29 +176,29 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [Fact(DisplayName = "A referência é o item gravado na seção; o básico gravado fora dela não é referência")]
     public void Referencia_SoOGravadoNaSecao()
     {
-        FatoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
-        FatoColetadoInput nomeNaSecao = nome with { Apresentacao = nome.Apresentacao! with { Ajuda = "Como está no documento." } };
-        FatoColetadoInput sexoForaDaSecao = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "SEXO") with { PaginaCodigo = "DADOS" };
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
+        DadoColetadoInput nomeNaSecao = nome with { Apresentacao = nome.Apresentacao! with { Ajuda = "Como está no documento." } };
+        DadoColetadoInput sexoForaDaSecao = ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "SEXO") with { PaginaCodigo = "DADOS" };
 
-        IReadOnlyList<FatoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia([nomeNaSecao, sexoForaDaSecao]);
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia([nomeNaSecao, sexoForaDaSecao]);
 
         referencia.Should().HaveCount(Teto);
         referencia[0].Apresentacao!.Ajuda.Should().Be("Como está no documento.");
-        referencia.Single(static i => i.FatoCodigo == "SEXO").PaginaCodigo.Should().Be(ConjuntoBasicoDaInscricao.CodigoDaSecao);
+        referencia.Single(static i => i.DadoCodigo == "SEXO").PaginaCodigo.Should().Be(ConjuntoBasicoDaInscricao.CodigoDaSecao);
     }
 
     [Fact(DisplayName = "A referência refaz a ordem e o rótulo do conjunto, a partir da menor ordem gravada, e preserva o resto")]
     public void Referencia_GravadoForaDeOrdem_VoltaAoConjunto()
     {
         const int inicio = 5;
-        string[] codigos = [.. ConjuntoBasicoDaInscricao.Itens.Select(static i => i.FatoCodigo)];
+        string[] codigos = [.. ConjuntoBasicoDaInscricao.Itens.Select(static i => i.DadoCodigo)];
         string[] sexoENoFim = [.. codigos.Where(static c => c != "SEXO"), "SEXO"];
-        IEnumerable<FatoColetadoInput> gravados = sexoENoFim.Select((codigo, posicao) =>
-            ComOrdemRotuloEAjuda(ConjuntoBasicoDaInscricao.Itens.Single(i => i.FatoCodigo == codigo), inicio + posicao, codigo == "SEXO" ? "Sexo" : "Antigo", "Ajuda gravada."));
+        IEnumerable<DadoColetadoInput> gravados = sexoENoFim.Select((codigo, posicao) =>
+            ComOrdemRotuloEAjuda(ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == codigo), inicio + posicao, codigo == "SEXO" ? "Sexo" : "Antigo", "Ajuda gravada."));
 
-        IReadOnlyList<FatoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(gravados);
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(gravados);
 
-        referencia.Select(static i => i.FatoCodigo).Should().Equal(codigos);
+        referencia.Select(static i => i.DadoCodigo).Should().Equal(codigos);
         referencia.Select(static i => i.Ordem.GetValueOrDefault()).Should().Equal(Enumerable.Range(inicio, Teto));
         referencia.Select(static i => i.Apresentacao!.Rotulo).Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.Apresentacao!.Rotulo));
         referencia.Should().OnlyContain(static i => i.Apresentacao!.Ajuda == "Ajuda gravada.");
@@ -311,19 +311,19 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
     [InlineData("RG_DATA_EMISSAO", "2027-01-10", true)]
     [InlineData("RG_DATA_EMISSAO", "5244-05-04", true)]
     [InlineData("RG_DATA_EMISSAO", "2010-03-15", false)]
-    public void Avaliar_DataForaDaFaixaPlausivel_Viola(string fato, string data, bool viola)
+    public void Avaliar_DataForaDaFaixaPlausivel_Viola(string dado, string data, bool viola)
     {
         EnvioDasRespostas envio = new(
             new DateTimeOffset(2026, 10, 11, 14, 0, 0, TimeSpan.Zero), TimeZoneInfo.FindSystemTimeZoneById("America/Belem"));
 
-        AvaliacaoFormulario avaliacao = Avaliar(envio, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "RG"), (fato, data));
+        AvaliacaoFormulario avaliacao = Avaliar(envio, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "RG"), (dado, data));
 
-        Item(avaliacao, fato).RestricoesVioladas.Any(static r => r is FaixaDeData).Should().Be(viola);
+        Item(avaliacao, dado).RestricoesVioladas.Any(static r => r is FaixaDeData).Should().Be(viola);
     }
 
-    private static FatoColetadoInput NomeAlterado(string alteracao)
+    private static DadoColetadoInput NomeAlterado(string alteracao)
     {
-        FatoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
         return alteracao switch
         {
             "obrigatoriedade" => nome with { Regras = nome.Regras! with { Obrigatoriedade = new ObrigatoriedadeInput(TipoObrigatoriedade.Nunca.Codigo()) } },
@@ -335,33 +335,33 @@ public class ConjuntoBasicoDaInscricaoTests : TestesDeAvaliacao
         };
     }
 
-    private static FatoColetadoInput ItemDoCliente(string fato, int ordem) =>
-        EntradaDoFatoColetadoDeTeste.Coletando(fato, ordem).NaSecao("DADOS").Construir();
+    private static DadoColetadoInput ItemDoCliente(string dado, int ordem) =>
+        EntradaDoDadoColetadoDeTeste.Coletando(dado, ordem).NaSecao("DADOS").Construir();
 
-    private static FatoColetadoInput ComOrdemRotuloEAjuda(FatoColetadoInput item, int ordem, string rotulo, string ajuda) =>
+    private static DadoColetadoInput ComOrdemRotuloEAjuda(DadoColetadoInput item, int ordem, string rotulo, string ajuda) =>
         item with { Ordem = ordem, Apresentacao = item.Apresentacao! with { Rotulo = rotulo, Ajuda = ajuda } };
 
-    private static AvaliacaoItem Item(AvaliacaoFormulario avaliacao, string fato) => avaliacao.Itens.Single(i => i.FatoCodigo == fato);
+    private static AvaliacaoItem Item(AvaliacaoFormulario avaliacao, string dado) => avaliacao.Itens.Single(i => i.DadoCodigo == dado);
 
     /// <summary>Avalia a seção como a constante a declara, lida pelo mesmo caminho da escrita.</summary>
-    private AvaliacaoFormulario Avaliar(params (string Fato, object Valor)[] respostas) => Avaliar(envio: null, respostas);
+    private AvaliacaoFormulario Avaliar(params (string Dado, object Valor)[] respostas) => Avaliar(envio: null, respostas);
 
-    private AvaliacaoFormulario Avaliar(EnvioDasRespostas? envio, params (string Fato, object Valor)[] respostas) =>
+    private AvaliacaoFormulario Avaliar(EnvioDasRespostas? envio, params (string Dado, object Valor)[] respostas) =>
         AvaliarDefinicao(DefinicaoDaSecao(), new EntradaAvaliacaoFormulario(
-            respostas.ToDictionary(static r => r.Fato, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal),
+            respostas.ToDictionary(static r => r.Dado, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal),
             new HashSet<string>(StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             Envio: envio));
 
     private static DefinicaoFormulario DefinicaoDaSecao() =>
         new([new DefinicaoPagina(ConjuntoBasicoDaInscricao.CodigoDaSecao, exibicao: null, [.. ConjuntoBasicoDaInscricao.Itens.Select(DefinicaoDoItem)])], termos: [], derivacoes: []);
 
-    private static DefinicaoItem DefinicaoDoItem(FatoColetadoInput item)
+    private static DefinicaoItem DefinicaoDoItem(DadoColetadoInput item)
     {
         RegrasDoCampoInput regras = item.Regras!;
         PredicadoDnf? obrigatoriedade = EntradaDeRegras.Predicado(regras.Obrigatoriedade!.Predicado).Value;
         return new DefinicaoItem(
-            item.FatoCodigo,
+            item.DadoCodigo,
             EntradaDeRegras.Predicado(regras.Exibicao).Value,
             EntradaDeRegras.Obrigatoriedade(regras.Obrigatoriedade.Tipo, obrigatoriedade)!,
             [.. (regras.Restricoes ?? []).Select(static r => EntradaDeRegras.Restricao(r).Value!)]);

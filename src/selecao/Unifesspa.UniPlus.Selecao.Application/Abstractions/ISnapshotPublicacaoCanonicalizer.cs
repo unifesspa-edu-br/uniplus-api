@@ -29,18 +29,18 @@ public sealed record SnapshotCanonico(byte[] Bytes, string SchemaVersion, string
 public sealed record RetificacaoDoEdital(Guid EditalRetificadoId, string Motivo, IReadOnlyList<IdentidadeDoItemDoEdital> CiclosNovos);
 
 /// <summary>
-/// Um valor do conjunto fechado de um fato categórico estático, congelado junto do
-/// metadado do fato (ADR-0116) — a descrição que orienta a escolha do candidato para
+/// Um valor do conjunto fechado de um dado categórico estático, congelado junto do
+/// metadado do dado (ADR-0116) — a descrição que orienta a escolha do candidato para
 /// aquele código, e a ordem de apresentação que UNI-REQ-0072 exige preservar. Serve aos
-/// DOIS blocos que congelam vocabulário de fato: <c>documentosExigidos.metadadosFatos</c>
-/// (evidência do gatilho) e <c>fatosColetados[].valoresSelecionaveis</c> (as opções do
+/// DOIS blocos que congelam vocabulário de dado: <c>documentosExigidos.metadadosDados</c>
+/// (evidência do gatilho) e <c>dadosColetados[].valoresSelecionaveis</c> (as opções do
 /// seletor do formulário público) — um segundo record quase idêntico produziria duas
 /// verdades sobre o mesmo dado.
 /// </summary>
 /// <param name="Codigo">Código do valor (ex.: "PRETA").</param>
-/// <param name="Descricao">Descrição do valor — obrigatória quando o fato pai é DECLARADO.</param>
+/// <param name="Descricao">Descrição do valor — obrigatória quando o dado pai é DECLARADO.</param>
 /// <param name="Ordem">
-/// Ordem de apresentação (<see cref="Domain.Entities.FatoValorDominio.Ordem"/> quando o valor
+/// Ordem de apresentação (<see cref="Domain.Entities.DadoValorDominio.Ordem"/> quando o valor
 /// vem do catálogo). <c>Ativo</c> continua fora daqui: o congelamento já filtra os valores
 /// ativos mais os desativados que o processo cita.
 /// </param>
@@ -51,12 +51,12 @@ public sealed record RetificacaoDoEdital(Guid EditalRetificadoId, string Motivo,
 public sealed record ValorDominioDeclaradoCongelado(string Codigo, string? Descricao, int Ordem, string? Orientacao = null);
 
 /// <summary>
-/// Metadado de um fato do candidato (ADR-0111) congelado no envelope de publicação
+/// Metadado de um dado do candidato (ADR-0111) congelado no envelope de publicação
 /// (congelamento dos parâmetros na publicação, UNI-REQ-0019) — domínio, origem, cardinalidade, ponto de resolução, binding e
-/// o(s) conjunto(s) de valores, no instante em que o fato foi citado numa condição de
+/// o(s) conjunto(s) de valores, no instante em que o dado foi citado numa condição de
 /// gatilho de <see cref="Domain.Entities.DocumentoExigido"/>. Mapeado pelo HANDLER a
-/// partir de <c>Unifesspa.UniPlus.Configuracao.Contracts.FatoCandidatoView</c> —
-/// nunca reaproveita <see cref="Regras.ValueObjects.DescritorFatoCandidato"/> (VO mínimo
+/// partir de <c>Unifesspa.UniPlus.Configuracao.Contracts.DadoCandidatoView</c> —
+/// nunca reaproveita <see cref="Regras.ValueObjects.DescritorDadoCandidato"/> (VO mínimo
 /// do validador de predicado, propósito distinto: validação de forma, não congelamento
 /// de evidência).
 /// </summary>
@@ -65,10 +65,10 @@ public sealed record ValorDominioDeclaradoCongelado(string Codigo, string? Descr
 /// congelar para o gatilho — o mesmo raciocínio que exclui <c>Ativo</c> de
 /// <see cref="ValorDominioDeclaradoCongelado"/>.
 /// </remarks>
-public sealed record MetadadoFatoCongelado(
+public sealed record MetadadoDadoCongelado(
     string Codigo,
     TipoDoDado Dominio,
-    OrigemFato Origem,
+    OrigemDado Origem,
     QuantidadeDeValores Cardinalidade,
     string PontoResolucao,
     string Binding,
@@ -95,17 +95,17 @@ public sealed record TipoDeAtoCongelado(string Codigo, string Nome, bool UnicoPo
 }
 
 /// <summary>
-/// O fato derivado do catálogo como a publicação o congela (ADR-0154): o nome, a descrição e o componente
+/// O dado derivado do catálogo como a publicação o congela (ADR-0154): o nome, a descrição e o componente
 /// de exibição, que dizem como mostrar o valor a quem analisa a inscrição, o domínio e a cardinalidade,
 /// que dizem como ler o valor que a inscrição grava, e a proteção — classificação, hipótese legal e
-/// finalidade de tratamento —, copiadas do catálogo como o fato coletado copia.
+/// finalidade de tratamento —, copiadas do catálogo como o dado coletado copia.
 /// </summary>
 /// <remarks>
 /// O derivado não é coletado, então o processo não tem item que o congele. Sem esta cópia, a consulta
 /// do que a inscrição grava e a conferência da proteção das exigências leriam o catálogo vivo.
 /// </remarks>
-/// <param name="Codigo">Código do fato derivado.</param>
-/// <param name="Nome">Nome do fato, o rótulo do item que o mostra.</param>
+/// <param name="Codigo">Código do dado derivado.</param>
+/// <param name="Nome">Nome do dado, o rótulo do item que o mostra.</param>
 /// <param name="Descricao">O que o dado significa, para quem analisa a inscrição.</param>
 /// <param name="ComponenteExibicao">Como a tela exibe o valor — token canônico (MOEDA, SITUACAO) —, ou <see langword="null"/> quando não declara.</param>
 /// <param name="Dominio">Tipo do dado: sim ou não, opção, número, texto, data ou endereço.</param>
@@ -113,7 +113,7 @@ public sealed record TipoDeAtoCongelado(string Codigo, string Nome, bool UnicoPo
 /// <param name="ClassificacaoProtecao">Classificação de proteção — token canônico (PUBLICO, INTERNO, PESSOAL, IDENTIFICADOR, SENSIVEL).</param>
 /// <param name="HipoteseLegal">Hipótese legal de tratamento — token canônico (UPPER_SNAKE).</param>
 /// <param name="FinalidadeTratamento">Para que o dado é tratado.</param>
-public sealed record FatoDerivadoCongelado(
+public sealed record DadoDerivadoCongelado(
     string Codigo,
     string Nome,
     string Descricao,
@@ -154,13 +154,13 @@ public sealed record FatoDerivadoCongelado(
 /// </param>
 /// <param name="DadosDeCatalogo">Dados dos cadastros copiados para a versão publicada.</param>
 /// <remarks>
-/// Os valores que o candidato pode escolher para cada <see cref="Domain.Entities.FatoColetado"/>
-/// do processo, por <c>FatoCodigo</c> — montado pelo handler via <c>IFatoCandidatoReader</c> e
+/// Os valores que o candidato pode escolher para cada <see cref="Domain.Entities.DadoColetado"/>
+/// do processo, por <c>DadoCodigo</c> — montado pelo handler via <c>IDadoCandidatoReader</c> e
 /// pelo atendimento especializado do próprio processo (o canonicalizador não injeta reader nem lê
-/// I/O, ADR-0042). Toda entrada é <c>IReadOnlyList</c> quando o fato é de seleção
+/// I/O, ADR-0042). Toda entrada é <c>IReadOnlyList</c> quando o dado é de seleção
 /// (<c>ESCOLHA_UNICA</c>/<c>ESCOLHA_MULTIPLA</c>) — array possivelmente vazio, nunca ausente — e
 /// <see langword="null"/> quando não é; o handler garante essa totalidade ANTES de
-/// canonicalizar, e o canonicalizador LANÇA se um fato de seleção não tiver entrada (defesa em
+/// canonicalizar, e o canonicalizador LANÇA se um dado de seleção não tiver entrada (defesa em
 /// profundidade contra um handler que esqueceu de passar o valor, nunca publicando um seletor
 /// vazio por omissão).
 /// </remarks>
@@ -180,7 +180,7 @@ public sealed record EntradaCanonicalizacao(
     ResultadoConformidade? Conformidade,
     DadosDeCatalogoDaConfiguracaoPublicada DadosDeCatalogo)
 {
-    public IReadOnlyList<Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado>? DatasDeReferenciaDosDados { get; init; }
+    public IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado>? DatasDeReferenciaDosDados { get; init; }
 
     public ConfiguracaoDeclarada? Configuracao { get; init; }
 

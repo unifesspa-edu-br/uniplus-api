@@ -21,20 +21,20 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioFormulariosDoProcesso;
 
 /// <summary>
-/// Um formulário por código (UNI-REQ-0144): cada fato tem um só produtor no processo, a ordem é
+/// Um formulário por código (UNI-REQ-0144): cada dado tem um só produtor no processo, a ordem é
 /// única dentro de cada formulário, a fase é a que o formulário declara, e a publicação exige o
 /// formulário de inscrição quando a inscrição é própria.
 /// </summary>
 public sealed class FormulariosDoProcessoTests
 {
-    [Fact(DisplayName = "O fato coletado por um formulário não é coletado por outro do mesmo processo")]
+    [Fact(DisplayName = "O dado coletado por um formulário não é coletado por outro do mesmo processo")]
     public void ProdutorUnico_EntreFormularios()
     {
         ProcessoSeletivo processo = ComHabilitacao();
         processo.DefinirItens([Item("TEM_RENDA", 0)]).IsSuccess.Should().BeTrue();
 
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("TEM_RENDA", 0)])
-            .Error!.Code.Should().Be(FatoColetadoErrorCodes.FatoDuplicado);
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("TEM_RENDA", 0)])
+            .Error!.Code.Should().Be(DadoColetadoErrorCodes.DadoDuplicado);
     }
 
     [Fact(DisplayName = "A ordem é única dentro de cada formulário: a mesma ordem em formulários diferentes é aceita")]
@@ -43,13 +43,13 @@ public sealed class FormulariosDoProcessoTests
         ProcessoSeletivo processo = ComHabilitacao();
         processo.DefinirItens([Item("TEM_RENDA", 0)]).IsSuccess.Should().BeTrue();
 
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("CERTIFICADO_EMITIDO", 0)])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("CERTIFICADO_EMITIDO", 0)])
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("A", 1), Item("B", 1)])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("A", 1), Item("B", 1)])
             .Error!.Code.Should().Be(GrafoFormularioErrorCodes.OrdemDuplicada);
         Guid inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id;
         Guid habilitacao = processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id;
-        processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => (f.FormularioId!.Value, f.FatoCodigo)).Should().BeEquivalentTo(
+        processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => (f.FormularioId!.Value, f.DadoCodigo)).Should().BeEquivalentTo(
             [(inscricao, "TEM_RENDA"), (habilitacao, "CERTIFICADO_EMITIDO")],
             "definir os itens de um formulário não mexe nos do outro");
     }
@@ -59,7 +59,7 @@ public sealed class FormulariosDoProcessoTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
 
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("A", 0)])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("A", 0)])
             .Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
         processo.DefinirTermosDoFormulario(PapelDoFormularioDeTeste.IsencaoTaxa, [Termo("DECLARACAO")])
             .Error!.Code.Should().Be(FormularioProcessoErrorCodes.NaoEncontrado);
@@ -76,7 +76,7 @@ public sealed class FormulariosDoProcessoTests
 
     [Fact(DisplayName = "No rascunho, a recusa de seção aponta o item pelo índice dele na lista enviada")]
     public void Item_ForaDeSecao_ApontaOIndiceOriginal() =>
-        ProcessoConformeFactory.Criar().DefinirFatosColetados(
+        ProcessoConformeFactory.Criar().DefinirDadosColetados(
                 PapelDoFormularioDeTeste.Inscricao, [Item("A", 0, pagina: null), Item("B", 1, "INEXISTENTE")])
             .Errors.Should().ContainSingle().Which.Field.Should().Be("itens[1].paginaCodigo");
 
@@ -90,7 +90,7 @@ public sealed class FormulariosDoProcessoTests
     [InlineData("INEXISTENTE")]
     [InlineData("")]
     public void Item_ForaDeSecao_RecusaNaDefinicao(string pagina) =>
-        ProcessoConformeFactory.Criar().DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, [Item("A", 0, pagina)])
+        ProcessoConformeFactory.Criar().DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, [Item("A", 0, pagina)])
             .Errors.Should().ContainSingle().Which.Error.Code.Should().Be(EstruturaFormularioErrorCodes.ItemForaDeSecao);
 
     [Fact(DisplayName = "A fase do formulário, quando informada, está no cronograma do processo")]
@@ -187,7 +187,7 @@ public sealed class FormulariosDoProcessoTests
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
         // Direto no agregado: o helper de teste põe na seção de dados o item que vem sem ela.
-        processo.DefinirFatosColetados(
+        processo.DefinirDadosColetados(
                 PapelDoFormularioDeTeste.Inscricao,
                 [Item("TEM_RENDA", FormularioDeTeste.PrimeiraOrdemDeInscricao, pagina: null), .. FormularioDeTeste.DadosBasicos()])
             .IsSuccess.Should().BeTrue();
@@ -200,7 +200,7 @@ public sealed class FormulariosDoProcessoTests
     public void Remover_LevaItensETermos()
     {
         ProcessoSeletivo processo = ComHabilitacao();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("CERTIFICADO_EMITIDO", 0)])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("CERTIFICADO_EMITIDO", 0)])
             .IsSuccess.Should().BeTrue();
         processo.DefinirTermosDoFormulario(PapelDoFormularioDeTeste.Habilitacao, [Termo("DECLARACAO")])
             .IsSuccess.Should().BeTrue();
@@ -210,7 +210,7 @@ public sealed class FormulariosDoProcessoTests
         processo.RemoverFormulario(PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao).Should().BeNull();
-        processo.FatosColetados.Should().NotContain(f => f.FormularioId == habilitacao);
+        processo.DadosColetados.Should().NotContain(f => f.FormularioId == habilitacao);
         processo.TermosExigidos.Should().NotContain(t => t.FormularioId == habilitacao);
     }
 }

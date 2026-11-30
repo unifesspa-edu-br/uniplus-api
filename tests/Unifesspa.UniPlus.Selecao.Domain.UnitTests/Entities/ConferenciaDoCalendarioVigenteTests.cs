@@ -185,7 +185,7 @@ public sealed class ConferenciaDoCalendarioVigenteTests
     /// </summary>
     /// <remarks>
     /// Tratar a falha como ausência deixaria o painel de conformidade aprovado para um processo sem contagem
-    /// sobre dia útil — que de fato não usa o dado — enquanto a publicação recusava por causa
+    /// sobre dia útil — que de dado não usa o dado — enquanto a publicação recusava por causa
     /// dele. Abortar na tradução recusaria também esse processo, que nada tem a corrigir.
     /// </remarks>
     [Fact(DisplayName = "Calendário vigente inválido barra quem depende dele, com a causa da invalidez")]

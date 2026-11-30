@@ -35,9 +35,9 @@ public sealed class ModalidadeAplicabilidadeTests(ConfiguracaoDbFixture fixture)
     public async Task Seed_RegrasDeAplicabilidade_PassamPelaConferenciaDoCatalogo()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
-        List<FatoCandidato> fatos = await ctx.FatosCandidato.AsNoTracking().Include(static f => f.ValoresDominioDeclarados).ToListAsync();
+        List<DadoCandidato> dados = await ctx.DadosCandidato.AsNoTracking().Include(static f => f.ValoresDominioDeclarados).ToListAsync();
         List<PrecedenciaFase> precedencias = await ctx.PrecedenciasFase.AsNoTracking().ToListAsync();
-        CatalogoDeFatos catalogo = new(fatos, precedencias);
+        CatalogoDeDados catalogo = new(dados, precedencias);
 
         foreach (ModalidadeSeedItem item in ModalidadeSeed.Itens)
         {
@@ -53,15 +53,15 @@ public sealed class ModalidadeAplicabilidadeTests(ConfiguracaoDbFixture fixture)
     public async Task Conferir_ModalidadeDaConvocacao_RecusaPelasPrecedenciasSemeadas()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
-        List<FatoCandidato> fatos = await ctx.FatosCandidato.AsNoTracking().Include(static f => f.ValoresDominioDeclarados).ToListAsync();
+        List<DadoCandidato> dados = await ctx.DadosCandidato.AsNoTracking().Include(static f => f.ValoresDominioDeclarados).ToListAsync();
         List<PrecedenciaFase> precedencias = await ctx.PrecedenciasFase.AsNoTracking().ToListAsync();
         PredicadoDnf regra = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(0, CondicaoDnf.Criar("MODALIDADE_CONVOCACAO", Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!)]).Value!;
 
         IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            regra, vigente: null, new CatalogoDeFatos(fatos, precedencias));
+            regra, vigente: null, new CatalogoDeDados(dados, precedencias));
 
-        erros.Select(static e => e.Error.Code).Should().Contain(ModalidadeErrorCodes.RegraCitaFatoPosteriorAInscricao);
+        erros.Select(static e => e.Error.Code).Should().Contain(ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao);
     }
 
     [Fact(DisplayName = "Seed: a regra gravada de cada modalidade legal volta igual pela leitura cross-módulo")]

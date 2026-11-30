@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// <summary>A leitura das ocorrências do grupo: o mínimo e a inclusão do candidato são declarados sempre.</summary>
 public sealed class OcorrenciasLidasDoGrupoTests
 {
-    private static readonly (string FatoCodigo, bool TemExibicao, Obrigatoriedade Obrigatoriedade, IReadOnlyList<RestricaoValor> Restricoes) Parentesco =
-        (CandidatoComoMembro.FatoParentesco, false, Obrigatoriedade.Sempre, []);
+    private static readonly (string DadoCodigo, bool TemExibicao, Obrigatoriedade Obrigatoriedade, IReadOnlyList<RestricaoValor> Restricoes) Parentesco =
+        (CandidatoComoMembro.DadoParentesco, false, Obrigatoriedade.Sempre, []);
 
     [Fact(DisplayName = "As ocorrências ausentes recusam o mínimo e a inclusão do candidato, cada um no próprio caminho")]
     public void Ler_OcorrenciasAusentes_RecusaOsDoisCampos()

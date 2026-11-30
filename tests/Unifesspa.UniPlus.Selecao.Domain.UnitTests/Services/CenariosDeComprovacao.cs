@@ -18,7 +18,7 @@ internal static class CenariosDeComprovacao
 {
     internal static readonly Guid FaseId = Guid.CreateVersion7();
     internal static readonly FormatosPermitidos Qualquer = FormatosPermitidos.Criar(true, null).Value!;
-    internal static readonly IReadOnlyDictionary<string, FatoResolvido> SemFatos = new Dictionary<string, FatoResolvido>(StringComparer.Ordinal);
+    internal static readonly IReadOnlyDictionary<string, DadoResolvido> SemDados = new Dictionary<string, DadoResolvido>(StringComparer.Ordinal);
 
     internal static DocumentoExigido DocumentoGeral(string? consequencia = null) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
@@ -27,21 +27,21 @@ internal static class CenariosDeComprovacao
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, consequencia, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
-    internal static DocumentoExigido DocumentoCondicional(string fato, string? consequencia = null) =>
+    internal static DocumentoExigido DocumentoCondicional(string dado, string? consequencia = null) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COD", "Nome", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(FaseId, null, FormularioDeTeste.FormularioDaInscricao))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, consequencia, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
-    internal static Dictionary<string, FatoResolvido> Fatos(string fato, bool valor) =>
-        new(StringComparer.Ordinal) { [fato] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(valor)) };
+    internal static Dictionary<string, DadoResolvido> Dados(string dado, bool valor) =>
+        new(StringComparer.Ordinal) { [dado] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(valor)) };
 
     internal static Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresenta(params DocumentoExigido[] documentos) =>
         documentos.ToDictionary(
@@ -63,15 +63,15 @@ internal static class CenariosDeComprovacao
 
     internal static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regrasDeComprovacao,
-        IReadOnlyDictionary<string, FatoResolvido>? fatos = null,
+        IReadOnlyDictionary<string, DadoResolvido>? dados = null,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>? apresentacoes = null,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrencias = null) =>
-        AvaliadorDaComprovacao.Resolver(regrasDeComprovacao, fatos ?? SemFatos, apresentacoes ?? SemApresentacoes, ocorrencias);
+        AvaliadorDaComprovacao.Resolver(regrasDeComprovacao, dados ?? SemDados, apresentacoes ?? SemApresentacoes, ocorrencias);
 
-    internal static OcorrenciaDoGrupo Ocorrencia(string ocorrenciaId, params (string Fato, bool Valor)[] atributos) =>
+    internal static OcorrenciaDoGrupo Ocorrencia(string ocorrenciaId, params (string Dado, bool Valor)[] atributos) =>
         new(ocorrenciaId, atributos.ToDictionary(
-            static a => a.Fato,
-            static a => FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(a.Valor)),
+            static a => a.Dado,
+            static a => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(a.Valor)),
             StringComparer.Ordinal));
 
     internal static Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> OcorrenciasDe(

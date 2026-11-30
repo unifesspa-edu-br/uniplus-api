@@ -68,8 +68,8 @@ public static class RestricaoValorJson
             case Formularios.FaixaNumerica faixa: PreencherFaixa(json, faixa); break;
             case Formularios.TamanhoTexto tamanho: PreencherTamanho(json, tamanho); break;
             case Formularios.OpcoesPermitidas opcoes: PreencherOpcoes(json, opcoes); break;
-            case Formularios.OpcoesDasRespostas respostas: json["codigosDosDados"] = new JsonArray([.. respostas.Fatos.Select(static f => (JsonNode)f)]); break;
-            case Formularios.MunicipiosDaUf daUf: json["codigosDosDados"] = new JsonArray(daUf.FatoUf); break;
+            case Formularios.OpcoesDasRespostas respostas: json["codigosDosDados"] = new JsonArray([.. respostas.Dados.Select(static f => (JsonNode)f)]); break;
+            case Formularios.MunicipiosDaUf daUf: json["codigosDosDados"] = new JsonArray(daUf.DadoUf); break;
             case Formularios.FaixaDeData faixa: PreencherFaixaDeData(json, faixa); break;
             default: throw new ArgumentOutOfRangeException(nameof(restricao), restricao.Tipo, "Tipo de restrição sem forma JSON.");
         }
@@ -143,12 +143,12 @@ public static class RestricaoValorJson
         TipoRestricaoValor.FaixaNumerica => LerFaixaNumerica(json),
         TipoRestricaoValor.TamanhoTexto => LerTamanhoTexto(json),
         TipoRestricaoValor.OpcoesPermitidas => LerOpcoes(json),
-        TipoRestricaoValor.OpcoesDasRespostas => Textos(json, "codigosDosDados") is { } fatos
-            ? RestricoesDeValor.DasRespostas(fatos)
-            : Falha("As opções formadas pelas respostas têm a lista de fatos."),
-        TipoRestricaoValor.MunicipiosDaUf => Textos(json, "codigosDosDados") is { } fatosDaUf
-            ? RestricoesDeValor.DaUf(fatosDaUf)
-            : Falha("Os municípios da UF têm a lista com o fato da UF."),
+        TipoRestricaoValor.OpcoesDasRespostas => Textos(json, "codigosDosDados") is { } dados
+            ? RestricoesDeValor.DasRespostas(dados)
+            : Falha("As opções formadas pelas respostas têm a lista de dados."),
+        TipoRestricaoValor.MunicipiosDaUf => Textos(json, "codigosDosDados") is { } dadosDaUf
+            ? RestricoesDeValor.DaUf(dadosDaUf)
+            : Falha("Os municípios da UF têm a lista com o dado da UF."),
         TipoRestricaoValor.FaixaDeData => LerFaixaDeData(json),
         _ => Falha("O tipo da restrição de valor não é reconhecido."),
     };

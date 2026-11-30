@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// Monta a regra de homologação das inscrições que uma fase declara: cada condição pelas recusas do domínio, e o
-/// enquadramento da condição contra o vocabulário de fatos. As recusas se acumulam por posição de entrada (ADR-0125), cada
+/// enquadramento da condição contra o vocabulário de dados. As recusas se acumulam por posição de entrada (ADR-0125), cada
 /// uma no campo da regra que a causou. O vocabulário é lido uma vez por edição, e só quando alguma condição tem enquadramento.
 /// </summary>
 internal sealed class MontagemDaRegraDeHomologacao(
@@ -123,18 +123,18 @@ internal sealed class MontagemDaRegraDeHomologacao(
         TipoDeValorEsperado.NumeroInteiro => "Informe um número inteiro.",
         TipoDeValorEsperado.Texto => "Informe um texto.",
         TipoDeValorEsperado.ListaDeTextos => "Informe uma lista de textos.",
-        _ => "O valor informado não tem o tipo esperado para o fato.",
+        _ => "O valor informado não tem o tipo esperado para o dado.",
     };
 
     private static string MensagemDoCatalogo(string codigo) => codigo switch
     {
         "ClausulaDnf.ClausulaVazia" => "Cada cláusula deve ter ao menos uma condição.",
         "PredicadoDnf.CondicaoNula" => "Informe a condição.",
-        "PredicadoDnf.FatoDesconhecido" => "O fato informado não está cadastrado.",
-        "PredicadoDnf.FatoNaoColetadoPeloProcesso" => "O fato informado não é coletado por este processo.",
-        "PredicadoDnf.OperadorIncompativelComDominio" => "O operador não é compatível com o fato informado.",
-        "PredicadoDnf.ValorForaDoDominio" => "O valor informado não está entre os valores permitidos para o fato.",
-        "PredicadoDnf.ValorIncompativelComTipo" => "O valor informado não tem o tipo esperado para o fato.",
+        "PredicadoDnf.DadoDesconhecido" => "O dado informado não está cadastrado.",
+        "PredicadoDnf.DadoNaoColetadoPeloProcesso" => "O dado informado não é coletado por este processo.",
+        "PredicadoDnf.OperadorIncompativelComDominio" => "O operador não é compatível com o dado informado.",
+        "PredicadoDnf.ValorForaDoDominio" => "O valor informado não está entre os valores permitidos para o dado.",
+        "PredicadoDnf.ValorIncompativelComTipo" => "O valor informado não tem o tipo esperado para o dado.",
         _ => CondicaoNaoConferida,
     };
 

@@ -86,8 +86,8 @@ public sealed class IdaEVoltaDaConfiguracaoPublicadaEndpointTests(CascadingFixtu
     {
         FaseCronograma inicio = Criar("CHAMADA", 3, 4);
         FaseCronograma fim = Criar("CLASSIFICACAO", 4, 5, noMesmoMomentoDaAnterior: true);
-        inicio.DefinirReferenciaTemporalDosDados(ReferenciaTemporalFatos.Criar(ReferenciaTipo.InicioFase, null, ancora.Id).Value!);
-        fim.DefinirReferenciaTemporalDosDados(ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, ancora.Id).Value!);
+        inicio.DefinirReferenciaTemporalDosDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.InicioFase, null, ancora.Id).Value!);
+        fim.DefinirReferenciaTemporalDosDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, ancora.Id).Value!);
         return new()
         {
             Nome = $"Ida e volta {Guid.CreateVersion7()}",

@@ -39,8 +39,8 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     public void Avaliar_TrocaDeRgParaCin_DesconsideraDadosDoRg()
     {
         AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"), ("RG_NUMERO", "EXEMPLO"));
-        avaliacao.Fatos["RG_NUMERO"].Estado.Should().Be(EstadoFato.NaoAplicavel);
-        avaliacao.Itens.Single(static i => i.FatoCodigo == "RG_NUMERO").Obrigatorio.Should().Be(Ternario.Falso);
+        avaliacao.Dados["RG_NUMERO"].Estado.Should().Be(EstadoDado.NaoAplicavel);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "RG_NUMERO").Obrigatorio.Should().Be(Ternario.Falso);
     }
 
     [Fact]
@@ -59,16 +59,16 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     {
         AvaliacaoFormulario avaliacao = Avaliar(("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CIN"), ("CIN_VALIDADE_INDETERMINADA", indeterminada));
         Visivel(avaliacao, "CIN_DATA_VALIDADE").Should().Be(exibe);
-        ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "CIN_VALIDADE_INDETERMINADA").Apresentacao!.Ajuda.Should().Contain("CPF");
+        ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "CIN_VALIDADE_INDETERMINADA").Apresentacao!.Ajuda.Should().Contain("CPF");
     }
 
     [Fact]
     public void Referencia_RgGravadoAntesDoSeletor_AtualizaCondicoes()
     {
-        FatoColetadoInput[] antigos = ItensLegados();
-        IReadOnlyList<FatoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(antigos);
+        DadoColetadoInput[] antigos = ItensLegados();
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(antigos);
         AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "CNH"));
-        avaliacao.Itens.Where(static i => i.FatoCodigo.StartsWith("RG_", StringComparison.Ordinal))
+        avaliacao.Itens.Where(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal))
             .Should().OnlyContain(static i => i.Visivel == Ternario.Falso && i.Obrigatorio == Ternario.Falso);
         ConferirRegrasDoRg(referencia, antigos);
     }
@@ -76,19 +76,19 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
     [Fact]
     public void Referencia_PassaporteGravadoAntesDoSeletor_ExigeNumeroParaBrasileiro()
     {
-        IReadOnlyList<FatoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(ItensLegados());
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(ItensLegados());
         AvaliacaoFormulario avaliacao = AvaliarItens(referencia, ("NACIONALIDADE", "NATO"), ("DOCUMENTO_IDENTIFICACAO", "PASSAPORTE"));
-        avaliacao.Itens.Single(static i => i.FatoCodigo == "PASSAPORTE_NUMERO").Visivel.Should().Be(Ternario.Verdadeiro);
-        avaliacao.Itens.Single(static i => i.FatoCodigo == "PASSAPORTE_NUMERO").Obrigatorio.Should().Be(Ternario.Verdadeiro);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "PASSAPORTE_NUMERO").Visivel.Should().Be(Ternario.Verdadeiro);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "PASSAPORTE_NUMERO").Obrigatorio.Should().Be(Ternario.Verdadeiro);
     }
 
     [Fact]
     public void MesclarItens_OpcoesDoDocumento_PreservaRestricao()
     {
-        FatoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
-        (IReadOnlyList<FatoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([documento], [], ConjuntoBasicoDaInscricao.Itens);
+        DadoColetadoInput documento = ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN");
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens([documento], [], ConjuntoBasicoDaInscricao.Itens);
         erros.Should().BeEmpty();
-        itens.Single(static i => i.FatoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
+        itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Regras!.Restricoes.Should().BeEquivalentTo(documento.Regras!.Restricoes);
     }
 
     [Fact]
@@ -98,19 +98,19 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
         erros.Should().ContainSingle();
     }
 
-    private static FatoColetadoInput[] ItensLegados() => [.. ConjuntoBasicoDaInscricao.Itens
-        .Where(static i => i.FatoCodigo != "DOCUMENTO_IDENTIFICACAO")
-        .Select(static i => i.FatoCodigo.StartsWith("RG_", StringComparison.Ordinal) || i.FatoCodigo == "PASSAPORTE_NUMERO"
-            ? i with { Regras = i.Regras! with { Exibicao = CondicaoLegada(i.FatoCodigo) } } : i)];
+    private static DadoColetadoInput[] ItensLegados() => [.. ConjuntoBasicoDaInscricao.Itens
+        .Where(static i => i.DadoCodigo != "DOCUMENTO_IDENTIFICACAO")
+        .Select(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal) || i.DadoCodigo == "PASSAPORTE_NUMERO"
+            ? i with { Regras = i.Regras! with { Exibicao = CondicaoLegada(i.DadoCodigo) } } : i)];
 
-    private static void ConferirRegrasDoRg(IReadOnlyList<FatoColetadoInput> referencia, FatoColetadoInput[] antigos)
+    private static void ConferirRegrasDoRg(IReadOnlyList<DadoColetadoInput> referencia, DadoColetadoInput[] antigos)
     {
-        foreach (FatoColetadoInput item in referencia.Where(static i => i.FatoCodigo.StartsWith("RG_", StringComparison.Ordinal)))
+        foreach (DadoColetadoInput item in referencia.Where(static i => i.DadoCodigo.StartsWith("RG_", StringComparison.Ordinal)))
         {
-            FatoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(i => i.FatoCodigo == item.FatoCodigo);
+            DadoColetadoInput canonico = ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == item.DadoCodigo);
             item.Regras!.Exibicao.Should().BeEquivalentTo(canonico.Regras!.Exibicao);
             item.Regras.Obrigatoriedade.Should().BeEquivalentTo(canonico.Regras.Obrigatoriedade);
-            item.Regras.Restricoes.Should().BeEquivalentTo(antigos.Single(i => i.FatoCodigo == item.FatoCodigo).Regras!.Restricoes);
+            item.Regras.Restricoes.Should().BeEquivalentTo(antigos.Single(i => i.DadoCodigo == item.DadoCodigo).Regras!.Restricoes);
         }
     }
 
@@ -122,21 +122,21 @@ public class DocumentoDeIdentificacaoDaInscricaoTests : TestesDeAvaliacao
             : [[new CondicaoPrecondicaoInput("NACIONALIDADE", "DIFERENTE", JsonSerializer.SerializeToElement("ESTRANGEIRO"))]];
 
     private static bool Visivel(AvaliacaoFormulario avaliacao, string codigo) =>
-        avaliacao.Itens.Single(i => i.FatoCodigo == codigo).Visivel == Ternario.Verdadeiro;
+        avaliacao.Itens.Single(i => i.DadoCodigo == codigo).Visivel == Ternario.Verdadeiro;
 
-    private AvaliacaoFormulario Avaliar(params (string Fato, object Valor)[] respostas) =>
+    private AvaliacaoFormulario Avaliar(params (string Dado, object Valor)[] respostas) =>
         AvaliarItens(ConjuntoBasicoDaInscricao.Itens, respostas);
 
-    private AvaliacaoFormulario AvaliarItens(IReadOnlyList<FatoColetadoInput> itens, params (string Fato, object Valor)[] respostas) =>
+    private AvaliacaoFormulario AvaliarItens(IReadOnlyList<DadoColetadoInput> itens, params (string Dado, object Valor)[] respostas) =>
         AvaliarDefinicao(new DefinicaoFormulario([new DefinicaoPagina(ConjuntoBasicoDaInscricao.CodigoDaSecao, null,
             [.. itens.Select(DefinicaoDoItem)])], termos: [], derivacoes: []),
-            new EntradaAvaliacaoFormulario(respostas.ToDictionary(static r => r.Fato, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal),
-                new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), Envio: null));
+            new EntradaAvaliacaoFormulario(respostas.ToDictionary(static r => r.Dado, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal),
+                new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), Envio: null));
 
-    private static DefinicaoItem DefinicaoDoItem(FatoColetadoInput item)
+    private static DefinicaoItem DefinicaoDoItem(DadoColetadoInput item)
     {
         RegrasDoCampoInput regras = item.Regras!;
-        return new DefinicaoItem(item.FatoCodigo, EntradaDeRegras.Predicado(regras.Exibicao).Value,
+        return new DefinicaoItem(item.DadoCodigo, EntradaDeRegras.Predicado(regras.Exibicao).Value,
             EntradaDeRegras.Obrigatoriedade(regras.Obrigatoriedade!.Tipo, null)!,
             [.. (regras.Restricoes ?? []).Select(static r => EntradaDeRegras.Restricao(r).Value!)]);
     }

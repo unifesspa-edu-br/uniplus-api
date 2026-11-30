@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
@@ -17,7 +17,7 @@ public static class ConferenciaDaRepeticaoPorGrupo
 {
     private const string CampoDaRepeticao = "grupoDoFormularioParaRepeticao";
 
-    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosFatos conhecimento, IReadOnlyList<RepeticaoDaExigencia> repeticoes)
+    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<RepeticaoDaExigencia> repeticoes)
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
         ArgumentNullException.ThrowIfNull(repeticoes);
@@ -26,7 +26,7 @@ public static class ConferenciaDaRepeticaoPorGrupo
             .Select(causa => new FieldError($"{repeticao.Caminho}.{CampoDaRepeticao}", causa)))];
     }
 
-    private static IEnumerable<DomainError> CausasDaRepeticao(ConhecimentoDosFatos conhecimento, RepeticaoDaExigencia repeticao)
+    private static IEnumerable<DomainError> CausasDaRepeticao(ConhecimentoDosDados conhecimento, RepeticaoDaExigencia repeticao)
     {
         GrupoDoGrafo? grupo = conhecimento.Coletas.SelectMany(static coleta => coleta.Grupos)
             .FirstOrDefault(candidato => string.Equals(candidato.Codigo, repeticao.Grupo, StringComparison.Ordinal));
@@ -36,11 +36,11 @@ public static class ConferenciaDaRepeticaoPorGrupo
         }
 
         return repeticao.Formulario is { } formulario && repeticao.FaseId is { } fase && conhecimento.PontoDaExigencia(formulario, fase) is { } ponto
-            ? grupo.Subitens.Select(campo => CausaDoCampo(conhecimento, campo.FatoCodigo, ponto)).OfType<DomainError>()
+            ? grupo.Subitens.Select(campo => CausaDoCampo(conhecimento, campo.DadoCodigo, ponto)).OfType<DomainError>()
             : [];
     }
 
-    private static DomainError? CausaDoCampo(ConhecimentoDosFatos conhecimento, string campo, PontoDeUso ponto) =>
+    private static DomainError? CausaDoCampo(ConhecimentoDosDados conhecimento, string campo, PontoDeUso ponto) =>
         (conhecimento.RecusaDaFaseNaExigencia(campo, ponto) ?? conhecimento.NaExigencia(campo, ponto).Recusa) is { } recusa
             ? recusa with { Message = $"O campo '{campo}' do grupo repetível: {recusa.Message}" }
             : null;

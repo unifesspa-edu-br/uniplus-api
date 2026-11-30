@@ -6,9 +6,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -50,7 +50,7 @@ public sealed class CaminhosDasRecusasDaRepeticaoPorGrupoTests
         ]);
 
         Recusas(resultado).Should().Equal(
-            ("regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior),
+            ("regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior),
             ("regrasDeComprovacao[2]" + Campo, GrupoInexistente));
     }
 
@@ -82,7 +82,7 @@ public sealed class CaminhosDasRecusasDaRepeticaoPorGrupoTests
 
         Result resultado = processo.DefinirDocumentosExigidos([RegraDeDocumento(inscricao.Id, 0), Grupo(1, Composicao, RegraDeDocumento(inscricao.Id, 0))]);
 
-        Recusas(resultado).Should().Equal(("regrasDeComprovacao[1]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+        Recusas(resultado).Should().Equal(("regrasDeComprovacao[1]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
     }
 
     private static (ProcessoSeletivo Processo, FaseCronograma Habilitacao) ProcessoComRegrasNaHabilitacao(params string?[] repeticoes)
@@ -94,7 +94,7 @@ public sealed class CaminhosDasRecusasDaRepeticaoPorGrupoTests
     }
 
     private static void RetirarOGrupo(ProcessoSeletivo processo) =>
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [], []).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [], []).IsSuccess.Should().BeTrue();
 
     [Fact(DisplayName = "Na publicação, a repetição pelo grupo retirado do formulário depois mantém o código de recusa")]
     public void Publicacao_GrupoRetiradoDepois_MantemOCodigo()
@@ -203,7 +203,7 @@ public sealed class CaminhosDasRecusasDaRepeticaoPorGrupoTests
 
     private static IReadOnlyList<FieldError> CausasDaPublicacao(ConfiguracaoDeclarada configuracao) =>
         ConferenciaDaRepeticaoPorGrupo.Conferir(
-            ConhecimentoDosFatos.Da(configuracao, CatalogoDosFatosCitados.Vazio), RepeticaoDaExigencia.DaConfiguracao(configuracao));
+            ConhecimentoDosDados.Da(configuracao, CatalogoDosDadosCitados.Vazio), RepeticaoDaExigencia.DaConfiguracao(configuracao));
 
     private static List<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> erros) =>
         [.. erros.Select(static erro => (erro.Field, erro.Error.Code))];

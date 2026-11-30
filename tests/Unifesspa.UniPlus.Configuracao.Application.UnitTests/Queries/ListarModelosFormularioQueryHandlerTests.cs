@@ -97,7 +97,7 @@ public sealed class ListarModelosFormularioQueryHandlerTests
         Guid? afterId = null,
         PaginationDirection direction = PaginationDirection.Next) =>
         ListarModelosFormularioQueryHandler.Handle(
-            new ListarModelosFormularioQuery(afterSortKey, afterId, 20, direction, tipoProcesso, serveAFaseDeInscricao, ativo), _repository, Substitute.For<IFatoCandidatoRepository>(), CancellationToken.None);
+            new ListarModelosFormularioQuery(afterSortKey, afterId, 20, direction, tipoProcesso, serveAFaseDeInscricao, ativo), _repository, Substitute.For<IDadoCandidatoRepository>(), CancellationToken.None);
 
     private static ModeloFormulario Modelo()
     {

@@ -119,6 +119,6 @@ internal static class LeituraDasVagas
             ConfiguracaoDistribuicaoVagas.Criar(
                 insumo.Oferta,
                 insumo.Declarada(Modalidades.PorOferta[insumo.Oferta]),
-                insumo.FatosDoCadastro(Ofertas.First(oferta => oferta.Id == insumo.Oferta).Oferta));
+                insumo.DadosDoCadastro(Ofertas.First(oferta => oferta.Id == insumo.Oferta).Oferta));
     }
 }

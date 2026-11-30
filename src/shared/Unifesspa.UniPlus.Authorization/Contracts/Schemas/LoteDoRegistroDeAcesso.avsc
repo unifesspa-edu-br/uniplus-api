@@ -24,7 +24,7 @@
               "type": {
                 "type": "record",
                 "name": "RegistroDeAcesso",
-                "doc": "O que ficou gravado sobre um uso de permissão: quem, quando, em que resource, com que desfecho. Nunca leva o dado acessado, só o código do fato revelado.",
+                "doc": "O que ficou gravado sobre um uso de permissão: quem, quando, em que resource, com que desfecho. Nunca leva o dado acessado, só o código do dado revelado.",
                 "fields": [
                   {
                     "name": "instante",
@@ -88,13 +88,13 @@
                     "name": "codigoDoDado",
                     "type": ["null", "string"],
                     "default": null,
-                    "doc": "Código do fato revelado; nunca o valor."
+                    "doc": "Código do dado revelado; nunca o valor."
                   },
                   {
                     "name": "ocorrencia",
                     "type": ["null", "string"],
                     "default": null,
-                    "doc": "Ocorrência do fato revelado, quando o campo está num grupo que se repete."
+                    "doc": "Ocorrência do dado revelado, quando o campo está num grupo que se repete."
                   },
                   { "name": "origem", "type": "string", "doc": "Canal pelo qual a requisição chegou." },
                   {

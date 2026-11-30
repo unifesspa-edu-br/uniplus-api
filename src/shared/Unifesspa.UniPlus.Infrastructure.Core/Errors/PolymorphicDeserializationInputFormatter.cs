@@ -22,7 +22,7 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 /// </para>
 /// <para>
 /// <b>O recorte é pelo contrato, não pelo texto da exceção.</b> A recusa só é convertida em erro
-/// de model state quando o caminho do erro endereça, no contrato do modelo, um tipo que de fato
+/// de model state quando o caminho do erro endereça, no contrato do modelo, um tipo que de dado
 /// é união polimórfica — e é isso que confirma que quem errou foi o documento. O mesmo
 /// <see cref="NotSupportedException"/> sai de um tipo abstrato que ninguém declarou como união:
 /// aí o defeito é de configuração do servidor, a exceção segue em frente e o 5xx continua

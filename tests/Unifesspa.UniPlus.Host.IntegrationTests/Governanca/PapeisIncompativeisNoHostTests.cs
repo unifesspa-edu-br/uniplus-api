@@ -77,7 +77,7 @@ public sealed class PapeisIncompativeisNoHostTests : PedidosDeConcessaoTestBase
         return pedidos;
     }
 
-    // As duas aprovações correm de fato sobrepostas: a transação retida trava a gravação de concessões e só é liberada
+    // As duas aprovações correm de dado sobrepostas: a transação retida trava a gravação de concessões e só é liberada
     // depois que o banco registra as duas em espera, uma na gravação e a outra atrás dela, na trava da pessoa. Sem essa
     // trava, as duas leriam que Leandro não tem o outro papel antes de qualquer uma gravar, e ambas concluiriam.
     private async Task<HttpResponseMessage[]> AprovarSobrepostasAsync(Guid[] pedidos)

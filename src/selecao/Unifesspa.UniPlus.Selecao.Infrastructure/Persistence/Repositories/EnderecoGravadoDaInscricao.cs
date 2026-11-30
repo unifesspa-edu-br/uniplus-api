@@ -16,14 +16,14 @@ internal static class EnderecoGravadoDaInscricao
         linha.NivelResolucao, linha.Procedencia, linha.CepConfirmado);
 
     public static EnderecoDaInscricaoRecord NaLinha(
-        EnderecoDeclarado endereco, Guid inscricaoId, Guid? ocorrenciaId, string fatoCodigo, OrigemDaResposta origem)
+        EnderecoDeclarado endereco, Guid inscricaoId, Guid? ocorrenciaId, string dadoCodigo, OrigemDaResposta origem)
     {
         EnderecoDaInscricaoRecord linha = new()
         {
             Id = Guid.CreateVersion7(),
             InscricaoId = inscricaoId,
             OcorrenciaId = ocorrenciaId,
-            FatoCodigo = fatoCodigo,
+            DadoCodigo = dadoCodigo,
             Origem = origem,
         };
         GravarComponentes(linha, endereco);

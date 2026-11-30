@@ -25,14 +25,14 @@ public static class AtualizarModalidadeCommandHandler
     public static async Task<Result> Handle(
         AtualizarModalidadeCommand command,
         IModalidadeRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoRepository);
+        ArgumentNullException.ThrowIfNull(dadoRepository);
         ArgumentNullException.ThrowIfNull(precedenciaRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
@@ -40,14 +40,14 @@ public static class AtualizarModalidadeCommandHandler
 
         return modalidade is null
             ? NaoEncontrada()
-            : await AtualizarAsync(modalidade, command, repository, fatoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await AtualizarAsync(modalidade, command, repository, dadoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> AtualizarAsync(
         Modalidade modalidade,
         AtualizarModalidadeCommand command,
         IModalidadeRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -61,13 +61,13 @@ public static class AtualizarModalidadeCommandHandler
         }
 
         List<FieldError> recusas = await RecusasDaDeclaracaoAsync(
-            modalidade, regra, declaracao, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+            modalidade, regra, declaracao, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
 
         return await ConcluirAsync(modalidade, declaracao, recusas, repository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// A regra vigente é lida antes de <see cref="Modalidade.Atualizar"/> trocá-la: é ela que diz quais fatos e
+    /// A regra vigente é lida antes de <see cref="Modalidade.Atualizar"/> trocá-la: é ela que diz quais dados e
     /// valores desativados a regra já citava. A regra montada é conferida contra o catálogo mesmo com outro campo
     /// recusado, pois a conferência só depende dela.
     /// </summary>
@@ -75,7 +75,7 @@ public static class AtualizarModalidadeCommandHandler
         Modalidade modalidade,
         Result<PredicadoDnf?> regra,
         DeclaracaoDaModalidade declaracao,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
@@ -84,7 +84,7 @@ public static class AtualizarModalidadeCommandHandler
         List<FieldError> recusas = RegraDeAplicabilidadeDaEntrada.ComAsRecusasDaMontagem(regra, atualizada.IsFailure ? atualizada.Errors : []);
         if (regra.IsSuccess && regra.Value is { } montada)
         {
-            recusas.AddRange(await ConferirContraOCatalogoAsync(montada, vigente, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
+            recusas.AddRange(await ConferirContraOCatalogoAsync(montada, vigente, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
         }
 
         return recusas;
@@ -93,12 +93,12 @@ public static class AtualizarModalidadeCommandHandler
     private static async Task<IReadOnlyList<FieldError>> ConferirContraOCatalogoAsync(
         PredicadoDnf regra,
         PredicadoDnf vigente,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
-        CatalogoDeFatos catalogo = await RegraDeAplicabilidadeDaEntrada
-            .CarregarCatalogoAsync(fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+        CatalogoDeDados catalogo = await RegraDeAplicabilidadeDaEntrada
+            .CarregarCatalogoAsync(dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         return ConferenciaDaRegraDeAplicabilidade.Conferir(regra, vigente, catalogo);
     }
 

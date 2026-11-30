@@ -36,7 +36,7 @@ public interface IInscricaoRepository
     /// <see langword="null"/> quando a resposta não existe.
     /// </summary>
     Task<RespostaIdentificadora?> LocalizarIdentificadorAsync(
-        Guid inscricaoId, string fatoCodigo, string? grupoCodigo, string? ocorrenciaId, CancellationToken cancellationToken = default);
+        Guid inscricaoId, string dadoCodigo, string? grupoCodigo, string? ocorrenciaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// O valor decifrado de UMA resposta identificadora, sempre da coluna do valor cifrado e com a chave dos

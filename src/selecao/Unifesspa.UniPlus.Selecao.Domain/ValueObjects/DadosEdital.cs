@@ -56,7 +56,7 @@ public sealed record DadosEdital
     /// <param name="inicioDoPeriodo">Início do período de inscrição, em qualquer deslocamento.</param>
     /// <param name="fusoInstitucional">
     /// Zona em que o instante vira dia civil. Vem de fora pelo mesmo motivo de
-    /// <c>ProcessoSeletivo.ResolverDataReferenciaFatos</c>: deixar o método escolher a zona
+    /// <c>ProcessoSeletivo.ResolverDataReferenciaDados</c>: deixar o método escolher a zona
     /// sozinho permitiria calcular o dia por uma zona enquanto a versão congela outra.
     /// </param>
     public static DateOnly DiaDeReferenciaLegal(DateTimeOffset inicioDoPeriodo, TimeZoneInfo fusoInstitucional)

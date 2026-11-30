@@ -202,7 +202,7 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar("PS 2026 — Derivação", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-        ConfiguracaoDerivacaoFato config = ConfiguracaoDaDerivacao();
+        ConfiguracaoDerivacaoDado config = ConfiguracaoDaDerivacao();
         processo.DefinirRegrasDerivacao([config]).IsSuccess.Should().BeTrue();
 
         await _apoio.GravarAsync(processo);
@@ -216,20 +216,20 @@ public sealed class ProcessoSeletivoPersistenciaTests : IClassFixture<ProcessoSe
 
     private static void ConferirDerivacao(ProcessoSeletivo processo)
     {
-        ConfiguracaoDerivacaoFato configuracaoRecarregada = processo.RegrasDerivacao.Single();
-        configuracaoRecarregada.CodigoFato.Should().Be("REGIME_DE_VAGA");
+        ConfiguracaoDerivacaoDado configuracaoRecarregada = processo.RegrasDerivacao.Single();
+        configuracaoRecarregada.CodigoDado.Should().Be("REGIME_DE_VAGA");
         configuracaoRecarregada.Regras.Should().HaveCount(2, "os três níveis reidratam — a configuração, as regras e as condições");
-        configuracaoRecarregada.Regras.Single(r => r.Contribui == "AC_PCD").Condicoes.Should().ContainSingle(c => c.Fato == "CONCORRER_PCD");
+        configuracaoRecarregada.Regras.Single(r => r.Contribui == "AC_PCD").Condicoes.Should().ContainSingle(c => c.Dado == "CONCORRER_PCD");
 
         // A avaliação usa a regra reconstruída com os dados cadastrados.
-        DerivacaoDoFato derivacao = configuracaoRecarregada.ParaDerivacaoDoFato(["AC", "AC_PCD"]).Value!;
+        DerivacaoDoDado derivacao = configuracaoRecarregada.ParaDerivacaoDoDado(["AC", "AC_PCD"]).Value!;
         derivacao.Regras.Should().HaveCount(2);
         derivacao.DependenciasDeclaradas.Should().BeEquivalentTo(["CONCORRER_PCD"]);
     }
 
-    private static ConfiguracaoDerivacaoFato ConfiguracaoDaDerivacao()
+    private static ConfiguracaoDerivacaoDado ConfiguracaoDaDerivacao()
     {
-        return ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA",
+        return ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA",
         [
             RegraDerivacaoConfigurada.Criar(0, "AC", condicoes: null).Value!,
             RegraDerivacaoConfigurada.Criar(1, "AC_PCD",

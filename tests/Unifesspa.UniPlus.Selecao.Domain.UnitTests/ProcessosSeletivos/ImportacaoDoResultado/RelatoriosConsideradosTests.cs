@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Importac
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
 
 /// <summary>
@@ -38,7 +38,7 @@ public sealed class RelatoriosConsideradosTests
         Considerando([atual], historico).Considerados.Should().Equal(atual, historico);
     }
 
-    [Fact(DisplayName = "O fato é trazido quando algum relatório considerado o traz em toda linha")]
+    [Fact(DisplayName = "O dado é trazido quando algum relatório considerado o traz em toda linha")]
     public void Traz_AlgumRelatorio()
     {
         RelatoriosConsiderados relatorios = Considerando(
@@ -49,7 +49,7 @@ public sealed class RelatoriosConsideradosTests
         RelatoriosConsiderados.Nenhum.Traz("CPF").Should().BeFalse();
     }
 
-    [Fact(DisplayName = "O grupo é trazido quando um mesmo relatório traz todos os fatos dele")]
+    [Fact(DisplayName = "O grupo é trazido quando um mesmo relatório traz todos os dados dele")]
     public void TrazTodosEmAlgum_ExigeUmSoRelatorio()
     {
         LeiauteDoRelatorio metade1 = LeiauteDeTeste.Criar("A", LeiauteDeTeste.EmTodaLinha("RG_NUMERO"), LeiauteDeTeste.EmTodaLinha("RG_ORGAO"));

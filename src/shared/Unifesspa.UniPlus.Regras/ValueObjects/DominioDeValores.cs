@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Regras.ValueObjects;
 using System.Collections.Frozen;
 
 /// <summary>
-/// Os valores que uma condição pode citar para um fato categórico de domínio dinâmico: um
+/// Os valores que uma condição pode citar para um dado categórico de domínio dinâmico: um
 /// conjunto que o processo oferece (modalidades, opções declaradas, municípios do FADA) ou uma
 /// regra de formato, quando o conjunto vem de uma fonte que o servidor não enumera, como os
 /// municípios do Geo (referência fraca por formato, ADR-0090).
@@ -14,10 +14,10 @@ using System.Collections.Frozen;
 /// </remarks>
 public sealed class DominioDeValores
 {
-    private const string ValorNaoAdmitido = "não é um valor admitido para o fato.";
+    private const string ValorNaoAdmitido = "não é um valor admitido para o dado.";
 
     private const string ValorNaoOfertado =
-        "não está entre os valores que o processo oferece para o fato; oferte o valor no processo ou ajuste a condição.";
+        "não está entre os valores que o processo oferece para o dado; oferte o valor no processo ou ajuste a condição.";
 
     private readonly Func<string, bool> _contem;
 
@@ -32,7 +32,7 @@ public sealed class DominioDeValores
     public IReadOnlySet<string>? Valores { get; }
 
     /// <summary>
-    /// O que a recusa diz do valor fora do domínio, depois de nomear o valor e o fato da condição.
+    /// O que a recusa diz do valor fora do domínio, depois de nomear o valor e o dado da condição.
     /// </summary>
     public string ForaDoDominio { get; }
 
@@ -40,7 +40,7 @@ public sealed class DominioDeValores
     public static DominioDeValores Enumerado(IEnumerable<string> valores) => Enumerado(valores, ValorNaoAdmitido);
 
     /// <summary>
-    /// Os valores que o processo oferece para o fato, comparados de forma ordinal: a recusa do valor
+    /// Os valores que o processo oferece para o dado, comparados de forma ordinal: a recusa do valor
     /// fora deles orienta ofertá-lo no processo.
     /// </summary>
     public static DominioDeValores OfertadoPeloProcesso(IEnumerable<string> valores) => Enumerado(valores, ValorNaoOfertado);

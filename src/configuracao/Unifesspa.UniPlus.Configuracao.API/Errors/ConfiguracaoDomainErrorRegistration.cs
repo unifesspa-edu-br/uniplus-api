@@ -28,8 +28,8 @@ internal sealed class ConfiguracaoDomainErrorRegistration : IDomainErrorRegistra
         .. CondicaoAtendimentoErrorMappings.Todos,
         .. RecursoAcessibilidadeErrorMappings.Todos,
         .. TipoDeficienciaErrorMappings.Todos,
-        .. FatoCandidatoErrorMappings.Todos,
-        .. FatoValorDominioErrorMappings.Todos,
+        .. DadoCandidatoErrorMappings.Todos,
+        .. DadoValorDominioErrorMappings.Todos,
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoProcessoSeletivo() =>

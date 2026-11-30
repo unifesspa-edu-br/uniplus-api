@@ -12,7 +12,7 @@ internal static class QuantidadesDoCatalogo
 {
     /// <summary>Lê do catálogo só os dados citados, sem repetição.</summary>
     public static async Task<QuantidadesDosDadosCitados> LerAsync(
-        IFatoCandidatoRepository repository, IEnumerable<string> dadosCitados, CancellationToken cancellationToken)
+        IDadoCandidatoRepository repository, IEnumerable<string> dadosCitados, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(dadosCitados);

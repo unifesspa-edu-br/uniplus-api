@@ -22,14 +22,14 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
 {
     private static readonly DomainError SemItem = new(
         ProtecaoDoCatalogoErrorCodes.SolicitacaoSemItem,
-        "Selecione ao menos um tipo de documento ou fato do candidato para enviar à proteção de dados.");
+        "Selecione ao menos um tipo de documento ou dado do candidato para enviar à proteção de dados.");
 
     private static readonly DomainError SemQuemAprove = new(
         ProtecaoDoCatalogoErrorCodes.SemQuemAprove,
-        "Ninguém tem a permissão de aprovar a proteção de dados do catálogo de tipos de documento e de fatos do candidato para receber a solicitação; conceda-a antes de enviar.");
+        "Ninguém tem a permissão de aprovar a proteção de dados do catálogo de tipos de documento e de dados do candidato para receber a solicitação; conceda-a antes de enviar.");
 
     private readonly ITipoDocumentoRepository _tipos;
-    private readonly IFatoCandidatoRepository _fatos;
+    private readonly IDadoCandidatoRepository _dados;
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITitularesDaPermissao _titulares;
@@ -37,14 +37,14 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
 
     public SolicitacaoDaProtecaoDoCatalogo(
         ITipoDocumentoRepository tipos,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         IAtoDaProtecaoDoCatalogoRepository atos,
         IUnitOfWork unitOfWork,
         ITitularesDaPermissao titulares,
         TimeProvider relogio)
     {
         _tipos = tipos ?? throw new ArgumentNullException(nameof(tipos));
-        _fatos = fatos ?? throw new ArgumentNullException(nameof(fatos));
+        _dados = dados ?? throw new ArgumentNullException(nameof(dados));
         _atos = atos ?? throw new ArgumentNullException(nameof(atos));
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _titulares = titulares ?? throw new ArgumentNullException(nameof(titulares));
@@ -95,12 +95,12 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
     private static async Task<Result<AcessoAoCatalogoDeProtecao>> ConferirAcessoAsync(IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         Result<AcessoAoCatalogoDeProtecao> decidido = await AcessoAoCatalogoDeProtecao.VerificarAsync(verificador, cancellationToken).ConfigureAwait(false);
-        if (decidido.IsFailure || decidido.Value.ManterTipos || decidido.Value.ManterFatos)
+        if (decidido.IsFailure || decidido.Value.ManterTipos || decidido.Value.ManterDados)
         {
             return decidido;
         }
 
-        await decidido.Value.RegistrarRecusaDosCadastrosAsync(verificador, tipos: true, fatos: true, cancellationToken).ConfigureAwait(false);
+        await decidido.Value.RegistrarRecusaDosCadastrosAsync(verificador, tipos: true, dados: true, cancellationToken).ConfigureAwait(false);
         return Result<AcessoAoCatalogoDeProtecao>.Failure(AcessoAoCatalogoDeProtecao.SemPermissao);
     }
 
@@ -108,10 +108,10 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
         AcessoAoCatalogoDeProtecao acesso, PedidoDeSolicitacao pedido, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         bool pedeTipos = pedido.Cadastros.Contains(CadastroDoCatalogo.TipoDocumento);
-        bool pedeFatos = pedido.Cadastros.Contains(CadastroDoCatalogo.Fato);
-        if ((pedeTipos && !acesso.ManterTipos) || (pedeFatos && !acesso.ManterFatos))
+        bool pedeDados = pedido.Cadastros.Contains(CadastroDoCatalogo.Dado);
+        if ((pedeTipos && !acesso.ManterTipos) || (pedeDados && !acesso.ManterDados))
         {
-            await acesso.RegistrarRecusaDosCadastrosAsync(verificador, pedeTipos, pedeFatos, cancellationToken).ConfigureAwait(false);
+            await acesso.RegistrarRecusaDosCadastrosAsync(verificador, pedeTipos, pedeDados, cancellationToken).ConfigureAwait(false);
             return Result.Failure(AcessoAoCatalogoDeProtecao.SemPermissao);
         }
 
@@ -122,17 +122,17 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
     private async Task<Result<IReadOnlyList<IItemSobAprovacao>>> LerPendentesAsync(PedidoDeSolicitacao pedido, CancellationToken cancellationToken)
     {
         HashSet<Guid> idsDeTipos = pedido.IdsDe(CadastroDoCatalogo.TipoDocumento);
-        HashSet<Guid> idsDeFatos = pedido.IdsDe(CadastroDoCatalogo.Fato);
+        HashSet<Guid> idsDeDados = pedido.IdsDe(CadastroDoCatalogo.Dado);
         IReadOnlyList<TipoDocumento> tipos = idsDeTipos.Count > 0
             ? await _tipos.ListarPendentesPorIdAsync(idsDeTipos, cancellationToken).ConfigureAwait(false) : [];
-        IReadOnlyList<FatoCandidato> fatos = idsDeFatos.Count > 0
-            ? await _fatos.ListarPendentesPorIdAsync(idsDeFatos, cancellationToken).ConfigureAwait(false) : [];
+        IReadOnlyList<DadoCandidato> dados = idsDeDados.Count > 0
+            ? await _dados.ListarPendentesPorIdAsync(idsDeDados, cancellationToken).ConfigureAwait(false) : [];
         IReadOnlyList<FieldError> naoPendentes = pedido.RecusasAposALeitura(
-            tipos.Select(static t => t.Id).ToHashSet(), fatos.Select(static f => f.Id).ToHashSet());
+            tipos.Select(static t => t.Id).ToHashSet(), dados.Select(static f => f.Id).ToHashSet());
 
         return naoPendentes.Count > 0
             ? Result<IReadOnlyList<IItemSobAprovacao>>.ValidationFailure(naoPendentes)
-            : Result<IReadOnlyList<IItemSobAprovacao>>.Success([.. tipos.Select(static t => new TipoSobAprovacao(t)), .. fatos.Select(static f => new FatoSobAprovacao(f))]);
+            : Result<IReadOnlyList<IItemSobAprovacao>>.Success([.. tipos.Select(static t => new TipoSobAprovacao(t)), .. dados.Select(static f => new DadoSobAprovacao(f))]);
     }
 
     // Só o destinatário válido conta. Quem aprova recebe o aviso da decisão; quem se manifesta, o da manifestação, uma
@@ -141,7 +141,7 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
     {
         SolicitacaoDaProtecaoDto resumo = Resumo(itens);
         IReadOnlyList<string> aprovadores = await _titulares.ListarEmailsAsync(PermissaoConfiguracao.ProtecaoDoCatalogoAprovar.Codigo, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<EnviarEmail> aosAprovadores = AvisosDaProtecaoDoCatalogo.DaSolicitacao(aprovadores, resumo.TiposDeDocumento, resumo.Fatos);
+        IReadOnlyList<EnviarEmail> aosAprovadores = AvisosDaProtecaoDoCatalogo.DaSolicitacao(aprovadores, resumo.TiposDeDocumento, resumo.Dados);
         if (aosAprovadores.Count == 0)
         {
             return Result<IReadOnlyList<EnviarEmail>>.Failure(SemQuemAprove);
@@ -149,7 +149,7 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
 
         IReadOnlyList<string> quemSeManifesta = await _titulares.ListarEmailsAsync(PermissaoConfiguracao.ProtecaoDoCatalogoManifestar.Codigo, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<EnviarEmail> aQuemSeManifesta = AvisosDaProtecaoDoCatalogo.DaSolicitacaoParaManifestacao(
-            [.. quemSeManifesta.Except(aprovadores, StringComparer.OrdinalIgnoreCase)], resumo.TiposDeDocumento, resumo.Fatos);
+            [.. quemSeManifesta.Except(aprovadores, StringComparer.OrdinalIgnoreCase)], resumo.TiposDeDocumento, resumo.Dados);
         return Result<IReadOnlyList<EnviarEmail>>.Success([.. aosAprovadores, .. aQuemSeManifesta]);
     }
 
@@ -174,5 +174,5 @@ public sealed class SolicitacaoDaProtecaoDoCatalogo
     }
 
     private static SolicitacaoDaProtecaoDto Resumo(IReadOnlyList<IItemSobAprovacao> itens) =>
-        new(itens.Count(static i => i.Item.Cadastro == CadastroDoCatalogo.TipoDocumento), itens.Count(static i => i.Item.Cadastro == CadastroDoCatalogo.Fato));
+        new(itens.Count(static i => i.Item.Cadastro == CadastroDoCatalogo.TipoDocumento), itens.Count(static i => i.Item.Cadastro == CadastroDoCatalogo.Dado));
 }

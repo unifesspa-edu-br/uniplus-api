@@ -9,13 +9,13 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Uma condição de um predicado do formulário — a exibição, a obrigatoriedade ou o impedimento de um item —, a tripla
-/// <c>{ Fato, Operador, Valor }</c> na forma flat do wire de comando. Idêntica em forma à
+/// <c>{ Dado, Operador, Valor }</c> na forma flat do wire de comando. Idêntica em forma à
 /// condição de gatilho documental: o <see cref="Operador"/> é o código canônico UPPER_SNAKE
 /// (<c>IGUAL</c>, <c>ALGUM_DE</c>, …) e o <see cref="Valor"/> é o valor JSON já tipado (string,
 /// booleano, número ou array para <c>ALGUM_DE</c>/<c>NENHUM_DE</c>).
 /// </summary>
 public sealed record CondicaoPrecondicaoInput(
-    string Fato,
+    string Dado,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     [property: AceitaCodigosDe<Operador>] string? Operador,
@@ -25,8 +25,8 @@ public sealed record CondicaoPrecondicaoInput(
 /// Uma restrição sobre o valor respondido no item, pelo <see cref="Tipo"/>: <c>FAIXA_NUMERICA</c>
 /// e <c>TAMANHO_TEXTO</c> com <see cref="Minimo"/> e <see cref="Maximo"/> (ao menos um; inteiros no
 /// tamanho), <c>OPCOES_PERMITIDAS</c> com as <see cref="Entradas"/>, <c>OPCOES_DAS_RESPOSTAS</c> com
-/// os <see cref="Fatos"/> cujas respostas formam as opções, <c>MUNICIPIOS_DA_UF</c> com o fato da
-/// UF em <see cref="Fatos"/> e <c>FAIXA_DE_DATA</c> com <see cref="DataMinima"/> e
+/// os <see cref="Dados"/> cujas respostas formam as opções, <c>MUNICIPIOS_DA_UF</c> com o dado da
+/// UF em <see cref="Dados"/> e <c>FAIXA_DE_DATA</c> com <see cref="DataMinima"/> e
 /// <see cref="DataMaxima"/> (ao menos um).
 /// </summary>
 public sealed record RestricaoValorInput(
@@ -34,7 +34,7 @@ public sealed record RestricaoValorInput(
     decimal? Minimo = null,
     decimal? Maximo = null,
     IReadOnlyList<OpcoesCondicionadasInput>? Entradas = null,
-    IReadOnlyList<string>? Fatos = null,
+    IReadOnlyList<string>? Dados = null,
     LimiteDeDataInput? DataMinima = null,
     LimiteDeDataInput? DataMaxima = null);
 
@@ -122,13 +122,13 @@ public sealed record RegrasDoCampoInput(
 }
 
 /// <summary>
-/// Um item do formulário, no processo e no modelo: o fato que o campo coleta, a posição na ordem de
+/// Um item do formulário, no processo e no modelo: o dado que o campo coleta, a posição na ordem de
 /// coleta, a apresentação e as regras do campo e a seção em que ele aparece. A apresentação ou as
 /// regras ausentes chegam ao domínio, que recusa o rótulo, o tipo de campo e a obrigatoriedade que
 /// faltam, cada um no caminho da parte a que pertence.
 /// </summary>
-public sealed record FatoColetadoInput(
-    string FatoCodigo,
+public sealed record DadoColetadoInput(
+    string DadoCodigo,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     int? Ordem,
@@ -206,7 +206,7 @@ public sealed record GrupoColetadoInput(
     ExibicaoEObrigatoriedadeInput? Regras,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
-    IReadOnlyList<FatoColetadoInput>? Subitens,
+    IReadOnlyList<DadoColetadoInput>? Subitens,
     string? PaginaCodigo = null)
 {
     /// <summary>O caminho das ocorrências no grupo, onde a recusa de mínimo e máximo se aponta.</summary>
@@ -230,7 +230,7 @@ public sealed record ApresentacaoDaPaginaInput(
 /// <summary>
 /// Uma página do formulário: seção (<c>SECAO</c>) ou bloco de sistema (<c>BLOCO</c>, com o bloco em
 /// <see cref="Bloco"/>), com a ordem, a <see cref="Apresentacao"/> e, na seção, a
-/// <see cref="Exibicao"/> condicional — predicado sobre fatos conhecidos antes dela. A apresentação ausente chega
+/// <see cref="Exibicao"/> condicional — predicado sobre dados conhecidos antes dela. A apresentação ausente chega
 /// ao domínio, que recusa o título que falta no caminho dela.
 /// </summary>
 public sealed record PaginaDoFormularioInput(

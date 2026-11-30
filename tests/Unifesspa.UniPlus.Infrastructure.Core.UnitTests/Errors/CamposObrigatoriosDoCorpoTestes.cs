@@ -9,6 +9,6 @@ internal sealed record DocumentoDoCorpo(AplicabilidadeDoCorpo Aplicabilidade, st
 internal sealed record AplicabilidadeDoCorpo(IReadOnlyList<CondicaoDoCorpo> Condicoes);
 
 internal sealed record CondicaoDoCorpo(
-    string Fato,
+    string Dado,
     [property: StringLength(5)] string Limitada,
     [property: Required(ErrorMessage = "A mensagem própria do contrato.")] string ComMensagem);

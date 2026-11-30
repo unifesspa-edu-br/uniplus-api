@@ -22,9 +22,9 @@ public sealed class PonteiroNoDocumentoTests
     [InlineData("fases[2].regraRecurso.procedimentos[1].alvo", "/cronograma/fases/2/regraRecurso/procedimentosDeRecurso/1/alvo")]
     [InlineData("fases[0].produtos[1].atoCodigo", "/cronograma/fases/0/publicacoesPrevistas/1/atoCodigo")]
     [InlineData("etapas[0].produtos[1].atoCodigo", "/etapas/0/publicacoesPrevistas/1/atoCodigo")]
-    [InlineData("formularios[1].itens[2].fatoCodigo", "/formularios/1/itens/2/codigoDoDado")]
+    [InlineData("formularios[1].itens[2].dadoCodigo", "/formularios/1/itens/2/codigoDoDado")]
     [InlineData("fases[0].regraRecurso.atoAncoraCodigo", "/cronograma/fases/0/regraRecurso/publicacaoDeReferenciaAtoCodigo")]
-    [InlineData("formularios[1].grupos[2].subitens[0].fatoCodigo", "/formularios/1/grupos/2/subitens/0/codigoDoDado")]
+    [InlineData("formularios[1].grupos[2].subitens[0].dadoCodigo", "/formularios/1/grupos/2/subitens/0/codigoDoDado")]
     [InlineData("etapas[2].faseCodigo", "/etapas/2/faseChave")]
     [InlineData("etapas[7].id", "/etapas/7/chave")]
     [InlineData("etapas[1].tipoEtapaOrigemId", "/etapas/1/tipoEtapaCodigo")]
@@ -50,13 +50,13 @@ public sealed class PonteiroNoDocumentoTests
     [InlineData("ordemDeRemanejamento.fallbackCodigo", "/ordemDeRemanejamento/destinoFinalCodigo")]
     [InlineData("ordemDeRemanejamento.ordens", "/ordemDeRemanejamento/destinos")]
     [InlineData("ordemDeRemanejamento.ordens[2].modalidadeDestinoCodigo", "/ordemDeRemanejamento/destinos/2/modalidadeDestinoCodigo")]
-    [InlineData("fada.fatoElegibilidadeCodigo", "/fada/codigoDoDadoDeElegibilidade")]
+    [InlineData("fada.dadoElegibilidadeCodigo", "/fada/codigoDoDadoDeElegibilidade")]
     [InlineData("fada.baseLegalId", "/fada/baseLegalCodigo")]
     [InlineData("atendimento.condicaoIds[1]", "/atendimento/condicoes/1/condicaoCodigo")]
     [InlineData("atendimento.recursoIds", "/atendimento/recursos")]
     [InlineData("atendimento.tipoDeficienciaIds[0]", "/atendimento/tiposDeficiencia/0/tipoDeficienciaCodigo")]
-    [InlineData("documentosExigidos.exigencias[1].fatosComprovados", "/documentosExigidos/exigencias/1/dadosComprovados")]
-    [InlineData("documentosExigidos.exigencias[1].fatosComprovados[0]", "/documentosExigidos/exigencias/1/dadosComprovados/0")]
+    [InlineData("documentosExigidos.exigencias[1].dadosComprovados", "/documentosExigidos/exigencias/1/dadosComprovados")]
+    [InlineData("documentosExigidos.exigencias[1].dadosComprovados[0]", "/documentosExigidos/exigencias/1/dadosComprovados/0")]
     [InlineData("documentosExigidos.exigencias[0].tipoDocumentoId", "/documentosExigidos/exigencias/0/tipoDocumentoCodigo")]
     [InlineData("documentosExigidos.exigencias[0].faseId", "/documentosExigidos/exigencias/0/faseChave")]
     [InlineData("exigencias[2].repeticaoPorGrupo", "/documentosExigidos/exigencias/2/repeticaoPorGrupo")]
@@ -114,7 +114,7 @@ public sealed class PonteiroNoDocumentoTests
     }
 
     [Theory(DisplayName = "O índice que não é a posição numérica do item é defeito de quem emitiu o campo, e a conversão lança")]
-    [InlineData("formularios[INSCRICAO].itens[2].fatoCodigo")]
+    [InlineData("formularios[INSCRICAO].itens[2].dadoCodigo")]
     [InlineData("cronograma.etapas[Prova].inicio")]
     [InlineData("distribuicaoVagas[3f2a].modalidades")]
     [InlineData("etapas[-1].nome")]
@@ -180,7 +180,7 @@ public sealed class PonteiroNoDocumentoTests
     [Theory(DisplayName = "A lista que a origem não guarda está na ordem do documento, e o índice fica como a regra o emitiu")]
     [InlineData("fases[0].bancasRequeridas[2]", "/cronograma/fases/2/bancasRequeridas/2")]
     [InlineData("etapas[1].bancas[5].regraDeDeliberacao", "/etapas/0/bancas/5/regraDeDeliberacao")]
-    [InlineData("formularios[4].itens[1].fatoCodigo", "/formularios/4/itens/1/codigoDoDado")]
+    [InlineData("formularios[4].itens[1].dadoCodigo", "/formularios/4/itens/1/codigoDoDado")]
     public void Converter_ListaSemLigacaoNaOrigem_MantemAPosicaoCanonica(string campo, string esperado) =>
         PonteiroNoDocumento.Converter(campo, DocumentoForaDaOrdemCanonica()).Should().Be(esperado);
 

@@ -35,7 +35,7 @@ internal static class ErrosDoDesempate
         new("CriterioDesempate.RegraTipoInvalido", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.criterio_desempate.regra_tipo_invalido", "A regra referenciada não é uma regra de desempate")),
         new("CriterioDesempate.EtapaRefObrigatorio", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.criterio_desempate.etapa_ref_obrigatorio", "EtapaRef é obrigatório para a regra DESEMPATE_MAIOR_NOTA_ETAPA")),
         new("CriterioDesempate.IdadeMinimaObrigatoria", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.criterio_desempate.idade_minima_obrigatoria", "IdadeMinima é obrigatória para a regra DESEMPATE_IDOSO")),
-        new("CriterioDesempate.PredicadoFatoIncompleto", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.criterio_desempate.predicado_fato_incompleto", "Fato, Operador e Valor são obrigatórios para a regra DESEMPATE_CONDICAO_SOBRE_DADO")),
+        new("CriterioDesempate.PredicadoDadoIncompleto", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.criterio_desempate.predicado_dado_incompleto", "Dado, Operador e Valor são obrigatórios para a regra DESEMPATE_CONDICAO_SOBRE_DADO")),
     ];
 
     /// <summary>Forma da ordem de áreas e coerência dela com o quadro de pesos por área congelado na classificação.</summary>

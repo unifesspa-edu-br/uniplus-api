@@ -8,8 +8,8 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 /// <summary>
 /// O aviso do pedido que a entrada em vigor de uma versão com acréscimo devolveu: vai ao solicitante e ao beneficiário.
-/// O fato é o par pedido e versão que o devolveu, único porque o pedido é devolvido uma vez por versão. O beneficiário
-/// que ainda não aceitou não tem identidade: entra pelo papel que ele tem no fato.
+/// O dado é o par pedido e versão que o devolveu, único porque o pedido é devolvido uma vez por versão. O beneficiário
+/// que ainda não aceitou não tem identidade: entra pelo papel que ele tem no dado.
 /// </summary>
 public sealed class AvisoDePedidoDevolvido
 {

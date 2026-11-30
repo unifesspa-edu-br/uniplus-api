@@ -78,7 +78,7 @@ public sealed class DocumentoAPublicarEnvioIntegrationTests : IClassFixture<Proc
     }
 
     /// <summary>
-    /// O que nenhum teste de unidade alcança: a URL emitida abre de fato o
+    /// O que nenhum teste de unidade alcança: a URL emitida abre de dado o
     /// objeto no storage. Um handler que devolvesse uma URL bem formada e
     /// inservível — chave errada, assinatura de outro método, bucket trocado —
     /// passaria em qualquer mock e falharia no primeiro clique do operador.

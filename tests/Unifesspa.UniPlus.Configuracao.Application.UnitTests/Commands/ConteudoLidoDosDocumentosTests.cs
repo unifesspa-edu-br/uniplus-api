@@ -82,7 +82,7 @@ public sealed class ConteudoLidoDosDocumentosTests
         ConteudoLido lido = leitura.Ler(new ConteudoDoModeloInput(null, [], [], [], [], null, ConjuntoDeDocumentosDoModeloBuilder.SoDocumentos(documento)));
 
         leitura.Recusas.Select(static e => e.Field).Should().Equal(
-            "conjuntoDeDocumentos.documentosExigidos[0].indeferimento.consequenciaDoDescumprimento", "conjuntoDeDocumentos.documentosExigidos[0].requisitos.prazoDeEmissao.escolha", "conjuntoDeDocumentos.documentosExigidos[0].porOpcao.fatoCodigo");
+            "conjuntoDeDocumentos.documentosExigidos[0].indeferimento.consequenciaDoDescumprimento", "conjuntoDeDocumentos.documentosExigidos[0].requisitos.prazoDeEmissao.escolha", "conjuntoDeDocumentos.documentosExigidos[0].porOpcao.dadoCodigo");
         lido.Documentos.DocumentosExigidos.Should().BeEmpty();
     }
 

@@ -9,7 +9,7 @@ internal sealed class ColetorDeCitacoes
     private readonly Dictionary<string, HashSet<string>> _subitensPorGrupo;
     private readonly Func<Guid, bool>? _incluir;
     private readonly HashSet<string> _doCandidato = new(StringComparer.Ordinal);
-    private readonly HashSet<(string Grupo, string Fato)> _deMembro = [];
+    private readonly HashSet<(string Grupo, string Dado)> _deMembro = [];
     private readonly HashSet<string> _repetidos = new(StringComparer.Ordinal);
 
     internal ColetorDeCitacoes(DefinicaoFormulario definicao, Func<Guid, bool>? incluir)
@@ -17,7 +17,7 @@ internal sealed class ColetorDeCitacoes
         _incluir = incluir;
         _subitensPorGrupo = definicao.Paginas.SelectMany(static e => e.Grupos).ToDictionary(
             static g => g.Codigo,
-            static g => g.Subitens.Select(static s => s.FatoCodigo).ToHashSet(StringComparer.Ordinal),
+            static g => g.Subitens.Select(static s => s.DadoCodigo).ToHashSet(StringComparer.Ordinal),
             StringComparer.Ordinal);
     }
 
@@ -62,15 +62,15 @@ internal sealed class ColetorDeCitacoes
 
     private void CitarGatilho(DocumentoExigido documento, string? repetido)
     {
-        foreach (string fato in documento.Condicoes.Select(static c => c.Fato))
+        foreach (string dado in documento.Condicoes.Select(static c => c.Dado))
         {
-            if (repetido is not null && _subitensPorGrupo.TryGetValue(repetido, out HashSet<string>? subitens) && subitens.Contains(fato))
+            if (repetido is not null && _subitensPorGrupo.TryGetValue(repetido, out HashSet<string>? subitens) && subitens.Contains(dado))
             {
-                _deMembro.Add((repetido, fato));
+                _deMembro.Add((repetido, dado));
             }
             else
             {
-                _doCandidato.Add(fato);
+                _doCandidato.Add(dado);
             }
         }
     }

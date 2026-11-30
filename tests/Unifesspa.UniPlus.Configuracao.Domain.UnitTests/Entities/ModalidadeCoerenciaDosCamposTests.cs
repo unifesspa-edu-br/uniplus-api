@@ -235,7 +235,7 @@ public sealed class ModalidadeCoerenciaDosCamposTests
     {
         Result<Modalidade> r = Criar("PSIQ_COTA", d => d.ComoCotaReservada() with
         {
-            RegraDeAplicabilidade = Clausulas([(OpcaoPelasCotasDaLei.Fato, true), ("PCD", true)], [("QUILOMBOLA", true)]),
+            RegraDeAplicabilidade = Clausulas([(OpcaoPelasCotasDaLei.Dado, true), ("PCD", true)], [("QUILOMBOLA", true)]),
         });
 
         ConferirRecusaDaRegra(r, ModalidadeErrorCodes.CotaSemOpcaoPelasCotasDaLei, "PSIQ_COTA");
@@ -266,7 +266,7 @@ public sealed class ModalidadeCoerenciaDosCamposTests
     {
         Criar("PSIQ_COTA", d => d.ComoCotaReservada() with
         {
-            RegraDeAplicabilidade = Clausulas([(OpcaoPelasCotasDaLei.Fato, true), ("PCD", true)], [(OpcaoPelasCotasDaLei.Fato, true), ("QUILOMBOLA", true)]),
+            RegraDeAplicabilidade = Clausulas([(OpcaoPelasCotasDaLei.Dado, true), ("PCD", true)], [(OpcaoPelasCotasDaLei.Dado, true), ("QUILOMBOLA", true)]),
         })
             .IsSuccess.Should().BeTrue();
         Criar("PSIQ_AA", d => d.ComoAcaoAfirmativa("DESTINO_UNICO") with
@@ -322,7 +322,7 @@ public sealed class ModalidadeCoerenciaDosCamposTests
     {
         FieldError erro = resultado.Errors.Should().ContainSingle(e => e.Error.Code == codigoDaRecusa).Which;
         erro.Field.Should().Be("regraDeAplicabilidade");
-        erro.Error.Message.Should().NotContain(OpcaoPelasCotasDaLei.Fato)
+        erro.Error.Message.Should().NotContain(OpcaoPelasCotasDaLei.Dado)
             .And.NotContainEquivalentOf("cláusula")
             .And.NotContain(codigoDaModalidade);
     }

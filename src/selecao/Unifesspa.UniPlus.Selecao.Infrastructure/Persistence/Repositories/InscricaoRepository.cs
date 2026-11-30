@@ -24,8 +24,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// num <c>ValueConverter</c> síncrono.
 /// </summary>
 /// <remarks>
-/// As respostas ficam uma linha por valor (ADR-0141), guiadas pela definição de cada fato. A gravação
-/// sincroniza as linhas pela chave natural — ocorrência, fato e posição —, então uma linha que não
+/// As respostas ficam uma linha por valor (ADR-0141), guiadas pela definição de cada dado. A gravação
+/// sincroniza as linhas pela chave natural — ocorrência, dado e posição —, então uma linha que não
 /// mudou continua a mesma e nenhuma colide com o índice único dentro da mesma gravação.
 /// </remarks>
 public sealed class InscricaoRepository : IInscricaoRepository
@@ -110,13 +110,13 @@ public sealed class InscricaoRepository : IInscricaoRepository
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<RespostaIdentificadora?> LocalizarIdentificadorAsync(
-        Guid inscricaoId, string fatoCodigo, string? grupoCodigo, string? ocorrenciaId, CancellationToken cancellationToken = default)
+        Guid inscricaoId, string dadoCodigo, string? grupoCodigo, string? ocorrenciaId, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fatoCodigo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dadoCodigo);
 
         if (grupoCodigo is null)
         {
-            return await RespostaIdentificadoraAsync(inscricaoId, fatoCodigo, null, cancellationToken).ConfigureAwait(false);
+            return await RespostaIdentificadoraAsync(inscricaoId, dadoCodigo, null, cancellationToken).ConfigureAwait(false);
         }
 
         Guid? ocorrencia = ocorrenciaId is null
@@ -125,7 +125,7 @@ public sealed class InscricaoRepository : IInscricaoRepository
 
         return ocorrencia is null
             ? null
-            : await RespostaIdentificadoraAsync(inscricaoId, fatoCodigo, ocorrencia, cancellationToken).ConfigureAwait(false);
+            : await RespostaIdentificadoraAsync(inscricaoId, dadoCodigo, ocorrencia, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string?> LerIdentificadorAsync(Guid respostaId, CancellationToken cancellationToken = default)
@@ -246,12 +246,12 @@ public sealed class InscricaoRepository : IInscricaoRepository
             .ConfigureAwait(false);
 
     private async Task<RespostaIdentificadora?> RespostaIdentificadoraAsync(
-        Guid inscricaoId, string fatoCodigo, Guid? ocorrencia, CancellationToken cancellationToken)
+        Guid inscricaoId, string dadoCodigo, Guid? ocorrencia, CancellationToken cancellationToken)
     {
         Guid? resposta = await _dbContext.RespostasDaInscricao
             .AsNoTracking()
             .Where(r => r.InscricaoId == inscricaoId
-                && r.FatoCodigo == fatoCodigo
+                && r.DadoCodigo == dadoCodigo
                 && r.OcorrenciaId == ocorrencia
                 && r.Origem == OrigemDaResposta.Informada
                 && r.ValorCifrado != null)

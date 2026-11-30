@@ -31,7 +31,7 @@ internal static class LeituraDasExigencias
 
     /// <summary>
     /// Não valida <c>exigidoNaFaseId</c> contra as fases decodificadas na mesma passagem: a checagem seria
-    /// redundante, como a de <see cref="ReferenciaTemporalFatos.FaseId"/>. A resolução acontece no domínio, ao
+    /// redundante, como a de <see cref="ReferenciaTemporalDados.FaseId"/>. A resolução acontece no domínio, ao
     /// reidratar a configuração, que enxerga o mesmo Id congelado que a exigência e a política referenciam.
     /// </summary>
     internal static IReadOnlyList<DocumentoExigido> LerExigencias(LeitorEnvelope leitor, JsonObject bloco)
@@ -99,7 +99,7 @@ internal static class LeituraDasExigencias
 
     private static ComplementosDaExigencia? LerComplementos(LeitorEnvelope leitor, JsonObject item, string path)
     {
-        IReadOnlyList<string> fatosComprovados = leitor.Textos(item, "dadosComprovados", path);
+        IReadOnlyList<string> dadosComprovados = leitor.Textos(item, "dadosComprovados", path);
         IReadOnlyList<CondicaoGatilho> condicoes = LeituraDasCondicoes.LerCondicaoGatilho(leitor, item, path);
         IReadOnlyList<DocumentoExigidoBaseLegal> basesLegais = LeituraDosFormatosEBasesLegais.LerBasesLegais(leitor, item, path);
         PrazoDeEmissao? prazoDeEmissao = LeituraDoPrazoEDaValidade.LerPrazo(leitor, item, path);
@@ -109,7 +109,7 @@ internal static class LeituraDasExigencias
 
         return leitor.Falhou
             ? null
-            : new ComplementosDaExigencia(fatosComprovados, condicoes, basesLegais, prazoDeEmissao, validade, formatosPermitidos!, modelo);
+            : new ComplementosDaExigencia(dadosComprovados, condicoes, basesLegais, prazoDeEmissao, validade, formatosPermitidos!, modelo);
     }
 
     private static DocumentoExigido Reidratar(
@@ -124,10 +124,10 @@ internal static class LeituraDasExigencias
             new AplicabilidadeDaExigencia(d.Aplicabilidade, c.Condicoes),
             new IndeferimentoDoDocumento(d.Obrigatorio, d.ConsequenciaDoDescumprimento, c.BasesLegais),
             new RequisitosDoDocumento(c.FormatosPermitidos, d.TamanhoMaximoBytes, c.Modelo, c.PrazoDeEmissao, c.Validade),
-            c.FatosComprovados));
+            c.DadosComprovados));
 
     private sealed record ComplementosDaExigencia(
-        IReadOnlyList<string> FatosComprovados,
+        IReadOnlyList<string> DadosComprovados,
         IReadOnlyList<CondicaoGatilho> Condicoes,
         IReadOnlyList<DocumentoExigidoBaseLegal> BasesLegais,
         PrazoDeEmissao? PrazoDeEmissao,

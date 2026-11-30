@@ -34,15 +34,15 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </remarks>
 public static class DerivacoesDaOferta
 {
-    /// <summary>Se o fato é derivado pela oferta, e não pela configuração do processo.</summary>
-    public static bool Deriva(string codigoFato) =>
-        string.Equals(codigoFato, ModalidadeDoCandidato.Fato, StringComparison.Ordinal)
-        || string.Equals(codigoFato, OpcaoPelasCotasDaLei.Fato, StringComparison.Ordinal);
+    /// <summary>Se o dado é derivado pela oferta, e não pela configuração do processo.</summary>
+    public static bool Deriva(string codigoDado) =>
+        string.Equals(codigoDado, ModalidadeDoCandidato.Dado, StringComparison.Ordinal)
+        || string.Equals(codigoDado, OpcaoPelasCotasDaLei.Dado, StringComparison.Ordinal);
 
-    /// <summary>A recusa de configurar no processo um fato que a oferta deriva.</summary>
+    /// <summary>A recusa de configurar no processo um dado que a oferta deriva.</summary>
     public static DomainError RecusaDeConfiguracao() => new(
         ProcessoSeletivoErrorCodes.DerivacaoDaOferta,
-        "O fato é derivado das modalidades que o processo oferta, e não se configura no processo.");
+        "O dado é derivado das modalidades que o processo oferta, e não se configura no processo.");
 
     /// <summary>
     /// A distribuição de vagas que vale para quem escolheu uma ou mais ofertas de curso — a 1ª e a 2ª
@@ -66,8 +66,8 @@ public static class DerivacoesDaOferta
     /// As derivações efetivas: as que o processo configura e, havendo modalidade ofertada, as da
     /// oferta.
     /// </summary>
-    public static IReadOnlyList<ConfiguracaoDerivacaoFato> Efetivas(
-        IEnumerable<ConfiguracaoDerivacaoFato> configuradas,
+    public static IReadOnlyList<ConfiguracaoDerivacaoDado> Efetivas(
+        IEnumerable<ConfiguracaoDerivacaoDado> configuradas,
         IEnumerable<ConfiguracaoDistribuicaoVagas> distribuicao)
     {
         ArgumentNullException.ThrowIfNull(distribuicao);
@@ -75,19 +75,19 @@ public static class DerivacoesDaOferta
     }
 
     /// <summary>As derivações efetivas a partir das modalidades ofertadas, de todas as ofertas.</summary>
-    public static IReadOnlyList<ConfiguracaoDerivacaoFato> Efetivas(
-        IEnumerable<ConfiguracaoDerivacaoFato> configuradas,
+    public static IReadOnlyList<ConfiguracaoDerivacaoDado> Efetivas(
+        IEnumerable<ConfiguracaoDerivacaoDado> configuradas,
         IEnumerable<ModalidadeSelecionada> modalidades)
     {
         ArgumentNullException.ThrowIfNull(configuradas);
         ArgumentNullException.ThrowIfNull(modalidades);
 
-        List<ConfiguracaoDerivacaoFato> efetivas = [.. configuradas];
+        List<ConfiguracaoDerivacaoDado> efetivas = [.. configuradas];
         AcrescentarDerivacoesDaOferta(efetivas, [.. modalidades]);
         return efetivas;
     }
 
-    private static void AcrescentarDerivacoesDaOferta(List<ConfiguracaoDerivacaoFato> efetivas, List<ModalidadeSelecionada> ofertadas)
+    private static void AcrescentarDerivacoesDaOferta(List<ConfiguracaoDerivacaoDado> efetivas, List<ModalidadeSelecionada> ofertadas)
     {
         List<(string? Contribui, PredicadoDnf Quando)> regras =
             [.. RegrasNaOferta(ofertadas).Select(static r => ((string?)r.Modalidade.Codigo, r.Regra))];
@@ -96,24 +96,24 @@ public static class DerivacoesDaOferta
             return;
         }
 
-        if (OfertaCotaDaLei(ofertadas) && regras.Exists(static r => r.Quando.FatosCitados.Contains(OpcaoPelasCotasDaLei.Fato)))
+        if (OfertaCotaDaLei(ofertadas) && regras.Exists(static r => r.Quando.DadosCitados.Contains(OpcaoPelasCotasDaLei.Dado)))
         {
             AcrescentarDerivacoesDaOpcao(efetivas);
         }
 
-        efetivas.Add(Derivacao(ModalidadeDoCandidato.Fato, regras));
+        efetivas.Add(Derivacao(ModalidadeDoCandidato.Dado, regras));
     }
 
-    private static void AcrescentarDerivacoesDaOpcao(List<ConfiguracaoDerivacaoFato> efetivas)
+    private static void AcrescentarDerivacoesDaOpcao(List<ConfiguracaoDerivacaoDado> efetivas)
     {
-        efetivas.Add(Derivacao(OpcaoPelasCotasDaLei.Fato, [.. OpcaoPelasCotasDaLei.RegrasDaOpcao.Select(static r => (r.Contribui, r.Quando))]));
+        efetivas.Add(Derivacao(OpcaoPelasCotasDaLei.Dado, [.. OpcaoPelasCotasDaLei.RegrasDaOpcao.Select(static r => (r.Contribui, r.Quando))]));
 
         // A opção depende do egresso de escola pública. A regra dele é a do sistema, fixa no código
         // e igual à padrão do catálogo, por isso vale sem cópia quando o processo não configura
         // outra. A que o processo configura, vinda do modelo ou do operador, prevalece.
-        if (!efetivas.Exists(static d => string.Equals(d.CodigoFato, OrigemEscolar.FatoEgresso, StringComparison.Ordinal)))
+        if (!efetivas.Exists(static d => string.Equals(d.CodigoDado, OrigemEscolar.DadoEgresso, StringComparison.Ordinal)))
         {
-            efetivas.Add(Derivacao(OrigemEscolar.FatoEgresso, [.. OrigemEscolar.RegrasDoEgresso.Select(static r => (r.Contribui, r.Quando))]));
+            efetivas.Add(Derivacao(OrigemEscolar.DadoEgresso, [.. OrigemEscolar.RegrasDoEgresso.Select(static r => (r.Contribui, r.Quando))]));
         }
     }
 
@@ -177,7 +177,7 @@ public static class DerivacoesDaOferta
             : PredicadoDnf.CriarDeCondicoesAgrupadas(
                 [.. clausulas.SelectMany(static (restantes, indice) => restantes.Select(condicao => (indice, condicao)))]).Value!;
 
-    /// <summary>As condições da cláusula que ainda dependem de outros fatos; nulo quando a cláusula não vale com a opção falsa.</summary>
+    /// <summary>As condições da cláusula que ainda dependem de outros dados; nulo quando a cláusula não vale com a opção falsa.</summary>
     private static List<CondicaoDnf>? RestantesDaClausula(ClausulaDnf clausula)
     {
         List<CondicaoDnf> restantes = [];
@@ -199,7 +199,7 @@ public static class DerivacoesDaOferta
     /// <summary>O valor da condição sobre a opção pelas cotas valendo falso; nulo na que não é sobre ela.</summary>
     private static bool? ComOpcaoFalsa(CondicaoDnf condicao)
     {
-        if (!string.Equals(condicao.Fato, OpcaoPelasCotasDaLei.Fato, StringComparison.Ordinal)
+        if (!string.Equals(condicao.Dado, OpcaoPelasCotasDaLei.Dado, StringComparison.Ordinal)
             || condicao.Valor.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
         {
             return null;
@@ -214,12 +214,12 @@ public static class DerivacoesDaOferta
         };
     }
 
-    private static ConfiguracaoDerivacaoFato Derivacao(string codigoFato, IReadOnlyList<(string? Contribui, PredicadoDnf Quando)> regras) =>
-        ConfiguracaoDerivacaoFato.Criar(
-            codigoFato,
+    private static ConfiguracaoDerivacaoDado Derivacao(string codigoDado, IReadOnlyList<(string? Contribui, PredicadoDnf Quando)> regras) =>
+        ConfiguracaoDerivacaoDado.Criar(
+            codigoDado,
             [.. regras.Select(static (regra, ordem) => RegraDerivacaoConfigurada.Criar(
                 ordem,
                 regra.Contribui,
                 [.. regra.Quando.Clausulas.SelectMany(static (clausula, indice) => clausula.Condicoes.Select(c =>
-                    CondicaoRegraDerivacao.Criar(indice, c.Fato, c.Operador, c.Valor).Value!))]).Value!)]).Value!;
+                    CondicaoRegraDerivacao.Criar(indice, c.Dado, c.Operador, c.Valor).Value!))]).Value!)]).Value!;
 }

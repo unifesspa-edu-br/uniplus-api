@@ -84,6 +84,6 @@ public sealed class ConfiguracaoDeclarada
     }
 
     /// <summary>As derivações configuradas e as que a oferta de vagas define.</summary>
-    public IReadOnlyList<ConfiguracaoDerivacaoFato> DerivacoesEfetivas() =>
+    public IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesEfetivas() =>
         DerivacoesDaOferta.Efetivas(Coleta.RegrasDerivacao, Vagas.DistribuicaoVagas);
 }

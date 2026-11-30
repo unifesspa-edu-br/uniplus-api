@@ -29,47 +29,47 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Cobertura do congelamento de metadado de fato (congelamento dos parâmetros na publicação, UNI-REQ-0019) em
+/// Cobertura do congelamento de metadado de dado (congelamento dos parâmetros na publicação, UNI-REQ-0019) em
 /// <see cref="PublicarProcessoSeletivoCommandHandler"/>: o resultado da resolução alimenta
-/// <see cref="EntradaCanonicalizacao.MetadadosFatosCongelados"/>, e um código de fato que não
+/// <see cref="EntradaCanonicalizacao.MetadadosDadosCongelados"/>, e um código de dado que não
 /// resolve no catálogo aborta a publicação com um erro nomeado ANTES de canonicalizar.
 /// </summary>
 /// <remarks>
-/// <see cref="IFatoCandidatoReader.ListarAsync"/> é consultado
+/// <see cref="IDadoCandidatoReader.ListarAsync"/> é consultado
 /// UMA vez por congelamento, sempre — mesmo sem condição de gatilho — porque a verificação de valor
-/// inativo do domínio precisa do catálogo inteiro independente de o processo ter fato coletado
+/// inativo do domínio precisa do catálogo inteiro independente de o processo ter dado coletado
 /// ou gatilho. É esse catálogo compartilhado, e não <c>ObterPorCodigoAsync</c> por código,
-/// que <see cref="ResolvedorMetadadosFatosCongelados"/> consulta.
+/// que <see cref="ResolvedorMetadadosDadosCongelados"/> consulta.
 /// </remarks>
 public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
 {
     private static readonly string HashFixo = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
 
     private static ProcessoSeletivo NovoProcessoConforme(out Guid faseId) =>
-        ProcessoSeletivoConformeBuilder.Criar("PS Metadado de Fato", out faseId);
+        ProcessoSeletivoConformeBuilder.Criar("PS Metadado de Dado", out faseId);
 
-    private static DocumentoExigido ExigenciaComGatilhoPorFato(Guid faseId, string fato) =>
+    private static DocumentoExigido ExigenciaComGatilhoPorDado(Guid faseId, string dado) =>
         DocumentoExigidoDeTeste.Novo()
             .NaFase(faseId)
             .ComTipoDeOrigem(CadastrosVivos.IdentidadeDe("LAUDO_MEDICO"))
             .ComTipo("DECLARACAO", "Declaração", "PESSOAL")
-            .Condicional([CondicaoGatilho.Criar(0, fato, Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!])
+            .Condicional([CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement("AC")).Value!])
             .ComBasesLegais([DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!])
             .NoFormulario(PapelDoFormularioDeTeste.Inscricao)
             .Criar().Value!;
 
-    private static FatoCandidatoView FatoModalidade() => new(
+    private static DadoCandidatoView DadoModalidade() => new(
         Id: Guid.CreateVersion7(),
         Codigo: "MODALIDADE",
         Nome: "Modalidade de concorrência",
-        Descricao: "Descrição do fato.",
+        Descricao: "Descrição do dado.",
         Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao),
-        Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado),
+        Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado),
         Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
         ValoresDominio: null,
         PontoResolucao: "INSCRICAO",
         Binding: "REGRA_DE_CALCULO:MODALIDADE",
-        ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Modalidade), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+        ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Modalidade), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
     private sealed record Mocks(
         IProcessoSeletivoRepository ProcessoRepository,
@@ -77,7 +77,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         ISnapshotPublicacaoCanonicalizer Canonicalizer,
         ITipoAtoPublicadoReader TipoDeAtoReader,
         IObrigatoriedadeLegalRepository ObrigatoriedadeLegalRepository,
-        IFatoCandidatoReader FatoCandidatoReader);
+        IDadoCandidatoReader DadoCandidatoReader);
 
     private static (Mocks Mocks, DocumentoAPublicar Documento) NovosMocks(ProcessoSeletivo processo, Action<EntradaCanonicalizacao>? captura = null)
     {
@@ -133,10 +133,10 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         return reader;
     }
 
-    private static IFatoCandidatoReader CatalogoDeTeste()
+    private static IDadoCandidatoReader CatalogoDeTeste()
     {
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
-        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Fatos);
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
+        reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Dados);
         return reader;
     }
 
@@ -260,7 +260,7 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
             .ComUsuario(UsuarioDoHandler())
             .ComTiposDeAto(mocks.TipoDeAtoReader)
             .ComObrigatoriedadesLegais(mocks.ObrigatoriedadeLegalRepository)
-            .ComCatalogoDeFatos(mocks.FatoCandidatoReader)
+            .ComCatalogoDeDados(mocks.DadoCandidatoReader)
             .ComRelogio(TimeProvider.System);
 
     private static IUserContext UsuarioDoHandler()

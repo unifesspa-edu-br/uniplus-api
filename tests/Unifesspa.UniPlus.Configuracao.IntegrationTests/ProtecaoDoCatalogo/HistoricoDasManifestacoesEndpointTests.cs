@@ -80,10 +80,10 @@ public sealed class HistoricoDasManifestacoesEndpointTests : ManifestacaoDaProte
         await PrepararTodosAsync();
         using HttpClient client = Fixture.Factory.CreateClient();
 
-        HttpResponseMessage inexistente = await Enviar(client, HttpMethod.Get, $"{Base}/fatos/{Guid.NewGuid()}/manifestacoes", Betina);
-        HttpResponseMessage mantenedora = await Enviar(client, HttpMethod.Get, $"{Base}/fatos/{Guid.NewGuid()}/manifestacoes", Isabella);
+        HttpResponseMessage inexistente = await Enviar(client, HttpMethod.Get, $"{Base}/dados/{Guid.NewGuid()}/manifestacoes", Betina);
+        HttpResponseMessage mantenedora = await Enviar(client, HttpMethod.Get, $"{Base}/dados/{Guid.NewGuid()}/manifestacoes", Isabella);
 
-        await RespostaDeNaoEncontrado.ConferirAsync(inexistente, "uniplus.configuracao.fato_candidato.nao_encontrado");
+        await RespostaDeNaoEncontrado.ConferirAsync(inexistente, "uniplus.configuracao.dado_candidato.nao_encontrado");
         mantenedora.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 

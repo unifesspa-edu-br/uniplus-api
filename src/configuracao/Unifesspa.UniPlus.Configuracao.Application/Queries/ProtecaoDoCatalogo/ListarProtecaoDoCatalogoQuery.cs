@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Configuracao.Application.DTOs;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Os tipos de documento e fatos do catálogo que ainda não têm a proteção aprovada (ADR-0153), dos dois
+/// Os tipos de documento e dados do catálogo que ainda não têm a proteção aprovada (ADR-0153), dos dois
 /// cadastros, ordenados por cadastro e código. O volume é o do catálogo, portanto a leitura não é paginada.
 /// </summary>
 /// <param name="Situacao">Token canônico opcional (<c>PENDENTE</c>, <c>SOLICITADA</c>, <c>AJUSTE_RECOMENDADO</c> ou <c>DEVOLVIDA</c>) que restringe a lista.</param>

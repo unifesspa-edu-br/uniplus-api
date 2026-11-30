@@ -29,6 +29,6 @@ internal static class RegrasDoFada
         HashSet<string> novosMunicipios = [.. (configuracaoDoFada?.Municipios ?? []).Select(static m => m.CodigoIbge)];
         return configuracao.Coleta.Campos
             .Where(static f => f.OrigemValores == OrigemValoresColeta.MunicipiosDoFada)
-            .Any(f => ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, f.FatoCodigo, novosMunicipios));
+            .Any(f => ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, f.DadoCodigo, novosMunicipios));
     }
 }

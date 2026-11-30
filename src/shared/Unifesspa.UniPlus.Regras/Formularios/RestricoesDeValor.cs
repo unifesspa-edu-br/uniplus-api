@@ -16,14 +16,14 @@ public static class RestricoesDeValor
 {
     /// <summary>
     /// O tipo de restrição que o administrador declara pelo código; nulo quando o código é desconhecido e para o
-    /// formato de texto, que vem do fato no catálogo e não se declara no item.
+    /// formato de texto, que vem do dado no catálogo e não se declara no item.
     /// </summary>
     public static TipoRestricaoValor? TipoDeclarado(string? codigo) =>
         CatalogoDe<TipoRestricaoValor>.TentarObter(codigo, out TipoRestricaoValor tipo) && EhDeclaravel(tipo)
             ? tipo
             : null;
 
-    /// <summary>Se o administrador declara o tipo no item: só o formato de texto, que vem do fato, fica de fora.</summary>
+    /// <summary>Se o administrador declara o tipo no item: só o formato de texto, que vem do dado, fica de fora.</summary>
     public static bool EhDeclaravel(TipoRestricaoValor tipo) => tipo != TipoRestricaoValor.FormatoTexto;
 
     public static Result<RestricaoValor> Faixa(decimal? minimo, decimal? maximo) =>
@@ -58,20 +58,20 @@ public static class RestricoesDeValor
             .Select(static grupo => new FieldError(
                 $"entradas[{grupo.Posicao}].valores", new DomainError(RestricaoValorErrorCodes.OpcoesVazias, grupo.Violacao!)))];
 
-    public static Result<RestricaoValor> DasRespostas(IReadOnlyCollection<string> fatos)
+    public static Result<RestricaoValor> DasRespostas(IReadOnlyCollection<string> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        return OpcoesDasRespostas.Violacao(fatos) is { } violacao
-            ? Recusa(RestricaoValorErrorCodes.FatosVazios, violacao)
-            : Result<RestricaoValor>.Success(new OpcoesDasRespostas(fatos));
+        ArgumentNullException.ThrowIfNull(dados);
+        return OpcoesDasRespostas.Violacao(dados) is { } violacao
+            ? Recusa(RestricaoValorErrorCodes.DadosVazios, violacao)
+            : Result<RestricaoValor>.Success(new OpcoesDasRespostas(dados));
     }
 
-    public static Result<RestricaoValor> DaUf(IReadOnlyCollection<string> fatos)
+    public static Result<RestricaoValor> DaUf(IReadOnlyCollection<string> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        return MunicipiosDaUf.Violacao(fatos) is { } violacao
-            ? Recusa(RestricaoValorErrorCodes.FatosVazios, violacao)
-            : Result<RestricaoValor>.Success(new MunicipiosDaUf(fatos.Single()));
+        ArgumentNullException.ThrowIfNull(dados);
+        return MunicipiosDaUf.Violacao(dados) is { } violacao
+            ? Recusa(RestricaoValorErrorCodes.DadosVazios, violacao)
+            : Result<RestricaoValor>.Success(new MunicipiosDaUf(dados.Single()));
     }
 
     public static Result<RestricaoValor> FaixaDeData(LimiteDeData? minima, LimiteDeData? maxima) =>

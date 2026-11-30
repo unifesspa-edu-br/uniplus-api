@@ -16,8 +16,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 
 /// <summary>
 /// A consulta de conformidade legal de um processo, do gravado ou do rascunho: o dia de referência e a avaliação pelo mesmo
@@ -28,7 +28,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 public sealed class ConsultaDaConformidadeLegal(
     ConferenciaDeConformidadeLegal conferencia,
     IResolvedorFusoInstitucional resolvedorFuso,
-    IFatoCandidatoReader fatoCandidatoReader)
+    IDadoCandidatoReader dadoCandidatoReader)
 {
     /// <summary>
     /// Sem data explícita, a consulta responde pelo mesmo dia que o gate de publicação usaria. A origem dos candidatos só é lida
@@ -47,10 +47,10 @@ public sealed class ConsultaDaConformidadeLegal(
     internal async Task<Result<ConformidadeLegalProcessoSeletivoDto>> AvaliarAsync(
         ProcessoSeletivo processo, string codigoDoTipoDeProcesso, DateOnly dia, CancellationToken cancellationToken)
     {
-        FatosDeModalidade fatosDeModalidade = VocabularioDeFatos.ComValoresDeModalidade(
-            await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false));
+        DadosDeModalidade dadosDeModalidade = VocabularioDeDados.ComValoresDeModalidade(
+            await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false));
         ConformidadeLegalLevantada levantada = await conferencia
-            .LevantarAsync(processo, codigoDoTipoDeProcesso, dia, fatosDeModalidade, cancellationToken)
+            .LevantarAsync(processo, codigoDoTipoDeProcesso, dia, dadosDeModalidade, cancellationToken)
             .ConfigureAwait(false);
 
         return Result<ConformidadeLegalProcessoSeletivoDto>.Success(new ConformidadeLegalProcessoSeletivoDto(
@@ -102,7 +102,7 @@ public sealed class ConsultaDaConformidadeLegal(
     private static Result<DateTimeOffset> InicioDoPeriodoDeInscricao(
         ProcessoSeletivo processo, OrigemCandidatos? origem, DateTimeOffset? periodoInscricaoInformado)
     {
-        FaseCronograma? ancora = ReferenciaTemporalDosFatos.FaseQueAncoraOPeriodoDeInscricao(processo.Declaracao());
+        FaseCronograma? ancora = ReferenciaTemporalDosDados.FaseQueAncoraOPeriodoDeInscricao(processo.Declaracao());
 
         return ancora is null
             ? InicioDoPeriodoSemFaseDeColeta(processo, origem, periodoInscricaoInformado)

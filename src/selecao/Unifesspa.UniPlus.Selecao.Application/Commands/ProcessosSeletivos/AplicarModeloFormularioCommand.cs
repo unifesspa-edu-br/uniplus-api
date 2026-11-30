@@ -24,21 +24,21 @@ public sealed record AplicacaoDeModeloInput(
     string? FormularioCodigo);
 
 /// <summary>
-/// O que a aplicação fez além de copiar: o código do formulário que recebeu a cópia, os fatos que vieram de
+/// O que a aplicação fez além de copiar: o código do formulário que recebeu a cópia, os dados que vieram de
 /// outro formulário para a inscrição, os que ficaram na inscrição e saíram da cópia, as partes descartadas por mudança no catálogo e as
 /// derivações copiadas do catálogo ou mantidas como o processo já as tinha.
 /// </summary>
 public sealed record AplicacaoDeModeloDto(
     string FormularioCodigo,
-    IReadOnlyList<string> FatosTrazidosParaAInscricao,
-    IReadOnlyList<string> FatosMantidosNaInscricao,
+    IReadOnlyList<string> DadosTrazidosParaAInscricao,
+    IReadOnlyList<string> DadosMantidosNaInscricao,
     IReadOnlyList<ParteDescartadaDto> Descartados,
     IReadOnlyList<string> DerivacoesCopiadas,
     IReadOnlyList<string> DerivacoesMantidas);
 
 /// <summary>
-/// Uma parte do modelo que ficou fora da cópia: o item (<c>ITEM</c>, pelo fato), o grupo repetível
-/// (<c>GRUPO</c>, pelo código, quando um campo dele saiu) ou o termo (<c>TERMO</c>, pelo código), com o motivo — <c>FATO_DESATIVADO</c>, <c>FATO_NAO_COLETAVEL</c> ou
+/// Uma parte do modelo que ficou fora da cópia: o item (<c>ITEM</c>, pelo dado), o grupo repetível
+/// (<c>GRUPO</c>, pelo código, quando um campo dele saiu) ou o termo (<c>TERMO</c>, pelo código), com o motivo — <c>DADO_DESATIVADO</c>, <c>DADO_NAO_COLETAVEL</c> ou
 /// <c>VERSAO_DE_TERMO_REMOVIDA</c>. A correção é editar o modelo.
 /// </summary>
 public sealed record ParteDescartadaDto(string Parte, string Codigo, string Motivo);

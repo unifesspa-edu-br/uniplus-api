@@ -4,15 +4,15 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// As regras de um formulário, recortadas da definição do processo, que junta todos os formulários
-/// porque o formulário seguinte cita os fatos e os derivados do anterior. O recorte traz as páginas e os
+/// porque o formulário seguinte cita os dados e os derivados do anterior. O recorte traz as páginas e os
 /// termos do formulário, as derivações e os agregados que eles citam — com o fechamento das
-/// dependências — e, como <see cref="Pressupostos"/>, os fatos citados que o recorte não produz: os de
+/// dependências — e, como <see cref="Pressupostos"/>, os dados citados que o recorte não produz: os de
 /// outro formulário e os do sistema, que o interpretador recebe como já conhecidos (ADR-0139).
 /// </summary>
 /// <remarks>
 /// Só o que o formulário cita sai: a derivação que nenhuma regra do recorte alcança fica de fora, como
 /// o resto das regras de derivação do processo. O agregado sobre grupo de outro formulário não se
-/// calcula no recorte, que não tem o grupo; ele é pressuposto, como o fato que vem de antes.
+/// calcula no recorte, que não tem o grupo; ele é pressuposto, como o dado que vem de antes.
 /// </remarks>
 public sealed record RecorteDoFormulario(FormularioPortavel Regras, IReadOnlyList<string> Pressupostos)
 {
@@ -53,7 +53,7 @@ public sealed record RecorteDoFormulario(FormularioPortavel Regras, IReadOnlyLis
         DefinicaoFormulario recortada = new(
             paginas,
             termos,
-            [.. definicao.Derivacoes.Where(d => fechamento.Derivacoes.Contains(d.CodigoFato))],
+            [.. definicao.Derivacoes.Where(d => fechamento.Derivacoes.Contains(d.CodigoDado))],
             [.. definicao.Agregados.Where(a => fechamento.Agregados.Contains(a.Codigo))]);
 
         IReadOnlyDictionary<string, IReadOnlySet<string>>? ofertasDoRecorte = ofertas?
@@ -64,8 +64,8 @@ public sealed record RecorteDoFormulario(FormularioPortavel Regras, IReadOnlyLis
     }
 
     private static IEnumerable<string> CitadosPeloFormulario(IEnumerable<DefinicaoPagina> paginas, IEnumerable<DefinicaoTermo> termos) =>
-        paginas.SelectMany(static e => (e.Exibicao?.FatosCitados ?? [])
-                .Concat(e.Itens.SelectMany(static i => i.FatosCitados))
-                .Concat(e.Grupos.SelectMany(static g => g.FatosDoCandidatoCitados)))
-            .Concat(termos.SelectMany(static t => (t.Exibicao?.FatosCitados ?? []).Concat(t.Obrigatoriedade.FatosCitados)));
+        paginas.SelectMany(static e => (e.Exibicao?.DadosCitados ?? [])
+                .Concat(e.Itens.SelectMany(static i => i.DadosCitados))
+                .Concat(e.Grupos.SelectMany(static g => g.DadosDoCandidatoCitados)))
+            .Concat(termos.SelectMany(static t => (t.Exibicao?.DadosCitados ?? []).Concat(t.Obrigatoriedade.DadosCitados)));
 }

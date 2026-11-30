@@ -24,7 +24,7 @@ public sealed class RevisaoVencidaNoHostTests : RevisaoDasConcessoesNoHostTestBa
         """
         CREATE OR REPLACE FUNCTION autorizacao.falha_depois_dos_avisos_da_revisao() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
-            IF EXISTS (SELECT 1 FROM autorizacao.avisos_emitidos a JOIN autorizacao.revisoes_das_concessoes j ON j.id = a.fato_id
+            IF EXISTS (SELECT 1 FROM autorizacao.avisos_emitidos a JOIN autorizacao.revisoes_das_concessoes j ON j.id = a.dado_id
                        WHERE a.tipo = 'VERSAO_ENCERRADA' AND j.perfil_id = NEW.perfil_id) THEN
                 RAISE EXCEPTION 'falha forçada depois dos avisos da materialização';
             END IF;
@@ -288,7 +288,7 @@ public sealed class RevisaoVencidaNoHostTests : RevisaoDasConcessoesNoHostTestBa
         }
     }
 
-    // Os registros dos avisos do fim da revisão: a revogação de cada concessão tem por fato a linha da migração, e o encerramento tem a revisão.
+    // Os registros dos avisos do fim da revisão: a revogação de cada concessão tem por dado a linha da migração, e o encerramento tem a revisão.
     private async Task<AvisosDaMaterializacao> AvisosDaMaterializacaoAsync(Guid perfilId) =>
         new(await MensagensDasRevogacoesAsync(perfilId), await MensagensDosEncerramentosAsync(perfilId));
 
@@ -296,7 +296,7 @@ public sealed class RevisaoVencidaNoHostTests : RevisaoDasConcessoesNoHostTestBa
         MensagensAsync(
             $"""
             SELECT a.mensagem_id AS "Value" FROM autorizacao.avisos_emitidos a
-            JOIN autorizacao.migracoes_da_concessao m ON m.id = a.fato_id
+            JOIN autorizacao.migracoes_da_concessao m ON m.id = a.dado_id
             JOIN autorizacao.revisoes_das_concessoes j ON j.id = m.revisao_id
             WHERE a.tipo = 'CONCESSAO_REVOGADA' AND j.perfil_id = {perfilId}
             """);
@@ -305,7 +305,7 @@ public sealed class RevisaoVencidaNoHostTests : RevisaoDasConcessoesNoHostTestBa
         MensagensAsync(
             $"""
             SELECT a.mensagem_id AS "Value" FROM autorizacao.avisos_emitidos a
-            JOIN autorizacao.revisoes_das_concessoes j ON j.id = a.fato_id
+            JOIN autorizacao.revisoes_das_concessoes j ON j.id = a.dado_id
             WHERE a.tipo = 'VERSAO_ENCERRADA' AND j.perfil_id = {perfilId}
             """);
 

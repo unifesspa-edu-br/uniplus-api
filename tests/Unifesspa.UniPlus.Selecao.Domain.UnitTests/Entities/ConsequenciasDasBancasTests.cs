@@ -41,7 +41,7 @@ public sealed class ConsequenciasDasBancasTests
         ProcessoSeletivo processo = ProcessoComBanca(ConsequenciaDoDescumprimento.RetiraOAcrescimo);
         ConfiguracaoDoFada fada = ConfiguracaoDoFada.Criar(
             ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", HashFixo), 1.2m, null,
-            FormularioDeTeste.FatoBooleanoDaInscricao, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA", "PORTARIA", "Portaria", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
+            FormularioDeTeste.DadoBooleanoDaInscricao, new BaseLegalCongelada(Guid.CreateVersion7(), "PORTARIA", "PORTARIA", "Portaria", "Inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
         processo.DefinirFada(true, fada).IsSuccess.Should().BeTrue();
         ConsequenciasDasBancas.Acrescimo(processo.Declaracao(), CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Should().BeEmpty();
     }
@@ -52,7 +52,7 @@ public sealed class ConsequenciasDasBancasTests
     public void SemModalidade_BancaSemExigencias_ConfereConsequencia(ConsequenciaDoDescumprimento consequencia, bool recusa)
     {
         ProcessoSeletivo processo = ProcessoComBanca(consequencia);
-        ConsequenciasDasBancas.SemModalidade(processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Any().Should().Be(recusa);
+        ConsequenciasDasBancas.SemModalidade(processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Any().Should().Be(recusa);
     }
 
     [Theory]
@@ -63,7 +63,7 @@ public sealed class ConsequenciasDasBancasTests
         ProcessoSeletivo processo = ProcessoComBanca(ConsequenciaDoDescumprimento.RetiraAModalidade);
         DocumentoExigido exigencia = ExigenciaDaEtapa(processo, codigo);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
-        ConsequenciasDasBancas.SemModalidade(processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Any().Should().Be(recusa);
+        ConsequenciasDasBancas.SemModalidade(processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Any().Should().Be(recusa);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public sealed class ConsequenciasDasBancasTests
         ProcessoSeletivo processo = ProcessoComBanca(ConsequenciaDoDescumprimento.RetiraAModalidade);
         DocumentoExigido exigencia = ExigenciaDaEtapa(processo, codigo);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
-        ConsequenciasDasBancas.SemAmpla(processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade,
+        ConsequenciasDasBancas.SemAmpla(processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade,
             CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Should().BeEmpty();
     }
 
@@ -87,7 +87,7 @@ public sealed class ConsequenciasDasBancasTests
         ConsequenciasDaRetiradaDaModalidadeTests.RetirarAmplaDaOferta(processo);
         DocumentoExigido exigencia = ExigenciaDaEtapa(processo, codigo);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
-        ConsequenciasDasBancas.SemAmpla(processo.Declaracao(), CadastrosDeTeste.Para(processo).FatosDeModalidade,
+        ConsequenciasDasBancas.SemAmpla(processo.Declaracao(), CadastrosDeTeste.Para(processo).DadosDeModalidade,
             CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).Any().Should().Be(recusa);
     }
 
@@ -189,7 +189,7 @@ public sealed class ConsequenciasDasBancasTests
         ItensDoPainel(configuracao, processo).Single(item => item.Codigo == codigo);
 
     private static IReadOnlyList<ItemConformidade> ItensDoPainel(ConfiguracaoDeclarada configuracao, ProcessoSeletivo processo) =>
-        ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, CadastrosDeTeste.Para(processo).FatosDeModalidade);
+        ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, CadastrosDeTeste.Para(processo).DadosDeModalidade);
 
     private static DocumentoExigido ExigenciaDaEtapa(ProcessoSeletivo processo, string codigo) =>
         new DocumentoExigidoBuilder()

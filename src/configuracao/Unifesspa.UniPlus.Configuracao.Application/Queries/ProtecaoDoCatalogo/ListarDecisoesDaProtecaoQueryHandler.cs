@@ -103,7 +103,7 @@ public static class ListarDecisoesDaProtecaoQueryHandler
 
     private static FieldError CadastroInvalido() => new("cadastro", new DomainError(
         ProtecaoDoCatalogoErrorCodes.CadastroInvalido,
-        $"O cadastro do item deve ser {CadastrosDaProtecaoDoCatalogo.TipoDocumento} ou {CadastrosDaProtecaoDoCatalogo.Fato}."));
+        $"O cadastro do item deve ser {CadastrosDaProtecaoDoCatalogo.TipoDocumento} ou {CadastrosDaProtecaoDoCatalogo.Dado}."));
 
     private static void ConferirPeriodo(DateOnly? de, DateOnly? ate, List<FieldError> erros)
     {

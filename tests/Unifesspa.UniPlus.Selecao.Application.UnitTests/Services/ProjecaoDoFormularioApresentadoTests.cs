@@ -74,7 +74,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         FormularioApresentado habilitacao = configuracao.Projetar(CodigoDaHabilitacao)!;
 
-        habilitacao.Coleta.Itens.Select(static i => i.FatoCodigo).Should().Equal("CERTIFICADO");
+        habilitacao.Coleta.Itens.Select(static i => i.DadoCodigo).Should().Equal("CERTIFICADO");
         habilitacao.Termos.Select(static t => t.Codigo).Should().Equal("COMPROMISSO");
     }
 
@@ -87,8 +87,8 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
 
-        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME").Formato.Should().BeNull();
-        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME_MAE").Formato.Should().BeEquivalentTo(FormatoNomePessoa);
+        formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME").Formato.Should().BeNull();
+        formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME_MAE").Formato.Should().BeEquivalentTo(FormatoNomePessoa);
     }
 
     [Fact(DisplayName = "O NOME_SOCIAL congelado sem a orientação é publicado com ela; os demais campos seguem com a ajuda congelada")]
@@ -100,9 +100,9 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         FormularioApresentado formulario = configuracao.Projetar(CodigoDaInscricao)!;
 
-        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME_SOCIAL").Apresentacao.Ajuda
-            .Should().Be(ConjuntoBasicoDaInscricao.Itens.Single(static i => i.FatoCodigo == "NOME_SOCIAL").Apresentacao!.Ajuda);
-        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME_MAE").Apresentacao.Ajuda.Should().BeNull();
+        formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME_SOCIAL").Apresentacao.Ajuda
+            .Should().Be(ConjuntoBasicoDaInscricao.Itens.Single(static i => i.DadoCodigo == "NOME_SOCIAL").Apresentacao!.Ajuda);
+        formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME_MAE").Apresentacao.Ajuda.Should().BeNull();
     }
 
     [Fact(DisplayName = "Fora da fase de inscrição, o NOME_SOCIAL segue com a ajuda congelada: a conferência com a conta é da inscrição")]
@@ -118,7 +118,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
 
         FormularioApresentado formulario = configuracao.Projetar(CodigoDaHabilitacao)!;
 
-        formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "NOME_SOCIAL").Apresentacao.Ajuda.Should().BeNull();
+        formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "NOME_SOCIAL").Apresentacao.Ajuda.Should().BeNull();
     }
 
     [Fact(DisplayName = "O campo de seleção traz os valores na ordem de apresentação, com a orientação congelada; o de texto, o formato e nenhum valor")]
@@ -133,7 +133,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
             .Should().Equal(null, null, "Passa pela heteroidentificação.");
         formulario.Coleta.Itens[1].ValoresSelecionaveis.Should().BeNull();
         formulario.Coleta.Itens[1].Formato.Should().BeEquivalentTo(FormatoNomePessoa);
-        formulario.Regras.Paginas!.SelectMany(static e => e.Itens!).Single(static i => i.FatoCodigo == "COR_RACA").Oferta
+        formulario.Regras.Paginas!.SelectMany(static e => e.Itens!).Single(static i => i.DadoCodigo == "COR_RACA").Oferta
             .Should().BeEquivalentTo(["AMARELA", "BRANCA", "PRETA"]);
     }
 
@@ -142,13 +142,13 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     {
         Configuracao configuracao = ConfiguracaoComPressupostos();
 
-        IReadOnlyList<FatoPressuposto> pressupostos = configuracao.Projetar(CodigoDaHabilitacao)!.Pressupostos.Fatos;
+        IReadOnlyList<DadoPressuposto> pressupostos = configuracao.Projetar(CodigoDaHabilitacao)!.Pressupostos.Dados;
 
         pressupostos.Should().BeEquivalentTo(
             [
-                new FatoPressuposto("COR_RACA", "COR_RACA", CodigoComRotulo<TipoDeCampo>.De(TipoDeCampo.EscolhaUnica), null, [new ValorSelecionavel("PRETA", "Preta", 0)], null),
-                new FatoPressuposto("FAIXA_ETARIA", null, null, null, null, ["DATA_NASCIMENTO"]),
-                new FatoPressuposto("RURAL_NA_FAMILIA", null, null, null, null, ["TRABALHADOR_RURAL"]),
+                new DadoPressuposto("COR_RACA", "COR_RACA", CodigoComRotulo<TipoDeCampo>.De(TipoDeCampo.EscolhaUnica), null, [new ValorSelecionavel("PRETA", "Preta", 0)], null),
+                new DadoPressuposto("FAIXA_ETARIA", null, null, null, null, ["DATA_NASCIMENTO"]),
+                new DadoPressuposto("RURAL_NA_FAMILIA", null, null, null, null, ["TRABALHADOR_RURAL"]),
             ]);
     }
 
@@ -178,10 +178,10 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     [Fact(DisplayName = "O tipo do pressuposto respondido em outro formulário sai com código e rótulo do catálogo; o sem tipo continua sem tipo")]
     public void Projetar_Pressupostos_TipoDeCampoComRotuloDoCatalogo()
     {
-        IReadOnlyList<FatoPressuposto> pressupostos = ConfiguracaoComPressupostos().Projetar(CodigoDaHabilitacao)!.Pressupostos.Fatos;
+        IReadOnlyList<DadoPressuposto> pressupostos = ConfiguracaoComPressupostos().Projetar(CodigoDaHabilitacao)!.Pressupostos.Dados;
 
-        pressupostos.Single(static p => p.FatoCodigo == "COR_RACA").TipoDeCampo.Should().BeEquivalentTo(new { Codigo = "ESCOLHA_UNICA", Rotulo = RotuloDe<TipoDeCampo>("ESCOLHA_UNICA") });
-        pressupostos.Single(static p => p.FatoCodigo == "FAIXA_ETARIA").TipoDeCampo.Should().BeNull();
+        pressupostos.Single(static p => p.DadoCodigo == "COR_RACA").TipoDeCampo.Should().BeEquivalentTo(new { Codigo = "ESCOLHA_UNICA", Rotulo = RotuloDe<TipoDeCampo>("ESCOLHA_UNICA") });
+        pressupostos.Single(static p => p.DadoCodigo == "FAIXA_ETARIA").TipoDeCampo.Should().BeNull();
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class ProjecaoDoFormularioApresentadoTests
     private sealed record Configuracao(
         Cenario Cenario,
         IReadOnlyList<FormularioProcesso> Formularios,
-        IReadOnlyList<FatoColetado> Fatos,
+        IReadOnlyList<DadoColetado> Dados,
         IReadOnlyList<GrupoColetado> Grupos,
         IReadOnlyList<TermoExigidoFormulario> Termos)
     {
@@ -334,30 +334,30 @@ public sealed class ProjecaoDoFormularioApresentadoTests
                 new VagasDeclaradas([.. estrutura.DistribuicaoVagas], 1, estrutura.Fada is not null,
                     estrutura.Fada, null, estrutura.AtendimentoEspecializado!),
                 new ExigenciasDeclaradas([.. estrutura.DocumentosExigidos], []),
-                new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(Fatos, Grupos), Grupos, Formularios, Termos,
+                new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(Dados, Grupos), Grupos, Formularios, Termos,
                     Opcoes, [], null),
                 new DivulgacaoETaxaDeclaradas(null, null), null);
         }
     }
 
-    private static FatoColetado Campo(
+    private static DadoColetado Campo(
         string codigo,
         int ordem,
         TipoDeCampo tipo,
         FormularioProcesso formulario,
         string? formato = null,
         string? pagina = Secao,
-        (string Fato, object Valor)[]? quando = null) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+        (string Dado, object Valor)[]? quando = null) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .DoTipo(tipo)
             .ComFormato(formato)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ExibidoQuando(quando is null ? null : ExibicaoDeTeste.QuandoTodas([.. quando.Select(static c => (c.Fato, Operador.Igual, c.Valor))]))
+            .ExibidoQuando(quando is null ? null : ExibicaoDeTeste.QuandoTodas([.. quando.Select(static c => (c.Dado, Operador.Igual, c.Valor))]))
             .NaSecao(pagina)
             .Construir()
             .NoFormulario(formulario);
 
-    private static FatoColetado CampoDeNome(string codigo, int ordem, FormularioProcesso formulario) =>
+    private static DadoColetado CampoDeNome(string codigo, int ordem, FormularioProcesso formulario) =>
         Campo(codigo, ordem, TipoDeCampo.Texto, formulario, formato: "NOME_PESSOA");
 
     private static TermoExigidoFormulario Termo(string codigo, FormularioProcesso formulario) =>

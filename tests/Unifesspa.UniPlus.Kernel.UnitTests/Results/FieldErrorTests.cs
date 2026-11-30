@@ -17,13 +17,13 @@ public sealed class FieldErrorTests
     [InlineData("rotulo", "", "rotulo")]
     public void NoCaminhoDoItem_CamposECaminhos_ApontaOCampoEsperado(string? campo, string caminho, string esperado)
     {
-        FieldError causa = new(campo, Erro, "FATO");
+        FieldError causa = new(campo, Erro, "DADO");
 
         FieldError resultado = causa.NoCaminhoDoItem(caminho);
 
         resultado.Field.Should().Be(esperado);
         resultado.Error.Should().Be(Erro);
-        resultado.Origem.Should().Be("FATO");
+        resultado.Origem.Should().Be("DADO");
     }
 
     [Fact(DisplayName = "A causa sem campo continua sem campo dentro do contêiner")]
@@ -49,7 +49,7 @@ public sealed class FieldErrorTests
     [InlineData("[0].valor")]
     public void NoCaminhoDe_CaminhoVazio_MantemACausa(string? campo)
     {
-        FieldError causa = new(campo, Erro, "FATO");
+        FieldError causa = new(campo, Erro, "DADO");
 
         causa.NoCaminhoDe(string.Empty).Should().BeSameAs(causa);
     }
@@ -57,10 +57,10 @@ public sealed class FieldErrorTests
     [Fact(DisplayName = "O código, a mensagem e a origem da causa seguem os mesmos")]
     public void NoCaminhoDe_MantemOErroEAOrigem()
     {
-        FieldError doItem = new FieldError("rotulo", Erro, "FATO").NoCaminhoDe("itens[0]");
+        FieldError doItem = new FieldError("rotulo", Erro, "DADO").NoCaminhoDe("itens[0]");
 
         doItem.Error.Should().Be(Erro);
-        doItem.Origem.Should().Be("FATO");
+        doItem.Origem.Should().Be("DADO");
     }
 
     [Fact(DisplayName = "O caminho do contêiner é obrigatório")]

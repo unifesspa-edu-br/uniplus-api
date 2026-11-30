@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
 /// O aviso do pedido devolvido na aprovação do gestor porque o perfil passou a exigir o termo de responsabilidade depois
-/// da criação: vai ao solicitante, que precisa refazer o pedido. O fato é o próprio pedido, devolvido uma vez só; o
+/// da criação: vai ao solicitante, que precisa refazer o pedido. O dado é o próprio pedido, devolvido uma vez só; o
 /// registro dos avisos descarta a repetição, e o envio sai pelo outbox da mesma transação da devolução.
 /// </summary>
 public sealed class AvisoDeDevolucaoPorTermoExigido

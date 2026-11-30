@@ -16,10 +16,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
+using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
-/// Leitura dos valores declarados de um domínio e dos valores selecionáveis de um fato de seleção.
+/// Leitura dos valores declarados de um domínio e dos valores selecionáveis de um dado de seleção.
 /// </summary>
 internal static class LeituraDosValoresDeDominio
 {
@@ -28,7 +28,7 @@ internal static class LeituraDosValoresDeDominio
     private static readonly string[] ChavesDoValorSelecionavel = ["valorCodigo", "descricao", "ordem", "orientacao"];
 
     /// <summary>
-    /// Mesma técnica de <see cref="LeituraDosMetadadosDosFatos.LerValoresDominio"/> para o campo nulo-ou-array. Cada item
+    /// Mesma técnica de <see cref="LeituraDosMetadadosDosDados.LerValoresDominio"/> para o campo nulo-ou-array. Cada item
     /// exige <c>ordem</c> (UNI-REQ-0072) — não negativa — e <c>valorCodigo</c> não
     /// pode se repetir dentro do array: o encoder nunca emite duas entradas para o mesmo valor.
     /// </summary>
@@ -94,17 +94,17 @@ internal static class LeituraDosValoresDeDominio
 
     /// <summary>
     /// As opções que o processo declarou, reconstruídas dos valores selecionáveis
-    /// congelados dos fatos coletados cuja fonte é o processo — o envelope não guarda uma segunda
-    /// cópia delas. As dos fatos de atendimento não entram: vêm do atendimento especializado, reposto à parte.
+    /// congelados dos dados coletados cuja fonte é o processo — o envelope não guarda uma segunda
+    /// cópia delas. As dos dados de atendimento não entram: vêm do atendimento especializado, reposto à parte.
     /// </summary>
     internal static Result<IReadOnlyList<OpcaoDoDado>> ReconstruirOpcoesDeclaradas(
-        IReadOnlyList<FatoColetado> fatos,
+        IReadOnlyList<DadoColetado> dados,
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valoresSelecionaveis)
     {
         List<OpcaoDoDado> opcoes = [];
-        foreach (FatoColetado fato in fatos)
+        foreach (DadoColetado dado in dados)
         {
-            Result resultado = ReconstruirOpcoesDoFato(fato, valoresSelecionaveis, opcoes);
+            Result resultado = ReconstruirOpcoesDoDado(dado, valoresSelecionaveis, opcoes);
             if (resultado.IsFailure)
             {
                 return Result<IReadOnlyList<OpcaoDoDado>>.Failure(resultado.Error!);
@@ -114,19 +114,19 @@ internal static class LeituraDosValoresDeDominio
         return Result<IReadOnlyList<OpcaoDoDado>>.Success(opcoes);
     }
 
-    private static Result ReconstruirOpcoesDoFato(
-        FatoColetado fato, IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores, List<OpcaoDoDado> opcoes) =>
-        !fato.OpcoesDoProcesso || AtendimentoEspecializado.GereOpcoesDoFato(fato.FatoCodigo)
+    private static Result ReconstruirOpcoesDoDado(
+        DadoColetado dado, IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valores, List<OpcaoDoDado> opcoes) =>
+        !dado.OpcoesDoProcesso || AtendimentoEspecializado.GereOpcoesDoDado(dado.DadoCodigo)
             ? Result.Success()
-            : AdicionarOpcoesDoFato(fato, valores.GetValueOrDefault(fato.FatoCodigo) ?? [], opcoes);
+            : AdicionarOpcoesDoDado(dado, valores.GetValueOrDefault(dado.DadoCodigo) ?? [], opcoes);
 
-    private static Result AdicionarOpcoesDoFato(
-        FatoColetado fato, IReadOnlyList<ValorDominioDeclaradoCongelado> valores, List<OpcaoDoDado> opcoes)
+    private static Result AdicionarOpcoesDoDado(
+        DadoColetado dado, IReadOnlyList<ValorDominioDeclaradoCongelado> valores, List<OpcaoDoDado> opcoes)
     {
         foreach (ValorDominioDeclaradoCongelado valor in valores)
         {
             Result<OpcaoDoDado> opcao = OpcaoDoDado.Criar(
-                fato.FatoCodigo, valor.Codigo, valor.Descricao ?? string.Empty, valor.Ordem);
+                dado.DadoCodigo, valor.Codigo, valor.Descricao ?? string.Empty, valor.Ordem);
             if (opcao.IsFailure)
             {
                 return Result.Failure(opcao.Error!);
@@ -139,7 +139,7 @@ internal static class LeituraDosValoresDeDominio
     }
 
     /// <summary>
-    /// Os valores selecionáveis de um fato coletado (UNI-REQ-0072) — bicondicional
+    /// Os valores selecionáveis de um dado coletado (UNI-REQ-0072) — bicondicional
     /// com <paramref name="tipoDeCampo"/> (quando conhecido): <c>ESCOLHA_UNICA</c>/
     /// <c>ESCOLHA_MULTIPLA</c> exige array com cardinalidade mínima 1 (nunca vazio);
     /// <c>SIM_OU_NAO</c>/<c>NUMERO</c> exige <see langword="null"/>. Um envelope que descumpra a
@@ -153,22 +153,22 @@ internal static class LeituraDosValoresDeDominio
         LeitorEnvelope leitor, JsonObject item, string pathPai, TipoDeCampo? tipoDeCampo)
     {
         string path = $"{pathPai}.valoresSelecionaveis";
-        bool ehFatoDeSelecao = tipoDeCampo?.EhEscolha() ?? false;
+        bool ehDadoDeSelecao = tipoDeCampo?.EhEscolha() ?? false;
 
         return item["valoresSelecionaveis"] switch
         {
-            null => ehFatoDeSelecao
+            null => ehDadoDeSelecao
                 ? Recusar(leitor, $"'{path}' é null, mas o tipo de campo é de seleção — campos de seleção exigem uma lista de opções.")
                 : null,
-            JsonArray array => tipoDeCampo is null ? null : LerVocabularioSelecionavel(leitor, array, path, ehFatoDeSelecao),
+            JsonArray array => tipoDeCampo is null ? null : LerVocabularioSelecionavel(leitor, array, path, ehDadoDeSelecao),
             _ => Recusar(leitor, $"'{path}' deveria ser um array ou null."),
         };
     }
 
     private static IReadOnlyList<ValorDominioDeclaradoCongelado>? LerVocabularioSelecionavel(
-        LeitorEnvelope leitor, JsonArray array, string path, bool ehFatoDeSelecao)
+        LeitorEnvelope leitor, JsonArray array, string path, bool ehDadoDeSelecao)
     {
-        if (!ehFatoDeSelecao)
+        if (!ehDadoDeSelecao)
         {
             return Recusar(
                 leitor, $"'{path}' é um array, mas o tipo de campo não é de seleção — campos que não são de seleção não podem ter opções.");

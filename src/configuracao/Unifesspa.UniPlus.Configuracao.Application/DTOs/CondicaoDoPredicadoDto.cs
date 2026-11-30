@@ -5,5 +5,5 @@ using System.Text.Json;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
 
-/// <summary>Uma condição de predicado: fato, operador com código e rótulo no sentido do fato, e valor JSON.</summary>
-public sealed record CondicaoDoPredicadoDto(string Fato, CodigoComRotulo<Operador> Operador, JsonElement Valor);
+/// <summary>Uma condição de predicado: dado, operador com código e rótulo no sentido do dado, e valor JSON.</summary>
+public sealed record CondicaoDoPredicadoDto(string Dado, CodigoComRotulo<Operador> Operador, JsonElement Valor);

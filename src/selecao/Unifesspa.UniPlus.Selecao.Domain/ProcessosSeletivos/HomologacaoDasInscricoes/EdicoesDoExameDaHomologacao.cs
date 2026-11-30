@@ -35,7 +35,7 @@ internal static class EdicoesDoExameDaHomologacao
 
     private static HashSet<string> EdicoesDeclaradas(IReadOnlyList<OpcaoDoDado> opcoesDeclaradas) =>
         [.. opcoesDeclaradas
-            .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))
+            .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
             .Select(static opcao => opcao.Codigo)];
 
     private static IEnumerable<FieldError> CausasDaRegra(RegraDeHomologacaoDasInscricoes regra, int posicaoDaFase, HashSet<string> declaradas) =>

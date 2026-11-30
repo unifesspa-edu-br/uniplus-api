@@ -15,12 +15,12 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitadoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
 /// <summary>
 /// O que cada origem responde às perguntas do congelamento: a primeira publicação responde com o neutro de cada uma, e
-/// a retificação parte da versão vigente e lê os fatos já coletados das versões publicadas.
+/// a retificação parte da versão vigente e lê os dados já coletados das versões publicadas.
 /// </summary>
 public sealed class OrigemDoCongelamentoTests
 {
@@ -49,10 +49,10 @@ public sealed class OrigemDoCongelamentoTests
         ServicosDoCongelamentoDeTeste servicos = ServicosDoCongelamentoDeTeste.Para(processo);
         OrigemDoCongelamento origem = new PrimeiraPublicacao();
 
-        Result<FatosDasVersoesPublicadas?> fatos = await origem.FatosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
+        Result<DadosDasVersoesPublicadas?> dados = await origem.DadosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
 
-        fatos.IsSuccess.Should().BeTrue();
-        fatos.Value.Should().BeNull();
+        dados.IsSuccess.Should().BeTrue();
+        dados.Value.Should().BeNull();
         await servicos.Repositorio.DidNotReceive().ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -100,7 +100,7 @@ public sealed class OrigemDoCongelamentoTests
         origem.AnexosVigentes(herdaOsDaVersao: false).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A retificação de ato único consulta as versões publicadas e, sem nenhuma, não tem fato já coletado")]
+    [Fact(DisplayName = "A retificação de ato único consulta as versões publicadas e, sem nenhuma, não tem dado já coletado")]
     public async Task RetificacaoPeloDocumento_ConsultaAsVersoesPublicadas()
     {
         (ProcessoSeletivo processo, VersaoConfiguracao vigente) = ProcessoPublicado();
@@ -108,10 +108,10 @@ public sealed class OrigemDoCongelamentoTests
         servicos.Repositorio.ObterVersoesAsync(processo.Id, Arg.Any<CancellationToken>()).Returns([]);
         OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, servicos.Codecs), ConfiguracaoDeTeste.SemAlteracoes);
 
-        Result<FatosDasVersoesPublicadas?> fatos = await origem.FatosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
+        Result<DadosDasVersoesPublicadas?> dados = await origem.DadosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
 
-        fatos.IsSuccess.Should().BeTrue();
-        fatos.Value.Should().BeNull();
+        dados.IsSuccess.Should().BeTrue();
+        dados.Value.Should().BeNull();
         await servicos.Repositorio.Received(1).ObterVersoesAsync(processo.Id, Arg.Any<CancellationToken>());
     }
 
@@ -125,9 +125,9 @@ public sealed class OrigemDoCongelamentoTests
         servicos.Codecs.Reidratar(Arg.Any<VersaoConfiguracao>()).Returns(Result<EnvelopeReidratado>.Failure(erroDoCodec));
         OrigemDoCongelamento origem = new RetificacaoPeloDocumento(Base(vigente, servicos.Codecs), ConfiguracaoDeTeste.SemAlteracoes);
 
-        Result<FatosDasVersoesPublicadas?> fatos = await origem.FatosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
+        Result<DadosDasVersoesPublicadas?> dados = await origem.DadosJaPublicadosAsync(servicos.VersoesPublicadas(), processo, CancellationToken.None);
 
-        fatos.Error!.Code.Should().Be(erroDoCodec.Code);
+        dados.Error!.Code.Should().Be(erroDoCodec.Code);
     }
 
     [Fact(DisplayName = "A primeira publicação não tem fases de versão publicada com que comparar o cronograma")]

@@ -43,7 +43,7 @@ public sealed class ObterInscricaoAdministrativaCamposEArquivosTests
     public async Task ClassificacaoNaoResolvida_ValeSensivel()
     {
         InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("DADO_ANTIGO", "PUBLICO", TipoDeCampo.Texto, Texto("a"))
+            .Dado("DADO_ANTIGO", "PUBLICO", TipoDeCampo.Texto, Texto("a"))
             .Exigencia("COMPROVANTE_SEM_EXIGENCIA", ClassificacaoDeProtecao.Pessoal, noEnvelope: false);
         DecisoesDeAcessoDeTeste comPessoais = new(
             "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosPessoaisConsultar,
@@ -68,7 +68,7 @@ public sealed class ObterInscricaoAdministrativaCamposEArquivosTests
         dto.Ofertas.Should().Equal(new OfertaEscolhidaDto(cenario.OfertaCursoId, InscricaoAdministrativaDeTeste.NomeDaOferta, 1));
         dto.Processo.Should().Be(new ProcessoDaInscricaoDto(cenario.ProcessoId, InscricaoAdministrativaDeTeste.NomeDoProcesso));
         dto.NumeroInscricao.Should().BeNull("o número é dado interno");
-        ItensDe(dto).Single().FatoCodigo.Should().Be("RESUMO_DO_ARTIGO");
+        ItensDe(dto).Single().DadoCodigo.Should().Be("RESUMO_DO_ARTIGO");
         dto.Arquivos.Single().NomeDoDocumento.Should().Be("Documento ARTIGO_PUBLICADO");
         JsonSerializer.Serialize(dto).Should().NotContain(PersonasDeTeste.NomeKevinCarvalho).And.NotContain("***.");
     }
@@ -142,9 +142,9 @@ public sealed class ObterInscricaoAdministrativaCamposEArquivosTests
 
     private static InscricaoAdministrativaDeTeste AvaliacaoDeKevin() =>
         new InscricaoAdministrativaDeTeste(PersonasDeTeste.KevinCarvalho)
-            .Fato("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(PersonasDeTeste.KevinCarvalho.Valor), formato: "CPF")
-            .Fato("NOME", "PESSOAL", TipoDeCampo.Texto, Texto(PersonasDeTeste.NomeKevinCarvalho), ordem: 1)
-            .Fato("RESUMO_DO_ARTIGO", "PUBLICO", TipoDeCampo.Texto, Texto("Ensaio sobre o ensino"), ordem: 2)
+            .Dado("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(PersonasDeTeste.KevinCarvalho.Valor), formato: "CPF")
+            .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, Texto(PersonasDeTeste.NomeKevinCarvalho), ordem: 1)
+            .Dado("RESUMO_DO_ARTIGO", "PUBLICO", TipoDeCampo.Texto, Texto("Ensaio sobre o ensino"), ordem: 2)
             .Exigencia("ARTIGO_PUBLICADO", ClassificacaoDeProtecao.Publico)
             .Exigencia("COMPROVANTE_RESIDENCIA", ClassificacaoDeProtecao.Pessoal);
 

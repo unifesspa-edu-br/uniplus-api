@@ -14,9 +14,9 @@ public sealed class PedidoDeSolicitacaoTests
     {
         Guid id = Guid.NewGuid();
         PedidoDeSolicitacao aceito = PedidoDeSolicitacao.Ler([new("DADO_DO_CANDIDATO", id)]);
-        PedidoDeSolicitacao recusado = PedidoDeSolicitacao.Ler([new("FATO", id)]);
+        PedidoDeSolicitacao recusado = PedidoDeSolicitacao.Ler([new("DADO", id)]);
 
-        aceito.Itens.Should().ContainSingle().Which.Item.Cadastro.Should().Be(CadastroDoCatalogo.Fato);
+        aceito.Itens.Should().ContainSingle().Which.Item.Cadastro.Should().Be(CadastroDoCatalogo.Dado);
         aceito.Recusas.Should().BeEmpty();
         recusado.Recusas.Should().ContainSingle().Which.Should().Match<FieldError>(
             e => e.Field == "itens[0].cadastro" && e.Error.Code == ProtecaoDoCatalogoErrorCodes.CadastroInvalido);

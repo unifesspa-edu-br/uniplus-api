@@ -45,7 +45,7 @@ public sealed class ValorDaCondicaoNoFormularioDoProcessoEndpointTests
     {
         Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(Rascunho_CondicaoSemValor_422NoCampoValor));
 
-        HttpResponseMessage resposta = await ctx.PutFatosAsync([ItemQueExibeQuando(Condicao(operador, nulo))]);
+        HttpResponseMessage resposta = await ctx.PutDadosAsync([ItemQueExibeQuando(Condicao(operador, nulo))]);
 
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
@@ -61,7 +61,7 @@ public sealed class ValorDaCondicaoNoFormularioDoProcessoEndpointTests
     {
         Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(Rascunho_CondicaoSemValorEOutraRecusa_SaemJuntas));
 
-        HttpResponseMessage resposta = await ctx.PutFatosAsync(
+        HttpResponseMessage resposta = await ctx.PutDadosAsync(
             [ItemQueExibeQuando(Condicao(operador, nulo)), FormularioDeInscricaoHttp.Item("V", 1, "V", "ESCOLHA_UNICA", "NUNCA")]);
 
         string corpo = await resposta.Content.ReadAsStringAsync();
@@ -77,7 +77,7 @@ public sealed class ValorDaCondicaoNoFormularioDoProcessoEndpointTests
 
     private static Dictionary<string, object?> Condicao(string operador, bool nulo)
     {
-        Dictionary<string, object?> condicao = new() { ["fato"] = "COR_RACA", ["operador"] = operador };
+        Dictionary<string, object?> condicao = new() { ["dado"] = "COR_RACA", ["operador"] = operador };
         if (nulo)
         {
             condicao["valor"] = null;

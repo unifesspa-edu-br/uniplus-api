@@ -104,7 +104,7 @@ Ou importe ambos os arquivos no Postman e selecione o ambiente — a coleção r
 | **Setup — Publicações** | `POST admin/tipos-ato` (EDITAL_ABERTURA, EDITAL_RETIFICACAO) — tolera 409 em reexecuções |
 | **Setup — Organização** | `POST admin/instituicao` (singleton, tolera 409) + `GET instituicao` + `POST admin/unidades` |
 | **Setup — Configuração** | Árvore Campus→LocalOferta→Curso→OfertaCurso + TipoDocumento + TipoFase (nenhum pré-seedado), a leitura das modalidades `AC` e `AC_PCD` do catálogo semeado, e a leitura dos catálogos de tipo de processo (`SISU`) e de tipo de etapa (`PROVA_OBJETIVA`, `ENTREVISTA`), que a criação do processo e as etapas referenciam por id |
-| **ProcessoSeletivo — Configuração** | `Definir opções de dado gerido pelo atendimento especializado — 422`, `Definir opções de EDICOES_DO_ENEM em processo sem classificação por ENEM — 422`, `Listar leiautes de retorno do INEP (cobertura de edições)` (`GET /api/selecao/leiautes-de-arquivo-do-inep?tipo=Retorno`), `Criar` (com tipo, localidade e identificador legível) + as dimensões `Definir*` (etapas, atendimento-especializado, distribuição-vagas, classificação, cronograma-fases, fada, critérios-desempate, referência-temporal-fatos, **formulário de inscrição e os seus itens** e **regras-derivação** — antes dos documentos, porque uma condição só pode citar fato que o processo coleta ou deriva —, **documentos-exigidos** com os 4 sub-casos de gatilho DNF da 7.3 (GERAL/nível de ensino, `MODALIDADE ALGUM_DE`/laudo de `AC_PCD`, `CONDICAO_ATENDIMENTO IGUAL`/laudo, conjunção AND/reservista) + 4 testes de borda (`[Borda]`, 422 com asserção no `code` do `ProblemDetails`)) |
+| **ProcessoSeletivo — Configuração** | `Definir opções de dado gerido pelo atendimento especializado — 422`, `Definir opções de EDICOES_DO_ENEM em processo sem classificação por ENEM — 422`, `Listar leiautes de retorno do INEP (cobertura de edições)` (`GET /api/selecao/leiautes-de-arquivo-do-inep?tipo=Retorno`), `Criar` (com tipo, localidade e identificador legível) + as dimensões `Definir*` (etapas, atendimento-especializado, distribuição-vagas, classificação, cronograma-fases, fada, critérios-desempate, referência-temporal-dados, **formulário de inscrição e os seus itens** e **regras-derivação** — antes dos documentos, porque uma condição só pode citar dado que o processo coleta ou deriva —, **documentos-exigidos** com os 4 sub-casos de gatilho DNF da 7.3 (GERAL/nível de ensino, `MODALIDADE ALGUM_DE`/laudo de `AC_PCD`, `CONDICAO_ATENDIMENTO IGUAL`/laudo, conjunção AND/reservista) + 4 testes de borda (`[Borda]`, 422 com asserção no `code` do `ProblemDetails`)) |
 | **ProcessoSeletivo — Leitura** | `Listar`, `ObterPorId`, `ObterConformidade`, `ObterConformidadeLegal` |
 | **Rascunho do processo seletivo** | `POST` do documento da configuração (guarda `rascunho_id` e o ETag) → `GET` da exportação → `PUT` com `If-Match` (revisão 2) → `DELETE` com `If-Match` |
 | **ProcessoSeletivo — Publicação** | Upload de Edital em 3 passos (URL pré-assinada MinIO, PUT direto, confirmação) → declarar sem prova presencial → `Publicar` → `ObterSnapshotVigente` |
@@ -122,7 +122,7 @@ Executada de ponta a ponta contra o stack local (2026-07-19, pós-merge da
 change `documentos-exigidos-cobertura-editais`, Feature #914). **59/59
 requests passam, 61/61 assertions** — todo o Setup, as 9 dimensões de
 `Definir*` (incluindo o cenário-alvo e2e da task 7.3, os operadores de
-exclusão, `formatosPermitidos[]` e o congelamento dos parâmetros na publicação (UNI-REQ-0019) de metadado de fato),
+exclusão, `formatosPermitidos[]` e o congelamento dos parâmetros na publicação (UNI-REQ-0019) de metadado de dado),
 toda a Leitura e o ciclo completo de Publicação/Retificação.
 Reprodutível: rodada duas vezes seguidas contra o mesmo banco compartilhado,
 sem falhas em nenhuma.
@@ -132,7 +132,7 @@ sem falhas em nenhuma.
 O gate de fase introduzido na Story #916 (PR #931) recusava **todas** as
 condições de gatilho existentes com `DocumentoExigido.PontoResolucaoForaDoCronograma`.
 Causa: o cronograma de fases da coleção sempre teve só a fase `AVALIACAO`, mas
-todo fato do vocabulário (Story #917) tem `PontoResolucao = "INSCRICAO"` — sem
+todo dado do vocabulário (Story #917) tem `PontoResolucao = "INSCRICAO"` — sem
 uma fase `INSCRICAO` no cronograma, o gate (corretamente) recusa qualquer
 condição que os referencie. **Não é bug de produção** — o gate está
 funcionando como projetado (congelamento dos parâmetros na publicação, UNI-REQ-0019, fail-closed); nenhum edital real teria
@@ -145,11 +145,11 @@ Setup e ao cronograma da coleção.
 A mesma configuração de `ProcessoSeletivo` desta coleção define, num único PUT
 `documentos-exigidos`, os 4 sub-casos exigidos pela 7.3 (Story #554):
 
-| Sub-caso | Fato/operador | O que prova |
+| Sub-caso | Dado/operador | O que prova |
 |---|---|---|
 | Nível de ensino | `aplicabilidade: GERAL`, `condicoes: []` | GERAL nunca avalia gatilho — exigida de todo candidato |
 | Laudo de `AC_PCD` | `MODALIDADE ALGUM_DE ["AC_PCD"]` | Cardinalidade multivalorada (ADR-0111); domínio dinâmico resolvido contra `DistribuicaoVagas` do próprio processo |
-| Laudo | `CONDICAO_ATENDIMENTO IGUAL "PCD_..."` | Fato dinâmico resolvido contra `AtendimentoEspecializado` do próprio processo (não um catálogo fixo) |
+| Laudo | `CONDICAO_ATENDIMENTO IGUAL "PCD_..."` | Dado dinâmico resolvido contra `AtendimentoEspecializado` do próprio processo (não um catálogo fixo) |
 | Reservista | `SEXO IGUAL MASCULINO` **E** `FAIXA_ETARIA MAIOR_IGUAL 18`, mesma `clausula` | Conjunção AND dentro de uma cláusula DNF (`CondicaoGatilho`: OU entre cláusulas, E dentro) |
 
 Depois de `Publicar`, `ObterSnapshotVigente` confere que o bloco V1.2 congelado
@@ -203,7 +203,7 @@ dois no mesmo construtor, um sem atributo e outro com `[FromKeyedServices]`.
 Diagnóstico direto (log no momento da resolução, depois `GetHashCode()`/
 `ReferenceEquals` dos dois campos) provou que o container de DI
 (`Microsoft.Extensions.DependencyInjection`) injetava a **mesma instância keyed**
-nos DOIS parâmetros do construtor sempre que os dois clientes eram de fato
+nos DOIS parâmetros do construtor sempre que os dois clientes eram de dado
 distintos (`Storage:Endpoint` ≠ `Storage:PublicEndpoint`) — o parâmetro
 "ambient" (sem chave) não resolvia o registro não-keyed como esperado.
 

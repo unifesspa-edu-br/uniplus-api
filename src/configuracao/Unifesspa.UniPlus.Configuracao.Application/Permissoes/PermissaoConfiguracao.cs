@@ -72,21 +72,21 @@ public enum PermissaoConfiguracao
         ClassificacaoDeProtecao.Interno)]
     TiposFaseManter = 7,
 
-    /// <summary>Manter cadastro dos fatos do candidato.</summary>
+    /// <summary>Manter cadastro dos dados do candidato.</summary>
     [Permissao(
-        "configuracao:fatos-candidato:manter",
-        "Manter cadastro dos fatos do candidato",
-        "Cria, altera e remove o catálogo de fatos do candidato, as suas regras padrão e os seus valores.",
+        "configuracao:dados-candidato:manter",
+        "Manter cadastro dos dados do candidato",
+        "Cria, altera e remove o catálogo de dados do candidato, as suas regras padrão e os seus valores.",
         ClassificacaoDeProtecao.Interno)]
-    FatosCandidatoManter = 8,
+    DadosCandidatoManter = 8,
 
-    /// <summary>Consultar cadastro dos fatos do candidato.</summary>
+    /// <summary>Consultar cadastro dos dados do candidato.</summary>
     [Permissao(
-        "configuracao:fatos-candidato:consultar",
-        "Consultar cadastro dos fatos do candidato",
-        "Consulta na área administrativa o catálogo de fatos do candidato, as suas regras padrão e os seus valores, inclusive o que não está ativo ou publicado.",
+        "configuracao:dados-candidato:consultar",
+        "Consultar cadastro dos dados do candidato",
+        "Consulta na área administrativa o catálogo de dados do candidato, as suas regras padrão e os seus valores, inclusive o que não está ativo ou publicado.",
         ClassificacaoDeProtecao.Interno)]
-    FatosCandidatoConsultar = 9,
+    DadosCandidatoConsultar = 9,
 
     /// <summary>Manter cadastro dos locais de oferta.</summary>
     [Permissao(
@@ -220,7 +220,7 @@ public enum PermissaoConfiguracao
     [Permissao(
         "configuracao:protecao-do-catalogo:aprovar",
         "Aprovar a proteção de dados do catálogo",
-        "Aprova ou nega, pelo Representante do controlador, a classificação, a finalidade e a hipótese legal de cada tipo de documento e de cada fato do catálogo, e recebe o aviso das solicitações e dos aceites.",
+        "Aprova ou nega, pelo Representante do controlador, a classificação, a finalidade e a hipótese legal de cada tipo de documento e de cada dado do catálogo, e recebe o aviso das solicitações e dos aceites.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, II, combinado com o art. 23",
         ReservadaAGovernanca = true)]
@@ -230,7 +230,7 @@ public enum PermissaoConfiguracao
     [Permissao(
         "configuracao:protecao-do-catalogo:consultar",
         "Consultar a proteção de dados do catálogo",
-        "Consulta a fila, o histórico das decisões e o detalhe da proteção de dados dos tipos de documento e dos fatos, e os atos de cada item, com o nome de quem agiu e as justificativas, sem decidir.",
+        "Consulta a fila, o histórico das decisões e o detalhe da proteção de dados dos tipos de documento e dos dados, e os atos de cada item, com o nome de quem agiu e as justificativas, sem decidir.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, II, combinado com o art. 23",
         ReservadaAGovernanca = true)]

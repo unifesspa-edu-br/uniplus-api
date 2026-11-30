@@ -37,7 +37,7 @@ public sealed class SementeModelosPsrMedicina2027EndpointTests
         modelo["descritivo"]!["tipoProcessoCodigo"]!.GetValue<string>().Should().Be(SementePsrMedicina2027.TipoProcessoCodigo);
         ConferirQueTemCampos(modelo["conteudo"]!);
 
-        // A escrita confere o conteúdo contra o catálogo de fatos, os termos e o tipo de processo:
+        // A escrita confere o conteúdo contra o catálogo de dados, os termos e o tipo de processo:
         // aceito aqui, o modelo é o que a tela teria gravado.
         HttpResponseMessage reescrita = await ReescreverAsync(client, modelo);
         reescrita.StatusCode.Should().Be(HttpStatusCode.NoContent, await reescrita.Content.ReadAsStringAsync());

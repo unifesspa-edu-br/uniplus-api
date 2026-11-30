@@ -51,7 +51,7 @@ public sealed class FormatoDosCodigosDoConteudoTests
     public void Conferir_CodigosDoDocumentoInvalidos_AcumulaCadaCampo()
     {
         DocumentoExigidoDoModelo documento = Documento(" qztipo", requisitos: RequisitosAPartirDasFases(" qzprazo", " qzvalidade"),
-            porOpcao: new ExigenciaPorOpcao(" qzfato", [" qzopcao"])) with
+            porOpcao: new ExigenciaPorOpcao(" qzdado", [" qzopcao"])) with
         { FaseCodigo = " qzfase" };
         ConteudoDoModelo conteudo = Vazio with { ConjuntoDeDocumentos = Conjunto(documento) };
         List<FieldError> erros = Conferir(conteudo).Where(e => e.Error.Code == ModeloFormularioErrorCodes.CodigoDoConteudoFormatoInvalido).ToList();
@@ -63,7 +63,7 @@ public sealed class FormatoDosCodigosDoConteudoTests
     public void ConferirDocumento_CodigosInvalidos_RecusaCadaCodigoNoCaminho()
     {
         DocumentoExigidoDoModelo documento = Documento(" qztipo", requisitos: RequisitosAPartirDasFases(" qzprazo", " qzvalidade"),
-            porOpcao: new ExigenciaPorOpcao(" qzfato", [" qzopcao"])) with
+            porOpcao: new ExigenciaPorOpcao(" qzdado", [" qzopcao"])) with
         { FaseCodigo = " qzfase" };
 
         List<FieldError> erros = [.. FormatoDosCodigosDoConteudo.ConferirDocumento(documento, "documentos[3]")];
@@ -71,7 +71,7 @@ public sealed class FormatoDosCodigosDoConteudoTests
         erros.Select(static e => e.Field).Should().Equal(
             "documentos[3].faseCodigo", "documentos[3].tipoDocumentoCodigo",
             "documentos[3].requisitos.prazoDeEmissao.referencia.faseCodigo", "documentos[3].requisitos.validade.referencia.faseCodigo",
-            "documentos[3].porOpcao.fatoCodigo", "documentos[3].porOpcao.exceto[0]");
+            "documentos[3].porOpcao.dadoCodigo", "documentos[3].porOpcao.exceto[0]");
         erros.Should().OnlyContain(static e => !e.Error.Message.Contains("qz", StringComparison.Ordinal));
     }
 
@@ -117,7 +117,7 @@ public sealed class FormatoDosCodigosDoConteudoTests
 
     [Fact(DisplayName = "A opção inválida depois de uma nula é recusada na posição que veio")]
     public void ConferirCodigosInformados_OpcaoNulaAntes_RecusaNaPosicaoDoPedido() =>
-        FormatoDosCodigosDoConteudo.ConferirCodigosInformados("INSCRICAO", "CERTIDAO", [], "FATO_VALIDO", [null, " qzopcao"], "documentos[0]")
+        FormatoDosCodigosDoConteudo.ConferirCodigosInformados("INSCRICAO", "CERTIDAO", [], "DADO_VALIDO", [null, " qzopcao"], "documentos[0]")
             .Should().ContainSingle().Which.Field.Should().Be("documentos[0].porOpcao.exceto[1]");
 
     private static List<FieldError> Erros(string codigo) => Conferir(Vazio with { Pressupostos = [codigo] });

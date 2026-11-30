@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/restricao-de-valor.schema.json",
   "title": "Restrição de valor",
-  "description": "Limite que o formulário impõe à resposta de um campo. O tipo escolhe quais outras propriedades valem; a coerência com o tipo de campo do fato é regra do domínio, não do esquema.",
+  "description": "Limite que o formulário impõe à resposta de um campo. O tipo escolhe quais outras propriedades valem; a coerência com o tipo de campo do dado é regra do domínio, não do esquema.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -80,8 +80,8 @@
       }
     },
     "codigosDosDados": {
-      "title": "Fatos de origem",
-      "description": "Códigos dos fatos cujas respostas formam as opções (OPCOES_DAS_RESPOSTAS) ou fato com a UF respondida (MUNICIPIOS_DA_UF).",
+      "title": "Dados de origem",
+      "description": "Códigos dos dados cujas respostas formam as opções (OPCOES_DAS_RESPOSTAS) ou dado com a UF respondida (MUNICIPIOS_DA_UF).",
       "type": "array",
       "items": {
         "type": "string",

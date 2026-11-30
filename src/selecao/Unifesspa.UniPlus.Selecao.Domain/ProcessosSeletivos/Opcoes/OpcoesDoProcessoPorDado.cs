@@ -9,12 +9,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class OpcoesDoProcessoPorDado
 {
     /// <summary>A origem das opções de um campo coletado: a copiada do catálogo, salvo condição e recurso de atendimento, que são sempre do processo porque o atendimento especializado é o dono deles.</summary>
-    public static OrigemValoresColeta OrigemDasOpcoes(FatoColetado fato)
+    public static OrigemValoresColeta OrigemDasOpcoes(DadoColetado dado)
     {
-        ArgumentNullException.ThrowIfNull(fato);
-        return AtendimentoEspecializado.ImpoeOrigemDoFato(fato.FatoCodigo)
+        ArgumentNullException.ThrowIfNull(dado);
+        return AtendimentoEspecializado.ImpoeOrigemDoDado(dado.DadoCodigo)
             ? OrigemValoresColeta.OpcoesDoProcesso
-            : fato.OrigemValores;
+            : dado.OrigemValores;
     }
 
     /// <summary>As opções do processo para o dado: as do atendimento especializado, quando ele gere o dado, ou as configuradas.</summary>
@@ -23,9 +23,9 @@ public static class OpcoesDoProcessoPorDado
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentException.ThrowIfNullOrWhiteSpace(dadoCodigo);
 
-        if (AtendimentoEspecializado.GereOpcoesDoFato(dadoCodigo))
+        if (AtendimentoEspecializado.GereOpcoesDoDado(dadoCodigo))
         {
-            return configuracao.Vagas.AtendimentoEspecializado?.OpcoesDoFato(dadoCodigo) ?? [];
+            return configuracao.Vagas.AtendimentoEspecializado?.OpcoesDoDado(dadoCodigo) ?? [];
         }
 
         return [.. configuracao.Coleta.OpcoesDeclaradas

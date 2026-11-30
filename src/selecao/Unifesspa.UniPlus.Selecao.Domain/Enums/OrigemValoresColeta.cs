@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// De onde vêm as opções de um <see cref="Entities.FatoColetado"/> no processo, copiado da fonte
+/// De onde vêm as opções de um <see cref="Entities.DadoColetado"/> no processo, copiado da fonte
 /// dos valores do dado no catálogo quando a coleta é definida (ADR-0136). A Seleção congela por
 /// cópia e não lê o catálogo ao publicar, por isso guarda a origem no próprio campo.
 /// </summary>

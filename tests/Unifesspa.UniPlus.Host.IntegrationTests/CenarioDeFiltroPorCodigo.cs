@@ -24,7 +24,7 @@ internal static class CenarioDeFiltroPorCodigo
         (Guid processo, Guid unidade) = await SemearProcessoAsync(servicos);
         await ConcessoesDeTeste.ConcederPermissoesAsync(servicos, Pessoa,
             PermissaoSelecao.RegrasCatalogoConsultar.Codigo, PermissaoSelecao.LeiautesInepConsultar.Codigo,
-            PermissaoConfiguracao.FatosCandidatoConsultar.Codigo, PermissaoConfiguracao.ModelosFormularioConsultar.Codigo);
+            PermissaoConfiguracao.DadosCandidatoConsultar.Codigo, PermissaoConfiguracao.ModelosFormularioConsultar.Codigo);
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(servicos, PermissaoSelecao.ProcessosPublicar.Codigo);
         await ConcessoesDeTeste.ConcederAsync(servicos, Pessoa, perfil, EscopoDaConcessao.DaUnidade(unidade));
         return processo;

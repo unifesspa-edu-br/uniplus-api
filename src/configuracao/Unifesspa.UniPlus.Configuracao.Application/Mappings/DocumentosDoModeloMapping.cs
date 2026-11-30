@@ -72,7 +72,7 @@ internal static class DocumentosDoModeloMapping
         efeito is { } valor ? CodigoComRotulo<EfeitoNaAnaliseDoDocumento>.De(valor) : null;
 
     private static ExigenciaPorOpcaoDto? PorOpcaoParaLeitura(ExigenciaPorOpcao? porOpcao) =>
-        porOpcao is null ? null : new ExigenciaPorOpcaoDto(porOpcao.FatoCodigo, [.. porOpcao.Exceto]);
+        porOpcao is null ? null : new ExigenciaPorOpcaoDto(porOpcao.DadoCodigo, [.. porOpcao.Exceto]);
 
     private static DocumentoExigidoDoModeloInput DocumentoParaEntrada(DocumentoExigidoDoModelo documento) => new(
         documento.FaseCodigo, documento.TipoDocumentoCodigo, IndeferimentoParaEntrada(documento.Indeferimento),
@@ -97,5 +97,5 @@ internal static class DocumentosDoModeloMapping
         referencia is null ? null : new(referencia.Tipo.Codigo(), referencia.Data, referencia.FaseCodigo);
 
     private static ExigenciaPorOpcaoInput? PorOpcaoParaEntrada(ExigenciaPorOpcao? porOpcao) =>
-        porOpcao is null ? null : new ExigenciaPorOpcaoInput(porOpcao.FatoCodigo, [.. porOpcao.Exceto]);
+        porOpcao is null ? null : new ExigenciaPorOpcaoInput(porOpcao.DadoCodigo, [.. porOpcao.Exceto]);
 }

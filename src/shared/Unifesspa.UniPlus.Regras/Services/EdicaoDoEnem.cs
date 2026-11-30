@@ -4,5 +4,5 @@ namespace Unifesspa.UniPlus.Regras.Services;
 public static class EdicaoDoEnem
 {
     /// <summary>Código do dado de edições do ENEM.</summary>
-    public const string Fato = EdicoesDoEnem.Fato;
+    public const string Dado = EdicoesDoEnem.Dado;
 }

@@ -35,7 +35,7 @@ internal sealed record GrupoColetadoDeTeste
 
     private FormularioProcesso? Formulario { get; init; }
 
-    private IReadOnlyList<FatoColetado> Campos { get; init; } = [];
+    private IReadOnlyList<DadoColetado> Campos { get; init; } = [];
 
     /// <summary>O grupo do código na ordem dada, sem campos até o teste dá-los.</summary>
     public static GrupoColetadoDeTeste Agrupando(string codigo, int ordem) => new() { Codigo = codigo, Ordem = ordem };
@@ -54,7 +54,7 @@ internal sealed record GrupoColetadoDeTeste
             Campos = [.. grupo.Subitens],
         };
 
-    public GrupoColetadoDeTeste ComCampos(params IReadOnlyList<FatoColetado> campos) => this with { Campos = campos };
+    public GrupoColetadoDeTeste ComCampos(params IReadOnlyList<DadoColetado> campos) => this with { Campos = campos };
 
     public GrupoColetadoDeTeste NaSecao(string? secao) => this with { Secao = secao };
 
@@ -87,8 +87,8 @@ internal sealed record GrupoColetadoDeTeste
     /// <summary>O grupo criado, para o teste que parte de um grupo válido.</summary>
     public GrupoColetado Construir() => Criar().Value!;
 
-    private FatoColetado[] CamposNoFormulario() =>
+    private DadoColetado[] CamposNoFormulario() =>
         [.. Campos.Select(campo => Formulario is not { } formulario || campo.FormularioId == formulario.Id
             ? campo
-            : FatoColetadoDeTeste.Como(campo).NoFormulario(formulario).Construir())];
+            : DadoColetadoDeTeste.Como(campo).NoFormulario(formulario).Construir())];
 }

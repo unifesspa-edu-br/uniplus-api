@@ -42,7 +42,7 @@ internal sealed record ViolacaoDeRegra(
     {
         [nameof(ProcessoSeletivo.DefinirOpcoesDoDado)] = new(
             p => p.DefinirOpcoesDoDado(
-                "FATO_DE_TESTE", [OpcaoDoDado.Criar("FATO_DE_TESTE", "B", "B", 0).Value!], null, 0,
+                "DADO_DE_TESTE", [OpcaoDoDado.Criar("DADO_DE_TESTE", "B", "B", 0).Value!], null, 0,
                 new DadoDoCatalogoParaOpcoes(OpcoesVemDoProcesso: true, AceitaVariosValores: true, []), CatalogoDeLeiautesDoInep.Padrao),
             OpcoesDoDadoErrorCodes.QuantidadeMaximaInvalida,
             static p => [.. p.OpcoesDeclaradas, .. p.LimitesDeEscolhas]),
@@ -56,7 +56,7 @@ internal sealed record ViolacaoDeRegra(
             static p => [p.AtendimentoEspecializado],
             Preparar: ExigenciaQueCitaACondicaoPcd),
         [nameof(ProcessoSeletivo.DefinirDistribuicaoVagas)] = new(
-            p => p.DefinirDistribuicaoVagas([], FatosDeModalidadeDeTeste.DoCatalogo),
+            p => p.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo),
             "ProcessoSeletivo.DistribuicaoVagasVazia",
             static p => [.. p.DistribuicaoVagas]),
         [nameof(ProcessoSeletivo.DefinirOpcoesDeCurso)] = new(
@@ -95,18 +95,18 @@ internal sealed record ViolacaoDeRegra(
             p => p.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(Guid.CreateVersion7()), 0).Value!]),
             "DocumentoExigido.FaseNaoPertenceAoProcesso",
             static p => [.. p.RegrasDeComprovacao]),
-        [nameof(ProcessoSeletivo.DefinirFatosColetados)] = new(
-            p => p.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, []),
+        [nameof(ProcessoSeletivo.DefinirDadosColetados)] = new(
+            p => p.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, []),
             FormularioProcessoErrorCodes.NaoEncontrado,
             static p => [.. p.Campos]),
         [nameof(ProcessoSeletivo.DefinirRegrasDerivacao)] = new(
             p => p.DefinirRegrasDerivacao([Derivado("D1"), Derivado("D1")]),
-            "ConfiguracaoDerivacaoFato.CodigoFatoDuplicado",
+            "ConfiguracaoDerivacaoDado.CodigoDadoDuplicado",
             static p => [.. p.RegrasDerivacao]),
-        [nameof(ProcessoSeletivo.DefinirReferenciaTemporalFatos)] = new(
-            p => p.DefinirReferenciaTemporalFatos(ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, Guid.CreateVersion7()).Value!),
-            "ReferenciaTemporalFatos.FaseNaoPertenceAoProcesso",
-            static p => [p.ReferenciaTemporalFatos]),
+        [nameof(ProcessoSeletivo.DefinirReferenciaTemporalDados)] = new(
+            p => p.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, Guid.CreateVersion7()).Value!),
+            "ReferenciaTemporalDados.FaseNaoPertenceAoProcesso",
+            static p => [p.ReferenciaTemporalDados]),
         [nameof(ProcessoSeletivo.DefinirAlgoritmoContagemPrazo)] = new(
             p => p.DefinirAlgoritmoContagemPrazo(null!),
             "ProcessoSeletivo.AlgoritmoContagemPrazoNaoDeclarado",
@@ -137,8 +137,8 @@ internal sealed record ViolacaoDeRegra(
         EscalaNotaFinal = 100m,
     }).Value!;
 
-    private static ConfiguracaoDerivacaoFato Derivado(string codigo) =>
-        ConfiguracaoDerivacaoFato.Criar(codigo, [RegraDerivacaoConfigurada.Criar(0, "AC", []).Value!]).Value!;
+    private static ConfiguracaoDerivacaoDado Derivado(string codigo) =>
+        ConfiguracaoDerivacaoDado.Criar(codigo, [RegraDerivacaoConfigurada.Criar(0, "AC", []).Value!]).Value!;
 
     private static DocumentoExigido Exigencia(Guid faseId, params CondicaoGatilho[] condicoes) => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "LAUDO_MEDICO", "Laudo médico", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal))
@@ -146,7 +146,7 @@ internal sealed record ViolacaoDeRegra(
             .ComAplicabilidade(new AplicabilidadeDaExigencia(condicoes.Length == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, condicoes))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [DocumentoExigidoBaseLegal.Criar("Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     // Uma exigência viva cita a condição de atendimento PCD: redefinir a oferta sem ela deixaria a condição sem como se satisfazer.

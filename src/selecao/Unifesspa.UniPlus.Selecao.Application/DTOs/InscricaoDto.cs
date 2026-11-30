@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// Contrato da inscrição do candidato: DTOs de entrada e saída dos endpoints do candidato.
 /// </summary>
 /// <remarks>
-/// As respostas por fato seguem a mesma forma de <see cref="PreVisualizacaoDoProcessoInput"/>
-/// (código do fato → valor bruto) para que o avaliador de formulário leia as duas do mesmo jeito. O
+/// As respostas por dado seguem a mesma forma de <see cref="PreVisualizacaoDoProcessoInput"/>
+/// (código do dado → valor bruto) para que o avaliador de formulário leia as duas do mesmo jeito. O
 /// CPF nunca aparece em <see cref="Respostas"/>: ele vem do claim do token, nunca do corpo.
 /// <para>
 /// <see cref="OfertaCursoId"/> é a 1ª opção de curso e <see cref="OfertaCursoSegundaOpcaoId"/> a 2ª, que

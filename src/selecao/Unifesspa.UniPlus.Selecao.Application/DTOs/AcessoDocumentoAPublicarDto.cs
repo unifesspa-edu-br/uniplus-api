@@ -8,7 +8,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// passar de novo por autenticação nem por autorização. É por isso que ela
 /// não acompanha a listagem de documentos, onde seria distribuída por
 /// documento a cada consulta e com o prazo correndo desde então, para links
-/// que talvez ninguém abra. Aqui o prazo começa quando o acesso é de fato
+/// que talvez ninguém abra. Aqui o prazo começa quando o acesso é de dado
 /// pedido.
 /// </para>
 /// </summary>

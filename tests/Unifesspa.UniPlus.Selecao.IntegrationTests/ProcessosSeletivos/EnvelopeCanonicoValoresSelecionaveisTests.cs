@@ -14,7 +14,7 @@ using Xunit;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.EnvelopeDeReferencia;
 
 /// <summary>
-/// Valores selecionáveis dos fatos coletados no envelope canônico (UNI-REQ-0072):
+/// Valores selecionáveis dos dados coletados no envelope canônico (UNI-REQ-0072):
 /// a totalidade exigida do encoder e a ordem canônica dos valores.
 /// </summary>
 public sealed class EnvelopeCanonicoValoresSelecionaveisTests
@@ -25,28 +25,28 @@ public sealed class EnvelopeCanonicoValoresSelecionaveisTests
     // handler que esquecesse de resolver o dicionário publicaria um seletor MUDO, e a prova de
     // round-trip passaria mesmo assim — o round-trip prova preservação do que foi emitido, não
     // completude do que devia ser.
-    [Fact(DisplayName = "SerializarFatosColetados lança quando um fato de seleção coletado não tem entrada no dicionário de valores selecionáveis")]
-    public void SerializarFatosColetados_SemEntradaParaFatoDeSelecao_Lanca()
+    [Fact(DisplayName = "SerializarDadosColetados lança quando um dado de seleção coletado não tem entrada no dicionário de valores selecionáveis")]
+    public void SerializarDadosColetados_SemEntradaParaDadoDeSelecao_Lanca()
     {
         ProcessoSeletivo processo = ProcessoDeReferencia();
         DadosEdital dados = DadosDeReferencia();
 
         Action canonicalizarSemDicionario = () => Canonicalizer.Canonicalizar(
-            EntradaDeReferencia(processo, dados, MetadadosFatosDeReferencia()));
+            EntradaDeReferencia(processo, dados, MetadadosDadosDeReferencia()));
 
         canonicalizarSemDicionario.Should().Throw<InvalidOperationException>()
             .WithMessage("*NACIONALIDADE*",
-                "NACIONALIDADE é o primeiro fato de seleção coletado, na seção do conjunto básico — a ausência de " +
+                "NACIONALIDADE é o primeiro dado de seleção coletado, na seção do conjunto básico — a ausência de " +
                 "entrada para ele é o primeiro erro de programação que o encoder encontra");
     }
 
     // Diferente do teste acima (entrada AUSENTE): aqui a entrada existe, mas é []. O gate de
-    // pré-canonicalização (ProcessoSeletivo.PendenciaDeFatoColetadoSemValoresOfertados,
+    // pré-canonicalização (ProcessoSeletivo.PendenciaDeDadoColetadoSemValoresOfertados,
     // §3, CA-12) deveria ter recusado a publicação antes deste ponto — chegar aqui com
     // lista vazia é erro de programação do handler (esqueceu o gate ou o resolvedor), nunca um
     // seletor legítimo sem opção.
-    [Fact(DisplayName = "SerializarFatosColetados lança quando o dicionário traz lista VAZIA para um fato de seleção")]
-    public void SerializarFatosColetados_ComListaVaziaParaFatoDeSelecao_Lanca()
+    [Fact(DisplayName = "SerializarDadosColetados lança quando o dicionário traz lista VAZIA para um dado de seleção")]
+    public void SerializarDadosColetados_ComListaVaziaParaDadoDeSelecao_Lanca()
     {
         ProcessoSeletivo processo = ProcessoDeReferencia();
         DadosEdital dados = DadosDeReferencia();
@@ -54,7 +54,7 @@ public sealed class EnvelopeCanonicoValoresSelecionaveisTests
             new(ValoresSelecionaveisDeReferencia(), StringComparer.Ordinal) { ["COR_RACA"] = [] };
 
         Action canonicalizarComListaVazia = () => Canonicalizer.Canonicalizar(
-            EntradaDeReferencia(processo, dados, MetadadosFatosDeReferencia(), valoresComListaVazia));
+            EntradaDeReferencia(processo, dados, MetadadosDadosDeReferencia(), valoresComListaVazia));
 
         canonicalizarComListaVazia.Should().Throw<InvalidOperationException>()
             .WithMessage("*COR_RACA*",
@@ -69,17 +69,17 @@ public sealed class EnvelopeCanonicoValoresSelecionaveisTests
     public void Ordem_BateComAOrigemEEhCanonica_NosDoisBlocos()
     {
         JsonObject envelope = EnvelopeComoObjeto();
-        JsonArray selecionaveis = ValoresSelecionaveisDoFato(envelope, "COR_RACA");
+        JsonArray selecionaveis = ValoresSelecionaveisDoDado(envelope, "COR_RACA");
 
         CodigosDosValores(selecionaveis).Should().Equal(["BRANCA", "PRETA", "PARDA"]);
         OrdensDosValores(selecionaveis)
             .Should().Equal([0, 1, 2], "ordem bate com a Ordem de origem de cada valor — 0 para BRANCA, 1 para PRETA, 2 para PARDA");
 
-        JsonArray declarados = ValoresDeclaradosNosMetadadosDoFato(envelope, "COR_RACA");
+        JsonArray declarados = ValoresDeclaradosNosMetadadosDoDado(envelope, "COR_RACA");
 
         CodigosDosValores(declarados).Should().Equal(
             ["BRANCA", "PRETA", "PARDA"],
-            "o mesmo vocabulário do MESMO fato do catálogo, congelado nos DOIS blocos, na MESMA ordem canônica");
+            "o mesmo vocabulário do MESMO dado do catálogo, congelado nos DOIS blocos, na MESMA ordem canônica");
         OrdensDosValores(declarados).Should().Equal([0, 1, 2]);
     }
 
@@ -94,7 +94,7 @@ public sealed class EnvelopeCanonicoValoresSelecionaveisTests
 
         SnapshotCanonico canonico = CanonicalizarComValoresDaCorRaca(empatados);
 
-        JsonArray valoresCorRaca = ValoresSelecionaveisDoFato(ApoioDoEnvelopeCodec.Envelope(canonico), "COR_RACA");
+        JsonArray valoresCorRaca = ValoresSelecionaveisDoDado(ApoioDoEnvelopeCodec.Envelope(canonico), "COR_RACA");
 
         CodigosDosValores(valoresCorRaca).Should().Equal(
             ["ALFA", "ZETA"],
@@ -110,16 +110,16 @@ public sealed class EnvelopeCanonicoValoresSelecionaveisTests
             new(ValoresSelecionaveisDeReferencia()) { ["COR_RACA"] = valores };
 
         return Canonicalizer.Canonicalizar(EntradaDeReferencia(
-            processo, dados, MetadadosFatosDeReferencia(), CatalogoDoConjuntoBasico.ComValoresCongelados(valoresSelecionaveis)));
+            processo, dados, MetadadosDadosDeReferencia(), CatalogoDoConjuntoBasico.ComValoresCongelados(valoresSelecionaveis)));
     }
 
-    private static JsonArray ValoresSelecionaveisDoFato(JsonObject envelope, string fatoCodigo) =>
+    private static JsonArray ValoresSelecionaveisDoDado(JsonObject envelope, string dadoCodigo) =>
         envelope["dadosDosFormularios"]!.AsArray()
-            .Single(f => f!["codigoDoDado"]!.GetValue<string>() == fatoCodigo)!["valoresSelecionaveis"]!.AsArray();
+            .Single(f => f!["codigoDoDado"]!.GetValue<string>() == dadoCodigo)!["valoresSelecionaveis"]!.AsArray();
 
-    private static JsonArray ValoresDeclaradosNosMetadadosDoFato(JsonObject envelope, string fatoCodigo) =>
+    private static JsonArray ValoresDeclaradosNosMetadadosDoDado(JsonObject envelope, string dadoCodigo) =>
         envelope["documentosExigidos"]!["definicoesDosDados"]!.AsArray()
-            .Single(m => m!["codigoDoDado"]!.GetValue<string>() == fatoCodigo)!["opcoesDeclaradas"]!.AsArray();
+            .Single(m => m!["codigoDoDado"]!.GetValue<string>() == dadoCodigo)!["opcoesDeclaradas"]!.AsArray();
 
     private static IEnumerable<string> CodigosDosValores(JsonArray valores) =>
         valores.Select(v => v!["valorCodigo"]!.GetValue<string>());

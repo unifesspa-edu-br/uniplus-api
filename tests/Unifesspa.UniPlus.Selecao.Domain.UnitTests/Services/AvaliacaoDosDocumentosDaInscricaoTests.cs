@@ -20,7 +20,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services.ApoioDaAvaliaca
 /// <summary>
 /// Os documentos que o edital exige do candidato, pelas regras de comprovação aplicadas às
 /// respostas dele (UNI-REQ-0069, UNI-REQ-0077): o que se aplica, o que pode se aplicar e o que
-/// depende de um fato que só se conhece depois da inscrição.
+/// depende de um dado que só se conhece depois da inscrição.
 /// </summary>
 public sealed class AvaliacaoDosDocumentosDaInscricaoTests
 {
@@ -41,7 +41,7 @@ public sealed class AvaliacaoDosDocumentosDaInscricaoTests
         DocumentosDaInscricao documentos = Avaliar(Configuracao(comprovante), Respostas()).Documentos;
 
         documentos.Itens.Single(d => d.Documento.Id == comprovante.Id).Situacao.Should().Be(SituacaoDoDocumento.PodeSerExigido);
-        documentos.PendenciasPorFase[FaseDaInscricao.Id].Select(static p => p.FatoCodigo).Should().Equal(BaixaRenda);
+        documentos.PendenciasPorFase[FaseDaInscricao.Id].Select(static p => p.DadoCodigo).Should().Equal(BaixaRenda);
     }
 
     [Fact(DisplayName = "As pendências dos documentos são da fase de cada exigência: a resposta que só decide a habilitação não é pendência da inscrição")]
@@ -53,12 +53,12 @@ public sealed class AvaliacaoDosDocumentosDaInscricaoTests
 
         DocumentosDaInscricao documentos = Avaliar(configuracao, Respostas()).Documentos;
 
-        documentos.PendenciasPorFase[FaseDaInscricao.Id].Select(static p => p.FatoCodigo).Should().Equal(BaixaRenda);
-        documentos.PendenciasPorFase[FaseDaHabilitacao.Id].Select(static p => p.FatoCodigo).Should().Equal(PediuFator);
+        documentos.PendenciasPorFase[FaseDaInscricao.Id].Select(static p => p.DadoCodigo).Should().Equal(BaixaRenda);
+        documentos.PendenciasPorFase[FaseDaHabilitacao.Id].Select(static p => p.DadoCodigo).Should().Equal(PediuFator);
     }
 
     [Fact(DisplayName = "Na inscrição, a exigência da habilitação que cita a modalidade da convocação depende de fase posterior")]
-    public void FatoDeFasePosterior_DependeDeFasePosterior()
+    public void DadoDeFasePosterior_DependeDeFasePosterior()
     {
         DocumentoExigido renda = Condicional(FaseDaHabilitacao, (ModalidadeDaConvocacao, true));
 
@@ -75,7 +75,7 @@ public sealed class AvaliacaoDosDocumentosDaInscricaoTests
             null).Should().Be(SituacaoDoDocumento.PodeSerExigido);
 
     [Fact(DisplayName = "A exigência repetida por membro que cita a modalidade da convocação depende de fase posterior em cada membro")]
-    public void RepetidaPorMembro_ComFatoDeFasePosterior_DependeEmCadaMembro()
+    public void RepetidaPorMembro_ComDadoDeFasePosterior_DependeEmCadaMembro()
     {
         DocumentoExigido extrato = Condicional(FaseDaHabilitacao, (RendaDoMembro, true), (ModalidadeDaConvocacao, true));
 
@@ -144,7 +144,7 @@ public sealed class AvaliacaoDosDocumentosDaInscricaoTests
 
         DependenciasDaAvaliacao dependencias = AvaliacaoDaInscricao.Dependencias(configuracao);
 
-        dependencias.Fatos.Should().Equal(BaixaRenda, $"{Familia}.{RendaDoMembro}");
+        dependencias.Dados.Should().Equal(BaixaRenda, $"{Familia}.{RendaDoMembro}");
         dependencias.Grupos.Should().Equal(Familia);
     }
 }

@@ -167,10 +167,10 @@ public sealed class EnvelopeCodecTiposTests
     [InlineData("distribuicao.0.referenciaDemografica.censoReferencia")]
     [InlineData("distribuicao.0.referenciaDemografica.baseLegal")]
     [InlineData("distribuicao.0.regraDistribuicao.versao")]
-    // As duas primeiras do predicado de fato (fato/operador) passam por leitor.TextoNaoVazio,
+    // As duas primeiras do predicado de dado (dado/operador) passam por leitor.TextoNaoVazio,
     // que recusa em branco ANTES de chegar a CondicaoDnf.Criar — mesma família de erro
     // (EnvelopeMalformado) dos demais campos deste teorema.
-    [InlineData("criteriosDesempate.3.parametros.fato")]
+    [InlineData("criteriosDesempate.3.parametros.dado")]
     [InlineData("criteriosDesempate.3.parametros.operador")]
     public void TextoVazio_Recusa(string caminho)
     {

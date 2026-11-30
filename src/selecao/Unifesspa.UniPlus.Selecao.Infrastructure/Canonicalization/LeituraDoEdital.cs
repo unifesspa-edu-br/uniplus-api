@@ -227,12 +227,12 @@ internal static class LeituraDoEdital
     }
 
     /// <summary>
-    /// O rótulo e o tipo de campo de cada fato que as regras citam e nenhum formulário pergunta. O tipo é
+    /// O rótulo e o tipo de campo de cada dado que as regras citam e nenhum formulário pergunta. O tipo é
     /// um dos que o formulário apresenta, ou nulo; o código, um só por item.
     /// </summary>
-    internal static Dictionary<string, ApresentacaoDoFato> LerApresentacaoDosPressupostos(LeitorEnvelope leitor, JsonObject payload)
+    internal static Dictionary<string, ApresentacaoDoDado> LerApresentacaoDosPressupostos(LeitorEnvelope leitor, JsonObject payload)
     {
-        Dictionary<string, ApresentacaoDoFato> apresentacao = new(StringComparer.Ordinal);
+        Dictionary<string, ApresentacaoDoDado> apresentacao = new(StringComparer.Ordinal);
         JsonArray array = leitor.Falhou ? new JsonArray() : leitor.Array(payload, "dadosCitadosSemPergunta", "$");
         for (int i = 0; !leitor.Falhou && i < array.Count; i++)
         {
@@ -246,28 +246,28 @@ internal static class LeituraDoEdital
     }
 
     private static bool AdicionarApresentacao(
-        LeitorEnvelope leitor, JsonArray array, int posicao, Dictionary<string, ApresentacaoDoFato> apresentacao)
+        LeitorEnvelope leitor, JsonArray array, int posicao, Dictionary<string, ApresentacaoDoDado> apresentacao)
     {
-        ApresentacaoDoFato? fato = LerApresentacao(
+        ApresentacaoDoDado? dado = LerApresentacao(
             leitor, leitor.ItemObjeto(array, posicao, "dadosCitadosSemPergunta"), $"dadosCitadosSemPergunta[{posicao}]");
-        if (fato is null)
+        if (dado is null)
         {
             return false;
         }
 
-        if (apresentacao.TryAdd(fato.FatoCodigo, fato))
+        if (apresentacao.TryAdd(dado.DadoCodigo, dado))
         {
             return true;
         }
 
-        leitor.Recusar<object>("Envelope malformado em 'dadosCitadosSemPergunta': um fato aparece mais de uma vez.");
+        leitor.Recusar<object>("Envelope malformado em 'dadosCitadosSemPergunta': um dado aparece mais de uma vez.");
         return false;
     }
 
-    private static ApresentacaoDoFato? LerApresentacao(LeitorEnvelope leitor, JsonObject item, string path)
+    private static ApresentacaoDoDado? LerApresentacao(LeitorEnvelope leitor, JsonObject item, string path)
     {
         leitor.ExigirChaves(item, path, "codigoDoDado", "rotulo", "tipoDeCampo");
-        string fatoCodigo = leitor.TextoNaoVazio(item, "codigoDoDado", path, FormaDoItem.FatoCodigoMaxLength);
+        string dadoCodigo = leitor.TextoNaoVazio(item, "codigoDoDado", path, FormaDoItem.DadoCodigoMaxLength);
         string rotulo = leitor.TextoNaoVazio(item, "rotulo", path, LimitesDoEnvelope.NomeDeCadastro);
         string? tipo = leitor.TextoOpcional(item, "tipoDeCampo", path, LimitesDoEnvelope.Token);
         if (leitor.Falhou)
@@ -277,8 +277,8 @@ internal static class LeituraDoEdital
 
         TipoDeCampo tipoLido = default;
         return tipo is not null && !CatalogoDe<TipoDeCampo>.TentarObter(tipo, out tipoLido)
-            ? leitor.Recusar<ApresentacaoDoFato?>(TipoDeCampoForaDoCatalogo(path))
-            : new ApresentacaoDoFato(fatoCodigo, rotulo, tipo is null ? null : tipoLido);
+            ? leitor.Recusar<ApresentacaoDoDado?>(TipoDeCampoForaDoCatalogo(path))
+            : new ApresentacaoDoDado(dadoCodigo, rotulo, tipo is null ? null : tipoLido);
     }
 
     private static string TipoDeCampoForaDoCatalogo(string path) =>

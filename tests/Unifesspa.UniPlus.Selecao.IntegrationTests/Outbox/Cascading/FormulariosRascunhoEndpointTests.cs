@@ -35,7 +35,7 @@ public sealed class FormulariosRascunhoEndpointTests
     {
         Contexto ctx = await SemearRascunhoAsync(_fixture, nameof(ObterRascunho_EmRascunho_200ComApresentacaoERegras));
         (await ctx.PutFormularioAsync("Formulário de Inscrição")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ctx.PutFatosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ctx.PutDadosAsync([])).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         HttpResponseMessage publico = await ctx.GetFormularioAsync();
         HttpResponseMessage rascunho = await ctx.GetRascunhoAsync(Autenticacao.PlataformaAdmin);
@@ -61,7 +61,7 @@ public sealed class FormulariosRascunhoEndpointTests
         root.GetProperty("titulo").GetString().Should().Be("Formulário de Inscrição");
         root.GetProperty("coleta").GetProperty("itens").GetArrayLength().Should().Be(ConjuntoBasicoDaInscricao.Itens.Count);
         root.GetProperty("regras").GetProperty("paginas").EnumerateArray().SelectMany(static e => e.GetProperty("itens").EnumerateArray())
-            .Select(static i => i.GetProperty("fatoCodigo").GetString())
+            .Select(static i => i.GetProperty("dadoCodigo").GetString())
             .Should().Contain("COR_RACA", "as regras da configuração viva vão com a apresentação");
         raiz.GetProperty("comprovacaoDocumental").ValueKind.Should().Be(JsonValueKind.Null, "a lista de documentos sai da publicação");
     }

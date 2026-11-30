@@ -50,7 +50,7 @@ public sealed class VocabulariosController : ControllerBase
 
     /// <summary>
     /// Lista os fundamentos de isenção referenciáveis por um processo que cobra taxa, na
-    /// ordem canônica. Referenciar um fundamento não decide origem do fato, forma de
+    /// ordem canônica. Referenciar um fundamento não decide origem do dado, forma de
     /// comprovação nem quem analisa o pedido — isso pertence à verificação de cada
     /// fundamento, ainda fora desta configuração.
     /// </summary>

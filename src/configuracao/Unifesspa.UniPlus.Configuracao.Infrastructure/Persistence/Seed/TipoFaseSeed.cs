@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 /// A fase é <b>vocabulário estrutural</b>: as quatorze existem porque o ciclo do
 /// certame as tem, não porque alguém as escolheu. Não há autor a registrar, e por
 /// isso entram por migration em vez de endpoint admin — critério da ADR-0062,
-/// Emenda 2. O CRUD admin permanece disponível para editar o que é de fato
+/// Emenda 2. O CRUD admin permanece disponível para editar o que é de dado
 /// administrável (nome, descrição, base legal); o que é normativo vem daqui.
 /// </para>
 /// <para>

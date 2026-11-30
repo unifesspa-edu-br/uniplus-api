@@ -28,7 +28,7 @@ public sealed class AcessoAoCatalogoDeProtecaoTests
 
         Result<AcessoAoCatalogoDeProtecao> acesso = await AcessoAoCatalogoDeProtecao.VerificarAsync(_verificador, default);
 
-        (acesso.Value.ManterTipos, acesso.Value.ManterFatos, acesso.Value.Aprovar, acesso.Value.Consultar).Should().Be((false, false, true, false));
+        (acesso.Value.ManterTipos, acesso.Value.ManterDados, acesso.Value.Aprovar, acesso.Value.Consultar).Should().Be((false, false, true, false));
         await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }
 
@@ -90,7 +90,7 @@ public sealed class AcessoAoCatalogoDeProtecaoTests
 
         AcessoAoCatalogoDeProtecao acesso = (await AcessoAoCatalogoDeProtecao.VerificarAsync(_verificador, default)).Value;
 
-        (acesso.VeOsDoisCadastros, acesso.ManterTipos, acesso.ManterFatos, acesso.Aprovar, acesso.Algum).Should().Be((true, false, false, false, true));
+        (acesso.VeOsDoisCadastros, acesso.ManterTipos, acesso.ManterDados, acesso.Aprovar, acesso.Algum).Should().Be((true, false, false, false, true));
     }
 
     // O que a política de registro manda gravar de cada desfecho que o acesso entrega ao verificador.

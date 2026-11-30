@@ -47,7 +47,7 @@ internal static class CenarioDeConformidadeLegal
     /// <summary>Avalia uma regra; sem identidades dadas, o cadastro vivo é deduzido do próprio processo.</summary>
     internal static RegraAvaliada Avaliar(ProcessoSeletivo processo, ObrigatoriedadeLegal regra, IdentidadesDeCadastro? identidades = null) =>
         AvaliadorConformidadeLegal.Avaliar(
-            processo, TipoProcessoAvaliado, [regra], identidades ?? IdentidadesDe(processo), FatosDeModalidadeDeTeste.DoCatalogo)
+            processo, TipoProcessoAvaliado, [regra], identidades ?? IdentidadesDe(processo), DadosDeModalidadeDeTeste.DoCatalogo)
             .Regras.Single();
 
     internal static Dictionary<string, Guid> Mapa(string codigo, Guid origem) =>
@@ -85,10 +85,10 @@ internal static class CenarioDeConformidadeLegal
     internal static ConfiguracaoDistribuicaoVagas NovaOferta(params ModalidadeSelecionada[] modalidades) =>
         ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = VagasPorModalidade * modalidades.Length, RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)), Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     internal static void DefinirOfertas(ProcessoSeletivo processo, params ConfiguracaoDistribuicaoVagas[] ofertas) =>
-        processo.DefinirDistribuicaoVagas(ofertas, FatosDeModalidadeDeTeste.DoCatalogo)
+        processo.DefinirDistribuicaoVagas(ofertas, DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
 
     internal static void DefinirDocumentos(ProcessoSeletivo processo, params DocumentoExigido[] documentos) =>
@@ -118,27 +118,27 @@ internal static class CenarioDeConformidadeLegal
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(obrigatorio, null, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     internal static DocumentoExigido ExigenciaCondicionalPorModalidade(
-        Guid exigidoNaFaseId, string tipoDocumentoCodigo, string modalidadeCodigo, string? fatoExtra = null,
-        Guid? tipoDocumentoOrigemId = null, string fatoDeModalidade = "MODALIDADE") =>
+        Guid exigidoNaFaseId, string tipoDocumentoCodigo, string modalidadeCodigo, string? dadoExtra = null,
+        Guid? tipoDocumentoOrigemId = null, string dadoDeModalidade = "MODALIDADE") =>
         new DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(tipoDocumentoOrigemId ?? Guid.CreateVersion7(), tipoDocumentoCodigo, "Documento de teste", "CATEGORIA", ProtecaoDoDocumentoDeTeste.Pessoal))
             .NaFase(exigidoNaFaseId)
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, CondicoesPorModalidade(modalidadeCodigo, fatoExtra, fatoDeModalidade)))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, CondicoesPorModalidade(modalidadeCodigo, dadoExtra, dadoDeModalidade)))
             .Construir();
 
-    private static List<CondicaoGatilho> CondicoesPorModalidade(string modalidadeCodigo, string? fatoExtra, string fatoDeModalidade)
+    private static List<CondicaoGatilho> CondicoesPorModalidade(string modalidadeCodigo, string? dadoExtra, string dadoDeModalidade)
     {
         List<CondicaoGatilho> condicoes =
         [
-            CondicaoGatilho.Criar(0, fatoDeModalidade, Operador.Igual, JsonSerializer.SerializeToElement(modalidadeCodigo)).Value!,
+            CondicaoGatilho.Criar(0, dadoDeModalidade, Operador.Igual, JsonSerializer.SerializeToElement(modalidadeCodigo)).Value!,
         ];
-        if (fatoExtra is not null)
+        if (dadoExtra is not null)
         {
-            condicoes.Add(CondicaoGatilho.Criar(0, fatoExtra, Operador.Igual, JsonSerializer.SerializeToElement("QUALQUER")).Value!);
+            condicoes.Add(CondicaoGatilho.Criar(0, dadoExtra, Operador.Igual, JsonSerializer.SerializeToElement("QUALQUER")).Value!);
         }
 
         return condicoes;

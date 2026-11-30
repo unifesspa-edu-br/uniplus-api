@@ -35,14 +35,14 @@ internal static class LeituraDoFada
         ReferenciaRegra regra = leitor.Regra<RegraDoFada>(bloco, "regra", "fada");
         decimal fator = leitor.Decimal(bloco, "fator", EscritaCanonica.EscalaPadrao, "fada", LimitesDoEnvelope.PrecisaoDoFada);
         decimal? teto = leitor.DecimalOpcional(bloco, "teto", EscritaCanonica.EscalaPadrao, "fada", LimitesDoEnvelope.PrecisaoDoFada);
-        string? fatoElegibilidade = leitor.TextoOpcional(bloco, "codigoDoDadoDeElegibilidade", "fada", LimitesDoEnvelope.CodigoDoDadoDeElegibilidadeDoFada);
+        string? dadoElegibilidade = leitor.TextoOpcional(bloco, "codigoDoDadoDeElegibilidade", "fada", LimitesDoEnvelope.CodigoDoDadoDeElegibilidadeDoFada);
         BaseLegalCongelada? baseLegal = LerBaseLegalCongelada(leitor, bloco);
         if (baseLegal is null)
         {
             return null;
         }
 
-        Result<ConfiguracaoDoFada> fada = ConfiguracaoDoFada.Criar(regra, fator, teto, fatoElegibilidade, baseLegal);
+        Result<ConfiguracaoDoFada> fada = ConfiguracaoDoFada.Criar(regra, fator, teto, dadoElegibilidade, baseLegal);
         return fada.IsFailure ? leitor.Propagar<ConfiguracaoDoFada>(CausasDaFadaNoDocumento(fada.Errors), "fada") : fada.Value;
     }
 

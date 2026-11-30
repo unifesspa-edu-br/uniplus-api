@@ -27,8 +27,8 @@ public sealed class ReferenciaTemporalDaFaseLidaTests
         IdentificacaoECronogramaLidos lidos = Ler(Documento(fase));
         PartesRecusadas(lidos).Should().Contain(
         [
-            ("/cronograma/fases/0/referenciaTemporalDosDados/faseChave", "ProcessoSeletivo.ReferenciaTemporalFatosFaseInexistente"),
-            ("/cronograma/fases/0/referenciaTemporalDosDados/data", "ReferenciaTemporalFatos.DataIncoerenteComTipo"),
+            ("/cronograma/fases/0/referenciaTemporalDosDados/faseChave", "ProcessoSeletivo.ReferenciaTemporalDadosFaseInexistente"),
+            ("/cronograma/fases/0/referenciaTemporalDosDados/data", "ReferenciaTemporalDados.DataIncoerenteComTipo"),
         ]);
     }
 }

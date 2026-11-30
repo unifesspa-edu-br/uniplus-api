@@ -18,37 +18,37 @@ internal static class ApoioDaAvaliacaoDoFormulario
         new([new DefinicaoPagina(Pagina, exibicao: null, itens)], termos: [], derivacoes: []);
 
     internal static DefinicaoItem Item(
-        string fato,
+        string dado,
         PredicadoDnf? exibicao = null,
         Obrigatoriedade? obrigatoriedade = null,
         IReadOnlyList<RestricaoValor>? restricoes = null) =>
-        new(fato, exibicao, obrigatoriedade ?? Obrigatoriedade.Sempre, restricoes ?? []);
+        new(dado, exibicao, obrigatoriedade ?? Obrigatoriedade.Sempre, restricoes ?? []);
 
-    internal static EntradaAvaliacaoFormulario Entrada(bool paginaConcluida, params (string Fato, object Valor)[] respostas) =>
+    internal static EntradaAvaliacaoFormulario Entrada(bool paginaConcluida, params (string Dado, object Valor)[] respostas) =>
         new(
             Respostas(respostas),
             paginaConcluida ? new HashSet<string>([Pagina], StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             Envio: null);
 
-    internal static Dictionary<string, JsonElement> Respostas((string Fato, object Valor)[] respostas) =>
+    internal static Dictionary<string, JsonElement> Respostas((string Dado, object Valor)[] respostas) =>
         respostas.ToDictionary(
-            static r => r.Fato,
+            static r => r.Dado,
             static r => r.Valor is JsonElement json ? json : JsonSerializer.SerializeToElement(r.Valor),
             StringComparer.Ordinal);
 
-    internal static CondicaoDnf Condicao(string fato, Operador operador, object valor) =>
+    internal static CondicaoDnf Condicao(string dado, Operador operador, object valor) =>
         CondicaoDnf.Criar(
-            fato,
+            dado,
             operador,
             valor is JsonElement json ? json : JsonSerializer.SerializeToElement(valor)).Value!;
 
     internal static PredicadoDnf Predicado(params CondicaoDnf[] condicoes) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(static c => (0, c))]).Value!;
 
-    internal static DerivacaoDoFato Derivacao(string fato, PredicadoDnf quando, string contribui)
+    internal static DerivacaoDoDado Derivacao(string dado, PredicadoDnf quando, string contribui)
     {
         RegraDerivacao regra = RegraDerivacao.Criar(quando, contribui).Value!;
-        return DerivacaoDoFato.Criar(fato, [regra], regra.FatosCitados, [contribui]).Value!;
+        return DerivacaoDoDado.Criar(dado, [regra], regra.DadosCitados, [contribui]).Value!;
     }
 }

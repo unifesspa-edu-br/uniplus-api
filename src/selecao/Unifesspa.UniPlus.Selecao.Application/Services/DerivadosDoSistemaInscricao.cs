@@ -5,7 +5,7 @@ using System.Text.Json;
 using Abstractions;
 
 using Domain.Enums;
-using Domain.ProcessosSeletivos.Fatos;
+using Domain.ProcessosSeletivos.Dados;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -14,11 +14,11 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// Calcula no servidor os fatos que <c>Unifesspa.UniPlus.Regras.Services.DerivadosDoSistema</c>
+/// Calcula no servidor os dados que <c>Unifesspa.UniPlus.Regras.Services.DerivadosDoSistema</c>
 /// declara (ADR-0136, UNI-REQ-0075): <c>FAIXA_ETARIA</c>, da data de nascimento e da data de
 /// referência CONGELADA na publicação; <c>UF_RESIDENCIA</c>/<c>MUNICIPIO_RESIDENCIA</c>, do
 /// endereço residencial, só depois de conferido no Geo — nenhum pressuposto de
-/// elegibilidade enviado pelo candidato é aceito, mesmo que ele mande os três fatos na resposta.
+/// elegibilidade enviado pelo candidato é aceito, mesmo que ele mande os três dados na resposta.
 /// </summary>
 public static class DerivadosDoSistemaInscricao
 {
@@ -39,7 +39,7 @@ public static class DerivadosDoSistemaInscricao
             .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.Ordinal);
     }
 
-    /// <summary>O fato do endereço de que saem os derivados de residência.</summary>
+    /// <summary>O dado do endereço de que saem os derivados de residência.</summary>
     public const string EnderecoResidencial = "ENDERECO_RESIDENCIAL";
 
     /// <summary>O derivado com a UF do endereço residencial, gravado pela sigla.</summary>
@@ -48,7 +48,7 @@ public static class DerivadosDoSistemaInscricao
     private static readonly IReadOnlySet<string> SemDerivadosIndeterminados = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>Os derivados de residência: saem do endereço residencial e dependem do Geo.</summary>
-    public static readonly IReadOnlySet<string> FatosDaResidencia =
+    public static readonly IReadOnlySet<string> DadosDaResidencia =
         new HashSet<string>([UfDeResidencia, "MUNICIPIO_RESIDENCIA"], StringComparer.Ordinal);
 
     /// <summary>
@@ -87,7 +87,7 @@ public static class DerivadosDoSistemaInscricao
 
         if (!enderecos.Resolvidos.TryGetValue(EnderecoResidencial, out CepResolvido? resolvido))
         {
-            return new DerivadosCalculados(valores, nomes, FatosDaResidencia, enderecos.GeoIndisponivel);
+            return new DerivadosCalculados(valores, nomes, DadosDaResidencia, enderecos.GeoIndisponivel);
         }
 
         valores["UF_RESIDENCIA"] = JsonSerializer.SerializeToElement(resolvido.Uf);
@@ -97,12 +97,12 @@ public static class DerivadosDoSistemaInscricao
     }
 
     /// <summary>
-    /// Os derivados pedidos, como fatos conhecidos para a avaliação fora do envio: só os de
+    /// Os derivados pedidos, como dados conhecidos para a avaliação fora do envio: só os de
     /// <paramref name="pedidos"/>, para não consultar o Geo sem necessidade; o que não se consegue
     /// apurar — resposta ausente, endereço incompleto, Geo que recusa ou não responde — fica
     /// indeterminado, sem recusar nada. Só o envio recusa.
     /// </summary>
-    public static async Task<IReadOnlyDictionary<string, FatoResolvido>> ApurarAsync(
+    public static async Task<IReadOnlyDictionary<string, DadoResolvido>> ApurarAsync(
         IReadOnlyDictionary<string, JsonElement> respostas,
         IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
         IConferenciaEnderecoGeo conferencia,
@@ -113,10 +113,10 @@ public static class DerivadosDoSistemaInscricao
         ArgumentNullException.ThrowIfNull(conferencia);
         ArgumentNullException.ThrowIfNull(pedidos);
 
-        Dictionary<string, FatoResolvido> apurados = new(StringComparer.Ordinal);
+        Dictionary<string, DadoResolvido> apurados = new(StringComparer.Ordinal);
         AcrescentarFaixaEtaria(apurados, respostas, DataDaFaixaEtaria(datas), pedidos);
 
-        if (pedidos.Overlaps(FatosDaResidencia))
+        if (pedidos.Overlaps(DadosDaResidencia))
         {
             ResidenciaApurada residencia = await ResidenciaAsync(respostas, conferencia, cancellationToken).ConfigureAwait(false);
             AcrescentarResidencia(apurados, residencia);
@@ -129,40 +129,40 @@ public static class DerivadosDoSistemaInscricao
         datas.FirstOrDefault(static item => string.Equals(item.Dado, "FAIXA_ETARIA", StringComparison.Ordinal))?.Data;
 
     private static void AcrescentarFaixaEtaria(
-        Dictionary<string, FatoResolvido> apurados, IReadOnlyDictionary<string, JsonElement> respostas,
-        DateOnly? dataReferenciaFatos, IReadOnlySet<string> pedidos)
+        Dictionary<string, DadoResolvido> apurados, IReadOnlyDictionary<string, JsonElement> respostas,
+        DateOnly? dataReferenciaDados, IReadOnlySet<string> pedidos)
     {
         if (pedidos.Contains("FAIXA_ETARIA"))
         {
-            apurados["FAIXA_ETARIA"] = FaixaEtaria(respostas, dataReferenciaFatos) is { } idade
-                ? FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(idade))
-                : FatoResolvido.Indeterminado();
+            apurados["FAIXA_ETARIA"] = FaixaEtaria(respostas, dataReferenciaDados) is { } idade
+                ? DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(idade))
+                : DadoResolvido.Indeterminado();
         }
     }
 
-    private static void AcrescentarResidencia(Dictionary<string, FatoResolvido> apurados, ResidenciaApurada residencia)
+    private static void AcrescentarResidencia(Dictionary<string, DadoResolvido> apurados, ResidenciaApurada residencia)
     {
         apurados["UF_RESIDENCIA"] = residencia.Conferida
-            ? FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(residencia.Uf))
-            : FatoResolvido.Indeterminado();
+            ? DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(residencia.Uf))
+            : DadoResolvido.Indeterminado();
         apurados["MUNICIPIO_RESIDENCIA"] = residencia.Conferida
-            ? FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(residencia.Codigo))
-            : FatoResolvido.Indeterminado();
+            ? DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(residencia.Codigo))
+            : DadoResolvido.Indeterminado();
     }
 
     /// <summary>
-    /// Os derivados de residência pedidos, como fatos conhecidos, a partir dos que o envio gravou: a inscrição enviada não
+    /// Os derivados de residência pedidos, como dados conhecidos, a partir dos que o envio gravou: a inscrição enviada não
     /// reconfere o endereço no Geo, porque o que ela diz da residência não muda com o Geo. O que o envio não gravou fica indeterminado.
     /// </summary>
-    public static IReadOnlyDictionary<string, FatoResolvido> ResidenciaGravada(
+    public static IReadOnlyDictionary<string, DadoResolvido> ResidenciaGravada(
         IReadOnlyDictionary<string, JsonElement> derivadosGravados, IReadOnlySet<string> pedidos)
     {
         ArgumentNullException.ThrowIfNull(derivadosGravados);
         ArgumentNullException.ThrowIfNull(pedidos);
 
-        return FatosDaResidencia.Where(pedidos.Contains).ToDictionary(
+        return DadosDaResidencia.Where(pedidos.Contains).ToDictionary(
             static f => f,
-            f => derivadosGravados.TryGetValue(f, out JsonElement valor) ? FatoResolvido.Resolvido(valor) : FatoResolvido.Indeterminado(),
+            f => derivadosGravados.TryGetValue(f, out JsonElement valor) ? DadoResolvido.Resolvido(valor) : DadoResolvido.Indeterminado(),
             StringComparer.Ordinal);
     }
 
@@ -170,8 +170,8 @@ public static class DerivadosDoSistemaInscricao
     /// A idade na data de referência; nula quando não há o que apurar — sem data de referência, nenhuma regra do processo cita
     /// a faixa etária, sem data de nascimento não há idade, e a data inválida não gera idade.
     /// </summary>
-    private static int? FaixaEtaria(IReadOnlyDictionary<string, JsonElement> respostas, DateOnly? dataReferenciaFatos) =>
-        dataReferenciaFatos is { } referencia
+    private static int? FaixaEtaria(IReadOnlyDictionary<string, JsonElement> respostas, DateOnly? dataReferenciaDados) =>
+        dataReferenciaDados is { } referencia
         && respostas.TryGetValue("DATA_NASCIMENTO", out JsonElement dataNascimentoElemento)
         && DiaDoCalendario.Ler(dataNascimentoElemento) is { } nascimento
             ? IdadeEmAnos(nascimento, referencia)

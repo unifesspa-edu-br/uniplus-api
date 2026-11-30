@@ -48,14 +48,14 @@ public sealed class LeituraDaColetaComLimitesEUnicidadeTests
         lida.Coleta.Campos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O limite ilegível não esconde a recusa independente da fábrica, como as respostas sem fatos citados")]
+    [Fact(DisplayName = "O limite ilegível não esconde a recusa independente da fábrica, como as respostas sem dados citados")]
     public void LimiteIlegivel_SomaACausaIndependenteDaFabrica()
     {
         ColetaLida lida = LerRestricao(new(0, "OPCOES_DAS_RESPOSTAS") { Minimo = "1.00000000000000000000000000001" });
 
         Causas(lida).Should().Equal(
             ("/formularios/0/itens/0/restricoes/0/minimo", RestricaoValorErrorCodes.LimitesIncoerentes),
-            ("/formularios/0/itens/0/restricoes/0", RestricaoValorErrorCodes.FatosVazios));
+            ("/formularios/0/itens/0/restricoes/0", RestricaoValorErrorCodes.DadosVazios));
         lida.Coleta.Campos.Should().BeEmpty();
     }
 
@@ -135,7 +135,7 @@ public sealed class LeituraDaColetaComLimitesEUnicidadeTests
 
         ColetaLida lida = Ler(recusado, adotado);
 
-        lida.Coleta.Campos.Select(static campo => campo.FatoCodigo).Should().Equal(Renda);
+        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda);
         Ponteiros(lida).Should().OnlyContain(ponteiro => ponteiro!.StartsWith("/formularios/0", StringComparison.Ordinal));
     }
 

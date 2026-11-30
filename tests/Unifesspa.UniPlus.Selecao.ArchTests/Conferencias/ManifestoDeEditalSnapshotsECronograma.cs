@@ -82,12 +82,12 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         [typeof(ParametrosDesempateMaiorNotaEtapa)] = (["EtapaId"], []),
         [typeof(ParametrosDesempateMaiorIdade)] = ([], []),
         [typeof(ParametrosDesempateIdoso)] = (["IdadeMinima"], []),
-        [typeof(ParametrosDesempatePredicadoFato)] = (["Condicao"], []),
+        [typeof(ParametrosDesempatePredicadoDado)] = (["Condicao"], []),
         [typeof(ParametrosDesempateMaiorNotaAreaEnem)] = (["Areas"], []),
-        // CondicaoDnf (ADR-0111): átomo tipado { Fato, Operador, Valor }
+        // CondicaoDnf (ADR-0111): átomo tipado { Dado, Operador, Valor }
         // reusado literalmente pela variante acima — mesmo cuidado de propriedade
         // esquecida se aplica aqui.
-        [typeof(CondicaoDnf)] = (["Fato", "Operador", "Valor"], []),
+        [typeof(CondicaoDnf)] = (["Dado", "Operador", "Valor"], []),
         [typeof(ParametrosEliminacaoPorNotaMinimaNaEtapa)] = (["EtapaId", "NotaMinima"], []),
         [typeof(ParametrosEliminacaoPorCorteEmAreaDoEnem)] = (["AreaCodigo", "Minimo"], []),
         [typeof(ParametrosEliminacaoPorZeroEmAreaDoEnem)] = ([], []),

@@ -77,7 +77,7 @@ public sealed class LeituraDaConfiguracaoDoDocumentoTests
         new(
             _unidades,
             _geo,
-            new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IFatoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
+            new(Substitute.For<IRegraCatalogoReader>(), tiposDeAto, new(Substitute.For<IDadoCandidatoReader>()), new(Substitute.For<ITermoConsentimentoReader>())),
             new(_tiposDeProcesso, _tiposDeFase, _tiposDeBanca, _categorias, _tiposDeEtapa, Substitute.For<IPesoAreaEnemReader>(), _tiposDeDocumento),
             CadastrosDasVagasSemDados(),
             new(Substitute.For<IMotivoDeDecisaoRepository>()),

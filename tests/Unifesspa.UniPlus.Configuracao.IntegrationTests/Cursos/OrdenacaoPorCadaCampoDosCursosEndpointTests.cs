@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
 using static Unifesspa.UniPlus.Configuracao.IntegrationTests.Cursos.ApoioDaOrdenacaoAlfabetica;
 
 /// <summary>
-/// Cada campo que a listagem de cursos publica para ordenação ordena de fato por ele, nos dois sentidos. Cada campo tem
+/// Cada campo que a listagem de cursos publica para ordenação ordena de dado por ele, nos dois sentidos. Cada campo tem
 /// um cenário próprio, com dois cursos cujo valor naquele campo põe o segundo antes do primeiro; um campo novo sem
 /// cenário falha por não estar no dicionário.
 /// </summary>

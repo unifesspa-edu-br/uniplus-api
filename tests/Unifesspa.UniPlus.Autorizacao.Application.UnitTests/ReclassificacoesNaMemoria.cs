@@ -78,10 +78,10 @@ internal sealed class ReclassificacoesNaMemoria : IReclassificacaoRepository
     public Task<IReadOnlyDictionary<Guid, string>> ObterNomesDosPerfisAsync(IReadOnlyCollection<Guid> perfilIds, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, string>>(NomesDosPerfis);
 
-    public Task<IReadOnlyList<FatoSemAviso>> ListarFatosSemAvisoAsync(int limite, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<FatoSemAviso>>([
-            .. Reclassificacoes.Where(r => (r.Subiu || r.MudouEscopo) && !Avisos.Any(a => a.Origem == OrigemDoAviso.Reclassificacao && a.OrigemId == r.Id)).Select(r => new FatoSemAviso(OrigemDoAviso.Reclassificacao, r.Id)),
-            .. Divergencias.Where(d => !Avisos.Any(a => a.Origem == OrigemDoAviso.Divergencia && a.OrigemId == d.Id)).Select(d => new FatoSemAviso(OrigemDoAviso.Divergencia, d.Id)),
+    public Task<IReadOnlyList<DadoSemAviso>> ListarDadosSemAvisoAsync(int limite, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<DadoSemAviso>>([
+            .. Reclassificacoes.Where(r => (r.Subiu || r.MudouEscopo) && !Avisos.Any(a => a.Origem == OrigemDoAviso.Reclassificacao && a.OrigemId == r.Id)).Select(r => new DadoSemAviso(OrigemDoAviso.Reclassificacao, r.Id)),
+            .. Divergencias.Where(d => !Avisos.Any(a => a.Origem == OrigemDoAviso.Divergencia && a.OrigemId == d.Id)).Select(d => new DadoSemAviso(OrigemDoAviso.Divergencia, d.Id)),
         ]);
 
     public Task<DivergenciaDaGovernanca?> ObterDivergenciaAsync(Guid id, CancellationToken cancellationToken = default) =>

@@ -80,7 +80,7 @@ public sealed class ConferenciaDosDocumentosDaOperacao(
     private Task<Result<ResultadoConformidade>> AvaliarAsync(
         ProcessoSeletivo processo, string tipoProcessoCodigo, PeriodoDeInscricaoResolvido periodo, LeiturasDoCongelamento lidos, CancellationToken cancellationToken) =>
         conformidadeLegal.AvaliarAsync(
-            processo, tipoProcessoCodigo, DadosEdital.DiaDeReferenciaLegal(periodo.Inicio, lidos.Fuso), lidos.Catalogo.FatosDeModalidade, cancellationToken);
+            processo, tipoProcessoCodigo, DadosEdital.DiaDeReferenciaLegal(periodo.Inicio, lidos.Fuso), lidos.Catalogo.DadosDeModalidade, cancellationToken);
 
     private sealed record EditalResolvido(DadosEdital? Dados, IReadOnlyList<FieldError> Recusas, PeriodoDeInscricaoResolvido? Periodo);
 }

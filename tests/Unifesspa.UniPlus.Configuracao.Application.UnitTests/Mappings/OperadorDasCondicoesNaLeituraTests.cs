@@ -80,7 +80,7 @@ public sealed class OperadorDasCondicoesNaLeituraTests
     [Fact(DisplayName = "A quantidade é lida do catálogo só para os dados citados, uma vez cada")]
     public async Task LerAsync_DadosCitadosRepetidos_LeOCatalogoUmaVezPorDado()
     {
-        IFatoCandidatoRepository catalogo = Substitute.For<IFatoCandidatoRepository>();
+        IDadoCandidatoRepository catalogo = Substitute.For<IDadoCandidatoRepository>();
         catalogo.ListarQuantidadesPorCodigoAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<string, QuantidadeDeValores> { ["DADO_A"] = QuantidadeDeValores.VariosValores });
 
@@ -94,7 +94,7 @@ public sealed class OperadorDasCondicoesNaLeituraTests
     [Fact(DisplayName = "Sem dado citado, o catálogo não é lido")]
     public async Task LerAsync_SemDadoCitado_NaoLeOCatalogo()
     {
-        IFatoCandidatoRepository catalogo = Substitute.For<IFatoCandidatoRepository>();
+        IDadoCandidatoRepository catalogo = Substitute.For<IDadoCandidatoRepository>();
 
         await QuantidadesDoCatalogo.LerAsync(catalogo, [], CancellationToken.None);
 
@@ -102,7 +102,7 @@ public sealed class OperadorDasCondicoesNaLeituraTests
     }
 
     private static string RotuloEsperado(Operador operador, QuantidadeDeValores quantidade) =>
-        quantidade == QuantidadeDeValores.ValorUnico ? operador.Rotulo() : OperadoresDoFato.Rotulo(operador, quantidade);
+        quantidade == QuantidadeDeValores.ValorUnico ? operador.Rotulo() : OperadoresDoDado.Rotulo(operador, quantidade);
 
     private static PredicadoDnf Predicado(string dado, Operador operador) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([(0, Condicao(dado, operador))]).Value!;

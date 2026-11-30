@@ -46,7 +46,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// Postgres real — são o que sustenta a garantia de imunidade ao catálogo vivo.
 /// </para>
 /// <para>
-/// <b>Decisão de escopo — o que esta suíte NÃO faz</b>: ela não inativa de fato um valor no catálogo do módulo Configuração e reler
+/// <b>Decisão de escopo — o que esta suíte NÃO faz</b>: ela não inativa de dado um valor no catálogo do módulo Configuração e reler
 /// o formulário. Reproduzir isso literalmente exigiria uma segunda infraestrutura de banco
 /// (<c>UniPlusDbContext</c>, que este projeto de testes não provisiona) e um leitor de
 /// catálogo real — escopo maior que esta suíte, e redundante com a garantia estrutural: se o
@@ -68,7 +68,7 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
     [Fact(DisplayName = "O formulário lido do banco real reproduz os valores selecionáveis congelados na publicação — leituras independentes e repetidas são idênticas")]
     public async Task Handle_ComPostgresReal_ReproduzOsValoresCongeladosEmLeiturasIndependentes()
     {
-        ProcessoSeletivo processo = CenarioDeFormularioPublicado.NovoProcessoComFatoDeSelecao(
+        ProcessoSeletivo processo = CenarioDeFormularioPublicado.NovoProcessoComDadoDeSelecao(
             nameof(Handle_ComPostgresReal_ReproduzOsValoresCongeladosEmLeiturasIndependentes));
         await PublicarComValoresCongeladosAsync(processo);
 
@@ -86,7 +86,7 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
 
         Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valoresSelecionaveis = ValoresDeCorRaca();
 
-        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(processo, dados, hashDocumento, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(valoresSelecionaveis), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(processo, dados, hashDocumento, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(valoresSelecionaveis), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
         await _cenario.PublicarEPersistirAsync(processo, dados, congelado, hashDocumento, "integration-test-user");
     }
 
@@ -106,7 +106,7 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
 
     private static void ConferirLeituras(FormularioApresentadoDoProcessoDto primeira, FormularioApresentadoDoProcessoDto segunda)
     {
-        CampoApresentado corRaca = primeira.Formulario.Coleta.Itens.Single(f => f.FatoCodigo == "COR_RACA");
+        CampoApresentado corRaca = primeira.Formulario.Coleta.Itens.Single(f => f.DadoCodigo == "COR_RACA");
         corRaca.ValoresSelecionaveis.Should().NotBeNull();
         corRaca.ValoresSelecionaveis!.Select(v => v.Codigo).Should().Equal(
             ["BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA", "NAO_DECLARADO"],
@@ -127,13 +127,13 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
 
         FormularioApresentadoDoProcessoDto rascunho = await _cenario.LerRascunhoAsync(processo.Id, CatalogoComCorRaca([.. CorRacaCorrigida()]));
 
-        rascunho.Formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "COR_RACA").ValoresSelecionaveis!
+        rascunho.Formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "COR_RACA").ValoresSelecionaveis!
             .Select(static v => (v.Codigo, v.Descricao, v.Ordem, v.Orientacao)).Should().Equal(
                 ("PRETA", "Preta ou negra.", 0, "Escolha conforme a sua autodeclaração."),
                 ("BRANCA", "Branca (corrigida).", 1, null));
 
         FormularioApresentadoDoProcessoDto publicado = await _cenario.LerPublicadoAsync(processo.Id);
-        publicado.Formulario.Coleta.Itens.Single(static f => f.FatoCodigo == "COR_RACA").ValoresSelecionaveis!
+        publicado.Formulario.Coleta.Itens.Single(static f => f.DadoCodigo == "COR_RACA").ValoresSelecionaveis!
             .Select(static v => (v.Codigo, v.Descricao, v.Ordem, v.Orientacao)).Should().Equal(
                 ("BRANCA", "Branca.", 0, null),
                 ("PRETA", "Preta.", 1, null));
@@ -169,7 +169,7 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
 
         // O catálogo já traz a correção quando a retificação congela.
         DefinicaoAvaliavel naRetificacao = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(carregado, CatalogoComCorRaca([.. CorRacaCorrigida()])).Value!;
-        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(carregado, dados, documento.HashSha256!, FusoInstitucional.ZoneId, new RetificacaoDoEdital(versaoAtual.AtoCriadorId, "Correção do texto das opções", []), Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: naRetificacao.ValoresSelecionaveis, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(carregado), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(carregado, dados, documento.HashSha256!, FusoInstitucional.ZoneId, new RetificacaoDoEdital(versaoAtual.AtoCriadorId, "Correção do texto das opções", []), Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: naRetificacao.ValoresSelecionaveis, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(carregado), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
         Result<VersaoConfiguracao> retificar = carregado.Retificar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, documento.HashSha256!), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() }, versaoAtual, "Correção do texto das opções");
         retificar.IsSuccess.Should().BeTrue(retificar.Error?.Message);
@@ -206,21 +206,21 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
     private static (string Codigo, string? Descricao, int Ordem, string? Orientacao)[] CorRacaCongelada(VersaoConfiguracao versao) =>
         Projetados(CenarioDeFormularioPublicado.RegistroCodecs.Reidratar(versao).Value!.DadosDeCatalogo.ValoresSelecionaveisCongelados!["COR_RACA"]!);
 
-    private static IReadOnlyList<FatoCandidatoView> CatalogoComCorRaca(params FatoValorDominioViewItem[] valores) => CatalogoDoConjuntoBasico.Com(
+    private static IReadOnlyList<DadoCandidatoView> CatalogoComCorRaca(params DadoValorDominioViewItem[] valores) => CatalogoDoConjuntoBasico.Com(
     [
-        new FatoCandidatoView(
-            Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-            [.. valores.Select(static v => v.Codigo)], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", [.. valores], CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo),
-            Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new DadoCandidatoView(
+            Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+            [.. valores.Select(static v => v.Codigo)], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", [.. valores], CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo),
+            Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
     ]);
 
-    private static IReadOnlyList<FatoValorDominioViewItem> CorRacaComoCadastrada() =>
+    private static IReadOnlyList<DadoValorDominioViewItem> CorRacaComoCadastrada() =>
     [
         new("BRANCA", "Branca.", 0, true),
         new("PRETA", "Preta.", 1, true),
     ];
 
-    private static IReadOnlyList<FatoValorDominioViewItem> CorRacaCorrigida() =>
+    private static IReadOnlyList<DadoValorDominioViewItem> CorRacaCorrigida() =>
     [
         new("PRETA", "Preta ou negra.", 0, true, "Escolha conforme a sua autodeclaração."),
         new("BRANCA", "Branca (corrigida).", 1, true),
@@ -231,11 +231,11 @@ public sealed class ValoresDoFormularioCongeladosNaPublicacaoTests
 
     private async Task<(ProcessoSeletivo Processo, VersaoConfiguracao Versao)> PublicarComCorRacaAsync(string nome)
     {
-        ProcessoSeletivo processo = CenarioDeFormularioPublicado.NovoProcessoComFatoDeSelecao(nome);
+        ProcessoSeletivo processo = CenarioDeFormularioPublicado.NovoProcessoComDadoDeSelecao(nome);
         const string hashDocumento = "4444444444444444444444444444444444444444444444444444444444444444";
         DadosEdital dados = CenarioDeFormularioPublicado.DadosDoEdital(Guid.CreateVersion7());
         DefinicaoAvaliavel naPublicacao = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, CatalogoComCorRaca([.. CorRacaComoCadastrada()])).Value!;
-        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(processo, dados, hashDocumento, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: naPublicacao.ValoresSelecionaveis, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(processo, dados, hashDocumento, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: naPublicacao.ValoresSelecionaveis, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
         VersaoConfiguracao versao = await _cenario.PublicarEPersistirAsync(processo, dados, congelado, hashDocumento, "integration-test-user");
         return (processo, versao);
     }

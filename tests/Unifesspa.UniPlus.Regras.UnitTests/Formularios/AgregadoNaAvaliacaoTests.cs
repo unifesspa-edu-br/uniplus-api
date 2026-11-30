@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O agregado sobre um grupo repetível é um fato do formulário, resolvido em ordem como os derivados:
+/// O agregado sobre um grupo repetível é um dado do formulário, resolvido em ordem como os derivados:
 /// depois do grupo que ele agrega e antes do que o cita, mesmo quando o próprio grupo depende de outro
 /// agregado (UNI-REQ-0146, ADR-0138).
 /// </summary>
@@ -29,7 +29,7 @@ public class AgregadoNaAvaliacaoTests : TestesDeAvaliacao
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(FormularioDaCadeiaDeAgregados(), new EntradaAvaliacaoFormulario(
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
             new HashSet<string>([Pagina], StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             Envio: null,
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal)
             {
@@ -38,7 +38,7 @@ public class AgregadoNaAvaliacaoTests : TestesDeAvaliacao
             }));
 
         avaliacao.Itens.Single().Visivel.Should().Be(declaracaoVisivel);
-        avaliacao.Fatos["PROPRIEDADE_NA_FAMILIA"].Valor!.Value.GetBoolean().Should().Be(trabalhaNoCampo);
+        avaliacao.Dados["PROPRIEDADE_NA_FAMILIA"].Valor!.Value.GetBoolean().Should().Be(trabalhaNoCampo);
     }
 
     private static DefinicaoFormulario FormularioDaCadeiaDeAgregados() => new(
@@ -69,15 +69,15 @@ public class AgregadoNaAvaliacaoTests : TestesDeAvaliacao
         definir.Should().Throw<ArgumentException>().WithMessage("*FAMILIA*");
     }
 
-    private static DefinicaoItem Item(string fato, PredicadoDnf? exibicao = null) => new(fato, exibicao, Obrigatoriedade.Sempre, []);
+    private static DefinicaoItem Item(string dado, PredicadoDnf? exibicao = null) => new(dado, exibicao, Obrigatoriedade.Sempre, []);
 
     private static DefinicaoGrupo Grupo(string codigo, PredicadoDnf? exibicao, DefinicaoItem subitem) =>
         new(codigo, exibicao, Obrigatoriedade.Nunca, 0, null, [subitem], incluiCandidato: false);
 
-    private static OcorrenciaRespondida Ocorrencia(string id, string fato, bool valor) =>
-        new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [fato] = JsonSerializer.SerializeToElement(valor) });
+    private static OcorrenciaRespondida Ocorrencia(string id, string dado, bool valor) =>
+        new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [dado] = JsonSerializer.SerializeToElement(valor) });
 
-    private static PredicadoDnf Quando(string fato, object valor) =>
+    private static PredicadoDnf Quando(string dado, object valor) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
+            [(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 }

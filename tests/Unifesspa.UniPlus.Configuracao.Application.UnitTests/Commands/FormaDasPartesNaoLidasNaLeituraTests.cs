@@ -17,7 +17,7 @@ public sealed class FormaDasPartesNaoLidasNaLeituraTests
     [Fact(DisplayName = "O item com tipo de campo inválido e rótulo vazio recusa os dois")]
     public void Ler_ItemComTipoInvalidoESemRotulo_RecusaOsDois()
     {
-        FatoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo(string.Empty).Construir();
+        DadoColetadoInput item = Montar("CERTIFICADO", 0, "texto").ComRotulo(string.Empty).Construir();
 
         IReadOnlyList<string> campos = Ler(new ConteudoDoModeloInput(null, [item], [], [], []));
 

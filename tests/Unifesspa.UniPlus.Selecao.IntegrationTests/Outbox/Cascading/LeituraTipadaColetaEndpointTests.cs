@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
-/// A leitura tipada de fatos coletados e regras de derivação no <c>GET</c> do processo, fim
+/// A leitura tipada de dados coletados e regras de derivação no <c>GET</c> do processo, fim
 /// a fim: configura a coleta e a derivação pelos endpoints de escrita e confere que a
 /// consulta as devolve tipadas, com <c>exibicao</c>/<c>quando</c> ausente como <c>null</c> (nunca
 /// <c>[]</c>) e o valor tipado — round-trip com a forma de escrita.
@@ -34,7 +34,7 @@ public sealed class LeituraTipadaColetaEndpointTests
 
     public LeituraTipadaColetaEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
-    [Fact(DisplayName = "GET do processo devolve fatos coletados e regras de derivação tipados, com ausência como null")]
+    [Fact(DisplayName = "GET do processo devolve dados coletados e regras de derivação tipados, com ausência como null")]
     public async Task Get_ProjetaColetaEDerivacaoTipadas()
     {
         Contexto ctx = await SemearRascunhoAsync(nameof(Get_ProjetaColetaEDerivacaoTipadas));
@@ -49,7 +49,7 @@ public sealed class LeituraTipadaColetaEndpointTests
 
     // COR_RACA vem da seção do conjunto básico, sem exibição; BAIXA_RENDA, depois dela, com exibição citando COR_RACA.
     private static Task<HttpResponseMessage> ColetarBaixaRendaAsync(Contexto ctx) =>
-        ctx.PutFatosAsync(
+        ctx.PutDadosAsync(
         [
             FormularioDeInscricaoHttp.Item(
                 "BAIXA_RENDA", 0, "Baixa renda", "SIM_OU_NAO", "NUNCA",
@@ -60,32 +60,32 @@ public sealed class LeituraTipadaColetaEndpointTests
     private static Task<HttpResponseMessage> DerivarEgressoDeEscolaPublicaAsync(Contexto ctx) =>
         ctx.PutRegrasAsync(
         [
-            new { codigoFato = "EGRESSO_ESCOLA_PUBLICA", regras = new object[] { RegraDeDerivacao(0, quando: null), RegraDeDerivacao(1, CorRacaPreta()) } },
+            new { codigoDado = "EGRESSO_ESCOLA_PUBLICA", regras = new object[] { RegraDeDerivacao(0, quando: null), RegraDeDerivacao(1, CorRacaPreta()) } },
         ]);
 
     private static object RegraDeDerivacao(int ordem, object? quando) => new { ordem, contribui = (string?)null, quando };
 
-    private static IReadOnlyList<IReadOnlyList<object>> CorRacaPreta() => [[new { fato = "COR_RACA", operador = "IGUAL", valor = "PRETA" }]];
+    private static IReadOnlyList<IReadOnlyList<object>> CorRacaPreta() => [[new { dado = "COR_RACA", operador = "IGUAL", valor = "PRETA" }]];
 
     // Os itens do formulário de inscrição, ordenados por ordem; a exibição ausente é null.
     private static void ConferirItensColetados(JsonElement[] itens)
     {
         itens.Length.Should().Be(ConjuntoBasicoDaInscricao.Itens.Count + 1);
-        JsonElement corRaca = itens.Single(static f => f.GetProperty("fatoCodigo").GetString() == "COR_RACA");
+        JsonElement corRaca = itens.Single(static f => f.GetProperty("dadoCodigo").GetString() == "COR_RACA");
         corRaca.GetProperty("apresentacao").GetProperty("rotulo").GetString().Should().Be("Cor ou raça");
         corRaca.GetProperty("apresentacao").GetProperty("tipoDeCampo").GetProperty("codigo").GetString().Should().Be("ESCOLHA_UNICA");
         corRaca.GetProperty("regras").GetProperty("obrigatoriedade").GetProperty("tipo").GetProperty("codigo").GetString().Should().Be("SEMPRE");
-        corRaca.GetProperty("regras").GetProperty("exibicao").ValueKind.Should().Be(JsonValueKind.Null, "fato sem exibição é null, nunca []");
+        corRaca.GetProperty("regras").GetProperty("exibicao").ValueKind.Should().Be(JsonValueKind.Null, "dado sem exibição é null, nunca []");
         ConferirExibicaoDaBaixaRenda(itens[ConjuntoBasicoDaInscricao.Itens.Count]);
     }
 
     private static void ConferirExibicaoDaBaixaRenda(JsonElement baixaRenda)
     {
-        baixaRenda.GetProperty("fatoCodigo").GetString().Should().Be("BAIXA_RENDA");
+        baixaRenda.GetProperty("dadoCodigo").GetString().Should().Be("BAIXA_RENDA");
         JsonElement exibicao = baixaRenda.GetProperty("regras").GetProperty("exibicao");
         exibicao.ValueKind.Should().Be(JsonValueKind.Array);
         JsonElement condicao = exibicao[0][0];
-        condicao.GetProperty("fato").GetString().Should().Be("COR_RACA");
+        condicao.GetProperty("dado").GetString().Should().Be("COR_RACA");
         condicao.GetProperty("operador").GetProperty("codigo").GetString().Should().Be("IGUAL");
         condicao.GetProperty("valor").GetString().Should().Be("PRETA");
     }
@@ -95,7 +95,7 @@ public sealed class LeituraTipadaColetaEndpointTests
     {
         regrasDerivacao.GetArrayLength().Should().Be(1);
         JsonElement config = regrasDerivacao[0];
-        config.GetProperty("codigoFato").GetString().Should().Be("EGRESSO_ESCOLA_PUBLICA");
+        config.GetProperty("codigoDado").GetString().Should().Be("EGRESSO_ESCOLA_PUBLICA");
         JsonElement regras = config.GetProperty("regras");
         regras.GetArrayLength().Should().Be(2);
         regras[0].GetProperty("contribui").ValueKind.Should().Be(JsonValueKind.Null, "o derivado booleano não contribui código");
@@ -112,13 +112,13 @@ public sealed class LeituraTipadaColetaEndpointTests
         JsonElement root = doc.RootElement;
 
         FormularioNaRespostaDoProcesso.Itens(FormularioNaRespostaDoProcesso.DeInscricao(doc))
-            .Select(static f => f.GetProperty("fatoCodigo").GetString()).Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.FatoCodigo));
+            .Select(static f => f.GetProperty("dadoCodigo").GetString()).Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.DadoCodigo));
         root.GetProperty("regrasDerivacao").GetArrayLength().Should().Be(0);
     }
 
     private sealed record Contexto(CascadingApiFactory Api, HttpClient Client, Guid ProcessoId)
     {
-        public Task<HttpResponseMessage> PutFatosAsync(IReadOnlyList<object> corpo) =>
+        public Task<HttpResponseMessage> PutDadosAsync(IReadOnlyList<object> corpo) =>
             PutAsync(FormularioDeInscricaoHttp.RotaDosItens(ProcessoId), FormularioDeInscricaoHttp.CorpoDosItens(corpo));
 
         public Task<HttpResponseMessage> PutRegrasAsync(IReadOnlyList<object> corpo) =>

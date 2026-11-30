@@ -98,7 +98,7 @@ public sealed class PedidosDoRepresentanteTests : PedidosDeConcessaoTestBase
         (await DispensasAsync(diogo, pedidos)).Should().Be(1);
     }
 
-    // As duas aprovações correm de fato sobrepostas: a transação retida trava a gravação de concessões, e só é liberada
+    // As duas aprovações correm de dado sobrepostas: a transação retida trava a gravação de concessões, e só é liberada
     // depois que o banco registra as duas aprovações em espera. Sem a trava do papel, as duas leriam que não há
     // Representante antes de qualquer uma gravar, e ambas aplicariam a dispensa.
     private async Task AprovarSobrepostasAsync(HttpClient diogo, Guid[] pedidos)

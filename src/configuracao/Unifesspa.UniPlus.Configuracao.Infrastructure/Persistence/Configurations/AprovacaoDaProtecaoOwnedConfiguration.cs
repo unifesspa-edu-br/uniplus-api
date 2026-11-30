@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 /// <summary>
 /// Mapeamento EF Core compartilhado do circuito de aprovação da proteção de dados
 /// (<see cref="AprovacaoDaProtecao"/>) como owned type obrigatório, em colunas <c>protecao_*</c> da
-/// tabela do tipo de documento e do fato. Centralizado aqui para que os dois cadastros guardem o
+/// tabela do tipo de documento e do dado. Centralizado aqui para que os dois cadastros guardem o
 /// circuito do mesmo jeito. O ciclo e o estado das manifestações técnicas ficam na linha do item para a manifestação
 /// e a decisão disputarem o mesmo token de concorrência (ADR-0163).
 /// </summary>

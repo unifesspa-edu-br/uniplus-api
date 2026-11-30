@@ -18,7 +18,7 @@ internal sealed record MudancaDaConfiguracao
 
     internal Troca<RegraDeComprovacao> RegrasDeComprovacao { get; init; }
 
-    internal Troca<FatoColetado> Campos { get; init; }
+    internal Troca<DadoColetado> Campos { get; init; }
 
     internal Troca<GrupoColetado> GruposColetados { get; init; }
 
@@ -30,7 +30,7 @@ internal sealed record MudancaDaConfiguracao
 
     internal Troca<LimitesDeEscolhasDoDado> LimitesDeEscolhas { get; init; }
 
-    internal Troca<ConfiguracaoDerivacaoFato> RegrasDerivacao { get; init; }
+    internal Troca<ConfiguracaoDerivacaoDado> RegrasDerivacao { get; init; }
 
     internal Troca<ConfiguracaoDistribuicaoVagas> DistribuicaoVagas { get; init; }
 

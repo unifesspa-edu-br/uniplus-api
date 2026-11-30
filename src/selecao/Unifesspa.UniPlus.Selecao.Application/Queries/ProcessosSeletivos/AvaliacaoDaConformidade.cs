@@ -101,8 +101,8 @@ public sealed class AvaliacaoDaConformidade(
             .. ItensDoChecklist(processo, declaracao, leituras, catalogo, publicada),
             .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosTiposDeDocumento(processo, catalogo.TiposVivos)
                 .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ExigenciasDocumentais)),
-            .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosDados(processo, catalogo.Fatos)
-                .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ColetaDeFatos)),
+            .. ConferenciaDaAprovacaoDaProtecao.PendenciasDosDados(processo, catalogo.Dados)
+                .Select(static erro => ItemDaProtecaoPendente(erro, DimensaoConformidade.ColetaDeDados)),
             .. ItemDaVersaoIlegivel(publicada.Falha ?? publicada.Historico.Falha),
         ];
         AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(declaracao, leituras.TiposDeAtoUnicos.Nomes)
@@ -130,22 +130,22 @@ public sealed class AvaliacaoDaConformidade(
             CodigoDoItemDosGatilhos,
             DimensaoConformidade.ExigenciasDocumentais,
             "Exigência documental: a condição de aplicação cita só dados conhecidos no formulário que entrega a exigência",
-            Ok: ConferenciaDosFatosDosGatilhos.Conferir(processo, catalogo.PorCodigo, conferidos).Count == 0);
+            Ok: ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogo.PorCodigo, conferidos).Count == 0);
 
     private CadastrosDaConfiguracao CadastrosConferidos(
         ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada)
     {
         ProtecaoVigenteDasExigencias protecao = ProtecaoVigenteDasExigenciasDoProcesso
-            .Montar(processo, catalogo.TiposVivos, catalogo.Fatos, publicada.CongeladoNaVersao).Exigencias;
+            .Montar(processo, catalogo.TiposVivos, catalogo.Dados, publicada.CongeladoNaVersao).Exigencias;
 
-        return new(leituras.Contexto, catalogo.FatosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos, publicada.Historico)
+        return new(leituras.Contexto, catalogo.DadosDeModalidade, leituras.TiposDeAtoUnicos, leituras.Regras.Corretores, protecao, leituras.MotivosEscolhidos, publicada.Historico)
         {
             Regras = leituras.Regras.Regras,
             NomesDasFases = catalogo.NomesDasFases,
             MunicipiosDoGeo = leituras.MunicipiosDoGeo,
             LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
             Precedencias = leituras.Precedencias,
-            CatalogoDosFatos = CatalogoDosFatosCitadosDoVivo.De(catalogo.Fatos),
+            CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(catalogo.Dados),
         };
     }
 

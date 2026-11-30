@@ -37,11 +37,11 @@ public sealed class QuantidadesDoProcessoPublicadoTests
     [Fact(DisplayName = "A condição de cada lugar do processo publicado cita dado que tem quantidade no conteúdo congelado")]
     public void DaVersao_TodoDadoCitadoEmCondicao_TemQuantidade()
     {
-        (ProcessoSeletivo processo, IReadOnlyList<FatoCandidatoView> catalogo) = ProcessoComUmaCondicaoEmCadaLugar();
+        (ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo) = ProcessoComUmaCondicaoEmCadaLugar();
 
         QuantidadesDosDadosCitados quantidades = QuantidadesDoConteudoCongelado(processo, catalogo);
 
-        IReadOnlyCollection<string> citados = FatosCitadosNoProcesso.De(processo);
+        IReadOnlyCollection<string> citados = DadosCitadosNoProcesso.De(processo);
         citados.Should().Contain([DadoColetado, DadoDerivadoPeloProcesso, DadoDerivadoDoSistema]);
         foreach (string dado in citados)
         {
@@ -52,19 +52,19 @@ public sealed class QuantidadesDoProcessoPublicadoTests
     [Fact(DisplayName = "A quantidade do dado derivado vem do dado derivado congelado, e a do coletado vem do tipo de campo do item")]
     public void DaVersao_QuantidadeDeCadaOrigem_VemDoConteudoCongelado()
     {
-        (ProcessoSeletivo processo, IReadOnlyList<FatoCandidatoView> catalogo) = ProcessoComUmaCondicaoEmCadaLugar();
+        (ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo) = ProcessoComUmaCondicaoEmCadaLugar();
 
         QuantidadesDosDadosCitados quantidades = QuantidadesDoConteudoCongelado(processo, catalogo);
 
-        quantidades.Operador(DadoDerivadoDoSistema, Operador.Igual).Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
-        quantidades.Operador(DadoColetado, Operador.Igual).Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        quantidades.Operador(DadoDerivadoDoSistema, Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
+        quantidades.Operador(DadoColetado, Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
     }
 
-    private static QuantidadesDosDadosCitados QuantidadesDoConteudoCongelado(ProcessoSeletivo processo, IReadOnlyList<FatoCandidatoView> catalogo)
+    private static QuantidadesDosDadosCitados QuantidadesDoConteudoCongelado(ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo)
     {
-        Dictionary<string, FatoCandidatoView> porCodigo = catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
-        Result<IReadOnlyDictionary<string, MetadadoFatoCongelado>?> metadados = ConferenciaDosFatosAoCongelar.Conferir(
-            processo, porCodigo, CadastrosDeTeste.Para(processo).ComCatalogoDosFatos(CatalogoDosFatosCitadosDoVivo.De(catalogo)));
+        Dictionary<string, DadoCandidatoView> porCodigo = catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
+        Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> metadados = ConferenciaDosDadosAoCongelar.Conferir(
+            processo, porCodigo, CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(catalogo)));
         metadados.IsSuccess.Should().BeTrue(metadados.Error?.Message);
 
         EnvelopeReidratado envelope = new(
@@ -72,21 +72,21 @@ public sealed class QuantidadesDoProcessoPublicadoTests
             DadosEdital.Criar("001/2026", DivulgacaoDeTeste.InicioDoPeriodo, DivulgacaoDeTeste.FimDoPeriodo, Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Belem", retificacao: null, conformidade: null,
             new DadosDeCatalogoDaConfiguracaoPublicada(
-                MetadadosFatosCongelados: metadados.Value,
-                FatosDerivadosCongelados: CongelamentoDosFatosDerivados.Resolver([.. catalogo], daVersaoVigente: null)));
+                MetadadosDadosCongelados: metadados.Value,
+                DadosDerivadosCongelados: CongelamentoDosDadosDerivados.Resolver([.. catalogo], daVersaoVigente: null)));
 
         return QuantidadesDosDadosDoProcesso.DaVersao(envelope);
     }
 
     // As condições do processo: exibição do item, regra de derivação, gatilho de documento, aplicabilidade da modalidade,
     // enquadramento da homologação e critério de desempate, cada uma sobre um dado coletado ou derivado.
-    private static (ProcessoSeletivo Processo, IReadOnlyList<FatoCandidatoView> Catalogo) ProcessoComUmaCondicaoEmCadaLugar()
+    private static (ProcessoSeletivo Processo, IReadOnlyList<DadoCandidatoView> Catalogo) ProcessoComUmaCondicaoEmCadaLugar()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Quantidades", HomologacaoEnquadradaPor(DadoDerivadoDoSistema), out Guid faseId);
         processo.DefinirDistribuicaoVagas(
-            [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(Condicao(DadoColetado, "PRETA"))], FatosDeModalidadeDeTeste.DoCatalogo)
+            [ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(Condicao(DadoColetado, "PRETA"))], DadosDeModalidadeDeTeste.DoCatalogo)
             .IsSuccess.Should().BeTrue();
-        processo.DefinirItens([FatoColetadoDeTeste.Coletando(OpcaoPelaEscolaPublica, 1).ExibidoQuando(Condicao(DadoColetado, "PRETA")).Construir()])
+        processo.DefinirItens([DadoColetadoDeTeste.Coletando(OpcaoPelaEscolaPublica, 1).ExibidoQuando(Condicao(DadoColetado, "PRETA")).Construir()])
             .IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao([DerivacaoDoPretoDeclarado()]).IsSuccess.Should().BeTrue();
         processo.DefinirCriteriosDesempate([CriterioSobre(DadoDerivadoPeloProcesso)]).IsSuccess.Should().BeTrue();
@@ -98,9 +98,9 @@ public sealed class QuantidadesDoProcessoPublicadoTests
 
     // O processo tem só a fase do resultado final: todo dado do catálogo se resolve nela. O dado derivado pelo sistema tem
     // vários valores, para o teste distinguir a quantidade congelada da que o dado de um valor teria por omissão.
-    private static IReadOnlyList<FatoCandidatoView> Catalogo() =>
+    private static IReadOnlyList<DadoCandidatoView> Catalogo() =>
     [
-        .. CatalogoDoConjuntoBasico.Com([.. CadastrosVivos.FatosDeModalidade(), DadoDerivadoPeloProcessoNoCatalogo()])
+        .. CatalogoDoConjuntoBasico.Com([.. CadastrosVivos.DadosDeModalidade(), DadoDerivadoPeloProcessoNoCatalogo()])
             .Select(static f => f with
             {
                 PontoResolucao = "RESULTADO_FINAL",
@@ -110,8 +110,8 @@ public sealed class QuantidadesDoProcessoPublicadoTests
 
     private static PredicadoDnf Condicao(string dado, string valor) => ExibicaoDeTeste.Quando(dado, Operador.Igual, valor);
 
-    private static ConfiguracaoDerivacaoFato DerivacaoDoPretoDeclarado() =>
-        ConfiguracaoDerivacaoFato.Criar(DadoDerivadoPeloProcesso, [
+    private static ConfiguracaoDerivacaoDado DerivacaoDoPretoDeclarado() =>
+        ConfiguracaoDerivacaoDado.Criar(DadoDerivadoPeloProcesso, [
             RegraDerivacaoConfigurada.Criar(0, null, [
                 CondicaoRegraDerivacao.Criar(0, DadoColetado, Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!,
             ]).Value!,
@@ -121,7 +121,7 @@ public sealed class QuantidadesDoProcessoPublicadoTests
         CriterioDesempate.Criar(
             1,
             ReferenciaRegra.De(RegraDeDesempate.CondicaoSobreDado.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
-            new ParametrosDesempatePredicadoFato(CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!;
+            new ParametrosDesempatePredicadoDado(CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!;
 
     private static DocumentoExigido ExigenciaComGatilhoPor(Guid faseId, string dado) =>
         DocumentoExigidoDeTeste.Novo()
@@ -143,8 +143,8 @@ public sealed class QuantidadesDoProcessoPublicadoTests
             HomologacaoDasInscricoesDeTeste.ResultadoDaFase, [HomologacaoDasInscricoesDeTeste.Alternativa(condicao)]);
     }
 
-    private static FatoCandidatoView DadoDerivadoPeloProcessoNoCatalogo() =>
-        CadastrosVivos.FatosDeModalidade()[0] with
+    private static DadoCandidatoView DadoDerivadoPeloProcessoNoCatalogo() =>
+        CadastrosVivos.DadosDeModalidade()[0] with
         {
             Codigo = DadoDerivadoPeloProcesso,
             Binding = $"REGRA_DE_CALCULO:{DadoDerivadoPeloProcesso}",

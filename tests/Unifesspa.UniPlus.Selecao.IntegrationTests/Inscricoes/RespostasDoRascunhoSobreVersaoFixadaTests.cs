@@ -48,14 +48,14 @@ public sealed class RespostasDoRascunhoSobreVersaoFixadaTests
         await ConferirRespostaAusenteAsync(iniciar.Id, "DATA_NASCIMENTO");
     }
 
-    private static InscricaoRequest PedidoComResposta(string fato, string valor) =>
-        new(null, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [fato] = JsonSerializer.SerializeToElement(valor) }, null, null);
+    private static InscricaoRequest PedidoComResposta(string dado, string valor) =>
+        new(null, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [dado] = JsonSerializer.SerializeToElement(valor) }, null, null);
 
-    private async Task ConferirRespostaAusenteAsync(Guid inscricaoId, string fato)
+    private async Task ConferirRespostaAusenteAsync(Guid inscricaoId, string dado)
     {
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         Inscricao? inscricao = await _cenario.NovoRepositorioDeInscricao(leitura).ObterPorIdAsync(inscricaoId);
-        inscricao!.Formulario.Preenchimento.Respostas.Should().NotContainKey(fato);
+        inscricao!.Formulario.Preenchimento.Respostas.Should().NotContainKey(dado);
     }
 
     [Fact(DisplayName = "O rascunho grava e relê a confirmação do CEP de faixa")]
@@ -127,13 +127,13 @@ public sealed class RespostasDoRascunhoSobreVersaoFixadaTests
     private static ProcessoSeletivo ProcessoComCondicao() =>
         NovoProcessoDeInscricao(nameof(Envio_SobreVersaoFixadaReal_DescartaARespostaDoItemOculto), camposAdicionais: [PrecisaDeAtendimento(), DescricaoDaCondicao()]);
 
-    private static FatoColetado PrecisaDeAtendimento() => FatoColetadoDeTeste.Coletando("PRECISA_ATENDIMENTO", 1)
+    private static DadoColetado PrecisaDeAtendimento() => DadoColetadoDeTeste.Coletando("PRECISA_ATENDIMENTO", 1)
         .ComRotulo("Você precisa de atendimento especializado?")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComClassificacao("SENSIVEL")
         .Construir();
 
-    private static FatoColetado DescricaoDaCondicao() => FatoColetadoDeTeste.Coletando("CONDICAO_DESCRITA", 2)
+    private static DadoColetado DescricaoDaCondicao() => DadoColetadoDeTeste.Coletando("CONDICAO_DESCRITA", 2)
         .ComRotulo("Descreva a sua condição")
         .DeTexto("LIVRE")
         .ExibidoQuando(ExibicaoDeTeste.Quando("PRECISA_ATENDIMENTO", Operador.Igual, true))
@@ -167,7 +167,7 @@ public sealed class RespostasDoRascunhoSobreVersaoFixadaTests
     {
         ResultadoDaAvaliacaoDaInscricao avaliacao = AvaliacaoDaInscricao.Avaliar(contexto.Configuracao, new EntradaDaAvaliacaoDaInscricao(
             inscricao.Formulario.Preenchimento.Respostas, new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), AvaliacaoDaInscricao.CodigosDasPaginasDaInscricao(contexto.Configuracao),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), AvaliacaoDaInscricao.CodigosDasPaginasDaInscricao(contexto.Configuracao),
             Envio: null, Apresentacoes: EntradaDaAvaliacaoDaInscricao.SemApresentacoes)).Value!;
         return inscricao.Submeter("000901",
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(contexto.Admitidas.OfertasDeCurso.Single(), null), new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []), contexto.Admitidas with { NomeCivilDoLogin = PersonasDeTeste.NomeFernandaDrumond },

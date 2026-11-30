@@ -47,7 +47,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
     {
         ProcessoSeletivo processo = CriarProcesso();
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
 
         Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
             new DefinirOpcoesDoDadoCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", null),
@@ -66,7 +66,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
 
         Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
             new DefinirOpcoesDoDadoCommand(processo.Id, "DADO_INEXISTENTE", [new OpcaoDoDadoInput("RURAL", "Rural")]),
-            CriarRepositorio(processo), Substitute.For<IFatoCandidatoReader>(), unitOfWork, CancellationToken.None);
+            CriarRepositorio(processo), Substitute.For<IDadoCandidatoReader>(), unitOfWork, CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ("dadoCodigo", OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel));
@@ -78,7 +78,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
     [InlineData(" CATEGORIA_RENDA_MEMBRO_FAMILIA")]
     [InlineData("CATEGORIA_RENDA_MEMBRO_FAMILIA ")]
     [InlineData("categoria_renda")]
-    public async Task Handle_CodigoDeFatoDiferenteDoCatalogo_Recusa(string codigo)
+    public async Task Handle_CodigoDeDadoDiferenteDoCatalogo_Recusa(string codigo)
     {
         ProcessoSeletivo processo = CriarProcesso();
         Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
@@ -90,19 +90,19 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
         processo.OpcoesDeclaradas.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Declarar opções para fato cuja fonte não é o processo, fora do catálogo ou agregado de grupo é recusado")]
-    [InlineData(FonteValoresFato.Catalogo, "CAMPO_FORMULARIO:COR_RACA")]
+    [Theory(DisplayName = "Declarar opções para dado cuja fonte não é o processo, fora do catálogo ou agregado de grupo é recusado")]
+    [InlineData(FonteValoresDado.Catalogo, "CAMPO_FORMULARIO:COR_RACA")]
     [InlineData(null, "CAMPO_FORMULARIO:COR_RACA")]
-    [InlineData(FonteValoresFato.OpcoesDoProcesso, "RESUMO_DE_GRUPO:COR_RACA_MEMBRO")]
-    public async Task Handle_FonteQueNaoEhDoProcesso_Recusa(FonteValoresFato? fonte, string binding)
+    [InlineData(FonteValoresDado.OpcoesDoProcesso, "RESUMO_DE_GRUPO:COR_RACA_MEMBRO")]
+    public async Task Handle_FonteQueNaoEhDoProcesso_Recusa(FonteValoresDado? fonte, string binding)
     {
         ProcessoSeletivo processo = CriarProcesso();
         IProcessoSeletivoRepository repositorio = CriarRepositorio(processo);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
         reader.ObterPorCodigoAsync("COR_RACA", Arg.Any<CancellationToken>()).Returns(fonte is null
             ? null
-            : new FatoCandidatoView(Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
-                CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), ["PRETA"], "INSCRICAO", binding, null, (fonte is { } fonteInformada ? CodigoComRotulo<FonteValoresFato>.De(fonteInformada) : null), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true));
+            : new DadoCandidatoView(Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
+                CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), ["PRETA"], "INSCRICAO", binding, null, (fonte is { } fonteInformada ? CodigoComRotulo<FonteValoresDado>.De(fonteInformada) : null), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true));
 
         Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
             new DefinirOpcoesDoDadoCommand(processo.Id, "COR_RACA", [new OpcaoDoDadoInput("PRETA", "Preta")]),
@@ -112,13 +112,13 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
         processo.OpcoesDeclaradas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Retirar do fato de membro uma opção que a condição de um agregado cita é recusado")]
+    [Fact(DisplayName = "Retirar do dado de membro uma opção que a condição de um agregado cita é recusado")]
     public async Task Handle_OpcaoCitadaPeloAgregado_Recusa()
     {
         ProcessoSeletivo processo = CriarProcesso();
         PrepararRegras(processo);
         IProcessoSeletivoRepository repositorio = CriarRepositorio(processo);
-        IFatoCandidatoReader reader = CriarReader();
+        IDadoCandidatoReader reader = CriarReader();
 
         Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
             new DefinirOpcoesDoDadoCommand(processo.Id, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new OpcaoDoDadoInput("URBANA", "Urbana")]),
@@ -146,7 +146,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
         DefinirOpcoesDoDadoCommand comando = new(processo.Id, "DADO_INEXISTENTE", [new("RURAL", "Rural"), new("RURAL", "Outra")], null, 1);
 
         Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
-            comando, CriarRepositorio(processo), Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
+            comando, CriarRepositorio(processo), Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain([
             OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel, OpcoesDoDadoErrorCodes.CodigoRepetido]);
@@ -185,7 +185,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
     [Fact(DisplayName = "Processo inexistente é recusado antes da conferência das opções, sem ler o catálogo de dados do candidato")]
     public async Task Handle_ProcessoInexistenteComOpcaoSemRotulo_RecusaPeloProcesso()
     {
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
 
         Result resultado = await HandleOpcaoSemRotuloAsync(Substitute.For<IProcessoSeletivoRepository>(), reader, Guid.CreateVersion7());
 
@@ -197,7 +197,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
     public async Task Handle_ProcessoPublicadoComOpcaoSemRotulo_RecusaPelaSituacao()
     {
         ProcessoSeletivo processo = ApoioDaCascataDeRemanejamento.NovoProcessoPublicado();
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
 
         Result resultado = await HandleOpcaoSemRotuloAsync(CriarRepositorio(processo), reader, processo.Id);
 
@@ -205,7 +205,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
         reader.ReceivedCalls().Should().BeEmpty();
     }
 
-    private static Task<Result> HandleOpcaoSemRotuloAsync(IProcessoSeletivoRepository repositorio, IFatoCandidatoReader reader, Guid processoId) =>
+    private static Task<Result> HandleOpcaoSemRotuloAsync(IProcessoSeletivoRepository repositorio, IDadoCandidatoReader reader, Guid processoId) =>
         DefinirOpcoesDoDadoCommandHandler.Handle(
             new DefinirOpcoesDoDadoCommand(processoId, "CATEGORIA_RENDA_MEMBRO_FAMILIA", [new("RURAL", "")]),
             repositorio, reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
@@ -222,7 +222,7 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
             .IsSuccess.Should().BeTrue();
         processo.DefinirRegrasDerivacao(
         [
-            ConfiguracaoDerivacaoFato.Criar("RENDA_RURAL",
+            ConfiguracaoDerivacaoDado.Criar("RENDA_RURAL",
             [
                 RegraDerivacaoConfigurada.Criar(0, "SIM",
                     [CondicaoRegraDerivacao.Criar(0, "CATEGORIAS_RENDA_FAMILIA", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "RURAL" })).Value!]).Value!,
@@ -230,17 +230,17 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
         ]).IsSuccess.Should().BeTrue();
     }
 
-    private static IFatoCandidatoReader CriarReader()
+    private static IDadoCandidatoReader CriarReader()
     {
-        FatoCandidatoView membro = new(Guid.CreateVersion7(), "CATEGORIA_RENDA_MEMBRO_FAMILIA", "Categoria de renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
-            CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "HABILITACAO", "CAMPO_FORMULARIO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoFato>.De(CatalogoDe<EscopoFato>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        DadoCandidatoView membro = new(Guid.CreateVersion7(), "CATEGORIA_RENDA_MEMBRO_FAMILIA", "Categoria de renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
+            CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null, "HABILITACAO", "CAMPO_FORMULARIO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, Escopo: CodigoComRotulo<EscopoDado>.De(CatalogoDe<EscopoDado>.Obter("MEMBRO_GRUPO")), ProtecaoAprovada: true);
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
         reader.ObterPorCodigoAsync("CATEGORIA_RENDA_MEMBRO_FAMILIA", Arg.Any<CancellationToken>()).Returns(membro);
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
         [
             membro,
-            new FatoCandidatoView(Guid.CreateVersion7(), "CATEGORIAS_RENDA_FAMILIA", "Categorias de renda da família", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao),
-                CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+            new DadoCandidatoView(Guid.CreateVersion7(), "CATEGORIAS_RENDA_FAMILIA", "Categorias de renda da família", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao),
+                CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), null, "HABILITACAO", "RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
         ]));
 
         return reader;

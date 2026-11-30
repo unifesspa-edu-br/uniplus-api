@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class CondicoesParaRegistrarConfiguracaoTests
 {
     private const string TermoSemFormaDeAceite = "ProcessoSeletivo.TermoExigidoSemFormaDeAceite";
-    private const string FatoSemValoresOfertados = "ProcessoSeletivo.FatoColetadoSemValoresOfertados";
+    private const string DadoSemValoresOfertados = "ProcessoSeletivo.DadoColetadoSemValoresOfertados";
 
     [Fact(DisplayName = "O processo conforme não tem causa a corrigir antes de canonicalizar")]
     public void ProcessoConforme_NaoTemCausa()
@@ -30,13 +30,13 @@ public sealed class CondicoesParaRegistrarConfiguracaoTests
     public void ConferenciasIndependentes_AcumulamAsCausasNaOrdem()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirItensComFaseDeInscricao([FatoDosMunicipiosDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensComFaseDeInscricao([DadoDosMunicipiosDoFada()]).IsSuccess.Should().BeTrue();
         processo.DefinirTermos([TermoSemForma()]).IsSuccess.Should().BeTrue();
 
         IReadOnlyList<FieldError> causas = CondicoesParaRegistrarConfiguracao.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo));
 
         causas.Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(
-            ("formularios", FatoSemValoresOfertados),
+            ("formularios", DadoSemValoresOfertados),
             ("formularios", TermoSemFormaDeAceite));
     }
 
@@ -44,10 +44,10 @@ public sealed class CondicoesParaRegistrarConfiguracaoTests
     public void CausaDeUmaRegra_NaoEscondeAsOutras()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirItensComFaseDeInscricao([FatoDosMunicipiosDoFada()]).IsSuccess.Should().BeTrue();
+        processo.DefinirItensComFaseDeInscricao([DadoDosMunicipiosDoFada()]).IsSuccess.Should().BeTrue();
 
         CondicoesParaRegistrarConfiguracao.Causas(processo.Declaracao(), CadastrosDeTeste.Para(processo))
-            .Select(static causa => causa.Error.Code).Should().Equal(FatoSemValoresOfertados);
+            .Select(static causa => causa.Error.Code).Should().Equal(DadoSemValoresOfertados);
     }
 
     private static TermoExigidoFormulario TermoSemForma() => TermoExigidoFormulario.Criar(
@@ -55,7 +55,7 @@ public sealed class CondicoesParaRegistrarConfiguracaoTests
         new VersaoTermoEscolhida(Guid.CreateVersion7(), Guid.CreateVersion7(), "TERMO_DE_TESTE", 1, "Declaração", "Texto", "Base legal", FormaAceite.ADefinir, new string('a', 64)),
         exibicao: null, Obrigatoriedade.Sempre).Value!;
 
-    private static FatoColetado FatoDosMunicipiosDoFada() => FatoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
+    private static DadoColetado DadoDosMunicipiosDoFada() => DadoColetadoDeTeste.Coletando("MUNICIPIO_EM_AREA_FADA", 0)
         .ComRotulo("Município")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

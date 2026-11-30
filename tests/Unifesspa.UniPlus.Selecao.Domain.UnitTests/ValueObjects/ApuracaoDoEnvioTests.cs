@@ -27,7 +27,7 @@ public sealed class ApuracaoDoEnvioTests
     }
 
     [Fact]
-    public void RecusasDosDerivados_TipoRecusado_IndicaOFatoSemEcoarValor()
+    public void RecusasDosDerivados_TipoRecusado_IndicaODadoSemEcoarValor()
     {
         ApuracaoDoEnvio apuracao = new(FormularioDeTeste.AvaliacaoSemOcultos,
             new Dictionary<string, JsonElement> { ["UF_RESIDENCIA"] = JsonSerializer.SerializeToElement(1234) },
@@ -41,16 +41,16 @@ public sealed class ApuracaoDoEnvioTests
     public void DaAvaliacao_ListasAlteradasDepois_PreservaModalidadesDoEnvio()
     {
         List<ModalidadeDeConcorrencia> itens = [new("AC", "Ampla concorrência", 0)];
-        List<string> fatos = ["CONCORRER_PCD"];
+        List<string> dados = ["CONCORRER_PCD"];
         ResultadoDaAvaliacaoDaInscricao avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
         {
-            Modalidades = new(SituacaoDasModalidades.Concorre, itens, [], new(fatos, [])),
+            Modalidades = new(SituacaoDasModalidades.Concorre, itens, [], new(dados, [])),
         };
         ModalidadesDoEnvio modalidades = ModalidadesDoEnvio.DaAvaliacao(avaliacao, OpcoesDeCursoDaInscricao.Reidratar(null, null));
         itens.Clear();
-        fatos.Clear();
+        dados.Clear();
 
         modalidades.Primeira.Itens.Should().ContainSingle().Which.Codigo.Should().Be("AC");
-        modalidades.Primeira.Dependencias.Fatos.Should().Equal("CONCORRER_PCD");
+        modalidades.Primeira.Dependencias.Dados.Should().Equal("CONCORRER_PCD");
     }
 }

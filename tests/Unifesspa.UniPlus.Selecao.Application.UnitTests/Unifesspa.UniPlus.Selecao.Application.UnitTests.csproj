@@ -36,19 +36,19 @@
     <!-- Instantes construídos a partir da zona institucional resolvida (issue #1376). Compilado em
          cada projeto que precisa, em vez de copiado: três cópias divergiriam na primeira correção. -->
     <Compile Include="../Shared/ArquivosDeModeloDeTeste.cs" Link="ArquivosDeModeloDeTeste.cs" />
-    <Compile Include="../Shared/FatosDeModalidadeDeTeste.cs" Link="FatosDeModalidadeDeTeste.cs" />
+    <Compile Include="../Shared/DadosDeModalidadeDeTeste.cs" Link="DadosDeModalidadeDeTeste.cs" />
     <Compile Include="../Shared/Cenarios/DocumentoExigidoBuilder.cs" Link="Cenarios/DocumentoExigidoBuilder.cs" />
     <Compile Include="../Shared/Cenarios/DataDeReferenciaBuilder.cs" Link="Cenarios/DataDeReferenciaBuilder.cs" />
     <Compile Include="../Shared/Cenarios/PrazoDeEmissaoBuilder.cs" Link="Cenarios/PrazoDeEmissaoBuilder.cs" />
     <Compile Include="../Shared/Cenarios/ValidadeDoDocumentoBuilder.cs" Link="Cenarios/ValidadeDoDocumentoBuilder.cs" />
     <Compile Include="../Shared/ProtecaoDoDocumentoDeTeste.cs" Link="ProtecaoDoDocumentoDeTeste.cs" />
     <Compile Include="../Shared/DocumentoExigidoDeTeste.cs" Link="DocumentoExigidoDeTeste.cs" />
-    <Compile Include="../Shared/ProtecaoDoFatoDeTeste.cs" Link="ProtecaoDoFatoDeTeste.cs" />
-    <Compile Include="../Shared/FatoColetadoDeTeste.cs" Link="FatoColetadoDeTeste.cs" />
+    <Compile Include="../Shared/ProtecaoDoDadoDeTeste.cs" Link="ProtecaoDoDadoDeTeste.cs" />
+    <Compile Include="../Shared/DadoColetadoDeTeste.cs" Link="DadoColetadoDeTeste.cs" />
     <Compile Include="../Shared/OpcoesDoDadoDeTeste.cs" Link="OpcoesDoDadoDeTeste.cs" />
     <Compile Include="../Shared/GrupoColetadoDeTeste.cs" Link="GrupoColetadoDeTeste.cs" />
     <Compile Include="../Shared/ItemComOpcoesBuilder.cs" Link="ItemComOpcoesBuilder.cs" />
-    <Compile Include="../Shared/EntradaDoFatoColetadoDeTeste.cs" Link="EntradaDoFatoColetadoDeTeste.cs" />
+    <Compile Include="../Shared/EntradaDoDadoColetadoDeTeste.cs" Link="EntradaDoDadoColetadoDeTeste.cs" />
     <Compile Include="../Shared/CorpoJsonDeTeste.cs" Link="CorpoJsonDeTeste.cs" />
     <Compile Include="../Shared/EntradaDoGrupoColetadoDeTeste.cs" Link="EntradaDoGrupoColetadoDeTeste.cs" />
     <Compile Include="../Shared/EntradaDaPaginaDoFormularioDeTeste.cs" Link="EntradaDaPaginaDoFormularioDeTeste.cs" />
@@ -61,7 +61,7 @@
     <Compile Include="../Shared/TipoEtapaViewDeTeste.cs" Link="TipoEtapaViewDeTeste.cs" />
     <Compile Include="../Shared/FadaDeTeste.cs" Link="FadaDeTeste.cs" />
     <Compile Include="../Shared/ExibicaoDeTeste.cs" Link="ExibicaoDeTeste.cs" />
-    <Compile Include="../Shared/FatosDerivadosCongeladosDeTeste.cs" Link="FatosDerivadosCongeladosDeTeste.cs" />
+    <Compile Include="../Shared/DadosDerivadosCongeladosDeTeste.cs" Link="DadosDerivadosCongeladosDeTeste.cs" />
     <Compile Include="../Shared/TiposDeAtoUnicosDeTeste.cs" Link="TiposDeAtoUnicosDeTeste.cs" />
     <Compile Include="../Shared/BancasDeTeste.cs" Link="BancasDeTeste.cs" />
     <Compile Include="../Shared/TiposDeBancaCopiadosDeTeste.cs" Link="TiposDeBancaCopiadosDeTeste.cs" />

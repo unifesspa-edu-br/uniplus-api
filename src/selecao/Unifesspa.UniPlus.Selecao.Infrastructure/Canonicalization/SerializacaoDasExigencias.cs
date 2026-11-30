@@ -27,19 +27,19 @@ internal static class SerializacaoDasExigencias
     internal static JsonObject SerializarDocumentosExigidos(
         ProcessoSeletivo processo,
         ResultadoConformidade? conformidade,
-        IReadOnlyDictionary<string, MetadadoFatoCongelado>? metadadosFatosCongelados,
-        IReadOnlyList<Domain.ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> datas) => new()
+        IReadOnlyDictionary<string, MetadadoDadoCongelado>? metadadosDadosCongelados,
+        IReadOnlyList<Domain.ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> datas) => new()
         {
             ["exigencias"] = SerializarExigencias(processo.DocumentosExigidos),
             ["obrigatoriedades"] = SerializarObrigatoriedades(conformidade),
-            ["referenciaTemporalDosDados"] = processo.ReferenciaTemporalFatos is { } referencia ? SerializacaoDaReferenciaTemporal.Serializar(referencia) : null,
+            ["referenciaTemporalDosDados"] = processo.ReferenciaTemporalDados is { } referencia ? SerializacaoDaReferenciaTemporal.Serializar(referencia) : null,
             ["datasDeReferenciaDosDados"] = new JsonArray([.. datas.OrderBy(static item => item.Dado, StringComparer.Ordinal).Select(static item => (JsonNode)new JsonObject
             {
                 ["dado"] = item.Dado,
                 ["data"] = item.Data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["faseDeOrigemId"] = item.FaseDeOrigemId,
             })]),
-            ["definicoesDosDados"] = SerializacaoDosFatos.SerializarMetadadosFatos(metadadosFatosCongelados),
+            ["definicoesDosDados"] = SerializacaoDosDados.SerializarMetadadosDados(metadadosDadosCongelados),
         };
 
     internal static JsonArray SerializarRegrasDeComprovacao(ProcessoSeletivo processo) =>
@@ -134,7 +134,7 @@ internal static class SerializacaoDasExigencias
         ["classificacaoProtecao"] = ClassificacoesDeProtecao.ParaTokenCanonico(exigencia.ClassificacaoProtecao),
         ["finalidadeTratamento"] = HashCanonicalComputer.NormalizeNfc(exigencia.FinalidadeTratamento),
         ["hipoteseLegal"] = HashCanonicalComputer.NormalizeNfc(exigencia.HipoteseLegal),
-        ["dadosComprovados"] = new JsonArray([.. exigencia.FatosComprovados.Order(StringComparer.Ordinal)
+        ["dadosComprovados"] = new JsonArray([.. exigencia.DadosComprovados.Order(StringComparer.Ordinal)
             .Select(static f => (JsonNode)JsonValue.Create(HashCanonicalComputer.NormalizeNfc(f))!)]),
     };
 
@@ -190,7 +190,7 @@ internal static class SerializacaoDasExigencias
     };
 
     private static JsonArray? SerializarCondicaoGatilho(IReadOnlyCollection<CondicaoGatilho> condicoes) =>
-        SerializacaoDosPredicados.SerializarDnf(condicoes.Select(static c => (c.Clausula, c.Fato, c.Operador, c.Valor)));
+        SerializacaoDosPredicados.SerializarDnf(condicoes.Select(static c => (c.Clausula, c.Dado, c.Operador, c.Valor)));
 
     private static JsonArray SerializarBasesLegais(IEnumerable<DocumentoExigidoBaseLegal> basesLegais) =>
         EscritaCanonica.OrdenarPorConteudo(basesLegais.Select(SerializarBaseLegal));

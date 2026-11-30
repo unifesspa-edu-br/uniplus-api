@@ -22,8 +22,8 @@ internal static class LeituraDoCertameDocumentos
 {
     /// <summary>
     /// Só o que o candidato precisa para reunir documentos. Os blocos irmãos de
-    /// <c>documentosExigidos</c> — obrigatoriedades legais, referência temporal dos fatos e os
-    /// metadados dos fatos que condicionam cada exigência — não entram. <paramref name="incluir"/>
+    /// <c>documentosExigidos</c> — obrigatoriedades legais, referência temporal dos dados e os
+    /// metadados dos dados que condicionam cada exigência — não entram. <paramref name="incluir"/>
     /// recorta as exigências projetadas, como as da fase de um formulário; nulo quando a exigência
     /// não tem a forma que o recorte lê, o que recusa a leitura inteira em vez de omiti-la.
     /// <paramref name="acervo"/> dá o endereço do modelo publicado pelo ato da versão lida, e

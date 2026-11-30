@@ -39,9 +39,9 @@ public sealed class EnvelopeLidoConjuntosOrdenadosTests
     private static EntradaCanonicalizacao EntradaDosSeisConjuntos(ProcessoSeletivo processo) =>
         new(
             processo, DadosDeEditalDoEnvelope(), "3333333333333333333333333333333333333333333333333333333333333333", FusoInstitucional.ZoneId,
-            null, ConformidadeComArgumentosEmOrdemNaoAlfabetica(), new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosFatosCongelados: MetadadosComValoresEmOrdemNaoAlfabetica(),
+            null, ConformidadeComArgumentosEmOrdemNaoAlfabetica(), new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: MetadadosComValoresEmOrdemNaoAlfabetica(),
             ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
-            TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao));
+            TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao));
 
     private sealed record SequenciasNoJson(
         IReadOnlyList<string> Ocorrencias,
@@ -94,13 +94,13 @@ public sealed class EnvelopeLidoConjuntosOrdenadosTests
             VigenciaFim: null,
             Hash: new string(hash, 64));
 
-    private static Dictionary<string, MetadadoFatoCongelado> MetadadosComValoresEmOrdemNaoAlfabetica() =>
+    private static Dictionary<string, MetadadoDadoCongelado> MetadadosComValoresEmOrdemNaoAlfabetica() =>
         new(StringComparer.Ordinal)
         {
-            ["COR_RACA"] = new MetadadoFatoCongelado(
+            ["COR_RACA"] = new MetadadoDadoCongelado(
                 Codigo: "COR_RACA",
                 Dominio: TipoDoDado.Opcao,
-                Origem: OrigemFato.Declarado,
+                Origem: OrigemDado.Declarado,
                 Cardinalidade: QuantidadeDeValores.ValorUnico,
                 PontoResolucao: "INSCRICAO",
                 Binding: "CAMPO_FORMULARIO:COR_RACA",
@@ -134,7 +134,7 @@ public sealed class EnvelopeLidoConjuntosOrdenadosTests
         envelope.Configuracao.Exigencias.DocumentosExigidos.Single().FormatosPermitidos.Lista!
             .Select(static f => f.Formato.Codigo()).Should().Equal(noJson.Formatos);
         envelope.Conformidade!.Regras.Select(static r => r.RegraCodigo).Should().Equal(noJson.RegraCodigos);
-        envelope.DadosDeCatalogo.MetadadosFatosCongelados!["COR_RACA"].ValoresDominio.Should().Equal(noJson.ValoresDominio);
+        envelope.DadosDeCatalogo.MetadadosDadosCongelados!["COR_RACA"].ValoresDominio.Should().Equal(noJson.ValoresDominio);
         ((ModalidadesMinimas)PredicadoDaRegra(envelope, "REGRA_MODALIDADES_MINIMAS")).Codigos.Should().Equal(noJson.Codigos);
         ((AtendimentoDisponivel)PredicadoDaRegra(envelope, "REGRA_ATENDIMENTO_DISPONIVEL")).Necessidades.Should().Equal(noJson.Necessidades);
     }

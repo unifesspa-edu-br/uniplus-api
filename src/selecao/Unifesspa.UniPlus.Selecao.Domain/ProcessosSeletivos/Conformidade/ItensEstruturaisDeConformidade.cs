@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cascata;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Prazos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
@@ -102,7 +102,7 @@ internal static class ItensEstruturaisDeConformidade
     private static List<ItemConformidade> ItensDoFada(ConfiguracaoDeclarada configuracao) =>
     [
         new ItemConformidade("fada_nao_declarado", DimensaoConformidade.Fada, "Fator de Atenuação das Desigualdades de Acesso (FADA): aplica ou não aplica", FadaDeclarado(configuracao)),
-        new ItemConformidade("fada_fato_de_elegibilidade", DimensaoConformidade.Fada, "Fator de Atenuação das Desigualdades de Acesso (FADA): com inscrição própria, cita o dado booleano que decide quem recebe o acréscimo, conhecido na inscrição", PendenciasDosFatos.PendenciaDoFatoDeElegibilidade(configuracao) is null),
+        new ItemConformidade("fada_dado_de_elegibilidade", DimensaoConformidade.Fada, "Fator de Atenuação das Desigualdades de Acesso (FADA): com inscrição própria, cita o dado booleano que decide quem recebe o acréscimo, conhecido na inscrição", PendenciasDosDados.PendenciaDoDadoDeElegibilidade(configuracao) is null),
     ];
 
     // Com inscrição própria o desempate é obrigatório; com resultado importado a lista já vem classificada e o desempate
@@ -151,7 +151,7 @@ internal static class ItensEstruturaisDeConformidade
                     "classificacao_edicao_enem_nao_declarada",
                     DimensaoConformidade.Classificacao,
                     "Edições do ENEM admitidas (classificação baseada em ENEM com inscrição própria)",
-                    configuracao.Coleta.OpcoesDeclaradas.Any(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Fato, StringComparison.Ordinal))),
+                    configuracao.Coleta.OpcoesDeclaradas.Any(static o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))),
             ]
             : [];
 

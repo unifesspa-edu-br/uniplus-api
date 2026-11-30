@@ -280,7 +280,7 @@ public sealed class RecursosEProcedimentosRetiradosNaLeituraTests
         FormularioProcesso formulario = FormularioProcesso.Criar(declarado, cronograma, null, FormularioDeTeste.Paginas()).Value!;
         ColetaDeclarada coleta = configuracao.Coleta;
         ColetaDeclarada nova = new(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
-            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
         return new(configuracao.Identidade, configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
             configuracao.Exigencias, nova, configuracao.DivulgacaoETaxa)
         { Origem = configuracao.Origem };

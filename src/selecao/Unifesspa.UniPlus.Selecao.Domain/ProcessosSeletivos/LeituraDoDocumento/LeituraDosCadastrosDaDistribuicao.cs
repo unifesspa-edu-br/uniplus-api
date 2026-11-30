@@ -8,13 +8,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A distribuição declarada com o que os cadastros citados deram, os fatos que eles dão sobre a oferta, a oferta de origem e as
+/// A distribuição declarada com o que os cadastros citados deram, os dados que eles dão sobre a oferta, a oferta de origem e as
 /// causas, nos campos da distribuição, que a leitura deles encontrou. O que o cadastro recusou fica fora da declaração e consta em
 /// <see cref="DistribuicaoDeVagasDeclarada.Recusados"/>.
 /// </summary>
 internal sealed record CadastrosDaDistribuicaoLidos(
     DistribuicaoDeVagasDeclarada Declarada,
-    FatosDaOfertaNoCadastro Fatos,
+    DadosDaOfertaNoCadastro Dados,
     Guid? OfertaOrigemId,
     IReadOnlyList<FieldError> Recusas);
 
@@ -36,7 +36,7 @@ internal static class LeituraDosCadastrosDaDistribuicao
         RegraDoCatalogoCitada? regra = RegraDeDistribuicao(distribuicao, cadastros, recusas, recusados);
         DistribuicaoDeVagasDeclarada declarada = Declarada(distribuicao, regra, cadastros, recusas, recusados);
 
-        return new(declarada, Fatos(oferta, nome, regra), oferta?.OrigemId, recusas);
+        return new(declarada, Dados(oferta, nome, regra), oferta?.OrigemId, recusas);
     }
 
     private static DistribuicaoDeVagasDeclarada Declarada(
@@ -74,7 +74,7 @@ internal static class LeituraDosCadastrosDaDistribuicao
         return parametros;
     }
 
-    private static FatosDaOfertaNoCadastro Fatos(OfertaDeCursoCitada? oferta, CopiaDaOfertaDeCurso? nome, RegraDoCatalogoCitada? regra) => new()
+    private static DadosDaOfertaNoCadastro Dados(OfertaDeCursoCitada? oferta, CopiaDaOfertaDeCurso? nome, RegraDoCatalogoCitada? regra) => new()
     {
         VagasAnuaisAutorizadas = oferta?.VagasAnuaisAutorizadas,
         ModalidadesAdmitidas = regra is null ? null : ModalidadesAdmitidasDaDeclaracaoDaRegra.Extrair(regra.DeclaracaoDaRegra),

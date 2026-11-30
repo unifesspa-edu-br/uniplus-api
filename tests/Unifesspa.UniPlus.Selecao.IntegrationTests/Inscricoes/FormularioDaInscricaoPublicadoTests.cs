@@ -21,7 +21,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDeInsc
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessosDeInscricaoDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.PublicacaoDoProcessoDeTeste;
 
-/// <summary>As dependências da avaliação e do Fator que o formulário publicado da inscrição e o da isenção trazem, só pelo código do fato.</summary>
+/// <summary>As dependências da avaliação e do Fator que o formulário publicado da inscrição e o da isenção trazem, só pelo código do dado.</summary>
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
 public sealed class FormularioDaInscricaoPublicadoTests
@@ -44,7 +44,7 @@ public sealed class FormularioDaInscricaoPublicadoTests
         FormularioApresentadoDoProcessoDto formulario = formularios.Value!.Should().ContainSingle().Subject;
         formulario.DependenciasDaAvaliacao.Should().BeEquivalentTo(new DependenciasDaAvaliacaoDto(["CONCORRER_PCD"], []));
         JsonSerializer.Serialize(formulario.DependenciasDaAvaliacao).Should().NotContain("AC", "a matriz e o que ela contribui não saem");
-        formulario.Formulario.Regras.Derivacoes.Should().NotContain(d => d.FatoCodigo == AvaliacaoDaInscricao.FatoDaModalidade,
+        formulario.Formulario.Regras.Derivacoes.Should().NotContain(d => d.DadoCodigo == AvaliacaoDaInscricao.DadoDaModalidade,
             "a derivação da modalidade não vai ao navegador");
     }
 

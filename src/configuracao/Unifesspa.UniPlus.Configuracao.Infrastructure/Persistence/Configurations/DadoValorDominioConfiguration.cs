@@ -1,0 +1,93 @@
+namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
+
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+
+/// <summary>
+/// Configuração EF Core de <see cref="DadoValorDominio"/> — a tabela
+/// <c>opcoes_dos_dados</c> (ADR-0116), filha de <c>dados_do_candidato</c>.
+/// </summary>
+/// <remarks>
+/// A FK para <c>dados_do_candidato</c> é <strong>intra-schema</strong> (ambas
+/// as tabelas vivem no schema <c>configuracao</c>, do mesmo <c>DbContext</c>) —
+/// não é a FK cross-schema que o ADR-0061/fitness test
+/// <c>DadoCandidatoCatalogoTests.Migrations_SemFkParaDadoCandidato</c> proíbe (essa
+/// regra mira outros módulos referenciando o catálogo por FK; aqui é o próprio
+/// agregado pai e seu filho, dentro do mesmo módulo). O valor é desativado, nunca apagado: o do
+/// dado de sistema nasce pelo seed, e o do dado do administrador, por
+/// <see cref="DadoCandidato.AdicionarValorDominio"/>.
+/// </remarks>
+public sealed class DadoValorDominioConfiguration : IEntityTypeConfiguration<DadoValorDominio>
+{
+    public void Configure(EntityTypeBuilder<DadoValorDominio> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+
+        builder.ToTable("opcoes_dos_dados", tabela =>
+        {
+            tabela.HasComment("Opções declaradas para os dados do candidato.");
+            tabela.HasCheckConstraint("ck_opcoes_dos_dados_codigo_formato", $"codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
+        });
+
+        builder.HasKey(v => v.Id);
+        builder.Property(v => v.Id).HasComment("Identificador da opção.");
+        builder.Property(v => v.DadoCandidatoId).HasColumnName("dado_do_candidato_id").HasComment("Identificador do dado ao qual a opção pertence.");
+        builder.Property(v => v.Codigo).HasComment("Código da opção, único no dado.");
+        builder.Property(v => v.Descricao).HasComment("Descrição da opção, quando informada.");
+        builder.Property(v => v.Orientacao).HasComment("Orientação para a escolha, quando informada.");
+        builder.Property(v => v.Ordem).HasComment("Posição de apresentação da opção.");
+        builder.Property(v => v.Ativo).HasComment("Indica se a opção está disponível para escolha.");
+
+        // Chave Guid v7 gerada no domínio (EntityBase): ValueGeneratedNever força o
+        // EF a tratar a chave como fornecida pela aplicação (convenção do repo).
+        builder.Property(v => v.Id).ValueGeneratedNever();
+
+        builder.Property(v => v.Codigo).HasMaxLength(DadoValorDominio.CodigoMaxLength).IsRequired();
+        builder.Property(v => v.Descricao).HasMaxLength(DadoValorDominio.DescricaoMaxLength);
+        builder.Property(v => v.Orientacao).HasMaxLength(DadoValorDominio.OrientacaoMaxLength);
+        builder.Property(v => v.Ordem).IsRequired();
+        builder.Property(v => v.Ativo).IsRequired();
+
+        // Unicidade (DadoCandidatoId, Codigo) — código normalizado (trim, ordinal),
+        // garantida também pelo agregado (DadoCandidato.AdicionarValorDominio) no dado do administrador.
+        builder.HasIndex(v => new { v.DadoCandidatoId, v.Codigo })
+            .IsUnique()
+            .HasDatabaseName(RestricoesDoBanco.ValorDeDominioDoDadoCodigoUnico);
+
+        builder.HasData(MaterializarSeed());
+    }
+
+    /// <summary>
+    /// Projeta o seed (<see cref="DadoValorDominioSeed.Itens"/>) para linhas que o
+    /// <c>HasData</c> congela como literais na migration inicial — mesmo padrão de
+    /// <c>DadoCandidatoConfiguration.MaterializarSeed</c>.
+    /// </summary>
+    private static IEnumerable<object> MaterializarSeed()
+    {
+        // Instante-âncora fixo do seed (HasData exige valor determinístico) — o
+        // mesmo instante usado pelo DadoCandidato pai.
+        DateTimeOffset seedCriadoEm = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        return DadoValorDominioSeed.Itens.Select(item => new
+        {
+            item.Id,
+            item.DadoCandidatoId,
+            item.Codigo,
+            item.Descricao,
+            item.Orientacao,
+            item.Ordem,
+            item.Ativo,
+            CreatedAt = seedCriadoEm,
+        });
+    }
+}

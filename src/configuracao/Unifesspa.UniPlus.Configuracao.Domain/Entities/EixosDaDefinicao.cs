@@ -5,16 +5,16 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// Os eixos de definição e de proteção que a alteração da definição do fato troca juntos. O escopo é
-/// opcional porque a proposta sem escopo válido deixa o que o fato já tem.
+/// Os eixos de definição e de proteção que a alteração da definição do dado troca juntos. O escopo é
+/// opcional porque a proposta sem escopo válido deixa o que o dado já tem.
 /// </summary>
 internal readonly record struct EixosDaDefinicao(
     TipoDoDado Dominio,
     QuantidadeDeValores Cardinalidade,
-    FonteValoresFato? FonteValores,
+    FonteValoresDado? FonteValores,
     FormatoTexto? Formato,
     string PontoResolucao,
-    EscopoFato? Escopo,
+    EscopoDado? Escopo,
     ClassificacaoDeProtecao Classificacao,
     string Finalidade,
     HipoteseLegalTratamento Hipotese);

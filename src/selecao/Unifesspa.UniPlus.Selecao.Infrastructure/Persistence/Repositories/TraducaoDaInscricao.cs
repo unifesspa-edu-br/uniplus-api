@@ -79,10 +79,10 @@ internal sealed class TraducaoDaInscricao
     {
         RespostasLidasDaInscricao lidas = new(linhas.Ocorrencias);
 
-        foreach (IGrouping<(Guid? OcorrenciaId, string FatoCodigo), RespostaDaInscricaoRecord> fato in linhas.Respostas
-            .GroupBy(static r => (r.OcorrenciaId, r.FatoCodigo)))
+        foreach (IGrouping<(Guid? OcorrenciaId, string DadoCodigo), RespostaDaInscricaoRecord> dado in linhas.Respostas
+            .GroupBy(static r => (r.OcorrenciaId, r.DadoCodigo)))
         {
-            await LerFatoAsync(lidas, fato, cancellationToken).ConfigureAwait(false);
+            await LerDadoAsync(lidas, dado, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (EnderecoDaInscricaoRecord endereco in linhas.Enderecos)
@@ -93,23 +93,23 @@ internal sealed class TraducaoDaInscricao
         return lidas;
     }
 
-    private async Task LerFatoAsync(
+    private async Task LerDadoAsync(
         RespostasLidasDaInscricao lidas,
-        IGrouping<(Guid? OcorrenciaId, string FatoCodigo), RespostaDaInscricaoRecord> fato,
+        IGrouping<(Guid? OcorrenciaId, string DadoCodigo), RespostaDaInscricaoRecord> dado,
         CancellationToken cancellationToken)
     {
-        RespostaDaInscricaoRecord primeira = fato.First();
+        RespostaDaInscricaoRecord primeira = dado.First();
         bool multivalorado = primeira.Posicao is not null;
         List<JsonElement> valores = [];
-        foreach (RespostaDaInscricaoRecord linha in fato.OrderBy(static r => r.Posicao))
+        foreach (RespostaDaInscricaoRecord linha in dado.OrderBy(static r => r.Posicao))
         {
             valores.Add(await _valores.LerAsync(linha, cancellationToken).ConfigureAwait(false));
         }
 
-        lidas.AcrescentarFato(
-            fato.Key.OcorrenciaId,
+        lidas.AcrescentarDado(
+            dado.Key.OcorrenciaId,
             primeira.Origem,
-            fato.Key.FatoCodigo,
+            dado.Key.DadoCodigo,
             multivalorado ? JsonSerializer.SerializeToElement(valores) : valores[0],
             DefinicaoLida(primeira, multivalorado));
     }
@@ -117,7 +117,7 @@ internal sealed class TraducaoDaInscricao
     private static DefinicaoDaResposta DefinicaoLida(RespostaDaInscricaoRecord primeira, bool multivalorado)
     {
         bool cifrada = primeira.ValorCifrado is not null;
-        bool cifraIndividual = cifrada && DefinicaoDaResposta.EhFatoComCifraIndividual(primeira.FatoCodigo);
+        bool cifraIndividual = cifrada && DefinicaoDaResposta.EhDadoComCifraIndividual(primeira.DadoCodigo);
 
         return new DefinicaoDaResposta(primeira.Tipo, multivalorado, cifrada && !cifraIndividual, null, cifraIndividual);
     }
@@ -239,7 +239,7 @@ internal sealed class TraducaoDaInscricao
             Id = Guid.CreateVersion7(),
             InscricaoId = inscricaoId,
             OcorrenciaId = ocorrenciaId,
-            FatoCodigo = codigo,
+            DadoCodigo = codigo,
             Posicao = definicao.Multivalorado ? posicao : null,
             Origem = origem,
             Tipo = definicao.Tipo,
@@ -248,7 +248,7 @@ internal sealed class TraducaoDaInscricao
     private Task GravarValorAsync(
         RespostaDaInscricaoRecord linha, JsonElement valor, DefinicaoDaResposta definicao, Inscricao entity, CancellationToken cancellationToken)
     {
-        (string Codigo, string? Rotulo)? municipio = definicao.EhMunicipio ? MunicipioGravavel(entity, linha.FatoCodigo, valor) : null;
+        (string Codigo, string? Rotulo)? municipio = definicao.EhMunicipio ? MunicipioGravavel(entity, linha.DadoCodigo, valor) : null;
 
         return _valores.GravarAsync(linha, valor, definicao, municipio, cancellationToken);
     }
@@ -257,9 +257,9 @@ internal sealed class TraducaoDaInscricao
     /// O município na forma que a situação da inscrição grava: só o código no rascunho, e o código com o nome conferido na
     /// inscrição enviada. A forma trocada é defeito de quem chama, e não resposta do candidato.
     /// </summary>
-    private static (string Codigo, string? Rotulo) MunicipioGravavel(Inscricao entity, string fatoCodigo, JsonElement valor) =>
+    private static (string Codigo, string? Rotulo) MunicipioGravavel(Inscricao entity, string dadoCodigo, JsonElement valor) =>
         ValorDeMunicipio.TentarLer(valor, out string codigo, out string? rotulo) && (rotulo is null) == entity.EhRascunho
             ? (codigo, rotulo)
             : throw new InvalidOperationException(
-                $"A resposta de '{fatoCodigo}' da inscrição {entity.Id} não tem a forma de município que a situação {entity.Estado.Situacao} grava.");
+                $"A resposta de '{dadoCodigo}' da inscrição {entity.Id} não tem a forma de município que a situação {entity.Estado.Situacao} grava.");
 }

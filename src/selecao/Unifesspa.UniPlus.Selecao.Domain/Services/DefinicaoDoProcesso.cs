@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// Os formulários do processo como uma definição só para o avaliador (ADR-0135): cada seção de cada
 /// formulário é uma página, com a exibição da seção, na ordem dos códigos dos formulários e das seções, com os
 /// itens e os grupos dela; os termos de todos os formulários; as derivações e os agregados do
-/// processo. Uma definição só porque o formulário seguinte cita os fatos e os derivados do
+/// processo. Uma definição só porque o formulário seguinte cita os dados e os derivados do
 /// anterior, e o avaliador resolve tudo numa ordem.
 /// </summary>
 /// <remarks>
@@ -22,10 +22,10 @@ public static class DefinicaoDoProcesso
 {
     public static DefinicaoFormulario Montar(
         IReadOnlyCollection<FormularioProcesso> formularios,
-        IReadOnlyCollection<FatoColetado> itens,
+        IReadOnlyCollection<DadoColetado> itens,
         IReadOnlyCollection<GrupoColetado> grupos,
         IReadOnlyCollection<TermoExigidoFormulario> termos,
-        IReadOnlyList<DerivacaoDoFato> derivacoes,
+        IReadOnlyList<DerivacaoDoDado> derivacoes,
         IReadOnlyList<DefinicaoAgregado> agregados)
     {
         ArgumentNullException.ThrowIfNull(formularios);
@@ -43,7 +43,7 @@ public static class DefinicaoDoProcesso
     }
 
     private static DefinicaoPagina[] PaginasDosFormularios(
-        IEnumerable<FormularioProcesso> formularios, IEnumerable<FatoColetado> itens, IEnumerable<GrupoColetado> grupos) =>
+        IEnumerable<FormularioProcesso> formularios, IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos) =>
         [.. formularios.SelectMany(formulario => PaginasDoFormulario(
             formulario,
             [.. itens.Where(i => i.FormularioId == formulario.Id)],
@@ -79,7 +79,7 @@ public static class DefinicaoDoProcesso
     }
 
     private static IEnumerable<DefinicaoPagina> PaginasDoFormulario(
-        FormularioProcesso formulario, IReadOnlyList<FatoColetado> itens, IReadOnlyList<GrupoColetado> grupos)
+        FormularioProcesso formulario, IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado> grupos)
     {
         PaginaDoFormulario[] secoes = [.. formulario.Paginas.Where(static e => e.Tipo == TipoPaginaFormulario.Secao)];
         HashSet<string> codigosDasSecoes = new(secoes.Select(static s => s.Codigo), StringComparer.Ordinal);
@@ -96,7 +96,7 @@ public static class DefinicaoDoProcesso
     }
 
     private static DefinicaoPagina PaginaDaSecao(
-        CodigoDoFormulario formulario, PaginaDoFormulario secao, IReadOnlyList<FatoColetado> itens, IReadOnlyList<GrupoColetado> grupos) =>
+        CodigoDoFormulario formulario, PaginaDoFormulario secao, IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado> grupos) =>
         Pagina(
             CodigoDaPagina(formulario, secao.Codigo),
             secao.Exibicao,
@@ -104,16 +104,16 @@ public static class DefinicaoDoProcesso
             [.. grupos.Where(g => string.Equals(g.PaginaCodigo, secao.Codigo, StringComparison.Ordinal))]);
 
     private static DefinicaoPagina? PaginaDosItensSemSecao(
-        CodigoDoFormulario formulario, IReadOnlyList<FatoColetado> itens, IReadOnlyList<GrupoColetado> grupos, HashSet<string> secoes)
+        CodigoDoFormulario formulario, IReadOnlyList<DadoColetado> itens, IReadOnlyList<GrupoColetado> grupos, HashSet<string> secoes)
     {
-        FatoColetado[] semSecao = [.. itens.Where(i => i.PaginaCodigo is not { } codigo || !secoes.Contains(codigo))];
+        DadoColetado[] semSecao = [.. itens.Where(i => i.PaginaCodigo is not { } codigo || !secoes.Contains(codigo))];
         GrupoColetado[] gruposSemSecao = [.. grupos.Where(g => g.PaginaCodigo is not { } codigo || !secoes.Contains(codigo))];
         return semSecao.Length > 0 || gruposSemSecao.Length > 0
             ? Pagina(CodigoDaPagina(formulario, null), null, semSecao, gruposSemSecao)
             : null;
     }
 
-    private static DefinicaoPagina Pagina(string codigo, PredicadoDnf? exibicao, IEnumerable<FatoColetado> itens, IEnumerable<GrupoColetado> grupos) =>
+    private static DefinicaoPagina Pagina(string codigo, PredicadoDnf? exibicao, IEnumerable<DadoColetado> itens, IEnumerable<GrupoColetado> grupos) =>
         new(
             codigo,
             exibicao,
@@ -121,6 +121,6 @@ public static class DefinicaoDoProcesso
             [.. grupos.OrderBy(static g => g.Ordem).Select(static g => new DefinicaoGrupo(
                 g.Codigo, g.Exibicao, g.Obrigatoriedade, g.Minimo, g.Maximo, [.. g.Subitens.Select(Item)], g.IncluiCandidato))]);
 
-    private static DefinicaoItem Item(FatoColetado fato) =>
-        new(fato.FatoCodigo, fato.Exibicao, fato.Obrigatoriedade, fato.Restricoes, fato.Impedimento, fato.Formato);
+    private static DefinicaoItem Item(DadoColetado dado) =>
+        new(dado.DadoCodigo, dado.Exibicao, dado.Obrigatoriedade, dado.Restricoes, dado.Impedimento, dado.Formato);
 }

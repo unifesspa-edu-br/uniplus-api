@@ -9,8 +9,8 @@ using FluentValidation;
 /// identificador de rota; a lista de configurações, e cada item dela e de cada lista de regras, não podem ser nulos, porque o
 /// código que as lê as percorre sem checagem defensiva; e o predicado <c>quando</c> não pode ser uma lista externa
 /// vazia, pois a regra incondicional tem <c>quando</c> nulo. O restante da forma é recusado adiante:
-/// código do fato, presença de regras, unicidade de ordem e regras com e sem código por
-/// <c>ConfiguracaoDerivacaoFato.ValidarFormaBasica</c>; ordem e contribuição por
+/// código do dado, presença de regras, unicidade de ordem e regras com e sem código por
+/// <c>ConfiguracaoDerivacaoDado.ValidarFormaBasica</c>; ordem e contribuição por
 /// <c>RegraDerivacaoConfigurada.ValidarFormaBasica</c>; cláusula vazia e condição nula por
 /// <c>EntradaDeRegras.Condicoes</c>.
 /// </summary>

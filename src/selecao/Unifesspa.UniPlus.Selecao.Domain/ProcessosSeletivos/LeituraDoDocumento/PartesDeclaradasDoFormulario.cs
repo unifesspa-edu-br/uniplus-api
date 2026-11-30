@@ -8,8 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 internal static class PartesDeclaradasDoFormulario
 {
-    internal static IEnumerable<FatoColetado> Itens(this FormularioLido formulario) =>
-        formulario.Recusado ? [] : formulario.Itens.Select(static item => item.Item).OfType<FatoColetado>();
+    internal static IEnumerable<DadoColetado> Itens(this FormularioLido formulario) =>
+        formulario.Recusado ? [] : formulario.Itens.Select(static item => item.Item).OfType<DadoColetado>();
 
     internal static IEnumerable<GrupoColetado> Grupos(this FormularioLido formulario) =>
         formulario.Recusado ? [] : formulario.Grupos.Select(static grupo => grupo.Grupo).OfType<GrupoColetado>();

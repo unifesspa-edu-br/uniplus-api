@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// Um ato do circuito de aprovação da proteção de dados de um tipo de documento ou fato do candidato (ADR-0153): a
+/// Um ato do circuito de aprovação da proteção de dados de um tipo de documento ou dado do candidato (ADR-0153): a
 /// solicitação, a aprovação, o ajuste recomendado, a devolução e o aceite da recomendação. Só se acrescenta, nunca se
 /// altera nem se apaga: é evidência forense (ADR-0063) de que o Representante do controlador exerceu a sua decisão, e
 /// sobrevive à edição do item, que reinicia o circuito corrente (<see cref="AprovacaoDaProtecao"/>) mas não este

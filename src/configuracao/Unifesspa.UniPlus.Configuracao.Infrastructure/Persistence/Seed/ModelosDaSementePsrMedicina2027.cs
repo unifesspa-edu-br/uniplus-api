@@ -53,7 +53,7 @@ internal static class ModelosDaSementePsrMedicina2027
     private static IReadOnlyList<string> CoresPretaOuParda { get; } = ["PRETA", "PARDA"];
 
     /// <summary>A opção pelas cotas da lei, que toda pergunta delas exige.</summary>
-    private static CondicaoDnf Optou => Condicao(OpcaoPelasCotasDaLei.Fato, Operador.Igual, true);
+    private static CondicaoDnf Optou => Condicao(OpcaoPelasCotasDaLei.Dado, Operador.Igual, true);
 
     /// <summary>As formas de conclusão de quem cursou o ensino médio, e não o concluiu por certificação.</summary>
     private static IReadOnlyList<string> ConclusoesPorCurso { get; } = [OrigemEscolar.Regular, OrigemEscolar.Eja];
@@ -72,7 +72,7 @@ internal static class ModelosDaSementePsrMedicina2027
         new ConjuntoDeDocumentosDoModelo(comProva ? DocumentosDoAtendimentoEspecializado() : [], []));
 
     /// <summary>
-    /// O conteúdo da habilitação. Pressuposto aceita só fato Declarado, e MODALIDADE_CONVOCACAO
+    /// O conteúdo da habilitação. Pressuposto aceita só dado Declarado, e MODALIDADE_CONVOCACAO
     /// (UNI-REQ-0147) é Derivado: CONCORRER_RENDA é o superconjunto declarado, porque todo convocado em
     /// cota de renda o respondeu antes.
     /// </summary>
@@ -81,7 +81,7 @@ internal static class ModelosDaSementePsrMedicina2027
         PaginasDaHabilitacao(),
         CamposDaHabilitacao(),
         [Termo(Termos[2], 1, exibicao: Se(ConcorrerRenda, Operador.Igual, true))],
-        [OrigemEscolar.FatoFormaDeConclusao, ConcorrerRenda],
+        [OrigemEscolar.DadoFormaDeConclusao, ConcorrerRenda],
         [GrupoDaComposicaoFamiliar()]);
 
     private static ItemDoModelo[] CamposDaInscricao(bool comProva) =>
@@ -112,10 +112,10 @@ internal static class ModelosDaSementePsrMedicina2027
 
     private static ItemDoModelo[] CamposDoEnemEDaEscolaridade() =>
     [
-        Campo(EdicoesDoEnem.Fato, 100, Enem, "Quais edições do ENEM você vai usar?", TipoDeCampo.EscolhaMultipla,
+        Campo(EdicoesDoEnem.Dado, 100, Enem, "Quais edições do ENEM você vai usar?", TipoDeCampo.EscolhaMultipla,
             "Só aparecem as edições que o edital aceita."),
-        Campo(OrigemEscolar.FatoFormaDeConclusao, 101, Escolaridade, "Como você concluiu o ensino médio?", TipoDeCampo.EscolhaUnica, null),
-        Campo(OrigemEscolar.FatoOndeCursou, 102, Escolaridade, "Onde você cursou o ensino médio?", TipoDeCampo.EscolhaUnica,
+        Campo(OrigemEscolar.DadoFormaDeConclusao, 101, Escolaridade, "Como você concluiu o ensino médio?", TipoDeCampo.EscolhaUnica, null),
+        Campo(OrigemEscolar.DadoOndeCursou, 102, Escolaridade, "Onde você cursou o ensino médio?", TipoDeCampo.EscolhaUnica,
             "A resposta define se você pode concorrer às vagas para quem cursou o ensino médio em escola pública.")
             .ComRestricoes([OpcoesDeOndeCursou()]),
     ];
@@ -130,7 +130,7 @@ internal static class ModelosDaSementePsrMedicina2027
             "Para quem cursou pelo menos um ano do ensino médio num dos municípios da área que o edital lista ou, se concluiu por certificação, residiu num deles no período do edital. A comprovação é pedida na habilitação."),
         Campo(CaminhoFator, 104, Fator, "Por qual vínculo com a área você solicita o Fator de Atenuação das Desigualdades de Acesso?", TipoDeCampo.EscolhaUnica,
             "Como você concluiu o ensino médio por certificação, pode usar o ensino médio cursado na área ou a residência na área no período do edital.",
-            exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.FatoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes)])),
+            exibicao: SeAlguma([Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes)])),
     ];
 
     private static ItemDoModelo[] CamposDoMunicipioDoFator() =>
@@ -138,7 +138,7 @@ internal static class ModelosDaSementePsrMedicina2027
         Campo("MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", 105, Fator, "Em qual município da área de influência você cursou o ensino médio? Se foi em mais de um, informe aquele em que estudou mais tempo.", TipoDeCampo.EscolhaUnica,
             "Vale o município em que você cursou pelo menos um ano do ensino médio, em escola pública ou privada. Só aparecem os municípios que o edital lista.",
             exibicao: SeAlguma(
-                [Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.FatoFormaDeConclusao, Operador.AlgumDe, ConclusoesPorCurso)],
+                [Condicao(SolicitaFator, Operador.Igual, true), Condicao(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, ConclusoesPorCurso)],
                 [Condicao(SolicitaFator, Operador.Igual, true), Condicao(CaminhoFator, Operador.Igual, CaminhoPeloEnsinoMedio)])),
         Campo("MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO", 106, Fator, "Em qual município da área de abrangência você residiu no período? Se foi em mais de um, informe aquele em que residiu mais tempo.", TipoDeCampo.EscolhaUnica,
             "Vale ter residido pelo menos um ano ininterrupto na área, no período de 20/11/2024 a 20/11/2026, conforme o edital.",
@@ -153,8 +153,8 @@ internal static class ModelosDaSementePsrMedicina2027
             exibicao: Se("PCD", Operador.Igual, true)),
         Campo("CONCORRER_PCD", 109, ReservaDeVagas, "Deseja concorrer às vagas para pessoas com deficiência?", TipoDeCampo.SimOuNao, null,
             exibicao: Se("PCD", Operador.Igual, true)),
-        Campo(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, 110, ReservaDeVagas, "Deseja concorrer às vagas para quem cursou o ensino médio em escola pública?", TipoDeCampo.SimOuNao, null,
-            exibicao: Se(OrigemEscolar.FatoEgresso, Operador.Igual, true)),
+        Campo(OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, 110, ReservaDeVagas, "Deseja concorrer às vagas para quem cursou o ensino médio em escola pública?", TipoDeCampo.SimOuNao, null,
+            exibicao: Se(OrigemEscolar.DadoEgresso, Operador.Igual, true)),
     ];
 
     /// <summary>
@@ -266,7 +266,7 @@ internal static class ModelosDaSementePsrMedicina2027
     [
         Campo("CERTIFICADO_EM_EMITIDO", 1, Conclusao, "Seu certificado de conclusão do ensino médio já foi emitido?", TipoDeCampo.SimOuNao,
             "Se ainda não, apresente a declaração de conclusão e o termo de responsabilidade.",
-            exibicao: Se(OrigemEscolar.FatoFormaDeConclusao, Operador.Igual, OrigemEscolar.Regular)),
+            exibicao: Se(OrigemEscolar.DadoFormaDeConclusao, Operador.Igual, OrigemEscolar.Regular)),
         Campo("HABILITACAO_POR_PROCURADOR", 2, Conclusao, "Outra pessoa fará a habilitação em seu nome, por procuração?", TipoDeCampo.SimOuNao,
             "O procurador apresenta a procuração e o próprio documento de identificação."),
         Campo("VINCULO_OUTRA_IES_PUBLICA_OU_PROUNI", 3, Conclusao, "Você tem matrícula ativa em outra instituição pública de ensino superior ou bolsa do ProUni?", TipoDeCampo.SimOuNao, null),
@@ -277,7 +277,7 @@ internal static class ModelosDaSementePsrMedicina2027
             new OcorrenciasDoGrupo(Minimo: 1, Maximo: null, IncluiCandidato: true),
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre),
             [
-                Campo(CandidatoComoMembro.FatoParentesco, 1, null, "Parentesco com você", TipoDeCampo.EscolhaUnica, null),
+                Campo(CandidatoComoMembro.DadoParentesco, 1, null, "Parentesco com você", TipoDeCampo.EscolhaUnica, null),
                 Campo("CATEGORIA_RENDA_MEMBRO_FAMILIA", 2, null, "Fontes de renda desta pessoa", TipoDeCampo.EscolhaMultipla,
                     "Marque todas. Elas definem os documentos de renda a apresentar."),
                 Campo("SOB_GUARDA_MEMBRO_FAMILIA", 3, null, "É menor de idade sob guarda?", TipoDeCampo.SimOuNao,
@@ -291,8 +291,8 @@ internal static class ModelosDaSementePsrMedicina2027
         new(codigo, ordem, TipoPaginaFormulario.Bloco, bloco, titulo, null, null, null);
 
     private static ItemDoModelo Campo(
-        string fato, int ordem, string? pagina, string rotulo, TipoDeCampo tipo, string? ajuda, PredicadoDnf? exibicao = null) =>
-        new(fato, ordem, pagina, new ApresentacaoDoCampo(rotulo, tipo, ajuda), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
+        string dado, int ordem, string? pagina, string rotulo, TipoDeCampo tipo, string? ajuda, PredicadoDnf? exibicao = null) =>
+        new(dado, ordem, pagina, new ApresentacaoDoCampo(rotulo, tipo, ajuda), null, new RegrasDoCampo(exibicao, Obrigatoriedade.Sempre, []));
 
     private static ItemDoModelo ComFormato(this ItemDoModelo item, string formato) => item with { Formato = formato };
 
@@ -307,22 +307,22 @@ internal static class ModelosDaSementePsrMedicina2027
         new([
             new OpcoesCondicionadas(null, OrigemEscolar.OndeCursouSemCertificacao),
             new OpcoesCondicionadas(
-                Se(OrigemEscolar.FatoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes),
+                Se(OrigemEscolar.DadoFormaDeConclusao, Operador.AlgumDe, OrigemEscolar.Certificacoes),
                 [OrigemEscolar.ConcluiuPorCertificacao]),
         ]);
 
     private static TermoDoModelo Termo(TermoDaSemente termo, int ordem, PredicadoDnf? exibicao = null) =>
         new(SqlDaSemente.CodigoDoTermo(termo, Declaracao), ordem, termo.TermoId, termo.VersaoId, new ExibicaoEObrigatoriedade(exibicao, Obrigatoriedade.Sempre));
 
-    /// <summary>A condição única "fato operador valor", como predicado de uma cláusula só.</summary>
-    private static PredicadoDnf Se<T>(string fato, Operador operador, T valor) => SeAlguma([Condicao(fato, operador, valor)]);
+    /// <summary>A condição única "dado operador valor", como predicado de uma cláusula só.</summary>
+    private static PredicadoDnf Se<T>(string dado, Operador operador, T valor) => SeAlguma([Condicao(dado, operador, valor)]);
 
     /// <summary>O predicado que vale quando todas as condições de alguma das cláusulas valem.</summary>
     private static PredicadoDnf SeAlguma(params CondicaoDnf[][] clausulas) =>
         Declaracao.Exigir(
             PredicadoDnf.CriarDeCondicoesAgrupadas([.. clausulas.SelectMany(static (condicoes, i) => condicoes.Select(c => (i + 1, c)))]),
-            $"predicado sobre {string.Join(", ", clausulas.SelectMany(static c => c).Select(static c => c.Fato).Distinct(StringComparer.Ordinal))}");
+            $"predicado sobre {string.Join(", ", clausulas.SelectMany(static c => c).Select(static c => c.Dado).Distinct(StringComparer.Ordinal))}");
 
-    private static CondicaoDnf Condicao<T>(string fato, Operador operador, T valor) =>
-        Declaracao.Exigir(CondicaoDnf.Criar(fato, operador, JsonSerializer.SerializeToElement(valor)), $"condição sobre {fato}");
+    private static CondicaoDnf Condicao<T>(string dado, Operador operador, T valor) =>
+        Declaracao.Exigir(CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(valor)), $"condição sobre {dado}");
 }

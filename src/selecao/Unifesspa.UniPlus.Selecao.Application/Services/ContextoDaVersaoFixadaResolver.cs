@@ -4,7 +4,7 @@ using Abstractions;
 
 using Domain.Entities;
 using Domain.Interfaces;
-using Domain.ProcessosSeletivos.Fatos;
+using Domain.ProcessosSeletivos.Dados;
 using Domain.ValueObjects;
 
 using DTOs;
@@ -15,7 +15,7 @@ using Kernel.Results;
 /// <summary>
 /// O contexto de avaliação dos formulários da inscrição na versão da inscrição (<see cref="VersaoDaInscricaoResolver"/>) —
 /// nunca a vigente por relógio (UNI-REQ-0084): a data de
-/// referência dos fatos congelada na publicação, a oferta de valores de cada campo, o que a versão
+/// referência dos dados congelada na publicação, a oferta de valores de cada campo, o que a versão
 /// admite como resposta, a configuração inteira que a avaliação da inscrição lê (ADR-0143) e o ato que
 /// publicou a versão, de que é o endereço dos modelos de documento no acervo. Reusado por Salvar, por
 /// Submeter e pela consulta do candidato, que avaliam a mesma versão do mesmo jeito.
@@ -84,7 +84,7 @@ public sealed class ContextoDaVersaoFixadaResolver(
         }
         return segunda is { } segundaId
             ? DaSegundaOpcao(versao, envelope, admitidas, daPrimeira.Value!, primeira!.Value, segundaId)
-            : ComReferenciaDosFatos(versao, envelope, admitidas, daPrimeira.Value!, daPrimeira.Value!.Configuracao, null);
+            : ComReferenciaDosDados(versao, envelope, admitidas, daPrimeira.Value!, daPrimeira.Value!.Configuracao, null);
     }
 
     private static Result<ContextoDaVersaoFixada> DaSegundaOpcao(
@@ -95,10 +95,10 @@ public sealed class ContextoDaVersaoFixadaResolver(
         Result<ConfiguracaoDaOpcao> soASegunda = ConfiguracaoDasOfertas(envelope, [segunda]);
         return uniao.IsFailure || soASegunda.IsFailure
             ? Result<ContextoDaVersaoFixada>.Failure((uniao.IsFailure ? uniao : soASegunda).Error!)
-            : ComReferenciaDosFatos(versao, envelope, admitidas, uniao.Value!, daPrimeira.Configuracao, soASegunda.Value!.Configuracao);
+            : ComReferenciaDosDados(versao, envelope, admitidas, uniao.Value!, daPrimeira.Configuracao, soASegunda.Value!.Configuracao);
     }
 
-    private static Result<ContextoDaVersaoFixada> ComReferenciaDosFatos(
+    private static Result<ContextoDaVersaoFixada> ComReferenciaDosDados(
         VersaoConfiguracao versao, EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao dasEscolhidas, ConfiguracaoAvaliavel daPrimeira, ConfiguracaoAvaliavel? daSegunda)
     {
@@ -200,7 +200,7 @@ public sealed class ContextoDaVersaoFixadaResolver(
         IReadOnlyList<FormularioProcesso> formularios = FormulariosDaInscricaoNaVersao.De(configuracaoPublicada);
         return new RespostasAdmitidas(
             DefinicoesDasRespostasDaInscricao(configuracaoPublicada, formularios),
-            FatosDeNivelSuperiorDaInscricao(configuracaoPublicada, formularios),
+            DadosDeNivelSuperiorDaInscricao(configuracaoPublicada, formularios),
             SubitensDosGruposDaInscricao(configuracaoPublicada, formularios),
             configuracaoPublicada.Vagas.DistribuicaoVagas.Select(static d => d.OfertaCursoOrigemId).ToHashSet(),
             TermosDaInscricao(configuracaoPublicada, formularios),
@@ -226,33 +226,33 @@ public sealed class ContextoDaVersaoFixadaResolver(
         ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios)
     {
         Dictionary<string, DefinicaoDaResposta> definicoes = new(StringComparer.Ordinal);
-        IEnumerable<FatoColetado> coletados = configuracaoPublicada.Coleta.Campos.Where(f => formularios.Any(formulario => formulario.Id == f.FormularioId));
+        IEnumerable<DadoColetado> coletados = configuracaoPublicada.Coleta.Campos.Where(f => formularios.Any(formulario => formulario.Id == f.FormularioId));
         Dictionary<string, OpcoesDoDado> opcoes = configuracaoPublicada.Coleta.OpcoesDosDados
             .ToDictionary(static o => o.DadoCodigo, StringComparer.Ordinal);
-        foreach (FatoColetado fato in coletados)
+        foreach (DadoColetado dado in coletados)
         {
-            definicoes.TryAdd(fato.FatoCodigo, DefinicaoComLimites(fato, opcoes.GetValueOrDefault(fato.FatoCodigo)));
+            definicoes.TryAdd(dado.DadoCodigo, DefinicaoComLimites(dado, opcoes.GetValueOrDefault(dado.DadoCodigo)));
         }
 
         return definicoes;
     }
 
-    private static DefinicaoDaResposta DefinicaoComLimites(FatoColetado fato, OpcoesDoDado? opcoes)
+    private static DefinicaoDaResposta DefinicaoComLimites(DadoColetado dado, OpcoesDoDado? opcoes)
     {
-        DefinicaoDaResposta definicao = DefinicaoDaResposta.De(fato.TipoDeCampo, fato.ClassificacaoProtecao, fato.Formato, fato.FatoCodigo);
+        DefinicaoDaResposta definicao = DefinicaoDaResposta.De(dado.TipoDeCampo, dado.ClassificacaoProtecao, dado.Formato, dado.DadoCodigo);
         return definicao with
         {
             PossuiOpcoesDeclaradas = opcoes is not null,
-            QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(fato.FatoCodigo, opcoes?.QuantidadeMinimaDeEscolhas),
+            QuantidadeMinimaDeEscolhas = DefinicaoDaResposta.MinimoEfetivo(dado.DadoCodigo, opcoes?.QuantidadeMinimaDeEscolhas),
             QuantidadeMaximaDeEscolhas = opcoes?.QuantidadeMaximaDeEscolhas,
         };
     }
 
-    private static HashSet<string> FatosDeNivelSuperiorDaInscricao(
+    private static HashSet<string> DadosDeNivelSuperiorDaInscricao(
         ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios) =>
         configuracaoPublicada.Coleta.Itens
             .Where(f => formularios.Any(formulario => formulario.Id == f.FormularioId))
-            .Select(static f => f.FatoCodigo)
+            .Select(static f => f.DadoCodigo)
             .ToHashSet(StringComparer.Ordinal);
 
     private static Dictionary<string, IReadOnlySet<string>> SubitensDosGruposDaInscricao(
@@ -261,7 +261,7 @@ public sealed class ContextoDaVersaoFixadaResolver(
         Dictionary<string, IReadOnlySet<string>> subitens = new(StringComparer.Ordinal);
         foreach (GrupoColetado grupo in configuracaoPublicada.Coleta.GruposColetados.Where(g => formularios.Any(formulario => formulario.Id == g.FormularioId)))
         {
-            subitens.TryAdd(grupo.Codigo, grupo.Subitens.Select(static s => s.FatoCodigo).ToHashSet(StringComparer.Ordinal));
+            subitens.TryAdd(grupo.Codigo, grupo.Subitens.Select(static s => s.DadoCodigo).ToHashSet(StringComparer.Ordinal));
         }
 
         return subitens;

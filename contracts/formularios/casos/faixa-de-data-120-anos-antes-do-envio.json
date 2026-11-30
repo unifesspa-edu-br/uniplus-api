@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "NASCIMENTO_A",
+            "dadoCodigo": "NASCIMENTO_A",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -20,7 +20,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "ENVIO",
                     "data": null,
@@ -41,7 +41,7 @@
             "formato": null
           },
           {
-            "fatoCodigo": "NASCIMENTO_B",
+            "dadoCodigo": "NASCIMENTO_B",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -54,7 +54,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "ENVIO",
                     "data": null,
@@ -96,14 +96,14 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "NASCIMENTO_A",
+        "dadoCodigo": "NASCIMENTO_A",
         "estado": "RESOLVIDO",
         "regras": {
           "restricoesVioladas": []
         }
       },
       {
-        "fatoCodigo": "NASCIMENTO_B",
+        "dadoCodigo": "NASCIMENTO_B",
         "regras": {
           "restricoesVioladas": [
             "FAIXA_DE_DATA"

@@ -46,8 +46,8 @@ public sealed class ComprovanteInscricaoTests
         "Sem o documento Laudo médico, a vantagem que você pleiteia não será concedida.",
         [new ArquivoDoComprovante(new string('b', 64), 2048, "PDF")]);
 
-    private static Dictionary<string, JsonElement> Valores(params (string Fato, string Valor)[] valores) =>
-        valores.ToDictionary(static v => v.Fato, static v => JsonSerializer.SerializeToElement(v.Valor), StringComparer.Ordinal);
+    private static Dictionary<string, JsonElement> Valores(params (string Dado, string Valor)[] valores) =>
+        valores.ToDictionary(static v => v.Dado, static v => JsonSerializer.SerializeToElement(v.Valor), StringComparer.Ordinal);
 
     private static string Hash(Conteudo c) =>
         ComprovanteInscricao.Emitir(Inscricao, c.Numero, c.Instante, c.Oferta, c.Respostas, c.Derivados, c.Grupos, c.Aceites, c.Documentos, c.Modalidades,
@@ -130,7 +130,7 @@ public sealed class ComprovanteInscricaoTests
         comprovante.IntegridadeConfere().Should().BeTrue();
     }
 
-    [Fact(DisplayName = "O hash cobre os códigos dos fatos sensíveis e nunca os valores")]
+    [Fact(DisplayName = "O hash cobre os códigos dos dados sensíveis e nunca os valores")]
     public void Hash_Sensiveis_CobreOsCodigosENaoOsValores()
     {
         Conteudo c = Base();
@@ -139,10 +139,10 @@ public sealed class ComprovanteInscricaoTests
             Valores(("IDENTIDADE_GENERO", genero))).HashIntegridade;
 
         Emitir("PESSOA_CIS").Should().Be(Emitir("PESSOA_NAO_BINARIA"), "o valor fica fora do hash: de poucas opções, seria recuperável por tentativa");
-        Emitir("PESSOA_CIS").Should().NotBe(Hash(c), "o código do fato sensível está no hash");
+        Emitir("PESSOA_CIS").Should().NotBe(Hash(c), "o código do dado sensível está no hash");
     }
 
-    [Fact(DisplayName = "Apagar os fatos sensíveis do comprovante emitido com eles faz a integridade acusar")]
+    [Fact(DisplayName = "Apagar os dados sensíveis do comprovante emitido com eles faz a integridade acusar")]
     public void IntegridadeConfere_SensiveisApagados_Acusa()
     {
         Conteudo c = Base();

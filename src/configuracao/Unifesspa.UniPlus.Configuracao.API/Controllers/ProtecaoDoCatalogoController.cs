@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// O circuito de aprovação da proteção de dados dos tipos de documento e dos fatos do candidato (ADR-0153): o que
+/// O circuito de aprovação da proteção de dados dos tipos de documento e dos dados do candidato (ADR-0153): o que
 /// aguarda a aprovação, a solicitação que o administrador do cadastro envia, a manifestação técnica do Gestor de proteção de dados de
 /// dados e a decisão do Representante do controlador (ADR-0163). O aceite da recomendação fica no cadastro de cada
 /// item, que é de quem o mantém.
@@ -44,7 +44,7 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     }
 
     /// <summary>
-    /// Lista os tipos de documento e fatos cuja proteção ainda não foi aprovada, com a situação de cada um. Quem
+    /// Lista os tipos de documento e dados cuja proteção ainda não foi aprovada, com a situação de cada um. Quem
     /// aprova ou consulta a proteção vê os dois cadastros; quem só mantém um cadastro vê o dele. A leitura de quem aprova
     /// ou consulta é registrada antes da resposta (sem o registro, 503). O acesso é decidido pela permissão de
     /// cada cadastro, e não por um único atributo, porque a lista alcança os dois.
@@ -70,7 +70,7 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     /// <summary>
     /// As decisões que o Representante do controlador registrou — aprovação, ajuste recomendado e devolução —,
     /// paginadas por cursor opaco bidirecional (ADR-0026 + ADR-0094), das mais recentes para as mais antigas. Quem
-    /// aprova ou consulta a proteção de dados do catálogo de tipos de documento e de fatos do candidato vê todas, e a
+    /// aprova ou consulta a proteção de dados do catálogo de tipos de documento e de dados do candidato vê todas, e a
     /// leitura é registrada antes da resposta (sem o registro, 503); <c>minhas=true</c> restringe às de quem consulta.
     /// Os filtros <c>ato</c> (repetível), <c>cadastro</c>, <c>de</c> e <c>ate</c> (datas, inclusive) e <c>busca</c>
     /// (nome ou código do item, sem distinguir maiúsculas nem acentos) se combinam.
@@ -110,11 +110,11 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     /// <summary>
     /// O item da fila com o que o Representante do controlador precisa ver para decidir, em qualquer situação da
     /// aprovação, e todos os atos registrados do item em ordem cronológica. O cadastro é <c>tipos-documento</c> ou
-    /// <c>fatos</c>. É servido pela permissão de aprovar ou pela de consultar a proteção de dados do catálogo de tipos
-    /// de documento e de fatos do candidato, sem abrir a consulta aos cadastros. A leitura é registrada antes da
+    /// <c>dados</c>. É servido pela permissão de aprovar ou pela de consultar a proteção de dados do catálogo de tipos
+    /// de documento e de dados do candidato, sem abrir a consulta aos cadastros. A leitura é registrada antes da
     /// resposta (sem o registro, 503). Item inexistente responde 404 com o código do tipo de documento ou do dado do candidato não encontrado.
     /// </summary>
-    [HttpGet("admin/protecao-do-catalogo/{cadastro:regex(^(tipos-documento|fatos)$)}/{id:guid}")]
+    [HttpGet("admin/protecao-do-catalogo/{cadastro:regex(^(tipos-documento|dados)$)}/{id:guid}")]
     [EndpointName("ObterProtecaoDoItemDoCatalogo")]
     [ExigePermissao<PermissaoConfiguracao>(
         PermissaoConfiguracao.ProtecaoDoCatalogoAprovar,
@@ -138,11 +138,11 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
 
     /// <summary>
     /// Todas as manifestações técnicas do item, de todos os ciclos, com a situação de cada uma: vigente, substituída ou
-    /// encerrada. O cadastro é <c>tipos-documento</c> ou <c>fatos</c>. É servido pela permissão de aprovar ou pela de
-    /// consultar a proteção de dados do catálogo de tipos de documento e de fatos do candidato, e a leitura é registrada
+    /// encerrada. O cadastro é <c>tipos-documento</c> ou <c>dados</c>. É servido pela permissão de aprovar ou pela de
+    /// consultar a proteção de dados do catálogo de tipos de documento e de dados do candidato, e a leitura é registrada
     /// antes da resposta (sem o registro, 503).
     /// </summary>
-    [HttpGet("admin/protecao-do-catalogo/{cadastro:regex(^(tipos-documento|fatos)$)}/{id:guid}/manifestacoes")]
+    [HttpGet("admin/protecao-do-catalogo/{cadastro:regex(^(tipos-documento|dados)$)}/{id:guid}/manifestacoes")]
     [EndpointName("ListarManifestacoesDaProtecaoDoItemDoCatalogo")]
     [ExigePermissao<PermissaoConfiguracao>(
         PermissaoConfiguracao.ProtecaoDoCatalogoAprovar,
@@ -165,7 +165,7 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     }
 
     /// <summary>
-    /// Envia à proteção de dados, de uma vez, os tipos de documento e fatos pendentes que quem envia escolheu —
+    /// Envia à proteção de dados, de uma vez, os tipos de documento e dados pendentes que quem envia escolheu —
     /// cada item com o cadastro (<c>TIPO_DOCUMENTO</c> ou <c>DADO_DO_CANDIDATO</c>) e o identificador —, desde que mantenha o
     /// cadastro, e avisa por e-mail quem tem a permissão de aprovar. Idempotency-Key obrigatório (ADR-0027).
     /// </summary>
@@ -190,7 +190,7 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     /// <summary>
     /// A manifestação técnica sobre a proteção de um item que está numa solicitação, com o ciclo de aprovação lido no
     /// item. A nova manifestação da mesma pessoa no ciclo substitui a vigente sem apagá-la; a manifestação não decide.
-    /// Exige a permissão de se manifestar sobre a proteção de dados do catálogo de tipos de documento e de fatos do
+    /// Exige a permissão de se manifestar sobre a proteção de dados do catálogo de tipos de documento e de dados do
     /// candidato. Idempotency-Key obrigatório (ADR-0027).
     /// </summary>
     [HttpPost("admin/protecao-do-catalogo/manifestacoes")]
@@ -217,7 +217,7 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     /// O Representante do controlador aprova ou nega um item que está numa solicitação; a negativa exige a
     /// classificação recomendada. Diante de manifestação técnica desfavorável vigente, aprovar ou recomendar ajuste
     /// exige a justificativa. Exige a permissão de aprovar a proteção de dados do catálogo de tipos de documento e de
-    /// fatos do candidato. Idempotency-Key obrigatório (ADR-0027).
+    /// dados do candidato. Idempotency-Key obrigatório (ADR-0027).
     /// </summary>
     [HttpPost("admin/protecao-do-catalogo")]
     [EndpointName("DecidirProtecaoDoCatalogo")]
@@ -240,5 +240,5 @@ public sealed class ProtecaoDoCatalogoController : ControllerBase
     }
 
     private static CadastroDaProtecaoDoCatalogo CadastroDaRota(string cadastro) =>
-        string.Equals(cadastro, "fatos", StringComparison.OrdinalIgnoreCase) ? CadastroDaProtecaoDoCatalogo.Fato : CadastroDaProtecaoDoCatalogo.TipoDocumento;
+        string.Equals(cadastro, "dados", StringComparison.OrdinalIgnoreCase) ? CadastroDaProtecaoDoCatalogo.Dado : CadastroDaProtecaoDoCatalogo.TipoDocumento;
 }

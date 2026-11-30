@@ -37,7 +37,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static BaseLegalDaComprovacao BaseLegal(StatusBaseLegal status) =>
@@ -56,7 +56,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
 
         processo.DefinirDocumentosExigidosNosFormulariosMinimos([grupo]).IsSuccess.Should().BeTrue();
 
-        DomainError? pendencia = CoerenciaDaConsequenciaDoDescumprimento.Causas(processo.Declaracao(), CadastrosDeTeste.Padrao.FatosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).FirstOrDefault()?.Error;
+        DomainError? pendencia = CoerenciaDaConsequenciaDoDescumprimento.Causas(processo.Declaracao(), CadastrosDeTeste.Padrao.DadosDeModalidade, CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas)).FirstOrDefault()?.Error;
 
         pendencia.Should().NotBeNull();
         pendencia!.Code.Should().Be("ConsequenciasDoDescumprimento.AcrescimoNaoOferecido");
@@ -186,7 +186,7 @@ public sealed class ProcessoSeletivoRegraDeComprovacaoConferenciasTests
         GrupoColetado composicao = GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 0)
             .ComOcorrencias(1, 10)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
-            .ComCampos(FatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA", 0).ComRotulo("Declara imposto de renda").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
             .Construir();
         Result formulario = processo.DefinirFormulario(PapelDoFormularioDeTeste.Inscricao, fase.Id, null, FormularioDeTeste.Paginas());
         formulario.IsSuccess.Should().BeTrue(formulario.Error?.Message);

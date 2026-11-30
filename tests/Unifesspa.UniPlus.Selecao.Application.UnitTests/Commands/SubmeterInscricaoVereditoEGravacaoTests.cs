@@ -225,7 +225,7 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
             papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();
     }
 
-    private static FatoColetado RendaDeclarada() => FatoColetadoDeTeste.Coletando("RENDA_DECLARADA", 0)
+    private static DadoColetado RendaDeclarada() => DadoColetadoDeTeste.Coletando("RENDA_DECLARADA", 0)
         .ComRotulo("Renda declarada")
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

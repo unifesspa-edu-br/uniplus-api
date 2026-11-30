@@ -31,21 +31,21 @@ public sealed record CriterioDesempateInput(
 /// <list type="bullet">
 ///   <item><description><c>DESEMPATE_MAIOR_NOTA_ETAPA</c>: <see cref="EtapaRef"/> (deve existir no processo).</description></item>
 ///   <item><description><c>DESEMPATE_IDOSO</c>: <see cref="IdadeMinima"/>.</description></item>
-///   <item><description><c>DESEMPATE_CONDICAO_SOBRE_DADO</c>: <see cref="Fato"/>/<see cref="Operador"/>/<see cref="Valor"/>.</description></item>
+///   <item><description><c>DESEMPATE_CONDICAO_SOBRE_DADO</c>: <see cref="Dado"/>/<see cref="Operador"/>/<see cref="Valor"/>.</description></item>
 ///   <item><description><c>DESEMPATE_MAIOR_NOTA_AREA_ENEM</c>: <see cref="Areas"/>, os códigos das áreas do ENEM na ordem de desempate (devem existir no quadro de pesos por área congelado na classificação).</description></item>
 ///   <item><description><c>DESEMPATE_MAIOR_IDADE</c>: nenhum.</description></item>
 /// </list>
 /// </summary>
 /// <param name="EtapaRef">Etapa do processo cuja nota desempata.</param>
 /// <param name="IdadeMinima">Idade mínima, em anos, a partir da qual o candidato tem preferência.</param>
-/// <param name="Fato">Código do fato do candidato que o predicado compara.</param>
+/// <param name="Dado">Código do dado do candidato que o predicado compara.</param>
 /// <param name="Operador">Código do operador de comparação.</param>
 /// <param name="Valor">Texto do valor da condição, interpretado como JSON quando for JSON válido.</param>
 /// <param name="Areas">Códigos das áreas do ENEM, na ordem de desempate.</param>
 public sealed record ParametrosDoCriterioDesempateInput(
     Guid? EtapaRef = null,
     int? IdadeMinima = null,
-    string? Fato = null,
+    string? Dado = null,
     [AceitaCodigosDe<Operador>] string? Operador = null,
     string? Valor = null,
     IReadOnlyList<string>? Areas = null)

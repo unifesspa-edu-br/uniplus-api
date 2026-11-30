@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
+using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
 /// Projeta no envelope os predicados em forma normal disjuntiva: as condições, os valores de átomo
@@ -27,9 +27,9 @@ using LinhaDoPredicado = (int Clausula, string Fato, Unifesspa.UniPlus.Regras.En
 /// </summary>
 internal static class SerializacaoDosPredicados
 {
-    internal static IEnumerable<(int Clausula, string Fato, Operador Operador, JsonElement Valor)> LinhasDoPredicado(PredicadoDnf predicado) =>
+    internal static IEnumerable<(int Clausula, string Dado, Operador Operador, JsonElement Valor)> LinhasDoPredicado(PredicadoDnf predicado) =>
         predicado.Clausulas.SelectMany(static (clausula, indice) =>
-            clausula.Condicoes.Select(condicao => (indice, condicao.Fato, condicao.Operador, condicao.Valor)));
+            clausula.Condicoes.Select(condicao => (indice, condicao.Dado, condicao.Operador, condicao.Valor)));
 
     internal static JsonArray? SerializarDnf(IEnumerable<LinhaDoPredicado> condicoes)
     {
@@ -47,7 +47,7 @@ internal static class SerializacaoDosPredicados
     {
         JsonObject objeto = new()
         {
-            ["codigoDoDado"] = HashCanonicalComputer.NormalizeNfc(condicao.Fato),
+            ["codigoDoDado"] = HashCanonicalComputer.NormalizeNfc(condicao.Dado),
             ["operador"] = condicao.Operador.Codigo(),
             ["valor"] = SerializarValorDeAtomo(condicao.Operador, condicao.Valor),
         };

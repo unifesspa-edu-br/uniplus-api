@@ -10,22 +10,22 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 
-using static Unifesspa.UniPlus.Configuracao.Domain.Entities.ConferenciaDaDefinicaoDoFato;
-using static Unifesspa.UniPlus.Configuracao.Domain.Entities.CriacaoDoFato;
+using static Unifesspa.UniPlus.Configuracao.Domain.Entities.ConferenciaDaDefinicaoDoDado;
+using static Unifesspa.UniPlus.Configuracao.Domain.Entities.CriacaoDoDado;
 
 /// <summary>
-/// O que o agregado deixa de ser quando o fato de membro passa a ser outro: o domínio
+/// O que o agregado deixa de ser quando o dado de membro passa a ser outro: o domínio
 /// e a fonte que ele gravou são os inferidos do membro, e ele não protege menos nem resolve antes dele.
 /// </summary>
 internal static class MotivosDoAgregado
 {
     /// <summary>Vazio quando o agregado continua valendo.</summary>
-    internal static IReadOnlyList<FieldError> PelosQuaisDeixaDeAgregar(FatoCandidato agregado, FatoCandidato membro, CatalogoDeFatos catalogo)
+    internal static IReadOnlyList<FieldError> PelosQuaisDeixaDeAgregar(DadoCandidato agregado, DadoCandidato membro, CatalogoDeDados catalogo)
     {
         OperacaoAgregado? operacao = AgregadoDeGrupo.OperacaoDoDominio(membro.Dominio);
-        if (membro is not { Escopo: EscopoFato.MembroGrupo, Origem: OrigemFato.Declarado })
+        if (membro is not { Escopo: EscopoDado.MembroGrupo, Origem: OrigemDado.Declarado })
         {
-            return [Motivo("membro", $"'{membro.Codigo}' deixa de ser fato declarado de membro de grupo, e o agregado resume o que cada membro respondeu.")];
+            return [Motivo("membro", $"'{membro.Codigo}' deixa de ser dado declarado de membro de grupo, e o agregado resume o que cada membro respondeu.")];
         }
 
         if (operacao is not { } definida)
@@ -37,17 +37,17 @@ internal static class MotivosDoAgregado
     }
 
     private static FieldError Motivo(string motivo, string mensagem) =>
-        new($"agregado.{motivo}", new DomainError(FatoCandidatoErrorCodes.AlteracaoQuebraAgregadoDoFato, mensagem));
+        new($"agregado.{motivo}", new DomainError(DadoCandidatoErrorCodes.AlteracaoQuebraAgregadoDoDado, mensagem));
 
-    private static IEnumerable<FieldError> MotivoDoMembroInativo(FatoCandidato membro) =>
+    private static IEnumerable<FieldError> MotivoDoMembroInativo(DadoCandidato membro) =>
         membro.Ativo
             ? []
-            : [Motivo("membroInativo", $"'{membro.Codigo}' está desativado no catálogo, e o agregado resume um fato de membro ativo.")];
+            : [Motivo("membroInativo", $"'{membro.Codigo}' está desativado no catálogo, e o agregado resume um dado de membro ativo.")];
 
     // O primeiro eixo que deixou de acompanhar o inferido do membro basta para o motivo.
-    private static IEnumerable<FieldError> MotivoDosEixos(FatoCandidato agregado, FatoCandidato membro, OperacaoAgregado operacao)
+    private static IEnumerable<FieldError> MotivoDosEixos(DadoCandidato agregado, DadoCandidato membro, OperacaoAgregado operacao)
     {
-        (TipoDoDado dominioEsperado, _, FonteValoresFato? fonteEsperada) =
+        (TipoDoDado dominioEsperado, _, FonteValoresDado? fonteEsperada) =
             EixosInferidosDoAgregado(operacao, membro.FonteValores);
         return Presentes(
             agregado.Dominio != dominioEsperado
@@ -58,7 +58,7 @@ internal static class MotivosDoAgregado
                 : null).Take(1);
     }
 
-    private static List<FieldError> MotivosContraOMembro(FatoCandidato agregado, FatoCandidato membro, CatalogoDeFatos catalogo)
+    private static List<FieldError> MotivosContraOMembro(DadoCandidato agregado, DadoCandidato membro, CatalogoDeDados catalogo)
     {
         List<FieldError> erros = [];
         ConferirContraOMembro(erros, membro, agregado.PontoResolucao, agregado.ClassificacaoProtecao, catalogo);

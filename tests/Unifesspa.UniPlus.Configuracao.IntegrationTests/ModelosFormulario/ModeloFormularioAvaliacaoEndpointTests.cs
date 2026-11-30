@@ -70,7 +70,7 @@ public sealed class ModeloFormularioAvaliacaoEndpointTests
         itens.Should().NotBeEmpty();
         foreach (JsonNode? item in itens)
         {
-            ConferirCampo(Unico(avaliacao["campos"]!, "fatoCodigo", item!["fatoCodigo"]!.GetValue<string>()), item);
+            ConferirCampo(Unico(avaliacao["campos"]!, "dadoCodigo", item!["dadoCodigo"]!.GetValue<string>()), item);
         }
     }
 
@@ -78,14 +78,14 @@ public sealed class ModeloFormularioAvaliacaoEndpointTests
     {
         foreach (string chave in ChavesDasRegrasDoCampo)
         {
-            (campo["regras"]![chave]?.ToJsonString()).Should().Be(item[chave]?.ToJsonString(), $"'{chave}' do campo {item["fatoCodigo"]} é o mesmo nos dois caminhos");
+            (campo["regras"]![chave]?.ToJsonString()).Should().Be(item[chave]?.ToJsonString(), $"'{chave}' do campo {item["dadoCodigo"]} é o mesmo nos dois caminhos");
         }
 
-        (campo["opcoes"]?.ToJsonString()).Should().Be(item["opcoes"]?.ToJsonString(), $"'opcoes' do campo {item["fatoCodigo"]} é o mesmo nos dois caminhos");
+        (campo["opcoes"]?.ToJsonString()).Should().Be(item["opcoes"]?.ToJsonString(), $"'opcoes' do campo {item["dadoCodigo"]} é o mesmo nos dois caminhos");
     }
 
     private static void ConferirOpcoesDaFormaDeConclusao(JsonObject avaliacao, bool quilombola) =>
-        Unico(avaliacao["campos"]!, "fatoCodigo", "FORMA_CONCLUSAO_EM")["opcoes"]!["codigos"]!.AsArray()
+        Unico(avaliacao["campos"]!, "dadoCodigo", "FORMA_CONCLUSAO_EM")["opcoes"]!["codigos"]!.AsArray()
             .Select(static c => c!.GetValue<string>()).Should().Equal(quilombola ? ["EJA", "REGULAR"] : ["REGULAR"], "as opções seguem a resposta anterior");
 
     // No modelo, o código da página nas regras é o da seção: as duas listas se comparam direto.
@@ -100,6 +100,6 @@ public sealed class ModeloFormularioAvaliacaoEndpointTests
         paginas = new[] { new { codigo = "DADOS", exibicao = (object?)null, itens = Array.Empty<object>(), grupos = Array.Empty<object>() } },
         termos = Array.Empty<object>(),
         derivacoes = Array.Empty<object>(),
-        agregados = new[] { new { codigo = "ALGUEM", grupoCodigo = "FAMILIA", fatoDeMembro = "SEM_RENDA_MEMBRO_FAMILIA", operacao = "SOMA" } },
+        agregados = new[] { new { codigo = "ALGUEM", grupoCodigo = "FAMILIA", dadoDeMembro = "SEM_RENDA_MEMBRO_FAMILIA", operacao = "SOMA" } },
     };
 }

@@ -27,15 +27,15 @@ public sealed class CondicaoGatilhoInputValidatorTests
     public void ClausulaInformada_Aceita(int clausula) =>
         Validar(clausula).IsValid.Should().BeTrue();
 
-    [Theory(DisplayName = "O fato da condição ausente, nulo, vazio ou em branco é recusado no campo do fato")]
+    [Theory(DisplayName = "O dado da condição ausente, nulo, vazio ou em branco é recusado no campo do dado")]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void FatoAusente_RecusaOCampo(string? fato)
+    public void DadoAusente_RecusaOCampo(string? dado)
     {
-        ValidationResult resultado = new CondicaoGatilhoInputValidator().Validate(new CondicaoGatilhoInput(0, fato, "IGUAL", "AC"));
+        ValidationResult resultado = new CondicaoGatilhoInputValidator().Validate(new CondicaoGatilhoInput(0, dado, "IGUAL", "AC"));
 
-        resultado.Errors.Select(static e => e.PropertyName).Should().Equal(nameof(CondicaoGatilhoInput.Fato));
+        resultado.Errors.Select(static e => e.PropertyName).Should().Equal(nameof(CondicaoGatilhoInput.Dado));
     }
 
     [Theory(DisplayName = "O valor da condição ausente, nulo, vazio ou em branco é recusado no campo do valor")]
@@ -49,12 +49,12 @@ public sealed class CondicaoGatilhoInputValidatorTests
         resultado.Errors.Select(static e => e.PropertyName).Should().Equal(nameof(CondicaoGatilhoInput.Valor));
     }
 
-    [Fact(DisplayName = "Cláusula, fato, operador e valor ausentes são recusados na mesma resposta, um por campo")]
+    [Fact(DisplayName = "Cláusula, dado, operador e valor ausentes são recusados na mesma resposta, um por campo")]
     public void CamposAusentes_Acumulam()
     {
         ValidationResult resultado = new CondicaoGatilhoInputValidator().Validate(new CondicaoGatilhoInput(null, null, "XPTO", null));
 
         resultado.Errors.Select(static e => e.PropertyName).Should().Equal(
-            nameof(CondicaoGatilhoInput.Clausula), nameof(CondicaoGatilhoInput.Fato), nameof(CondicaoGatilhoInput.Operador), nameof(CondicaoGatilhoInput.Valor));
+            nameof(CondicaoGatilhoInput.Clausula), nameof(CondicaoGatilhoInput.Dado), nameof(CondicaoGatilhoInput.Operador), nameof(CondicaoGatilhoInput.Valor));
     }
 }

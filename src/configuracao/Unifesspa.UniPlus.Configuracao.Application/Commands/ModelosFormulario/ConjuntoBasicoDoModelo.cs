@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 public static class ConjuntoBasicoDoModelo
 {
     /// <param name="conteudo">O conteúdo de um modelo que serve à fase de inscrição.</param>
-    /// <param name="formatos">O formato da resposta de cada fato de texto, em token canônico.</param>
+    /// <param name="formatos">O formato da resposta de cada dado de texto, em token canônico.</param>
     public static ConteudoDoModelo Mesclar(ConteudoDoModelo conteudo, IReadOnlyDictionary<string, string> formatos)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
@@ -30,11 +30,11 @@ public static class ConjuntoBasicoDoModelo
     /// O conteúdo do modelo como o formulário do processo o terá depois de aplicado: no que serve à fase de
     /// inscrição, com o conjunto básico na seção reservada. A simulação do modelo tem de mostrar o que o candidato verá.
     /// </summary>
-    internal static ConteudoDoModelo ComoAplicado(ModeloFormulario modelo, IReadOnlyList<FatoCandidato> fatos)
+    internal static ConteudoDoModelo ComoAplicado(ModeloFormulario modelo, IReadOnlyList<DadoCandidato> dados)
     {
         ArgumentNullException.ThrowIfNull(modelo);
         return modelo.ServeAFaseDeInscricao
-            ? Mesclar(modelo.Conteudo, CatalogoDoModelo.De(fatos).Formatos)
+            ? Mesclar(modelo.Conteudo, CatalogoDoModelo.De(dados).Formatos)
             : modelo.Conteudo;
     }
 
@@ -46,7 +46,7 @@ public static class ConjuntoBasicoDoModelo
             return (entrada, []);
         }
 
-        (IReadOnlyList<FatoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> erros) =
+        (IReadOnlyList<DadoColetadoInput> itens, IReadOnlyList<GrupoColetadoInput> grupos, List<FieldError> erros) =
             ConjuntoBasicoDaInscricao.MesclarItens(entrada.Itens ?? [], entrada.Grupos ?? [], ConjuntoBasicoDaInscricao.Referencia(gravado?.Itens ?? []));
         (IReadOnlyList<PaginaDoFormularioInput> paginas, List<FieldError> daSecao) =
             ConjuntoBasicoDaInscricao.MesclarPaginas(entrada.Paginas ?? [], ConjuntoBasicoDaInscricao.SecaoDe(gravado?.Paginas ?? []));

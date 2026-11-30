@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "CONFIRMACAO",
+            "dadoCodigo": "CONFIRMACAO",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {

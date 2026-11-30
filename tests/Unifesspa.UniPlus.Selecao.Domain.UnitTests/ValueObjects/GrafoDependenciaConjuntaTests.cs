@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// §6 — o grafo de dependência conjunto: campo e fato como nós distintos, as quatro
+/// §6 — o grafo de dependência conjunto: campo e dado como nós distintos, as quatro
 /// classes de aresta (produção, pré-condição, derivação, gatilho), a aciclicidade sobre as quatro
 /// juntas e a ordenação topológica determinística. A validação estrutural das componentes (forma
 /// das condições, unicidade) é das factories de cada entidade; aqui prova-se o grafo montado.
@@ -28,52 +28,52 @@ public sealed class GrafoDependenciaConjuntaTests
 
     private static readonly FormularioProcesso FormularioDaHabilitacao = LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Habilitacao);
 
-    private static FatoColetado Declarado(string codigo, int ordem, params string[] citados) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado Declarado(string codigo, int ordem, params string[] citados) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ExibidoQuando(ExibicaoDeTeste.QuandoTodas([.. citados.Select(static c => (c, Operador.Igual, (object)true))]))
             .Construir()
             .Em(FormularioDaInscricao);
 
-    private static ConfiguracaoDerivacaoFato Derivado(string codigo, params string[] citados) =>
-        ConfiguracaoDerivacaoFato.Criar(codigo,
+    private static ConfiguracaoDerivacaoDado Derivado(string codigo, params string[] citados) =>
+        ConfiguracaoDerivacaoDado.Criar(codigo,
         [
             RegraDerivacaoConfigurada.Criar(0, "ALGUM_CODIGO",
                 [.. citados.Select(static (c, i) => CondicaoRegraDerivacao.Criar(
                     1, c, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!,
         ]).Value!;
 
-    private static DocumentoExigido ExigenciaGatilhadaPor(string fato) =>
+    private static DocumentoExigido ExigenciaGatilhadaPor(string dado) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "DOC", "Documento", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(Guid.CreateVersion7(), null, FormularioDeTeste.FormularioDaInscricao))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static Result<GrafoDependenciaConjunta> Construir(
-        IReadOnlyCollection<FatoColetado>? fatos = null,
-        IReadOnlyCollection<ConfiguracaoDerivacaoFato>? derivacoes = null,
+        IReadOnlyCollection<DadoColetado>? dados = null,
+        IReadOnlyCollection<ConfiguracaoDerivacaoDado>? derivacoes = null,
         IReadOnlyCollection<DocumentoExigido>? exigencias = null,
         IReadOnlyCollection<FormularioProcesso>? formularios = null,
         IReadOnlyCollection<TermoExigidoFormulario>? termos = null) =>
-        GrafoDependenciaConjunta.Construir(fatos ?? [], derivacoes ?? [], exigencias ?? [], formularios ?? [FormularioDaInscricao, FormularioDaHabilitacao], termos ?? []);
+        GrafoDependenciaConjunta.Construir(dados ?? [], derivacoes ?? [], exigencias ?? [], formularios ?? [FormularioDaInscricao, FormularioDaHabilitacao], termos ?? []);
 
-    private static PredicadoDnf Cita(string fato) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+    private static PredicadoDnf Cita(string dado) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
-    private static FatoColetado NoFormulario(FormularioProcesso formulario, string codigo, int ordem, string secao) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).NaSecao(secao).Construir().Em(formulario);
+    private static DadoColetado NoFormulario(FormularioProcesso formulario, string codigo, int ordem, string secao) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).NaSecao(secao).Construir().Em(formulario);
 
     private static int Posicao(GrafoDependenciaConjunta grafo, TipoDeParteDaConfiguracao classe, string codigo) =>
         grafo.OrdemDeColeta.ToList().FindIndex(n => n.Tipo == classe && n.Codigo == codigo);
 
-    [Fact(DisplayName = "Aresta de produção existe e põe o campo antes do fato na ordem topológica")]
-    public void Producao_CampoAntesDoFato()
+    [Fact(DisplayName = "Aresta de produção existe e põe o campo antes do dado na ordem topológica")]
+    public void Producao_CampoAntesDoDado()
     {
-        Result<GrafoDependenciaConjunta> resultado = Construir(fatos: [Declarado("PCD", 0)]);
+        Result<GrafoDependenciaConjunta> resultado = Construir(dados: [Declarado("PCD", 0)]);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         GrafoDependenciaConjunta grafo = resultado.Value!;
@@ -88,8 +88,8 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "O derivado do sistema citado entra no grafo pela dependência declarada pelo mecanismo dele")]
     public void DerivadoDoSistemaCitado_EntraPelaDependencia()
     {
-        FatoColetado dataDeNascimento = Declarado("DATA_NASCIMENTO", 0);
-        FatoColetado responsavel = Declarado("RESPONSAVEL_LEGAL", 1, "FAIXA_ETARIA");
+        DadoColetado dataDeNascimento = Declarado("DATA_NASCIMENTO", 0);
+        DadoColetado responsavel = Declarado("RESPONSAVEL_LEGAL", 1, "FAIXA_ETARIA");
 
         IReadOnlyList<DependenciaEntrePartes> arestas = Construir([dataDeNascimento, responsavel], [], []).Value!.Dependencias;
 
@@ -126,12 +126,12 @@ public sealed class GrafoDependenciaConjuntaTests
         arestas.Should().Contain(a => a.Motivo == MotivoDaDependencia.InformaDado && a.Origem.Codigo == "PCD");
     }
 
-    [Fact(DisplayName = "Ordem topológica respeita todas as arestas: campo→fato→campo dependente→derivado→exigência")]
+    [Fact(DisplayName = "Ordem topológica respeita todas as arestas: campo→dado→campo dependente→derivado→exigência")]
     public void OrdemTopologica_RespeitaTodasAsArestas()
     {
-        FatoColetado pcd = Declarado("PCD", 0);
-        FatoColetado concorrer = Declarado("CONCORRER_PCD", 1, "PCD");
-        ConfiguracaoDerivacaoFato modalidade = Derivado("MODALIDADE", "CONCORRER_PCD");
+        DadoColetado pcd = Declarado("PCD", 0);
+        DadoColetado concorrer = Declarado("CONCORRER_PCD", 1, "PCD");
+        ConfiguracaoDerivacaoDado modalidade = Derivado("MODALIDADE", "CONCORRER_PCD");
         DocumentoExigido laudo = ExigenciaGatilhadaPor("MODALIDADE");
 
         GrafoDependenciaConjunta grafo = Construir([pcd, concorrer], [modalidade], [laudo]).Value!;
@@ -148,9 +148,9 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "A ordem topológica é determinística: mesma configuração, mesma ordem")]
     public void OrdemTopologica_Deterministica()
     {
-        FatoColetado a = Declarado("A", 0);
-        FatoColetado b = Declarado("B", 1);
-        FatoColetado c = Declarado("C", 2);
+        DadoColetado a = Declarado("A", 0);
+        DadoColetado b = Declarado("B", 1);
+        DadoColetado c = Declarado("C", 2);
 
         List<string> ordem1 = [.. Construir([a, b, c]).Value!.OrdemDeColeta.Select(n => n.Rotulo)];
         List<string> ordem2 = [.. Construir([c, b, a]).Value!.OrdemDeColeta.Select(n => n.Rotulo)];
@@ -161,10 +161,10 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "A ordem topológica respeita a posição de coleta configurada, não a ordem dos códigos")]
     public void OrdemTopologica_RespeitaOrdemConfigurada_NaoOsCodigos()
     {
-        // Dois fatos independentes cujos códigos ordenam ao contrário da configuração: Z na ordem 0,
+        // Dois dados independentes cujos códigos ordenam ao contrário da configuração: Z na ordem 0,
         // A na ordem 1. A ordem de coleta é a configurada (Z antes de A), não a alfabética.
-        FatoColetado z = Declarado("Z", 0);
-        FatoColetado a = Declarado("A", 1);
+        DadoColetado z = Declarado("Z", 0);
+        DadoColetado a = Declarado("A", 1);
 
         GrafoDependenciaConjunta grafo = Construir([z, a]).Value!;
 
@@ -174,16 +174,16 @@ public sealed class GrafoDependenciaConjuntaTests
             .Should().BeLessThan(Posicao(grafo, TipoDeParteDaConfiguracao.Campo, "A"));
     }
 
-    [Fact(DisplayName = "Fato derivado que gata um campo intermediário é coletado antes de um campo posterior independente")]
+    [Fact(DisplayName = "Dado derivado que gata um campo intermediário é coletado antes de um campo posterior independente")]
     public void Derivado_HerdaPosicaoDoCampoQueGata()
     {
         // A@0 → deriva D → D gata Campo(B@1); C@2 independente. Sem herdar a posição, D (sentinela)
         // deixaria C@2 furar a fila de B@1. Com a ordem efetiva, D herda a posição de B (1) e B sai
         // antes de C.
-        FatoColetado a = Declarado("A", 0);
-        ConfiguracaoDerivacaoFato d = Derivado("D", "A");
-        FatoColetado b = Declarado("B", 1, "D");
-        FatoColetado c = Declarado("C", 2);
+        DadoColetado a = Declarado("A", 0);
+        ConfiguracaoDerivacaoDado d = Derivado("D", "A");
+        DadoColetado b = Declarado("B", 1, "D");
+        DadoColetado c = Declarado("C", 2);
 
         GrafoDependenciaConjunta grafo = Construir([a, b, c], [d]).Value!;
 
@@ -196,9 +196,9 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "Nós e arestas expostos são determinísticos — não dependem da ordem de entrada")]
     public void NosEArestas_Deterministicos()
     {
-        FatoColetado pcd = Declarado("PCD", 0);
-        FatoColetado concorrer = Declarado("CONCORRER_PCD", 1, "PCD");
-        ConfiguracaoDerivacaoFato modalidade = Derivado("MODALIDADE", "CONCORRER_PCD");
+        DadoColetado pcd = Declarado("PCD", 0);
+        DadoColetado concorrer = Declarado("CONCORRER_PCD", 1, "PCD");
+        ConfiguracaoDerivacaoDado modalidade = Derivado("MODALIDADE", "CONCORRER_PCD");
 
         GrafoDependenciaConjunta g1 = Construir([pcd, concorrer], [modalidade]).Value!;
         GrafoDependenciaConjunta g2 = Construir([concorrer, pcd], [modalidade]).Value!;
@@ -211,12 +211,12 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "Ciclo pelas quatro classes juntas é recusado com erro nomeado")]
     public void CicloConjunto_Recusado()
     {
-        // Cross-class: A declarado com pré-condição citando MODALIDADE (Fato(MODALIDADE)→Campo(A));
-        // MODALIDADE derivado de A (Fato(A)→Fato(MODALIDADE)); produção Campo(A)→Fato(A).
-        // Ciclo: Campo(A) → Fato(A) → Fato(MODALIDADE) → Campo(A). Nenhuma factory de componente o
-        // pega (a de FatoColetado só barra auto-referência); o grafo conjunto sim.
-        FatoColetado a = Declarado("A", 0, "MODALIDADE");
-        ConfiguracaoDerivacaoFato modalidade = Derivado("MODALIDADE", "A");
+        // Cross-class: A declarado com pré-condição citando MODALIDADE (Dado(MODALIDADE)→Campo(A));
+        // MODALIDADE derivado de A (Dado(A)→Dado(MODALIDADE)); produção Campo(A)→Dado(A).
+        // Ciclo: Campo(A) → Dado(A) → Dado(MODALIDADE) → Campo(A). Nenhuma factory de componente o
+        // pega (a de DadoColetado só barra auto-referência); o grafo conjunto sim.
+        DadoColetado a = Declarado("A", 0, "MODALIDADE");
+        ConfiguracaoDerivacaoDado modalidade = Derivado("MODALIDADE", "A");
 
         Result<GrafoDependenciaConjunta> resultado = Construir([a], [modalidade]);
 
@@ -227,8 +227,8 @@ public sealed class GrafoDependenciaConjuntaTests
     [Fact(DisplayName = "Ciclo só de derivação (D1↔D2) é recusado — o validador conjunto pega além do §2")]
     public void CicloDeDerivacao_Recusado()
     {
-        ConfiguracaoDerivacaoFato d1 = Derivado("D1", "D2");
-        ConfiguracaoDerivacaoFato d2 = Derivado("D2", "D1");
+        ConfiguracaoDerivacaoDado d1 = Derivado("D1", "D2");
+        ConfiguracaoDerivacaoDado d2 = Derivado("D2", "D1");
 
         Result<GrafoDependenciaConjunta> resultado = Construir(derivacoes: [d1, d2]);
 
@@ -236,12 +236,12 @@ public sealed class GrafoDependenciaConjuntaTests
         resultado.Error!.Code.Should().Be(GrafoDependenciaConjuntaErrorCodes.GrafoConjuntoComCiclo);
     }
 
-    [Fact(DisplayName = "Citação a fato inexistente não impede a construção")]
-    public void CitacaoAFatoInexistente_NaoImpedeConstrucao()
+    [Fact(DisplayName = "Citação a dado inexistente não impede a construção")]
+    public void CitacaoADadoInexistente_NaoImpedeConstrucao()
     {
-        // Exigência gatilhada por um fato que o processo não coleta nem deriva: sem nó de fato, sem
+        // Exigência gatilhada por um dado que o processo não coleta nem deriva: sem nó de dado, sem
         // aresta de gatilho. A recusa por dependência não declarada é do congelamento (§7).
-        DocumentoExigido exigencia = ExigenciaGatilhadaPor("FATO_FANTASMA");
+        DocumentoExigido exigencia = ExigenciaGatilhadaPor("DADO_FANTASMA");
 
         Result<GrafoDependenciaConjunta> resultado = Construir(exigencias: [exigencia]);
 
@@ -256,7 +256,7 @@ public sealed class GrafoDependenciaConjuntaTests
         PaginaDoFormulario.Criar(new PaginaEstrutura("REVISAO", 2, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite), "Revisão", null, null).Value!,
     ]);
 
-    [Fact(DisplayName = "Seção com exibição é nó do grafo: o fato citado vem antes dela, e ela antes dos seus campos")]
+    [Fact(DisplayName = "Seção com exibição é nó do grafo: o dado citado vem antes dela, e ela antes dos seus campos")]
     public void SecaoCondicional_EntraNoGrafo()
     {
         FormularioProcesso inscricao = InscricaoComSecaoDeCotasCondicionada();
@@ -271,7 +271,7 @@ public sealed class GrafoDependenciaConjuntaTests
         Posicao(grafo, TipoDeParteDaConfiguracao.Secao, "INSCRICAO/COTAS").Should().BeLessThan(Posicao(grafo, TipoDeParteDaConfiguracao.Campo, "CONCORRER_EP"));
     }
 
-    [Fact(DisplayName = "Termo com condição é nó do grafo, consumidor do fato que cita")]
+    [Fact(DisplayName = "Termo com condição é nó do grafo, consumidor do dado que cita")]
     public void TermoCondicional_EntraNoGrafo()
     {
         TermoExigidoFormulario termo = TermoExigidoFormulario.Criar(

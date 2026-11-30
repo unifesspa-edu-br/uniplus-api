@@ -63,7 +63,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
         ProcessoSeletivo processo = await AplicarInscricaoEHabilitacaoAsync(SementePsrMedicina2027.ModeloDeInscricaoComProva);
         processo.DefinirProvaPresencial(true, [new("1504208", "PA")], 100).IsSuccess.Should().BeTrue();
 
-        processo.Campos.Should().ContainSingle(static c => c.FatoCodigo == "CIDADE_DE_PROVA")
+        processo.Campos.Should().ContainSingle(static c => c.DadoCodigo == "CIDADE_DE_PROVA")
             .Which.OrigemValores.Should().Be(OrigemValoresColeta.MunicipiosDaProvaPresencial);
         CidadeDeProvaNosFormularios.Conferir(processo.Declaracao()).Should().BeEmpty();
     }
@@ -76,9 +76,9 @@ public sealed class AplicarModelosPsrMedicina2027Tests
         processo.Formularios.Select(static f => f.Codigo.Valor)
             .Should().BeEquivalentTo([FormulariosDoProcessoDeTeste.Inscricao, FormulariosDoProcessoDeTeste.Habilitacao]);
         processo.DocumentosExigidos.Should().BeEmpty();
-        processo.Campos.Select(static c => c.FatoCodigo).Should().NotContain(
+        processo.Campos.Select(static c => c.DadoCodigo).Should().NotContain(
             ["SOLICITA_ATENDIMENTO_ESPECIALIZADO", "CONDICAO_ATENDIMENTO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "RECURSO_ACESSIBILIDADE"]);
-        processo.Campos.Select(static c => c.FatoCodigo).Should().Contain("TIPO_DEFICIENCIA");
+        processo.Campos.Select(static c => c.DadoCodigo).Should().Contain("TIPO_DEFICIENCIA");
     }
 
     [Fact(DisplayName = "O formulário apresentado do processo sem prova traz a ajuda da residência do Fator com o período e a continuidade do edital")]
@@ -128,15 +128,15 @@ public sealed class AplicarModelosPsrMedicina2027Tests
             ("CERTIDAO_NASCIMENTO", "LACTANTE"),
         ]);
         processo.DocumentosExigidos.Should().OnlyContain(static d => d.Obrigatorio && d.FormularioCodigo!.Valor == FormulariosDoProcessoDeTeste.Inscricao);
-        processo.DocumentosExigidos.SelectMany(static d => d.Condicoes).Where(static c => c.Fato == "SOLICITA_ATENDIMENTO_ESPECIALIZADO")
+        processo.DocumentosExigidos.SelectMany(static d => d.Condicoes).Where(static c => c.Dado == "SOLICITA_ATENDIMENTO_ESPECIALIZADO")
             .Should().HaveCount(3, "sem pedir atendimento não há exigência");
     }
 
     private static void AfirmarCamposDoFadaEDoAtendimento(ProcessoSeletivo processo)
     {
-        processo.Campos.Select(static c => c.FatoCodigo).Should().Contain(
+        processo.Campos.Select(static c => c.DadoCodigo).Should().Contain(
             ["CAMINHO_FATOR_ATENUACAO", "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"]);
-        processo.Campos.Select(static c => c.FatoCodigo).Should().Contain(
+        processo.Campos.Select(static c => c.DadoCodigo).Should().Contain(
             ["SOLICITA_ATENDIMENTO_ESPECIALIZADO", "CONDICAO_ATENDIMENTO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "RECURSO_ACESSIBILIDADE"]);
     }
 
@@ -168,7 +168,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
         return [.. campo.GetProperty("valoresSelecionaveis").EnumerateArray().Select(static v => v.GetProperty("codigo").GetString()!)];
     }
 
-    private async Task<JsonElement> LerCampoDaInscricaoAsync(Guid processoId, string fatoCodigo)
+    private async Task<JsonElement> LerCampoDaInscricaoAsync(Guid processoId, string dadoCodigo)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpRequestMessage request = new(
@@ -179,7 +179,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
 
         return (await resposta.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("formulario").GetProperty("coleta").GetProperty("itens").EnumerateArray()
-            .Single(c => c.GetProperty("fatoCodigo").GetString() == fatoCodigo);
+            .Single(c => c.GetProperty("dadoCodigo").GetString() == dadoCodigo);
     }
 
     private async Task ApagarTiposDeDeficienciaAsync(Guid ativoId, Guid removidoId)
@@ -262,7 +262,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
     private static void DefinirDistribuicaoComCotaDaLei(ProcessoSeletivo processo)
     {
         Result distribuida = processo.DefinirDistribuicaoVagas(
-            [DistribuicaoComAmplaEComCotaDaLei()], Testes.Compartilhado.FatosDeModalidadeDeTeste.DoCatalogo);
+            [DistribuicaoComAmplaEComCotaDaLei()], Testes.Compartilhado.DadosDeModalidadeDeTeste.DoCatalogo);
         distribuida.IsSuccess.Should().BeTrue(distribuida.Error?.Message);
     }
 
@@ -276,7 +276,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
                 RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
                 Modalidades = [ModalidadeAmpla(), ModalidadeDeCotaDaLei()],
             },
-            new FatosDaOfertaNoCadastro { OfertaCurso = Testes.Compartilhado.OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = Testes.Compartilhado.OfertaCursoDeTeste.Medicina }).Value!;
 
     private static ModalidadeSelecionada ModalidadeAmpla() =>
         Modalidade("AC", NaturezaLegalModalidade.Ampla, PredicadoDnf.SemClausula, 30);
@@ -285,7 +285,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
         Modalidade("LI_EP", NaturezaLegalModalidade.CotaReservada, PredicadoDnf.CriarDeCondicoesAgrupadas([(0, OpcaoPelasCotasDaLeiMarcada())]).Value!, 10);
 
     private static CondicaoDnf OpcaoPelasCotasDaLeiMarcada() =>
-        CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Fato, Operador.Igual, System.Text.Json.JsonSerializer.SerializeToElement(true)).Value!;
+        CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, System.Text.Json.JsonSerializer.SerializeToElement(true)).Value!;
 
     private static void DefinirFadaEmMaraba(ProcessoSeletivo processo)
     {
@@ -301,7 +301,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
         Result classificada = processo.DefinirClassificacao(ClassificacaoPelasNotasDoEnem());
         classificada.IsSuccess.Should().BeTrue(classificada.Error?.Message);
         Result edicoes = processo.DefinirOpcoesSemLimites(
-            EdicaoDoEnem.Fato, [OpcaoDoDado.Criar(EdicaoDoEnem.Fato, "2025", "ENEM 2025", 0).Value!]);
+            EdicaoDoEnem.Dado, [OpcaoDoDado.Criar(EdicaoDoEnem.Dado, "2025", "ENEM 2025", 0).Value!]);
         edicoes.IsSuccess.Should().BeTrue(edicoes.Error?.Message);
     }
 
@@ -356,7 +356,7 @@ public sealed class AplicarModelosPsrMedicina2027Tests
 
     /// <summary>A condição de atendimento cuja declaração torna o documento exigido.</summary>
     private static string CondicaoDe(DocumentoExigido documento) =>
-        documento.Condicoes.Single(static c => c.Fato == "CONDICAO_ATENDIMENTO").Valor.GetString()!;
+        documento.Condicoes.Single(static c => c.Dado == "CONDICAO_ATENDIMENTO").Valor.GetString()!;
 
     private static ModalidadeSelecionada Modalidade(string codigo, NaturezaLegalModalidade natureza, PredicadoDnf regra, int vagas) =>
         ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, natureza, natureza == NaturezaLegalModalidade.Ampla ? ComposicaoVagasModalidade.RestanteDasVagasOfertadas : ComposicaoVagasModalidade.SuplementarAoTotal) with { RegraRemanejamento = natureza == NaturezaLegalModalidade.CotaReservada ? RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento : null, RegraDeAplicabilidade = regra }, vagas).Value!;

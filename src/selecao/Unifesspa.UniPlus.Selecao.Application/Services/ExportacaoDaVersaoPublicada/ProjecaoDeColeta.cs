@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPubli
 
 using System.Text.Json.Nodes;
 
-using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
 internal static class ProjecaoDeColeta
 {
@@ -25,7 +25,7 @@ internal static class ProjecaoDeColeta
     {
         foreach (JsonObject dado in (origem["opcoesDosDados"] as JsonArray ?? []).OfType<JsonObject>())
         {
-            if (dado["dadoCodigo"]?.ToString() == EdicoesDoEnem.Fato)
+            if (dado["dadoCodigo"]?.ToString() == EdicoesDoEnem.Dado)
             {
                 dado.Remove("quantidadeMinimaDeEscolhas");
             }

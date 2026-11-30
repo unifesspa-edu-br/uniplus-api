@@ -164,10 +164,10 @@ public sealed class ReclassificacaoRepository : IReclassificacaoRepository
             .ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<FatoSemAviso>> ListarFatosSemAvisoAsync(int limite, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DadoSemAviso>> ListarDadosSemAvisoAsync(int limite, CancellationToken cancellationToken = default)
     {
-        IQueryable<FatoSemAviso> reclassificacoes = ReclassificacoesSemAviso(limite);
-        IQueryable<FatoSemAviso> divergencias = DivergenciasSemAviso(limite);
+        IQueryable<DadoSemAviso> reclassificacoes = ReclassificacoesSemAviso(limite);
+        IQueryable<DadoSemAviso> divergencias = DivergenciasSemAviso(limite);
 
         return [.. (await reclassificacoes.ToListAsync(cancellationToken).ConfigureAwait(false))
             .Concat(await divergencias.ToListAsync(cancellationToken).ConfigureAwait(false))
@@ -175,20 +175,20 @@ public sealed class ReclassificacaoRepository : IReclassificacaoRepository
     }
 
     // As que sobem a classe ou mudam o escopo e ainda não têm linha de aviso, da mais antiga para a mais nova.
-    private IQueryable<FatoSemAviso> ReclassificacoesSemAviso(int limite) =>
+    private IQueryable<DadoSemAviso> ReclassificacoesSemAviso(int limite) =>
         _context.Reclassificacoes.AsNoTracking()
             .Where(r => (FuncoesDoBanco.OrdemDaClassificacao(r.ClassificacaoNova) > FuncoesDoBanco.OrdemDaClassificacao(r.ClassificacaoAnterior) || r.DeUnidadeNovo != r.DeUnidadeAnterior)
                 && !_context.Set<AvisoDaReclassificacao>().Any(a => a.Origem == OrigemDoAviso.Reclassificacao && a.OrigemId == r.Id))
             .OrderBy(r => r.OrdemNoHistorico)
             .Take(limite)
-            .Select(r => new FatoSemAviso(OrigemDoAviso.Reclassificacao, r.Id));
+            .Select(r => new DadoSemAviso(OrigemDoAviso.Reclassificacao, r.Id));
 
-    private IQueryable<FatoSemAviso> DivergenciasSemAviso(int limite) =>
+    private IQueryable<DadoSemAviso> DivergenciasSemAviso(int limite) =>
         _context.DivergenciasDaGovernanca.AsNoTracking()
             .Where(d => !_context.Set<AvisoDaReclassificacao>().Any(a => a.Origem == OrigemDoAviso.Divergencia && a.OrigemId == d.Id))
             .OrderBy(d => d.OrdemNoHistorico)
             .Take(limite)
-            .Select(d => new FatoSemAviso(OrigemDoAviso.Divergencia, d.Id));
+            .Select(d => new DadoSemAviso(OrigemDoAviso.Divergencia, d.Id));
 
     public async Task<DivergenciaDaGovernanca?> ObterDivergenciaAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.DivergenciasDaGovernanca.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, cancellationToken).ConfigureAwait(false);

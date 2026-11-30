@@ -23,14 +23,14 @@ public sealed class GruposRecusadosNoEnvelopeTests
     }
 
     [Fact]
-    public void LerGruposColetados_FatoDeMembroAusente_NaoRepeteValor()
+    public void LerGruposColetados_DadoDeMembroAusente_NaoRepeteValor()
     {
         const string valor = "EXEMPLO_MEMBRO_AUSENTE";
         JsonArray agregados = new(new JsonObject { ["codigo"] = "AGREGADO", ["codigoDoDadoDoMembro"] = valor, ["operacao"] = "EXISTE" });
         JsonObject documento = Documento(Campo("DADO"), agregados);
         LeitorEnvelope leitor = new();
         LeituraDosGrupos.LerGruposColetados(leitor, documento, new(StringComparer.Ordinal), [], FormulariosDoDocumentoDeTeste.ComFormularios());
-        Conferir(leitor, valor, "'gruposDosFormularios[0].agregados[0]': o fato de membro não é campo do grupo.", null);
+        Conferir(leitor, valor, "'gruposDosFormularios[0].agregados[0]': o dado de membro não é campo do grupo.", null);
     }
 
     private static void Conferir(LeitorEnvelope leitor, string valor, string mensagem, string? campo)

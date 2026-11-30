@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// As regras de um formulário apresentado — de um arquivo importado, de um caso do corpus, de um
-/// modelo ou de um processo — e as respostas simuladas: as do formulário, por fato; as ocorrências de
+/// modelo ou de um processo — e as respostas simuladas: as do formulário, por dado; as ocorrências de
 /// cada grupo, pela identidade de cada uma; as seções dadas como concluídas, pelo código delas nas
 /// regras; os pressupostos; e o envio suposto, de que se contam os limites da faixa de data — sem
 /// ele, o limite contado do envio fica indeterminado.
@@ -58,7 +58,7 @@ public static class AvaliarFormularioSemCadastroQueryHandler
         Result<AvaliacaoFormulario> avaliacao = simulacao.Regras.Avaliar(new EntradaAvaliacaoFormulario(
             simulacao.Respostas ?? new Dictionary<string, JsonElement>(),
             new HashSet<string>(simulacao.PaginasConcluidas ?? [], StringComparer.Ordinal),
-            RespostaDeCampo.ComoFatosConhecidos(simulacao.Pressupostos),
+            RespostaDeCampo.ComoDadosConhecidos(simulacao.Pressupostos),
             envio,
             ocorrencias));
 

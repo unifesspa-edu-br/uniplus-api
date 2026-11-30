@@ -12,16 +12,16 @@ public static class ListarAtosDoItemDaProtecaoQueryHandler
     public static async Task<Result<IReadOnlyList<AtoDaProtecaoDto>>> Handle(
         ListarAtosDoItemDaProtecaoQuery query,
         ITipoDocumentoRepository tipos,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         IAtoDaProtecaoDoCatalogoRepository atos,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(tipos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(atos);
 
-        return await ExisteAsync(query, tipos, fatos, cancellationToken).ConfigureAwait(false)
+        return await ExisteAsync(query, tipos, dados, cancellationToken).ConfigureAwait(false)
             ? await ListarAsync(query, atos, cancellationToken).ConfigureAwait(false)
             : Result<IReadOnlyList<AtoDaProtecaoDto>>.Failure(ItemDaProtecaoNaoEncontrado.Do(query.Cadastro));
     }
@@ -31,8 +31,8 @@ public static class ListarAtosDoItemDaProtecaoQueryHandler
         IAtoDaProtecaoDoCatalogoRepository atos,
         CancellationToken cancellationToken)
     {
-        CadastroDoCatalogo cadastro = query.Cadastro == CadastroDaProtecaoDoCatalogo.Fato
-            ? CadastroDoCatalogo.Fato
+        CadastroDoCatalogo cadastro = query.Cadastro == CadastroDaProtecaoDoCatalogo.Dado
+            ? CadastroDoCatalogo.Dado
             : CadastroDoCatalogo.TipoDocumento;
 
         IReadOnlyList<AtoDaProtecaoDoCatalogo> registrados = await atos
@@ -45,14 +45,14 @@ public static class ListarAtosDoItemDaProtecaoQueryHandler
     private static async Task<bool> ExisteAsync(
         ListarAtosDoItemDaProtecaoQuery query,
         ITipoDocumentoRepository tipos,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         CancellationToken cancellationToken) =>
         query.Cadastro switch
         {
             CadastroDaProtecaoDoCatalogo.TipoDocumento =>
                 await tipos.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false) is not null,
-            CadastroDaProtecaoDoCatalogo.Fato =>
-                await fatos.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false) is not null,
+            CadastroDaProtecaoDoCatalogo.Dado =>
+                await dados.ObterPorIdParaLeituraAsync(query.Id, cancellationToken).ConfigureAwait(false) is not null,
             _ => throw new ArgumentOutOfRangeException(nameof(query), query.Cadastro, "Cadastro desconhecido."),
         };
 }

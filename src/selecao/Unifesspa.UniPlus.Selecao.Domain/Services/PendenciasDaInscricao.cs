@@ -14,22 +14,22 @@ internal sealed class PendenciasDaInscricao
     private readonly AvaliacaoFormulario _formulario;
     private readonly HashSet<string> _campos;
     private readonly HashSet<string> _grupos;
-    private readonly Dictionary<string, AvaliacaoItem> _itemPorFato;
+    private readonly Dictionary<string, AvaliacaoItem> _itemPorDado;
     private readonly Dictionary<string, AvaliacaoGrupo> _grupoPorCodigo;
-    private readonly Dictionary<string, FatoColetado> _campoPorFato;
+    private readonly Dictionary<string, DadoColetado> _campoPorDado;
     private readonly Dictionary<string, GrupoColetado> _grupoColetado;
 
     internal PendenciasDaInscricao(ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, DependenciasDaAvaliacao dependencias)
     {
         _configuracao = configuracao;
         _formulario = formulario;
-        _campos = new(dependencias.Fatos, StringComparer.Ordinal);
+        _campos = new(dependencias.Dados, StringComparer.Ordinal);
         _grupos = new(dependencias.Grupos, StringComparer.Ordinal);
-        _itemPorFato = formulario.Itens.ToDictionary(static i => i.FatoCodigo, StringComparer.Ordinal);
+        _itemPorDado = formulario.Itens.ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
         _grupoPorCodigo = formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
         HashSet<Guid> formulariosDaInscricao = [.. configuracao.FormulariosQueServemAInscricao.Select(static f => f.Id)];
-        _campoPorFato = configuracao.Campos.Where(c => c.FormularioId is { } id && formulariosDaInscricao.Contains(id))
-            .ToDictionary(static c => c.FatoCodigo, StringComparer.Ordinal);
+        _campoPorDado = configuracao.Campos.Where(c => c.FormularioId is { } id && formulariosDaInscricao.Contains(id))
+            .ToDictionary(static c => c.DadoCodigo, StringComparer.Ordinal);
         _grupoColetado = configuracao.Grupos.Where(g => g.FormularioId is { } id && formulariosDaInscricao.Contains(id))
             .ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
     }
@@ -48,14 +48,14 @@ internal sealed class PendenciasDaInscricao
 
     private void AdicionarCampos(DefinicaoPagina pagina, List<PendenciaDaAvaliacao> pendencias) =>
         pendencias.AddRange(pagina.Itens
-            .Where(item => _campos.Contains(item.FatoCodigo) && CampoPendente(item.FatoCodigo))
-            .Select(item => _campoPorFato[item.FatoCodigo])
-            .Select(static campo => new PendenciaDaAvaliacao(campo.FatoCodigo, campo.Rotulo, campo.PaginaCodigo)));
+            .Where(item => _campos.Contains(item.DadoCodigo) && CampoPendente(item.DadoCodigo))
+            .Select(item => _campoPorDado[item.DadoCodigo])
+            .Select(static campo => new PendenciaDaAvaliacao(campo.DadoCodigo, campo.Rotulo, campo.PaginaCodigo)));
 
-    private bool CampoPendente(string fatoCodigo) =>
-        _itemPorFato.GetValueOrDefault(fatoCodigo) is { Visivel: Ternario.Verdadeiro }
-        && _formulario.Fatos.GetValueOrDefault(fatoCodigo)?.Estado == EstadoFato.Indeterminado
-        && _campoPorFato.ContainsKey(fatoCodigo);
+    private bool CampoPendente(string dadoCodigo) =>
+        _itemPorDado.GetValueOrDefault(dadoCodigo) is { Visivel: Ternario.Verdadeiro }
+        && _formulario.Dados.GetValueOrDefault(dadoCodigo)?.Estado == EstadoDado.Indeterminado
+        && _campoPorDado.ContainsKey(dadoCodigo);
 
     private void AdicionarGrupos(DefinicaoPagina pagina, List<PendenciaDaAvaliacao> pendencias) =>
         pendencias.AddRange(pagina.Grupos
@@ -64,6 +64,6 @@ internal sealed class PendenciasDaInscricao
             .Select(static coletado => new PendenciaDaAvaliacao(coletado.Codigo, coletado.Rotulo, coletado.PaginaCodigo)));
 
     private bool GrupoPendente(string codigo) =>
-        _grupoPorCodigo.GetValueOrDefault(codigo) is { Visivel: Ternario.Verdadeiro, Estado: EstadoFato.Indeterminado }
+        _grupoPorCodigo.GetValueOrDefault(codigo) is { Visivel: Ternario.Verdadeiro, Estado: EstadoDado.Indeterminado }
         && _grupoColetado.ContainsKey(codigo);
 }

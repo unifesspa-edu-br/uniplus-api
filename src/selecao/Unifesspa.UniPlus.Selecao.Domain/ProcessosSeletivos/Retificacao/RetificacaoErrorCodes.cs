@@ -54,12 +54,12 @@ public static class RetificacaoErrorCodes
     /// <summary>A retificação muda no documento algo além do início e do fim de fases e etapas, que é o que ela aceita hoje.</summary>
     public const string AlteracaoAindaNaoAceita = "Retificacao.AlteracaoAindaNaoAceita";
 
-    /// <summary>O documento usa, de outro formulário, fato que ele não coletou em todas as versões publicadas.</summary>
-    public const string FatoAusenteDeVersaoPublicada = "Retificacao.FatoAusenteDeVersaoPublicada";
+    /// <summary>O documento usa, de outro formulário, dado que ele não coletou em todas as versões publicadas.</summary>
+    public const string DadoAusenteDeVersaoPublicada = "Retificacao.DadoAusenteDeVersaoPublicada";
 
-    /// <summary>O fato que o formulário de inscrição já coleta saiu do formulário ou mudou de papel, de item para campo de grupo ou de um grupo para outro.</summary>
-    public const string FatoJaColetadoRemovido = "Retificacao.FatoJaColetadoRemovido";
+    /// <summary>O dado que o formulário de inscrição já coleta saiu do formulário ou mudou de papel, de item para campo de grupo ou de um grupo para outro.</summary>
+    public const string DadoJaColetadoRemovido = "Retificacao.DadoJaColetadoRemovido";
 
-    /// <summary>Um eixo do fato já coletado, ou a operação do agregado de grupo já usado, mudou em relação ao que a versão publicada congelou.</summary>
-    public const string EixoDoFatoJaColetadoAlterado = "Retificacao.EixoDoFatoJaColetadoAlterado";
+    /// <summary>Um eixo do dado já coletado, ou a operação do agregado de grupo já usado, mudou em relação ao que a versão publicada congelou.</summary>
+    public const string EixoDoDadoJaColetadoAlterado = "Retificacao.EixoDoDadoJaColetadoAlterado";
 }

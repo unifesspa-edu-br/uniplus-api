@@ -1,11 +1,11 @@
 namespace Unifesspa.UniPlus.Regras.Services;
 
 /// <summary>
-/// Os fatos que o sistema calcula de atributos do candidato e os fatos de que cada um depende
+/// Os dados que o sistema calcula de atributos do candidato e os dados de que cada um depende
 /// (ADR-0136, UNI-REQ-0075): a faixa etária, da data de nascimento; a UF e o município de
-/// residência, do endereço residencial. As dependências são do mecanismo que calcula o fato, e não
+/// residência, do endereço residencial. As dependências são do mecanismo que calcula o dado, e não
 /// do administrador; o catálogo as registra pelo seed. A renda per capita fica de fora: depende da
-/// renda dos membros da família, que ainda não é fato do catálogo, e por isso não é citável em
+/// renda dos membros da família, que ainda não é dado do catálogo, e por isso não é citável em
 /// regra do formulário.
 /// </summary>
 public static class DerivadosDoSistema
@@ -24,10 +24,10 @@ public static class DerivadosDoSistema
         ["FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "MAIOR_IDADE_MEMBRO_FAMILIA"];
 
     /// <summary>As dependências por ocorrência dos dados calculados de membro.</summary>
-    public static IEnumerable<string> DependenciasDoMembro(string fato) =>
-        fato is "IDADE_MEMBRO_FAMILIA" or "MAIOR_IDADE_MEMBRO_FAMILIA"
-            ? Dependencias[fato].SelectMany(DependenciasDoMembro)
-            : [fato];
+    public static IEnumerable<string> DependenciasDoMembro(string dado) =>
+        dado is "IDADE_MEMBRO_FAMILIA" or "MAIOR_IDADE_MEMBRO_FAMILIA"
+            ? Dependencias[dado].SelectMany(DependenciasDoMembro)
+            : [dado];
 
     /// <summary>
     /// As derivações que o grafo do formulário confere: as dadas, por regra, e as dos derivados do

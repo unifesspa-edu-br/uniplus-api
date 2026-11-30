@@ -17,38 +17,38 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// Resolve as condições de gatilho de uma regra de documento. Monta uma <see cref="CondicaoDnf"/> por linha, agrupa em
-/// <see cref="PredicadoDnf"/> para validar fato no vocabulário fechado, operador contra domínio e valor
+/// <see cref="PredicadoDnf"/> para validar dado no vocabulário fechado, operador contra domínio e valor
 /// contra domínio — estático ou dinâmico, contra o atendimento especializado do processo — e só então converte para as
 /// entidades <see cref="CondicaoGatilho"/> que o domínio persiste.
 /// </summary>
 internal static class ConferenciaDasCondicoesDaExigencia
 {
     /// <summary>
-    /// Resolve e confere as condições da regra de documento, inclusive a fase dos fatos: a condição não pode citar fato
+    /// Resolve e confere as condições da regra de documento, inclusive a fase dos dados: a condição não pode citar dado
     /// cuja fase de resolução é posterior à fase em que o documento é exigido, porque o gatilho não teria
     /// como já estar resolvido para o candidato (UNI-REQ-0077, UNI-REQ-0144).
     /// </summary>
     public static Result<IReadOnlyList<CondicaoGatilho>> Resolver(
-        ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, FatosDoGatilho fatos, string? grupoDaRepeticao)
+        ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao)
     {
-        Result<IReadOnlyList<CondicaoGatilho>> condicoes = Montar(documento.Condicoes(), fatos, UniversoDaRegraDeDocumento(processo, fatos, grupoDaRepeticao));
+        Result<IReadOnlyList<CondicaoGatilho>> condicoes = Montar(documento.Condicoes(), dados, UniversoDaRegraDeDocumento(processo, dados, grupoDaRepeticao));
         if (condicoes.IsFailure || condicoes.Value!.Count == 0)
         {
             return condicoes;
         }
 
-        Result conferenciaDaFase = ConferirFaseDoGatilho(condicoes.Value, documento, processo, fatos);
+        Result conferenciaDaFase = ConferirFaseDoGatilho(condicoes.Value, documento, processo, dados);
         return conferenciaDaFase.IsFailure ? Result<IReadOnlyList<CondicaoGatilho>>.Failure(conferenciaDaFase.Error!) : condicoes;
     }
 
-    // A regra de documento repetida cita, além dos fatos do candidato, os campos do grupo pelo
+    // A regra de documento repetida cita, além dos dados do candidato, os campos do grupo pelo
     // qual se repete, avaliados em cada ocorrência (ADR-0138). Fora dela, o campo de membro não está no
     // universo e é recusado.
-    private static HashSet<string> UniversoDaRegraDeDocumento(ProcessoSeletivo processo, FatosDoGatilho fatos, string? grupoDaRepeticao) =>
-        new(fatos.Resolviveis.Concat(RegrasDasExigencias.CamposDoGrupo(processo.Declaracao(), grupoDaRepeticao)), StringComparer.Ordinal);
+    private static HashSet<string> UniversoDaRegraDeDocumento(ProcessoSeletivo processo, DadosDoGatilho dados, string? grupoDaRepeticao) =>
+        new(dados.Resolviveis.Concat(RegrasDasExigencias.CamposDoGrupo(processo.Declaracao(), grupoDaRepeticao)), StringComparer.Ordinal);
 
     private static Result<IReadOnlyList<CondicaoGatilho>> Montar(
-        IReadOnlyList<CondicaoGatilhoInput> declaradas, FatosDoGatilho fatos, IReadOnlySet<string> universo)
+        IReadOnlyList<CondicaoGatilhoInput> declaradas, DadosDoGatilho dados, IReadOnlySet<string> universo)
     {
         if (declaradas.Count == 0)
         {
@@ -58,13 +58,13 @@ internal static class ConferenciaDasCondicoesDaExigencia
         Result<List<(int Clausula, CondicaoDnf Condicao)>> linhas = Linhas(declaradas);
         return linhas.IsFailure
             ? Result<IReadOnlyList<CondicaoGatilho>>.ValidationFailure(linhas.Errors)
-            : Conferidas(linhas.Value!, fatos, universo);
+            : Conferidas(linhas.Value!, dados, universo);
     }
 
     private static Result<IReadOnlyList<CondicaoGatilho>> Conferidas(
-        List<(int Clausula, CondicaoDnf Condicao)> linhas, FatosDoGatilho fatos, IReadOnlySet<string> universo)
+        List<(int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo)
     {
-        Result validacao = Validar(linhas, fatos, universo);
+        Result validacao = Validar(linhas, dados, universo);
         return validacao.IsFailure
             ? Result<IReadOnlyList<CondicaoGatilho>>.Failure(validacao.Error!)
             : Gatilhos(linhas);
@@ -87,7 +87,7 @@ internal static class ConferenciaDasCondicoesDaExigencia
     private static void LerCondicao(
         CondicaoGatilhoInput declarada, int posicao, List<(int Clausula, CondicaoDnf Condicao)> linhas, List<FieldError> recusas)
     {
-        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(declarada.Fato, declarada.Operador, InterpretarValor(declarada.Valor));
+        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(declarada.Dado, declarada.Operador, InterpretarValor(declarada.Valor));
         recusas.AddRange(condicao.Errors.Select(recusa => recusa.NoCaminhoDe($"{AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes}[{posicao}]")));
         if (condicao.IsSuccess && declarada.Clausula is int clausula)
         {
@@ -95,16 +95,16 @@ internal static class ConferenciaDasCondicoesDaExigencia
         }
     }
 
-    // O universo de fatos que o processo resolve entra aqui, e não nulo: um gatilho que cita fato que o
+    // O universo de dados que o processo resolve entra aqui, e não nulo: um gatilho que cita dado que o
     // certame não coleta, não deriva e não obtém do candidato nunca se resolve para ninguém, e a exigência
     // ficaria pendente para sempre — pior que recusar, porque parece funcionar.
     private static Result Validar(
-        List<(int Clausula, CondicaoDnf Condicao)> linhas, FatosDoGatilho fatos, IReadOnlySet<string> universo)
+        List<(int Clausula, CondicaoDnf Condicao)> linhas, DadosDoGatilho dados, IReadOnlySet<string> universo)
     {
         Result<PredicadoDnf> predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(linhas);
         return predicado.IsFailure
             ? Result.Failure(predicado.Error!)
-            : PredicadoDnfValidador.Validar(predicado.Value!, fatos.Vocabulario, universo, fatos.DominiosDinamicos);
+            : PredicadoDnfValidador.Validar(predicado.Value!, dados.Vocabulario, universo, dados.DominiosDinamicos);
     }
 
     private static Result<IReadOnlyList<CondicaoGatilho>> Gatilhos(List<(int Clausula, CondicaoDnf Condicao)> linhas)
@@ -112,7 +112,7 @@ internal static class ConferenciaDasCondicoesDaExigencia
         List<CondicaoGatilho> condicoes = [];
         foreach ((int clausula, CondicaoDnf condicao) in linhas)
         {
-            Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Fato, condicao.Operador, condicao.Valor);
+            Result<CondicaoGatilho> gatilho = CondicaoGatilho.Criar(clausula, condicao.Dado, condicao.Operador, condicao.Valor);
             if (gatilho.IsFailure)
             {
                 return Result<IReadOnlyList<CondicaoGatilho>>.Failure(gatilho.Error!);
@@ -124,11 +124,11 @@ internal static class ConferenciaDasCondicoesDaExigencia
         return Result<IReadOnlyList<CondicaoGatilho>>.Success(condicoes);
     }
 
-    // A fase efetiva do fato, e o formulário que a exigência cita, são conferidos por
+    // A fase efetiva do dado, e o formulário que a exigência cita, são conferidos por
     // ProcessoSeletivo.RecusaDeFaseDoGatilho. A fase da própria exigência fora do cronograma, e o código do
     // formulário que a fase não responde, são decididos por DefinirDocumentosExigidos; o formulário que falta só é recusado na publicação.
     private static Result ConferirFaseDoGatilho(
-        IReadOnlyList<CondicaoGatilho> condicoes, ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, FatosDoGatilho fatos)
+        IReadOnlyList<CondicaoGatilho> condicoes, ItemDocumentoExigidoInput documento, ProcessoSeletivo processo, DadosDoGatilho dados)
     {
         if (documento.FaseId() is not { } fase)
         {
@@ -138,8 +138,8 @@ internal static class ConferenciaDasCondicoesDaExigencia
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         CodigoDoFormulario? formulario = EscritaDaExigencia.FormularioDoCodigo(documento.FormularioCodigo());
         DomainError? recusa = condicoes
-            .Select(c => FaseEfetivaDoFato.RecusaDeFaseDoGatilho(
-                configuracao, c.Fato, fase, formulario, fatos.PontoResolucaoPorFato, fatos.MembroPorAgregado))
+            .Select(c => FaseEfetivaDoDado.RecusaDeFaseDoGatilho(
+                configuracao, c.Dado, fase, formulario, dados.PontoResolucaoPorDado, dados.MembroPorAgregado))
             .FirstOrDefault(static r => r is not null);
         return recusa is null ? Result.Success() : Result.Failure(recusa);
     }

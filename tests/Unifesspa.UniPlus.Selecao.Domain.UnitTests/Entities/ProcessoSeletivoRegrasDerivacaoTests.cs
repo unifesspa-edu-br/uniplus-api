@@ -23,7 +23,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// A regra de derivação persistida na configuração do processo, e a sua reconstrução no
 /// value object que o motor consome. A validação aqui é estrutural (unicidade, forma); a semântica
-/// (fato alvo derivado, domínio de contribuição) é da Application.
+/// (dado alvo derivado, domínio de contribuição) é da Application.
 /// </summary>
 public sealed class ProcessoSeletivoRegrasDerivacaoTests
 {
@@ -34,17 +34,17 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
     private static ProcessoSeletivo NovoProcesso() =>
         ProcessoSeletivo.Criar("PS Derivação", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(), Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!, LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, IdentificadoresDeTeste.Novo());
 
-    private static CondicaoRegraDerivacao Cond(string fato, bool valor) =>
-        CondicaoRegraDerivacao.Criar(1, fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoRegraDerivacao Cond(string dado, bool valor) =>
+        CondicaoRegraDerivacao.Criar(1, dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 
-    private static RegraDerivacaoConfigurada Regra(int ordem, string contribui, params (string Fato, bool Valor)[] atomos) =>
-        RegraDerivacaoConfigurada.Criar(ordem, contribui, [.. atomos.Select(a => Cond(a.Fato, a.Valor))]).Value!;
+    private static RegraDerivacaoConfigurada Regra(int ordem, string contribui, params (string Dado, bool Valor)[] atomos) =>
+        RegraDerivacaoConfigurada.Criar(ordem, contribui, [.. atomos.Select(a => Cond(a.Dado, a.Valor))]).Value!;
 
     private static RegraDerivacaoConfigurada Ancora(int ordem, string contribui) =>
         RegraDerivacaoConfigurada.Criar(ordem, contribui, condicoes: null).Value!;
 
-    private static ConfiguracaoDerivacaoFato ConfigDerivado() =>
-        ConfiguracaoDerivacaoFato.Criar(Derivado,
+    private static ConfiguracaoDerivacaoDado ConfigDerivado() =>
+        ConfiguracaoDerivacaoDado.Criar(Derivado,
         [
             Ancora(0, "AC"),
             Regra(1, "AC_PCD", ("CONCORRER_PCD", true)),
@@ -58,9 +58,9 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
         ReferenciaRegra regraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64));
         ConfiguracaoDistribuicaoVagas config = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = modalidades.Count * 10, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = regraDeDistribuicao, Modalidades = modalidades },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
-        processo.DefinirDistribuicaoVagas([config], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([config], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
     }
 
     private static ModalidadeSelecionada ModalidadeAmplaDeDezVagas(string codigo, PredicadoDnf regraDeAplicabilidade) => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraDeAplicabilidade = regraDeAplicabilidade, BaseLegal = "Res. Unifesspa 532/2021" }, 10).Value!;
@@ -77,8 +77,8 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        ConfiguracaoDerivacaoFato d1 = ConfiguracaoDerivacaoFato.Criar("D1", [Regra(0, "X", ("D2", true))]).Value!;
-        ConfiguracaoDerivacaoFato d2 = ConfiguracaoDerivacaoFato.Criar("D2", [Regra(0, "Y", ("D1", true))]).Value!;
+        ConfiguracaoDerivacaoDado d1 = ConfiguracaoDerivacaoDado.Criar("D1", [Regra(0, "X", ("D2", true))]).Value!;
+        ConfiguracaoDerivacaoDado d2 = ConfiguracaoDerivacaoDado.Criar("D2", [Regra(0, "Y", ("D1", true))]).Value!;
 
         processo.DefinirRegrasDerivacao([d1, d2]).IsSuccess.Should().BeTrue(
             "a definição isolada só barra código duplicado — o ciclo cruza duas configurações e passa aqui");
@@ -91,31 +91,31 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
     [Theory(DisplayName = "A modalidade do candidato e a opção pelas cotas da lei não se configuram no processo")]
     [InlineData("MODALIDADE")]
     [InlineData("OPTOU_PELAS_COTAS_DA_LEI")]
-    public void DerivacaoDaOferta_Recusada(string codigoFato)
+    public void DerivacaoDaOferta_Recusada(string codigoDado)
     {
         ProcessoSeletivo processo = NovoProcesso();
 
         Result resultado = processo.DefinirRegrasDerivacao(
-            [ConfiguracaoDerivacaoFato.Criar(codigoFato, [Ancora(0, "AC")]).Value!]);
+            [ConfiguracaoDerivacaoDado.Criar(codigoDado, [Ancora(0, "AC")]).Value!]);
 
         resultado.IsFailure.Should().BeTrue("as duas saem das modalidades ofertadas");
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.DerivacaoDaOferta);
-        resultado.Error.Message.Should().NotContain(codigoFato);
+        resultado.Error.Message.Should().NotContain(codigoDado);
     }
 
-    [Fact(DisplayName = "Regra de derivação que cita fato inexistente é recusada na conferência de pré-canonicalização")]
-    public void DerivacaoCitaFatoInexistente_RecusadaNaConferenciaDePublicacao()
+    [Fact(DisplayName = "Regra de derivação que cita dado inexistente é recusada na conferência de pré-canonicalização")]
+    public void DerivacaoCitaDadoInexistente_RecusadaNaConferenciaDePublicacao()
     {
         ProcessoSeletivo processo = NovoProcesso();
 
-        ConfiguracaoDerivacaoFato d1 = ConfiguracaoDerivacaoFato.Criar("D1", [Regra(0, "X", ("BOGUS", true))]).Value!;
+        ConfiguracaoDerivacaoDado d1 = ConfiguracaoDerivacaoDado.Criar("D1", [Regra(0, "X", ("BOGUS", true))]).Value!;
 
         processo.DefinirRegrasDerivacao([d1]).IsSuccess.Should().BeTrue(
-            "a definição isolada só valida forma e unicidade — não conhece o universo de fatos do processo");
+            "a definição isolada só valida forma e unicidade — não conhece o universo de dados do processo");
 
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo).Should().NotBeNull();
         CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(processo)!.Code
-            .Should().Be(FatoColetadoErrorCodes.PrecondicaoCitaFatoNaoColetado);
+            .Should().Be(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado);
     }
 
     [Fact(DisplayName = "Define e reidrata a configuração de derivação em rascunho")]
@@ -126,75 +126,75 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
         Result resultado = processo.DefinirRegrasDerivacao([ConfigDerivado()]);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.RegrasDerivacao.Should().ContainSingle(c => c.CodigoFato == Derivado);
+        processo.RegrasDerivacao.Should().ContainSingle(c => c.CodigoDado == Derivado);
         processo.RegrasDerivacao.Single().Regras.Should().HaveCount(3);
     }
 
     [Fact(DisplayName = "A âncora é a regra sem condição — reconstrói uma regra incondicional")]
     public void Ancora_SemCondicao()
     {
-        ConfiguracaoDerivacaoFato config = ConfiguracaoDerivacaoFato.Criar(Derivado, [Ancora(0, "AC")]).Value!;
+        ConfiguracaoDerivacaoDado config = ConfiguracaoDerivacaoDado.Criar(Derivado, [Ancora(0, "AC")]).Value!;
 
         config.Regras.Single().Condicoes.Should().BeEmpty("a âncora não tem condição");
 
-        DerivacaoDoFato vo = config.ParaDerivacaoDoFato(DominioDoDerivado).Value!;
+        DerivacaoDoDado vo = config.ParaDerivacaoDoDado(DominioDoDerivado).Value!;
         vo.Regras.Single().EhAncora.Should().BeTrue("uma regra sem condição é a âncora incondicional");
     }
 
     [Fact(DisplayName = "Reconstrói o value object da regra que o motor consome, contra o domínio dado")]
     public void ParaRegrasDerivacao_ReconstroiVo()
     {
-        ConfiguracaoDerivacaoFato config = ConfigDerivado();
+        ConfiguracaoDerivacaoDado config = ConfigDerivado();
 
-        Result<DerivacaoDoFato> vo = config.ParaDerivacaoDoFato(DominioDoDerivado);
+        Result<DerivacaoDoDado> vo = config.ParaDerivacaoDoDado(DominioDoDerivado);
 
         vo.IsSuccess.Should().BeTrue(vo.Error?.Message);
-        vo.Value!.CodigoFato.Should().Be(Derivado);
+        vo.Value!.CodigoDado.Should().Be(Derivado);
         vo.Value.Regras.Should().HaveCount(3);
         vo.Value.DependenciasDeclaradas.Should().BeEquivalentTo(["CONCORRER_PCD", "EGRESSO_ESCOLA_PUBLICA"],
-            "as dependências são recomputadas da união dos fatos citados, nunca persistidas");
+            "as dependências são recomputadas da união dos dados citados, nunca persistidas");
     }
 
     [Fact(DisplayName = "Reconstrução recusa código contribuído fora do domínio dado")]
     public void ParaRegrasDerivacao_ContribuiForaDoDominio_Falha()
     {
-        ConfiguracaoDerivacaoFato config = ConfiguracaoDerivacaoFato.Criar(Derivado,
+        ConfiguracaoDerivacaoDado config = ConfiguracaoDerivacaoDado.Criar(Derivado,
             [Ancora(0, "CODIGO_INEXISTENTE")]).Value!;
 
-        Result<DerivacaoDoFato> vo = config.ParaDerivacaoDoFato(DominioDoDerivado);
+        Result<DerivacaoDoDado> vo = config.ParaDerivacaoDoDado(DominioDoDerivado);
 
         vo.IsFailure.Should().BeTrue("um código fora do domínio congelado do processo é recusado, nunca traduzido");
     }
 
-    [Fact(DisplayName = "Dois fatos com o mesmo código de derivação são recusados")]
-    public void CodigoFatoDuplicado_Recusado()
+    [Fact(DisplayName = "Dois dados com o mesmo código de derivação são recusados")]
+    public void CodigoDadoDuplicado_Recusado()
     {
         ProcessoSeletivo processo = NovoProcesso();
 
         Result resultado = processo.DefinirRegrasDerivacao([ConfigDerivado(), ConfigDerivado()]);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ConfiguracaoDerivacaoFatoErrorCodes.CodigoFatoDuplicado);
+        resultado.Error!.Code.Should().Be(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado);
         resultado.Error.Message.Should().NotContain(Derivado);
     }
 
     [Fact(DisplayName = "Ordem de regra duplicada na mesma configuração é recusada")]
     public void OrdemRegraDuplicada_Recusada()
     {
-        Result<ConfiguracaoDerivacaoFato> resultado = ConfiguracaoDerivacaoFato.Criar(Derivado,
+        Result<ConfiguracaoDerivacaoDado> resultado = ConfiguracaoDerivacaoDado.Criar(Derivado,
             [Ancora(0, "AC"), Regra(0, "AC_PCD", ("CONCORRER_PCD", true))]);
 
         resultado.IsFailure.Should().BeTrue("a ordem das regras é total, para serialização determinística");
-        resultado.Error!.Code.Should().Be(ConfiguracaoDerivacaoFatoErrorCodes.OrdemRegraDuplicada);
+        resultado.Error!.Code.Should().Be(ConfiguracaoDerivacaoDadoErrorCodes.OrdemRegraDuplicada);
     }
 
     [Fact(DisplayName = "Configuração sem regra alguma é recusada")]
     public void SemRegras_Recusada()
     {
-        Result<ConfiguracaoDerivacaoFato> resultado = ConfiguracaoDerivacaoFato.Criar(Derivado, regras: []);
+        Result<ConfiguracaoDerivacaoDado> resultado = ConfiguracaoDerivacaoDado.Criar(Derivado, regras: []);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(ConfiguracaoDerivacaoFatoErrorCodes.SemRegras);
+        resultado.Error!.Code.Should().Be(ConfiguracaoDerivacaoDadoErrorCodes.SemRegras);
     }
 
     [Fact(DisplayName = "Definir substitui a configuração anterior por inteiro")]
@@ -203,11 +203,11 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirRegrasDerivacao([ConfigDerivado()]).IsSuccess.Should().BeTrue();
 
-        ConfiguracaoDerivacaoFato outra = ConfiguracaoDerivacaoFato.Criar("OUTRO_DERIVADO",
+        ConfiguracaoDerivacaoDado outra = ConfiguracaoDerivacaoDado.Criar("OUTRO_DERIVADO",
             [Ancora(0, "X")]).Value!;
         processo.DefinirRegrasDerivacao([outra]).IsSuccess.Should().BeTrue();
 
-        processo.RegrasDerivacao.Should().ContainSingle(c => c.CodigoFato == "OUTRO_DERIVADO");
+        processo.RegrasDerivacao.Should().ContainSingle(c => c.CodigoDado == "OUTRO_DERIVADO");
     }
 
     [Fact(DisplayName = "As regras ficam vinculadas ao processo e as condições à regra")]
@@ -217,26 +217,26 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
 
         processo.DefinirRegrasDerivacao([ConfigDerivado()]).IsSuccess.Should().BeTrue();
 
-        ConfiguracaoDerivacaoFato config = processo.RegrasDerivacao.Single();
+        ConfiguracaoDerivacaoDado config = processo.RegrasDerivacao.Single();
         config.ProcessoSeletivoId.Should().Be(processo.Id);
-        config.Regras.Should().OnlyContain(r => r.ConfiguracaoDerivacaoFatoId == config.Id);
+        config.Regras.Should().OnlyContain(r => r.ConfiguracaoDerivacaoDadoId == config.Id);
         RegraDerivacaoConfigurada comCondicao = config.Regras.Single(r => r.Contribui == "LI_PCD");
         comCondicao.Condicoes.Should().OnlyContain(c => c.RegraDerivacaoConfiguradaId == comCondicao.Id);
     }
 
     // ── Grafo de dependência conjunto a partir da configuração do agregado (§6) ────────
 
-    private static ConfiguracaoDerivacaoFato DerivadoDe(string codigo, params string[] citados) =>
-        ConfiguracaoDerivacaoFato.Criar(codigo,
+    private static ConfiguracaoDerivacaoDado DerivadoDe(string codigo, params string[] citados) =>
+        ConfiguracaoDerivacaoDado.Criar(codigo,
         [
             RegraDerivacaoConfigurada.Criar(0, "AC",
                 [.. citados.Select(static c => CondicaoRegraDerivacao.Criar(
                     1, c, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!,
         ]).Value!;
 
-    private static FatoColetado PcdDeclarado() => FatoColetadoDeTeste.Coletando("PCD", 0).DoTipo(TipoDeCampo.EscolhaUnica).Construir();
+    private static DadoColetado PcdDeclarado() => DadoColetadoDeTeste.Coletando("PCD", 0).DoTipo(TipoDeCampo.EscolhaUnica).Construir();
 
-    private static FatoColetado ConcorrerPcdExibidoQuandoPcd() => FatoColetadoDeTeste.Coletando("CONCORRER_PCD", 1)
+    private static DadoColetado ConcorrerPcdExibidoQuandoPcd() => DadoColetadoDeTeste.Coletando("CONCORRER_PCD", 1)
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ExibidoQuando(ExibicaoDeTeste.Quando("PCD", Operador.Igual, true))
         .Construir();
@@ -259,7 +259,7 @@ public sealed class ProcessoSeletivoRegrasDerivacaoTests
     public void ConstruirGrafoDependencia_CicloDeDerivacao_Falha()
     {
         ProcessoSeletivo processo = NovoProcesso();
-        // Cada ConfiguracaoDerivacaoFato é válida isoladamente (a factory não checa citação); o ciclo
+        // Cada ConfiguracaoDerivacaoDado é válida isoladamente (a factory não checa citação); o ciclo
         // D1↔D2 só emerge quando as arestas de derivação são consideradas juntas.
         processo.DefinirRegrasDerivacao([DerivadoDe("D1", "D2"), DerivadoDe("D2", "D1")]).IsSuccess.Should().BeTrue();
 

@@ -66,7 +66,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
     {
         ProcessoSeletivo processo = NovoProcessoComEtapa(TiposDeProcessoDeTeste.Sisu);
         Guid ofertaCursoId = Guid.CreateVersion7();
-        processo.DefinirDistribuicaoVagas([OfertaDaLei12711(ofertaCursoId)], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([OfertaDaLei12711(ofertaCursoId)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
 
         ConfiguracaoDistribuicaoVagas distribuicao = (await RecarregarComDistribuicaoAsync(processo.Id)).DistribuicaoVagas.Single();
@@ -81,7 +81,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
     {
         ProcessoSeletivo processo = NovoProcessoComEtapa(TiposDeProcessoDeTeste.IndigenaEQuilombola);
         ConfiguracaoDistribuicaoVagas oferta = OfertaInstitucional(Guid.CreateVersion7(), 60, 'b', [NovaAcaoAfirmativa("IND", 60)], semCopiaDaOferta: true);
-        processo.DefinirDistribuicaoVagas([oferta], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
 
         ConfiguracaoDistribuicaoVagas distribuicao = (await RecarregarComDistribuicaoAsync(processo.Id)).DistribuicaoVagas.Single();
@@ -99,7 +99,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
     {
         ProcessoSeletivo processo = NovoProcesso(TiposDeProcessoDeTeste.IndigenaEQuilombola);
         ConfiguracaoDistribuicaoVagas oferta = OfertaInstitucional(Guid.CreateVersion7(), 60, 'b', [NovaAcaoAfirmativa("IND", 60)], ("TECNOLOGICA", "Tecnológica"));
-        processo.DefinirDistribuicaoVagas([oferta], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([oferta], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
         await AnularAColunaDoGrupoAsync(coluna, processo.Id);
 
@@ -119,7 +119,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
         ProcessoSeletivo processo = NovoProcessoComEtapa(TiposDeProcessoDeTeste.EducacaoDoCampo);
         Guid ofertaCursoId = Guid.CreateVersion7();
         ConfiguracaoDistribuicaoVagas original = OfertaInstitucional(ofertaCursoId, 40, 'c', [NovaAcaoAfirmativa("QUIL", 40)]);
-        processo.DefinirDistribuicaoVagas([original], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([original], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
 
         await RedefinirADistribuicaoAsync(processo.Id, ofertaCursoId);
@@ -175,7 +175,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
         DevolverDoCadastro(leitor, nome);
         ModalidadeSelecionada copiada = ModalidadeSelecionada.Criar(await LerAModalidadeAsync(cadastros), 60).Value!;
         ProcessoSeletivo processo = NovoProcessoComEtapa(TiposDeProcessoDeTeste.IndigenaEQuilombola);
-        processo.DefinirDistribuicaoVagas([OfertaInstitucional(Guid.CreateVersion7(), 60, 'b', [copiada])], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([OfertaInstitucional(Guid.CreateVersion7(), 60, 'b', [copiada])], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
 
         return processo.Id;
@@ -185,7 +185,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
     public async Task Inserir_CodigoDaOfertaForaDoFormato_RecusaPeloCheck()
     {
         ProcessoSeletivo processo = NovoProcesso(TiposDeProcessoDeTeste.IndigenaEQuilombola);
-        processo.DefinirDistribuicaoVagas([OfertaInstitucional(Guid.CreateVersion7(), 60, 'b', [NovaAcaoAfirmativa("IND", 60)])], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([OfertaInstitucional(Guid.CreateVersion7(), 60, 'b', [NovaAcaoAfirmativa("IND", 60)])], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         await _apoio.GravarAsync(processo);
         Func<Task> inserir = () => InserirCodigoInvalidoAsync(processo.Id);
         PostgresException erro = (await inserir.Should().ThrowAsync<PostgresException>()).Which;
@@ -236,7 +236,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
             Modalidades = modalidades,
         };
         Result<ConfiguracaoDistribuicaoVagas> oferta = ConfiguracaoDistribuicaoVagas.Criar(
-            ofertaCursoId, declarada, new FatosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = semCopiaDaOferta ? null : OfertaCursoDeTeste.Medicina });
+            ofertaCursoId, declarada, new DadosDaOfertaNoCadastro { GrupoAreaEnem = grupoAreaEnem, OfertaCurso = semCopiaDaOferta ? null : OfertaCursoDeTeste.Medicina });
         oferta.IsSuccess.Should().BeTrue(oferta.Error?.Message);
 
         return oferta.Value!;
@@ -254,7 +254,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
             Modalidades = ModalidadesDaLei12711(),
         };
         Result<ConfiguracaoDistribuicaoVagas> oferta = ConfiguracaoDistribuicaoVagas.Criar(
-            ofertaCursoId, declarada, new FatosDaOfertaNoCadastro { GrupoAreaEnem = ("HUMANISTICA_I", "Humanística I"), OfertaCurso = OfertaCursoDeTeste.Medicina });
+            ofertaCursoId, declarada, new DadosDaOfertaNoCadastro { GrupoAreaEnem = ("HUMANISTICA_I", "Humanística I"), OfertaCurso = OfertaCursoDeTeste.Medicina });
         oferta.IsSuccess.Should().BeTrue(oferta.Error?.Message);
 
         return oferta.Value!;
@@ -302,7 +302,7 @@ public sealed class DistribuicaoVagasPersistenciaTests : IClassFixture<ProcessoS
         ConfiguracaoDistribuicaoVagas nova = OfertaInstitucional(
             ofertaCursoId, 45, 'c', [NovaAcaoAfirmativa("QUIL", 20), NovaAcaoAfirmativa("IND", 25)]);
 
-        carregado.DefinirDistribuicaoVagas([nova], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        carregado.DefinirDistribuicaoVagas([nova], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
         await configureContext.SaveChangesAsync(CancellationToken.None);
     }

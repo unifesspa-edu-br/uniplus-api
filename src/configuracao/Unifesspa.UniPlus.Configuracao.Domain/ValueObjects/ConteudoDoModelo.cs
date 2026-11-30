@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O conteúdo do modelo, lido e gravado inteiro: o título, as páginas, os itens, os termos, os fatos
+/// O conteúdo do modelo, lido e gravado inteiro: o título, as páginas, os itens, os termos, os dados
 /// pressupostos — coletados pela inscrição, que o modelo de outra fase pode citar (UNI-REQ-0144)
 /// — e os grupos repetíveis.
 /// </summary>
@@ -30,7 +30,7 @@ public sealed record ConteudoDoModelo(
     /// termos; as derivações por regra do catálogo, resolvidas com as respostas simuladas; e os agregados
     /// do catálogo sobre os grupos.
     /// </summary>
-    public DefinicaoFormulario ParaAvaliacao(IReadOnlyList<DerivacaoDoFato> derivacoes, IReadOnlyList<DefinicaoAgregado> agregados)
+    public DefinicaoFormulario ParaAvaliacao(IReadOnlyList<DerivacaoDoDado> derivacoes, IReadOnlyList<DefinicaoAgregado> agregados)
     {
         ArgumentNullException.ThrowIfNull(derivacoes);
         ArgumentNullException.ThrowIfNull(agregados);
@@ -52,20 +52,20 @@ public sealed record ConteudoDoModelo(
         [.. grupo.Subitens.OrderBy(static s => s.Ordem).Select(Item)], grupo.Ocorrencias.IncluiCandidato);
 
     private static DefinicaoItem Item(ItemDoModelo item) =>
-        new(item.FatoCodigo, item.Regras.Exibicao, item.Regras.Obrigatoriedade, item.Regras.Restricoes, item.Regras.Impedimento, item.Formato);
+        new(item.DadoCodigo, item.Regras.Exibicao, item.Regras.Obrigatoriedade, item.Regras.Restricoes, item.Regras.Impedimento, item.Formato);
 
     /// <summary>Os campos do modelo, itens e campos de grupo.</summary>
     public IEnumerable<ItemDoModelo> Campos() => Itens.Concat(Grupos.SelectMany(static g => g.Subitens));
 
-    /// <summary>Os fatos que as regras do modelo citam — dos campos, dos grupos, das páginas, dos termos e dos documentos.</summary>
-    public IEnumerable<string> FatosCitados() =>
-        Campos().SelectMany(static i => i.FatosCitados)
-            .Concat(Grupos.SelectMany(static g => g.FatosCitados))
-            .Concat(Paginas.SelectMany(static e => e.FatosCitados))
-            .Concat(Termos.SelectMany(static t => t.FatosCitados))
-            .Concat(Documentos.FatosCitados());
+    /// <summary>Os dados que as regras do modelo citam — dos campos, dos grupos, das páginas, dos termos e dos documentos.</summary>
+    public IEnumerable<string> DadosCitados() =>
+        Campos().SelectMany(static i => i.DadosCitados)
+            .Concat(Grupos.SelectMany(static g => g.DadosCitados))
+            .Concat(Paginas.SelectMany(static e => e.DadosCitados))
+            .Concat(Termos.SelectMany(static t => t.DadosCitados))
+            .Concat(Documentos.DadosCitados());
 
-    /// <summary>As condições de todas as regras do modelo, com fato, operador e valor.</summary>
+    /// <summary>As condições de todas as regras do modelo, com dado, operador e valor.</summary>
     public IEnumerable<CondicaoDnf> CondicoesDasRegras() =>
         PredicadosDasRegras().SelectMany(static p => p.Clausulas).SelectMany(static c => c.Condicoes);
 
@@ -109,7 +109,7 @@ public sealed record ConteudoDoModelo(
 
     /// <summary>
     /// Os textos do conteúdo que o banco não grava — com caractere nulo, ou que não são Unicode
-    /// válido —, inclusive os valores e os fatos citados pelas regras: o conteúdo é um documento
+    /// válido —, inclusive os valores e os dados citados pelas regras: o conteúdo é um documento
     /// jsonb, e o Postgres o recusaria só na gravação.
     /// </summary>
     public IEnumerable<FieldError> TextosNaoGravaveis() =>
@@ -149,7 +149,7 @@ public sealed record ConteudoDoModelo(
 
     private static IEnumerable<(string Campo, string? Texto)> TextosDoCampo(string caminho, ItemDoModelo campo) =>
         TextosDoConteudoDoModelo.DoCampo(
-            caminho, campo.FatoCodigo, campo.PaginaCodigo, campo.Apresentacao.Rotulo, campo.Apresentacao.Ajuda, campo.Formato, RegrasLidasDoCampo.De(campo.Regras));
+            caminho, campo.DadoCodigo, campo.PaginaCodigo, campo.Apresentacao.Rotulo, campo.Apresentacao.Ajuda, campo.Formato, RegrasLidasDoCampo.De(campo.Regras));
 
     private static IEnumerable<(string Campo, string? Texto)> TextosDoGrupo(string caminho, GrupoDoModelo grupo) =>
         TextosDoConteudoDoModelo.DoGrupo(caminho, grupo.PaginaCodigo, grupo.Rotulo, grupo.Regras.Exibicao, grupo.Regras.Obrigatoriedade.Predicado)

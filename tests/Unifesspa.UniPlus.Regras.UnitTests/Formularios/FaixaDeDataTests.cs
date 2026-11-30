@@ -154,7 +154,7 @@ public sealed class FaixaDeDataTests
     private static JsonElement Data(string dia) => JsonSerializer.SerializeToElement(dia);
 
     private static ContextoDaResposta Contexto(DateOnly? diaDoEnvio) =>
-        new(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), diaDoEnvio);
+        new(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), diaDoEnvio);
 }
 
 /// <summary>
@@ -170,7 +170,7 @@ public class FaixaDeDataNaAvaliacaoTests : TestesDeAvaliacao
 
     private static readonly FaixaDeData AteOEnvio = new(LimiteDeData.NoEnvio(anos: -120, dias: 0), LimiteDeData.NoEnvio(anos: 0, dias: 0));
 
-    [Theory(DisplayName = "A data depois do dia do envio viola a faixa do item, e o fato fica pendente")]
+    [Theory(DisplayName = "A data depois do dia do envio viola a faixa do item, e o dado fica pendente")]
     [InlineData("2026-10-10", false)]
     [InlineData("2026-10-11", true)]
     public void Avaliar_ItemComFaixa_RecusaDataFutura(string nascimento, bool viola)
@@ -183,11 +183,11 @@ public class FaixaDeDataNaAvaliacaoTests : TestesDeAvaliacao
         AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, new EntradaAvaliacaoFormulario(
             new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["DATA_NASCIMENTO"] = JsonSerializer.SerializeToElement(nascimento) },
             new HashSet<string>([Pagina], StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             Envio));
 
         avaliacao.Itens.Single().RestricoesVioladas.Should().HaveCount(viola ? 1 : 0);
-        avaliacao.Fatos["DATA_NASCIMENTO"].Estado.Should().Be(viola ? EstadoFato.Indeterminado : EstadoFato.Resolvido);
+        avaliacao.Dados["DATA_NASCIMENTO"].Estado.Should().Be(viola ? EstadoDado.Indeterminado : EstadoDado.Resolvido);
     }
 
     [Fact(DisplayName = "A faixa de data vale no subitem de cada ocorrência do grupo")]
@@ -215,7 +215,7 @@ public class FaixaDeDataNaAvaliacaoTests : TestesDeAvaliacao
         new(
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
             new HashSet<string>([Pagina], StringComparer.Ordinal),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             Envio,
             new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal)
             {

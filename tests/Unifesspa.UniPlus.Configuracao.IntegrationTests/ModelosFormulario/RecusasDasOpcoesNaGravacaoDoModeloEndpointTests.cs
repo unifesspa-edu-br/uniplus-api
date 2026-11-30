@@ -67,7 +67,7 @@ public sealed class RecusasDasOpcoesNaGravacaoDoModeloEndpointTests
         entradas = new object?[]
         {
             null,
-            new { quando = new[] { new[] { new { fato = "QUILOMBOLA", operador = "OPERADOR_QUE_NAO_EXISTE", valor = true } } }, valores = new[] { "REGULAR" } },
+            new { quando = new[] { new[] { new { dado = "QUILOMBOLA", operador = "OPERADOR_QUE_NAO_EXISTE", valor = true } } }, valores = new[] { "REGULAR" } },
         },
     };
 
@@ -92,7 +92,7 @@ public sealed class RecusasDasOpcoesNaGravacaoDoModeloEndpointTests
 
     private static object ItemComRestricao(object restricao) => new
     {
-        fatoCodigo = "FORMA_CONCLUSAO_EM",
+        dadoCodigo = "FORMA_CONCLUSAO_EM",
         ordem = 0,
         paginaCodigo = "DADOS",
         apresentacao = new { rotulo = "Forma de conclusão do ensino médio", tipoDeCampo = "ESCOLHA_UNICA" },

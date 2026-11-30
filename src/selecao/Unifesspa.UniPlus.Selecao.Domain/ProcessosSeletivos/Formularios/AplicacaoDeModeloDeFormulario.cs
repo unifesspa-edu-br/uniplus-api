@@ -45,7 +45,7 @@ internal static class AplicacaoDeModeloDeFormulario
     private static Result<PlanoDaCopiaDoModelo> ConferirCopia(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso novo, FormularioProcesso existente)
     {
-        HashSet<string> daCopia = new(copia.Itens.Select(static i => i.FatoCodigo), StringComparer.Ordinal);
+        HashSet<string> daCopia = new(copia.Itens.Select(static i => i.DadoCodigo), StringComparer.Ordinal);
         List<FieldError> erros = [.. ErrosDaCopia(configuracao, copia, novo, existente, daCopia)];
         if (erros.Count > 0)
         {
@@ -59,7 +59,7 @@ internal static class AplicacaoDeModeloDeFormulario
 
     private static void VincularAoFormulario(CopiaDeModeloDeFormulario copia, FormularioProcesso formulario)
     {
-        foreach (FatoColetado item in copia.Itens)
+        foreach (DadoColetado item in copia.Itens)
         {
             item.VincularFormulario(formulario);
         }
@@ -84,7 +84,7 @@ internal static class AplicacaoDeModeloDeFormulario
 
         erros.AddRange(CodigosDeOutrosFormularios(configuracao, copia, existente));
         erros.AddRange(copia.DerivacoesNovas
-            .Where(static c => DerivacoesDaOferta.Deriva(c.CodigoFato))
+            .Where(static c => DerivacoesDaOferta.Deriva(c.CodigoDado))
             .Select(static c => new FieldError("derivacoes", DerivacoesDaOferta.RecusaDeConfiguracao())));
 
         erros.AddRange(DerivacoesRepetidas(configuracao, copia));
@@ -100,32 +100,32 @@ internal static class AplicacaoDeModeloDeFormulario
         bool destinoDaInscricao = configuracao.EhDaInscricao(existente.Declarado);
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
         return configuracao.Coleta.Itens
-            .Where(f => f.FormularioId != existente.Id && daCopia.Contains(f.FatoCodigo)
+            .Where(f => f.FormularioId != existente.Id && daCopia.Contains(f.DadoCodigo)
                 && (!destinoDaInscricao || (f.FormularioId is { } dono && daInscricao.Contains(dono))))
-            .OrderBy(static f => f.FatoCodigo, StringComparer.Ordinal)
-            .Select(f => new FieldError("itens", new DomainError(FatoColetadoErrorCodes.FatoDuplicado,
-                $"O fato '{f.FatoCodigo}' já é coletado pelo formulário de {configuracao.Coleta.CodigoDoDono(f)}.")));
+            .OrderBy(static f => f.DadoCodigo, StringComparer.Ordinal)
+            .Select(f => new FieldError("itens", new DomainError(DadoColetadoErrorCodes.DadoDuplicado,
+                $"O dado '{f.DadoCodigo}' já é coletado pelo formulário de {configuracao.Coleta.CodigoDoDono(f)}.")));
     }
 
     private static IEnumerable<FieldError> DerivacoesRepetidas(ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia)
     {
-        HashSet<string> derivados = new(configuracao.Coleta.RegrasDerivacao.Select(static c => c.CodigoFato), StringComparer.Ordinal);
-        return copia.DerivacoesNovas.Where(c => !derivados.Add(c.CodigoFato))
-            .Select(static c => new FieldError("derivacoes", new DomainError(ConfiguracaoDerivacaoFatoErrorCodes.CodigoFatoDuplicado,
-                $"O fato '{c.CodigoFato}' tem mais de uma configuração de derivação neste processo.")));
+        HashSet<string> derivados = new(configuracao.Coleta.RegrasDerivacao.Select(static c => c.CodigoDado), StringComparer.Ordinal);
+        return copia.DerivacoesNovas.Where(c => !derivados.Add(c.CodigoDado))
+            .Select(static c => new FieldError("derivacoes", new DomainError(ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado,
+                $"O dado '{c.CodigoDado}' tem mais de uma configuração de derivação neste processo.")));
     }
 
     // A cópia substitui os grupos do próprio formulário; os dos outros continuam, e nem item, nem grupo,
     // nem campo de grupo, nem derivação da cópia repete o código de um deles ou de um campo deles. O
-    // grupo e o campo de grupo da cópia também não repetem fato de outro formulário: diferente do item,
+    // grupo e o campo de grupo da cópia também não repetem dado de outro formulário: diferente do item,
     // não são trazidos de outro formulário.
     private static IEnumerable<FieldError> CodigosDeOutrosFormularios(
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente)
     {
         HashSet<string> dosGruposDeOutros = new(
-            configuracao.Coleta.GruposColetados.Where(g => g.FormularioId != existente.Id).SelectMany(static g => g.Subitens.Select(static s => s.FatoCodigo).Append(g.Codigo)),
+            configuracao.Coleta.GruposColetados.Where(g => g.FormularioId != existente.Id).SelectMany(static g => g.Subitens.Select(static s => s.DadoCodigo).Append(g.Codigo)),
             StringComparer.Ordinal);
-        foreach (string codigo in copia.Itens.Select(static i => i.FatoCodigo).Concat(copia.DerivacoesNovas.Select(static c => c.CodigoFato))
+        foreach (string codigo in copia.Itens.Select(static i => i.DadoCodigo).Concat(copia.DerivacoesNovas.Select(static c => c.CodigoDado))
             .Where(dosGruposDeOutros.Contains)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal))
@@ -141,11 +141,11 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> dosGruposDeOutros)
     {
         HashSet<string> deOutros = new(dosGruposDeOutros.Concat(configuracao.Coleta.Itens
-            .Where(f => f.FormularioId != existente.Id).Select(static f => f.FatoCodigo)), StringComparer.Ordinal);
+            .Where(f => f.FormularioId != existente.Id).Select(static f => f.DadoCodigo)), StringComparer.Ordinal);
         for (int indice = 0; indice < copia.Grupos.Count; indice++)
         {
             GrupoColetado grupo = copia.Grupos[indice];
-            if (grupo.Subitens.Select(static s => s.FatoCodigo).Prepend(grupo.Codigo).FirstOrDefault(deOutros.Contains) is { } repetido)
+            if (grupo.Subitens.Select(static s => s.DadoCodigo).Prepend(grupo.Codigo).FirstOrDefault(deOutros.Contains) is { } repetido)
                 yield return new FieldError($"grupos[{indice}]", UnicidadeEntreFormularios.CodigoDeOutroFormulario(repetido));
         }
     }
@@ -164,7 +164,7 @@ internal static class AplicacaoDeModeloDeFormulario
         ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> daCopia) => new()
         {
             Campos = Troca.Substituindo(
-                configuracao.Coleta.Campos.Where(f => f.FormularioId == existente.Id || (f.GrupoColetadoId is null && daCopia.Contains(f.FatoCodigo))),
+                configuracao.Coleta.Campos.Where(f => f.FormularioId == existente.Id || (f.GrupoColetadoId is null && daCopia.Contains(f.DadoCodigo))),
                 [.. copia.Itens, .. copia.Grupos.SelectMany(static g => g.Subitens)]),
             GruposColetados = Troca.Substituindo(configuracao.Coleta.GruposDo(existente), copia.Grupos),
             TermosExigidos = Troca.Substituindo(configuracao.Coleta.TermosDo(existente), copia.Termos),

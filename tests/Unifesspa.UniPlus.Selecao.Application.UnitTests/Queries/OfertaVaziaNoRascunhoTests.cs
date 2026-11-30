@@ -21,12 +21,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O fato de seleção cuja oferta é do processo e ainda está vazia não impede a pré-visualização nem o formulário do
+/// O dado de seleção cuja oferta é do processo e ainda está vazia não impede a pré-visualização nem o formulário do
 /// rascunho: o seletor sai vazio, e quem recusa a oferta vazia é a conferência da publicação.
 /// </summary>
 public sealed class OfertaVaziaNoRascunhoTests
 {
-    private const string Fato = "CONDICAO_ATENDIMENTO";
+    private const string Dado = "CONDICAO_ATENDIMENTO";
 
     [Fact(DisplayName = "A pré-visualização de um processo cuja oferta de atendimento está vazia responde, sem recusar a oferta")]
     public async Task PreVisualizar_OfertaVazia_Responde()
@@ -36,10 +36,10 @@ public sealed class OfertaVaziaNoRascunhoTests
 
         Result<PreVisualizacaoDoProcessoDto> resultado = await PreVisualizarProcessoSeletivoQueryHandler.Handle(
             new PreVisualizarProcessoSeletivoQuery(processo.Id, new PreVisualizacaoDoProcessoInput(null, null, null, null)),
-            repository, CatalogoComOFato(), CancellationToken.None);
+            repository, CatalogoComODado(), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.Formularios.SelectMany(static f => f.Itens).Should().ContainSingle(i => i.FatoCodigo == Fato);
+        resultado.Value!.Formularios.SelectMany(static f => f.Itens).Should().ContainSingle(i => i.DadoCodigo == Dado);
     }
 
     [Fact(DisplayName = "O formulário do rascunho cuja oferta de atendimento está vazia sai com o seletor vazio")]
@@ -49,10 +49,10 @@ public sealed class OfertaVaziaNoRascunhoTests
 
         Result<FormularioApresentadoDoProcessoDto> resultado = await ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
             new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo()),
-            RepositorioDo(processo), CatalogoComOFato(), new ResolvedorFusoDeTeste(), CancellationToken.None);
+            RepositorioDo(processo), CatalogoComODado(), new ResolvedorFusoDeTeste(), CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.Formulario.Coleta.Itens.Should().ContainSingle(c => c.FatoCodigo == Fato)
+        resultado.Value!.Formulario.Coleta.Itens.Should().ContainSingle(c => c.DadoCodigo == Dado)
             .Which.ValoresSelecionaveis.Should().NotBeNull().And.BeEmpty();
     }
 
@@ -60,7 +60,7 @@ public sealed class OfertaVaziaNoRascunhoTests
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Oferta vazia");
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando(Fato, 0).ComRotulo("Condição de atendimento").DoTipo(TipoDeCampo.EscolhaMultipla).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+            [DadoColetadoDeTeste.Coletando(Dado, 0).ComRotulo("Condição de atendimento").DoTipo(TipoDeCampo.EscolhaMultipla).Construir()], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
         return processo;
     }
@@ -73,15 +73,15 @@ public sealed class OfertaVaziaNoRascunhoTests
         return repository;
     }
 
-    private static IFatoCandidatoReader CatalogoComOFato()
+    private static IDadoCandidatoReader CatalogoComODado()
     {
-        FatoCandidatoView fato = new(
-            Id: Guid.CreateVersion7(), Codigo: Fato, Nome: Fato, Descricao: "Descrição do fato.", Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
-            Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ValoresDominio: null, PontoResolucao: "INSCRICAO", Binding: $"CAMPO_FORMULARIO:{Fato}",
-            ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
-            HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[fato]));
+        DadoCandidatoView dado = new(
+            Id: Guid.CreateVersion7(), Codigo: Dado, Nome: Dado, Descricao: "Descrição do dado.", Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
+            Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ValoresDominio: null, PontoResolucao: "INSCRICAO", Binding: $"CAMPO_FORMULARIO:{Dado}",
+            ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
+            HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[dado]));
 
         return catalogo;
     }

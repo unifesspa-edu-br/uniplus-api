@@ -12,30 +12,30 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using ValueObjects;
 
 /// <summary>
-/// As exigências que, na fase da inscrição, ainda não se decidem porque dependem de um fato que só se
+/// As exigências que, na fase da inscrição, ainda não se decidem porque dependem de um dado que só se
 /// conhece depois dela (UNI-REQ-0077, UNI-REQ-0147). Um exemplo é a modalidade da convocação, que só
 /// existe depois do resultado. A avaliação da comprovação as recebe como bloqueadas: não são exigidas nem
 /// dispensadas.
 /// </summary>
 /// <remarks>
 /// Na fase da inscrição se conhece o que os formulários das fases até ela perguntam, o que se deriva
-/// só disso e o que chega de fora como fato conhecido. O resto é de fase posterior: o campo de um
-/// formulário de fase posterior, o grupo dele e o fato que o processo não pergunta nem deriva.
+/// só disso e o que chega de fora como dado conhecido. O resto é de fase posterior: o campo de um
+/// formulário de fase posterior, o grupo dele e o dado que o processo não pergunta nem deriva.
 /// </remarks>
 public static class ExigenciasDeFasePosterior
 {
-    /// <param name="fatosConhecidos">Os fatos que a avaliação já recebe conhecidos, como os pressupostos.</param>
-    public static IReadOnlySet<Guid> Na(ConfiguracaoAvaliavel configuracao, IReadOnlyDictionary<string, FatoResolvido> fatosConhecidos)
+    /// <param name="dadosConhecidos">Os dados que a avaliação já recebe conhecidos, como os pressupostos.</param>
+    public static IReadOnlySet<Guid> Na(ConfiguracaoAvaliavel configuracao, IReadOnlyDictionary<string, DadoResolvido> dadosConhecidos)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        ArgumentNullException.ThrowIfNull(fatosConhecidos);
+        ArgumentNullException.ThrowIfNull(dadosConhecidos);
 
         if (FormulariosAteAInscricao(configuracao) is not { } formularios)
         {
             return new HashSet<Guid>();
         }
 
-        ConhecimentoAteAInscricao conhecimento = ConhecimentoAteAInscricao.De(configuracao, formularios, fatosConhecidos);
+        ConhecimentoAteAInscricao conhecimento = ConhecimentoAteAInscricao.De(configuracao, formularios, dadosConhecidos);
 
         return configuracao.RegrasDeComprovacao.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, conhecimento)).ToHashSet();
     }
@@ -50,7 +50,7 @@ public static class ExigenciasDeFasePosterior
         }
 
         DocumentoExigido documento = regra.DocumentoExigido!;
-        bool bloqueada = !conhecimento.ConheceOGrupo(repetido) || documento.Condicoes.Any(c => !conhecimento.ConheceOFato(c.Fato));
+        bool bloqueada = !conhecimento.ConheceOGrupo(repetido) || documento.Condicoes.Any(c => !conhecimento.ConheceODado(c.Dado));
 
         return bloqueada ? [documento.Id] : [];
     }

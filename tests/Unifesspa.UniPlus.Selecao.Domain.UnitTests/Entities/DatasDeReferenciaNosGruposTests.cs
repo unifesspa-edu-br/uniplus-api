@@ -5,7 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -22,7 +22,7 @@ public sealed class DatasDeReferenciaNosGruposTests
         ConfiguracaoDeclarada comData = Declaracao(dado, citacaoNoSubitem: true, citacaoFora: false, comData: true);
 
         DatasDeReferenciaDosDados.Conferir(semData, CadastrosDeTeste.Padrao).Should().ContainSingle()
-            .Which.Error.Code.Should().Be("ProcessoSeletivo.ReferenciaTemporalFatosAusente");
+            .Which.Error.Code.Should().Be("ProcessoSeletivo.ReferenciaTemporalDadosAusente");
         DatasDeReferenciaDosDados.Resolver(comData, CadastrosDeTeste.Padrao, TimeZoneInfo.Utc).Should().ContainSingle()
             .Which.Should().Be(new DatasDeReferenciaDosDados.DataDoDado(dado, new DateOnly(2026, 2, 1), null));
     }
@@ -52,15 +52,15 @@ public sealed class DatasDeReferenciaNosGruposTests
     private static ConfiguracaoDeclarada Declaracao(string dado, bool citacaoNoSubitem, bool citacaoFora, bool comData)
     {
         ConfiguracaoDeclarada original = NovoProcessoConforme().Declaracao();
-        FatoColetado subitem = Campo("CAMPO_MEMBRO_FAMILIA", citacaoNoSubitem ? dado : null);
+        DadoColetado subitem = Campo("CAMPO_MEMBRO_FAMILIA", citacaoNoSubitem ? dado : null);
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("COMPOSICAO", 0).ComCampos(subitem).Construir();
-        FatoColetado[] campos = citacaoFora ? [subitem, Campo("OUTRO_CAMPO", dado)] : [subitem];
+        DadoColetado[] campos = citacaoFora ? [subitem, Campo("OUTRO_CAMPO", dado)] : [subitem];
         ColetaDeclarada coleta = new(campos, [grupo], original.Coleta.Formularios, [], [], [],
-            comData ? ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value! : null);
+            comData ? ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value! : null);
         return new ConfiguracaoDeclarada(original.Identidade, original.Cronograma, original.Avaliacao, original.Vagas,
             original.Exigencias, coleta, original.DivulgacaoETaxa);
     }
 
-    private static FatoColetado Campo(string codigo, string? citado) => FatoColetadoDeTeste.Coletando(codigo, 0)
+    private static DadoColetado Campo(string codigo, string? citado) => DadoColetadoDeTeste.Coletando(codigo, 0)
         .ExibidoQuando(citado is null ? null : ExibicaoDeTeste.Quando(citado, Operador.Igual, true)).Construir();
 }

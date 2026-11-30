@@ -13,8 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Cobre CA-01, CA-03 e CA-11 (ADR-0111) e a avaliação ternária.</summary>
 public sealed class PredicadoDnfTests
 {
-    private static CondicaoDnf Booleana(string fato, bool valor) =>
-        CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
+    private static CondicaoDnf Booleana(string dado, bool valor) =>
+        CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 
     [Fact(DisplayName = "PredicadoDnf_SemClausulas_Avalia_Falso")]
     public void PredicadoDnf_SemClausulas_Avalia_Falso()
@@ -23,7 +23,7 @@ public sealed class PredicadoDnfTests
 
         resultado.IsSuccess.Should().BeTrue("zero cláusulas é um estado estruturalmente válido");
         resultado.Value!.Clausulas.Should().BeEmpty();
-        resultado.Value.Avaliar(new Dictionary<string, FatoResolvido>()).Should().Be(
+        resultado.Value.Avaliar(new Dictionary<string, DadoResolvido>()).Should().Be(
             Ternario.Falso, "zero cláusulas é estado estrutural — nunca casa com ninguém, não se confunde com indeterminação");
     }
 
@@ -53,39 +53,39 @@ public sealed class PredicadoDnfTests
         ]);
         PredicadoDnf predicado = resultado.Value!;
 
-        Dictionary<string, FatoResolvido> soPcd = new()
+        Dictionary<string, DadoResolvido> soPcd = new()
         {
-            ["PCD"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)),
-            ["QUILOMBOLA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
-            ["EGRESSO_ESCOLA_PUBLICA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["PCD"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)),
+            ["QUILOMBOLA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["EGRESSO_ESCOLA_PUBLICA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
         };
         predicado.Avaliar(soPcd).Should().Be(Ternario.Falso, "a primeira cláusula exige AMBAS as condições");
 
-        Dictionary<string, FatoResolvido> soEgresso = new()
+        Dictionary<string, DadoResolvido> soEgresso = new()
         {
-            ["PCD"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
-            ["QUILOMBOLA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
-            ["EGRESSO_ESCOLA_PUBLICA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)),
+            ["PCD"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["QUILOMBOLA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["EGRESSO_ESCOLA_PUBLICA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)),
         };
         predicado.Avaliar(soEgresso).Should().Be(Ternario.Verdadeiro, "a segunda cláusula sozinha já satisfaz o OU");
     }
 
-    [Fact(DisplayName = "Fato não resolvível é Indeterminado (fail-closed) — nunca Falso, nunca lança")]
-    public void PredicadoDnf_Avaliar_Fato_Nao_Resolvivel_E_Indeterminado()
+    [Fact(DisplayName = "Dado não resolvível é Indeterminado (fail-closed) — nunca Falso, nunca lança")]
+    public void PredicadoDnf_Avaliar_Dado_Nao_Resolvivel_E_Indeterminado()
     {
         Result<PredicadoDnf> resultado = PredicadoDnf.CriarDeCondicoesAgrupadas([(1, Booleana("SEXO_DESCONHECIDO", true))]);
         PredicadoDnf predicado = resultado.Value!;
 
-        Action avaliar = () => predicado.Avaliar(new Dictionary<string, FatoResolvido>());
+        Action avaliar = () => predicado.Avaliar(new Dictionary<string, DadoResolvido>());
 
         avaliar.Should().NotThrow();
-        predicado.Avaliar(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Indeterminado);
     }
 
     // ── Extensão dinâmica/multivalorada ──
 
-    private static CondicaoDnf Categorica(string fato, Operador operador, JsonElement valor) =>
-        CondicaoDnf.Criar(fato, operador, valor).Value!;
+    private static CondicaoDnf Categorica(string dado, Operador operador, JsonElement valor) =>
+        CondicaoDnf.Criar(dado, operador, valor).Value!;
 
     private static JsonElement ArrayJson(params string[] valores) =>
         JsonSerializer.SerializeToElement(valores);
@@ -93,71 +93,71 @@ public sealed class PredicadoDnfTests
     private static JsonElement StringJson(string valor) =>
         JsonSerializer.SerializeToElement(valor);
 
-    [Fact(DisplayName = "IGUAL em fato multivalorado é pertinência no conjunto do candidato")]
-    public void Avaliar_IgualEmFatoMultivalorado_Pertinencia()
+    [Fact(DisplayName = "IGUAL em dado multivalorado é pertinência no conjunto do candidato")]
+    public void Avaliar_IgualEmDadoMultivalorado_Pertinencia()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(1, Categorica("MODALIDADE", Operador.Igual, StringJson("LB_PPI")))]).Value!;
 
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["MODALIDADE"] = FatoResolvido.Resolvido(ArrayJson("LB_PPI", "AC")),
+            ["MODALIDADE"] = DadoResolvido.Resolvido(ArrayJson("LB_PPI", "AC")),
         };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Verdadeiro, "LB_PPI pertence ao conjunto [LB_PPI, AC] do candidato");
+        predicado.Avaliar(dados).Should().Be(Ternario.Verdadeiro, "LB_PPI pertence ao conjunto [LB_PPI, AC] do candidato");
     }
 
-    [Fact(DisplayName = "IGUAL em fato multivalorado sem o valor no conjunto é falso (contraprova)")]
-    public void Avaliar_IgualEmFatoMultivalorado_ForaDoConjunto_Falso()
+    [Fact(DisplayName = "IGUAL em dado multivalorado sem o valor no conjunto é falso (contraprova)")]
+    public void Avaliar_IgualEmDadoMultivalorado_ForaDoConjunto_Falso()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(1, Categorica("MODALIDADE", Operador.Igual, StringJson("LB_Q")))]).Value!;
 
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["MODALIDADE"] = FatoResolvido.Resolvido(ArrayJson("LB_PPI", "AC")),
+            ["MODALIDADE"] = DadoResolvido.Resolvido(ArrayJson("LB_PPI", "AC")),
         };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Falso);
+        predicado.Avaliar(dados).Should().Be(Ternario.Falso);
     }
 
-    [Fact(DisplayName = "ALGUM_DE em fato multivalorado é interseção — vazia resolve falso")]
-    public void Avaliar_EmFatoMultivalorado_IntersecaoVazia_Falso()
+    [Fact(DisplayName = "ALGUM_DE em dado multivalorado é interseção — vazia resolve falso")]
+    public void Avaliar_EmDadoMultivalorado_IntersecaoVazia_Falso()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(1, Categorica("MODALIDADE", Operador.AlgumDe, ArrayJson("LB_PPI", "LB_Q")))]).Value!;
 
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["MODALIDADE"] = FatoResolvido.Resolvido(ArrayJson("AC")),
+            ["MODALIDADE"] = DadoResolvido.Resolvido(ArrayJson("AC")),
         };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Falso, "[AC] intersecta [LB_PPI, LB_Q] em vazio");
+        predicado.Avaliar(dados).Should().Be(Ternario.Falso, "[AC] intersecta [LB_PPI, LB_Q] em vazio");
     }
 
-    [Fact(DisplayName = "ALGUM_DE em fato multivalorado é interseção — não vazia resolve verdadeiro")]
-    public void Avaliar_EmFatoMultivalorado_IntersecaoNaoVazia_Verdadeiro()
+    [Fact(DisplayName = "ALGUM_DE em dado multivalorado é interseção — não vazia resolve verdadeiro")]
+    public void Avaliar_EmDadoMultivalorado_IntersecaoNaoVazia_Verdadeiro()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(1, Categorica("MODALIDADE", Operador.AlgumDe, ArrayJson("LB_PPI", "LB_Q")))]).Value!;
 
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["MODALIDADE"] = FatoResolvido.Resolvido(ArrayJson("AC", "LB_PPI")),
+            ["MODALIDADE"] = DadoResolvido.Resolvido(ArrayJson("AC", "LB_PPI")),
         };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Verdadeiro, "[AC, LB_PPI] intersecta [LB_PPI, LB_Q] em [LB_PPI], não vazio");
+        predicado.Avaliar(dados).Should().Be(Ternario.Verdadeiro, "[AC, LB_PPI] intersecta [LB_PPI, LB_Q] em [LB_PPI], não vazio");
     }
 
     [Fact(DisplayName = "Avaliação escalar não regride com a extensão multivalorada")]
-    public void Avaliar_FatoEscalar_ComportamentoPreservado()
+    public void Avaliar_DadoEscalar_ComportamentoPreservado()
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
             [(1, Categorica("SEXO", Operador.Igual, StringJson("MASCULINO")))]).Value!;
 
-        Dictionary<string, FatoResolvido> fatos = new() { ["SEXO"] = FatoResolvido.Resolvido(StringJson("MASCULINO")) };
+        Dictionary<string, DadoResolvido> dados = new() { ["SEXO"] = DadoResolvido.Resolvido(StringJson("MASCULINO")) };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Verdadeiro, "fato escalar (não-array) segue o ramo original, sem mudança de comportamento");
+        predicado.Avaliar(dados).Should().Be(Ternario.Verdadeiro, "dado escalar (não-array) segue o ramo original, sem mudança de comportamento");
     }
 
     // ── Operadores de exclusão (DIFERENTE/NENHUM_DE) e tabela-verdade ternária ──
@@ -165,28 +165,28 @@ public sealed class PredicadoDnfTests
     private static PredicadoDnf Predicado(params (int Clausula, CondicaoDnf Condicao)[] linhas) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(linhas).Value!;
 
-    private static Dictionary<string, FatoResolvido> Fatos(string chave, JsonElement valor) =>
-        new(StringComparer.Ordinal) { [chave] = FatoResolvido.Resolvido(valor) };
+    private static Dictionary<string, DadoResolvido> Dados(string chave, JsonElement valor) =>
+        new(StringComparer.Ordinal) { [chave] = DadoResolvido.Resolvido(valor) };
 
-    [Theory(DisplayName = "DIFERENTE escalar: nega IGUAL quando o fato está resolvido")]
+    [Theory(DisplayName = "DIFERENTE escalar: nega IGUAL quando o dado está resolvido")]
     [InlineData("FEMININO", Ternario.Verdadeiro)]
     [InlineData("MASCULINO", Ternario.Falso)]
     public void Diferente_Escalar_NegaIgualQuandoResolvido(string valorCandidato, Ternario esperado)
     {
         PredicadoDnf predicado = Predicado((1, Categorica("SEXO", Operador.Diferente, StringJson("MASCULINO"))));
 
-        predicado.Avaliar(Fatos("SEXO", StringJson(valorCandidato))).Should().Be(esperado);
+        predicado.Avaliar(Dados("SEXO", StringJson(valorCandidato))).Should().Be(esperado);
     }
 
-    [Fact(DisplayName = "DIFERENTE nunca inverte ausência para Verdadeiro — fato ausente é Indeterminado")]
-    public void Diferente_FatoAusente_Indeterminado()
+    [Fact(DisplayName = "DIFERENTE nunca inverte ausência para Verdadeiro — dado ausente é Indeterminado")]
+    public void Diferente_DadoAusente_Indeterminado()
     {
         PredicadoDnf predicado = Predicado((1, Categorica("SEXO", Operador.Diferente, StringJson("MASCULINO"))));
 
-        predicado.Avaliar(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Indeterminado);
     }
 
-    [Theory(DisplayName = "NENHUM_DE categórico: nega ALGUM_DE quando o fato está resolvido")]
+    [Theory(DisplayName = "NENHUM_DE categórico: nega ALGUM_DE quando o dado está resolvido")]
     [InlineData("PARDA", Ternario.Verdadeiro)]
     [InlineData("PRETA", Ternario.Falso)]
     public void NaoEm_Categorico_NegaEmQuandoResolvido(string valorCandidato, Ternario esperado)
@@ -194,60 +194,60 @@ public sealed class PredicadoDnfTests
         PredicadoDnf predicado = Predicado(
             (1, Categorica("COR_RACA", Operador.NenhumDe, ArrayJson("PRETA"))));
 
-        predicado.Avaliar(Fatos("COR_RACA", StringJson(valorCandidato))).Should().Be(esperado);
+        predicado.Avaliar(Dados("COR_RACA", StringJson(valorCandidato))).Should().Be(esperado);
     }
 
-    [Fact(DisplayName = "NENHUM_DE nunca inverte ausência para Verdadeiro — fato ausente é Indeterminado")]
-    public void NaoEm_FatoAusente_Indeterminado()
+    [Fact(DisplayName = "NENHUM_DE nunca inverte ausência para Verdadeiro — dado ausente é Indeterminado")]
+    public void NaoEm_DadoAusente_Indeterminado()
     {
         PredicadoDnf predicado = Predicado((1, Categorica("COR_RACA", Operador.NenhumDe, ArrayJson("PRETA"))));
 
-        predicado.Avaliar(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Indeterminado);
     }
 
-    [Fact(DisplayName = "ALGUM_DE [] com fato resolvido é Falso (interseção vazia)")]
-    public void Em_ListaVazia_ComFatoResolvido_Falso()
+    [Fact(DisplayName = "ALGUM_DE [] com dado resolvido é Falso (interseção vazia)")]
+    public void Em_ListaVazia_ComDadoResolvido_Falso()
     {
         PredicadoDnf predicado = Predicado((1, Categorica("COR_RACA", Operador.AlgumDe, ArrayJson())));
 
-        predicado.Avaliar(Fatos("COR_RACA", StringJson("PARDA"))).Should().Be(Ternario.Falso);
+        predicado.Avaliar(Dados("COR_RACA", StringJson("PARDA"))).Should().Be(Ternario.Falso);
     }
 
-    [Fact(DisplayName = "NENHUM_DE [] com fato resolvido é Verdadeiro (não pertence ao vazio)")]
-    public void NaoEm_ListaVazia_ComFatoResolvido_Verdadeiro()
+    [Fact(DisplayName = "NENHUM_DE [] com dado resolvido é Verdadeiro (não pertence ao vazio)")]
+    public void NaoEm_ListaVazia_ComDadoResolvido_Verdadeiro()
     {
         PredicadoDnf predicado = Predicado((1, Categorica("COR_RACA", Operador.NenhumDe, ArrayJson())));
 
-        predicado.Avaliar(Fatos("COR_RACA", StringJson("PARDA"))).Should().Be(Ternario.Verdadeiro);
+        predicado.Avaliar(Dados("COR_RACA", StringJson("PARDA"))).Should().Be(Ternario.Verdadeiro);
     }
 
-    [Fact(DisplayName = "ALGUM_DE []/NENHUM_DE [] com fato ausente continuam Indeterminado — a ausência tem precedência sobre a semântica de lista vazia")]
-    public void EmOuNaoEmListaVazia_ComFatoAusente_Indeterminado()
+    [Fact(DisplayName = "ALGUM_DE []/NENHUM_DE [] com dado ausente continuam Indeterminado — a ausência tem precedência sobre a semântica de lista vazia")]
+    public void EmOuNaoEmListaVazia_ComDadoAusente_Indeterminado()
     {
         PredicadoDnf emVazio = Predicado((1, Categorica("COR_RACA", Operador.AlgumDe, ArrayJson())));
         PredicadoDnf naoEmVazio = Predicado((1, Categorica("COR_RACA", Operador.NenhumDe, ArrayJson())));
 
-        emVazio.Avaliar(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Indeterminado);
-        naoEmVazio.Avaliar(new Dictionary<string, FatoResolvido>()).Should().Be(Ternario.Indeterminado);
+        emVazio.Avaliar(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Indeterminado);
+        naoEmVazio.Avaliar(new Dictionary<string, DadoResolvido>()).Should().Be(Ternario.Indeterminado);
     }
 
-    [Fact(DisplayName = "Fato presente com estado Indeterminado é Indeterminado, não Falso")]
-    public void Avaliar_FatoIndeterminado_Indeterminado()
+    [Fact(DisplayName = "Dado presente com estado Indeterminado é Indeterminado, não Falso")]
+    public void Avaliar_DadoIndeterminado_Indeterminado()
     {
         PredicadoDnf predicado = Predicado((1, Booleana("PCD", true)));
 
-        Dictionary<string, FatoResolvido> fatos = new(StringComparer.Ordinal) { ["PCD"] = FatoResolvido.Indeterminado() };
+        Dictionary<string, DadoResolvido> dados = new(StringComparer.Ordinal) { ["PCD"] = DadoResolvido.Indeterminado() };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(dados).Should().Be(Ternario.Indeterminado);
     }
 
-    [Fact(DisplayName = "Um fato sem valor não pode ser construído como resolvido — o estado é declarado, nunca inferido do nulo")]
-    public void FatoResolvido_ResolvidoComNulo_Recusado()
+    [Fact(DisplayName = "Um dado sem valor não pode ser construído como resolvido — o estado é declarado, nunca inferido do nulo")]
+    public void DadoResolvido_ResolvidoComNulo_Recusado()
     {
         using JsonDocument nulo = JsonDocument.Parse("null");
 
-        Action comNulo = () => FatoResolvido.Resolvido(nulo.RootElement.Clone());
-        Action comIndefinido = () => FatoResolvido.Resolvido(default);
+        Action comNulo = () => DadoResolvido.Resolvido(nulo.RootElement.Clone());
+        Action comIndefinido = () => DadoResolvido.Resolvido(default);
 
         comNulo.Should().Throw<ArgumentException>(
             "aceitar null como resolvido reintroduziria a ambiguidade entre não-aplicável e indeterminado");
@@ -260,18 +260,18 @@ public sealed class PredicadoDnfTests
         PredicadoDnf predicado = Predicado(
             (1, Categorica("FAIXA_ETARIA", Operador.MaiorIgual, JsonSerializer.SerializeToElement(18))));
 
-        Action avaliar = () => predicado.Avaliar(Fatos("FAIXA_ETARIA", StringJson("NAO_NUMERICO")));
+        Action avaliar = () => predicado.Avaliar(Dados("FAIXA_ETARIA", StringJson("NAO_NUMERICO")));
 
         avaliar.Should().NotThrow();
-        predicado.Avaliar(Fatos("FAIXA_ETARIA", StringJson("NAO_NUMERICO"))).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(Dados("FAIXA_ETARIA", StringJson("NAO_NUMERICO"))).Should().Be(Ternario.Indeterminado);
     }
 
-    [Fact(DisplayName = "IGUAL escalar com tipo de fato incoerente com o valor configurado é Indeterminado, não Falso")]
+    [Fact(DisplayName = "IGUAL escalar com tipo de dado incoerente com o valor configurado é Indeterminado, não Falso")]
     public void Avaliar_IgualComTipoIncoerente_Indeterminado()
     {
         PredicadoDnf predicado = Predicado((1, Booleana("PCD", true)));
 
-        predicado.Avaliar(Fatos("PCD", StringJson("SIM"))).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(Dados("PCD", StringJson("SIM"))).Should().Be(Ternario.Indeterminado);
     }
 
     [Fact(DisplayName = "Propagação E: Falso vence sobre Indeterminado na mesma cláusula")]
@@ -279,10 +279,10 @@ public sealed class PredicadoDnfTests
     {
         PredicadoDnf predicado = Predicado(
             (1, Booleana("PCD", true)),
-            (1, Booleana("FATO_AUSENTE", true)));
+            (1, Booleana("DADO_AUSENTE", true)));
 
-        // PCD=false (Falso) E FATO_AUSENTE (Indeterminado) -> Falso vence.
-        predicado.Avaliar(Fatos("PCD", JsonSerializer.SerializeToElement(false))).Should().Be(Ternario.Falso);
+        // PCD=false (Falso) E DADO_AUSENTE (Indeterminado) -> Falso vence.
+        predicado.Avaliar(Dados("PCD", JsonSerializer.SerializeToElement(false))).Should().Be(Ternario.Falso);
     }
 
     [Fact(DisplayName = "Propagação E: Indeterminado vence quando nenhuma condição é Falso")]
@@ -290,12 +290,12 @@ public sealed class PredicadoDnfTests
     {
         PredicadoDnf predicado = Predicado(
             (1, Booleana("PCD", true)),
-            (1, Booleana("FATO_AUSENTE", true)));
+            (1, Booleana("DADO_AUSENTE", true)));
 
-        Dictionary<string, FatoResolvido> fatos = new() { ["PCD"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)) };
+        Dictionary<string, DadoResolvido> dados = new() { ["PCD"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)) };
 
-        // PCD=true (Verdadeiro) E FATO_AUSENTE (Indeterminado) -> Indeterminado.
-        predicado.Avaliar(fatos).Should().Be(Ternario.Indeterminado);
+        // PCD=true (Verdadeiro) E DADO_AUSENTE (Indeterminado) -> Indeterminado.
+        predicado.Avaliar(dados).Should().Be(Ternario.Indeterminado);
     }
 
     [Fact(DisplayName = "Propagação OU: Verdadeiro vence sobre qualquer outra cláusula")]
@@ -303,16 +303,16 @@ public sealed class PredicadoDnfTests
     {
         PredicadoDnf predicado = Predicado(
             (1, Booleana("EGRESSO_ESCOLA_PUBLICA", true)),
-            (2, Booleana("FATO_AUSENTE", true)),
+            (2, Booleana("DADO_AUSENTE", true)),
             (3, Booleana("QUILOMBOLA", true)));
 
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["EGRESSO_ESCOLA_PUBLICA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)),
-            ["QUILOMBOLA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["EGRESSO_ESCOLA_PUBLICA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)),
+            ["QUILOMBOLA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
         };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Verdadeiro);
+        predicado.Avaliar(dados).Should().Be(Ternario.Verdadeiro);
     }
 
     [Fact(DisplayName = "Propagação OU: Indeterminado vence sobre Falso quando nenhuma cláusula é Verdadeira")]
@@ -320,11 +320,11 @@ public sealed class PredicadoDnfTests
     {
         PredicadoDnf predicado = Predicado(
             (1, Booleana("QUILOMBOLA", true)),
-            (2, Booleana("FATO_AUSENTE", true)));
+            (2, Booleana("DADO_AUSENTE", true)));
 
-        Dictionary<string, FatoResolvido> fatos = new() { ["QUILOMBOLA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)) };
+        Dictionary<string, DadoResolvido> dados = new() { ["QUILOMBOLA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)) };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Indeterminado);
+        predicado.Avaliar(dados).Should().Be(Ternario.Indeterminado);
     }
 
     [Fact(DisplayName = "Propagação OU: Falso só quando TODAS as cláusulas são Falso (nenhuma indeterminada, nenhuma verdadeira)")]
@@ -334,28 +334,28 @@ public sealed class PredicadoDnfTests
             (1, Booleana("QUILOMBOLA", true)),
             (2, Booleana("PCD", true)));
 
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["QUILOMBOLA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
-            ["PCD"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["QUILOMBOLA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
+            ["PCD"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)),
         };
 
-        predicado.Avaliar(fatos).Should().Be(Ternario.Falso);
+        predicado.Avaliar(dados).Should().Be(Ternario.Falso);
     }
 
     // ── NAO_APLICAVEL é estado próprio do átomo, distinto de INDETERMINADO ──
 
-    private static Dictionary<string, FatoResolvido> Estados(params (string Fato, FatoResolvido Estado)[] entradas) =>
-        entradas.ToDictionary(static e => e.Fato, static e => e.Estado, StringComparer.Ordinal);
+    private static Dictionary<string, DadoResolvido> Estados(params (string Dado, DadoResolvido Estado)[] entradas) =>
+        entradas.ToDictionary(static e => e.Dado, static e => e.Estado, StringComparer.Ordinal);
 
-    [Theory(DisplayName = "Átomo sobre fato NAO_APLICAVEL é não-aplicável para todo operador — a negação não inverte a inaplicabilidade")]
+    [Theory(DisplayName = "Átomo sobre dado NAO_APLICAVEL é não-aplicável para todo operador — a negação não inverte a inaplicabilidade")]
     [InlineData(Operador.Igual)]
     [InlineData(Operador.Diferente)]
     [InlineData(Operador.AlgumDe)]
     [InlineData(Operador.NenhumDe)]
     [InlineData(Operador.MaiorIgual)]
     [InlineData(Operador.MenorIgual)]
-    public void Atomo_SobreFatoNaoAplicavel_NuncaEhVerdadeiro(Operador operador)
+    public void Atomo_SobreDadoNaoAplicavel_NuncaEhVerdadeiro(Operador operador)
     {
         JsonElement valor = operador switch
         {
@@ -365,29 +365,29 @@ public sealed class PredicadoDnfTests
         };
         PredicadoDnf predicado = Predicado((1, Categorica("CONCORRER_PCD", operador, valor)));
 
-        Ternario resultado = predicado.Avaliar(Estados(("CONCORRER_PCD", FatoResolvido.NaoAplicavel())));
+        Ternario resultado = predicado.Avaliar(Estados(("CONCORRER_PCD", DadoResolvido.NaoAplicavel())));
 
         resultado.Should().Be(
             Ternario.Falso,
             "o candidato não é PcD, então o opt-in não se aplica — nem satisfaz o gatilho, nem fica pendente esperando resposta");
     }
 
-    [Fact(DisplayName = "Um fato resolvido sobrevive ao descarte do documento que o originou")]
-    public void FatoResolvido_SobreviveAoDescarteDoDocumentoDeOrigem()
+    [Fact(DisplayName = "Um dado resolvido sobrevive ao descarte do documento que o originou")]
+    public void DadoResolvido_SobreviveAoDescarteDoDocumentoDeOrigem()
     {
-        FatoResolvido fato;
+        DadoResolvido dado;
         using (JsonDocument documento = JsonDocument.Parse("\"MASCULINO\""))
         {
-            fato = FatoResolvido.Resolvido(documento.RootElement);
+            dado = DadoResolvido.Resolvido(documento.RootElement);
         }
 
         PredicadoDnf predicado = Predicado((1, Categorica("SEXO", Operador.Igual, StringJson("MASCULINO"))));
 
-        Action avaliar = () => predicado.Avaliar(Estados(("SEXO", fato)));
+        Action avaliar = () => predicado.Avaliar(Estados(("SEXO", dado)));
 
         avaliar.Should().NotThrow<ObjectDisposedException>(
-            "o valor é clonado na construção — sem isso, o fato ficaria preso ao tempo de vida do documento que o produziu");
-        predicado.Avaliar(Estados(("SEXO", fato))).Should().Be(Ternario.Verdadeiro);
+            "o valor é clonado na construção — sem isso, o dado ficaria preso ao tempo de vida do documento que o produziu");
+        predicado.Avaliar(Estados(("SEXO", dado))).Should().Be(Ternario.Verdadeiro);
     }
 
     [Fact(DisplayName = "Cláusula E com VERDADEIRO e NAO_APLICAVEL resolve Falso — o não-aplicável colapsa, não é ignorado")]
@@ -398,8 +398,8 @@ public sealed class PredicadoDnfTests
             (1, Categorica("CONCORRER_Q", Operador.Igual, StringJson("SIM"))));
 
         Ternario resultado = predicado.Avaliar(Estados(
-            ("EGRESSO_ESCOLA_PUBLICA", FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(true))),
-            ("CONCORRER_Q", FatoResolvido.NaoAplicavel())));
+            ("EGRESSO_ESCOLA_PUBLICA", DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(true))),
+            ("CONCORRER_Q", DadoResolvido.NaoAplicavel())));
 
         resultado.Should().Be(
             Ternario.Falso,
@@ -414,12 +414,12 @@ public sealed class PredicadoDnfTests
             (1, Booleana("PCD", true)));
 
         Ternario resultado = predicado.Avaliar(Estados(
-            ("CONCORRER_Q", FatoResolvido.NaoAplicavel()),
-            ("PCD", FatoResolvido.Indeterminado())));
+            ("CONCORRER_Q", DadoResolvido.NaoAplicavel()),
+            ("PCD", DadoResolvido.Indeterminado())));
 
         resultado.Should().Be(
             Ternario.Falso,
-            "a cláusula já é impossível pelo átomo não-aplicável — esperar a resposta pendente do outro fato não mudaria o resultado");
+            "a cláusula já é impossível pelo átomo não-aplicável — esperar a resposta pendente do outro dado não mudaria o resultado");
     }
 
     [Fact(DisplayName = "DNF misto: cláusula não-aplicável e cláusula pendente resolvem Indeterminado — os dois estados não colapsam num só")]
@@ -430,21 +430,21 @@ public sealed class PredicadoDnfTests
             (2, Booleana("PCD", true)));
 
         Ternario resultado = predicado.Avaliar(Estados(
-            ("CONCORRER_Q", FatoResolvido.NaoAplicavel()),
-            ("PCD", FatoResolvido.Indeterminado())));
+            ("CONCORRER_Q", DadoResolvido.NaoAplicavel()),
+            ("PCD", DadoResolvido.Indeterminado())));
 
         resultado.Should().Be(
             Ternario.Indeterminado,
             "a primeira cláusula está resolvida em falso, mas a segunda ainda pode virar verdadeira quando o candidato responder");
     }
 
-    [Fact(DisplayName = "O estado vem do discriminador, não da ausência de valor: dois fatos sem valor levam a resultados opostos")]
+    [Fact(DisplayName = "O estado vem do discriminador, não da ausência de valor: dois dados sem valor levam a resultados opostos")]
     public void Estado_VemDoDiscriminador_NaoDaAusenciaDeValor()
     {
         PredicadoDnf predicado = Predicado((1, Categorica("CONCORRER_PCD", Operador.Igual, StringJson("SIM"))));
 
-        Ternario naoAplicavel = predicado.Avaliar(Estados(("CONCORRER_PCD", FatoResolvido.NaoAplicavel())));
-        Ternario indeterminado = predicado.Avaliar(Estados(("CONCORRER_PCD", FatoResolvido.Indeterminado())));
+        Ternario naoAplicavel = predicado.Avaliar(Estados(("CONCORRER_PCD", DadoResolvido.NaoAplicavel())));
+        Ternario indeterminado = predicado.Avaliar(Estados(("CONCORRER_PCD", DadoResolvido.Indeterminado())));
 
         naoAplicavel.Should().Be(Ternario.Falso, "não se aplica — a exigência que depende disso fica dispensada em definitivo");
         indeterminado.Should().Be(Ternario.Indeterminado, "aplica-se e ainda não foi respondido — a exigência segue pendente");

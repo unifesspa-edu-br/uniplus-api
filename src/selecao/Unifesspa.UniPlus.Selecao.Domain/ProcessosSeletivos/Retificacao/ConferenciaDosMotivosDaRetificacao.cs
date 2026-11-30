@@ -83,7 +83,7 @@ public static class ConferenciaDosMotivosDaRetificacao
     };
 
     private static DomainError? RecusaDaAvaliacaoIniciada(MotivoDoDocumento motivo, AndamentoDasFases andamento) =>
-        andamento.Fatos.FasesIniciadas.AvaliacaoComecou(motivo.Lugar)
+        andamento.Dados.FasesIniciadas.AvaliacaoComecou(motivo.Lugar)
             ? new DomainError(
                 MotivoDeDecisaoErrorCodes.AvaliacaoIniciada,
                 $"A avaliação de {motivo.Tipo.Codigo()} nesta fase ou etapa já começou; motivo novo não entra mais.")

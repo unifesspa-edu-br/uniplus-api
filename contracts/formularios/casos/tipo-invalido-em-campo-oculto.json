@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "ESCOLHAS",
+            "dadoCodigo": "ESCOLHAS",
             "regras": {
               "exibicao": [],
               "obrigatoriedade": {
@@ -51,7 +51,7 @@
     "recusasDasEscolhas": [],
     "campos": [
       {
-        "fatoCodigo": "ESCOLHAS",
+        "dadoCodigo": "ESCOLHAS",
         "estado": "NAO_APLICAVEL"
       }
     ]

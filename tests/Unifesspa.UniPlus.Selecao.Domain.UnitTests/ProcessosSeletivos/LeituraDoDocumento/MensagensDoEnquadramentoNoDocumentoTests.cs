@@ -14,7 +14,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class MensagensDoEnquadramentoNoDocumentoTests
 {
     [Theory]
-    [InlineData("", "IGUAL", "CondicaoDnf.FatoObrigatorio")]
+    [InlineData("", "IGUAL", "CondicaoDnf.DadoObrigatorio")]
     [InlineData("DADO_FICTICIO", "DESCONHECIDO", "CondicaoDnf.OperadorInvalido")]
     [InlineData("DADO_FICTICIO", "ALGUM_DE", "CondicaoDnf.FormaIncoerenteComOperador")]
     public void Ler_DefeitoDeForma_UsaMensagemDoDominio(string dado, string operador, string codigo)

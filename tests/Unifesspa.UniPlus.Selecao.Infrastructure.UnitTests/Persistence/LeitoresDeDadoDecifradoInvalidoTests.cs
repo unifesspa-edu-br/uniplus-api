@@ -84,7 +84,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     public async Task GravarAsync_DataForaDoFormato_RecusaSemRepetirOTexto()
     {
         ValorGravadoDaResposta valor = new(new CifraDeTeste("{}"));
-        RespostaDaInscricaoRecord linha = new() { FatoCodigo = "DATA_FICTICIA", Tipo = TipoDoValorDeResposta.Data };
+        RespostaDaInscricaoRecord linha = new() { DadoCodigo = "DATA_FICTICIA", Tipo = TipoDoValorDeResposta.Data };
         DefinicaoDaResposta definicao = new(TipoDoValorDeResposta.Data, false, false);
         JsonElement texto = JsonSerializer.SerializeToElement(Marcador);
 
@@ -99,7 +99,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     public async Task GravarAsync_DataNoFormato_GravaAColuna()
     {
         ValorGravadoDaResposta valor = new(new CifraDeTeste("{}"));
-        RespostaDaInscricaoRecord linha = new() { FatoCodigo = "DATA_FICTICIA", Tipo = TipoDoValorDeResposta.Data };
+        RespostaDaInscricaoRecord linha = new() { DadoCodigo = "DATA_FICTICIA", Tipo = TipoDoValorDeResposta.Data };
         DefinicaoDaResposta definicao = new(TipoDoValorDeResposta.Data, false, false);
 
         await valor.GravarAsync(linha, JsonSerializer.SerializeToElement("2026-10-10"), definicao, null, CancellationToken.None);
@@ -113,7 +113,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
             {
                 Id = Guid.NewGuid(),
                 InscricaoId = Guid.NewGuid(),
-                FatoCodigo = ConjuntoBasicoDaInscricao.Cpf,
+                DadoCodigo = ConjuntoBasicoDaInscricao.Cpf,
                 Origem = OrigemDaResposta.Informada,
                 ValorCifrado = [1, 2, 3],
             },

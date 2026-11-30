@@ -14,7 +14,7 @@ public sealed class SecaoDadosBasicosDoProcessoTests
     [Fact(DisplayName = "Itens enviados para código que o processo não tem seguem sem mescla com o conjunto básico")]
     public void Mesclar_CodigoQueOProcessoNaoTem_NaoMescla()
     {
-        DefinirFatosColetadosCommand pedido = new(_processo.Id, "NAO_EXISTE", []);
+        DefinirDadosColetadosCommand pedido = new(_processo.Id, "NAO_EXISTE", []);
 
         ColetaMesclada mesclada = SecaoDadosBasicosDoProcesso.Mesclar(_processo, CodigoDoFormulario.Criar("NAO_EXISTE").Value!, pedido);
 

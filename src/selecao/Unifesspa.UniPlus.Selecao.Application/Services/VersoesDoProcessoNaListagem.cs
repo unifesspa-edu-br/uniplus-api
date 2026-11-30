@@ -61,10 +61,10 @@ internal static class VersoesDoProcessoNaListagem
     private static void ConferirProtecao(
         EnvelopeReidratado envelope, List<string> basesLegais, ref ClassificacaoDeProtecao maisAlta, ref bool resolvida)
     {
-        FatosDaVersao fatos = FatosDaVersao.De(envelope);
-        ClassificacaoDeProtecao daVersao = fatos.ClassificacaoDoNome();
+        DadosDaVersao dados = DadosDaVersao.De(envelope);
+        ClassificacaoDeProtecao daVersao = dados.ClassificacaoDoNome();
         maisAlta = daVersao > maisAlta ? daVersao : maisAlta;
-        if (fatos.BaseLegalDoNome() is { } baseLegal)
+        if (dados.BaseLegalDoNome() is { } baseLegal)
         {
             basesLegais.Add(baseLegal);
         }

@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// Configuração EF Core de <see cref="OpcaoDoDado"/> (issue #1619) — entidade filha de
-/// <c>ProcessoSeletivo</c>, <c>EntityBase</c> puro, substituída por fato pelo agregado.
+/// <c>ProcessoSeletivo</c>, <c>EntityBase</c> puro, substituída por dado pelo agregado.
 /// </summary>
 public sealed class OpcaoDoDadoConfiguration : IEntityTypeConfiguration<OpcaoDoDado>
 {
@@ -35,7 +35,7 @@ public sealed class OpcaoDoDadoConfiguration : IEntityTypeConfiguration<OpcaoDoD
         builder.Property(o => o.Rotulo).HasMaxLength(OpcaoDoDado.RotuloMaxLength).IsRequired();
         builder.Property(o => o.Ordem).IsRequired();
 
-        // Código único por fato no processo: invariante do agregado, também contra escrita
+        // Código único por dado no processo: invariante do agregado, também contra escrita
         // concorrente e caminho que não passe por ele.
         builder.HasIndex(o => new { o.ProcessoSeletivoId, o.DadoCodigo, o.Codigo })
             .IsUnique()

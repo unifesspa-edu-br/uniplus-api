@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
-/// <summary>Como o valor de um fato é gravado na inscrição.</summary>
+/// <summary>Como o valor de um dado é gravado na inscrição.</summary>
 /// <param name="Identificador">Número de documento: gravado cifrado, nunca em claro nem no comprovante.</param>
 /// <param name="Formato">O formato da resposta de texto no catálogo, como <c>TELEFONE</c>; nulo nos demais tipos.</param>
 /// <param name="CifraIndividual">
@@ -23,8 +23,8 @@ public sealed record DefinicaoDaResposta(
     public int? QuantidadeMinimaDeEscolhas { get; init; }
     public int? QuantidadeMaximaDeEscolhas { get; init; }
 
-    public static int? MinimoEfetivo(string fatoCodigo, int? minimo) =>
-        string.Equals(fatoCodigo, "EDICOES_DO_ENEM", StringComparison.Ordinal) ? 1 : minimo;
+    public static int? MinimoEfetivo(string dadoCodigo, int? minimo) =>
+        string.Equals(dadoCodigo, "EDICOES_DO_ENEM", StringComparison.Ordinal) ? 1 : minimo;
 
     public IEnumerable<FieldError> RecusasDasEscolhas(string campo, JsonElement valor, bool envio = false)
     {
@@ -40,11 +40,11 @@ public sealed record DefinicaoDaResposta(
     public const string ClassificacaoSensivel = "SENSIVEL";
 
     /// <summary>
-    /// Os fatos sensíveis gravados com cifra individual (parecer da DPO de 13/10/2026): a identidade de
-    /// gênero e a orientação sexual. É uma lista de fatos, e não toda a classificação sensível, porque a
-    /// cifra dos demais fatos sensíveis — deficiência, saúde, atendimento — é decisão à parte.
+    /// Os dados sensíveis gravados com cifra individual (parecer da DPO de 13/10/2026): a identidade de
+    /// gênero e a orientação sexual. É uma lista de dados, e não toda a classificação sensível, porque a
+    /// cifra dos demais dados sensíveis — deficiência, saúde, atendimento — é decisão à parte.
     /// </summary>
-    private static readonly HashSet<string> FatosComCifraIndividual = new(["IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"], StringComparer.Ordinal);
+    private static readonly HashSet<string> DadosComCifraIndividual = new(["IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"], StringComparer.Ordinal);
 
     /// <summary>A resposta é gravada cifrada: número de documento ou dado com cifra individual.</summary>
     public bool Cifrada => Identificador || CifraIndividual;
@@ -52,20 +52,20 @@ public sealed record DefinicaoDaResposta(
     /// <summary>A resposta é um município: o código IBGE, com o nome que o Geo conferiu depois do envio.</summary>
     public bool EhMunicipio => Tipo == TipoDoValorDeResposta.Municipio;
 
-    /// <summary>O fato tem cifra individual: está na lista e é classificado como sensível.</summary>
-    public static bool TemCifraIndividual(string? fatoCodigo, string classificacaoProtecao) =>
-        fatoCodigo is not null
+    /// <summary>O dado tem cifra individual: está na lista e é classificado como sensível.</summary>
+    public static bool TemCifraIndividual(string? dadoCodigo, string classificacaoProtecao) =>
+        dadoCodigo is not null
         && string.Equals(classificacaoProtecao, ClassificacaoSensivel, StringComparison.Ordinal)
-        && FatosComCifraIndividual.Contains(fatoCodigo);
+        && DadosComCifraIndividual.Contains(dadoCodigo);
 
-    /// <summary>O fato é um dos que têm cifra individual, qualquer que seja a classificação gravada.</summary>
-    public static bool EhFatoComCifraIndividual(string fatoCodigo) => FatosComCifraIndividual.Contains(fatoCodigo);
+    /// <summary>O dado é um dos que têm cifra individual, qualquer que seja a classificação gravada.</summary>
+    public static bool EhDadoComCifraIndividual(string dadoCodigo) => DadosComCifraIndividual.Contains(dadoCodigo);
 
-    public static DefinicaoDaResposta De(TipoDeCampo tipoDeCampo, string classificacaoProtecao, string? formato = null, string? fatoCodigo = null)
+    public static DefinicaoDaResposta De(TipoDeCampo tipoDeCampo, string classificacaoProtecao, string? formato = null, string? dadoCodigo = null)
     {
-        formato = fatoCodigo is null ? formato : ConjuntoBasicoDaInscricao.FormatoDaResposta(fatoCodigo, formato);
+        formato = dadoCodigo is null ? formato : ConjuntoBasicoDaInscricao.FormatoDaResposta(dadoCodigo, formato);
         bool identificador = string.Equals(classificacaoProtecao, ClassificacaoIdentificador, StringComparison.Ordinal);
-        bool cifra = TemCifraIndividual(fatoCodigo, classificacaoProtecao);
+        bool cifra = TemCifraIndividual(dadoCodigo, classificacaoProtecao);
         return new DefinicaoDaResposta(TipoDe(tipoDeCampo), tipoDeCampo == TipoDeCampo.EscolhaMultipla,
             identificador, tipoDeCampo == TipoDeCampo.Texto ? formato : null, cifra);
     }
@@ -116,8 +116,7 @@ public sealed record DefinicaoDaResposta(
 
     private static JsonElement EnderecoNaFormaCanonica(JsonElement valor) =>
         EnderecoDeclarado.TentarLer(valor, out EnderecoDeclarado endereco)
-        && endereco.CepSomenteDigitos is { } cep && !string.Equals(cep, endereco.Cep, StringComparison.Ordinal)
-            ? (endereco with { Cep = cep }).ParaJson()
+            ? (endereco with { Cep = endereco.CepSomenteDigitos ?? endereco.Cep }).ParaJson()
             : valor;
 
     private bool AceitaEscalar(JsonElement valor) => Tipo switch

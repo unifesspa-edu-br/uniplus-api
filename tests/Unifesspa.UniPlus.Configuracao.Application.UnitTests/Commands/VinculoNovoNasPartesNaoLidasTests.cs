@@ -27,19 +27,19 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("CERTIFICADO", 0)));
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([ModeloFormularioCodigoDaLeitura, VinculoCatalogoErrorCodes.FatoDesativado]);
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("CERTIFICADO");
+        resultado.Errors.Select(static e => e.Error.Code).Should().Contain([ModeloFormularioCodigoDaLeitura, VinculoCatalogoErrorCodes.DadoDesativado]);
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("CERTIFICADO");
     }
 
     [Fact(DisplayName = "O item recusado com o dado que aguarda a aprovação da proteção de dados recebe a recusa do vínculo novo")]
     public async Task Criar_ItemRecusadoComDadoSemProtecaoAprovada_RecusaOVinculo()
     {
-        FatoCandidato pendente = Declarado("DADO_PENDENTE");
-        _cenario.Fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_cenario.Certificado, pendente]);
+        DadoCandidato pendente = Declarado("DADO_PENDENTE");
+        _cenario.Dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [_cenario.Certificado, pendente]);
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("DADO_PENDENTE", 0)));
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoComProtecaoPendente).Should().Equal("DADO_PENDENTE");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoComProtecaoPendente).Should().Equal("DADO_PENDENTE");
     }
 
     [Fact(DisplayName = "O campo de grupo recusado pelo tipo de campo inexistente e com dado desativado recebe a recusa do vínculo novo")]
@@ -49,7 +49,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(ComComposicao(Montar("DECLARA_IRPF_MEMBRO_FAMILIA", 0, "TIPO_INEXISTENTE").NaSecao(null).Construir()));
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("DECLARA_IRPF_MEMBRO_FAMILIA");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("DECLARA_IRPF_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "O campo que a leitura aceitou em grupo recusado e tem dado desativado recebe a recusa do vínculo novo")]
@@ -61,7 +61,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(conteudo);
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("SEM_RENDA_MEMBRO_FAMILIA");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("SEM_RENDA_MEMBRO_FAMILIA");
     }
 
     [Fact(DisplayName = "O dado desativado citado por dois itens recusados é recusado uma só vez")]
@@ -71,7 +71,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
 
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("CERTIFICADO", 0), ItemNaoLido("CERTIFICADO", 1)));
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("CERTIFICADO");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("CERTIFICADO");
     }
 
     [Fact(DisplayName = "O dado que o modelo gravado já vinculava, desativado depois, não recebe a recusa do vínculo novo no item recusado")]
@@ -83,7 +83,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
         Result resultado = await _cenario.AtualizarAsync(existente, Conteudo(ItemNaoLido("CERTIFICADO", 0)), tipo: null);
 
         resultado.Errors.Select(static e => e.Error.Code).Should().Contain(ModeloFormularioCodigoDaLeitura)
-            .And.NotContain(VinculoCatalogoErrorCodes.FatoDesativado);
+            .And.NotContain(VinculoCatalogoErrorCodes.DadoDesativado);
     }
 
     [Fact(DisplayName = "O item recusado que acrescenta, na edição, um dado desativado que o modelo não tinha recebe a recusa do vínculo novo")]
@@ -94,7 +94,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
 
         Result resultado = await _cenario.AtualizarAsync(existente, Conteudo(Item("CERTIFICADO", 0), ItemNaoLido("DATA_NASCIMENTO", 1)), tipo: null);
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("DATA_NASCIMENTO");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("DATA_NASCIMENTO");
     }
 
     [Fact(DisplayName = "O item recusado pela obrigatoriedade com dado que o catálogo não tem recebe a recusa de dado desconhecido")]
@@ -102,7 +102,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
     {
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("DADO_FORA_DO_CATALOGO", 0)));
 
-        Campos(resultado).Should().Contain(("conteudo.itens[0].fatoCodigo", ItemFormularioErrorCodes.FatoDesconhecido));
+        Campos(resultado).Should().Contain(("conteudo.itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido));
     }
 
     [Fact(DisplayName = "O item recusado pela obrigatoriedade com dado de membro de grupo recebe a recusa de dado não coletável")]
@@ -110,7 +110,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
     {
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(ItemNaoLido("DECLARA_IRPF_MEMBRO_FAMILIA", 0)));
 
-        Campos(resultado).Should().Contain(("conteudo.itens[0].fatoCodigo", ItemFormularioErrorCodes.FatoNaoColetavel));
+        Campos(resultado).Should().Contain(("conteudo.itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoNaoColetavel));
     }
 
     [Fact(DisplayName = "O campo de grupo recusado com dado desconhecido ou calculado recebe a recusa do dado na posição do campo")]
@@ -120,9 +120,9 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
             Montar("DADO_FORA_DO_CATALOGO", 0).NaSecao(null).ComObrigatoriedade("INEXISTENTE").Construir(),
             Montar("IDADE", 1).NaSecao(null).ComObrigatoriedade("INEXISTENTE").Construir()));
 
-        Campos(resultado).Where(static c => c.Campo.EndsWith(".fatoCodigo", StringComparison.Ordinal)).Should().Equal(
-            ("conteudo.grupos[0].subitens[0].fatoCodigo", ItemFormularioErrorCodes.FatoDesconhecido),
-            ("conteudo.grupos[0].subitens[1].fatoCodigo", ItemFormularioErrorCodes.FatoNaoColetavel));
+        Campos(resultado).Where(static c => c.Campo.EndsWith(".dadoCodigo", StringComparison.Ordinal)).Should().Equal(
+            ("conteudo.grupos[0].subitens[0].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido),
+            ("conteudo.grupos[0].subitens[1].dadoCodigo", ItemFormularioErrorCodes.DadoNaoColetavel));
     }
 
     [Fact(DisplayName = "A recusa do dado do item recusado sai na posição do pedido, entre as dos itens lidos")]
@@ -131,8 +131,8 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
         Result<Guid> resultado = await _cenario.CriarAsync(Conteudo(
             Item("DADO_FORA_DO_CATALOGO", 0), ItemNaoLido("OUTRO_FORA_DO_CATALOGO", 1), Item("TERCEIRO_FORA_DO_CATALOGO", 2)));
 
-        Campos(resultado).Where(static c => c.Codigo == ItemFormularioErrorCodes.FatoDesconhecido).Select(static c => c.Campo).Should().Equal(
-            "conteudo.itens[0].fatoCodigo", "conteudo.itens[1].fatoCodigo", "conteudo.itens[2].fatoCodigo");
+        Campos(resultado).Where(static c => c.Codigo == ItemFormularioErrorCodes.DadoDesconhecido).Select(static c => c.Campo).Should().Equal(
+            "conteudo.itens[0].dadoCodigo", "conteudo.itens[1].dadoCodigo", "conteudo.itens[2].dadoCodigo");
     }
 
     [Fact(DisplayName = "O dado que o item recusado coleta, sem desativação, grava o modelo sem recusa de vínculo")]
@@ -152,7 +152,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
         Result<Guid> resultado = await _cenario.CriarAsync(
             Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([recusado], []) });
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("DATA_NASCIMENTO");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("DATA_NASCIMENTO");
     }
 
     [Fact(DisplayName = "O documento aceito em grupo de documentos recusado cuja condição cita dado desativado recebe a recusa do vínculo novo")]
@@ -166,7 +166,7 @@ public sealed class VinculoNovoNasPartesNaoLidasTests
         Result<Guid> resultado = await _cenario.CriarAsync(
             Conteudo(Item("CERTIFICADO", 0)) with { ConjuntoDeDocumentos = new ConjuntoDeDocumentosDoModeloInput([], [grupo]) });
 
-        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.FatoDesativado).Should().Equal("DATA_NASCIMENTO");
+        Vinculos(resultado.Errors, VinculoCatalogoErrorCodes.DadoDesativado).Should().Equal("DATA_NASCIMENTO");
     }
 
     private static string ModeloFormularioCodigoDaLeitura => "ModeloFormulario.ObrigatoriedadeInvalida";

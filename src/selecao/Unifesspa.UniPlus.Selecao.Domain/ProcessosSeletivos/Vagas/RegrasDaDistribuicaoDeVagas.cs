@@ -14,18 +14,18 @@ public static class RegrasDaDistribuicaoDeVagas
     internal static Result ConferirSubstituicao(
         ConfiguracaoDeclarada configuracao,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao,
-        FatosDeModalidade fatosDeModalidade)
+        DadosDeModalidade dadosDeModalidade)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        DomainError? recusa = PrimeiraRecusaDaSubstituicao(configuracao, distribuicao, fatosDeModalidade);
+        DomainError? recusa = PrimeiraRecusaDaSubstituicao(configuracao, distribuicao, dadosDeModalidade);
         return recusa is null ? Result.Success() : Result.Failure(recusa);
     }
 
     private static DomainError? PrimeiraRecusaDaSubstituicao(
         ConfiguracaoDeclarada configuracao,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas> distribuicao,
-        FatosDeModalidade fatosDeModalidade)
+        DadosDeModalidade dadosDeModalidade)
     {
         HashSet<string> novosCodigos = [.. distribuicao.SelectMany(static d => d.Modalidades).Select(static m => m.Codigo)];
 
@@ -35,7 +35,7 @@ public static class RegrasDaDistribuicaoDeVagas
             ?? OfertaDeCursoRepetida(distribuicao)
             ?? (HaAcaoQuandoIndeferidoDivergenteEntreOfertas(distribuicao) ? AcaoQuandoIndeferidoDivergente() : null)
             ?? RegraDeAplicabilidadeDivergenteEntreOfertas(distribuicao)
-            ?? ModalidadeCitadaPorExigenciaViva(configuracao, fatosDeModalidade, novosCodigos)
+            ?? ModalidadeCitadaPorExigenciaViva(configuracao, dadosDeModalidade, novosCodigos)
             ?? (OpcoesDeCursoAcimaDasOfertas(configuracao.Vagas.NumeroDeOpcoesDeCurso, distribuicao.Count)
                 ? ErroDeOpcoesDeCursoAcimaDasOfertas()
                 : null);
@@ -94,11 +94,11 @@ public static class RegrasDaDistribuicaoDeVagas
         "ProcessoSeletivo.AcaoQuandoIndeferidoDivergente",
         "O mesmo código de modalidade não pode ter ações divergentes de vaga quando indeferido em ofertas distintas do processo.");
 
-    // Todo fato cujos valores são modalidades referencia por código, então a checagem é precisa: só
+    // Todo dado cujos valores são modalidades referencia por código, então a checagem é precisa: só
     // recusa se um código hoje referenciado por condição viva deixaria de existir.
     private static DomainError? ModalidadeCitadaPorExigenciaViva(
-        ConfiguracaoDeclarada configuracao, FatosDeModalidade fatosDeModalidade, HashSet<string> novosCodigos) =>
-        fatosDeModalidade.Codigos.Any(fato => ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, fato, novosCodigos))
+        ConfiguracaoDeclarada configuracao, DadosDeModalidade dadosDeModalidade, HashSet<string> novosCodigos) =>
+        dadosDeModalidade.Codigos.Any(dado => ReferenciasVivas.ReferenciaDinamicaSeriaInvalidada(configuracao, dado, novosCodigos))
             ? new DomainError(
                 "ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva",
                 "Existe condição de gatilho documental referenciando um código de modalidade que deixaria de ser ofertado — ajuste ou remova a condição antes de redefinir a distribuição de vagas.")

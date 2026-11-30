@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// A proteção que o tratamento de um dado exige: classificação na escala única, finalidade e
-/// hipótese legal da LGPD (ADR-0081, ADR-0136). É a mesma regra do fato do candidato e do tipo de
+/// hipótese legal da LGPD (ADR-0081, ADR-0136). É a mesma regra do dado do candidato e do tipo de
 /// documento: o mesmo vocabulário, o mesmo limite de finalidade e a mesma coerência entre a
 /// classificação e o artigo da LGPD em que a hipótese cabe.
 /// </summary>
@@ -31,7 +31,7 @@ public readonly record struct ProtecaoDeDados(
     /// <summary>
     /// Confere os três eixos e acumula cada recusa (ADR-0125). A hipótese só é conferida contra a
     /// classificação quando as duas são válidas. <paramref name="restricaoDaClassificacao"/> é a
-    /// exigência que só o dono do dado conhece (o fato, pelo domínio dele) e entra na recusa da
+    /// exigência que só o dono do dado conhece (o dado, pelo domínio dele) e entra na recusa da
     /// classificação.
     /// </summary>
     public static Result<ProtecaoDeDados> Validar(
@@ -100,7 +100,7 @@ public readonly record struct ProtecaoDeDados(
 
 /// <summary>
 /// Os códigos de erro que cada dono da proteção dá à recusa de cada eixo, e o sujeito que entra na
-/// mensagem ("do fato", "do tipo de documento").
+/// mensagem ("do dado", "do tipo de documento").
 /// </summary>
 public sealed record RecusasDaProtecao(
     string Sujeito,

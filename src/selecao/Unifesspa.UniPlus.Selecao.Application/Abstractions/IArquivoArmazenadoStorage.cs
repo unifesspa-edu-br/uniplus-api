@@ -38,7 +38,7 @@ public interface IArquivoArmazenadoStorage
     /// <summary>
     /// Grava o conteúdo já validado numa chave que nunca foi (nem será) alvo
     /// de uma URL pre-assinada de PUT — a cópia que torna o arquivo
-    /// confirmado imutável de fato, mesmo que a URL de upload original ainda
+    /// confirmado imutável de dado, mesmo que a URL de upload original ainda
     /// não tenha expirado.
     /// </summary>
     Task SalvarConteudoSeladoAsync(string objectKey, byte[] conteudo, string contentType, CancellationToken cancellationToken = default);

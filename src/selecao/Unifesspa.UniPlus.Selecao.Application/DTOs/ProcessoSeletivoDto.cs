@@ -49,15 +49,15 @@ public sealed record ProcessoSeletivoDto(
     IReadOnlyList<FaseCronogramaDto> CronogramaFases,
     IReadOnlyList<DocumentoExigidoDto> DocumentosExigidos,
     IReadOnlyList<RegraDeComprovacaoDto> RegrasDeComprovacao,
-    ReferenciaTemporalFatosDto? ReferenciaTemporalFatos,
+    ReferenciaTemporalDadosDto? ReferenciaTemporalDados,
     IReadOnlyList<ConfiguracaoDerivacaoDto> RegrasDerivacao,
     // Formulários do processo (UNI-REQ-0144): read-back administrativo do que foi salvo antes
     // da publicação — o GET público projeta só da versão vigente, e não serve para reler a tela de
     // edição. Cada formulário traz os itens e os termos dele.
     IReadOnlyList<FormularioDto> Formularios,
-    // Opções que o processo declara para os fatos cuja fonte de valores é ele, como as edições do
+    // Opções que o processo declara para os dados cuja fonte de valores é ele, como as edições do
     // ENEM admitidas: read-back administrativo. Declarar e coletar são passos
-    // independentes, e o fato coletado só mostra as opções depois que um formulário o coleta.
+    // independentes, e o dado coletado só mostra as opções depois que um formulário o coleta.
     IReadOnlyList<OpcoesDoDadoDto> OpcoesDosDados,
     // Divulgação pública (UNI-REQ-0050): read-back administrativo pelo mesmo motivo
     // do formulário acima — sem ele, a tela de edição não conseguiria reler a
@@ -85,12 +85,12 @@ public sealed record ProcessoSeletivoDto(
 }
 
 /// <summary>
-/// DTO de leitura de <see cref="Domain.ValueObjects.ReferenciaTemporalFatos"/>
+/// DTO de leitura de <see cref="Domain.ValueObjects.ReferenciaTemporalDados"/>
 /// Mesmo formato flat aceito por
-/// <c>DefinirReferenciaTemporalFatosRequest</c> — round-trip GET→PUT direto.
+/// <c>DefinirReferenciaTemporalDadosRequest</c> — round-trip GET→PUT direto.
 /// <see langword="null"/> é o estado válido "nenhuma política configurada".
 /// </summary>
-public sealed record ReferenciaTemporalFatosDto(CodigoComRotulo<ReferenciaTipo> Tipo, DateOnly? Data, Guid? FaseId);
+public sealed record ReferenciaTemporalDadosDto(CodigoComRotulo<ReferenciaTipo> Tipo, DateOnly? Data, Guid? FaseId);
 
 /// <summary>
 /// DTO de leitura do número de opções de curso do processo (1 ou 2). Mesmo formato do corpo de

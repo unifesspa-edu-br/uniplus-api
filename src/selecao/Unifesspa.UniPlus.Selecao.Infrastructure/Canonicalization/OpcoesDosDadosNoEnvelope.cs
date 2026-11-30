@@ -15,7 +15,7 @@ internal static class OpcoesDosDadosNoEnvelope
             ["dadoCodigo"] = dado.DadoCodigo,
             ["opcoes"] = new JsonArray([.. dado.Opcoes.OrderBy(static opcao => opcao.Ordem).Select(static opcao => (JsonNode)new JsonObject
                 { ["codigo"] = opcao.Codigo, ["rotulo"] = opcao.Rotulo })]),
-            ["quantidadeMinimaDeEscolhas"] = dado.DadoCodigo == EdicoesDoEnem.Fato ? 1 : dado.QuantidadeMinimaDeEscolhas,
+            ["quantidadeMinimaDeEscolhas"] = dado.DadoCodigo == EdicoesDoEnem.Dado ? 1 : dado.QuantidadeMinimaDeEscolhas,
             ["quantidadeMaximaDeEscolhas"] = dado.QuantidadeMaximaDeEscolhas,
         })]);
 

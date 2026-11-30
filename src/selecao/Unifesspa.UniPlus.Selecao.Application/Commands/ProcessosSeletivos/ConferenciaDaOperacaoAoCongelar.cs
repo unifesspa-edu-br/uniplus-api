@@ -6,7 +6,7 @@ using Kernel.Results;
 
 /// <summary>O que a conferência da operação resolveu, e as causas que recusaram o que ela não resolveu.</summary>
 internal sealed record OperacaoConferida(
-    DocumentosConferidos Documentos, FatosConferidos Fatos, CondicoesConferidas Condicoes)
+    DocumentosConferidos Documentos, DadosConferidos Dados, CondicoesConferidas Condicoes)
 {
     /// <summary>As causas que apontam o documento da configuração: o edital e os documentos, na ordem da conferência.</summary>
     public IReadOnlyList<FieldError> CausasDosDocumentos => Documentos.Causas;
@@ -14,8 +14,8 @@ internal sealed record OperacaoConferida(
     /// <summary>As causas que apontam o campo do pedido, e não o documento da configuração.</summary>
     public IReadOnlyList<FieldError> CausasDoPedido => Documentos.CausasDoPedido;
 
-    /// <summary>As causas dos fatos que a versão congela.</summary>
-    public IReadOnlyList<FieldError> CausasDosFatos => Fatos.Causas;
+    /// <summary>As causas dos dados que a versão congela.</summary>
+    public IReadOnlyList<FieldError> CausasDosDados => Dados.Causas;
 
     /// <summary>As diferenças do documento que o corte da retificação recusa, já com o ponteiro do documento enviado.</summary>
     public IReadOnlyList<FieldError> CausasDoCorte => Condicoes.Alteracoes;
@@ -28,10 +28,10 @@ internal sealed record OperacaoConferida(
 }
 
 /// <summary>
-/// O que só a operação confere sobre a configuração já conferida: o edital e os documentos, os fatos que a versão congela e,
+/// O que só a operação confere sobre a configuração já conferida: o edital e os documentos, os dados que a versão congela e,
 /// na retificação, as condições dela.
 /// Cada conferência roda sempre e acumula a sua causa; só deixa de rodar a que lê o dado que
-/// outra recusou (<see cref="ConferenciaDosDocumentosDaOperacao"/> e <see cref="ConferenciaDosFatosDaVersao"/>).
+/// outra recusou (<see cref="ConferenciaDosDocumentosDaOperacao"/> e <see cref="ConferenciaDosDadosDaVersao"/>).
 /// </summary>
 public sealed class ConferenciaDaOperacaoAoCongelar(
     ConferenciaDosDocumentosDaOperacao documentos,
@@ -46,11 +46,11 @@ public sealed class ConferenciaDaOperacaoAoCongelar(
         CancellationToken cancellationToken)
     {
         DocumentosConferidos doEdital = await documentos.ConferirAsync(processo, edital, ato, origem, lidos, cancellationToken).ConfigureAwait(false);
-        FatosConferidos dosFatos = ConferenciaDosFatosDaVersao.Conferir(processo, lidos);
+        DadosConferidos dosDados = ConferenciaDosDadosDaVersao.Conferir(processo, lidos);
         CondicoesConferidas dasCondicoes = await origem
             .ConferirCondicoesAsync(condicoes, processo, ato.Publicacao, cancellationToken)
             .ConfigureAwait(false);
 
-        return new OperacaoConferida(doEdital, dosFatos, dasCondicoes);
+        return new OperacaoConferida(doEdital, dosDados, dasCondicoes);
     }
 }

@@ -59,5 +59,5 @@ public sealed class DeclaracaoDoModeloNaEscritaTests
         CriarModeloFormularioCommandHandler.Handle(
             new CriarModeloFormularioCommand(
                 "HABILITACAO_MEDICINA", declaracao, new DescritivoDoModeloInput("Habilitação Medicina", null, null), Conteudo(Item("CERTIFICADO", 0))),
-            _cenario.Repository, _cenario.Fatos, _cenario.Termos, _cenario.Tipos, _cenario.UnitOfWork, CancellationToken.None);
+            _cenario.Repository, _cenario.Dados, _cenario.Termos, _cenario.Tipos, _cenario.UnitOfWork, CancellationToken.None);
 }

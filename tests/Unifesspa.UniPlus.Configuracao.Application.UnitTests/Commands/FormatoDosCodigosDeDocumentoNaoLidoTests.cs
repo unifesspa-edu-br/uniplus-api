@@ -51,17 +51,17 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
             ($"{Documento}.faseCodigo", ModeloFormularioErrorCodes.EntradaMalformada));
     }
 
-    [Fact(DisplayName = "A opção e o fato da exigência por opção fora do formato são recusados no documento que a leitura recusou")]
-    public void Ler_DocumentoNaoLidoComExigenciaPorOpcaoForaDoFormato_RecusaOFatoEAOpcao()
+    [Fact(DisplayName = "A opção e o dado da exigência por opção fora do formato são recusados no documento que a leitura recusou")]
+    public void Ler_DocumentoNaoLidoComExigenciaPorOpcaoForaDoFormato_RecusaODadoEAOpcao()
     {
         DocumentoExigidoDoModeloInput documento = Documentos("INSCRICAO", "LAUDO_MEDICO") with
         {
             Quando = [[]],
-            PorOpcao = new ExigenciaPorOpcaoInput("fato-ficticio", ["opcao-ficticia"]),
+            PorOpcao = new ExigenciaPorOpcaoInput("dado-ficticio", ["opcao-ficticia"]),
         };
 
         DaLeitura(ComDocumentos([documento], [])).Select(static r => r.Campo).Should().Equal(
-            $"{Documento}.quando[0]", $"{Documento}.porOpcao.fatoCodigo", $"{Documento}.porOpcao.exceto[0]");
+            $"{Documento}.quando[0]", $"{Documento}.porOpcao.dadoCodigo", $"{Documento}.porOpcao.exceto[0]");
     }
 
     [Fact(DisplayName = "O documento lido de um grupo de documentos recusado tem o tipo fora do formato recusado junto com o grupo")]
@@ -126,7 +126,7 @@ public sealed class FormatoDosCodigosDeDocumentoNaoLidoTests
         DocumentoExigidoDoModeloInput documento = Documentos("INSCRICAO", "LAUDO_MEDICO") with
         {
             Quando = [[]],
-            PorOpcao = new ExigenciaPorOpcaoInput("FATO_VALIDO", [null, "opcao-ficticia"]),
+            PorOpcao = new ExigenciaPorOpcaoInput("DADO_VALIDO", [null, "opcao-ficticia"]),
         };
 
         DaLeitura(ComDocumentos([documento], [])).Select(static r => r.Campo).Should().Equal(

@@ -27,7 +27,7 @@ O problema é garantir que cada resposta administrativa exponha só os itens que
 - Um mecanismo único, integrado à permissão, sem endpoint nem DTO por permissão.
 - O arquivo (documento enviado) tem permissão própria, separada da do dado (campo e resposta).
 - O dado protegido segue a regra de acesso auditado do arquivo.
-- Fatos cadastrados em tempo de execução são protegidos sem código novo.
+- Dados cadastrados em tempo de execução são protegidos sem código novo.
 - Os próximos módulos que mostram dado da pessoa (Ingresso, concessão de benefício e de bolsa, concurso) usam o mesmo mecanismo.
 - Falha fechada: o que não tem classificação, permissão ou base legal não sai.
 
@@ -103,8 +103,8 @@ Um único resolvedor responde qual é a proteção de cada item:
 | Item | Classificação | Conhecida em |
 |---|---|---|
 | Coluna fixa | declarada no modelo do EF | compilação |
-| Fato coletado | a do fato, congelada na publicação | publicação |
-| Fato derivado | a do derivado, congelada na publicação ([ADR-0154](0154-classificacao-da-modalidade-e-dos-opt-ins.md)) | publicação |
+| Dado coletado | a do fato, congelada na publicação | publicação |
+| Dado derivado | a do derivado, congelada na publicação ([ADR-0154](0154-classificacao-da-modalidade-e-dos-opt-ins.md)) | publicação |
 | Arquivo | a da exigência, congelada do tipo de documento (UNI-REQ-0183) | publicação |
 | Valor derivado no DTO | declarada onde o valor nasce, com a transformação | compilação |
 

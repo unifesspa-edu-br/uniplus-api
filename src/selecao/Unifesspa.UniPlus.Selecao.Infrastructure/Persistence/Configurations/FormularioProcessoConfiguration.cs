@@ -118,7 +118,7 @@ public sealed class PaginaDoFormularioConfiguration : IEntityTypeConfiguration<P
             .HasConversion(ConversoresDeRegras.Predicado, ConversoresDeRegras.ComparadorDePredicado)
             .HasColumnType("jsonb");
         builder.Ignore(e => e.Estrutura);
-        builder.Ignore(e => e.FatosCitados);
+        builder.Ignore(e => e.DadosCitados);
         builder.Ignore(e => e.Condicoes);
 
         builder.HasIndex(e => new { e.FormularioProcessoId, e.Codigo })

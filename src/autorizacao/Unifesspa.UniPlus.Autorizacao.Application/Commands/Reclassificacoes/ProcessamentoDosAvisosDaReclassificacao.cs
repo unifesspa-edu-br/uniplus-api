@@ -8,9 +8,9 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// A rotina dos avisos da reclassificação: envia, num comando por fato, o aviso das reclassificações e das divergências
+/// A rotina dos avisos da reclassificação: envia, num comando por dado, o aviso das reclassificações e das divergências
 /// que ainda não têm linha em <c>avisos_da_reclassificacao</c>. Com mais de uma instância, só a que inicia a execução
-/// única processa. A falha de um fato não impede os demais, e o fato que falhou volta no ciclo seguinte.
+/// única processa. A falha de um dado não impede os demais, e o dado que falhou volta no ciclo seguinte.
 /// </summary>
 public sealed partial class ProcessamentoDosAvisosDaReclassificacao
 {
@@ -36,7 +36,7 @@ public sealed partial class ProcessamentoDosAvisosDaReclassificacao
         _logger = logger;
     }
 
-    /// <summary>Envia os avisos pendentes e devolve quantos fatos foram avisados; com outra instância na rotina, pula.</summary>
+    /// <summary>Envia os avisos pendentes e devolve quantos dados foram avisados; com outra instância na rotina, pula.</summary>
     public async Task<int> ExecutarAsync(CancellationToken cancellationToken)
     {
         IAsyncDisposable? execucao = await _execucaoUnica.TentarIniciarAsync(NomeDaRotina, cancellationToken).ConfigureAwait(false);
@@ -53,35 +53,35 @@ public sealed partial class ProcessamentoDosAvisosDaReclassificacao
 
     private async Task<int> AvisarTodosAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoSemAviso> fatos = await _reclassificacoes.ListarFatosSemAvisoAsync(LimiteDoCiclo, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoSemAviso> dados = await _reclassificacoes.ListarDadosSemAvisoAsync(LimiteDoCiclo, cancellationToken).ConfigureAwait(false);
         int avisados = 0;
 
-        foreach (FatoSemAviso fato in fatos)
+        foreach (DadoSemAviso dado in dados)
         {
-            avisados += await AvisarAsync(fato, cancellationToken).ConfigureAwait(false);
+            avisados += await AvisarAsync(dado, cancellationToken).ConfigureAwait(false);
         }
 
         return avisados;
     }
 
-    private async Task<int> AvisarAsync(FatoSemAviso fato, CancellationToken cancellationToken)
+    private async Task<int> AvisarAsync(DadoSemAviso dado, CancellationToken cancellationToken)
     {
         try
         {
             Result<bool> resultado = await _bus
-                .Send(new EnviarAvisoDaReclassificacaoCommand(fato.Origem, fato.Id), cancellationToken)
+                .Send(new EnviarAvisoDaReclassificacaoCommand(dado.Origem, dado.Id), cancellationToken)
                 .ConfigureAwait(false);
 
             return resultado.IsSuccess && resultado.Value ? 1 : 0;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LogFalhaAoAvisar(_logger, fato.Origem.ToString(), fato.Id, ex);
+            LogFalhaAoAvisar(_logger, dado.Origem.ToString(), dado.Id, ex);
 
             return 0;
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível avisar o fato {Origem} {FatoId} da reclassificação")]
-    private static partial void LogFalhaAoAvisar(ILogger logger, string origem, Guid fatoId, Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Não foi possível avisar o dado {Origem} {DadoId} da reclassificação")]
+    private static partial void LogFalhaAoAvisar(ILogger logger, string origem, Guid dadoId, Exception exception);
 }

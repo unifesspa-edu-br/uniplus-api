@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -63,7 +63,7 @@ public sealed class ProcessoSeletivoPublicarTests
         versao.VigenteAPartirDe.Should().Be(instante);
         versao.AtoCriadorId.Version.Should().Be(7, "Guid v7 — o id carrega o instante, e é ordenável por ele (ADR-0032)");
 
-        // O id do ato e a vigência da versão descrevem o mesmo fato: se cada um viesse de
+        // O id do ato e a vigência da versão descrevem o mesmo dado: se cada um viesse de
         // uma leitura de relógio própria, discordariam. O timestamp embutido no v7 tem
         // resolução de milissegundo — é a granularidade em que a igualdade é verificável.
         DateTimeOffset instanteNoId = InstanteDoGuidV7(versao.AtoCriadorId);
@@ -98,7 +98,7 @@ public sealed class ProcessoSeletivoPublicarTests
         evento.HashEdital.Should().Be(HashFixo);
         evento.OccurredOn.Should().Be(
             versao.VigenteAPartirDe,
-            "o fato ocorreu no instante do SISTEMA — o mesmo que ordena as versões (ADR-0104)");
+            "o dado ocorreu no instante do SISTEMA — o mesmo que ordena as versões (ADR-0104)");
     }
 
     [Fact(DisplayName = "Publicacao_RecusaSemParametrosObrigatorios — processo sem etapas recusa com checklist de pendências (CA-03)")]
@@ -162,7 +162,7 @@ public sealed class ProcessoSeletivoPublicarTests
         {
             "etapas" => processo.DefinirEtapas([EtapaDaProvaObjetiva("Nova Etapa", CaraterEtapa.Classificatoria, 1m)]),
             "atendimentoEspecializado" => processo.DefinirAtendimentoEspecializado(AtendimentoEspecializado.Criar([], [], []).Value!),
-            "distribuicaoVagas" => processo.DefinirDistribuicaoVagas([], FatosDeModalidadeDeTeste.DoCatalogo),
+            "distribuicaoVagas" => processo.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo),
             "fada" => processo.DefinirFada(aplica: false, configuracao: null),
             "criteriosDesempate" => processo.DefinirCriteriosDesempate([]),
             "classificacao" => processo.DefinirClassificacao(ClassificacaoImportada()),

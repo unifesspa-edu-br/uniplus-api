@@ -56,13 +56,13 @@ public sealed class ModeloFormularioEstruturaECicloDeVidaTests
     public void ItensAcimaDoTeto_Recusa()
     {
         Result<ModeloFormulario> modelo = Criar(
-            DeOutraFaseObrigatoria, Conteudo([.. Enumerable.Range(0, FormaDoItem.MaximoDeItens + 1).Select(static i => Item($"FATO_{i}", i))]));
+            DeOutraFaseObrigatoria, Conteudo([.. Enumerable.Range(0, FormaDoItem.MaximoDeItens + 1).Select(static i => Item($"DADO_{i}", i))]));
 
         modelo.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ItemFormularioErrorCodes.ItensEmExcesso);
     }
 
-    [Fact(DisplayName = "Fatos que diferem por espaço são distintos")]
-    public void FatoDiferentePorEspaco_NaoRepete()
+    [Fact(DisplayName = "Dados que diferem por espaço são distintos")]
+    public void DadoDiferentePorEspaco_NaoRepete()
     {
         Result<ModeloFormulario> modelo = Criar(DeOutraFaseObrigatoria, Conteudo([Item("CERTIFICADO", 0), Item("CERTIFICADO ", 1)]));
 

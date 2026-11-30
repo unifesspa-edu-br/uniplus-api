@@ -58,7 +58,7 @@ internal static class ProcessoParaCongelarPorAssunto
             .ComAplicabilidade(new AplicabilidadeDaExigencia(aplicabilidade, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, consequencia, [DocumentoExigidoBaseLegal.Criar("Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
         Gravar(processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]));
@@ -84,7 +84,7 @@ internal static class ProcessoParaCongelarPorAssunto
             },
             40).Value!;
 
-        Gravar(processo.DefinirDistribuicaoVagas([ProcessoConformeFactory.Oferta(oferta.OfertaCursoOrigemId, modalidade: cota)], FatosDeModalidadeDeTeste.DoCatalogo));
+        Gravar(processo.DefinirDistribuicaoVagas([ProcessoConformeFactory.Oferta(oferta.OfertaCursoOrigemId, modalidade: cota)], DadosDeModalidadeDeTeste.DoCatalogo));
     }
 
     internal static EtapaProcesso EtapaDeProva(string nome, int ordem, string? faseCodigo) =>

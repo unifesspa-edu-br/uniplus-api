@@ -7,25 +7,25 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// O que o avaliador recebe além da descrição do formulário: as respostas do candidato, as páginas
-/// que ele já concluiu, os fatos já conhecidos de fora do formulário — os coletados por um
+/// que ele já concluiu, os dados já conhecidos de fora do formulário — os coletados por um
 /// formulário anterior e os derivados pelo sistema, como o grupo da convocação — e o envio das
 /// respostas, de que se contam os limites da faixa de data.
 /// </summary>
 /// <remarks>
-/// Uma resposta a fato que o formulário não produz é ignorada: a descrição é a autoridade sobre o
-/// que existe, e uma resposta órfã não cria fato. O envio é explícito para a avaliação continuar
+/// Uma resposta a dado que o formulário não produz é ignorada: a descrição é a autoridade sobre o
+/// que existe, e uma resposta órfã não cria dado. O envio é explícito para a avaliação continuar
 /// função pura, sem relógio: nulo quando não há envio, como na simulação que não o informa, e o
 /// limite contado do envio fica indeterminado.
 /// </remarks>
 public sealed record EntradaAvaliacaoFormulario(
     IReadOnlyDictionary<string, JsonElement> Respostas,
     IReadOnlySet<string> PaginasConcluidas,
-    IReadOnlyDictionary<string, FatoResolvido> FatosConhecidos,
+    IReadOnlyDictionary<string, DadoResolvido> DadosConhecidos,
     EnvioDasRespostas? Envio,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaRespondida>>? RespostasDosGrupos = null)
 {
     public static EntradaAvaliacaoFormulario SoComRespostas(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        new(respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), null);
+        new(respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), null);
 }
 
 /// <summary>
@@ -49,9 +49,9 @@ public sealed record OcorrenciaRespondida(string Id, IReadOnlyDictionary<string,
     public string Id { get; } = !string.IsNullOrWhiteSpace(Id) ? Id : throw new ArgumentException("A ocorrência precisa de identidade.", nameof(Id));
 }
 
-/// <summary>O resultado da avaliação: o estado final de cada fato, de cada seção, de cada item, de cada termo e de cada grupo.</summary>
+/// <summary>O resultado da avaliação: o estado final de cada dado, de cada seção, de cada item, de cada termo e de cada grupo.</summary>
 public sealed record AvaliacaoFormulario(
-    IReadOnlyDictionary<string, FatoResolvido> Fatos,
+    IReadOnlyDictionary<string, DadoResolvido> Dados,
     IReadOnlyList<AvaliacaoItem> Itens,
     IReadOnlyList<AvaliacaoTermo> Termos,
     IReadOnlyList<AvaliacaoGrupo> Grupos,
@@ -93,7 +93,7 @@ public sealed record OpcoesVigentes
 /// <summary>
 /// A avaliação de um grupo repetível: se aparece, se é obrigatório, se a contagem de ocorrências cabe
 /// no mínimo e no máximo, se o grupo que inclui o candidato tem exatamente uma ocorrência dele, o
-/// estado do grupo inteiro e cada ocorrência avaliada. Os fatos de membro não entram nos fatos do
+/// estado do grupo inteiro e cada ocorrência avaliada. Os dados de membro não entram nos dados do
 /// candidato: ficam em cada ocorrência.
 /// </summary>
 /// <remarks>
@@ -107,28 +107,28 @@ public sealed record AvaliacaoGrupo(
     string PaginaCodigo,
     Ternario Visivel,
     Ternario Obrigatorio,
-    EstadoFato Estado,
+    EstadoDado Estado,
     bool ContagemValida,
     bool OcorrenciaDoCandidatoValida,
     IReadOnlyList<AvaliacaoOcorrencia> Ocorrencias);
 
 /// <summary>
-/// Uma ocorrência avaliada: a identidade, a avaliação de cada subitem, o estado de cada fato de membro
+/// Uma ocorrência avaliada: a identidade, a avaliação de cada subitem, o estado de cada dado de membro
 /// dela e o estado da ocorrência — resolvida quando nenhum subitem ficou pendente.
 /// </summary>
 public sealed record AvaliacaoOcorrencia(
     string Id,
     IReadOnlyList<AvaliacaoItem> Itens,
-    IReadOnlyDictionary<string, FatoResolvido> Fatos,
-    EstadoFato Estado);
+    IReadOnlyDictionary<string, DadoResolvido> Dados,
+    EstadoDado Estado);
 
 /// <summary>
 /// A avaliação de um item: se aparece, se é obrigatório, quais restrições a resposta viola e se a
-/// resposta impede a inscrição. Uma resposta que viola restrição não vale — o fato do item é
+/// resposta impede a inscrição. Uma resposta que viola restrição não vale — o dado do item é
 /// resolvido como se não houvesse resposta.
 /// </summary>
 public sealed record AvaliacaoItem(
-    string FatoCodigo,
+    string DadoCodigo,
     string PaginaCodigo,
     Ternario Visivel,
     Ternario Obrigatorio,

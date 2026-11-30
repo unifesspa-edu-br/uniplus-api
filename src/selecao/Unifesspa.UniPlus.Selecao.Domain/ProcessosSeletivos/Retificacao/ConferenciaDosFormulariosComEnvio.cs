@@ -12,16 +12,16 @@ public static class ConferenciaDosFormulariosComEnvio
 {
     private const string FormulariosNoDocumento = "formularios";
 
-    public static IReadOnlyList<FieldError> Conferir(IEnumerable<CodigoDoFormulario> formulariosNovos, FatosDaExecucao fatos)
+    public static IReadOnlyList<FieldError> Conferir(IEnumerable<CodigoDoFormulario> formulariosNovos, DadosDaExecucao dados)
     {
         ArgumentNullException.ThrowIfNull(formulariosNovos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         HashSet<CodigoDoFormulario> novos = [.. formulariosNovos];
 
         return
         [
-            .. fatos.FormulariosComEnvio
+            .. dados.FormulariosComEnvio
                 .Where(codigo => !novos.Contains(codigo))
                 .OrderBy(static codigo => codigo, CodigoDoFormulario.OrdemOrdinal)
                 .Select(Recusa),

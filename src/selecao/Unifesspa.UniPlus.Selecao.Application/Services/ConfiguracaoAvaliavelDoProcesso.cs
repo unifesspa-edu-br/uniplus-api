@@ -28,7 +28,7 @@ public static class ConfiguracaoAvaliavelDoProcesso
             avaliavel.Definicao,
             avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoViva(processo),
-            processo.FatosColetados,
+            processo.DadosColetados,
             processo.GruposColetados,
             [.. processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades)],
             processo.CronogramaFases,

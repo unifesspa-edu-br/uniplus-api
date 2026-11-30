@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Monta o contexto de proteção das exigências que o painel de conformidade, a publicação e a
-/// retificação avaliam do mesmo jeito: a classificação dos fatos derivados e a proteção efetiva de
-/// cada exigência. O fato derivado que a versão vigente já congelou mantém o que ela congelou, e só o
+/// retificação avaliam do mesmo jeito: a classificação dos dados derivados e a proteção efetiva de
+/// cada exigência. O dado derivado que a versão vigente já congelou mantém o que ela congelou, e só o
 /// derivado que a versão não tem sai do catálogo de hoje (ADR-0154). A efetiva é a que o tipo de documento tem no cadastro agora, e não a copiada
 /// quando a exigência foi gravada, porque o tipo pode ter sido reclassificado no intervalo; na
 /// retificação, a exigência que a versão vigente já tem (mesmo id, mesmo tipo) mantém a proteção
@@ -47,22 +47,22 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
     public static ProtecaoVigenteDoProcesso Montar(
         ProcessoSeletivo processo,
         IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos,
-        IReadOnlyList<FatoCandidatoView> catalogoDeFatos,
+        IReadOnlyList<DadoCandidatoView> catalogoDeDados,
         CongeladoNaVersaoVigente? daVersaoVigente)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(tiposVivos);
-        ArgumentNullException.ThrowIfNull(catalogoDeFatos);
+        ArgumentNullException.ThrowIfNull(catalogoDeDados);
 
-        IReadOnlyDictionary<string, FatoDerivadoCongelado> derivados =
-            CongelamentoDosFatosDerivados.Resolver(catalogoDeFatos, daVersaoVigente?.FatosDerivados);
+        IReadOnlyDictionary<string, DadoDerivadoCongelado> derivados =
+            CongelamentoDosDadosDerivados.Resolver(catalogoDeDados, daVersaoVigente?.DadosDerivados);
 
         return new ProtecaoVigenteDoProcesso(
             new ProtecaoVigenteDasExigencias(
                 ClassificacaoDosDerivados(derivados),
                 ProtecaoDeCadaExigencia(processo, tiposVivos, daVersaoVigente),
-                DerivadosSemProtecaoAprovada(catalogoDeFatos, derivados),
-                ExigenciasRecusadasPelaAprovacao(processo, tiposVivos, catalogoDeFatos)),
+                DerivadosSemProtecaoAprovada(catalogoDeDados, derivados),
+                ExigenciasRecusadasPelaAprovacao(processo, tiposVivos, catalogoDeDados)),
             derivados);
     }
 
@@ -96,10 +96,10 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
             : null;
     }
 
-    private static Dictionary<string, ClassificacaoDeProtecao> ClassificacaoDosDerivados(IReadOnlyDictionary<string, FatoDerivadoCongelado> derivados)
+    private static Dictionary<string, ClassificacaoDeProtecao> ClassificacaoDosDerivados(IReadOnlyDictionary<string, DadoDerivadoCongelado> derivados)
     {
         Dictionary<string, ClassificacaoDeProtecao> classificacao = [];
-        foreach (FatoDerivadoCongelado derivado in derivados.Values)
+        foreach (DadoDerivadoCongelado derivado in derivados.Values)
         {
             if (ClassificacoesDeProtecao.TryAnalisar(derivado.ClassificacaoProtecao, out ClassificacaoDeProtecao nivel))
             {
@@ -111,31 +111,31 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
     }
 
     private static HashSet<string> DerivadosSemProtecaoAprovada(
-        IReadOnlyList<FatoCandidatoView> catalogoDeFatos, IReadOnlyDictionary<string, FatoDerivadoCongelado> derivados) =>
+        IReadOnlyList<DadoCandidatoView> catalogoDeDados, IReadOnlyDictionary<string, DadoDerivadoCongelado> derivados) =>
         new(
-            catalogoDeFatos
-                .Where(f => !f.ProtecaoAprovada && f.OrigemValor == OrigemFato.Calculado)
+            catalogoDeDados
+                .Where(f => !f.ProtecaoAprovada && f.OrigemValor == OrigemDado.Calculado)
                 .Select(static f => f.Codigo)
                 .Where(codigo => !derivados.ContainsKey(codigo)),
             StringComparer.Ordinal);
 
     private static HashSet<Guid> ExigenciasRecusadasPelaAprovacao(
-        ProcessoSeletivo processo, IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos, IReadOnlyList<FatoCandidatoView> catalogoDeFatos)
+        ProcessoSeletivo processo, IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos, IReadOnlyList<DadoCandidatoView> catalogoDeDados)
     {
-        HashSet<string> fatosPendentes = [.. catalogoDeFatos.Where(static f => !f.ProtecaoAprovada).Select(static f => f.Codigo)];
+        HashSet<string> dadosPendentes = [.. catalogoDeDados.Where(static f => !f.ProtecaoAprovada).Select(static f => f.Codigo)];
 
         return
         [
             .. processo.DocumentosExigidos
                 .Where(exigencia => !tiposVivos.TryGetValue(exigencia.TipoDocumentoOrigemId, out TipoDocumentoView? tipo)
                     || !tipo.ProtecaoAprovada
-                    || exigencia.FatosComprovados.Any(fatosPendentes.Contains))
+                    || exigencia.DadosComprovados.Any(dadosPendentes.Contains))
                 .Select(static exigencia => exigencia.Id),
         ];
     }
 
     /// <summary>
-    /// O que a versão vigente congelou — as exigências, por id, com o tipo e a proteção, e os fatos
+    /// O que a versão vigente congelou — as exigências, por id, com o tipo e a proteção, e os dados
     /// derivados —; nulo quando o processo não tem versão ou a versão não se reidrata (a retificação
     /// recusa essa por conta própria).
     /// </summary>
@@ -160,22 +160,22 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
                     static e => new ExigenciaCongelada(
                         e.TipoDocumentoOrigemId,
                         new ProtecaoDoDocumento(e.ClassificacaoProtecao, e.FinalidadeTratamento, e.HipoteseLegal))),
-                vigente.Value!.DadosDeCatalogo.FatosDerivadosCongelados!);
+                vigente.Value!.DadosDeCatalogo.DadosDerivadosCongelados!);
     }
 }
 
 /// <summary>O tipo de documento e a proteção que uma exigência da versão vigente congelou.</summary>
 internal sealed record ExigenciaCongelada(Guid TipoDocumentoOrigemId, ProtecaoDoDocumento Protecao);
 
-/// <summary>As exigências e os fatos derivados que a versão vigente congelou.</summary>
+/// <summary>As exigências e os dados derivados que a versão vigente congelou.</summary>
 internal sealed record CongeladoNaVersaoVigente(
     IReadOnlyDictionary<Guid, ExigenciaCongelada> Exigencias,
-    IReadOnlyDictionary<string, FatoDerivadoCongelado> FatosDerivados);
+    IReadOnlyDictionary<string, DadoDerivadoCongelado> DadosDerivados);
 
 /// <summary>
-/// A proteção do processo no momento de avaliar ou congelar: a das exigências, com que se confere o fato
-/// comprovado, e os fatos derivados que a versão congela.
+/// A proteção do processo no momento de avaliar ou congelar: a das exigências, com que se confere o dado
+/// comprovado, e os dados derivados que a versão congela.
 /// </summary>
 internal sealed record ProtecaoVigenteDoProcesso(
     ProtecaoVigenteDasExigencias Exigencias,
-    IReadOnlyDictionary<string, FatoDerivadoCongelado> FatosDerivados);
+    IReadOnlyDictionary<string, DadoDerivadoCongelado> DadosDerivados);

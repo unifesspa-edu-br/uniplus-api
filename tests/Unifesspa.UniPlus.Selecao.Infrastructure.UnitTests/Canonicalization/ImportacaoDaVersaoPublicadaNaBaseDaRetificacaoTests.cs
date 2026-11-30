@@ -39,8 +39,8 @@ public sealed class ImportacaoDaVersaoPublicadaNaBaseDaRetificacaoTests
     {
         Conformidade = null,
         DocumentosExigidos = [],
-        ReferenciaTemporalFatos = null,
-        MetadadosFatosCongelados = null,
+        ReferenciaTemporalDados = null,
+        MetadadosDadosCongelados = null,
         Formularios = [],
         TermosExigidos = [],
     };
@@ -59,15 +59,15 @@ public sealed class ImportacaoDaVersaoPublicadaNaBaseDaRetificacaoTests
 
     private static BlocosDeColeta Coleta() => new()
     {
-        FatosColetados = [],
+        DadosColetados = [],
         ValoresSelecionaveis = new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>(),
         GruposColetados = [],
         AgregadosDosGrupos = [],
         RegrasDerivacao = [],
-        VersaoInterpretador = CalculoDosFatosDerivados.VersaoSemantica,
-        ApresentacaoDosPressupostos = new Dictionary<string, ApresentacaoDoFato>(),
+        VersaoInterpretador = CalculoDosDadosDerivados.VersaoSemantica,
+        ApresentacaoDosPressupostos = new Dictionary<string, ApresentacaoDoDado>(),
         TiposDeAtoCongelados = new Dictionary<string, TipoDeAtoCongelado>(),
-        FatosDerivadosCongelados = new Dictionary<string, FatoDerivadoCongelado>(),
+        DadosDerivadosCongelados = new Dictionary<string, DadoDerivadoCongelado>(),
     };
 
     [Fact(DisplayName = "A configuração da base carrega a importação e a primeira fase que o envelope congelou")]

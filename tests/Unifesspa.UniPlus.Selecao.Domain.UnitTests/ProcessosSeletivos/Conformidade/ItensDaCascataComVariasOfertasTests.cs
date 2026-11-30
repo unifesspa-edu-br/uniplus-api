@@ -27,5 +27,5 @@ public sealed class ItensDaCascataComVariasOfertasTests
             RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), 'a'),
             Modalidades = [Modalidade("AC", NaturezaLegalModalidade.Ampla, null, 2),
                 .. OrigensFederais.Select(codigo => Modalidade(codigo, NaturezaLegalModalidade.CotaReservada, RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento, 1))],
-        }, new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        }, new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 }

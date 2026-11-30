@@ -13,21 +13,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 /// ocorrências e a exibição e a obrigatoriedade do grupo inteiro.
 /// </summary>
 /// <remarks>
-/// O grupo é dono dos seus campos: cada campo é um <see cref="FatoColetado"/> de fato de membro,
+/// O grupo é dono dos seus campos: cada campo é um <see cref="DadoColetado"/> de dado de membro,
 /// que existe uma vez por ocorrência e por isso nunca é item do formulário nem é citado fora do
-/// grupo. Como os itens, o campo pertence também ao processo, que guarda um produtor só por fato.
+/// grupo. Como os itens, o campo pertence também ao processo, que guarda um produtor só por dado.
 /// O grupo ocupa uma posição na ordem dos itens; os campos têm ordem própria dentro dele.
 /// </remarks>
 public sealed class GrupoColetado : EntityBase, IParteDoProcesso
 {
-    private readonly List<FatoColetado> _subitens = [];
+    private readonly List<DadoColetado> _subitens = [];
 
     public Guid ProcessoSeletivoId { get; private set; }
 
     /// <summary>O formulário do grupo; atribuído pelo processo ao definir os itens.</summary>
     public Guid? FormularioId { get; private set; }
 
-    /// <summary>Código do grupo no formulário, fora do espaço de códigos dos fatos.</summary>
+    /// <summary>Código do grupo no formulário, fora do espaço de códigos dos dados.</summary>
     public string Codigo { get; private set; } = string.Empty;
 
     /// <summary>A posição do grupo na ordem de coleta, no mesmo espaço da ordem dos itens.</summary>
@@ -52,12 +52,12 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
     public bool IncluiCandidato { get; private set; }
 
     /// <summary>Os campos de cada ocorrência; a ordem dentro do grupo é a de cada um.</summary>
-    public IReadOnlyList<FatoColetado> Subitens => [.. OrdemDaConfiguracao.CamposDoGrupo(_subitens)];
+    public IReadOnlyList<DadoColetado> Subitens => [.. OrdemDaConfiguracao.CamposDoGrupo(_subitens)];
 
     private GrupoColetado() { }
 
     private GrupoColetado(
-        string? codigo, int ordem, string? paginaCodigo, string? rotulo, OcorrenciasDoGrupo ocorrencias, ExibicaoEObrigatoriedade regras, IReadOnlyList<FatoColetado> subitens)
+        string? codigo, int ordem, string? paginaCodigo, string? rotulo, OcorrenciasDoGrupo ocorrencias, ExibicaoEObrigatoriedade regras, IReadOnlyList<DadoColetado> subitens)
     {
         Codigo = codigo ?? string.Empty;
         Ordem = ordem;
@@ -77,8 +77,8 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
     /// <summary>A exibição e a obrigatoriedade do grupo, calculadas do estado gravado.</summary>
     public ExibicaoEObrigatoriedade Regras => new(Exibicao, Obrigatoriedade);
 
-    /// <summary>Os fatos que a exibição e a obrigatoriedade do grupo citam, sem repetição.</summary>
-    public IReadOnlyCollection<string> FatosCitados => Regras.FatosCitados;
+    /// <summary>Os dados que a exibição e a obrigatoriedade do grupo citam, sem repetição.</summary>
+    public IReadOnlyCollection<string> DadosCitados => Regras.DadosCitados;
 
     /// <summary>
     /// Acumula as violações da forma do grupo e, quando ele inclui o candidato, as da identificação
@@ -94,7 +94,7 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
         string rotulo,
         OcorrenciasDoGrupo ocorrencias,
         ExibicaoEObrigatoriedade regras,
-        IReadOnlyList<FatoColetado> subitens)
+        IReadOnlyList<DadoColetado> subitens)
     {
         ArgumentNullException.ThrowIfNull(ocorrencias);
         ArgumentNullException.ThrowIfNull(regras);
@@ -111,7 +111,7 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
     /// não exige que os campos sejam de um mesmo formulário.
     /// </summary>
     public static List<FieldError> ConferirForma(
-        string codigo, int? ordem, string rotulo, OcorrenciasDoGrupo ocorrencias, ExibicaoEObrigatoriedade regras, IReadOnlyList<FatoColetado> subitens)
+        string codigo, int? ordem, string rotulo, OcorrenciasDoGrupo ocorrencias, ExibicaoEObrigatoriedade regras, IReadOnlyList<DadoColetado> subitens)
     {
         ArgumentNullException.ThrowIfNull(ocorrencias);
         ArgumentNullException.ThrowIfNull(regras);
@@ -120,29 +120,29 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
         return
         [
             .. FormaDoGrupo.Conferir(
-                codigo, ordem, rotulo, ocorrencias, [.. subitens.Select(static s => ((string?)s.FatoCodigo, s.PaginaCodigo, s.Impedimento is not null))], regras),
-            .. ocorrencias.ConferirCandidatoComoMembro([.. subitens.Select(static s => (s.FatoCodigo, !s.SemPrecondicao, s.Obrigatoriedade, s.Restricoes))]),
+                codigo, ordem, rotulo, ocorrencias, [.. subitens.Select(static s => ((string?)s.DadoCodigo, s.PaginaCodigo, s.Impedimento is not null))], regras),
+            .. ocorrencias.ConferirCandidatoComoMembro([.. subitens.Select(static s => (s.DadoCodigo, !s.SemPrecondicao, s.Obrigatoriedade, s.Restricoes))]),
         ];
     }
 
-    private void AdotarCampos(IReadOnlyList<FatoColetado> subitens)
+    private void AdotarCampos(IReadOnlyList<DadoColetado> subitens)
     {
         FormularioId = FormularioComumDos(subitens);
-        foreach (FatoColetado subitem in subitens)
+        foreach (DadoColetado subitem in subitens)
         {
             subitem.VincularGrupo(Id);
             _subitens.Add(subitem);
         }
     }
 
-    private static Guid? FormularioComumDos(IReadOnlyList<FatoColetado> campos) =>
+    private static Guid? FormularioComumDos(IReadOnlyList<DadoColetado> campos) =>
         campos.Select(static c => c.FormularioId).Distinct().ToList() is [var comum]
             ? comum
             : throw new ArgumentException("Os campos do grupo são de formulários diferentes: o grupo tem o formulário dos seus campos.", nameof(campos));
 
     /// <summary>O grupo no que o grafo do formulário confere.</summary>
     public GrupoDoGrafo ParaGrafo() =>
-        new(Codigo, Ordem, PaginaCodigo, FatosCitados, [.. Subitens.Select(static s => s.ParaGrafo())]);
+        new(Codigo, Ordem, PaginaCodigo, DadosCitados, [.. Subitens.Select(static s => s.ParaGrafo())]);
 
     /// <summary>O grupo na forma que a estrutura do formulário confere: uma posição na ordem dos itens, numa seção.</summary>
     public ItemEstrutura ParaEstrutura() => new(Codigo, Ordem, PaginaCodigo);
@@ -157,7 +157,7 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId)
     {
         ProcessoSeletivoId = processoSeletivoId;
-        foreach (FatoColetado subitem in _subitens)
+        foreach (DadoColetado subitem in _subitens)
         {
             ((IParteDoProcesso)subitem).VincularProcesso(processoSeletivoId);
         }
@@ -166,7 +166,7 @@ public sealed class GrupoColetado : EntityBase, IParteDoProcesso
     internal void VincularFormulario(FormularioProcesso formulario)
     {
         FormularioId = formulario.Id;
-        foreach (FatoColetado subitem in _subitens)
+        foreach (DadoColetado subitem in _subitens)
         {
             subitem.VincularFormulario(formulario);
         }

@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.ApoioDoFormularioApresentado;
 
-/// <summary>O que o <see cref="ObterFormularioApresentadoQueryHandler"/> serve do envelope congelado além do grafo: o código do formulário pedido, a data de referência dos fatos e o fuso do envio.</summary>
+/// <summary>O que o <see cref="ObterFormularioApresentadoQueryHandler"/> serve do envelope congelado além do grafo: o código do formulário pedido, a data de referência dos dados e o fuso do envio.</summary>
 public sealed class ObterFormularioApresentadoPressupostosTests
 {
     [Fact(DisplayName = "Processo sem o formulário do código pedido não serve formulário")]
@@ -43,7 +43,7 @@ public sealed class ObterFormularioApresentadoPressupostosTests
     }
 
     [Fact(DisplayName = "As datas de referência saem da configuração reidratada")]
-    public async Task Handle_DatasReferenciaFatos_SaemDoEnvelope()
+    public async Task Handle_DatasReferenciaDados_SaemDoEnvelope()
     {
         Guid processoId = Guid.CreateVersion7();
         EnvelopeReidratado envelope = EnvelopeComDatas(

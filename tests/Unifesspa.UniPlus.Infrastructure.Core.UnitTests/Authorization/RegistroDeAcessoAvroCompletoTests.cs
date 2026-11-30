@@ -100,7 +100,7 @@ public sealed class RegistroDeAcessoAvroCompletoTests
             ["perfilId"] = origem.PerfilId?.ToString("D"),
             ["versaoId"] = origem.VersaoId?.ToString("D"),
             ["escopoUnidadeId"] = origem.EscopoUnidadeId?.ToString("D"),
-            ["codigoDoDado"] = origem.FatoCodigo,
+            ["codigoDoDado"] = origem.DadoCodigo,
             ["resultado"] = ValoresCanonicos.De(origem.Resultado),
         };
 

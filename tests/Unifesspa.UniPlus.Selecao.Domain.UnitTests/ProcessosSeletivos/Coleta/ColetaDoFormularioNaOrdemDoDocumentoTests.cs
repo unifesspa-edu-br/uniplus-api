@@ -21,7 +21,7 @@ public sealed class ColetaDoFormularioNaOrdemDoDocumentoTests
     {
         ProcessoSeletivo processo = ComHabilitacao();
         processo.DefinirItens([Item("TEM_RENDA", 0)]).IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("DIPLOMA", 3), Item("CERTIFICADO", 1)]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("DIPLOMA", 3), Item("CERTIFICADO", 1)]).IsSuccess.Should().BeTrue();
         processo.DefinirTermosDoFormulario(PapelDoFormularioDeTeste.Habilitacao, [TermoQueCita("TEM_RENDA", 1), TermoQueCita("TEM_RENDA", 0)])
             .IsSuccess.Should().BeTrue();
 
@@ -30,9 +30,9 @@ public sealed class ColetaDoFormularioNaOrdemDoDocumentoTests
         coletas.Select(static coleta => coleta.Formulario.Codigo.Valor).Should().Equal(
             OrdemDaConfiguracao.Formularios(processo.Formularios).Select(static formulario => formulario.Codigo.Valor));
         ColetaDoFormulario habilitacao = coletas.Single(static coleta => coleta.Formulario.Codigo.Valor == "HABILITACAO");
-        habilitacao.Itens.Select(static item => item.FatoCodigo).Should().Equal("CERTIFICADO", "DIPLOMA");
+        habilitacao.Itens.Select(static item => item.DadoCodigo).Should().Equal("CERTIFICADO", "DIPLOMA");
         habilitacao.Termos.Select(static termo => termo.Codigo).Should().Equal("TERMO_0", "TERMO_1");
-        habilitacao.CamposComCaminho.Select(static campo => campo.Caminho).Should().Equal("itens[0].fatoCodigo", "itens[1].fatoCodigo");
+        habilitacao.CamposComCaminho.Select(static campo => campo.Caminho).Should().Equal("itens[0].dadoCodigo", "itens[1].dadoCodigo");
     }
 
     [Fact(DisplayName = "A ordenação da configuração põe as páginas na ordem crescente de ordem")]

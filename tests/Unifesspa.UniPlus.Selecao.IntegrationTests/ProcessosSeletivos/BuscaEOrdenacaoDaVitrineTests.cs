@@ -105,7 +105,7 @@ public sealed class BuscaEOrdenacaoDaListaPublicaTests : IClassFixture<ProcessoS
         nomes.Should().ContainInOrder("Ingresso à Pós-Graduação", "SISU 2026.1", "Vestibular de Música");
     }
 
-    [Fact(DisplayName = "A ordenação decrescente inverte de fato a consulta")]
+    [Fact(DisplayName = "A ordenação decrescente inverte de dado a consulta")]
     public async Task Ordenacao_Decrescente_Inverte()
     {
         IReadOnlyList<string> nomes = await _vitrine.ListarAsync(

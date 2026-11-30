@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Montagem comum dos testes do circuito de aprovação da proteção de dados do catálogo de tipos de documento e de fatos
+/// Montagem comum dos testes do circuito de aprovação da proteção de dados do catálogo de tipos de documento e de dados
 /// do candidato.
 /// </summary>
 internal static class CatalogoDeProtecaoDeTeste
@@ -66,18 +66,18 @@ internal static class CatalogoDeProtecaoDeTeste
         TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
             codigo, nome, null, "SAUDE", null, null, null, classificacao, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
-    public static FatoCandidato NovoFato(string codigo = "TEM_RENDA", string nome = "Tem renda") =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, nome, "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+    public static DadoCandidato NovoDado(string codigo = "TEM_RENDA", string nome = "Tem renda") =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, nome, "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     /// <summary>O tipo no instante do ato, como o registro do ato o guarda.</summary>
     public static RetratoDoItemDaProtecao Retrato(TipoDocumento tipo) =>
         new(new ItemDaProtecao(CadastroDoCatalogo.TipoDocumento, tipo.Id), tipo.Codigo.Valor, tipo.Nome, tipo.Protecao,
             tipo.Aprovacao.Ciclo, tipo.Aprovacao.ManifestacaoDesfavoravelVigente);
 
-    /// <summary>O fato no instante do ato, como o registro do ato o guarda.</summary>
-    public static RetratoDoItemDaProtecao Retrato(FatoCandidato fato) =>
-        new(new ItemDaProtecao(CadastroDoCatalogo.Fato, fato.Id), fato.Codigo, fato.Nome, fato.Protecao,
-            fato.Aprovacao.Ciclo, fato.Aprovacao.ManifestacaoDesfavoravelVigente);
+    /// <summary>O dado no instante do ato, como o registro do ato o guarda.</summary>
+    public static RetratoDoItemDaProtecao Retrato(DadoCandidato dado) =>
+        new(new ItemDaProtecao(CadastroDoCatalogo.Dado, dado.Id), dado.Codigo, dado.Nome, dado.Protecao,
+            dado.Aprovacao.Ciclo, dado.Aprovacao.ManifestacaoDesfavoravelVigente);
 }

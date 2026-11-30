@@ -150,10 +150,10 @@ public static class LimitesDoEnvelope
     /// <summary><c>DocumentoExigido.FinalidadeTratamento</c> — cópia da finalidade do tratamento de <c>TipoDocumento</c>.</summary>
     public const int FinalidadeTratamento = FormaDoItem.FinalidadeTratamentoMaxLength;
 
-    /// <summary><c>FatoColetado.Descricao</c> e a descrição do fato derivado — cópia da descrição do fato no catálogo.</summary>
-    public const int DescricaoDoFato = FormaDoItem.DescricaoDoFatoMaxLength;
+    /// <summary><c>DadoColetado.Descricao</c> e a descrição do dado derivado — cópia da descrição do dado no catálogo.</summary>
+    public const int DescricaoDoDado = FormaDoItem.DescricaoDoDadoMaxLength;
 
-    /// <summary><c>FatoColetado.ComponenteExibicao</c> — token do componente de exibição do fato no catálogo.</summary>
+    /// <summary><c>DadoColetado.ComponenteExibicao</c> — token do componente de exibição do dado no catálogo.</summary>
     public const int ComponenteExibicao = FormaDoItem.ComponenteExibicaoMaxLength;
 
     /// <summary><c>DocumentoExigido.HipoteseLegal</c> — cópia do código da hipótese legal de <c>TipoDocumento</c>.</summary>
@@ -162,8 +162,8 @@ public static class LimitesDoEnvelope
     /// <summary><c>DocumentoExigidoBaseLegal.Observacao</c>.</summary>
     public const int ObservacaoBaseLegal = 1000;
 
-    /// <summary><c>CondicaoGatilho.Fato</c> — nome do fato do gatilho DNF.</summary>
-    public const int Fato = FatoDoCatalogo.CodigoMaxLength;
+    /// <summary><c>CondicaoGatilho.Dado</c> — nome do dado do gatilho DNF.</summary>
+    public const int Dado = DadoDoCatalogo.CodigoMaxLength;
 
     // Decimais — precisão total (o `p` de numeric(p,s)).
     public const int PrecisaoEtapa = 18;
@@ -232,7 +232,7 @@ public static class LimitesDoEnvelope
     public const int TextoPaginaFormulario = FormaDaPagina.TextoMaxLength;
     public const int AjudaDoCampo = FormaDoItem.AjudaMaxLength;
 
-    /// <summary><c>FatoColetado.Impedimento.Mensagem</c>.</summary>
+    /// <summary><c>DadoColetado.Impedimento.Mensagem</c>.</summary>
     public const int MensagemDoImpedimento = FormaDoItem.MensagemDoImpedimentoMaxLength;
 
     /// <summary><c>DocumentoExigido.Modelo.NomeArquivo</c>.</summary>
@@ -271,8 +271,8 @@ public static class LimitesDoEnvelope
     /// <summary><c>ConfiguracaoDoFada.TipoInstrumento</c> — cópia do código canônico de <c>TipoInstrumentoNormativo</c>.</summary>
     public const int TipoInstrumentoNormativo = 30;
 
-    /// <summary><c>ConfiguracaoDoFada.FatoElegibilidadeCodigo</c> — código do fato que decide quem recebe o acréscimo.</summary>
-    public const int CodigoDoDadoDeElegibilidadeDoFada = ConfiguracaoDoFada.FatoElegibilidadeCodigoMaxLength;
+    /// <summary><c>ConfiguracaoDoFada.DadoElegibilidadeCodigo</c> — código do dado que decide quem recebe o acréscimo.</summary>
+    public const int CodigoDoDadoDeElegibilidadeDoFada = ConfiguracaoDoFada.DadoElegibilidadeCodigoMaxLength;
 
     /// <summary><c>ConfiguracaoDoFada.BaseLegalCodigo</c> — cópia do código estável da Base Legal (teto do <c>CodigoDaBaseLegalDoFada</c>).</summary>
     public const int CodigoDaBaseLegalDoFada = 80;

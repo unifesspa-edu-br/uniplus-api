@@ -10,8 +10,8 @@ public sealed class FonteDeMunicipiosDeProvaTests
     [Fact]
     public void Fonte_CodigoDeContrato_ConverteNosDoisSentidos()
     {
-        FonteValoresFato.MunicipiosProvaPresencial.Codigo().Should().Be("MUNICIPIOS_PROVA_PRESENCIAL");
-        CatalogoDe<FonteValoresFato>.Obter("MUNICIPIOS_PROVA_PRESENCIAL").Should().Be(FonteValoresFato.MunicipiosProvaPresencial);
-        CatalogoDe<FonteValoresFato>.Todos().Select(static c => c.Codigo).Should().Contain("MUNICIPIOS_PROVA_PRESENCIAL");
+        FonteValoresDado.MunicipiosProvaPresencial.Codigo().Should().Be("MUNICIPIOS_PROVA_PRESENCIAL");
+        CatalogoDe<FonteValoresDado>.Obter("MUNICIPIOS_PROVA_PRESENCIAL").Should().Be(FonteValoresDado.MunicipiosProvaPresencial);
+        CatalogoDe<FonteValoresDado>.Todos().Select(static c => c.Codigo).Should().Contain("MUNICIPIOS_PROVA_PRESENCIAL");
     }
 }

@@ -17,8 +17,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 public sealed class RegistroDeAvisos : IRegistroDeAvisos
 {
     private const string Comando = $"""
-        INSERT INTO {AutorizacaoContribuicao.NomeDoEsquema}.avisos_emitidos (mensagem_id, tipo, fato_id, emitido_em)
-        SELECT id, @tipo, @fato, @emitido FROM unnest(@ids) WITH ORDINALITY AS u(id, ordem) ORDER BY ordem
+        INSERT INTO {AutorizacaoContribuicao.NomeDoEsquema}.avisos_emitidos (mensagem_id, tipo, dado_id, emitido_em)
+        SELECT id, @tipo, @dado, @emitido FROM unnest(@ids) WITH ORDINALITY AS u(id, ordem) ORDER BY ordem
         ON CONFLICT (mensagem_id) DO NOTHING
         RETURNING mensagem_id
         """;
@@ -36,7 +36,7 @@ public sealed class RegistroDeAvisos : IRegistroDeAvisos
     }
 
     public async Task<IReadOnlyCollection<Guid>> RegistrarAsync(
-        string tipo, Guid fatoId, IReadOnlyList<Guid> mensagensIds, CancellationToken cancellationToken = default)
+        string tipo, Guid dadoId, IReadOnlyList<Guid> mensagensIds, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tipo);
         ArgumentNullException.ThrowIfNull(mensagensIds);
@@ -46,7 +46,7 @@ public sealed class RegistroDeAvisos : IRegistroDeAvisos
             return [];
         }
 
-        DbCommand comando = ComandoDoRegistro(TransacaoDaOperacao(), tipo, fatoId, mensagensIds);
+        DbCommand comando = ComandoDoRegistro(TransacaoDaOperacao(), tipo, dadoId, mensagensIds);
         await using (comando.ConfigureAwait(false))
         {
             return await LerAsync(comando, cancellationToken).ConfigureAwait(false);
@@ -57,13 +57,13 @@ public sealed class RegistroDeAvisos : IRegistroDeAvisos
         _context.Database.CurrentTransaction
             ?? throw new InvalidOperationException("O registro de avisos exige a transação da operação que emite o aviso.");
 
-    private DbCommand ComandoDoRegistro(IDbContextTransaction transacao, string tipo, Guid fatoId, IReadOnlyList<Guid> mensagensIds)
+    private DbCommand ComandoDoRegistro(IDbContextTransaction transacao, string tipo, Guid dadoId, IReadOnlyList<Guid> mensagensIds)
     {
         DbCommand comando = _context.Database.GetDbConnection().CreateCommand();
         comando.Transaction = transacao.GetDbTransaction();
         comando.CommandText = Comando;
         Parametro(comando, "tipo", tipo);
-        Parametro(comando, "fato", fatoId);
+        Parametro(comando, "dado", dadoId);
         Parametro(comando, "emitido", _clock.GetUtcNow());
         Parametro(comando, "ids", mensagensIds.ToArray());
 

@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Abstractions;
 
-using Domain.ProcessosSeletivos.Fatos;
+using Domain.ProcessosSeletivos.Dados;
 using Domain.ProcessosSeletivos.Publicacao;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;

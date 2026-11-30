@@ -30,7 +30,7 @@ internal static class ProcessoComMatrizDaLeiDeTeste
             nome,
             camposAdicionais:
             [
-                Selecao(OrigemEscolar.FatoFormaDeConclusao, 1), Selecao(OrigemEscolar.FatoOndeCursou, 2),
+                Selecao(OrigemEscolar.DadoFormaDeConclusao, 1), Selecao(OrigemEscolar.DadoOndeCursou, 2),
                 Booleano("CONCORRER_PCD", 3), Booleano("CONCORRER_EP", 4), Booleano("CONCORRER_PPI", 5),
                 Booleano("CONCORRER_Q", 6), Booleano("CONCORRER_RENDA", 7),
             ],
@@ -39,16 +39,16 @@ internal static class ProcessoComMatrizDaLeiDeTeste
         return processo;
     }
 
-    private static DerivacaoDoFato DerivacaoDoEgresso() => DerivacaoDoFato.CriarBooleana(
-        OrigemEscolar.FatoEgresso, OrigemEscolar.RegrasDoEgresso, OrigemEscolar.DependenciasDoEgresso).Value!;
+    private static DerivacaoDoDado DerivacaoDoEgresso() => DerivacaoDoDado.CriarBooleana(
+        OrigemEscolar.DadoEgresso, OrigemEscolar.RegrasDoEgresso, OrigemEscolar.DependenciasDoEgresso).Value!;
 
-    private static FatoColetado Booleano(string codigo, int ordem) => FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado Booleano(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComClassificacao("SENSIVEL")
         .NaSecao(FormularioDeTeste.Secao)
         .Construir();
 
-    private static FatoColetado Selecao(string codigo, int ordem) => FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado Selecao(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ComRotulo($"Rótulo de {codigo}")
         .DoTipo(TipoDeCampo.EscolhaUnica)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -58,9 +58,9 @@ internal static class ProcessoComMatrizDaLeiDeTeste
     /// <summary>As opções da origem escolar que a publicação congela para as duas perguntas.</summary>
     internal static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> OpcoesDaOrigemEscolar() => new(StringComparer.Ordinal)
     {
-        [OrigemEscolar.FatoFormaDeConclusao] = [.. new[] { OrigemEscolar.Regular, OrigemEscolar.Eja, OrigemEscolar.Encceja }
+        [OrigemEscolar.DadoFormaDeConclusao] = [.. new[] { OrigemEscolar.Regular, OrigemEscolar.Eja, OrigemEscolar.Encceja }
             .Select(static (c, i) => new ValorDominioDeclaradoCongelado(c, c, i))],
-        [OrigemEscolar.FatoOndeCursou] = [.. OrigemEscolar.OndeCursouSemCertificacao.Append(OrigemEscolar.ConcluiuPorCertificacao)
+        [OrigemEscolar.DadoOndeCursou] = [.. OrigemEscolar.OndeCursouSemCertificacao.Append(OrigemEscolar.ConcluiuPorCertificacao)
             .Select(static (c, i) => new ValorDominioDeclaradoCongelado(c, c, i))],
     };
 
@@ -84,7 +84,7 @@ internal static class ProcessoComMatrizDaLeiDeTeste
         ["LB_PCD"] = Clausulas([.. OptouPelasCotas, ("CONCORRER_PCD", true), ("CONCORRER_RENDA", true)]),
     };
 
-    private static (string, bool)[] OptouPelasCotas => [(OrigemEscolar.FatoEgresso, true), ("CONCORRER_EP", true)];
+    private static (string, bool)[] OptouPelasCotas => [(OrigemEscolar.DadoEgresso, true), ("CONCORRER_EP", true)];
 
     /// <summary>
     /// A modalidade ofertada, num quadro institucional fixo: a ampla concorrência e as demais retirando
@@ -99,16 +99,16 @@ internal static class ProcessoComMatrizDaLeiDeTeste
             : ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RetiradaDeOutraModalidade) with { Descricao = $"Modalidade {codigo}", ComposicaoOrigemCodigo = "AC", RegraRemanejamento = null, RegraDeAplicabilidade = regra, BaseLegal = "Res. Unifesspa 532/2021" }, 2).Value!;
 
     /// <summary>A derivação na forma que o processo grava: cada cláusula do predicado vira um grupo de condições.</summary>
-    private static ConfiguracaoDerivacaoFato Configurada(DerivacaoDoFato derivacao) =>
-        ConfiguracaoDerivacaoFato.Criar(
-            derivacao.CodigoFato,
+    private static ConfiguracaoDerivacaoDado Configurada(DerivacaoDoDado derivacao) =>
+        ConfiguracaoDerivacaoDado.Criar(
+            derivacao.CodigoDado,
             [.. derivacao.Regras.Select((regra, ordem) => RegraDerivacaoConfigurada.Criar(ordem, regra.Contribui, CondicoesDaRegra(regra)).Value!)]).Value!;
 
     private static List<CondicaoRegraDerivacao>? CondicoesDaRegra(RegraDerivacao regra) =>
         regra.EhAncora
             ? null
             : [.. regra.Quando.Clausulas.SelectMany((clausula, indice) => clausula.Condicoes.Select(c =>
-                CondicaoRegraDerivacao.Criar(indice + 1, c.Fato, c.Operador, c.Valor).Value!))];
+                CondicaoRegraDerivacao.Criar(indice + 1, c.Dado, c.Operador, c.Valor).Value!))];
 
     internal static Dictionary<string, JsonElement> RespostasDaOrigemEDasCotas(string? ondeCursou, bool ep, bool ppi, bool renda)
     {
@@ -130,7 +130,7 @@ internal static class ProcessoComMatrizDaLeiDeTeste
 
     private static void AdicionarOrigemEscolar(Dictionary<string, JsonElement> respostas, string ondeCursou)
     {
-        respostas[OrigemEscolar.FatoFormaDeConclusao] = JsonSerializer.SerializeToElement(OrigemEscolar.Regular);
-        respostas[OrigemEscolar.FatoOndeCursou] = JsonSerializer.SerializeToElement(ondeCursou);
+        respostas[OrigemEscolar.DadoFormaDeConclusao] = JsonSerializer.SerializeToElement(OrigemEscolar.Regular);
+        respostas[OrigemEscolar.DadoOndeCursou] = JsonSerializer.SerializeToElement(ondeCursou);
     }
 }

@@ -13,17 +13,17 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using CampoDoMembro = (string FatoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
+using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
 /// <summary>A forma do grupo lida da entrada: a forma do grupo e, quando inclui o candidato, o parentesco, mesmo com partes não lidas.</summary>
 public sealed class FormaDoGrupoNaEntradaTests
 {
-    private static readonly CampoDoMembro Parentesco = (CandidatoComoMembro.FatoParentesco, false, Obrigatoriedade.Sempre, []);
+    private static readonly CampoDoMembro Parentesco = (CandidatoComoMembro.DadoParentesco, false, Obrigatoriedade.Sempre, []);
 
     [Fact(DisplayName = "O grupo conforme não tem recusa")]
     public void Conferir_GrupoConforme_SemRecusa()
     {
-        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(1, true, 5), Campo(CandidatoComoMembro.FatoParentesco));
+        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(1, true, 5), Campo(CandidatoComoMembro.DadoParentesco));
 
         FormaDoGrupoNaEntrada.Conferir(entrada, OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias), null, Obrigatoriedade.Sempre, [Parentesco])
             .Should().BeEmpty();
@@ -54,7 +54,7 @@ public sealed class FormaDoGrupoNaEntradaTests
     [Fact(DisplayName = "O campo que não se leu conta como conforme e não vira parentesco ausente")]
     public void Conferir_ParentescoNaoLido_NaoRecusaOParentescoAusente()
     {
-        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(1, true, 5), Campo(CandidatoComoMembro.FatoParentesco));
+        GrupoColetadoInput entrada = Grupo(new OcorrenciasDoGrupoInput(1, true, 5), Campo(CandidatoComoMembro.DadoParentesco));
 
         FormaDoGrupoNaEntrada.Conferir(entrada, OcorrenciasLidasDoGrupo.Ler(entrada.Ocorrencias), null, Obrigatoriedade.Sempre, [null])
             .Should().BeEmpty();
@@ -103,8 +103,8 @@ public sealed class FormaDoGrupoNaEntradaTests
                 ("ordem", CodigosDeValidacao.Obrigatorio), ("rotulo", GrupoFormularioErrorCodes.RotuloInvalido));
     }
 
-    private static GrupoColetadoInput Grupo(OcorrenciasDoGrupoInput ocorrencias, params FatoColetadoInput[] campos) =>
+    private static GrupoColetadoInput Grupo(OcorrenciasDoGrupoInput ocorrencias, params DadoColetadoInput[] campos) =>
         EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO").ComRotulo("Composição").ComCampos(campos).Construir() with { Ocorrencias = ocorrencias };
 
-    private static FatoColetadoInput Campo(string fato) => EntradaDoFatoColetadoDeTeste.Coletando(fato).ComRotulo(fato).DoTipo("SIM_OU_NAO").Construir();
+    private static DadoColetadoInput Campo(string dado) => EntradaDoDadoColetadoDeTeste.Coletando(dado).ComRotulo(dado).DoTipo("SIM_OU_NAO").Construir();
 }

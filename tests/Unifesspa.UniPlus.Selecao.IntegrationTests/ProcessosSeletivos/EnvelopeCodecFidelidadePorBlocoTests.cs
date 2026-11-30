@@ -20,7 +20,7 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
         "Id", "CreatedAt", "UpdatedAt", "DomainEvents", "ProcessoSeletivoId", "EtapaProcessoId", "FaseCronogramaId",
         "AtendimentoEspecializadoId", "ConfiguracaoDistribuicaoVagasId", "ConfiguracaoDoFadaId", "ConfiguracaoClassificacaoId",
         "ConfiguracaoCascataRemanejamentoId", "GrupoPesoAreaEnemCongeladoId", "BancaRequeridaId", "RegraDeComprovacaoId",
-        "GrupoColetadoId", "FormularioProcessoId", "FormularioId", "FatoColetadoId", "ConfiguracaoDerivacaoFatoId", "RegraDerivacaoConfiguradaId",
+        "GrupoColetadoId", "FormularioProcessoId", "FormularioId", "DadoColetadoId", "ConfiguracaoDerivacaoDadoId", "RegraDerivacaoConfiguradaId",
     ];
 
     [Fact]
@@ -69,9 +69,9 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
 
         Conferir(new { Campos = d.Coleta.Itens, d.Coleta.GruposColetados, d.Coleta.Formularios, d.Coleta.TermosExigidos },
             new { Campos = g.Coleta.Itens, g.Coleta.GruposColetados, g.Coleta.Formularios, g.Coleta.TermosExigidos });
-        Conferir(new { d.Coleta.OpcoesDeclaradas, d.Coleta.RegrasDerivacao, d.Coleta.ReferenciaTemporalFatos },
-            new { g.Coleta.OpcoesDeclaradas, g.Coleta.RegrasDerivacao, g.Coleta.ReferenciaTemporalFatos });
-        g.Coleta.Itens.Select(static f => f.FatoCodigo).Should().Equal(d.Coleta.Itens.OrderBy(static f => f.Ordem).Select(static f => f.FatoCodigo));
+        Conferir(new { d.Coleta.OpcoesDeclaradas, d.Coleta.RegrasDerivacao, d.Coleta.ReferenciaTemporalDados },
+            new { g.Coleta.OpcoesDeclaradas, g.Coleta.RegrasDerivacao, g.Coleta.ReferenciaTemporalDados });
+        g.Coleta.Itens.Select(static f => f.DadoCodigo).Should().Equal(d.Coleta.Itens.OrderBy(static f => f.Ordem).Select(static f => f.DadoCodigo));
     }
 
     [Fact]
@@ -105,22 +105,22 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
 
     // O envelope canoniza os conjuntos de uma DNF: OU, E e alternativas de ALGUM_DE/NENHUM_DE.
     // Compare o conteúdo e o agrupamento das cláusulas, sem atribuir significado à ordem desses conjuntos.
-    private static string[] ClausulasCanonicas(IEnumerable<(int Clausula, string Fato, Operador Operador, JsonElement Valor)> linhas) =>
+    private static string[] ClausulasCanonicas(IEnumerable<(int Clausula, string Dado, Operador Operador, JsonElement Valor)> linhas) =>
         [.. linhas.GroupBy(static linha => linha.Clausula)
-            .Select(static grupo => JsonSerializer.Serialize(grupo.Select(static linha => CondicaoCanonica(linha.Fato, linha.Operador, linha.Valor)).Order(StringComparer.Ordinal)))
+            .Select(static grupo => JsonSerializer.Serialize(grupo.Select(static linha => CondicaoCanonica(linha.Dado, linha.Operador, linha.Valor)).Order(StringComparer.Ordinal)))
             .Order(StringComparer.Ordinal)];
 
-    private static string CondicaoCanonica(string fato, Operador operador, JsonElement valor)
+    private static string CondicaoCanonica(string dado, Operador operador, JsonElement valor)
     {
         string conteudo = operador is Operador.AlgumDe or Operador.NenhumDe
             ? JsonSerializer.Serialize(valor.EnumerateArray().Select(static item => item.GetRawText()).Order(StringComparer.Ordinal))
             : valor.GetRawText();
-        return JsonSerializer.Serialize(new { Fato = fato.Normalize(), Operador = operador, Valor = conteudo });
+        return JsonSerializer.Serialize(new { Dado = dado.Normalize(), Operador = operador, Valor = conteudo });
     }
 
     private static string[] ClausulasCanonicas(PredicadoDnf predicado) =>
         ClausulasCanonicas(predicado.Clausulas.SelectMany(static (clausula, indice) =>
-            clausula.Condicoes.Select(condicao => (indice, condicao.Fato, condicao.Operador, condicao.Valor))));
+            clausula.Condicoes.Select(condicao => (indice, condicao.Dado, condicao.Operador, condicao.Valor))));
 
     private static void ConferirPredicado(PredicadoDnf? lido, PredicadoDnf? esperado)
     {
@@ -136,11 +136,11 @@ public sealed class EnvelopeCodecFidelidadePorBlocoTests
     private static void Conferir(object esperado, object lido) =>
         lido.Should().BeEquivalentTo(esperado, opcoes => opcoes.ExcludingMembersNamed(MetadadosInternos).AllowingInfiniteRecursion()
             .Using<PredicadoDnf>(comparacao => ConferirPredicado(comparacao.Subject, comparacao.Expectation)).WhenTypeIs<PredicadoDnf>()
-            .Using<CondicaoDnf>(comparacao => CondicaoCanonica(comparacao.Subject.Fato, comparacao.Subject.Operador, comparacao.Subject.Valor).Should()
-                .Be(CondicaoCanonica(comparacao.Expectation.Fato, comparacao.Expectation.Operador, comparacao.Expectation.Valor))).WhenTypeIs<CondicaoDnf>()
-            .Using<IReadOnlyCollection<CondicaoPrecondicaoFato>>(comparacao =>
-                ClausulasCanonicas(comparacao.Subject.Select(static c => (c.Clausula, c.Fato, c.Operador, c.Valor))).Should()
-                    .Equal(ClausulasCanonicas(comparacao.Expectation.Select(static c => (c.Clausula, c.Fato, c.Operador, c.Valor)))))
+            .Using<CondicaoDnf>(comparacao => CondicaoCanonica(comparacao.Subject.Dado, comparacao.Subject.Operador, comparacao.Subject.Valor).Should()
+                .Be(CondicaoCanonica(comparacao.Expectation.Dado, comparacao.Expectation.Operador, comparacao.Expectation.Valor))).WhenTypeIs<CondicaoDnf>()
+            .Using<IReadOnlyCollection<CondicaoPrecondicaoDado>>(comparacao =>
+                ClausulasCanonicas(comparacao.Subject.Select(static c => (c.Clausula, c.Dado, c.Operador, c.Valor))).Should()
+                    .Equal(ClausulasCanonicas(comparacao.Expectation.Select(static c => (c.Clausula, c.Dado, c.Operador, c.Valor)))))
                 .When(info => info.Path.EndsWith(".Precondicoes", StringComparison.Ordinal))
             .Using<JsonElement>(comparacao => JsonElement.DeepEquals(comparacao.Subject, comparacao.Expectation).Should().BeTrue()).WhenTypeIs<JsonElement>()
             .Using<string>(comparacao => (comparacao.Subject?.Normalize()).Should().Be(comparacao.Expectation?.Normalize())).WhenTypeIs<string>());

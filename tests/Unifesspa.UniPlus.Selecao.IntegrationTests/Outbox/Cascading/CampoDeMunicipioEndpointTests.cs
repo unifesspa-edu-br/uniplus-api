@@ -45,7 +45,7 @@ public sealed class CampoDeMunicipioEndpointTests
         municipio.GetProperty("apresentacao").GetProperty("tipoDeCampo").GetProperty("codigo").GetString().Should().Be("MUNICIPIO");
         JsonElement restricao = municipio.GetProperty("regras").GetProperty("restricoes").EnumerateArray().Single();
         restricao.GetProperty("tipo").GetProperty("codigo").GetString().Should().Be("MUNICIPIOS_DA_UF");
-        restricao.GetProperty("fatos").EnumerateArray().Single().GetString().Should().Be("NATURALIDADE_UF");
+        restricao.GetProperty("dados").EnumerateArray().Single().GetString().Should().Be("NATURALIDADE_UF");
     }
 
     private async Task<Guid> SemearProcessoAsync()

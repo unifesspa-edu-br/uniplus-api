@@ -32,7 +32,7 @@ public static class FormaDoGrupo
         int? ordem,
         string? rotulo,
         OcorrenciasDoGrupo ocorrencias,
-        IReadOnlyList<(string? FatoCodigo, string? PaginaCodigo, bool TemImpedimento)>? subitens,
+        IReadOnlyList<(string? DadoCodigo, string? PaginaCodigo, bool TemImpedimento)>? subitens,
         ExibicaoEObrigatoriedade regras)
     {
         ArgumentNullException.ThrowIfNull(ocorrencias);
@@ -48,7 +48,7 @@ public static class FormaDoGrupo
 
     /// <summary>Os campos ausentes são recusados como obrigatórios; a quantidade e a forma de cada um dependem deles.</summary>
     private static IEnumerable<FieldError> RecusasDosSubitens(
-        IReadOnlyList<(string? FatoCodigo, string? PaginaCodigo, bool TemImpedimento)>? subitens) =>
+        IReadOnlyList<(string? DadoCodigo, string? PaginaCodigo, bool TemImpedimento)>? subitens) =>
         subitens is null
             ? [new("subitens", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe os campos do grupo."))]
             : [.. RecusasDaQuantidadeDeCampos(subitens.Count), .. RecusasDosCampos(subitens)];
@@ -108,10 +108,10 @@ public static class FormaDoGrupo
         }
     }
 
-    private static IEnumerable<FieldError> RecusasDosCampos(IReadOnlyList<(string? FatoCodigo, string? PaginaCodigo, bool TemImpedimento)> subitens) =>
+    private static IEnumerable<FieldError> RecusasDosCampos(IReadOnlyList<(string? DadoCodigo, string? PaginaCodigo, bool TemImpedimento)> subitens) =>
         subitens.SelectMany(static (subitem, indice) => RecusasDoCampo(subitem, indice));
 
-    private static IEnumerable<FieldError> RecusasDoCampo((string? FatoCodigo, string? PaginaCodigo, bool TemImpedimento) subitem, int indice)
+    private static IEnumerable<FieldError> RecusasDoCampo((string? DadoCodigo, string? PaginaCodigo, bool TemImpedimento) subitem, int indice)
     {
         if (subitem.PaginaCodigo is not null)
         {
@@ -122,7 +122,7 @@ public static class FormaDoGrupo
 
         if (subitem.TemImpedimento)
         {
-            yield return new($"subitens[{indice}].{FatoColetadoInput.CaminhoDasRegras}.impedimento", new DomainError(
+            yield return new($"subitens[{indice}].{DadoColetadoInput.CaminhoDasRegras}.impedimento", new DomainError(
                 GrupoFormularioErrorCodes.CampoComImpedimento,
                 "O campo é de membro: o impedimento é da inscrição do candidato, não de um membro."));
         }
@@ -130,15 +130,15 @@ public static class FormaDoGrupo
 
     private static IEnumerable<FieldError> RecusasDeRegraQueCitaOGrupo(
         string codigo,
-        IReadOnlyList<(string? FatoCodigo, string? PaginaCodigo, bool TemImpedimento)> subitens,
+        IReadOnlyList<(string? DadoCodigo, string? PaginaCodigo, bool TemImpedimento)> subitens,
         ExibicaoEObrigatoriedade regras)
     {
-        HashSet<string> doGrupo = new(subitens.Select(static s => s.FatoCodigo).OfType<string>().Append(codigo), StringComparer.Ordinal);
+        HashSet<string> doGrupo = new(subitens.Select(static s => s.DadoCodigo).OfType<string>().Append(codigo), StringComparer.Ordinal);
         return
         [
-            .. RecusasDaRegraQueCitaOGrupo($"{GrupoColetadoInput.CaminhoDasRegras}.exibicao", regras.Exibicao?.FatosCitados ?? [], doGrupo),
+            .. RecusasDaRegraQueCitaOGrupo($"{GrupoColetadoInput.CaminhoDasRegras}.exibicao", regras.Exibicao?.DadosCitados ?? [], doGrupo),
             .. RecusasDaRegraQueCitaOGrupo(
-                $"{GrupoColetadoInput.CaminhoDasRegras}.obrigatoriedade.predicado", regras.Obrigatoriedade.FatosCitados, doGrupo),
+                $"{GrupoColetadoInput.CaminhoDasRegras}.obrigatoriedade.predicado", regras.Obrigatoriedade.DadosCitados, doGrupo),
         ];
     }
 

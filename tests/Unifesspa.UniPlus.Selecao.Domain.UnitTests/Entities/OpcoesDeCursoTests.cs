@@ -30,7 +30,7 @@ public sealed class OpcoesDeCursoTests
     private static void DefinirOfertas(ProcessoSeletivo processo, int quantidade) =>
         processo.DefinirDistribuicaoVagas(
             [.. Enumerable.Range(0, quantidade).Select(static _ => ProcessoConformeFactory.Oferta())],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
     private static ProcessoSeletivo ProcessoComOfertas(int quantidade, bool declararOpcoes = false)
     {
@@ -90,7 +90,7 @@ public sealed class OpcoesDeCursoTests
         ProcessoSeletivo processo = ProcessoComOfertas(2, declararOpcoes: true);
 
         Result resultado = processo.DefinirDistribuicaoVagas(
-            [ProcessoConformeFactory.Oferta()], FatosDeModalidadeDeTeste.DoCatalogo);
+            [ProcessoConformeFactory.Oferta()], DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle();
@@ -104,7 +104,7 @@ public sealed class OpcoesDeCursoTests
     {
         ProcessoSeletivo processo = ProcessoComOfertas(2, declararOpcoes: true);
 
-        Result resultado = processo.DefinirDistribuicaoVagas([], FatosDeModalidadeDeTeste.DoCatalogo);
+        Result resultado = processo.DefinirDistribuicaoVagas([], DadosDeModalidadeDeTeste.DoCatalogo);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.DistribuicaoVagasVazia");
     }
@@ -119,7 +119,7 @@ public sealed class OpcoesDeCursoTests
         Vermelhos(processo).Should().Contain("distribuicao_vagas_ausente").And.NotContain("opcoes_de_curso_acima_das_ofertas",
             "sem distribuição gravada a pendência é a da distribuição ausente");
 
-        processo.DefinirDistribuicaoVagas([ProcessoConformeFactory.Oferta()], FatosDeModalidadeDeTeste.DoCatalogo)
+        processo.DefinirDistribuicaoVagas([ProcessoConformeFactory.Oferta()], DadosDeModalidadeDeTeste.DoCatalogo)
             .Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.OpcoesDeCursoAcimaDasOfertas);
 
         DefinirOfertas(processo, 2);

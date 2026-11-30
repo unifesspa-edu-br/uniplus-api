@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Queries.Campi;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.CategoriasDocumento;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.CondicoesAtendimento;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.Cursos;
-using Unifesspa.UniPlus.Configuracao.Application.Queries.FatosCandidato;
+using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.LocaisOferta;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.Modalidades;
 using Unifesspa.UniPlus.Configuracao.Application.Queries.OfertasCurso;
@@ -134,7 +134,7 @@ public sealed class ConsultaPorIdInexistenteTests
         repository.ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Modalidade?)null);
 
         Kernel.Results.Result<ModalidadeDto> resultado = await ObterModalidadePorIdQueryHandler.Handle(
-            new ObterModalidadePorIdQuery(Guid.NewGuid()), repository, Substitute.For<IFatoCandidatoRepository>(), CancellationToken.None);
+            new ObterModalidadePorIdQuery(Guid.NewGuid()), repository, Substitute.For<IDadoCandidatoRepository>(), CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("Modalidade.NaoEncontrada");
@@ -153,29 +153,29 @@ public sealed class ConsultaPorIdInexistenteTests
         resultado.Error!.Code.Should().Be("OfertaCurso.NaoEncontrada");
     }
 
-    [Fact(DisplayName = "FatoCandidato: o Id inexistente é recusado como não encontrado")]
-    public async Task FatoCandidato_IdInexistente_RecusaNaoEncontrado()
+    [Fact(DisplayName = "DadoCandidato: o Id inexistente é recusado como não encontrado")]
+    public async Task DadoCandidato_IdInexistente_RecusaNaoEncontrado()
     {
-        IFatoCandidatoRepository repository = Substitute.For<IFatoCandidatoRepository>();
-        repository.ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((FatoCandidato?)null);
+        IDadoCandidatoRepository repository = Substitute.For<IDadoCandidatoRepository>();
+        repository.ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((DadoCandidato?)null);
 
-        Kernel.Results.Result<FatoDeManutencaoDto> resultado = await ObterFatoCandidatoParaManutencaoQueryHandler.Handle(
-            new ObterFatoCandidatoParaManutencaoQuery(Guid.NewGuid()), repository, CancellationToken.None);
+        Kernel.Results.Result<DadoDeManutencaoDto> resultado = await ObterDadoCandidatoParaManutencaoQueryHandler.Handle(
+            new ObterDadoCandidatoParaManutencaoQuery(Guid.NewGuid()), repository, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("FatoCandidato.NaoEncontrado");
+        resultado.Error!.Code.Should().Be("DadoCandidato.NaoEncontrado");
     }
 
-    [Fact(DisplayName = "FatoCandidato: o código inexistente é recusado como não encontrado")]
-    public async Task FatoCandidato_CodigoInexistente_RecusaNaoEncontrado()
+    [Fact(DisplayName = "DadoCandidato: o código inexistente é recusado como não encontrado")]
+    public async Task DadoCandidato_CodigoInexistente_RecusaNaoEncontrado()
     {
-        IFatoCandidatoDoCatalogoReader reader = Substitute.For<IFatoCandidatoDoCatalogoReader>();
-        reader.ObterPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((FatoDoCatalogoDto?)null);
+        IDadoCandidatoDoCatalogoReader reader = Substitute.For<IDadoCandidatoDoCatalogoReader>();
+        reader.ObterPorCodigoAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((DadoDoCatalogoDto?)null);
 
-        Kernel.Results.Result<FatoDoCatalogoDto> resultado = await ObterFatoCandidatoPorCodigoQueryHandler.Handle(
-            new ObterFatoCandidatoPorCodigoQuery("CODIGO_INEXISTENTE"), reader, CancellationToken.None);
+        Kernel.Results.Result<DadoDoCatalogoDto> resultado = await ObterDadoCandidatoPorCodigoQueryHandler.Handle(
+            new ObterDadoCandidatoPorCodigoQuery("CODIGO_INEXISTENTE"), reader, CancellationToken.None);
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("FatoCandidato.NaoEncontrado");
+        resultado.Error!.Code.Should().Be("DadoCandidato.NaoEncontrado");
     }
 }

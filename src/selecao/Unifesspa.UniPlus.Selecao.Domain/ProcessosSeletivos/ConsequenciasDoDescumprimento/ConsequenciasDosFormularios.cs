@@ -33,12 +33,12 @@ internal static class ConsequenciasDosFormularios
         Avaliaveis(configuracao, cronograma).Where(par => CoerenciaDaConsequenciaDoDescumprimento.AcrescimoNaoOferecido(configuracao, par.Formulario.ConsequenciaDaFaltaDeEnvio))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.Acrescimo(par.Caminho, $"O formulário '{par.Formulario.Codigo.Valor}'"));
 
-    internal static IEnumerable<FieldError> SemModalidade(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma) =>
-        ComRetirada(configuracao, cronograma).Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemModalidade(configuracao, modalidade => Alcanca(configuracao, par.Formulario, modalidade, fatos)))
+    internal static IEnumerable<FieldError> SemModalidade(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma) =>
+        ComRetirada(configuracao, cronograma).Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemModalidade(configuracao, modalidade => Alcanca(configuracao, par.Formulario, modalidade, dados)))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.SemModalidade(par.Caminho));
 
-    internal static IEnumerable<FieldError> SemAmpla(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma) =>
-        ComRetirada(configuracao, cronograma).Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(configuracao, modalidade => Alcanca(configuracao, par.Formulario, modalidade, fatos)))
+    internal static IEnumerable<FieldError> SemAmpla(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma) =>
+        ComRetirada(configuracao, cronograma).Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(configuracao, modalidade => Alcanca(configuracao, par.Formulario, modalidade, dados)))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(par.Caminho));
 
     private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> Declarados(ConfiguracaoDeclarada configuracao)
@@ -65,8 +65,8 @@ internal static class ConsequenciasDosFormularios
             && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "distribuicaoVagas")
             && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "documentosExigidos"));
 
-    private static bool Alcanca(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, string modalidade, FatosDeModalidade fatos) =>
-        configuracao.Exigencias.DocumentosExigidos.Any(exigencia => exigencia.FormularioCodigo == formulario.Codigo && exigencia.PodeAlcancarModalidade(modalidade, fatos));
+    private static bool Alcanca(ConfiguracaoDeclarada configuracao, FormularioProcesso formulario, string modalidade, DadosDeModalidade dados) =>
+        configuracao.Exigencias.DocumentosExigidos.Any(exigencia => exigencia.FormularioCodigo == formulario.Codigo && exigencia.PodeAlcancarModalidade(modalidade, dados));
 
     // O formulário facultativo, como o pedido de isenção da taxa, o candidato o envia se quiser.
     private static bool Facultativo(FormularioProcesso formulario) => !formulario.Obrigatorio;

@@ -36,8 +36,8 @@
       "maximum": 99.9999
     },
     "codigoDoDadoDeElegibilidade": {
-      "title": "Fato de elegibilidade",
-      "description": "Código do fato que decide quem recebe o FADA, quando o processo o declara, de 1 a 50 caracteres.",
+      "title": "Dado de elegibilidade",
+      "description": "Código do dado que decide quem recebe o FADA, quando o processo o declara, de 1 a 50 caracteres.",
       "$ref": "comuns.schema.json#/$defs/codigoDeCadastro",
       "maxLength": 50
     },

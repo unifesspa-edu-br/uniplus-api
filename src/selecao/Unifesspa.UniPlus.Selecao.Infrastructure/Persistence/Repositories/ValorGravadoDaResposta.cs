@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
-/// O valor de uma resposta como a linha o guarda: na coluna do tipo do fato ou, quando a definição manda cifrar, no JSON cifrado
-/// com a chave da categoria do fato. A cifra é assíncrona e acontece na fronteira do repositório (ADR-0121).
+/// O valor de uma resposta como a linha o guarda: na coluna do tipo do dado ou, quando a definição manda cifrar, no JSON cifrado
+/// com a chave da categoria do dado. A cifra é assíncrona e acontece na fronteira do repositório (ADR-0121).
 /// </summary>
 internal sealed class ValorGravadoDaResposta
 {
@@ -42,7 +42,7 @@ internal sealed class ValorGravadoDaResposta
     {
         if (linha.ValorCifrado is { } cifrado)
         {
-            return await DecifrarAsync(ChaveDeCifraDoFato(linha.FatoCodigo), cifrado, cancellationToken).ConfigureAwait(false);
+            return await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false);
         }
 
         return LerDaColuna(linha);
@@ -58,7 +58,7 @@ internal sealed class ValorGravadoDaResposta
         if (definicao.Cifrada)
         {
             linha.ValorCifrado = await _encryption
-                .EncryptAsync(ChaveDeCifraDoFato(linha.FatoCodigo), Encoding.UTF8.GetBytes(valor.GetRawText()), cancellationToken)
+                .EncryptAsync(ChaveDeCifraDoDado(linha.DadoCodigo), Encoding.UTF8.GetBytes(valor.GetRawText()), cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -91,8 +91,8 @@ internal sealed class ValorGravadoDaResposta
     }
 
     /// <summary>A chave da categoria da resposta cifrada: documento ou dado sensível de cifra individual.</summary>
-    private static string ChaveDeCifraDoFato(string fatoCodigo) =>
-        DefinicaoDaResposta.EhFatoComCifraIndividual(fatoCodigo) ? SelecaoEncryptionKeys.SensiveisAesGcm : SelecaoEncryptionKeys.IdentificadoresAesGcm;
+    private static string ChaveDeCifraDoDado(string dadoCodigo) =>
+        DefinicaoDaResposta.EhDadoComCifraIndividual(dadoCodigo) ? SelecaoEncryptionKeys.SensiveisAesGcm : SelecaoEncryptionKeys.IdentificadoresAesGcm;
 
     private static JsonElement LerDaColuna(RespostaDaInscricaoRecord linha) =>
         linha.Tipo switch

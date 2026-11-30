@@ -10,10 +10,10 @@ internal static class ModelosParaTeste
     /// Um modelo de habilitação com duas perguntas, a segunda exibida a quem respondeu sim à
     /// primeira, e o bloco de revisão e aceite que todo formulário exige.
     /// </summary>
-    internal static object Habilitacao(string codigo, string fatoDoPrimeiroItem = "QUILOMBOLA") =>
+    internal static object Habilitacao(string codigo, string dadoDoPrimeiroItem = "QUILOMBOLA") =>
         Montar(codigo, "Habilitação Medicina 2027", DeOutraFaseObrigatoria, "Habilitação",
         [
-            Item(fatoDoPrimeiroItem, 0, "Quilombola", "SIM_OU_NAO"),
+            Item(dadoDoPrimeiroItem, 0, "Quilombola", "SIM_OU_NAO"),
             Item("BAIXA_RENDA", 1, "Baixa renda", "SIM_OU_NAO", Condicao("QUILOMBOLA", true)),
         ]);
 
@@ -92,28 +92,28 @@ internal static class ModelosParaTeste
     ];
 
     private static object Item(
-        string fatoCodigo, int ordem, string rotulo, string tipoDeCampo, object? exibicao = null, string obrigatoriedade = "SEMPRE") =>
+        string dadoCodigo, int ordem, string rotulo, string tipoDeCampo, object? exibicao = null, string obrigatoriedade = "SEMPRE") =>
         new
         {
-            fatoCodigo,
+            dadoCodigo,
             ordem,
             paginaCodigo = "DADOS",
             apresentacao = new { rotulo, tipoDeCampo },
             regras = new { exibicao, obrigatoriedade = new { tipo = obrigatoriedade } },
         };
 
-    private static object ItemComRestricoes(string fatoCodigo, int ordem, string rotulo, string tipoDeCampo, object restricoes) =>
+    private static object ItemComRestricoes(string dadoCodigo, int ordem, string rotulo, string tipoDeCampo, object restricoes) =>
         new
         {
-            fatoCodigo,
+            dadoCodigo,
             ordem,
             paginaCodigo = "DADOS",
             apresentacao = new { rotulo, tipoDeCampo },
             regras = new { exibicao = (object?)null, obrigatoriedade = new { tipo = "SEMPRE" }, restricoes },
         };
 
-    private static object[][] Condicao(string fato, object valor) =>
-        [[new { fato, operador = "IGUAL", valor }]];
+    private static object[][] Condicao(string dado, object valor) =>
+        [[new { dado, operador = "IGUAL", valor }]];
 
     private static object[] OpcoesPorQuilombola() =>
     [

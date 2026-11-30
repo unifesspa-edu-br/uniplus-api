@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Um valor respondido na inscrição. Só a coluna do <see cref="Tipo"/> fica preenchida, ou
-/// <see cref="ValorCifrado"/> quando o fato é número de documento.
+/// <see cref="ValorCifrado"/> quando o dado é número de documento.
 /// </summary>
 public sealed class RespostaDaInscricaoRecord
 {
@@ -15,9 +15,9 @@ public sealed class RespostaDaInscricaoRecord
     /// <summary>A ocorrência do grupo repetível; nula no nível superior do formulário.</summary>
     public Guid? OcorrenciaId { get; set; }
 
-    public string FatoCodigo { get; set; } = null!;
+    public string DadoCodigo { get; set; } = null!;
 
-    /// <summary>A posição do valor num fato multivalorado; nula num fato de valor único.</summary>
+    /// <summary>A posição do valor num dado multivalorado; nula num dado de valor único.</summary>
     public int? Posicao { get; set; }
 
     public OrigemDaResposta Origem { get; set; }

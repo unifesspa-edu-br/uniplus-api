@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "IDADE",
+            "dadoCodigo": "IDADE",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -21,12 +21,12 @@
             "formato": null
           },
           {
-            "fatoCodigo": "DECLARACAO",
+            "dadoCodigo": "DECLARACAO",
             "regras": {
               "exibicao": [
                 [
                   {
-                    "fato": "IDADE",
+                    "dado": "IDADE",
                     "operador": "IGUAL",
                     "valor": 18
                   }
@@ -59,7 +59,7 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "DECLARACAO",
+        "dadoCodigo": "DECLARACAO",
         "regras": {
           "visivel": "INDETERMINADO"
         }

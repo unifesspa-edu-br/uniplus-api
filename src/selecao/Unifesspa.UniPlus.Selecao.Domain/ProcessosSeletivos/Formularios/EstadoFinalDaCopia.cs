@@ -10,10 +10,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record EstadoFinalDaCopia(
     ConfiguracaoDeclarada configuracao, CopiaDeModeloDeFormulario copia, FormularioProcesso existente, HashSet<string> daCopia)
 {
-    private FatoColetado[] Itens =>
-        [.. configuracao.Coleta.Itens.Where(f => f.FormularioId != existente.Id && !daCopia.Contains(f.FatoCodigo)), .. copia.Itens];
+    private DadoColetado[] Itens =>
+        [.. configuracao.Coleta.Itens.Where(f => f.FormularioId != existente.Id && !daCopia.Contains(f.DadoCodigo)), .. copia.Itens];
 
-    private IReadOnlyList<ConfiguracaoDerivacaoFato> Derivacoes => DerivacoesDaOferta.Efetivas(
+    private IReadOnlyList<ConfiguracaoDerivacaoDado> Derivacoes => DerivacoesDaOferta.Efetivas(
         [.. configuracao.Coleta.RegrasDerivacao, .. copia.DerivacoesNovas], configuracao.Vagas.DistribuicaoVagas);
 
     private Dictionary<string, IReadOnlyCollection<string>> Dependencias => CitacoesDosFormularios.MapaDeDerivacoes(Derivacoes);
@@ -23,12 +23,12 @@ internal sealed record EstadoFinalDaCopia(
     // O formulário da inscrição cita só os campos dele; o outro cita também os da inscrição, como ficam depois da cópia.
     private HashSet<string> CitaveisDaInscricao => DaInscricao
         ? new(StringComparer.Ordinal)
-        : PartesDoFormulario.FatosDosFormularios(Itens, configuracao.IdsDaInscricao());
+        : PartesDoFormulario.DadosDosFormularios(Itens, configuracao.IdsDaInscricao());
 
     public IReadOnlyList<FieldError> Conferir(FormularioProcesso novo)
     {
         HashSet<string> citaveis = CitaveisDaInscricao;
-        if (CitacoesDosFormularios.ValidarGrafoDeFatos(novo.Paginas, copia.Itens, copia.Grupos, citaveis, Dependencias) is { } grafo)
+        if (CitacoesDosFormularios.ValidarGrafoDeDados(novo.Paginas, copia.Itens, copia.Grupos, citaveis, Dependencias) is { } grafo)
             return [new("itens", grafo)];
         List<FieldError> erros = FormaDoTermo.ConferirUnicidade([.. copia.Termos.Select(static t => ((string?, int)?)(t.Codigo, t.Ordem))]);
         DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(copia.Itens, citaveis, Dependencias);
@@ -46,10 +46,10 @@ internal sealed record EstadoFinalDaCopia(
         return [.. dosOutros.Concat(doNovo is null ? [] : [doNovo]).Select(static recusa => new FieldError(null, recusa))];
     }
 
-    // Os itens da cópia substituem os do formulário: os fatos da inscrição depois dela são os dos outros formulários da inscrição e os dela.
+    // Os itens da cópia substituem os do formulário: os dados da inscrição depois dela são os dos outros formulários da inscrição e os dela.
     private HashSet<string> DaInscricaoDepois()
     {
-        HashSet<string> depois = configuracao.FatosDaInscricaoSem(existente);
+        HashSet<string> depois = configuracao.DadosDaInscricaoSem(existente);
         depois.UnionWith(daCopia);
         return depois;
     }

@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <summary>
 /// Handler do <see cref="CriarModalidadeCommand"/> (convention-based Wolverine).
 /// Reúne numa só resposta, nessa ordem: as recusas de campo (construção do agregado e conferência da regra de
-/// aplicabilidade contra o catálogo de fatos, 422), a citação a modalidade inexistente (422, no campo citado) e,
+/// aplicabilidade contra o catálogo de dados, 422), a citação a modalidade inexistente (422, no campo citado) e,
 /// por último, os conflitos — código reservado ao catálogo legal fixo, código já usado e nome já usado (409, DB).
 /// Cada conferência roda quando o dado dela foi aceito, mesmo que outro campo tenha sido recusado (ADR-0125); o
 /// status e o código principais são os da primeira recusa: só conflitos dão 409, e conflito junto de campo recusado
@@ -26,24 +26,24 @@ public static class CriarModalidadeCommandHandler
     public static async Task<Result<Guid>> Handle(
         CriarModalidadeCommand command,
         IModalidadeRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(repository);
-        ArgumentNullException.ThrowIfNull(fatoRepository);
+        ArgumentNullException.ThrowIfNull(dadoRepository);
         ArgumentNullException.ThrowIfNull(precedenciaRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        return await CadastrarAsync(command, repository, fatoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await CadastrarAsync(command, repository, dadoRepository, precedenciaRepository, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<Guid>> CadastrarAsync(
         CriarModalidadeCommand command,
         IModalidadeRepository repository,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -51,7 +51,7 @@ public static class CriarModalidadeCommandHandler
         Result<PredicadoDnf?> regra = RegraDeAplicabilidadeDaEntrada.Montar(command.RegraDeAplicabilidade);
         DeclaracaoDaModalidade declaracao = command.Declaracao(regra.IsSuccess ? regra.Value : null);
         Result<Modalidade> nova = Modalidade.Criar(command.Codigo, declaracao);
-        List<FieldError> recusas = await RecusasDeCampoAsync(regra, nova, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+        List<FieldError> recusas = await RecusasDeCampoAsync(regra, nova, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         recusas.AddRange(await RecusasDoBancoAsync(command.Codigo, declaracao, recusas, repository, cancellationToken).ConfigureAwait(false));
 
         return recusas.Count > 0
@@ -62,7 +62,7 @@ public static class CriarModalidadeCommandHandler
     private static async Task<List<FieldError>> RecusasDeCampoAsync(
         Result<PredicadoDnf?> regra,
         Result<Modalidade> modalidade,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
@@ -70,7 +70,7 @@ public static class CriarModalidadeCommandHandler
             regra, modalidade.IsFailure ? modalidade.Errors : []);
         if (regra.IsSuccess && regra.Value is { } regraMontada)
         {
-            erros.AddRange(await RecusasDaRegraContraOCatalogoAsync(regraMontada, fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
+            erros.AddRange(await RecusasDaRegraContraOCatalogoAsync(regraMontada, dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false));
         }
 
         return erros;
@@ -78,12 +78,12 @@ public static class CriarModalidadeCommandHandler
 
     private static async Task<IReadOnlyList<FieldError>> RecusasDaRegraContraOCatalogoAsync(
         PredicadoDnf regra,
-        IFatoCandidatoRepository fatoRepository,
+        IDadoCandidatoRepository dadoRepository,
         IPrecedenciaFaseRepository precedenciaRepository,
         CancellationToken cancellationToken)
     {
-        CatalogoDeFatos catalogo = await RegraDeAplicabilidadeDaEntrada
-            .CarregarCatalogoAsync(fatoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
+        CatalogoDeDados catalogo = await RegraDeAplicabilidadeDaEntrada
+            .CarregarCatalogoAsync(dadoRepository, precedenciaRepository, cancellationToken).ConfigureAwait(false);
         return ConferenciaDaRegraDeAplicabilidade.Conferir(regra, vigente: null, catalogo);
     }
 

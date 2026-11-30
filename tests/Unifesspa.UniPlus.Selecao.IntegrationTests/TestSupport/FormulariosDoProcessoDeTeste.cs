@@ -66,7 +66,7 @@ internal static class FormulariosDoProcessoDeTeste
         return processo.Formularios.SingleOrDefault(f => string.Equals(f.Codigo.Valor, codigo, StringComparison.Ordinal));
     }
 
-    public static IEnumerable<FatoColetado> CamposDoFormulario(this ProcessoSeletivo processo, string codigo)
+    public static IEnumerable<DadoColetado> CamposDoFormulario(this ProcessoSeletivo processo, string codigo)
     {
         Guid? formularioId = processo.FormularioDoCodigo(codigo)?.Id;
         return processo.Campos.Where(c => formularioId is not null && c.FormularioId == formularioId);

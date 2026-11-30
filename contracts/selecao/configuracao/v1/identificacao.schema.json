@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/identificacao.schema.json",
   "title": "Identificação do processo",
-  "description": "Quem é o processo seletivo: nome, tipo, unidade administradora, origem dos candidatos, localidade e identificador legível, mais as convenções de contagem de prazo e a referência temporal dos fatos.",
+  "description": "Quem é o processo seletivo: nome, tipo, unidade administradora, origem dos candidatos, localidade e identificador legível, mais as convenções de contagem de prazo e a referência temporal dos dados.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

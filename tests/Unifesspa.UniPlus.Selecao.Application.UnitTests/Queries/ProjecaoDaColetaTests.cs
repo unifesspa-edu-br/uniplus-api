@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// A leitura do que o processo coleta devolve as opções declaradas agrupadas por fato, os fatos em ordem
-/// de código e as opções de cada fato pela ordem declarada, e a referência temporal dos fatos como foi salva.
+/// A leitura do que o processo coleta devolve as opções declaradas agrupadas por dado, os dados em ordem
+/// de código e as opções de cada dado pela ordem declarada, e a referência temporal dos dados como foi salva.
 /// </summary>
 public sealed class ProjecaoDaColetaTests
 {
@@ -31,10 +31,10 @@ public sealed class ProjecaoDaColetaTests
         ProjecaoDaColeta.ProjetarOpcoesDosDados(processo.OpcoesDosDados).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "As opções declaradas saem agrupadas por fato, e os fatos saem em ordem de código")]
-    public void ProjetarOpcoesDosDados_VariosFatos_AgrupaPorFatoEmOrdemDeCodigo()
+    [Fact(DisplayName = "As opções declaradas saem agrupadas por dado, e os dados saem em ordem de código")]
+    public void ProjetarOpcoesDosDados_VariosDados_AgrupaPorDadoEmOrdemDeCodigo()
     {
-        ProcessoSeletivo processo = ProcessoComOpcoesDeDoisFatos();
+        ProcessoSeletivo processo = ProcessoComOpcoesDeDoisDados();
 
         IReadOnlyList<OpcoesDoDadoDto> dtos = ProjecaoDaColeta.ProjetarOpcoesDosDados(processo.OpcoesDosDados);
 
@@ -43,10 +43,10 @@ public sealed class ProjecaoDaColetaTests
         dtos[1].Opcoes.Should().ContainSingle().Which.Codigo.Should().Be("INGLES");
     }
 
-    [Fact(DisplayName = "As opções de cada fato saem na ordem recebida, com código e rótulo")]
+    [Fact(DisplayName = "As opções de cada dado saem na ordem recebida, com código e rótulo")]
     public void ProjetarOpcoesDosDados_OpcoesRecebidas_SaemNaMesmaOrdem()
     {
-        ProcessoSeletivo processo = ProcessoComOpcoesDeDoisFatos();
+        ProcessoSeletivo processo = ProcessoComOpcoesDeDoisDados();
 
         OpcoesDoDadoDto cidades = ProjecaoDaColeta.ProjetarOpcoesDosDados(processo.OpcoesDosDados)[0];
 
@@ -81,7 +81,7 @@ public sealed class ProjecaoDaColetaTests
     [Fact]
     public void Declaracao_ComOpcoesELimitesDaRaiz_ConservaConfiguracaoCompleta()
     {
-        ProcessoSeletivo processo = ProcessoComOpcoesDeDoisFatos();
+        ProcessoSeletivo processo = ProcessoComOpcoesDeDoisDados();
         processo.DefinirOpcoesDoDado("VAZIO", [], 1, 2,
             new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         processo.DefinirOpcoesDoDado("IDIOMA_DA_PROVA", [Opcao("IDIOMA_DA_PROVA", "INGLES", "Inglês", 1)], 0, 1,
@@ -114,24 +114,24 @@ public sealed class ProjecaoDaColetaTests
     [Fact(DisplayName = "A referência temporal de data específica devolve o tipo e a data, sem fase")]
     public void ProjetarReferenciaTemporal_DataEspecifica_DevolveTipoEData()
     {
-        ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, DataDeReferencia, null).Value!;
+        ReferenciaTemporalDados referencia = ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, DataDeReferencia, null).Value!;
 
-        ReferenciaTemporalFatosDto? dto = ProjecaoDaColeta.ProjetarReferenciaTemporal(referencia);
+        ReferenciaTemporalDadosDto? dto = ProjecaoDaColeta.ProjetarReferenciaTemporal(referencia);
 
-        dto.Should().Be(new ReferenciaTemporalFatosDto(CodigoComRotulo<ReferenciaTipo>.De(ReferenciaTipo.DataEspecifica), DataDeReferencia, null));
+        dto.Should().Be(new ReferenciaTemporalDadosDto(CodigoComRotulo<ReferenciaTipo>.De(ReferenciaTipo.DataEspecifica), DataDeReferencia, null));
     }
 
     [Fact(DisplayName = "A referência temporal de fim de fase devolve o tipo e a fase, sem data")]
     public void ProjetarReferenciaTemporal_FimDeFase_DevolveTipoEFase()
     {
-        ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.FimFase, null, FaseDeReferenciaId).Value!;
+        ReferenciaTemporalDados referencia = ReferenciaTemporalDados.Criar(ReferenciaTipo.FimFase, null, FaseDeReferenciaId).Value!;
 
-        ReferenciaTemporalFatosDto? dto = ProjecaoDaColeta.ProjetarReferenciaTemporal(referencia);
+        ReferenciaTemporalDadosDto? dto = ProjecaoDaColeta.ProjetarReferenciaTemporal(referencia);
 
-        dto.Should().Be(new ReferenciaTemporalFatosDto(CodigoComRotulo<ReferenciaTipo>.De(ReferenciaTipo.FimFase), null, FaseDeReferenciaId));
+        dto.Should().Be(new ReferenciaTemporalDadosDto(CodigoComRotulo<ReferenciaTipo>.De(ReferenciaTipo.FimFase), null, FaseDeReferenciaId));
     }
 
-    private static ProcessoSeletivo ProcessoComOpcoesDeDoisFatos()
+    private static ProcessoSeletivo ProcessoComOpcoesDeDoisDados()
     {
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("Processo com opções", OrigemCandidatos.InscricaoPropria);
         processo.DefinirOpcoesSemLimites("IDIOMA_DA_PROVA", [Opcao("IDIOMA_DA_PROVA", "INGLES", "Inglês", 1)]).IsSuccess.Should().BeTrue();
@@ -142,6 +142,6 @@ public sealed class ProjecaoDaColetaTests
         return processo;
     }
 
-    private static OpcaoDoDado Opcao(string fato, string codigo, string rotulo, int ordem) =>
-        OpcaoDoDado.Criar(fato, codigo, rotulo, ordem).Value!;
+    private static OpcaoDoDado Opcao(string dado, string codigo, string rotulo, int ordem) =>
+        OpcaoDoDado.Criar(dado, codigo, rotulo, ordem).Value!;
 }

@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O que a regra de aplicabilidade da modalidade pode citar no catálogo de fatos (ADR-0144): fato
+/// O que a regra de aplicabilidade da modalidade pode citar no catálogo de dados (ADR-0144): dado
 /// citável e ativo, conhecido até a inscrição, com operador e valor do domínio dele, e sem depender
 /// da própria modalidade.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     private const string Finalidade = "Enquadramento na reserva de vagas.";
     private const HipoteseLegalTratamento Hipotese = HipoteseLegalTratamento.CumprimentoObrigacaoLegal;
 
-    [Fact(DisplayName = "Regra que cita fato citável, ativo e conhecido na inscrição é aceita")]
+    [Fact(DisplayName = "Regra que cita dado citável, ativo e conhecido na inscrição é aceita")]
     public void Conferir_RegraValida_Aceita() =>
         ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("PCD", true)), vigente: null, Catalogo(Declarado("PCD")))
             .Should().BeEmpty();
@@ -34,61 +34,61 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     [Fact(DisplayName = "Texto não entra na regra de aplicabilidade")]
     public void Conferir_CitaTexto_Recusa()
     {
-        FatoCandidato nome = Declarado("NOME", TipoDoDado.Texto, formato: FormatoTexto.NomePessoa);
+        DadoCandidato nome = Declarado("NOME", TipoDoDado.Texto, formato: FormatoTexto.NomePessoa);
 
         Codigos(ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("NOME", "MARIA")), vigente: null, Catalogo(nome)))
-            .Should().Equal(ModalidadeErrorCodes.RegraCitaFatoNaoCitavel);
+            .Should().Equal(ModalidadeErrorCodes.RegraCitaDadoNaoCitavel);
     }
 
     [Fact]
-    public void Conferir_FatoNaoCitavel_NaoRepeteCodigo()
+    public void Conferir_DadoNaoCitavel_NaoRepeteCodigo()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE", TipoDoDado.Texto, formato: FormatoTexto.NomePessoa);
+        DadoCandidato dado = Declarado("DADO_DE_TESTE", TipoDoDado.Texto, formato: FormatoTexto.NomePessoa);
         FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            Quando(("FATO_DE_TESTE", "valor")), vigente: null, Catalogo(fato)).Single();
+            Quando(("DADO_DE_TESTE", "valor")), vigente: null, Catalogo(dado)).Single();
 
-        erro.Field.Should().Be("regraDeAplicabilidade[0][0].fato");
-        erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaFatoNaoCitavel);
-        erro.Error.Message.Should().Be("O fato não pode ser citado em regra: texto, data, endereço, fato de membro de grupo e categórico sem valores não entram em predicado.");
-        erro.Origem.Should().Be("FATO_DE_TESTE");
+        erro.Field.Should().Be("regraDeAplicabilidade[0][0].dado");
+        erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaDadoNaoCitavel);
+        erro.Error.Message.Should().Be("O dado não pode ser citado em regra: texto, data, endereço, dado de membro de grupo e categórico sem valores não entram em predicado.");
+        erro.Origem.Should().Be("DADO_DE_TESTE");
     }
 
     [Fact]
-    public void Conferir_FatoDesativado_NaoRepeteCodigo()
+    public void Conferir_DadoDesativado_NaoRepeteCodigo()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE");
-        fato.Desativar();
+        DadoCandidato dado = Declarado("DADO_DE_TESTE");
+        dado.Desativar();
         FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            Quando(("FATO_DE_TESTE", true)), vigente: null, Catalogo(fato)).Single();
+            Quando(("DADO_DE_TESTE", true)), vigente: null, Catalogo(dado)).Single();
 
-        erro.Field.Should().Be("regraDeAplicabilidade[0][0].fato");
-        erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaFatoDesativado);
-        erro.Error.Message.Should().Be("O fato está desativado e não aceita citação nova.");
-        erro.Origem.Should().Be("FATO_DE_TESTE");
+        erro.Field.Should().Be("regraDeAplicabilidade[0][0].dado");
+        erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaDadoDesativado);
+        erro.Error.Message.Should().Be("O dado está desativado e não aceita citação nova.");
+        erro.Origem.Should().Be("DADO_DE_TESTE");
     }
 
     [Fact]
-    public void Conferir_FatoPosteriorAInscricao_NaoRepeteCodigo()
+    public void Conferir_DadoPosteriorAInscricao_NaoRepeteCodigo()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE", ponto: "RESULTADO_FINAL");
+        DadoCandidato dado = Declarado("DADO_DE_TESTE", ponto: "RESULTADO_FINAL");
         FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            Quando(("FATO_DE_TESTE", true)), vigente: null, Catalogo(fato)).Single();
+            Quando(("DADO_DE_TESTE", true)), vigente: null, Catalogo(dado)).Single();
 
-        erro.Field.Should().Be("regraDeAplicabilidade[0][0].fato");
-        erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaFatoPosteriorAInscricao);
-        erro.Error.Message.Should().Be("O fato só é conhecido em RESULTADO_FINAL, que não antecede a inscrição, em que a modalidade se decide.");
-        erro.Origem.Should().Be("FATO_DE_TESTE");
+        erro.Field.Should().Be("regraDeAplicabilidade[0][0].dado");
+        erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao);
+        erro.Error.Message.Should().Be("O dado só é conhecido em RESULTADO_FINAL, que não antecede a inscrição, em que a modalidade se decide.");
+        erro.Origem.Should().Be("DADO_DE_TESTE");
     }
 
-    [Fact(DisplayName = "Fato desativado recusa citação nova e mantém a que a regra vigente já fazia")]
-    public void Conferir_FatoDesativado_SoRecusaCitacaoNova()
+    [Fact(DisplayName = "Dado desativado recusa citação nova e mantém a que a regra vigente já fazia")]
+    public void Conferir_DadoDesativado_SoRecusaCitacaoNova()
     {
-        FatoCandidato pcd = Declarado("PCD");
+        DadoCandidato pcd = Declarado("PCD");
         pcd.Desativar();
-        CatalogoDeFatos catalogo = Catalogo(pcd);
+        CatalogoDeDados catalogo = Catalogo(pcd);
 
         Codigos(ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("PCD", true)), vigente: null, catalogo))
-            .Should().Equal(ModalidadeErrorCodes.RegraCitaFatoDesativado);
+            .Should().Equal(ModalidadeErrorCodes.RegraCitaDadoDesativado);
         ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("PCD", true)), vigente: Quando(("PCD", true)), catalogo)
             .Should().BeEmpty();
     }
@@ -96,10 +96,10 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     [Fact(DisplayName = "Valor desativado recusa citação nova e mantém a que a regra vigente já fazia")]
     public void Conferir_ValorDesativado_SoRecusaCitacaoNova()
     {
-        FatoCandidato corRaca = Declarado("COR_RACA", TipoDoDado.Opcao);
+        DadoCandidato corRaca = Declarado("COR_RACA", TipoDoDado.Opcao);
         corRaca.AdicionarValorDominio("PARDA", "Parda", 0, ativo: true);
         corRaca.DesativarValor("PARDA");
-        CatalogoDeFatos catalogo = Catalogo(corRaca);
+        CatalogoDeDados catalogo = Catalogo(corRaca);
 
         Codigos(ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("COR_RACA", "PARDA")), vigente: null, catalogo))
             .Should().Equal(ModalidadeErrorCodes.RegraCitaValorDesativado);
@@ -110,26 +110,26 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     [Fact]
     public void Conferir_ValorDesativado_NaoRepeteCodigos()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE", TipoDoDado.Opcao);
-        fato.AdicionarValorDominio("VALOR_DE_TESTE", "Valor", 0, ativo: true).IsSuccess.Should().BeTrue();
-        fato.DesativarValor("VALOR_DE_TESTE").IsSuccess.Should().BeTrue();
+        DadoCandidato dado = Declarado("DADO_DE_TESTE", TipoDoDado.Opcao);
+        dado.AdicionarValorDominio("VALOR_DE_TESTE", "Valor", 0, ativo: true).IsSuccess.Should().BeTrue();
+        dado.DesativarValor("VALOR_DE_TESTE").IsSuccess.Should().BeTrue();
         FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            Quando(("FATO_DE_TESTE", "VALOR_DE_TESTE")), vigente: null, Catalogo(fato)).Single();
+            Quando(("DADO_DE_TESTE", "VALOR_DE_TESTE")), vigente: null, Catalogo(dado)).Single();
 
         erro.Field.Should().Be("regraDeAplicabilidade[0][0].valor");
         erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaValorDesativado);
-        erro.Error.Message.Should().Be("O valor do fato está desativado e não aceita citação nova.");
+        erro.Error.Message.Should().Be("O valor do dado está desativado e não aceita citação nova.");
         erro.Field.Should().NotContain("VALOR_DE_TESTE");
     }
 
-    [Theory(DisplayName = "Só fato conhecido até a inscrição decide a modalidade; fase sem precedência até ela é recusada")]
+    [Theory(DisplayName = "Só dado conhecido até a inscrição decide a modalidade; fase sem precedência até ela é recusada")]
     [InlineData("INSCRICAO", true)]
     [InlineData("SOLICITACAO_ISENCAO", true)]
     [InlineData("RESULTADO_FINAL", false)]
     [InlineData("HETEROIDENTIFICACAO", false)]
     public void Conferir_PontoResolucao(string ponto, bool aceita)
     {
-        FatoCandidato aprovado = Declarado("APROVADO_NA_BANCA", ponto: ponto);
+        DadoCandidato aprovado = Declarado("APROVADO_NA_BANCA", ponto: ponto);
         PrecedenciaFase[] precedencias =
         [
             PrecedenciaFase.Criar("SOLICITACAO_ISENCAO", "INSCRICAO", permiteSobreposicao: false, []).Value!,
@@ -137,12 +137,12 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
         ];
 
         IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            Quando(("APROVADO_NA_BANCA", true)), vigente: null, new CatalogoDeFatos([aprovado], precedencias));
+            Quando(("APROVADO_NA_BANCA", true)), vigente: null, new CatalogoDeDados([aprovado], precedencias));
 
-        Codigos(erros).Should().Equal(aceita ? [] : [ModalidadeErrorCodes.RegraCitaFatoPosteriorAInscricao]);
+        Codigos(erros).Should().Equal(aceita ? [] : [ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao]);
     }
 
-    [Fact(DisplayName = "Operador incompatível com o domínio do fato é recusado")]
+    [Fact(DisplayName = "Operador incompatível com o domínio do dado é recusado")]
     public void Conferir_OperadorIncompativel_Recusa()
     {
         PredicadoDnf regra = Predicado(CondicaoDnf.Criar(
@@ -155,21 +155,21 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     [Fact(DisplayName = "Regra que cita a própria modalidade é recusada")]
     public void Conferir_CitaAModalidade_Recusa()
     {
-        FatoCandidato modalidade = Modalidade();
+        DadoCandidato modalidade = Modalidade();
 
         Codigos(ConferenciaDaRegraDeAplicabilidade.Conferir(
-                Quando((ModalidadeDoCandidato.Fato, "AC")), vigente: null, Catalogo(modalidade)))
+                Quando((ModalidadeDoCandidato.Dado, "AC")), vigente: null, Catalogo(modalidade)))
             .Should().Equal(ModalidadeErrorCodes.RegraDependeDaModalidade);
     }
 
     [Fact(DisplayName = "Regra que cita derivado cujas regras padrão chegam à modalidade é recusada")]
     public void Conferir_CitaDerivadoDaModalidade_Recusa()
     {
-        FatoCandidato modalidade = Modalidade();
-        FatoCandidato concorreNaAmpla = Derivado("CONCORRE_NA_AMPLA");
-        CatalogoDeFatos catalogo = Catalogo(modalidade, concorreNaAmpla);
+        DadoCandidato modalidade = Modalidade();
+        DadoCandidato concorreNaAmpla = Derivado("CONCORRE_NA_AMPLA");
+        CatalogoDeDados catalogo = Catalogo(modalidade, concorreNaAmpla);
         concorreNaAmpla.DefinirRegrasPadrao(
-            [RegraDerivacao.CriarBooleana(Quando((ModalidadeDoCandidato.Fato, "AC")))], catalogo).IsSuccess.Should().BeTrue();
+            [RegraDerivacao.CriarBooleana(Quando((ModalidadeDoCandidato.Dado, "AC")))], catalogo).IsSuccess.Should().BeTrue();
 
         Codigos(ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("CONCORRE_NA_AMPLA", true)), vigente: null, catalogo))
             .Should().Equal(ModalidadeErrorCodes.RegraDependeDaModalidade);
@@ -178,93 +178,93 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     [Fact(DisplayName = "As recusas de condições distintas se acumulam no campo da regra")]
     public void Conferir_RecusasAcumuladas()
     {
-        FatoCandidato pcd = Declarado("PCD");
+        DadoCandidato pcd = Declarado("PCD");
         pcd.Desativar();
-        FatoCandidato modalidade = Modalidade();
+        DadoCandidato modalidade = Modalidade();
 
         IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(
-            Quando(("PCD", true), (ModalidadeDoCandidato.Fato, "AC")), vigente: null, Catalogo(pcd, modalidade));
+            Quando(("PCD", true), (ModalidadeDoCandidato.Dado, "AC")), vigente: null, Catalogo(pcd, modalidade));
 
-        erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].fato", "regraDeAplicabilidade");
+        erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].dado", "regraDeAplicabilidade");
         Codigos(erros).Should().BeEquivalentTo(
-            [ModalidadeErrorCodes.RegraCitaFatoDesativado, ModalidadeErrorCodes.RegraDependeDaModalidade]);
+            [ModalidadeErrorCodes.RegraCitaDadoDesativado, ModalidadeErrorCodes.RegraDependeDaModalidade]);
     }
 
     [Fact]
-    public void Conferir_FatoRepetidoEmDuasClausulas_RecusaCadaPosicao()
+    public void Conferir_DadoRepetidoEmDuasClausulas_RecusaCadaPosicao()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE");
-        fato.Desativar();
-        CondicaoDnf condicao = CondicaoDnf.Criar("FATO_DE_TESTE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
+        DadoCandidato dado = Declarado("DADO_DE_TESTE");
+        dado.Desativar();
+        CondicaoDnf condicao = CondicaoDnf.Criar("DADO_DE_TESTE", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
         PredicadoDnf regra = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, condicao), (1, condicao), (1, condicao)]).Value!;
-        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(fato));
-        erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].fato", "regraDeAplicabilidade[1][0].fato", "regraDeAplicabilidade[1][1].fato");
-        erros.Should().OnlyContain(static e => e.Error.Code == ModalidadeErrorCodes.RegraCitaFatoDesativado);
-        ConferenciaDaRegraDeAplicabilidade.Conferir(regra, Quando(("FATO_DE_TESTE", true)), Catalogo(fato)).Should().BeEmpty();
+        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(dado));
+        erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].dado", "regraDeAplicabilidade[1][0].dado", "regraDeAplicabilidade[1][1].dado");
+        erros.Should().OnlyContain(static e => e.Error.Code == ModalidadeErrorCodes.RegraCitaDadoDesativado);
+        ConferenciaDaRegraDeAplicabilidade.Conferir(regra, Quando(("DADO_DE_TESTE", true)), Catalogo(dado)).Should().BeEmpty();
     }
 
     [Fact]
     public void Conferir_ValorRepetidoEmDuasCondicoes_RecusaCadaPosicao()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE", TipoDoDado.Opcao);
-        fato.AdicionarValorDominio("VALOR_DE_TESTE", "Valor", 0, ativo: true);
-        fato.DesativarValor("VALOR_DE_TESTE");
-        PredicadoDnf regra = Quando(("FATO_DE_TESTE", "VALOR_DE_TESTE"), ("FATO_DE_TESTE", "VALOR_DE_TESTE"));
-        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(fato));
+        DadoCandidato dado = Declarado("DADO_DE_TESTE", TipoDoDado.Opcao);
+        dado.AdicionarValorDominio("VALOR_DE_TESTE", "Valor", 0, ativo: true);
+        dado.DesativarValor("VALOR_DE_TESTE");
+        PredicadoDnf regra = Quando(("DADO_DE_TESTE", "VALOR_DE_TESTE"), ("DADO_DE_TESTE", "VALOR_DE_TESTE"));
+        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(dado));
         erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].valor", "regraDeAplicabilidade[0][1].valor");
         erros.Should().OnlyContain(static e => e.Error.Code == ModalidadeErrorCodes.RegraCitaValorDesativado);
         erros.Should().AllSatisfy(static e => { e.Field.Should().NotContain("VALOR_DE_TESTE"); e.Error.Message.Should().NotContain("VALOR_DE_TESTE"); });
-        ConferenciaDaRegraDeAplicabilidade.Conferir(regra, Quando(("FATO_DE_TESTE", "VALOR_DE_TESTE")), Catalogo(fato)).Should().BeEmpty();
+        ConferenciaDaRegraDeAplicabilidade.Conferir(regra, Quando(("DADO_DE_TESTE", "VALOR_DE_TESTE")), Catalogo(dado)).Should().BeEmpty();
     }
 
     [Fact]
     public void Conferir_RecusasDeFasesDistintas_PreservaOrdem()
     {
-        FatoCandidato fato = Declarado("FATO", ponto: "RESULTADO_FINAL");
-        fato.Desativar();
-        FatoCandidato opcao = Declarado("OPCAO", TipoDoDado.Opcao);
+        DadoCandidato dado = Declarado("DADO", ponto: "RESULTADO_FINAL");
+        dado.Desativar();
+        DadoCandidato opcao = Declarado("OPCAO", TipoDoDado.Opcao);
         opcao.AdicionarValorDominio("INATIVO", "Inativo", 0, ativo: true);
         opcao.DesativarValor("INATIVO");
-        PredicadoDnf regra = Quando(("FATO", true), ("DESCONHECIDO", true), ("OPCAO", "INATIVO"), (ModalidadeDoCandidato.Fato, "AC"));
-        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(fato, opcao, Modalidade()));
-        Codigos(erros).Should().Equal(ModalidadeErrorCodes.RegraCitaFatoDesativado, ModalidadeErrorCodes.RegraCitaFatoPosteriorAInscricao,
-            "PredicadoDnf.FatoDesconhecido", ModalidadeErrorCodes.RegraCitaValorDesativado, ModalidadeErrorCodes.RegraDependeDaModalidade);
-        erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].fato", "regraDeAplicabilidade[0][0].fato",
-            "regraDeAplicabilidade[0][1].fato", "regraDeAplicabilidade[0][2].valor", "regraDeAplicabilidade");
+        PredicadoDnf regra = Quando(("DADO", true), ("DESCONHECIDO", true), ("OPCAO", "INATIVO"), (ModalidadeDoCandidato.Dado, "AC"));
+        IReadOnlyList<FieldError> erros = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(dado, opcao, Modalidade()));
+        Codigos(erros).Should().Equal(ModalidadeErrorCodes.RegraCitaDadoDesativado, ModalidadeErrorCodes.RegraCitaDadoPosteriorAInscricao,
+            "PredicadoDnf.DadoDesconhecido", ModalidadeErrorCodes.RegraCitaValorDesativado, ModalidadeErrorCodes.RegraDependeDaModalidade);
+        erros.Select(static e => e.Field).Should().Equal("regraDeAplicabilidade[0][0].dado", "regraDeAplicabilidade[0][0].dado",
+            "regraDeAplicabilidade[0][1].dado", "regraDeAplicabilidade[0][2].valor", "regraDeAplicabilidade");
     }
 
     [Fact]
     public void Conferir_ListaComValoresDesativados_RecusaUmaVez()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE", TipoDoDado.Opcao);
-        fato.AdicionarValorDominio("B", "B", 0, ativo: true);
-        fato.AdicionarValorDominio("A", "A", 1, ativo: true);
-        fato.DesativarValor("A");
-        fato.DesativarValor("B");
-        CondicaoDnf condicao = CondicaoDnf.Criar("FATO_DE_TESTE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "B", "A", "B" })).Value!;
-        FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(Predicado(condicao), null, Catalogo(fato)).Single();
+        DadoCandidato dado = Declarado("DADO_DE_TESTE", TipoDoDado.Opcao);
+        dado.AdicionarValorDominio("B", "B", 0, ativo: true);
+        dado.AdicionarValorDominio("A", "A", 1, ativo: true);
+        dado.DesativarValor("A");
+        dado.DesativarValor("B");
+        CondicaoDnf condicao = CondicaoDnf.Criar("DADO_DE_TESTE", Operador.AlgumDe, JsonSerializer.SerializeToElement(new[] { "B", "A", "B" })).Value!;
+        FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(Predicado(condicao), null, Catalogo(dado)).Single();
         erro.Field.Should().Be("regraDeAplicabilidade[0][0].valor");
         erro.Error.Code.Should().Be(ModalidadeErrorCodes.RegraCitaValorDesativado);
-        erro.Error.Message.Should().Be("O valor do fato está desativado e não aceita citação nova.");
-        erro.Origem.Should().Be("FATO_DE_TESTE.A,B");
+        erro.Error.Message.Should().Be("O valor do dado está desativado e não aceita citação nova.");
+        erro.Origem.Should().Be("DADO_DE_TESTE.A,B");
     }
 
     [Theory]
-    [InlineData("DESCONHECIDO", Operador.Igual, true, "PredicadoDnf.FatoDesconhecido", "fato")]
+    [InlineData("DESCONHECIDO", Operador.Igual, true, "PredicadoDnf.DadoDesconhecido", "dado")]
     [InlineData("PCD", Operador.MaiorIgual, 1, PredicadoDnfErrorCodes.OperadorIncompativelComDominio, "operador")]
     [InlineData("PCD", Operador.Igual, "VALOR_DE_TESTE", PredicadoDnfErrorCodes.ValorIncompativelComTipo, "valor")]
-    public void Conferir_PredicadoInvalido_ApontaCondicao(string fato, Operador operador, object valor, string codigo, string campo)
+    public void Conferir_PredicadoInvalido_ApontaCondicao(string dado, Operador operador, object valor, string codigo, string campo)
     {
         CondicaoDnf valida = CondicaoDnf.Criar("PCD", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
-        CondicaoDnf invalida = CondicaoDnf.Criar(fato, operador, JsonSerializer.SerializeToElement(valor)).Value!;
+        CondicaoDnf invalida = CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
         PredicadoDnf regra = PredicadoDnf.CriarDeCondicoesAgrupadas([(0, valida), (1, valida), (1, invalida)]).Value!;
         FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(regra, null, Catalogo(Declarado("PCD"))).Single();
         erro.Field.Should().Be($"regraDeAplicabilidade[1][1].{campo}");
         erro.Error.Code.Should().Be(codigo);
         string mensagem = codigo switch
         {
-            "PredicadoDnf.FatoDesconhecido" => "O fato 'DESCONHECIDO' não pertence ao vocabulário fechado.",
-            PredicadoDnfErrorCodes.OperadorIncompativelComDominio => "O operador MAIOR_IGUAL não é compatível com o fato 'PCD', de domínio booleano. Os operadores admitidos são IGUAL, DIFERENTE.",
+            "PredicadoDnf.DadoDesconhecido" => "O dado 'DESCONHECIDO' não pertence ao vocabulário fechado.",
+            PredicadoDnfErrorCodes.OperadorIncompativelComDominio => "O operador MAIOR_IGUAL não é compatível com o dado 'PCD', de domínio booleano. Os operadores admitidos são IGUAL, DIFERENTE.",
             _ => "O valor da condição sobre 'PCD' deve ser um booleano JSON.",
         };
         erro.Error.Message.Should().Be(mensagem);
@@ -273,42 +273,42 @@ public sealed class ConferenciaDaRegraDeAplicabilidadeTests
     [Fact]
     public void Conferir_ValorForaDoDominio_ApontaValor()
     {
-        FatoCandidato fato = Declarado("FATO_DE_TESTE", TipoDoDado.Opcao);
-        fato.AdicionarValorDominio("ATIVO", "Ativo", 0, ativo: true);
-        FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("FATO_DE_TESTE", "OUTRO")), null, Catalogo(fato)).Single();
+        DadoCandidato dado = Declarado("DADO_DE_TESTE", TipoDoDado.Opcao);
+        dado.AdicionarValorDominio("ATIVO", "Ativo", 0, ativo: true);
+        FieldError erro = ConferenciaDaRegraDeAplicabilidade.Conferir(Quando(("DADO_DE_TESTE", "OUTRO")), null, Catalogo(dado)).Single();
         erro.Field.Should().Be("regraDeAplicabilidade[0][0].valor");
         erro.Error.Code.Should().Be(PredicadoDnfErrorCodes.ValorForaDoDominio);
-        erro.Error.Message.Should().Be("O valor 'OUTRO' da condição sobre 'FATO_DE_TESTE' não pertence ao domínio declarado.");
+        erro.Error.Message.Should().Be("O valor 'OUTRO' da condição sobre 'DADO_DE_TESTE' não pertence ao domínio declarado.");
     }
 
     private static string[] Codigos(IReadOnlyList<FieldError> erros) => [.. erros.Select(static e => e.Error.Code)];
 
-    private static FatoCandidato Modalidade()
+    private static DadoCandidato Modalidade()
     {
-        FatoCandidato modalidade = Derivado(ModalidadeDoCandidato.Fato, TipoDoDado.Opcao);
+        DadoCandidato modalidade = Derivado(ModalidadeDoCandidato.Dado, TipoDoDado.Opcao);
         modalidade.AdicionarValorDominio("AC", "Ampla concorrência", 0, ativo: true);
         return modalidade;
     }
 
-    private static FatoCandidato Derivado(string codigo, TipoDoDado dominio = TipoDoDado.SimOuNao) =>
-        CriacaoDoFato.CriarDerivadoDoAdministrador(
-            new DescritivoDoFato(codigo, codigo, "Descrição do fato."),
-            new DefinicaoDoFato(dominio, null, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Sensivel, Finalidade, Hipotese)).Value!;
+    private static DadoCandidato Derivado(string codigo, TipoDoDado dominio = TipoDoDado.SimOuNao) =>
+        CriacaoDoDado.CriarDerivadoDoAdministrador(
+            new DescritivoDoDado(codigo, codigo, "Descrição do dado."),
+            new DefinicaoDoDado(dominio, null, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Sensivel, Finalidade, Hipotese)).Value!;
 
-    private static FatoCandidato Declarado(
+    private static DadoCandidato Declarado(
         string codigo,
         TipoDoDado dominio = TipoDoDado.SimOuNao,
         string ponto = "INSCRICAO",
         FormatoTexto? formato = null) =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, codigo, "Descrição do fato."),
-            new DefinicaoDoFato(dominio, QuantidadeDeValores.ValorUnico, dominio == TipoDoDado.Opcao ? FonteValoresFato.Catalogo : null, formato, ponto, EscopoFato.Candidato, ClassificacaoDeProtecao.Sensivel, Finalidade, Hipotese)).Value!;
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, codigo, "Descrição do dado."),
+            new DefinicaoDoDado(dominio, QuantidadeDeValores.ValorUnico, dominio == TipoDoDado.Opcao ? FonteValoresDado.Catalogo : null, formato, ponto, EscopoDado.Candidato, ClassificacaoDeProtecao.Sensivel, Finalidade, Hipotese)).Value!;
 
-    private static CatalogoDeFatos Catalogo(params FatoCandidato[] fatos) => new(fatos, []);
+    private static CatalogoDeDados Catalogo(params DadoCandidato[] dados) => new(dados, []);
 
-    private static PredicadoDnf Quando(params (string Fato, object Valor)[] condicoes) =>
+    private static PredicadoDnf Quando(params (string Dado, object Valor)[] condicoes) =>
         Predicado([.. condicoes.Select(static c =>
-            CondicaoDnf.Criar(c.Fato, Operador.Igual, JsonSerializer.SerializeToElement(c.Valor)).Value!)]);
+            CondicaoDnf.Criar(c.Dado, Operador.Igual, JsonSerializer.SerializeToElement(c.Valor)).Value!)]);
 
     private static PredicadoDnf Predicado(params CondicaoDnf[] condicoes) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([.. condicoes.Select(static c => (0, c))]).Value!;

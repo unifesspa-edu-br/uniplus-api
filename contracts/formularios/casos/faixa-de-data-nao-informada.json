@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "DATA_OPCIONAL",
+            "dadoCodigo": "DATA_OPCIONAL",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -20,7 +20,7 @@
                   "minimo": null,
                   "maximo": null,
                   "entradas": null,
-                  "fatos": null,
+                  "dados": null,
                   "dataMinima": {
                     "ancora": "ENVIO",
                     "data": null,
@@ -61,7 +61,7 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "DATA_OPCIONAL",
+        "dadoCodigo": "DATA_OPCIONAL",
         "estado": "NAO_INFORMADO",
         "regras": {
           "restricoesVioladas": []

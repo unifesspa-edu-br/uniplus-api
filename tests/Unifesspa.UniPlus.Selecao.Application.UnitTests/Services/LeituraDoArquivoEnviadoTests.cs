@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 /// <summary>
 /// A leitura do arquivo enviado na confirmação: a chave de envio segue sobrescrevível até a URL
 /// expirar, então o objeto pode crescer entre o stat e a leitura — o teto é reconferido sobre o
-/// que foi de fato lido.
+/// que foi de dado lido.
 /// </summary>
 public sealed class LeituraDoArquivoEnviadoTests
 {

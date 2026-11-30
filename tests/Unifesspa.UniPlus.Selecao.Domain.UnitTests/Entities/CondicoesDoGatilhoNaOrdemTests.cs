@@ -52,7 +52,7 @@ public sealed class CondicoesDoGatilhoNaOrdemTests
     {
         DocumentoExigido exigencia = ExigenciaCom(Condicao(1, "C"), Condicao(0, "A"), Condicao(1, "D"), Condicao(0, "B"));
 
-        exigencia.Condicoes.Select(static c => c.Fato).Should().Equal("A", "B", "C", "D");
+        exigencia.Condicoes.Select(static c => c.Dado).Should().Equal("A", "B", "C", "D");
     }
 
     [Fact(DisplayName = "A ordem da configuração ordena as condições pela posição, e não pela ordem recebida")]
@@ -61,6 +61,6 @@ public sealed class CondicoesDoGatilhoNaOrdemTests
         DocumentoExigido primeira = ExigenciaCom(Condicao(0, "X"), Condicao(0, "Y"));
         CondicaoGatilho[] invertidas = [.. primeira.Condicoes.Reverse()];
 
-        OrdemDaConfiguracao.CondicoesDoGatilho(invertidas).Select(static c => c.Fato).Should().Equal("X", "Y");
+        OrdemDaConfiguracao.CondicoesDoGatilho(invertidas).Select(static c => c.Dado).Should().Equal("X", "Y");
     }
 }

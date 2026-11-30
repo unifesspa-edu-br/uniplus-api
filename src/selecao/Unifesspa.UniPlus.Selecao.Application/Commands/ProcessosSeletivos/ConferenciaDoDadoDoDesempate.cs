@@ -17,15 +17,15 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 internal static class ConferenciaDoDadoDoDesempate
 {
     /// <summary>Uma recusa por critério que cita dado fora do processo, cada uma no campo do dado desse critério, na ordem dos critérios.</summary>
-    public static IReadOnlyList<FieldError> Conferir(ProcessoSeletivo processo, IReadOnlyDictionary<string, FatoCandidatoView> catalogo)
+    public static IReadOnlyList<FieldError> Conferir(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
 
         CriterioDesempate[] criterios = [.. processo.CriteriosDesempate.OrderBy(static c => c.Ordem)];
 
-        return criterios.Any(static c => c.Parametros is ParametrosDesempatePredicadoFato)
-            ? RecusasDosCriterios(criterios, VocabularioDeFatos.QueOProcessoResolve(processo, catalogo.Values))
+        return criterios.Any(static c => c.Parametros is ParametrosDesempatePredicadoDado)
+            ? RecusasDosCriterios(criterios, VocabularioDeDados.QueOProcessoResolve(processo, catalogo.Values))
             : [];
     }
 
@@ -33,11 +33,11 @@ internal static class ConferenciaDoDadoDoDesempate
         [.. criterios.Select((criterio, indice) => RecusaDoCriterio(criterio, indice, noProcesso)).OfType<FieldError>()];
 
     private static FieldError? RecusaDoCriterio(CriterioDesempate criterio, int indice, HashSet<string> noProcesso) =>
-        criterio.Parametros is ParametrosDesempatePredicadoFato { Condicao.Fato: var dado } && !noProcesso.Contains(dado)
+        criterio.Parametros is ParametrosDesempatePredicadoDado { Condicao.Dado: var dado } && !noProcesso.Contains(dado)
             ? new FieldError(
-                $"classificacao.criterios[{indice}].parametros.{CondicaoDnf.CampoFato}",
+                $"classificacao.criterios[{indice}].parametros.{CondicaoDnf.CampoDado}",
                 new DomainError(
-                    DocumentoExigidoErrorCodes.FatoNaoColetadoPeloProcesso,
+                    DocumentoExigidoErrorCodes.DadoNaoColetadoPeloProcesso,
                     $"O dado '{dado}', citado pelo critério de desempate {criterio.Ordem}, não é coletado nem derivado pelo processo."))
             : null;
 }

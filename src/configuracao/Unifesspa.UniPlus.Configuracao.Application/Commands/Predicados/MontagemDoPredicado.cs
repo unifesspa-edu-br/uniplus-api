@@ -31,5 +31,5 @@ internal static class MontagemDoPredicado
     private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput?>?> Entrada(
         IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>>? quando) =>
         [.. (quando ?? []).Select(static clausula => (IReadOnlyList<CondicaoPrecondicaoInput?>?)
-            [.. (clausula ?? []).Select(static condicao => condicao is null ? null : new CondicaoPrecondicaoInput(condicao.Fato, condicao.Operador, condicao.Valor))])];
+            [.. (clausula ?? []).Select(static condicao => condicao is null ? null : new CondicaoPrecondicaoInput(condicao.Dado, condicao.Operador, condicao.Valor))])];
 }

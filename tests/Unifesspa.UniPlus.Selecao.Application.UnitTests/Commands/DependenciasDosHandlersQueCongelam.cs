@@ -76,10 +76,10 @@ internal sealed class DependenciasDosHandlersQueCongelam
         set => _servicos.ComTiposDocumento(value);
     }
 
-    public IFatoCandidatoReader CatalogoDeFatos
+    public IDadoCandidatoReader CatalogoDeDados
     {
-        get => _servicos.CatalogoDeFatos;
-        set => _servicos.ComCatalogoDeFatos(value);
+        get => _servicos.CatalogoDeDados;
+        set => _servicos.ComCatalogoDeDados(value);
     }
 
     public IResolvedorDaUnidadeResponsavel Unidades
@@ -114,14 +114,14 @@ internal sealed class DependenciasDosHandlersQueCongelam
         ObrigatoriedadesLegais = Substitute.For<IObrigatoriedadeLegalRepository>();
         Modalidades = Substitute.For<IModalidadeReader>();
         TiposDocumento = Substitute.For<ITipoDocumentoReader>();
-        CatalogoDeFatos = Substitute.For<IFatoCandidatoReader>();
+        CatalogoDeDados = Substitute.For<IDadoCandidatoReader>();
         Unidades = Substitute.For<IResolvedorDaUnidadeResponsavel>();
         Atos = Substitute.For<IAtoDoProcessoRepository>();
         TrocarOsLeitoresDoServico();
 
         return
         [
-            TiposDeAto, ObrigatoriedadesLegais, Modalidades, TiposDocumento, CatalogoDeFatos, Unidades, Atos,
+            TiposDeAto, ObrigatoriedadesLegais, Modalidades, TiposDocumento, CatalogoDeDados, Unidades, Atos,
             _servicos.Documentos, _servicos.Calendario, _servicos.RegrasDeConsolidacao, _servicos.Precedencias, _servicos.Geo, _servicos.MotivosEscolhidos,
         ];
     }

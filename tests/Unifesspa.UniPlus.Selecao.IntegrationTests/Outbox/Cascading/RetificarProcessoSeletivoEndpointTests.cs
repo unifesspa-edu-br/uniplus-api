@@ -139,7 +139,7 @@ public sealed class RetificarProcessoSeletivoEndpointTests
     {
         // E o ato chega a Publicações carregando a RELAÇÃO — que é o que faz dele uma
         // retificação (ADR-0103). O tipo é o que o operador DECLAROU no corpo, não algo que o
-        // servidor tenha deduzido do fato de ser uma retificação: um aviso pode emendar um
+        // servidor tenha deduzido do dado de ser uma retificação: um aviso pode emendar um
         // edital, e o rótulo do documento pertence ao órgão que o publica, não ao sistema.
         AtoNormativo ato = await AtoNoRegistroCentral.LerAsync(api, atoRetificacaoId);
         ato.AtoRetificadoId.Should().Be(atoAberturaId);

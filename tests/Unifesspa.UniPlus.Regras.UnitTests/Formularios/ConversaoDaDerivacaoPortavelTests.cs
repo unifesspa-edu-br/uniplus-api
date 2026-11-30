@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 using static Unifesspa.UniPlus.Regras.UnitTests.Formularios.PortavelDeTeste;
 
-/// <summary>A conversão da derivação pelo formulário portável: recusa todas as regras e o código do fato, e só então cria a derivação.</summary>
+/// <summary>A conversão da derivação pelo formulário portável: recusa todas as regras e o código do dado, e só então cria a derivação.</summary>
 public sealed class ConversaoDaDerivacaoPortavelTests
 {
     private static readonly CondicaoPrecondicaoInput[][] CondicaoValida = [[new("DADO", "IGUAL", JsonSerializer.SerializeToElement(true))]];
@@ -20,7 +20,7 @@ public sealed class ConversaoDaDerivacaoPortavelTests
     private static Result<DefinicaoFormulario> ComDerivacao(DerivacaoPortavel derivacao) =>
         (Formulario(Item("ELEGIVEL")) with { Derivacoes = [derivacao] }).ParaDefinicao();
 
-    [Fact(DisplayName = "Regra sem quando é recusada pela forma como obrigatória, e o código do fato vazio não é lido")]
+    [Fact(DisplayName = "Regra sem quando é recusada pela forma como obrigatória, e o código do dado vazio não é lido")]
     public void Derivacao_RegraSemQuando_RecusadaPelaFormaComoObrigatoria()
     {
         DerivacaoPortavel derivacao = new(" ", false, [new RegraDerivacaoPortavel(null, "A")]);
@@ -31,14 +31,14 @@ public sealed class ConversaoDaDerivacaoPortavelTests
             e => e.Field == "derivacoes[0].regras[0].quando" && e.Error.Code == CodigosDeValidacao.Obrigatorio);
     }
 
-    [Fact(DisplayName = "Só o código do fato vazio gera uma recusa, e a derivação não é criada")]
+    [Fact(DisplayName = "Só o código do dado vazio gera uma recusa, e a derivação não é criada")]
     public void Derivacao_SoCodigoVazio_RecusaSoOCodigo()
     {
         DerivacaoPortavel derivacao = new(" ", true, [new RegraDerivacaoPortavel([], null)]);
 
         Result<DefinicaoFormulario> resultado = ComDerivacao(derivacao);
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("derivacoes[0].fatoCodigo");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("derivacoes[0].dadoCodigo");
         resultado.IsFailure.Should().BeTrue();
     }
 
@@ -49,7 +49,7 @@ public sealed class ConversaoDaDerivacaoPortavelTests
 
         Result<DefinicaoFormulario> resultado = ComDerivacao(derivacao);
 
-        resultado.Errors.Select(static e => e.Field).Should().Equal("derivacoes[0].regras[0].quando[0][0].fato");
+        resultado.Errors.Select(static e => e.Field).Should().Equal("derivacoes[0].regras[0].quando[0][0].dado");
     }
 
     [Fact(DisplayName = "Derivação categórica sem o que a regra contribui aponta a contribuição")]

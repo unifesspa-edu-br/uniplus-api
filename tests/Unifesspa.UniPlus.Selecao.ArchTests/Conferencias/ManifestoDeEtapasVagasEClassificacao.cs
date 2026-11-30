@@ -119,7 +119,7 @@ internal static class ManifestoDeEtapasVagasEClassificacao
         // do FADA (Configuração) — o snapshot congelado no momento da
         // gravação dispensa campos de texto livre.
         [typeof(ConfiguracaoDoFada)] = (
-            ["Regra", "Fator", "Teto", "FatoElegibilidadeCodigo", "BaseLegalId", "BaseLegalCodigo", "TipoInstrumento", "Identificacao", "Descricao", "Municipios"],
+            ["Regra", "Fator", "Teto", "DadoElegibilidadeCodigo", "BaseLegalId", "BaseLegalCodigo", "TipoInstrumento", "Identificacao", "Descricao", "Municipios"],
             [("ProcessoSeletivoId", "FK interna.")]),
 
         [typeof(MunicipioDoFada)] = (

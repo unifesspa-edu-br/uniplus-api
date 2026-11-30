@@ -43,8 +43,8 @@ public static class LeituraDeRegras
             FaixaNumerica faixa => new RestricaoValorDto(tipo, faixa.Minimo, faixa.Maximo, null, null, null, null),
             TamanhoTexto tamanho => new RestricaoValorDto(tipo, tamanho.Minimo, tamanho.Maximo, null, null, null, null),
             OpcoesPermitidas opcoes => new RestricaoValorDto(tipo, null, null, opcoes.ParaOpcoesCondicionadas(quantidades), null, null, null),
-            OpcoesDasRespostas respostas => new RestricaoValorDto(tipo, null, null, null, respostas.Fatos, null, null),
-            MunicipiosDaUf daUf => new RestricaoValorDto(tipo, null, null, null, [daUf.FatoUf], null, null),
+            OpcoesDasRespostas respostas => new RestricaoValorDto(tipo, null, null, null, respostas.Dados, null, null),
+            MunicipiosDaUf daUf => new RestricaoValorDto(tipo, null, null, null, [daUf.DadoUf], null, null),
             FaixaDeData faixaDeData => faixaDeData.ParaRestricao(tipo),
             _ => throw new ArgumentOutOfRangeException(nameof(restricao), restricao.Tipo, "Tipo de restrição sem forma de leitura."),
         };
@@ -76,7 +76,7 @@ public static class LeituraDeRegras
     {
         ArgumentNullException.ThrowIfNull(predicado);
         return [.. predicado.Clausulas.Select(c => (IReadOnlyList<CondicaoPrecondicaoDto>)
-            [.. c.Condicoes.Select(d => new CondicaoPrecondicaoDto(d.Fato, quantidades.Operador(d.Fato, d.Operador), d.Valor))])];
+            [.. c.Condicoes.Select(d => new CondicaoPrecondicaoDto(d.Dado, quantidades.Operador(d.Dado, d.Operador), d.Valor))])];
     }
 
     public static ApresentacaoDoCampoDto ToDto(this ApresentacaoDoCampo apresentacao)

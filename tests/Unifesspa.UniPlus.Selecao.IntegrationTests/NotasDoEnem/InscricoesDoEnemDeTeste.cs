@@ -93,7 +93,7 @@ internal static class InscricoesDoEnemDeTeste
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricaoId,
-        FatoCodigo = ConjuntoBasicoDaInscricao.Cpf,
+        DadoCodigo = ConjuntoBasicoDaInscricao.Cpf,
         Origem = OrigemDaResposta.Informada,
         Tipo = TipoDoValorDeResposta.Texto,
         ValorCifrado = cifrado,
@@ -116,7 +116,7 @@ internal static class InscricoesDoEnemDeTeste
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricaoId,
-        FatoCodigo = ConjuntoBasicoDaInscricao.Nome,
+        DadoCodigo = ConjuntoBasicoDaInscricao.Nome,
         Origem = OrigemDaResposta.Informada,
         Tipo = TipoDoValorDeResposta.Texto,
         ValorTexto = nome,
@@ -126,7 +126,7 @@ internal static class InscricoesDoEnemDeTeste
     {
         await using UniPlusDbContext context = fixture.CreateDbContext();
         await context.RespostasDaInscricao
-            .Where(r => r.InscricaoId == inscricaoId && r.FatoCodigo == EdicoesDoEnem.Fato)
+            .Where(r => r.InscricaoId == inscricaoId && r.DadoCodigo == EdicoesDoEnem.Dado)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ValorCodigo, novaEdicao));
     }
 
@@ -134,7 +134,7 @@ internal static class InscricoesDoEnemDeTeste
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricaoId,
-        FatoCodigo = EdicoesDoEnem.Fato,
+        DadoCodigo = EdicoesDoEnem.Dado,
         Origem = OrigemDaResposta.Informada,
         Tipo = TipoDoValorDeResposta.Opcao,
         ValorCodigo = edicao,

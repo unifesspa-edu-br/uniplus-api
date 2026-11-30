@@ -80,7 +80,7 @@ public sealed class GruposDeComprovacaoNaAvaliacaoDosDocumentosTests
             ComRegrasSemGrupo([RegraDeComprovacao.CriarRegraDeDocumento(doMembro, 0, grupoDoFormularioParaRepeticao: Familia).Value!], exibicaoDaFamilia: soComBaixaRenda));
 
         dependencias.Grupos.Should().Equal(Familia);
-        dependencias.Fatos.Should().Contain(BaixaRenda, "a resposta que mostra o grupo muda a quem se exige");
+        dependencias.Dados.Should().Contain(BaixaRenda, "a resposta que mostra o grupo muda a quem se exige");
     }
 
     [Fact(DisplayName = "O derivado do sistema que decide se o grupo repetido aparece é apurado antes da avaliação")]

@@ -32,7 +32,7 @@ A habilitação do edital de Medicina 2027 pede a composição familiar como lis
 **Escolhida:** "Grupo repetível no formulário como fonte das instâncias", porque a mesma lista serve à coleta e à exigência por membro, e os agregados levam a informação da lista às regras do candidato sem ambiguidade.
 
 - **Item de grupo repetível:** tem mínimo e, opcionalmente, máximo de ocorrências, e não aninha outro grupo. Sem máximo, aceita qualquer quantidade. Os subitens coletam fatos de escopo membro, e as suas regras citam fatos do candidato anteriores ou subitens anteriores da mesma ocorrência.
-- **Fato de membro** nunca é citado fora do grupo. Fora dele, citam-se os **agregados** sobre a lista: `EXISTE` (booleano, "existe membro que...") e `VALORES_PRESENTES` (categórico multivalorado, "categorias presentes na família").
+- **Dado de membro** nunca é citado fora do grupo. Fora dele, citam-se os **agregados** sobre a lista: `EXISTE` (booleano, "existe membro que...") e `VALORES_PRESENTES` (categórico multivalorado, "categorias presentes na família").
 - **Exigência por membro:** as ocorrências do grupo são as instâncias da exigência repetida por entidade (UNI-REQ-0069), e o gatilho interno avalia os subitens de cada ocorrência. Os tipos de entidade e atributos fixos em código passam a vir do grupo. Não há mecanismo novo de exigência.
 - **Pessoa jurídica vinculada** passa a ser um grupo de sistema.
 - **Governança do agregado:** o agregado é calculado por mecanismo genérico do sistema (UNI-REQ-0075). O administrador o declara sobre o grupo que compõe, com o vínculo `AGREGACAO_GRUPO:`, o que resolve a exceção deixada em aberto pela ADR-0136.

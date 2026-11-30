@@ -44,9 +44,9 @@ public sealed class SalvarInscricaoIdentidadeDasOcorrenciasTests
 
     private static SalvarRespostaDeTeste Cenario() =>
         SalvarRespostaDeTeste.ComItem(
-            FatoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Nunca).Construir(),
+            DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Nunca).Construir(),
             [GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 1).ComOcorrencias(0, null).ComObrigatoriedade(Obrigatoriedade.Nunca)
-                .ComCampos(FatoColetadoDeTeste.Coletando("NOME_MEMBRO", 0).ComRotulo("Nome do membro").DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Nunca).Construir())
+                .ComCampos(DadoColetadoDeTeste.Coletando("NOME_MEMBRO", 0).ComRotulo("Nome do membro").DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Nunca).Construir())
                 .Construir()],
             PersonasDeTeste.KevinCarvalho);
 

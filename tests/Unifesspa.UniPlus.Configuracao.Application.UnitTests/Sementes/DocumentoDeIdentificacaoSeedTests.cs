@@ -13,28 +13,28 @@ public class DocumentoDeIdentificacaoSeedTests
     [Fact]
     public void Seed_DocumentoDeIdentificacao_TemOitoOpcoesEProtegeNumero()
     {
-        FatoCandidatoSeedItem escolha = FatoCandidatoSeed.Itens.Single(static f => f.Codigo == "DOCUMENTO_IDENTIFICACAO");
+        DadoCandidatoSeedItem escolha = DadoCandidatoSeed.Itens.Single(static f => f.Codigo == "DOCUMENTO_IDENTIFICACAO");
         escolha.Dominio.Should().Be(TipoDoDado.Opcao);
-        escolha.FonteValores.Should().Be(FonteValoresFato.Catalogo);
-        FatoValorDominioSeed.Itens.Where(v => v.FatoCandidatoId == escolha.Id).OrderBy(static v => v.Ordem).Select(static v => v.Codigo)
+        escolha.FonteValores.Should().Be(FonteValoresDado.Catalogo);
+        DadoValorDominioSeed.Itens.Where(v => v.DadoCandidatoId == escolha.Id).OrderBy(static v => v.Ordem).Select(static v => v.Codigo)
             .Should().Equal("RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR");
-        FatoCandidatoSeed.Itens.Single(static f => f.Codigo == "DOCUMENTO_IDENTIFICACAO_NUMERO").ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Identificador);
-        ConjuntoBasicoDaInscricao.Fatos.Should().BeSubsetOf(FatoCandidatoSeed.Itens.Select(static f => f.Codigo));
+        DadoCandidatoSeed.Itens.Single(static f => f.Codigo == "DOCUMENTO_IDENTIFICACAO_NUMERO").ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Identificador);
+        ConjuntoBasicoDaInscricao.Dados.Should().BeSubsetOf(DadoCandidatoSeed.Itens.Select(static f => f.Codigo));
     }
     [Fact]
     public void Semantica_OpcoesForaDoCatalogo_Recusa()
     {
-        FatoCandidatoSeedItem escolha = FatoCandidatoSeed.Itens.Single(static f => f.Codigo == "DOCUMENTO_IDENTIFICACAO");
-        string[] valores = [.. FatoValorDominioSeed.Itens.Where(v => v.FatoCandidatoId == escolha.Id).Select(static v => v.Codigo)];
-        FatoDoCatalogo fato = new(escolha.Codigo, escolha.Nome, escolha.Dominio, escolha.Cardinalidade, escolha.Origem,
+        DadoCandidatoSeedItem escolha = DadoCandidatoSeed.Itens.Single(static f => f.Codigo == "DOCUMENTO_IDENTIFICACAO");
+        string[] valores = [.. DadoValorDominioSeed.Itens.Where(v => v.DadoCandidatoId == escolha.Id).Select(static v => v.Codigo)];
+        DadoDoCatalogo dado = new(escolha.Codigo, escolha.Nome, escolha.Dominio, escolha.Cardinalidade, escolha.Origem,
             escolha.Binding, escolha.FonteValores, escolha.Escopo, true, [.. valores.Select(static v => new ValorDoCatalogo(v, v, true))], true);
-        Dictionary<string, FatoDoCatalogo> catalogo = new(StringComparer.Ordinal) { [escolha.Codigo] = fato };
-        Dictionary<string, DescritorFatoCandidato> vocabulario = new(StringComparer.Ordinal)
+        Dictionary<string, DadoDoCatalogo> catalogo = new(StringComparer.Ordinal) { [escolha.Codigo] = dado };
+        Dictionary<string, DescritorDadoCandidato> vocabulario = new(StringComparer.Ordinal)
         {
-            [escolha.Codigo] = DescritorFatoCandidato.Criar(escolha.Codigo, TipoDominioFato.CategoricoEstatico, valores).Value!,
+            [escolha.Codigo] = DescritorDadoCandidato.Criar(escolha.Codigo, TipoDominioDado.CategoricoEstatico, valores).Value!,
         };
         OpcoesPermitidas restricao = new([new OpcoesCondicionadas(null, ["RG", "INVALIDO"])]);
-        ConferenciaNoCatalogo.SemanticaDasRestricoes(fato, TipoDeCampo.EscolhaUnica, [restricao], catalogo, vocabulario,
+        ConferenciaNoCatalogo.SemanticaDasRestricoes(dado, TipoDeCampo.EscolhaUnica, [restricao], catalogo, vocabulario,
             new Dictionary<string, DominioDeValores>(StringComparer.Ordinal)).Select(static e => (e.Field, e.Error.Code))
             .Should().Equal(("restricoes[0].entradas[0].valores", "PredicadoDnf.ValorForaDoDominio"));
     }

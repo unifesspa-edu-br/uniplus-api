@@ -42,7 +42,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     private readonly ITipoAtoPublicadoReader _tiposDeAto = Substitute.For<ITipoAtoPublicadoReader>();
     private readonly IRegraCatalogoReader _regras = Substitute.For<IRegraCatalogoReader>();
     private readonly IConferenciaEnderecoGeo _geo = Substitute.For<IConferenciaEnderecoGeo>();
-    private readonly IFatoCandidatoReader _dadosDoCandidato = Substitute.For<IFatoCandidatoReader>();
+    private readonly IDadoCandidatoReader _dadosDoCandidato = Substitute.For<IDadoCandidatoReader>();
     private readonly ITermoConsentimentoReader _termos = Substitute.For<ITermoConsentimentoReader>();
     private readonly IMotivoDeDecisaoRepository _motivos = Substitute.For<IMotivoDeDecisaoRepository>();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
@@ -160,7 +160,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     [Fact(DisplayName = "O vocabulário de dados do desempate é lido uma vez, quando o documento cita a condição sobre dado, e traz os dados do catálogo")]
     public async Task DadosDoDesempate_SaoLidosQuandoARegraECitada()
     {
-        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.FatosDoCatalogo());
+        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.DadosDoCatalogo());
         _regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs([Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), TipoRegra.CriterioDesempate)]);
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with { Regras = [(RegraDeDesempate.CondicaoSobreDado.Codigo(), "v1")] });
@@ -183,7 +183,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     [Fact(DisplayName = "Os dados da coleta e as versões de termo citados chegam aos cadastros lidos, no instante único da leitura")]
     public async Task DadosDaColetaEVersoesDeTermo_ChegamAosCadastros()
     {
-        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.FatosDoCatalogo());
+        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.DadosDoCatalogo());
         _termos.ListarVersoesPorCodigoENumeroAsync(default!, default).ReturnsForAnyArgs(
             [new VersaoTermoConsentimentoView(TermoDaConsulta, VersaoDaConsulta, "CONSULTA_DE_DADOS", 2, "Consulta", "Autorizo.", "Lei 12.711/2012", FormaAceite.RegistroSemEnderecoIp, new string('a', 64))]);
 
@@ -199,7 +199,7 @@ public sealed class LeituraDosCadastrosCitadosTests
     [Fact(DisplayName = "A coleta e o desempate que citam dado leem o catálogo de dados uma só vez, e o desempate recebe o mesmo vocabulário de antes")]
     public async Task ColetaEDesempateJuntos_LeemOCatalogoUmaVez()
     {
-        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.FatosDoCatalogo());
+        _dadosDoCandidato.ListarAsync(Arg.Any<CancellationToken>()).Returns(CenarioDosCriteriosDeDesempate.DadosDoCatalogo());
         _regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs([Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), TipoRegra.CriterioDesempate)]);
 
         Result<CadastrosCitadosNoDocumento> lidos = await Ler(SemCodigos with

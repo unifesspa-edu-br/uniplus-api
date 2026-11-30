@@ -10,7 +10,7 @@ public sealed record EtapaIniciada(Guid Id, string Nome, bool NaVersaoVigente);
 /// <summary>
 /// As fases do cronograma publicado que já começaram, com a unidade que cada uma tem na versão publicada, pela
 /// identidade estável da fase (o tipo de fase de origem), e as que ainda estão no cronograma da versão publicada
-/// vigente, e as etapas que já começaram. É o fato de que a retificação precisa para recusar a troca da unidade e a
+/// vigente, e as etapas que já começaram. É o dado de que a retificação precisa para recusar a troca da unidade e a
 /// remoção de uma fase ou de uma etapa em andamento.
 /// </summary>
 public sealed record FasesIniciadas

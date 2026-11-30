@@ -47,7 +47,7 @@ public sealed class DefinirDistribuicaoVagasAcumulacaoTests
         Mocks mocks, ProcessoSeletivo processo, params ConfiguracaoDistribuicaoVagasInput[] distribuicoes) =>
         await DefinirDistribuicaoVagasCommandHandler.Handle(
             new DefinirDistribuicaoVagasCommand(processo.Id, distribuicoes),
-            mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeFatos(), mocks.UnitOfWork, CancellationToken.None);
+            mocks.Repository, mocks.Resolvedor, CadastrosVivos.CatalogoDeDados(), mocks.UnitOfWork, CancellationToken.None);
 
     private static (int Oferta, string Campo, string Codigo) Recusa(int oferta, string campo, string codigo) =>
         (oferta, campo, "ConfiguracaoDistribuicaoVagas." + codigo);

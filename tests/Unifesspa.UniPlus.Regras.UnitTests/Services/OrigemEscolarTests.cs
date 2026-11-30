@@ -33,15 +33,15 @@ public sealed class OrigemEscolarTests
     [InlineData(OrigemEscolar.Enem, OrigemEscolar.ConcluiuPorCertificacao, true)]
     public void Derivar_PerfilDeOrigemEscolar(string formaDeConclusao, string ondeCursou, bool egresso)
     {
-        ResultadoDerivacao resultado = CalculoDosFatosDerivados.Derivar(
+        ResultadoDerivacao resultado = CalculoDosDadosDerivados.Derivar(
             OrigemEscolar.DerivacaoDoEgresso(),
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal)
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)
             {
-                [OrigemEscolar.FatoFormaDeConclusao] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(formaDeConclusao)),
-                [OrigemEscolar.FatoOndeCursou] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(ondeCursou)),
+                [OrigemEscolar.DadoFormaDeConclusao] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(formaDeConclusao)),
+                [OrigemEscolar.DadoOndeCursou] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(ondeCursou)),
             });
 
-        resultado.Estado.Should().Be(EstadoFato.Resolvido);
+        resultado.Estado.Should().Be(EstadoDado.Resolvido);
         resultado.ValorBooleano.Should().Be(egresso);
     }
 }

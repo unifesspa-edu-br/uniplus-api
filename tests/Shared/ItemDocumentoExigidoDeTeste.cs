@@ -41,7 +41,7 @@ internal sealed record ItemDocumentoExigidoDeTeste
 
     private Guid? ModeloId { get; init; }
 
-    private IReadOnlyList<string>? FatosComprovados { get; init; }
+    private IReadOnlyList<string>? DadosComprovados { get; init; }
 
     private bool ComRequisitos { get; init; } = true;
 
@@ -89,7 +89,7 @@ internal sealed record ItemDocumentoExigidoDeTeste
 
     public ItemDocumentoExigidoDeTeste ComModelo(Guid modeloId) => this with { ModeloId = modeloId };
 
-    public ItemDocumentoExigidoDeTeste ComFatosComprovados(params string[] fatos) => this with { FatosComprovados = fatos };
+    public ItemDocumentoExigidoDeTeste ComDadosComprovados(params string[] dados) => this with { DadosComprovados = dados };
 
     /// <summary>Sem o objeto dos requisitos: nem formatos, nem tamanho, nem prazo, nem validade, nem modelo.</summary>
     public ItemDocumentoExigidoDeTeste SemRequisitos() => this with { ComRequisitos = false };
@@ -104,5 +104,5 @@ internal sealed record ItemDocumentoExigidoDeTeste
                 ? new RequisitosDoDocumentoInput(
                     FormatosPermitidos, TamanhoMaximoBytes, PrazoDeEmissao, Validade, ModeloId is { } modelo ? new ModeloDaExigenciaInput(modelo) : null)
                 : null,
-            FatosComprovados);
+            DadosComprovados);
 }

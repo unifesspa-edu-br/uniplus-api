@@ -8,12 +8,12 @@ using Unifesspa.UniPlus.Regras.Errors;
 
 /// <summary>
 /// A forma de um item do formulário, a mesma no formulário do processo e no modelo: o código do
-/// fato, a ordem, o rótulo, o tipo de campo, a ajuda, o formato e as restrições de valor.
+/// dado, a ordem, o rótulo, o tipo de campo, a ajuda, o formato e as restrições de valor.
 /// Acumula toda violação independente em vez de parar na primeira (ADR-0125).
 /// </summary>
 public static class FormaDoItem
 {
-    public const int FatoCodigoMaxLength = FatoDoCatalogo.CodigoMaxLength;
+    public const int DadoCodigoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 
     /// <summary>A mesma grandeza de um nome de cadastro curto; o envelope aplica o mesmo limite.</summary>
     public const int RotuloMaxLength = 300;
@@ -29,8 +29,8 @@ public static class FormaDoItem
     /// <summary>A finalidade do tratamento copiada do catálogo.</summary>
     public const int FinalidadeTratamentoMaxLength = 500;
 
-    /// <summary>A descrição do fato, copiada do catálogo, que explica o dado a quem analisa a inscrição.</summary>
-    public const int DescricaoDoFatoMaxLength = 1000;
+    /// <summary>A descrição do dado, copiada do catálogo, que explica o dado a quem analisa a inscrição.</summary>
+    public const int DescricaoDoDadoMaxLength = 1000;
 
     /// <summary>O token canônico do componente de exibição copiado do catálogo.</summary>
     public const int ComponenteExibicaoMaxLength = 20;
@@ -77,23 +77,23 @@ public static class FormaDoItem
     }
 
     /// <summary>
-    /// Os campos que não dependem do catálogo nem das regras — código do fato, ordem e rótulo: existe separada para quem
+    /// Os campos que não dependem do catálogo nem das regras — código do dado, ordem e rótulo: existe separada para quem
     /// recebe a lista inteira conferir a forma de todos os itens antes de resolver o catálogo, e
-    /// assim um código vazio não cai num "fato desconhecido", menos específico.
+    /// assim um código vazio não cai num "dado desconhecido", menos específico.
     /// </summary>
-    public static List<FieldError> ValidarFormaBasica(string? fatoCodigo, int? ordem, string? rotulo) =>
-        [.. RecusasDoCodigoDoFato(fatoCodigo), .. RecusasDaOrdem(ordem), .. RecusasDoRotulo(rotulo)];
+    public static List<FieldError> ValidarFormaBasica(string? dadoCodigo, int? ordem, string? rotulo) =>
+        [.. RecusasDoCodigoDoDado(dadoCodigo), .. RecusasDaOrdem(ordem), .. RecusasDoRotulo(rotulo)];
 
-    private static IEnumerable<FieldError> RecusasDoCodigoDoFato(string? fatoCodigo)
+    private static IEnumerable<FieldError> RecusasDoCodigoDoDado(string? dadoCodigo)
     {
-        if (string.IsNullOrWhiteSpace(fatoCodigo))
+        if (string.IsNullOrWhiteSpace(dadoCodigo))
         {
-            yield return new("fatoCodigo", new DomainError(ItemFormularioErrorCodes.FatoCodigoObrigatorio, "O código do fato do item é obrigatório."));
+            yield return new("dadoCodigo", new DomainError(ItemFormularioErrorCodes.DadoCodigoObrigatorio, "O código do dado do item é obrigatório."));
         }
-        else if (fatoCodigo.Length > FatoCodigoMaxLength)
+        else if (dadoCodigo.Length > DadoCodigoMaxLength)
         {
-            yield return new("fatoCodigo", new DomainError(
-                ItemFormularioErrorCodes.FatoCodigoTamanho, $"O código do fato do item deve ter no máximo {FatoCodigoMaxLength} caracteres."));
+            yield return new("dadoCodigo", new DomainError(
+                ItemFormularioErrorCodes.DadoCodigoTamanho, $"O código do dado do item deve ter no máximo {DadoCodigoMaxLength} caracteres."));
         }
     }
 
@@ -113,34 +113,34 @@ public static class FormaDoItem
     {
         if (string.IsNullOrWhiteSpace(rotulo))
         {
-            yield return new($"{FatoColetadoInput.CaminhoDaApresentacao}.rotulo", new DomainError(ItemFormularioErrorCodes.RotuloObrigatorio, "O rótulo do item é obrigatório."));
+            yield return new($"{DadoColetadoInput.CaminhoDaApresentacao}.rotulo", new DomainError(ItemFormularioErrorCodes.RotuloObrigatorio, "O rótulo do item é obrigatório."));
         }
         else if (rotulo.Trim().Length > RotuloMaxLength)
         {
-            yield return new($"{FatoColetadoInput.CaminhoDaApresentacao}.rotulo", new DomainError(
+            yield return new($"{DadoColetadoInput.CaminhoDaApresentacao}.rotulo", new DomainError(
                 ItemFormularioErrorCodes.RotuloTamanho, $"O rótulo do item deve ter no máximo {RotuloMaxLength} caracteres."));
         }
     }
 
     /// <summary>
     /// A forma inteira do item: a básica, a ajuda, o formato (só o campo de texto tem), nenhuma
-    /// regra citando o próprio fato e as restrições cabendo no campo. A autorreferência é ciclo de
+    /// regra citando o próprio dado e as restrições cabendo no campo. A autorreferência é ciclo de
     /// comprimento um, recusada aqui com um erro específico, sem precisar conhecer os outros itens.
     /// O impedimento é a exceção: cada cláusula dele cita a resposta do próprio campo. A parte das regras que a leitura
     /// recusou vem nula e não é conferida aqui; com o tipo de campo recusado, o formato e o que depende do tipo ficam sem conferir.
     /// </summary>
-    public static List<FieldError> Conferir(string? fatoCodigo, int? ordem, ApresentacaoLidaDoCampo apresentacao, string? formato, RegrasLidasDoCampo regras)
+    public static List<FieldError> Conferir(string? dadoCodigo, int? ordem, ApresentacaoLidaDoCampo apresentacao, string? formato, RegrasLidasDoCampo regras)
     {
         ArgumentNullException.ThrowIfNull(apresentacao);
         ArgumentNullException.ThrowIfNull(regras);
 
         return
         [
-            .. ValidarFormaBasica(fatoCodigo, ordem, apresentacao.Rotulo),
-            .. RecusasDaAjuda(apresentacao.Ajuda).Select(static erro => erro.NoCaminhoDe(FatoColetadoInput.CaminhoDaApresentacao)),
+            .. ValidarFormaBasica(dadoCodigo, ordem, apresentacao.Rotulo),
+            .. RecusasDaAjuda(apresentacao.Ajuda).Select(static erro => erro.NoCaminhoDe(DadoColetadoInput.CaminhoDaApresentacao)),
             .. apresentacao.TipoDeCampo is { } tipo ? RecusasDoFormato(tipo, formato) : [],
-            .. regras.ConferirNoCampo(fatoCodigo ?? string.Empty, apresentacao.TipoDeCampo)
-                .Select(static erro => erro.NoCaminhoDe(FatoColetadoInput.CaminhoDasRegras)),
+            .. regras.ConferirNoCampo(dadoCodigo ?? string.Empty, apresentacao.TipoDeCampo)
+                .Select(static erro => erro.NoCaminhoDe(DadoColetadoInput.CaminhoDasRegras)),
         ];
     }
 
@@ -162,7 +162,7 @@ public static class FormaDoItem
         {
             yield return new("formato", new DomainError(
                 ItemFormularioErrorCodes.FormatoIncoerente,
-                $"O campo de texto tem o formato do fato no catálogo, com no máximo {FormatoMaxLength} caracteres; os demais campos não têm formato."));
+                $"O campo de texto tem o formato do dado no catálogo, com no máximo {FormatoMaxLength} caracteres; os demais campos não têm formato."));
         }
     }
 

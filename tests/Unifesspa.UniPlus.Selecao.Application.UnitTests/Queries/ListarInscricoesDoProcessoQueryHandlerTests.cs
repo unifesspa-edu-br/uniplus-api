@@ -53,7 +53,7 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     private static (IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) ProcessoComNome(string classificacaoDoNome)
     {
         InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: ProcessoId)
-            .Fato("NOME", classificacaoDoNome, TipoDeCampo.Texto, null)
+            .Dado("NOME", classificacaoDoNome, TipoDeCampo.Texto, null)
             .Montar();
 
         return (mundo.Processos, mundo.Codecs);
@@ -221,7 +221,7 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     [InlineData(true, "Ariel Drumond")]
     public async Task NomeSocialPessoal_SaiSoComDadosPessoais(bool comDadosPessoais, string? esperado)
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComFatosDoNome(
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(
             ("NOME", "PUBLICO"), ("NOME_SOCIAL", "PESSOAL"));
         DecisoesDeAcessoDeTeste persona = comDadosPessoais
             ? new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosPessoaisConsultar)
@@ -393,12 +393,12 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
         linha.Processo.Should().Be(new ProcessoDaInscricaoDto(ProcessoId, "PSR 2027"));
     }
 
-    private static (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) ProcessoComFatosDoNome(params (string Codigo, string Classificacao)[] fatos)
+    private static (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) ProcessoComDadosDoNome(params (string Codigo, string Classificacao)[] dados)
     {
         InscricaoAdministrativaDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, processoId: ProcessoId);
-        foreach ((string codigo, string classificacao) in fatos)
+        foreach ((string codigo, string classificacao) in dados)
         {
-            cenario.Fato(codigo, classificacao, TipoDeCampo.Texto, null);
+            cenario.Dado(codigo, classificacao, TipoDeCampo.Texto, null);
         }
 
         InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();

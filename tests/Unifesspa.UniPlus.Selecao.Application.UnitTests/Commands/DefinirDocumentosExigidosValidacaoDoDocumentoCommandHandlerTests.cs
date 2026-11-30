@@ -155,10 +155,10 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     }
 
     [Fact]
-    public async Task Handle_RepeticaoRecusadaNaoAvaliaGatilhoDependente_NaoConsultaFatos()
+    public async Task Handle_RepeticaoRecusadaNaoAvaliaGatilhoDependente_NaoConsultaDados()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
-        ItemDocumentoExigidoInput item = cenario.ItemCondicional(new CondicaoGatilhoInput(0, "FATO_FICTICIO", "IGUAL", "SIM")).Construir();
+        ItemDocumentoExigidoInput item = cenario.ItemCondicional(new CondicaoGatilhoInput(0, "DADO_FICTICIO", "IGUAL", "SIM")).Construir();
         RegraDeComprovacaoInformada documentoInformado = new("DOCUMENTO", item, null, null, null, null);
         RegraDeComprovacaoInformada grupo = new("TODOS_OS_ITENS", Indeferimento: new(), Itens: [documentoInformado], GrupoDoFormularioParaRepeticao: "GRUPO_INEXISTENTE");
 
@@ -166,7 +166,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado");
         await cenario.Mocks.TipoDocumentoReader.Received().ObterPorIdAsync(cenario.TipoDocumentoId, Arg.Any<CancellationToken>());
-        await cenario.Mocks.FatoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await cenario.Mocks.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 
     [Fact(DisplayName = "A aplicabilidade ausente é recusada com código no campo aplicabilidade.tipo, e consulta TipoDocumento")]
@@ -204,7 +204,7 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
         Result resultado = await cenario.DefinirAsync(item);
 
         resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
-            [("regrasDeComprovacao[0].documento.aplicabilidade.condicoes", "DocumentoExigido.GeralComCondicao"), ("regrasDeComprovacao[0].documento", "PredicadoDnf.FatoDesconhecido")]);
+            [("regrasDeComprovacao[0].documento.aplicabilidade.condicoes", "DocumentoExigido.GeralComCondicao"), ("regrasDeComprovacao[0].documento", "PredicadoDnf.DadoDesconhecido")]);
     }
 
     [Fact(DisplayName = "Sem o objeto dos requisitos, os formatos permitidos ausentes são recusados com código")]
@@ -286,21 +286,21 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     public async Task Handle_TipoModeloECondicaoInvalidos_AcumulaReferencias()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFaseSemLeitoresConfigurados();
-        ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "FATO_FICTICIO", "IGUAL", "SIM")).Construir();
+        ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "DADO_FICTICIO", "IGUAL", "SIM")).Construir();
         item = item with { Requisitos = item.Requisitos! with { Modelo = new(Guid.CreateVersion7()) } };
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", item)]));
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal("DocumentoExigido.TipoDocumentoNaoEncontrado", "PredicadoDnf.FatoDesconhecido", "DocumentoExigido.ModeloNaoEncontrado");
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal("DocumentoExigido.TipoDocumentoNaoEncontrado", "PredicadoDnf.DadoDesconhecido", "DocumentoExigido.ModeloNaoEncontrado");
     }
 
     [Fact]
-    public async Task Handle_RepeticaoRecusada_ConfereRestricoesSemLerFatos()
+    public async Task Handle_RepeticaoRecusada_ConfereRestricoesSemLerDados()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
-        ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "FATO_FICTICIO", "IGUAL", "SIM")).Construir();
+        ItemDocumentoExigidoInput item = cenario.ItemCondicional(new(0, "DADO_FICTICIO", "IGUAL", "SIM")).Construir();
         item = item with { Requisitos = new(null, null, null, null, new(Guid.CreateVersion7())) };
         Result resultado = await HandleAsync(cenario.Mocks, new(cenario.Processo.Id, [new("DOCUMENTO", item, GrupoDoFormularioParaRepeticao: "INEXISTENTE")]));
         resultado.Errors.Select(e => e.Error.Code).Should().Equal("RegraDeComprovacao.GrupoParaRepeticaoNaoDeclarado", "FormatosPermitidos.Obrigatorio", "DocumentoExigido.ModeloNaoEncontrado");
-        await cenario.Mocks.FatoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await cenario.Mocks.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 
     [Fact]
@@ -329,8 +329,8 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     [Fact]
     public async Task Handle_CodigoForaDoFormatoComCondicaoValida_NaoAcrescentaRecusaDeFase()
     {
-        CenarioDaExigencia cenario = ProcessoComUmaFase([FatoTipoDeficiencia()]);
-        ColetarFato(cenario.Processo, "TIPO_DEFICIENCIA");
+        CenarioDaExigencia cenario = ProcessoComUmaFase([DadoTipoDeficiencia()]);
+        ColetarDado(cenario.Processo, "TIPO_DEFICIENCIA");
         Result resultado = await cenario.DefinirAsync(cenario.ItemCondicional(new(0, "TIPO_DEFICIENCIA", "IGUAL", "\"TEA\"")).NoFormulario("invalida"));
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(CodigoDoFormularioErrorCodes.FormatoInvalido);
     }
@@ -341,6 +341,6 @@ public sealed class DefinirDocumentosExigidosValidacaoDoDocumentoCommandHandlerT
     private static async Task ConferirQueNenhumLeitorFoiConsultado(Mocks mocks)
     {
         await mocks.TipoDocumentoReader.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default);
-        await mocks.FatoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await mocks.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 }

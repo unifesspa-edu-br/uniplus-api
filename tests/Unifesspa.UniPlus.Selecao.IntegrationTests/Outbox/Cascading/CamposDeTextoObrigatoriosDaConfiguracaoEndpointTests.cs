@@ -39,17 +39,17 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
             ("regraOrdemAlocacaoVersao", Obrigatorio));
     }
 
-    [Theory(DisplayName = "A configuração de derivação sem o código do fato, omitido, nulo, vazio ou só com espaços, é recusada no campo com o código próprio")]
+    [Theory(DisplayName = "A configuração de derivação sem o código do dado, omitido, nulo, vazio ou só com espaços, é recusada no campo com o código próprio")]
     [InlineData("""[{ "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
-    [InlineData("""[{ "codigoFato": null, "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
-    [InlineData("""[{ "codigoFato": "", "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
-    [InlineData("""[{ "codigoFato": "   ", "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
-    public async Task Derivacao_SemOCodigoDoFato_RecusaOCampo(string corpo)
+    [InlineData("""[{ "codigoDado": null, "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
+    [InlineData("""[{ "codigoDado": "", "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
+    [InlineData("""[{ "codigoDado": "   ", "regras": [{ "ordem": 0, "contribui": "AC" }] }]""")]
+    public async Task Derivacao_SemOCodigoDoDado_RecusaOCampo(string corpo)
     {
         using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "regras-derivacao", corpo);
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
-            resposta, ("configuracoes[0].codigoFato", "uniplus.selecao.configuracao_derivacao_fato.codigo_fato_obrigatorio"));
+            resposta, ("configuracoes[0].codigoDado", "uniplus.selecao.configuracao_derivacao_dado.codigo_dado_obrigatorio"));
     }
 
     [Theory(DisplayName = "A opção sem código e sem rótulo, omitidos, nulos ou vazios, é recusada nos dois campos com os códigos próprios")]
@@ -62,20 +62,20 @@ public sealed class CamposDeTextoObrigatoriosDaConfiguracaoEndpointTests(Cascadi
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
-            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_fato.codigo_invalido"),
-            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_fato.rotulo_invalido"));
+            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_dado.codigo_invalido"),
+            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_dado.rotulo_invalido"));
     }
 
-    [Fact(DisplayName = "A opção sem código e sem rótulo, em fato cuja fonte não é o processo, é recusada nos dois campos e no fato")]
-    public async Task Opcao_EmFatoDeFonteDoCatalogo_RecusaOsCamposEOFato()
+    [Fact(DisplayName = "A opção sem código e sem rótulo, em dado cuja fonte não é o processo, é recusada nos dois campos e no dado")]
+    public async Task Opcao_EmDadoDeFonteDoCatalogo_RecusaOsCamposEODado()
     {
         using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Put, "dados/CATEGORIA_RENDA_MEMBRO_FAMILIA/opcoes", """{ "opcoes": [{ }] }""");
 
         await RecusaDeCampoObrigatorioNoDominio.ConferirRecusasAsync(
             resposta,
-            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_fato.codigo_invalido"),
-            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_fato.rotulo_invalido"),
-            ("fatoCodigo", "uniplus.selecao.opcao_declarada_fato.fonte_nao_eh_do_processo"));
+            ("opcoes[0].codigo", "uniplus.selecao.opcao_declarada_dado.codigo_invalido"),
+            ("opcoes[0].rotulo", "uniplus.selecao.opcao_declarada_dado.rotulo_invalido"),
+            ("dadoCodigo", "uniplus.selecao.opcao_declarada_dado.fonte_nao_eh_do_processo"));
     }
 
     [Theory(DisplayName = "A aplicação do modelo sem o código do formulário, omitido, nulo, vazio ou só com espaços, é recusada junto do modelo inexistente")]

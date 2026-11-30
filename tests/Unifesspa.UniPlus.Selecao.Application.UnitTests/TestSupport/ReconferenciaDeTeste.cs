@@ -14,14 +14,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ReconferenciaDeTeste
 {
     internal static Result Aplicar(
-        ProcessoSeletivo processo, IReadOnlyList<FatoCandidatoView> catalogo, IReadOnlySet<string>? fatosJaColetados)
+        ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo, IReadOnlySet<string>? dadosJaColetados)
     {
-        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo, fatosJaColetados);
+        Result<CopiasConferidas> copias = ReconferenciaDasCopiasDoItem.Conferir(processo, catalogo, dadosJaColetados);
         return copias.IsFailure
             ? Result.ValidationFailure(copias.Errors)
             : processo.RecopiarAoCongelar(new CopiasDoCongelamento(
                 copias.Value!.Copias,
-                copias.Value.FatosJaColetados,
+                copias.Value.DadosJaColetados,
                 new Dictionary<Guid, UnidadeResponsavelSnapshot>(),
                 new ProtecaoVigenteDasExigencias(
                     new Dictionary<string, ClassificacaoDeProtecao>(), new Dictionary<Guid, ProtecaoDoDocumento>(), new HashSet<string>(), new HashSet<Guid>()), MunicipiosConferidosNoGeo.Nenhum));

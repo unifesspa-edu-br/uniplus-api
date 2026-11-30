@@ -44,7 +44,7 @@ public sealed record OcorrenciaPreVisualizadaDto(string Id, IReadOnlyList<ItemPr
 /// a resposta impede a inscrição, com a mensagem ao candidato quando o item tem impedimento.
 /// </summary>
 public sealed record ItemPreVisualizadoDto(
-    string FatoCodigo,
+    string DadoCodigo,
     string PaginaCodigo,
     [property: AceitaCodigosDe<Ternario>] string Visivel,
     [property: AceitaCodigosDe<Ternario>] string Obrigatorio,

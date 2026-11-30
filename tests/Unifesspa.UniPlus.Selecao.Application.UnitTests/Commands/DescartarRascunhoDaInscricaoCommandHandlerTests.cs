@@ -31,7 +31,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
     private static readonly Cpf Dono = PersonasDeTeste.KevinCarvalho;
 
-    private static readonly FatoColetado Item = FatoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
+    private static readonly DadoColetado Item = DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
 
     private static Inscricao NovoRascunho(Guid versaoFormularioId) =>
         Inscricao.Iniciar(ProcessoId, Dono, "conta-1", "https://issuer", versaoFormularioId).Value!;

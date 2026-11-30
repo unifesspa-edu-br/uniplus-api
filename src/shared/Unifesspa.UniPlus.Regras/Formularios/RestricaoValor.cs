@@ -8,10 +8,10 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
-/// O que uma restrição de valor conhece além da resposta: os fatos já resolvidos e o dia do envio da
+/// O que uma restrição de valor conhece além da resposta: os dados já resolvidos e o dia do envio da
 /// resposta, nulo quando a avaliação não tem envio — a simulação que não o informa.
 /// </summary>
-public sealed record ContextoDaResposta(IReadOnlyDictionary<string, FatoResolvido> Fatos, DateOnly? DiaDoEnvio);
+public sealed record ContextoDaResposta(IReadOnlyDictionary<string, DadoResolvido> Dados, DateOnly? DiaDoEnvio);
 
 /// <summary>
 /// Restrição sobre o valor que o candidato responde num item do formulário (UNI-REQ-0145).
@@ -32,8 +32,8 @@ public abstract record RestricaoValor
 
     public abstract TipoRestricaoValor Tipo { get; }
 
-    /// <summary>Os fatos de que a restrição depende — entram como dependência do item no grafo.</summary>
-    public virtual IReadOnlyCollection<string> FatosCitados => [];
+    /// <summary>Os dados de que a restrição depende — entram como dependência do item no grafo.</summary>
+    public virtual IReadOnlyCollection<string> DadosCitados => [];
 
     /// <summary>Avalia a resposta, já sabida não vazia, contra a restrição.</summary>
     public abstract Ternario Avaliar(JsonElement resposta, ContextoDaResposta contexto);
@@ -42,7 +42,7 @@ public abstract record RestricaoValor
     /// As opções que a restrição deixa escolher diante das respostas anteriores; nula quando ela não
     /// limita a escolha a um conjunto que o servidor enumera.
     /// </summary>
-    public virtual OpcoesVigentes? Opcoes(IReadOnlyDictionary<string, FatoResolvido> fatos) => null;
+    public virtual OpcoesVigentes? Opcoes(IReadOnlyDictionary<string, DadoResolvido> dados) => null;
 
     private protected static Ternario ComoTernario(bool atende) => atende ? Ternario.Verdadeiro : Ternario.Falso;
 }
@@ -149,19 +149,19 @@ public sealed record OpcoesPermitidas : RestricaoValor
 
     public IReadOnlyList<OpcoesCondicionadas> Entradas { get; }
 
-    public override IReadOnlyCollection<string> FatosCitados =>
-        [.. Entradas.SelectMany(static e => e.Quando?.FatosCitados ?? []).Distinct(StringComparer.Ordinal)];
+    public override IReadOnlyCollection<string> DadosCitados =>
+        [.. Entradas.SelectMany(static e => e.Quando?.DadosCitados ?? []).Distinct(StringComparer.Ordinal)];
 
     public override Ternario Avaliar(JsonElement resposta, ContextoDaResposta contexto)
     {
         ArgumentNullException.ThrowIfNull(contexto);
-        (HashSet<string> vigentes, HashSet<string> talvezVigentes) = Vigentes(contexto.Fatos);
+        (HashSet<string> vigentes, HashSet<string> talvezVigentes) = Vigentes(contexto.Dados);
         return EscolheSoEntre(resposta, vigentes, talvezVigentes);
     }
 
-    public override OpcoesVigentes? Opcoes(IReadOnlyDictionary<string, FatoResolvido> fatos)
+    public override OpcoesVigentes? Opcoes(IReadOnlyDictionary<string, DadoResolvido> dados)
     {
-        (HashSet<string> vigentes, HashSet<string> talvezVigentes) = Vigentes(fatos);
+        (HashSet<string> vigentes, HashSet<string> talvezVigentes) = Vigentes(dados);
         // As opções são uma união: a entrada que talvez valha só muda o conjunto se trouxer opção nova.
         return new OpcoesVigentes(vigentes, definitivas: talvezVigentes.All(vigentes.Contains));
     }
@@ -170,13 +170,13 @@ public sealed record OpcoesPermitidas : RestricaoValor
     /// As opções das entradas cuja condição é verdadeira, e as das que ainda dependem de resposta
     /// desconhecida e talvez valham.
     /// </summary>
-    private (HashSet<string> Vigentes, HashSet<string> TalvezVigentes) Vigentes(IReadOnlyDictionary<string, FatoResolvido> fatos)
+    private (HashSet<string> Vigentes, HashSet<string> TalvezVigentes) Vigentes(IReadOnlyDictionary<string, DadoResolvido> dados)
     {
         HashSet<string> vigentes = new(StringComparer.Ordinal);
         HashSet<string> talvezVigentes = new(StringComparer.Ordinal);
         foreach (OpcoesCondicionadas entrada in Entradas)
         {
-            switch (entrada.Quando?.Avaliar(fatos) ?? Ternario.Verdadeiro)
+            switch (entrada.Quando?.Avaliar(dados) ?? Ternario.Verdadeiro)
             {
                 case Ternario.Verdadeiro:
                     vigentes.UnionWith(entrada.Valores);
@@ -247,34 +247,34 @@ public sealed record OpcoesCondicionadas
 /// da lista de espera entre as opções de curso que o candidato marcou (UNI-REQ-0145).
 /// </summary>
 /// <remarks>
-/// Um fato citado não aplicável ou não informado não contribui com opção; só um fato citado ainda
+/// Um dado citado não aplicável ou não informado não contribui com opção; só um dado citado ainda
 /// indeterminado deixa as opções indeterminadas. Assim, desmarcar a opção anterior faz a resposta
 /// deste item deixar de valer em vez de ficar pendente.
 /// </remarks>
 public sealed record OpcoesDasRespostas : RestricaoValor
 {
-    public OpcoesDasRespostas(IReadOnlyCollection<string> fatos)
+    public OpcoesDasRespostas(IReadOnlyCollection<string> dados)
     {
-        ArgumentNullException.ThrowIfNull(fatos);
-        if (Violacao(fatos) is { } violacao)
+        ArgumentNullException.ThrowIfNull(dados);
+        if (Violacao(dados) is { } violacao)
         {
-            throw new ArgumentException(violacao, nameof(fatos));
+            throw new ArgumentException(violacao, nameof(dados));
         }
 
-        Fatos = [.. fatos.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        Dados = [.. dados.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 
     public override TipoRestricaoValor Tipo => TipoRestricaoValor.OpcoesDasRespostas;
 
-    /// <summary>Os fatos cujas respostas formam as opções, sem repetição e em ordem ordinal.</summary>
-    public IReadOnlyList<string> Fatos { get; }
+    /// <summary>Os dados cujas respostas formam as opções, sem repetição e em ordem ordinal.</summary>
+    public IReadOnlyList<string> Dados { get; }
 
-    public override IReadOnlyCollection<string> FatosCitados => Fatos;
+    public override IReadOnlyCollection<string> DadosCitados => Dados;
 
     public override Ternario Avaliar(JsonElement resposta, ContextoDaResposta contexto)
     {
         ArgumentNullException.ThrowIfNull(contexto);
-        OpcoesVigentes opcoes = Opcoes(contexto.Fatos)!;
+        OpcoesVigentes opcoes = Opcoes(contexto.Dados)!;
         Ternario resultado = OpcoesPermitidas.EscolheSoEntre(
             resposta, opcoes.Codigos.ToHashSet(StringComparer.Ordinal), talvezVigentes: new HashSet<string>(StringComparer.Ordinal));
 
@@ -286,20 +286,20 @@ public sealed record OpcoesDasRespostas : RestricaoValor
     }
 
     /// <summary>
-    /// As respostas resolvidas dos fatos citados; o fato não aplicável ou não informado não contribui,
+    /// As respostas resolvidas dos dados citados; o dado não aplicável ou não informado não contribui,
     /// e o ainda indeterminado deixa as opções em aberto.
     /// </summary>
-    public override OpcoesVigentes? Opcoes(IReadOnlyDictionary<string, FatoResolvido> fatos)
+    public override OpcoesVigentes? Opcoes(IReadOnlyDictionary<string, DadoResolvido> dados)
     {
         HashSet<string> vigentes = new(StringComparer.Ordinal);
         bool definitivas = true;
-        foreach (string codigo in Fatos)
+        foreach (string codigo in Dados)
         {
-            if (!fatos.TryGetValue(codigo, out FatoResolvido? fato) || fato is null || fato.Estado == EstadoFato.Indeterminado)
+            if (!dados.TryGetValue(codigo, out DadoResolvido? dado) || dado is null || dado.Estado == EstadoDado.Indeterminado)
             {
                 definitivas = false;
             }
-            else if (fato.Estado == EstadoFato.Resolvido && RespostaDeCampo.Codigos(fato.Valor!.Value) is { } codigos)
+            else if (dado.Estado == EstadoDado.Resolvido && RespostaDeCampo.Codigos(dado.Valor!.Value) is { } codigos)
             {
                 vigentes.UnionWith(codigos);
             }
@@ -308,12 +308,12 @@ public sealed record OpcoesDasRespostas : RestricaoValor
         return new OpcoesVigentes(vigentes, definitivas);
     }
 
-    internal static string? Violacao(IReadOnlyCollection<string> fatos) =>
-        fatos.Count == 0 || fatos.Any(string.IsNullOrWhiteSpace) ? "As opções formadas pelas respostas precisam citar ao menos um fato." : null;
+    internal static string? Violacao(IReadOnlyCollection<string> dados) =>
+        dados.Count == 0 || dados.Any(string.IsNullOrWhiteSpace) ? "As opções formadas pelas respostas precisam citar ao menos um dado." : null;
 }
 
 /// <summary>
-/// A resposta é um município da UF respondida no item <see cref="FatoUf"/>, conferido pelo prefixo
+/// A resposta é um município da UF respondida no item <see cref="DadoUf"/>, conferido pelo prefixo
 /// do código IBGE (UNI-REQ-0145). A lista de municípios vem do Geo no cliente; o servidor confere
 /// a forma e a UF (ADR-0096).
 /// </summary>
@@ -324,40 +324,40 @@ public sealed record OpcoesDasRespostas : RestricaoValor
 /// </remarks>
 public sealed record MunicipiosDaUf : RestricaoValor
 {
-    public MunicipiosDaUf(string fatoUf)
+    public MunicipiosDaUf(string dadoUf)
     {
-        if (Violacao([fatoUf]) is { } violacao)
+        if (Violacao([dadoUf]) is { } violacao)
         {
-            throw new ArgumentException(violacao, nameof(fatoUf));
+            throw new ArgumentException(violacao, nameof(dadoUf));
         }
 
-        FatoUf = fatoUf;
+        DadoUf = dadoUf;
     }
 
     public override TipoRestricaoValor Tipo => TipoRestricaoValor.MunicipiosDaUf;
 
-    /// <summary>O fato da UF de que o município depende.</summary>
-    public string FatoUf { get; }
+    /// <summary>O dado da UF de que o município depende.</summary>
+    public string DadoUf { get; }
 
-    public override IReadOnlyCollection<string> FatosCitados => [FatoUf];
+    public override IReadOnlyCollection<string> DadosCitados => [DadoUf];
 
     public override Ternario Avaliar(JsonElement resposta, ContextoDaResposta contexto)
     {
         ArgumentNullException.ThrowIfNull(contexto);
-        if (!contexto.Fatos.TryGetValue(FatoUf, out FatoResolvido? uf) || uf is null || uf.Estado == EstadoFato.Indeterminado)
+        if (!contexto.Dados.TryGetValue(DadoUf, out DadoResolvido? uf) || uf is null || uf.Estado == EstadoDado.Indeterminado)
         {
             return Ternario.Indeterminado;
         }
 
-        return ComoTernario(uf.Estado == EstadoFato.Resolvido
+        return ComoTernario(uf.Estado == EstadoDado.Resolvido
             && uf.Valor!.Value.ValueKind == JsonValueKind.String
             && resposta.ValueKind == JsonValueKind.String
             && ReferenciaCidadeGeo.UfDoCodigoIbge(resposta.GetString()!) is { } ufDoMunicipio
             && string.Equals(ufDoMunicipio, uf.Valor.Value.GetString(), StringComparison.Ordinal));
     }
 
-    internal static string? Violacao(IReadOnlyCollection<string> fatos) =>
-        fatos.Count != 1 || fatos.Any(string.IsNullOrWhiteSpace) ? "Os municípios da UF citam exatamente um fato, o da UF." : null;
+    internal static string? Violacao(IReadOnlyCollection<string> dados) =>
+        dados.Count != 1 || dados.Any(string.IsNullOrWhiteSpace) ? "Os municípios da UF citam exatamente um dado, o da UF." : null;
 }
 
 /// <summary>

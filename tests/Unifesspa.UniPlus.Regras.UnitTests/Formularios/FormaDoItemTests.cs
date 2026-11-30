@@ -41,10 +41,10 @@ public sealed class FormaDoItemTests
     [Fact(DisplayName = "O código, a ordem e o rótulo recusados vêm no caminho da forma básica")]
     public void Conferir_FormaBasicaInvalida_RecusaCodigoOrdemERotulo()
     {
-        FatoColetadoInput entrada = new(" ", -1, new ApresentacaoDoCampoInput(" ", "TEXTO"), null);
+        DadoColetadoInput entrada = new(" ", -1, new ApresentacaoDoCampoInput(" ", "TEXTO"), null);
 
         Conferir(entrada, TipoDeCampo.Texto, "NOME_PESSOA", SemRegras).Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("fatoCodigo", ItemFormularioErrorCodes.FatoCodigoObrigatorio),
+            ("dadoCodigo", ItemFormularioErrorCodes.DadoCodigoObrigatorio),
             ("ordem", ItemFormularioErrorCodes.OrdemInvalida),
             ("apresentacao.rotulo", ItemFormularioErrorCodes.RotuloObrigatorio));
     }
@@ -52,7 +52,7 @@ public sealed class FormaDoItemTests
     [Fact(DisplayName = "A apresentação ausente recusa o rótulo e não impede conferir o resto")]
     public void Conferir_ApresentacaoAusente_RecusaSoORotulo()
     {
-        FatoColetadoInput entrada = new("CAMPO", 0, null, null);
+        DadoColetadoInput entrada = new("CAMPO", 0, null, null);
 
         Conferir(entrada, null, null, SemRegras).Should().ContainSingle()
             .Which.Field.Should().Be("apresentacao.rotulo");
@@ -79,7 +79,7 @@ public sealed class FormaDoItemTests
     [Fact(DisplayName = "Sem o tipo de campo, a ordem é conferida e a restrição fora do tipo e o formato não")]
     public void Conferir_TipoNaoLidoComOrdemNegativaERestricao_ConfereSoAOrdem()
     {
-        FatoColetadoInput entrada = new("CAMPO", -1, new ApresentacaoDoCampoInput("Nome", "TEXTO", null), null);
+        DadoColetadoInput entrada = new("CAMPO", -1, new ApresentacaoDoCampoInput("Nome", "TEXTO", null), null);
         RegrasLidasDoCampo regras = new(null, Obrigatoriedade.Sempre, [new FaixaNumerica(1, 2)], null);
 
         Conferir(entrada, null, "FORMATO_QUALQUER", regras).Select(static e => e.Error.Code).Should().Equal(ItemFormularioErrorCodes.OrdemInvalida);
@@ -98,9 +98,9 @@ public sealed class FormaDoItemTests
     public void Conferir_ObrigatoriedadeNaoLida_SemRecusa() =>
         Conferir(Item(), TipoDeCampo.Texto, "NOME_PESSOA", new RegrasLidasDoCampo(null, null, [], null)).Should().BeEmpty();
 
-    private static FatoColetadoInput Item(string? ajuda = null) =>
+    private static DadoColetadoInput Item(string? ajuda = null) =>
         new("CAMPO", 0, new ApresentacaoDoCampoInput("Nome", "TEXTO", ajuda), null);
 
-    private static List<FieldError> Conferir(FatoColetadoInput entrada, TipoDeCampo? tipo, string? formato, RegrasLidasDoCampo regras) =>
-        FormaDoItem.Conferir(entrada.FatoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras);
+    private static List<FieldError> Conferir(DadoColetadoInput entrada, TipoDeCampo? tipo, string? formato, RegrasLidasDoCampo regras) =>
+        FormaDoItem.Conferir(entrada.DadoCodigo, entrada.Ordem, ApresentacaoLidaDoCampo.DaEntrada(entrada.Apresentacao, tipo), formato, regras);
 }

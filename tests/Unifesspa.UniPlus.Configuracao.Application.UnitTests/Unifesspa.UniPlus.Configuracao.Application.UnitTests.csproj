@@ -39,7 +39,7 @@
     <Compile Include="../Shared/TermoDoModeloDeTeste.cs" Link="TermoDoModeloDeTeste.cs" />
     <Compile Include="../Shared/DecisaoDeAcessoDeTeste.cs" Link="DecisaoDeAcessoDeTeste.cs" />
     <Compile Include="../Shared/ItemComOpcoesBuilder.cs" Link="ItemComOpcoesBuilder.cs" />
-    <Compile Include="../Shared/EntradaDoFatoColetadoDeTeste.cs" Link="EntradaDoFatoColetadoDeTeste.cs" />
+    <Compile Include="../Shared/EntradaDoDadoColetadoDeTeste.cs" Link="EntradaDoDadoColetadoDeTeste.cs" />
     <Compile Include="../Shared/CorpoJsonDeTeste.cs" Link="CorpoJsonDeTeste.cs" />
     <Compile Include="../Shared/EntradaDoGrupoColetadoDeTeste.cs" Link="EntradaDoGrupoColetadoDeTeste.cs" />
     <Compile Include="../Shared/EntradaDaPaginaDoFormularioDeTeste.cs" Link="EntradaDaPaginaDoFormularioDeTeste.cs" />

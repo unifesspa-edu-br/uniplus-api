@@ -122,14 +122,14 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
         CriterioDesempate.Criar(2, Regra(RegraDeDesempate.Idoso.Codigo(), "b"), new ParametrosDesempateIdoso(60)).Value!,
         CriterioDeMaiorIdade(3, "c"),
         CriterioDesempate.Criar(
-            4, Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), "d"), new ParametrosDesempatePredicadoFato(CondicaoProfessorRural())).Value!,
+            4, Regra(RegraDeDesempate.CondicaoSobreDado.Codigo(), "d"), new ParametrosDesempatePredicadoDado(CondicaoProfessorRural())).Value!,
         CriterioDesempate.Criar(
             5, Regra(RegraDeDesempate.MaiorNotaPorAreaDoEnem.Codigo(), "f"), new ParametrosDesempateMaiorNotaAreaEnem(["REDACAO", "MATEMATICA", "LINGUAGENS"])).Value!,
     ];
 
-    private static ConfiguracaoDoFada FadaMultiplicativo(Guid baseLegalId, decimal fator, decimal? teto, string? fatoDeElegibilidade, string hashSeed) =>
+    private static ConfiguracaoDoFada FadaMultiplicativo(Guid baseLegalId, decimal fator, decimal? teto, string? dadoDeElegibilidade, string hashSeed) =>
         ConfiguracaoDoFada.Criar(
-            Regra(RegraDoFada.Multiplicativo.Codigo(), hashSeed), fator, teto, fatoDeElegibilidade,
+            Regra(RegraDoFada.Multiplicativo.Codigo(), hashSeed), fator, teto, dadoDeElegibilidade,
             new BaseLegalCongelada(baseLegalId, "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
 
     private async Task<ProcessoSeletivo> RecarregarComDesempateEFadaAsync(Guid processoId)
@@ -200,8 +200,8 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
         ((ParametrosDesempateIdoso)recarregado.CriteriosDesempate.Single(c => c.Ordem == 2).Parametros).IdadeMinima.Should().Be(60);
         recarregado.CriteriosDesempate.Single(c => c.Ordem == 3).Parametros.Should().BeOfType<ParametrosDesempateMaiorIdade>();
 
-        ParametrosDesempatePredicadoFato predicado = (ParametrosDesempatePredicadoFato)recarregado.CriteriosDesempate.Single(c => c.Ordem == 4).Parametros;
-        (predicado.Condicao.Fato, predicado.Condicao.Operador, predicado.Condicao.Valor.GetBoolean()).Should().Be(("PROFESSOR_RURAL", Operador.Igual, true));
+        ParametrosDesempatePredicadoDado predicado = (ParametrosDesempatePredicadoDado)recarregado.CriteriosDesempate.Single(c => c.Ordem == 4).Parametros;
+        (predicado.Condicao.Dado, predicado.Condicao.Operador, predicado.Condicao.Valor.GetBoolean()).Should().Be(("PROFESSOR_RURAL", Operador.Igual, true));
 
         // A ordem das áreas é a prioridade do desempate e sobrevive ao round-trip do json.
         ((ParametrosDesempateMaiorNotaAreaEnem)recarregado.CriteriosDesempate.Single(c => c.Ordem == 5).Parametros).Areas
@@ -215,7 +215,7 @@ public sealed class DesempateFadaPersistenciaTests : IClassFixture<ProcessoSelet
         fada.Regra.Codigo.Should().Be(RegraDoFada.Multiplicativo.Codigo());
         fada.Fator.Should().Be(1.20m);
         fada.Teto.Should().BeNull();
-        fada.FatoElegibilidadeCodigo.Should().Be("PEDE_O_ACRESCIMO");
+        fada.DadoElegibilidadeCodigo.Should().Be("PEDE_O_ACRESCIMO");
         fada.BaseLegalId.Should().Be(baseLegalId);
         fada.Municipios.Should().ContainSingle(m => m.CodigoIbge == "1504208");
     }

@@ -58,7 +58,7 @@ internal static class ListasDaColeta
         ];
     }
 
-    private static (FatoColetado Item, int PosicaoDeOrigem)[] Adotados(IEnumerable<ItemLido> itens) =>
+    private static (DadoColetado Item, int PosicaoDeOrigem)[] Adotados(IEnumerable<ItemLido> itens) =>
         [.. itens.Where(static item => item.Item is not null).Select(static item => (item.Item!, item.PosicaoNoDocumento))];
 
     /// <summary>As partes lidas que a leitura adotou, na ordem em que a configuração as entrega.</summary>

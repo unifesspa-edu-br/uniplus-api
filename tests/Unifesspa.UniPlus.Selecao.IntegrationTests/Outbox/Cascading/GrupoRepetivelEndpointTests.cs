@@ -42,7 +42,7 @@ public sealed class GrupoRepetivelEndpointTests
     [Fact(DisplayName = "O PUT dos itens grava o grupo sem máximo que inclui o candidato, e o GET do processo o devolve")]
     public async Task DefinirItens_ComGrupo_GravaEDevolveNoFormulario()
     {
-        string campo = await SemearFatoDeMembroAsync();
+        string campo = await SemearDadoDeMembroAsync();
         Guid processoId = await SemearProcessoAsync();
 
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -53,14 +53,14 @@ public sealed class GrupoRepetivelEndpointTests
         JsonElement inscricao = FormularioDeInscricao(corpo);
         JsonElement coleta = inscricao.GetProperty("coleta");
         ConferirGrupoDaComposicaoFamiliar(coleta.GetProperty("grupos").EnumerateArray().Single(), campo);
-        coleta.GetProperty("itens").EnumerateArray().Select(static f => f.GetProperty("fatoCodigo").GetString())
+        coleta.GetProperty("itens").EnumerateArray().Select(static f => f.GetProperty("dadoCodigo").GetString())
             .Should().NotContain(campo, "o campo do grupo não é item do formulário");
     }
 
     [Fact(DisplayName = "O grupo que inclui o candidato sem o campo de parentesco é recusado no mesmo lote das demais recusas do grupo")]
     public async Task DefinirItens_GrupoQueIncluiOCandidatoSemParentesco_RecusaJuntoDasDemais()
     {
-        string campo = await SemearFatoDeMembroAsync();
+        string campo = await SemearDadoDeMembroAsync();
         Guid processoId = await SemearProcessoAsync();
 
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -75,7 +75,7 @@ public sealed class GrupoRepetivelEndpointTests
     [Fact(DisplayName = "O grupo sem as ocorrências é recusado com o código novo no mínimo e na inclusão do candidato, acumulado com as demais recusas")]
     public async Task DefinirItens_GrupoSemOcorrencias_RecusaMinimoEInclusaoJuntoDasDemais()
     {
-        string campo = await SemearFatoDeMembroAsync();
+        string campo = await SemearDadoDeMembroAsync();
         Guid processoId = await SemearProcessoAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
 
@@ -118,8 +118,8 @@ public sealed class GrupoRepetivelEndpointTests
         JsonElement ocorrencias = grupo.GetProperty("ocorrencias");
         ocorrencias.GetProperty("maximo").ValueKind.Should().Be(JsonValueKind.Null);
         ocorrencias.GetProperty("incluiCandidato").GetBoolean().Should().BeTrue();
-        grupo.GetProperty("subitens").EnumerateArray().Select(static s => s.GetProperty("fatoCodigo").GetString())
-            .Should().Equal(CandidatoComoMembro.FatoParentesco, campo);
+        grupo.GetProperty("subitens").EnumerateArray().Select(static s => s.GetProperty("dadoCodigo").GetString())
+            .Should().Equal(CandidatoComoMembro.DadoParentesco, campo);
     }
 
     /// <summary>O PUT dos itens com a composição familiar sem máximo que inclui o candidato.</summary>
@@ -130,7 +130,7 @@ public sealed class GrupoRepetivelEndpointTests
         object[] subitens =
         [
             .. comParentesco
-                ? new object[] { FormularioDeInscricaoHttp.Item(CandidatoComoMembro.FatoParentesco, 0, "Parentesco", "ESCOLHA_UNICA") }
+                ? new object[] { FormularioDeInscricaoHttp.Item(CandidatoComoMembro.DadoParentesco, 0, "Parentesco", "ESCOLHA_UNICA") }
                 : [],
             FormularioDeInscricaoHttp.Item(campo, 1, rotuloDoCampo, "SIM_OU_NAO"),
         ];
@@ -141,7 +141,7 @@ public sealed class GrupoRepetivelEndpointTests
         }, exigeSucesso: false);
     }
 
-    [Theory(DisplayName = "Documento exigido pelo agregado do grupo, com as opções do fato de membro, publica só com o grupo obrigatório")]
+    [Theory(DisplayName = "Documento exigido pelo agregado do grupo, com as opções do dado de membro, publica só com o grupo obrigatório")]
     [InlineData("SEMPRE", HttpStatusCode.NoContent)]
     [InlineData("NUNCA", HttpStatusCode.UnprocessableEntity)]
     public async Task Publicar_ExigenciaPeloAgregadoDoGrupo_PublicaSoComGrupoObrigatorio(string obrigatoriedadeDoGrupo, HttpStatusCode esperado)
@@ -167,7 +167,7 @@ public sealed class GrupoRepetivelEndpointTests
     {
         string sufixo = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
         string sobGuarda = $"SOB_GUARDA_{sufixo}";
-        FatoCandidato campoDeMembro = FatoBooleanoDeMembro(sobGuarda, "Sob guarda", "RESULTADO_FINAL");
+        DadoCandidato campoDeMembro = DadoBooleanoDeMembro(sobGuarda, "Sob guarda", "RESULTADO_FINAL");
         Guid tipoDocumentoId = await SemearNoCatalogoAsync(campoDeMembro, $"CERT_GUARDA_{sufixo}", "Certidão de guarda");
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await SemearProcessoPublicavelAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -179,8 +179,8 @@ public sealed class GrupoRepetivelEndpointTests
         publicado.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicado.Content.ReadAsStringAsync());
     }
 
-    private static Task<HttpResponseMessage> DefinirOpcoesDeCategoriaDeRendaAsync(HttpClient client, Guid processoId, string fato) =>
-        EnviarAsync(client, HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/dados/{fato}/opcoes", new
+    private static Task<HttpResponseMessage> DefinirOpcoesDeCategoriaDeRendaAsync(HttpClient client, Guid processoId, string dado) =>
+        EnviarAsync(client, HttpMethod.Put, $"/api/selecao/processos-seletivos/{processoId}/dados/{dado}/opcoes", new
         {
             opcoes = new[] { new { codigo = "RURAL", rotulo = "Trabalhador rural" }, new { codigo = "URBANA", rotulo = "Trabalhador urbano" } },
         });
@@ -198,20 +198,20 @@ public sealed class GrupoRepetivelEndpointTests
         });
 
     /// <summary>
-    /// A regra de documento na fase do processo, para quem cumpre a <paramref name="condicao"/> — fato, operador e valor —,
+    /// A regra de documento na fase do processo, para quem cumpre a <paramref name="condicao"/> — dado, operador e valor —,
     /// repetida por membro quando o grupo é dado em <paramref name="grupoDoFormularioParaRepeticao"/>.
     /// </summary>
     private static Task<HttpResponseMessage> ExigirDocumentoAsync(
-        HttpClient client, ProcessoSeletivo processo, Guid tipoDocumentoId, (string Fato, string Operador, string Valor) condicao, string? grupoDoFormularioParaRepeticao = null) =>
+        HttpClient client, ProcessoSeletivo processo, Guid tipoDocumentoId, (string Dado, string Operador, string Valor) condicao, string? grupoDoFormularioParaRepeticao = null) =>
         EnviarAsync(
             client, HttpMethod.Put, $"/api/selecao/processos-seletivos/{processo.Id}/documentos-exigidos",
             new[] { new { forma = "DOCUMENTO", grupoDoFormularioParaRepeticao, documento = DocumentoDaRegra(processo, tipoDocumentoId, condicao) } });
 
-    private static object DocumentoDaRegra(ProcessoSeletivo processo, Guid tipoDocumentoId, (string Fato, string Operador, string Valor) condicao) => new
+    private static object DocumentoDaRegra(ProcessoSeletivo processo, Guid tipoDocumentoId, (string Dado, string Operador, string Valor) condicao) => new
     {
         tipoDocumento = new { id = tipoDocumentoId },
         momento = new { faseId = processo.CronogramaFases.Single().Id, formularioCodigo = FormulariosDoProcessoDeTeste.Inscricao },
-        aplicabilidade = new { tipo = "CONDICIONAL", condicoes = new[] { new { clausula = 0, fato = condicao.Fato, operador = condicao.Operador, valor = condicao.Valor } } },
+        aplicabilidade = new { tipo = "CONDICIONAL", condicoes = new[] { new { clausula = 0, dado = condicao.Dado, operador = condicao.Operador, valor = condicao.Valor } } },
         indeferimento = new
         {
             obrigatorio = true,
@@ -235,15 +235,15 @@ public sealed class GrupoRepetivelEndpointTests
             },
         });
 
-    /// <summary>Grava os fatos e um tipo de documento no catálogo da Configuração; devolve o tipo de documento.</summary>
-    private async Task<Guid> SemearNoCatalogoAsync(FatoCandidato fato, string codigoDoDocumento, string nomeDoDocumento, params FatoCandidato[] outros)
+    /// <summary>Grava os dados e um tipo de documento no catálogo da Configuração; devolve o tipo de documento.</summary>
+    private async Task<Guid> SemearNoCatalogoAsync(DadoCandidato dado, string codigoDoDocumento, string nomeDoDocumento, params DadoCandidato[] outros)
     {
         TipoDocumento tipoDocumento = TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
             codigoDoDocumento, nomeDoDocumento, Descricao: null, Categoria: "IDENTIFICACAO",
             FormatosAceitos: null, TamanhoMaximoMb: null, TipoEquivalente: null, ClassificacaoProtecao: ClassificacaoDeProtecao.Pessoal, FinalidadeTratamento: "Comprovação documental do candidato.", HipoteseLegal: HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        db.AddRange([fato, .. outros]);
+        db.AddRange([dado, .. outros]);
         db.Add(tipoDocumento);
         await db.SaveChangesAsync();
         await db.AprovarCatalogoAsync();
@@ -252,15 +252,15 @@ public sealed class GrupoRepetivelEndpointTests
 
     private async Task<Guid> SemearCatalogoDoAgregadoAsync(string membro, string agregado, string sufixo)
     {
-        FatoCandidato fatoDeMembro = CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(membro, "Categoria de renda", "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresFato.OpcoesDoProcesso, null, "RESULTADO_FINAL", EscopoFato.MembroGrupo, ClassificacaoDeProtecao.Pessoal, "Composição familiar", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
-        FatoCandidato fatoAgregado = CriacaoDoFato.CriarAgregadoDoAdministrador(
-            new DescritivoDoFato(agregado, "Categorias de renda da família", "Descrição do fato."),
+        DadoCandidato dadoDeMembro = CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(membro, "Categoria de renda", "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, FonteValoresDado.OpcoesDoProcesso, null, "RESULTADO_FINAL", EscopoDado.MembroGrupo, ClassificacaoDeProtecao.Pessoal, "Composição familiar", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        DadoCandidato dadoAgregado = CriacaoDoDado.CriarAgregadoDoAdministrador(
+            new DescritivoDoDado(agregado, "Categorias de renda da família", "Descrição do dado."),
             membro,
-            new CatalogoDeFatos([fatoDeMembro], []),
-            new DefinicaoDoFato(null, null, null, null, "RESULTADO_FINAL", null, ClassificacaoDeProtecao.Pessoal, "Composição familiar", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
-        return await SemearNoCatalogoAsync(fatoDeMembro, $"DECL_RURAL_{sufixo}", "Declaração de trabalhador rural", fatoAgregado);
+            new CatalogoDeDados([dadoDeMembro], []),
+            new DefinicaoDoDado(null, null, null, null, "RESULTADO_FINAL", null, ClassificacaoDeProtecao.Pessoal, "Composição familiar", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+        return await SemearNoCatalogoAsync(dadoDeMembro, $"DECL_RURAL_{sufixo}", "Declaração de trabalhador rural", dadoAgregado);
     }
 
     private async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearProcessoPublicavelAsync()
@@ -285,18 +285,18 @@ public sealed class GrupoRepetivelEndpointTests
         return resposta;
     }
 
-    private static FatoCandidato FatoBooleanoDeMembro(string codigo, string nome, string pontoResolucao) =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, nome, "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, pontoResolucao, EscopoFato.MembroGrupo, ClassificacaoDeProtecao.Pessoal, "Composição familiar", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+    private static DadoCandidato DadoBooleanoDeMembro(string codigo, string nome, string pontoResolucao) =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, nome, "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, pontoResolucao, EscopoDado.MembroGrupo, ClassificacaoDeProtecao.Pessoal, "Composição familiar", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
-    private async Task<string> SemearFatoDeMembroAsync()
+    private async Task<string> SemearDadoDeMembroAsync()
     {
         string codigo = $"MEMBRO_{Guid.NewGuid():N}"[..30].ToUpperInvariant();
-        FatoCandidato fato = FatoBooleanoDeMembro(codigo, "Trabalha no campo", "INSCRICAO");
+        DadoCandidato dado = DadoBooleanoDeMembro(codigo, "Trabalha no campo", "INSCRICAO");
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        db.Add(fato);
+        db.Add(dado);
         await db.SaveChangesAsync();
         await db.AprovarCatalogoAsync();
         return codigo;

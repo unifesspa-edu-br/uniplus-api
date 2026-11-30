@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "TIPO_ENDERECO",
+            "dadoCodigo": "TIPO_ENDERECO",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -24,12 +24,12 @@
             "formato": null
           },
           {
-            "fatoCodigo": "NOME_ALDEIA",
+            "dadoCodigo": "NOME_ALDEIA",
             "regras": {
               "exibicao": [
                 [
                   {
-                    "fato": "TIPO_ENDERECO",
+                    "dado": "TIPO_ENDERECO",
                     "operador": "IGUAL",
                     "valor": "ALDEIA"
                   }
@@ -62,11 +62,11 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "TIPO_ENDERECO",
+        "dadoCodigo": "TIPO_ENDERECO",
         "estado": "RESOLVIDO"
       },
       {
-        "fatoCodigo": "NOME_ALDEIA",
+        "dadoCodigo": "NOME_ALDEIA",
         "estado": "NAO_APLICAVEL",
         "regras": {
           "visivel": "FALSO"

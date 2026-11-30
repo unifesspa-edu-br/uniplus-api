@@ -21,7 +21,7 @@ public abstract class HistoricoDaProtecaoTestBase
 {
     private protected const string Base = "/api/configuracao/admin/protecao-do-catalogo";
     private protected const string Tipos = "/api/configuracao/admin/tipos-documento";
-    private protected const string Fatos = "/api/configuracao/admin/fatos-candidato";
+    private protected const string Dados = "/api/configuracao/admin/dados-candidato";
     private protected const string Finalidade = "Comprovação documental do candidato.";
 
     private protected static readonly Persona Isabella = new("isabella.figueiredo", "Isabella Priscila Figueiredo");
@@ -51,7 +51,7 @@ public abstract class HistoricoDaProtecaoTestBase
 
     private protected static string Marca() => $"Hz{Guid.NewGuid().ToString("N")[..8]}";
 
-    // Um tipo aprovado por Betina, um fato devolvido por Betina e um tipo com ajuste recomendado por Caroline, nessa ordem.
+    // Um tipo aprovado por Betina, um dado devolvido por Betina e um tipo com ajuste recomendado por Caroline, nessa ordem.
     private protected async Task<(string Marca, Guid Aprovado, Guid Devolvido, Guid Ajustado)> RegistrarTresDecisoesAsync()
     {
         (string marca, Guid aprovado, Guid devolvido, Guid ajustado) = await SolicitarTresAsync();
@@ -74,7 +74,7 @@ public abstract class HistoricoDaProtecaoTestBase
         }
 
         await ConcessoesDeTeste.ConcederPermissoesAsync(
-            servicos, Isabella.ContaId, PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoManter.Codigo, PermissaoConfiguracao.FatosCandidatoConsultar.Codigo);
+            servicos, Isabella.ContaId, PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoManter.Codigo, PermissaoConfiguracao.DadosCandidatoConsultar.Codigo);
         await ConcessoesDeTeste.ConcederGovernancaAsync(servicos, Betina.ContaId, TipoDeGovernanca.RepresentanteDoControlador, "betina.neves@unifesspa.edu.br");
         await ConcessoesDeTeste.ConcederGovernancaAsync(servicos, Caroline.ContaId, TipoDeGovernanca.RepresentanteDoControlador, "caroline.lima@unifesspa.edu.br");
     }
@@ -94,9 +94,9 @@ public abstract class HistoricoDaProtecaoTestBase
         return await criar.Content.ReadFromJsonAsync<Guid>();
     }
 
-    private protected static async Task<Guid> CadastrarFatoAsync(HttpClient client, string nome)
+    private protected static async Task<Guid> CadastrarDadoAsync(HttpClient client, string nome)
     {
-        HttpResponseMessage criar = await Enviar(client, HttpMethod.Post, Fatos, Isabella, NovoFato(nome));
+        HttpResponseMessage criar = await Enviar(client, HttpMethod.Post, Dados, Isabella, NovoDado(nome));
         criar.StatusCode.Should().Be(HttpStatusCode.Created);
         return await criar.Content.ReadFromJsonAsync<Guid>();
     }
@@ -116,7 +116,7 @@ public abstract class HistoricoDaProtecaoTestBase
     /// <summary>O ciclo e a contagem de manifestações do item, como o detalhe da proteção os mostra a <paramref name="quem"/>.</summary>
     private protected static async Task<LeituraDoCircuitoLida> LerOCircuitoAsync(HttpClient client, Persona quem, string cadastro, Guid id)
     {
-        HttpResponseMessage resposta = await Enviar(client, HttpMethod.Get, $"{Base}/{(cadastro == "DADO_DO_CANDIDATO" ? "fatos" : "tipos-documento")}/{id}", quem);
+        HttpResponseMessage resposta = await Enviar(client, HttpMethod.Get, $"{Base}/{(cadastro == "DADO_DO_CANDIDATO" ? "dados" : "tipos-documento")}/{id}", quem);
         JsonElement aprovacao = resposta.IsSuccessStatusCode
             ? (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("aprovacao")
             : default;
@@ -125,15 +125,15 @@ public abstract class HistoricoDaProtecaoTestBase
             : new(1, 0);
     }
 
-    /// <summary>A aprovação da proteção de dados do fato, como a resposta do fato a traz dentro da definição.</summary>
-    private protected static JsonElement AprovacaoDoFato(JsonElement fato) =>
-        fato.GetProperty("definicao").GetProperty("protecao").GetProperty("aprovacao");
+    /// <summary>A aprovação da proteção de dados do dado, como a resposta do dado a traz dentro da definição.</summary>
+    private protected static JsonElement AprovacaoDoDado(JsonElement dado) =>
+        dado.GetProperty("definicao").GetProperty("protecao").GetProperty("aprovacao");
 
-    private protected static async Task<JsonElement> ObterFatoAsync(HttpClient client, Guid id)
+    private protected static async Task<JsonElement> ObterDadoAsync(HttpClient client, Guid id)
     {
-        HttpResponseMessage resposta = await Enviar(client, HttpMethod.Get, $"{Fatos}/{id}", Isabella);
+        HttpResponseMessage resposta = await Enviar(client, HttpMethod.Get, $"{Dados}/{id}", Isabella);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fato");
+        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("dado");
     }
 
     private protected static async Task<List<string>> NomesAsync(HttpClient client, Persona quem, string consulta) =>
@@ -179,7 +179,7 @@ public abstract class HistoricoDaProtecaoTestBase
         using HttpClient client = Fixture.Factory.CreateClient();
         string marca = Marca();
         Guid aprovado = await CadastrarTipoAsync(client, $"{marca} Certidão de nascimento");
-        Guid devolvido = await CadastrarFatoAsync(client, $"{marca} Renda familiar bruta");
+        Guid devolvido = await CadastrarDadoAsync(client, $"{marca} Renda familiar bruta");
         Guid ajustado = await CadastrarTipoAsync(client, $"{marca} Laudo médico complementar");
         (await SolicitarAsync(client, Isabella, ("TIPO_DOCUMENTO", aprovado), ("DADO_DO_CANDIDATO", devolvido), ("TIPO_DOCUMENTO", ajustado)))
             .StatusCode.Should().Be(HttpStatusCode.OK);
@@ -187,9 +187,9 @@ public abstract class HistoricoDaProtecaoTestBase
         return (marca, aprovado, devolvido, ajustado);
     }
 
-    private static object NovoFato(string nome) => new
+    private static object NovoDado(string nome) => new
     {
-        codigo = $"FATO_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
+        codigo = $"DADO_{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
         nome,
         descricao = "Valor declarado pelo candidato.",
         dominio = "OPCAO",

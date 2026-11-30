@@ -73,7 +73,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
             new VagasDeclaradas([.. processo.DistribuicaoVagas], 1, processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
-            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.FatosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [.. processo.TermosExigidos],
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.DadosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [.. processo.TermosExigidos],
                 [], [.. processo.RegrasDerivacao], null),
             new DivulgacaoETaxaDeclaradas(null, null), null),
             entrada.Dados, entrada.HashDocumento, entrada.FusoHorario, retificacao: null, conformidade: null,
@@ -98,22 +98,22 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
 
     private static void ConferirConteudo(FormularioApresentadoDoProcessoDto lido, RecorteDoFormulario esperado, ProcessoSeletivo processo)
     {
-        lido.Formulario.Pressupostos.Fatos.Select(static p => p.FatoCodigo).Should().Equal(esperado.Pressupostos);
+        lido.Formulario.Pressupostos.Dados.Select(static p => p.DadoCodigo).Should().Equal(esperado.Pressupostos);
         lido.Formulario.Regras.Agregados.Should().BeEmpty("nenhuma regra da inscrição cita os agregados da composição familiar");
         lido.Formulario.Regras.Paginas.Should().Contain(e => e.Exibicao != null, "a seção de pertencimento só aparece para quem se declarou preto");
         processo.DerivacoesEfetivas().Should().HaveCount(5);
         lido.Formulario.Regras.Derivacoes.Should().BeEmpty("nenhuma regra da inscrição cita derivado, e o contrato não publica o que o formulário não usa");
     }
 
-    [Fact(DisplayName = "O município de residência sai com o rótulo e o tipo do catálogo congelados na publicação; renomear o fato depois muda o rascunho, não o publicado")]
+    [Fact(DisplayName = "O município de residência sai com o rótulo e o tipo do catálogo congelados na publicação; renomear o dado depois muda o rascunho, não o publicado")]
     public async Task Handle_PressupostoDerivado_ApresentacaoCongeladaNaPublicacao()
     {
-        ProcessoSeletivo processo = CenarioDeFormularioPublicado.NovoProcessoComFatoDeSelecao(nameof(Handle_PressupostoDerivado_ApresentacaoCongeladaNaPublicacao));
-        DefinirFatosDoMunicipio(processo);
+        ProcessoSeletivo processo = CenarioDeFormularioPublicado.NovoProcessoComDadoDeSelecao(nameof(Handle_PressupostoDerivado_ApresentacaoCongeladaNaPublicacao));
+        DefinirDadosDoMunicipio(processo);
 
         await PublicarComMunicipioAsync(processo);
 
-        FatoPressuposto publicado = Municipio(await _cenario.LerPublicadoAsync(processo.Id));
+        DadoPressuposto publicado = Municipio(await _cenario.LerPublicadoAsync(processo.Id));
         (publicado.Rotulo, publicado.TipoDeCampo?.Codigo).Should().Be(("Município de residência", "MUNICIPIO"));
         publicado.CalculadoDe.Should().Equal(["ENDERECO_RESIDENCIAL"]);
 
@@ -128,20 +128,20 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         DefinicaoAvaliavel naPublicacao = DefinicaoAvaliavelDoProcesso.DaConfiguracaoViva(processo, CatalogoComOMunicipio("Município de residência")).Value!;
         const string hashDocumento = "3333333333333333333333333333333333333333333333333333333333333333";
         DadosEdital dados = CenarioDeFormularioPublicado.DadosDoEdital(Guid.CreateVersion7());
-        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(processo, dados, hashDocumento, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: naPublicacao.ValoresSelecionaveis, ApresentacaoDosPressupostos: naPublicacao.ApresentacaoDosPressupostos, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        SnapshotCanonico congelado = CenarioDeFormularioPublicado.Canonicalizar(new EntradaCanonicalizacao(processo, dados, hashDocumento, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: naPublicacao.ValoresSelecionaveis, ApresentacaoDosPressupostos: naPublicacao.ApresentacaoDosPressupostos, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
         await _cenario.PublicarEPersistirAsync(processo, dados, congelado, hashDocumento, "integration-test-user");
     }
 
-    private static void DefinirFatosDoMunicipio(ProcessoSeletivo processo)
+    private static void DefinirDadosDoMunicipio(ProcessoSeletivo processo)
     {
         processo.DefinirItens(
         [
-            FatoColetadoDeTeste.Coletando("COR_RACA", 0)
+            DadoColetadoDeTeste.Coletando("COR_RACA", 0)
                 .ComRotulo("Cor ou raça")
                 .DoTipo(TipoDeCampo.EscolhaUnica)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
                 .Construir(),
-            FatoColetadoDeTeste.Coletando("ATENDIMENTO_NO_MUNICIPIO", 1)
+            DadoColetadoDeTeste.Coletando("ATENDIMENTO_NO_MUNICIPIO", 1)
                 .ComRotulo("Deseja atendimento no município?")
                 .ExibidoQuando(ExibicaoDeTeste.Quando("MUNICIPIO_RESIDENCIA", Operador.Igual, "1504208"))
                 .Construir(),
@@ -163,7 +163,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
     {
         // A habilitação pede o certificado de quem se declarou preto na inscrição e a declaração de
         // quem é maior de idade, faixa que o sistema calcula da data de nascimento na data de
-        // referência dos fatos.
+        // referência dos dados.
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico(variante: 10, comBancasExigidasNaPublicacao: true);
         DefinirHabilitacao(processo);
 
@@ -184,12 +184,12 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
 
     private static void ConferirPressupostosDaHabilitacao(FormularioApresentadoDoProcessoDto lido)
     {
-        lido.Formulario.Pressupostos.Fatos.Select(static p => p.FatoCodigo).Should().Equal("COR_RACA", "FAIXA_ETARIA");
-        FatoPressuposto corRaca = lido.Formulario.Pressupostos.Fatos[0];
+        lido.Formulario.Pressupostos.Dados.Select(static p => p.DadoCodigo).Should().Equal("COR_RACA", "FAIXA_ETARIA");
+        DadoPressuposto corRaca = lido.Formulario.Pressupostos.Dados[0];
         corRaca.Rotulo.Should().Be("Cor ou raça");
         corRaca.TipoDeCampo!.Codigo.Should().Be("ESCOLHA_UNICA");
         corRaca.ValoresSelecionaveis!.Select(static v => v.Codigo).Should().Equal(["BRANCA", "PRETA", "PARDA"], "a simulação pergunta o dado anterior com os valores congelados");
-        FatoPressuposto faixaEtaria = lido.Formulario.Pressupostos.Fatos[1];
+        DadoPressuposto faixaEtaria = lido.Formulario.Pressupostos.Dados[1];
         faixaEtaria.Rotulo.Should().Be("Faixa etária", "nenhum formulário a pergunta, e o rótulo é o do catálogo congelado na versão");
         faixaEtaria.TipoDeCampo!.Codigo.Should().Be("NUMERO");
         faixaEtaria.CalculadoDe.Should().Equal(["DATA_NASCIMENTO"]);
@@ -203,15 +203,15 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], []).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico())
             .IsSuccess.Should().BeTrue();
-        processo.DefinirReferenciaTemporalFatos(
-            ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!)
+        processo.DefinirReferenciaTemporalDados(
+            ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!)
             .IsSuccess.Should().BeTrue();
         DefinirItensDaHabilitacao(processo);
     }
 
     private static void DefinirItensDaHabilitacao(ProcessoSeletivo processo)
     {
-        Result itens = processo.DefinirFatosColetados(
+        Result itens = processo.DefinirDadosColetados(
             FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao),
             [
                 ItemDaHabilitacao("CERTIFICADO_EMITIDO", 0, "Certificado emitido", ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA")),
@@ -220,25 +220,25 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         itens.IsSuccess.Should().BeTrue(itens.Error?.Message);
     }
 
-    private static FatoColetado ItemDaHabilitacao(string fato, int ordem, string rotulo, PredicadoDnf exibicao) =>
-        FatoColetadoDeTeste.Coletando(fato, ordem)
+    private static DadoColetado ItemDaHabilitacao(string dado, int ordem, string rotulo, PredicadoDnf exibicao) =>
+        DadoColetadoDeTeste.Coletando(dado, ordem)
             .ComRotulo(rotulo)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ExibidoQuando(exibicao)
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
 
-    private static FatoPressuposto Municipio(FormularioApresentadoDoProcessoDto formulario) =>
-        formulario.Formulario.Pressupostos.Fatos.Single(static p => p.FatoCodigo == "MUNICIPIO_RESIDENCIA");
+    private static DadoPressuposto Municipio(FormularioApresentadoDoProcessoDto formulario) =>
+        formulario.Formulario.Pressupostos.Dados.Single(static p => p.DadoCodigo == "MUNICIPIO_RESIDENCIA");
 
-    private static IReadOnlyList<FatoCandidatoView> CatalogoComOMunicipio(string nomeDoMunicipio) => CatalogoDoConjuntoBasico.Com(
+    private static IReadOnlyList<DadoCandidatoView> CatalogoComOMunicipio(string nomeDoMunicipio) => CatalogoDoConjuntoBasico.Com(
     [
-        new FatoCandidatoView(
-            Guid.CreateVersion7(), "ATENDIMENTO_NO_MUNICIPIO", "Atendimento no município", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
-            "INSCRICAO", "CAMPO_FORMULARIO:ATENDIMENTO_NO_MUNICIPIO", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
-        new FatoCandidatoView(
-            Guid.CreateVersion7(), "MUNICIPIO_RESIDENCIA", nomeDoMunicipio, "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
-            "INSCRICAO", "SISTEMA:MUNICIPIO_RESIDENCIA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new DadoCandidatoView(
+            Guid.CreateVersion7(), "ATENDIMENTO_NO_MUNICIPIO", "Atendimento no município", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
+            "INSCRICAO", "CAMPO_FORMULARIO:ATENDIMENTO_NO_MUNICIPIO", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new DadoCandidatoView(
+            Guid.CreateVersion7(), "MUNICIPIO_RESIDENCIA", nomeDoMunicipio, "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico), null,
+            "INSCRICAO", "SISTEMA:MUNICIPIO_RESIDENCIA", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
     ]);
 
     private static EntradaAvaliacaoFormulario Respostas(string? corRaca, string? renda, bool trabalhaNoCampo)
@@ -255,7 +255,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         }
 
         return new EntradaAvaliacaoFormulario(
-            respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), Envio: null,
+            respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), Envio: null,
             Ocorrencias(trabalhaNoCampo));
     }
 

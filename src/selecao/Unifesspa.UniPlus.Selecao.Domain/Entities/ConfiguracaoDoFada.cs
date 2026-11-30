@@ -23,16 +23,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// sobre a nota final, após os pesos (decisão do P.O.: multiplicativo, ex. ×1,20, sem teto).
 /// <para>
 /// <strong>Elegibilidade (ADR-0142):</strong> quem recebe o Fator de Atenuação das Desigualdades
-/// de Acesso é decidido pelo fato booleano que a configuração cita
-/// (<see cref="FatoElegibilidadeCodigo"/>): o acréscimo vale para o candidato em quem esse
-/// fato resolve verdadeiro. O fato é do processo — coletado no formulário ou derivado por regra —,
+/// de Acesso é decidido pelo dado booleano que a configuração cita
+/// (<see cref="DadoElegibilidadeCodigo"/>): o acréscimo vale para o candidato em quem esse
+/// dado resolve verdadeiro. O dado é do processo — coletado no formulário ou derivado por regra —,
 /// nunca um código fixo no sistema. Com inscrição própria, a citação é exigida para publicar; com
 /// resultado importado, a classificação já vem pronta e não há o que citar.
 /// </para>
 /// </remarks>
 public sealed class ConfiguracaoDoFada : EntityBase, IParteDoProcesso
 {
-    public const int FatoElegibilidadeCodigoMaxLength = FatoDoCatalogo.CodigoMaxLength;
+    public const int DadoElegibilidadeCodigoMaxLength = DadoDoCatalogo.CodigoMaxLength;
 
     private const int FatorPrecisao = 6;
     private const int FatorEscala = 4;
@@ -46,8 +46,8 @@ public sealed class ConfiguracaoDoFada : EntityBase, IParteDoProcesso
     public decimal Fator { get; private set; }
     public decimal? Teto { get; private set; }
 
-    /// <summary>O fato booleano do processo que decide quem recebe o acréscimo (ADR-0142).</summary>
-    public string? FatoElegibilidadeCodigo { get; private set; }
+    /// <summary>O dado booleano do processo que decide quem recebe o acréscimo (ADR-0142).</summary>
+    public string? DadoElegibilidadeCodigo { get; private set; }
 
     /// <summary>Id do cadastro de Base Legal do FADA (Configuração) referenciado.</summary>
     public Guid BaseLegalId { get; private set; }
@@ -80,28 +80,28 @@ public sealed class ConfiguracaoDoFada : EntityBase, IParteDoProcesso
         ReferenciaRegra regra,
         decimal fator,
         decimal? teto,
-        string? fatoElegibilidadeCodigo,
+        string? dadoElegibilidadeCodigo,
         BaseLegalCongelada baseLegal)
     {
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(baseLegal);
 
-        string? fatoElegibilidade = fatoElegibilidadeCodigo;
-        FieldError[] erros = [.. Recusas(regra, fator, teto, fatoElegibilidade, baseLegal).OfType<FieldError>()];
+        string? dadoElegibilidade = dadoElegibilidadeCodigo;
+        FieldError[] erros = [.. Recusas(regra, fator, teto, dadoElegibilidade, baseLegal).OfType<FieldError>()];
 
         return erros.Length > 0
             ? Result<ConfiguracaoDoFada>.ValidationFailure(erros)
-            : Result<ConfiguracaoDoFada>.Success(Montar(regra, fator, teto, fatoElegibilidade, baseLegal));
+            : Result<ConfiguracaoDoFada>.Success(Montar(regra, fator, teto, dadoElegibilidade, baseLegal));
     }
 
-    private static FieldError?[] Recusas(ReferenciaRegra regra, decimal fator, decimal? teto, string? fato, BaseLegalCongelada baseLegal) =>
+    private static FieldError?[] Recusas(ReferenciaRegra regra, decimal fator, decimal? teto, string? dado, BaseLegalCongelada baseLegal) =>
     [
         RecusaDaRegra(regra),
         RecusaDoFator(fator),
         PrecisaoDecimal.Recusa(fator, FatorPrecisao, FatorEscala, "fator", "O multiplicador do Fator de Atenuação das Desigualdades de Acesso (FADA) deve ter no máximo 2 dígitos inteiros e 4 casas decimais."),
         RecusaDoTeto(teto),
         PrecisaoDecimal.Recusa(teto, TetoPrecisao, TetoEscala, "teto", "O teto do Fator de Atenuação das Desigualdades de Acesso (FADA) deve ter no máximo 2 dígitos inteiros e 4 casas decimais."),
-        RecusaDoFato(fato), RecusaDosMunicipios(baseLegal),
+        RecusaDoDado(dado), RecusaDosMunicipios(baseLegal),
     ];
 
     private static FieldError? RecusaDaRegra(ReferenciaRegra regra) =>
@@ -121,11 +121,11 @@ public sealed class ConfiguracaoDoFada : EntityBase, IParteDoProcesso
             ? new("teto", new DomainError("ConfiguracaoDoFada.TetoInvalido", "O teto do Fator de Atenuação das Desigualdades de Acesso (FADA), quando informado, deve ser maior que zero."))
             : null;
 
-    private static FieldError? RecusaDoFato(string? fatoElegibilidade) =>
-        fatoElegibilidade is not null && (fatoElegibilidade.Length > FatoElegibilidadeCodigoMaxLength || !FormatoDoCodigo.TemFormatoValido(fatoElegibilidade))
-            ? new("fatoElegibilidadeCodigo", new DomainError(
-                "ConfiguracaoDoFada.FatoElegibilidadeInvalido",
-                $"O código do fato que decide quem recebe o acréscimo deve começar com letra maiúscula, conter apenas letras maiúsculas, dígitos ou sublinhados separados e ter até {FatoElegibilidadeCodigoMaxLength} caracteres."))
+    private static FieldError? RecusaDoDado(string? dadoElegibilidade) =>
+        dadoElegibilidade is not null && (dadoElegibilidade.Length > DadoElegibilidadeCodigoMaxLength || !FormatoDoCodigo.TemFormatoValido(dadoElegibilidade))
+            ? new("dadoElegibilidadeCodigo", new DomainError(
+                "ConfiguracaoDoFada.DadoElegibilidadeInvalido",
+                $"O código do dado que decide quem recebe o acréscimo deve começar com letra maiúscula, conter apenas letras maiúsculas, dígitos ou sublinhados separados e ter até {DadoElegibilidadeCodigoMaxLength} caracteres."))
             : null;
 
     // Defesa em profundidade: o handler já resolve os municípios a partir de um BaseLegalDoFadaView não-vazio, mas o
@@ -139,9 +139,9 @@ public sealed class ConfiguracaoDoFada : EntityBase, IParteDoProcesso
                 "A base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) deve abranger pelo menos um município."));
 
     private static ConfiguracaoDoFada Montar(
-        ReferenciaRegra regra, decimal fator, decimal? teto, string? fatoElegibilidade, BaseLegalCongelada baseLegal)
+        ReferenciaRegra regra, decimal fator, decimal? teto, string? dadoElegibilidade, BaseLegalCongelada baseLegal)
     {
-        ConfiguracaoDoFada fada = new() { Regra = regra, Fator = fator, Teto = teto, FatoElegibilidadeCodigo = fatoElegibilidade };
+        ConfiguracaoDoFada fada = new() { Regra = regra, Fator = fator, Teto = teto, DadoElegibilidadeCodigo = dadoElegibilidade };
         fada.CongelarBaseLegal(baseLegal);
 
         return fada;

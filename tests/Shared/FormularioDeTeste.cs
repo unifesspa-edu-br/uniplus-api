@@ -68,7 +68,7 @@ internal static class FormularioDeTeste
         Guid? faseId,
         string? titulo,
         IReadOnlyList<PaginaDoFormulario> paginas,
-        IReadOnlyList<FatoColetado>? itensDaCriacao = null,
+        IReadOnlyList<DadoColetado>? itensDaCriacao = null,
         ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
@@ -91,14 +91,14 @@ internal static class FormularioDeTeste
     }
 
     /// <summary>Substitui os itens do formulário que cumpre o papel dado.</summary>
-    public static Result DefinirFatosColetados(
+    public static Result DefinirDadosColetados(
         this ProcessoSeletivo processo,
         PapelDoFormularioDeTeste papel,
-        IReadOnlyList<FatoColetado> fatosColetados,
+        IReadOnlyList<DadoColetado> dadosColetados,
         IReadOnlyList<GrupoColetado>? grupos = null)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        return processo.DefinirFatosColetados(CodigoDoPapel(papel), fatosColetados, grupos);
+        return processo.DefinirDadosColetados(CodigoDoPapel(papel), dadosColetados, grupos);
     }
 
     /// <summary>A ordem a partir da qual o teste declara os itens do formulário de inscrição.</summary>
@@ -106,11 +106,11 @@ internal static class FormularioDeTeste
 
     /// <summary>
     /// A avaliação de quem responde só o que aparece, para o envio cujo assunto não é o descarte do
-    /// que não se aplica nem a modalidade: nenhum fato não aplicável, nada a descartar, e uma versão
+    /// que não se aplica nem a modalidade: nenhum dado não aplicável, nada a descartar, e uma versão
     /// que não deriva a modalidade.
     /// </summary>
     public static ResultadoDaAvaliacaoDaInscricao AvaliacaoSemOcultos { get; } =
-        AvaliacaoDoEnvio(new(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), [], [], [], []));
+        AvaliacaoDoEnvio(new(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), [], [], [], []));
 
     /// <summary>A avaliação do envio com o formulário dado, numa versão que não deriva a modalidade.</summary>
     public static ResultadoDaAvaliacaoDaInscricao AvaliacaoDoEnvio(AvaliacaoFormulario formulario) =>
@@ -135,53 +135,53 @@ internal static class FormularioDeTeste
 
     /// <summary>Os itens do conjunto básico, como a escrita os monta, sem os que o teste já declara.</summary>
     /// <summary>
-    /// Um fato booleano que todo formulário de inscrição de teste coleta, por ser do conjunto básico:
-    /// serve de fato de elegibilidade do acréscimo onde o acréscimo não é o assunto.
+    /// Um dado booleano que todo formulário de inscrição de teste coleta, por ser do conjunto básico:
+    /// serve de dado de elegibilidade do acréscimo onde o acréscimo não é o assunto.
     /// </summary>
-    public const string FatoBooleanoDaInscricao = "DESEJA_NOME_SOCIAL";
+    public const string DadoBooleanoDaInscricao = "DESEJA_NOME_SOCIAL";
 
-    public static IReadOnlyList<FatoColetado> DadosBasicos(IEnumerable<string>? exceto = null)
+    public static IReadOnlyList<DadoColetado> DadosBasicos(IEnumerable<string>? exceto = null)
     {
         HashSet<string> declarados = new(exceto ?? [], StringComparer.Ordinal);
-        return [.. ConjuntoBasicoDaInscricao.Itens.Where(i => !declarados.Contains(i.FatoCodigo)).Select(ItemBasicoDeTeste.Basico)];
+        return [.. ConjuntoBasicoDaInscricao.Itens.Where(i => !declarados.Contains(i.DadoCodigo)).Select(ItemBasicoDeTeste.Basico)];
     }
 
     /// <summary>
     /// Os dados básicos como um formulário gravado antes do sexo civil, da identidade de gênero e da
     /// orientação sexual os tinha: sem os três, e na numeração contínua de então.
     /// </summary>
-    public static IReadOnlyList<FatoColetado> DadosBasicosDeAntesDosDadosDeGenero() =>
+    public static IReadOnlyList<DadoColetado> DadosBasicosDeAntesDosDadosDeGenero() =>
     [
-        .. DadosBasicos(["SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"]).Select(static (fato, ordem) => FatoColetadoDeTeste.Como(fato)
+        .. DadosBasicos(["SEXO_CIVIL", "IDENTIDADE_GENERO", "ORIENTACAO_SEXUAL"]).Select(static (dado, ordem) => DadoColetadoDeTeste.Como(dado)
             .NaOrdem(ordem)
             .NaSecao(ConjuntoBasicoDaInscricao.CodigoDaSecao)
             .Construir()),
     ];
 
     /// <summary>Os itens que não são do conjunto básico, que o formulário de inscrição sempre coleta.</summary>
-    public static IEnumerable<FatoColetado> ForaDoConjuntoBasico(this IEnumerable<FatoColetado> itens) =>
-        itens.Where(static f => !ConjuntoBasicoDaInscricao.Fatos.Contains(f.FatoCodigo));
+    public static IEnumerable<DadoColetado> ForaDoConjuntoBasico(this IEnumerable<DadoColetado> itens) =>
+        itens.Where(static f => !ConjuntoBasicoDaInscricao.Dados.Contains(f.DadoCodigo));
 
     /// <summary>Define os itens da papel, criando antes o formulário mínimo quando o processo não o tem.</summary>
     public static Result DefinirItens(
         this ProcessoSeletivo processo,
-        IReadOnlyList<FatoColetado> fatos,
+        IReadOnlyList<DadoColetado> dados,
         PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao,
         IReadOnlyList<GrupoColetado>? grupos = null)
     {
         GarantirFormulario(processo, papel);
         if (papel != PapelDoFormularioDeTeste.Inscricao)
         {
-            return processo.DefinirFatosColetados(CodigoDoPapel(papel), [.. fatos.Select(f => NaSecao(f, 0))], grupos);
+            return processo.DefinirDadosColetados(CodigoDoPapel(papel), [.. dados.Select(f => NaSecao(f, 0))], grupos);
         }
 
-        int deslocamento = fatos.Any(static f => !EhBasico(f) && f.Ordem < PrimeiraOrdemDeInscricao)
+        int deslocamento = dados.Any(static f => !EhBasico(f) && f.Ordem < PrimeiraOrdemDeInscricao)
             || (grupos ?? []).Any(static g => g.Ordem < PrimeiraOrdemDeInscricao)
             ? PrimeiraOrdemDeInscricao
             : 0;
-        return processo.DefinirFatosColetados(
+        return processo.DefinirDadosColetados(
             CodigoDoPapel(papel),
-            [.. fatos.Select(f => EhBasico(f) ? NaSecaoReservada(f) : NaSecao(f, deslocamento)), .. DadosBasicos(fatos.Select(static f => f.FatoCodigo))],
+            [.. dados.Select(f => EhBasico(f) ? NaSecaoReservada(f) : NaSecao(f, deslocamento)), .. DadosBasicos(dados.Select(static f => f.DadoCodigo))],
             grupos is null ? null : [.. grupos.Select(g => Deslocar(g, deslocamento))]);
     }
 
@@ -189,7 +189,7 @@ internal static class FormularioDeTeste
     /// Define os itens de inscrição num processo que ainda não tem fase de inscrição: a fase entra no
     /// cronograma, com janela, para o formulário ter a fase que a publicação exige.
     /// </summary>
-    public static Result DefinirItensComFaseDeInscricao(this ProcessoSeletivo processo, IReadOnlyList<FatoColetado> fatos)
+    public static Result DefinirItensComFaseDeInscricao(this ProcessoSeletivo processo, IReadOnlyList<DadoColetado> dados)
     {
         if (FaseDe(processo, PapelDoFormularioDeTeste.Inscricao) is null)
         {
@@ -201,7 +201,7 @@ internal static class FormularioDeTeste
             }
         }
 
-        return processo.DefinirItens(fatos);
+        return processo.DefinirItens(dados);
     }
 
     /// <summary>Define o título do formulário da papel, mantendo a fase e as páginas mínimas.</summary>
@@ -284,8 +284,8 @@ internal static class FormularioDeTeste
     /// O campo da edição do ENEM, que a inscrição pede a todo candidato quando a classificação do
     /// processo é baseada em ENEM; as opções são as edições declaradas pelo processo.
     /// </summary>
-    public static FatoColetado CampoDaEdicaoDoEnem(int ordem) =>
-        FatoColetadoDeTeste.Coletando(EdicoesDoEnem.Fato, ordem)
+    public static DadoColetado CampoDaEdicaoDoEnem(int ordem) =>
+        DadoColetadoDeTeste.Coletando(EdicoesDoEnem.Dado, ordem)
             .ComRotulo("Quais edições do ENEM você vai usar?")
             .DoTipo(TipoDeCampo.EscolhaMultipla)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -370,23 +370,23 @@ internal static class FormularioDeTeste
             _ => false,
         })?.Id;
 
-    private static bool EhBasico(FatoColetado fato) => ConjuntoBasicoDaInscricao.Fatos.Contains(fato.FatoCodigo);
+    private static bool EhBasico(DadoColetado dado) => ConjuntoBasicoDaInscricao.Dados.Contains(dado.DadoCodigo);
 
     /// <summary>O dado básico que o teste declara vai para a seção reservada, na ordem do conjunto básico.</summary>
-    private static FatoColetado NaSecaoReservada(FatoColetado fato) =>
-        string.Equals(fato.PaginaCodigo, ConjuntoBasicoDaInscricao.CodigoDaSecao, StringComparison.Ordinal)
-            ? fato
-            : FatoColetadoDeTeste.Como(fato)
-                .NaOrdem(ConjuntoBasicoDaInscricao.Itens.Single(i => i.FatoCodigo == fato.FatoCodigo).Ordem.GetValueOrDefault())
+    private static DadoColetado NaSecaoReservada(DadoColetado dado) =>
+        string.Equals(dado.PaginaCodigo, ConjuntoBasicoDaInscricao.CodigoDaSecao, StringComparison.Ordinal)
+            ? dado
+            : DadoColetadoDeTeste.Como(dado)
+                .NaOrdem(ConjuntoBasicoDaInscricao.Itens.Single(i => i.DadoCodigo == dado.DadoCodigo).Ordem.GetValueOrDefault())
                 .NaSecao(ConjuntoBasicoDaInscricao.CodigoDaSecao)
                 .Construir();
 
-    private static FatoColetado NaSecao(FatoColetado fato, int deslocamento) =>
-        fato.PaginaCodigo is not null && deslocamento == 0
-            ? fato
-            : FatoColetadoDeTeste.Como(fato)
-                .NaOrdem(fato.Ordem + deslocamento)
-                .NaSecao(fato.PaginaCodigo ?? Secao)
+    private static DadoColetado NaSecao(DadoColetado dado, int deslocamento) =>
+        dado.PaginaCodigo is not null && deslocamento == 0
+            ? dado
+            : DadoColetadoDeTeste.Como(dado)
+                .NaOrdem(dado.Ordem + deslocamento)
+                .NaSecao(dado.PaginaCodigo ?? Secao)
                 .Construir();
 
     private static GrupoColetado Deslocar(GrupoColetado grupo, int deslocamento) =>

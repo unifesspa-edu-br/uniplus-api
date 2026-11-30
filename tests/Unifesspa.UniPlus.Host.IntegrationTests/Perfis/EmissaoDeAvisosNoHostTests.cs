@@ -43,7 +43,7 @@ public sealed class EmissaoDeAvisosNoHostTests
 
         cenario.Vencedora.Should().ContainSingle();
         cenario.Perdedora.Should().BeEmpty();
-        (await RegistrosAsync(cenario.Fato)).Should().Be(1);
+        (await RegistrosAsync(cenario.Dado)).Should().Be(1);
         (await EnvelopesDeEmailAsync()).Should().Be(cenario.EnvelopesAntes + 1, "só a vencedora deixou envelope");
         await cenario.Primeira.Servicos.GetRequiredService<IDbContextOutbox<UniPlusDbContext>>().FlushOutgoingMessagesAsync();
         await PedidosDeConcessaoTestBase.AguardarAsync(
@@ -52,7 +52,7 @@ public sealed class EmissaoDeAvisosNoHostTests
 
     private sealed class CenarioDeEmissaoConcorrente : IAsyncDisposable
     {
-        public Guid Fato { get; } = Guid.CreateVersion7();
+        public Guid Dado { get; } = Guid.CreateVersion7();
         public int EnvelopesAntes { get; private set; }
         public TransacaoRetidaDeTeste Primeira { get; private set; } = null!;
         public TransacaoRetidaDeTeste Segunda { get; private set; } = null!;
@@ -64,8 +64,8 @@ public sealed class EmissaoDeAvisosNoHostTests
             EnvelopesAntes = await teste.EnvelopesDeEmailAsync();
             Primeira = await TransacaoRetidaDeTeste.AbrirAsync(teste._fixture.Factory.Services);
             Segunda = await TransacaoRetidaDeTeste.AbrirAsync(teste._fixture.Factory.Services);
-            Vencedora = await EmitirNoOutboxAsync(Primeira, Fato, [Leandro]);
-            Task<IReadOnlyList<EnviarEmail>> segunda = EmitirNoOutboxAsync(Segunda, Fato, [Leandro]);
+            Vencedora = await EmitirNoOutboxAsync(Primeira, Dado, [Leandro]);
+            Task<IReadOnlyList<EnviarEmail>> segunda = EmitirNoOutboxAsync(Segunda, Dado, [Leandro]);
             await Primeira.AguardarBloqueioAsync();
             await Primeira.ConfirmarAsync();
             Perdedora = await segunda;
@@ -94,12 +94,12 @@ public sealed class EmissaoDeAvisosNoHostTests
     [Fact(DisplayName = "Duas emissões com chaves sobrepostas em ordens inversas concluem sem deadlock, e cada chave sai uma vez")]
     public async Task Corrida_ChavesSobrepostasEmOrdensInversas_SemDeadlock()
     {
-        Guid fato = Guid.CreateVersion7();
+        Guid dado = Guid.CreateVersion7();
         await using TransacaoRetidaDeTeste primeira = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services);
         await using TransacaoRetidaDeTeste segunda = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services);
 
-        IReadOnlyList<EnviarEmail> daPrimeira = await EmitirAsync(primeira, fato, [Leandro, Betina, Isabella]);
-        Task<IReadOnlyList<EnviarEmail>> daSegunda = EmitirAsync(segunda, fato, [Isabella, Betina, Leandro]);
+        IReadOnlyList<EnviarEmail> daPrimeira = await EmitirAsync(primeira, dado, [Leandro, Betina, Isabella]);
+        Task<IReadOnlyList<EnviarEmail>> daSegunda = EmitirAsync(segunda, dado, [Isabella, Betina, Leandro]);
         await primeira.AguardarBloqueioAsync();
         await primeira.ConfirmarAsync();
         IReadOnlyList<EnviarEmail> perdedora = await daSegunda;
@@ -107,37 +107,37 @@ public sealed class EmissaoDeAvisosNoHostTests
 
         daPrimeira.Should().HaveCount(3);
         perdedora.Should().BeEmpty();
-        (await RegistrosAsync(fato)).Should().Be(3);
+        (await RegistrosAsync(dado)).Should().Be(3);
     }
 
     [Fact(DisplayName = "A transação que não confirma leva junto o registro do aviso, e a emissão seguinte volta a enviá-lo")]
     public async Task SemConfirmar_NaoDeixaRegistro()
     {
-        Guid fato = Guid.CreateVersion7();
+        Guid dado = Guid.CreateVersion7();
         await using (TransacaoRetidaDeTeste descartada = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services))
         {
-            (await EmitirAsync(descartada, fato, [Leandro])).Should().ContainSingle();
+            (await EmitirAsync(descartada, dado, [Leandro])).Should().ContainSingle();
         }
 
         await using TransacaoRetidaDeTeste nova = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services);
-        IReadOnlyList<EnviarEmail> reenviado = await EmitirAsync(nova, fato, [Leandro]);
+        IReadOnlyList<EnviarEmail> reenviado = await EmitirAsync(nova, dado, [Leandro]);
         await nova.ConfirmarAsync();
 
         reenviado.Should().ContainSingle();
-        (await RegistrosAsync(fato)).Should().Be(1);
+        (await RegistrosAsync(dado)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "A mesma pessoa com o e-mail trocado entre duas gerações do mesmo fato recebe um aviso só")]
+    [Fact(DisplayName = "A mesma pessoa com o e-mail trocado entre duas gerações do mesmo dado recebe um aviso só")]
     public async Task EmailTrocado_UmAvisoSo()
     {
-        Guid fato = Guid.CreateVersion7();
+        Guid dado = Guid.CreateVersion7();
         DestinatarioDoAviso comOutroEmail = new(Leandro.Pessoa, "leandro.novo@uniplus-test.local");
         await using TransacaoRetidaDeTeste primeira = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services);
-        IReadOnlyList<EnviarEmail> geracaoUm = await EmitirAsync(primeira, fato, [Leandro]);
+        IReadOnlyList<EnviarEmail> geracaoUm = await EmitirAsync(primeira, dado, [Leandro]);
         await primeira.ConfirmarAsync();
         await using TransacaoRetidaDeTeste segunda = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services);
 
-        IReadOnlyList<EnviarEmail> geracaoDois = await EmitirAsync(segunda, fato, [comOutroEmail]);
+        IReadOnlyList<EnviarEmail> geracaoDois = await EmitirAsync(segunda, dado, [comOutroEmail]);
 
         geracaoUm.Should().ContainSingle();
         geracaoDois.Should().BeEmpty();
@@ -146,34 +146,34 @@ public sealed class EmissaoDeAvisosNoHostTests
     [Fact(DisplayName = "O identificador do aviso aguenta separadores e Unicode na identidade sem colidir com outra pessoa")]
     public async Task IdentidadeComSeparadoresEUnicode_NaoColide()
     {
-        Guid fato = Guid.CreateVersion7();
+        Guid dado = Guid.CreateVersion7();
         DestinatarioDoAviso comBarra = Destinatario("ana|beatriz", "ana-beatriz@uniplus-test.local");
         DestinatarioDoAviso parecida = Destinatario("ana", "beatriz-ana@uniplus-test.local");
         DestinatarioDoAviso acentuada = Destinatario("josé.conceição", "jose-conceicao@uniplus-test.local");
         await using TransacaoRetidaDeTeste transacao = await TransacaoRetidaDeTeste.AbrirAsync(_fixture.Factory.Services);
 
-        IReadOnlyList<EnviarEmail> enviados = await EmitirAsync(transacao, fato, [comBarra, parecida, acentuada]);
+        IReadOnlyList<EnviarEmail> enviados = await EmitirAsync(transacao, dado, [comBarra, parecida, acentuada]);
         await transacao.ConfirmarAsync();
 
         enviados.Should().HaveCount(3);
-        (await RegistrosAsync(fato)).Should().Be(3);
+        (await RegistrosAsync(dado)).Should().Be(3);
     }
 
     private static DestinatarioDoAviso Destinatario(string contaId, string email) => new(new Identidade(Emissor, contaId), email);
 
     private static Task<IReadOnlyList<EnviarEmail>> EmitirAsync(
-        TransacaoRetidaDeTeste transacao, Guid fato, IReadOnlyList<DestinatarioDoAviso> destinatarios)
+        TransacaoRetidaDeTeste transacao, Guid dado, IReadOnlyList<DestinatarioDoAviso> destinatarios)
     {
         ModeloDeAviso modelo = new(TipoDeAviso.VersaoEncerrada, "Acompanhamento", 1, [], "https://uniplus.test/configuracao/perfis/1", Forma: FormaDoAviso.VersaoSubstituida);
 
         return transacao.Servicos.GetRequiredService<EmissorDeAvisos>()
-            .EmitirAsync(new PedidoDeAviso(modelo, fato, string.Empty, destinatarios, []), CancellationToken.None);
+            .EmitirAsync(new PedidoDeAviso(modelo, dado, string.Empty, destinatarios, []), CancellationToken.None);
     }
 
     private static async Task<IReadOnlyList<EnviarEmail>> EmitirNoOutboxAsync(
-        TransacaoRetidaDeTeste transacao, Guid fato, IReadOnlyList<DestinatarioDoAviso> destinatarios)
+        TransacaoRetidaDeTeste transacao, Guid dado, IReadOnlyList<DestinatarioDoAviso> destinatarios)
     {
-        IReadOnlyList<EnviarEmail> emitidos = await EmitirAsync(transacao, fato, destinatarios);
+        IReadOnlyList<EnviarEmail> emitidos = await EmitirAsync(transacao, dado, destinatarios);
         IDbContextOutbox<UniPlusDbContext> outbox = transacao.Servicos.GetRequiredService<IDbContextOutbox<UniPlusDbContext>>();
         foreach (EnviarEmail email in emitidos)
         {
@@ -192,12 +192,12 @@ public sealed class EmissaoDeAvisosNoHostTests
             .SingleAsync();
     }
 
-    private async Task<int> RegistrosAsync(Guid fato)
+    private async Task<int> RegistrosAsync(Guid dado)
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
 
         return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database
-            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM autorizacao.avisos_emitidos WHERE fato_id = {fato}")
+            .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM autorizacao.avisos_emitidos WHERE dado_id = {dado}")
             .SingleAsync();
     }
 }

@@ -43,7 +43,7 @@ public sealed class ConteudoLidoTests
         lido.ParaConteudo().Should().BeEquivalentTo(new ConteudoDoModelo("Habilitação", [], [], [], ["CERTIFICADO", string.Empty], [], ConjuntoDeDocumentosDoModelo.Nenhum), PorMembros);
     }
 
-    [Fact(DisplayName = "A entrada válida em toda parte vira o conteúdo do modelo, sem recusa, com o formato do fato vindo do catálogo")]
+    [Fact(DisplayName = "A entrada válida em toda parte vira o conteúdo do modelo, sem recusa, com o formato do dado vindo do catálogo")]
     public void Ler_EntradaValidaEmTodasAsPartes_ProduzOConteudoEsperado()
     {
         ConteudoDoModeloInput entrada = new(
@@ -77,15 +77,15 @@ public sealed class ConteudoLidoTests
     public void Ler_CondicoesInvalidas_RecusaNoCampoDeCadaRegra()
     {
         Condicoes condicoes = [[new CondicaoPrecondicaoInput(string.Empty, "IGUAL", JsonSerializer.SerializeToElement(true))]];
-        FatoColetadoInput item = Item("CERTIFICADO", 0).ExibidoQuando(condicoes)
+        DadoColetadoInput item = Item("CERTIFICADO", 0).ExibidoQuando(condicoes)
             .ComImpedimento(new ImpedimentoInput(condicoes, null)).Construir();
         LeituraDoConteudo leitura = new(Formatos);
 
         leitura.Ler(new ConteudoDoModeloInput(null, [item], [], [], []));
 
         leitura.Recusas.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("itens[0].regras.exibicao[0][0].fato", "CondicaoDnf.FatoObrigatorio"),
-            ("itens[0].regras.impedimento.quando[0][0].fato", "CondicaoDnf.FatoObrigatorio"));
+            ("itens[0].regras.exibicao[0][0].dado", "CondicaoDnf.DadoObrigatorio"),
+            ("itens[0].regras.impedimento.quando[0][0].dado", "CondicaoDnf.DadoObrigatorio"));
     }
 
     [Fact(DisplayName = "O bloco ausente é a pagina sem bloco, e o código do bloco lido vai para a pagina")]

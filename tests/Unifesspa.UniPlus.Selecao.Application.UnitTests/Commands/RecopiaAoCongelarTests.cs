@@ -32,11 +32,11 @@ public sealed class RecopiaAoCongelarTests
 
     private static CatalogoVivo CatalogoComRgUfPorMunicipio()
     {
-        IReadOnlyList<FatoCandidatoView> fatos =
-            [.. CatalogoDoConjuntoBasico.Fatos.Select(static f => f.Codigo == "RG_UF" ? f with { FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios) } : f)];
+        IReadOnlyList<DadoCandidatoView> dados =
+            [.. CatalogoDoConjuntoBasico.Dados.Select(static f => f.Codigo == "RG_UF" ? f with { FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios) } : f)];
 
         return new CatalogoVivo(
-            fatos, fatos.ToDictionary(static f => f.Codigo, StringComparer.Ordinal), FatosDeModalidadeDeTeste.DoCatalogo,
+            dados, dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal), DadosDeModalidadeDeTeste.DoCatalogo,
             new Dictionary<Guid, TipoDocumentoView>(), new Dictionary<Guid, string>());
     }
 }

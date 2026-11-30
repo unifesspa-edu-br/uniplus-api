@@ -55,7 +55,7 @@ public sealed class MensagemDoCicloNovoNaoDeclaradoTests
 
         IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir(
             [inscricao, prova], [], [inscricao, provaComPrazoNovo], [], CiclosNovosDeclarados.Nenhum,
-            Fatos(Iniciadas(), Item(prova, preliminar)), nomes);
+            Dados(Iniciadas(), Item(prova, preliminar)), nomes);
 
         return resultado.Should().ContainSingle().Subject.Error.Message;
     }

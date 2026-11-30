@@ -16,7 +16,7 @@ using static Unifesspa.UniPlus.Configuracao.IntegrationTests.ModelosFormulario.M
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class ModeloFormularioInscricaoSemeadaEndpointTests
 {
-    private static readonly string[] FatosDasCotas = ["INDIGENA", "QUILOMBOLA", "CONCORRER_PPI", "CONCORRER_Q", "BAIXA_RENDA", "CONCORRER_RENDA"];
+    private static readonly string[] DadosDasCotas = ["INDIGENA", "QUILOMBOLA", "CONCORRER_PPI", "CONCORRER_Q", "BAIXA_RENDA", "CONCORRER_RENDA"];
 
     private readonly ConfiguracaoEndpointFixture _fixture;
 
@@ -51,7 +51,7 @@ public sealed class ModeloFormularioInscricaoSemeadaEndpointTests
         JsonArray itens = await PreVisualizarAsync(
             client, id, new Dictionary<string, object> { ["FORMA_CONCLUSAO_EM"] = formaDeConclusao, ["ONDE_CURSOU_EM"] = ondeCursou });
 
-        Textos(itens, "fatoCodigo").Should().NotContain("EGRESSO_ESCOLA_PUBLICA", "o egresso é derivado, não perguntado");
+        Textos(itens, "dadoCodigo").Should().NotContain("EGRESSO_ESCOLA_PUBLICA", "o egresso é derivado, não perguntado");
         Item(itens, "ONDE_CURSOU_EM")["opcoes"]!["codigos"]!.AsArray()
             .Select(static c => c!.GetValue<string>()).Contains("CERTIFICACAO").Should().Be(ofereceCertificacao);
         Item(itens, "CONCORRER_EP")["visivel"]!.GetValue<string>().Should().Be(opcaoPelaEscolaPublicaVisivel);
@@ -170,9 +170,9 @@ public sealed class ModeloFormularioInscricaoSemeadaEndpointTests
     private static void ConferirPerguntasVisiveis(JsonArray itens, string visiveis)
     {
         HashSet<string> esperados = [.. visiveis.Split(',', StringSplitOptions.RemoveEmptyEntries)];
-        foreach (string fato in FatosDasCotas)
+        foreach (string dado in DadosDasCotas)
         {
-            Item(itens, fato)["visivel"]!.GetValue<string>().Should().Be(esperados.Contains(fato) ? "VERDADEIRO" : "FALSO", fato);
+            Item(itens, dado)["visivel"]!.GetValue<string>().Should().Be(esperados.Contains(dado) ? "VERDADEIRO" : "FALSO", dado);
         }
     }
 }

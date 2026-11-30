@@ -31,7 +31,7 @@ internal sealed class CenarioDoCronogramaDeFases
         Processo = processo;
         Repository = RepositorioQueDevolve(processo);
         PrecedenciaFaseReader = PrecedenciasDeTeste.SemArestas();
-        FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<FatoCandidatoView>)[]);
+        DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DadoCandidatoView>)[]);
     }
 
     public ProcessoSeletivo Processo { get; }
@@ -50,7 +50,7 @@ internal sealed class CenarioDoCronogramaDeFases
 
     public IRegraCatalogoReader RegraCatalogoReader { get; } = Substitute.For<IRegraCatalogoReader>();
 
-    public IFatoCandidatoReader FatoCandidatoReader { get; } = Substitute.For<IFatoCandidatoReader>();
+    public IDadoCandidatoReader DadoCandidatoReader { get; } = Substitute.For<IDadoCandidatoReader>();
 
     public ITipoAtoPublicadoReader TipoAtoPublicadoReader { get; } = Substitute.For<ITipoAtoPublicadoReader>();
 
@@ -101,10 +101,10 @@ internal sealed class CenarioDoCronogramaDeFases
         return this;
     }
 
-    /// <summary>O catálogo de fatos do candidato passa a ser o dado.</summary>
-    public CenarioDoCronogramaDeFases ComFatosNoCatalogo(params FatoCandidatoView[] fatos)
+    /// <summary>O catálogo de dados do candidato passa a ser o dado.</summary>
+    public CenarioDoCronogramaDeFases ComDadosNoCatalogo(params DadoCandidatoView[] dados)
     {
-        FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<FatoCandidatoView>)fatos);
+        DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<DadoCandidatoView>)dados);
         return this;
     }
 
@@ -181,7 +181,7 @@ internal sealed class CenarioDoCronogramaDeFases
     }
 
     private DefinicaoDoCronogramaDeFases DefinicaoSobre(IProcessoSeletivoRepository repositorio) => new(
-        new MontagemDasFases(TipoFaseReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, FatoCandidatoReader),
+        new MontagemDasFases(TipoFaseReader, UnidadeResponsavel, TipoBancaReader, CategoriaDocumentoReader, RegraCatalogoReader, DadoCandidatoReader),
         new LeituraDasPrecedenciasDosCadastros(PrecedenciaFaseReader), TipoAtoPublicadoReader, repositorio, Codecs, new MotivosDosLugaresQueSaem(MotivosEscolhidos));
 
     private static IProcessoSeletivoRepository RepositorioQueDevolve(ProcessoSeletivo processo)

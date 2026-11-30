@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 
 /// <summary>
 /// Os derivados do sistema (issue #1859, ADR-0136) — <c>FAIXA_ETARIA</c> é calculada na data de
@@ -127,13 +127,13 @@ public sealed class DerivadosDoSistemaInscricaoTests
     [Fact(DisplayName = "A residência da inscrição enviada vem dos derivados gravados no envio, sem Geo; o que não foi gravado fica indeterminado e a modalidade não entra")]
     public void ResidenciaGravada_VemDoEnvio()
     {
-        IReadOnlyDictionary<string, FatoResolvido> fatos = DerivadosDoSistemaInscricao.ResidenciaGravada(
+        IReadOnlyDictionary<string, DadoResolvido> dados = DerivadosDoSistemaInscricao.ResidenciaGravada(
             Respostas(("UF_RESIDENCIA", Texto("BA")), ("MODALIDADE", Texto("AC")), ("FAIXA_ETARIA", JsonSerializer.SerializeToElement(26))),
             new HashSet<string>(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA", "MODALIDADE", "FAIXA_ETARIA"], StringComparer.Ordinal));
 
-        fatos.Keys.Should().BeEquivalentTo(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA"]);
-        fatos["UF_RESIDENCIA"].Valor!.Value.GetString().Should().Be("BA");
-        fatos["MUNICIPIO_RESIDENCIA"].Estado.Should().Be(EstadoFato.Indeterminado);
+        dados.Keys.Should().BeEquivalentTo(["UF_RESIDENCIA", "MUNICIPIO_RESIDENCIA"]);
+        dados["UF_RESIDENCIA"].Valor!.Value.GetString().Should().Be("BA");
+        dados["MUNICIPIO_RESIDENCIA"].Estado.Should().Be(EstadoDado.Indeterminado);
     }
 
     [Fact(DisplayName = "Fora do envio, o endereço que o Geo recusa deixa a residência indeterminada, sem recusar")]
@@ -143,12 +143,12 @@ public sealed class DerivadosDoSistemaInscricaoTests
         conferencia.ConferirCepAsync("68500000", "1504208", "PA", Arg.Any<CancellationToken>())
             .Returns(Result<string>.Failure(new DomainError("ConferenciaEnderecoGeo.GeoIndisponivel", "O Geo não respondeu.")));
 
-        IReadOnlyDictionary<string, FatoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
+        IReadOnlyDictionary<string, DadoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
             Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA"))), Datas(), conferencia,
             new HashSet<string>(["UF_RESIDENCIA"], StringComparer.Ordinal));
 
-        apurados["UF_RESIDENCIA"].Estado.Should().Be(EstadoFato.Indeterminado);
-        apurados["MUNICIPIO_RESIDENCIA"].Estado.Should().Be(EstadoFato.Indeterminado);
+        apurados["UF_RESIDENCIA"].Estado.Should().Be(EstadoDado.Indeterminado);
+        apurados["MUNICIPIO_RESIDENCIA"].Estado.Should().Be(EstadoDado.Indeterminado);
     }
 
     [Fact(DisplayName = "Fora do envio, só se apura o derivado de que a avaliação depende: sem pedido, o Geo não é consultado")]
@@ -156,7 +156,7 @@ public sealed class DerivadosDoSistemaInscricaoTests
     {
         IConferenciaEnderecoGeo conferencia = Substitute.For<IConferenciaEnderecoGeo>();
 
-        IReadOnlyDictionary<string, FatoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
+        IReadOnlyDictionary<string, DadoResolvido> apurados = await DerivadosDoSistemaInscricao.ApurarAsync(
             Respostas(("ENDERECO_RESIDENCIAL", Endereco("68500000", "1504208", "PA")), ("DATA_NASCIMENTO", Texto("2008-12-10"))),
             Datas(), conferencia, new HashSet<string>(["FAIXA_ETARIA"], StringComparer.Ordinal));
 

@@ -66,7 +66,7 @@ public sealed class AvaliadorDocumentoObrigatorioCoberturaTests
             "— não satisfaz a obrigação legal \"a modalidade X DEVE exigir o documento Y\"");
     }
 
-    [Fact(DisplayName = "CA-09: exigência CONDICIONAL com gatilho MODALIDADE = X (só esse fato) aprova — cobre a modalidade incondicionalmente")]
+    [Fact(DisplayName = "CA-09: exigência CONDICIONAL com gatilho MODALIDADE = X (só esse dado) aprova — cobre a modalidade incondicionalmente")]
     public void DocumentoObrigatorioParaModalidade_ExigenciaCondicionalSoPelaModalidade_Aprova()
     {
         ProcessoSeletivo processo = ProcessoCom(fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI"));
@@ -78,27 +78,27 @@ public sealed class AvaliadorDocumentoObrigatorioCoberturaTests
     public void DocumentoObrigatorioParaModalidade_ExigenciaPeloGrupoDaConvocacao_Aprova()
     {
         ProcessoSeletivo processo = ProcessoCom(
-            fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI", fatoDeModalidade: "MODALIDADE_CONVOCACAO"));
+            fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI", dadoDeModalidade: "MODALIDADE_CONVOCACAO"));
 
         Avaliar(processo, Regra()).Aprovada.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "CA-09: exigência CONDICIONAL cujo gatilho também depende de outro fato reprova — a cobertura da modalidade não é incondicional")]
-    public void DocumentoObrigatorioParaModalidade_ExigenciaCondicionalComFatoExtra_Reprova()
+    [Fact(DisplayName = "CA-09: exigência CONDICIONAL cujo gatilho também depende de outro dado reprova — a cobertura da modalidade não é incondicional")]
+    public void DocumentoObrigatorioParaModalidade_ExigenciaCondicionalComDadoExtra_Reprova()
     {
-        ProcessoSeletivo processo = ProcessoCom(fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI", fatoExtra: "FAIXA_ETARIA"));
+        ProcessoSeletivo processo = ProcessoCom(fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI", dadoExtra: "FAIXA_ETARIA"));
 
         Avaliar(processo, Regra()).Aprovada.Should().BeFalse(
             "a exigência só cobre quem também satisfaz FAIXA_ETARIA — nem todo candidato de LB_PPI seria coberto, " +
             "e a obrigação legal não admite exceção");
     }
 
-    [Fact(DisplayName = "Story #916: gatilho Indeterminado (fato extra não resolvido pelo fato sintético) não conta como cobertura incondicional")]
+    [Fact(DisplayName = "Story #916: gatilho Indeterminado (dado extra não resolvido pelo dado sintético) não conta como cobertura incondicional")]
     public void DocumentoObrigatorioParaModalidade_ExigenciaComGatilhoIndeterminado_Reprova()
     {
-        // A avaliação usa um fato sintético só com MODALIDADE: FAIXA_ETARIA nunca está presente, então o gatilho
+        // A avaliação usa um dado sintético só com MODALIDADE: FAIXA_ETARIA nunca está presente, então o gatilho
         // avalia Indeterminado (fail-closed). A conclusão é a de Falso: não prova incondicionalidade.
-        ProcessoSeletivo processo = ProcessoCom(fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI", fatoExtra: "FAIXA_ETARIA"));
+        ProcessoSeletivo processo = ProcessoCom(fase => ExigenciaCondicionalPorModalidade(fase, Tipo, "LB_PPI", dadoExtra: "FAIXA_ETARIA"));
 
         Avaliar(processo, Regra()).Aprovada.Should().BeFalse("Indeterminado conta como \"não provado\", a mesma conclusão que Falso");
     }

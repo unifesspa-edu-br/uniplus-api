@@ -19,7 +19,7 @@ public sealed class RestricoesDaEntradaTests
     public void Restricao_GrupoNuloEOperadorInvalido_InformaOsDoisNoCaminhoDeCadaGrupo()
     {
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> quando =
-            [[new CondicaoPrecondicaoInput("FATO_FICTICIO", "OPERADOR_FICTICIO", JsonSerializer.SerializeToElement("x"))]];
+            [[new CondicaoPrecondicaoInput("DADO_FICTICIO", "OPERADOR_FICTICIO", JsonSerializer.SerializeToElement("x"))]];
         RestricaoValorInput entrada = new("OPCOES_PERMITIDAS", Entradas: [null!, new OpcoesCondicionadasInput(["A"], quando)]);
 
         Result<RestricaoValor> resultado = EntradaDeRegras.Restricao(entrada);

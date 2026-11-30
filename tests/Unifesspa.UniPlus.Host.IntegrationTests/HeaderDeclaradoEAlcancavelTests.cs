@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 /// <summary>
-/// <b>Todo header que o contrato promete ao cliente é legível de fato por uma aplicação web.</b>
+/// <b>Todo header que o contrato promete ao cliente é legível de dado por uma aplicação web.</b>
 /// </summary>
 /// <remarks>
 /// <para>

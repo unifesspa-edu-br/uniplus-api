@@ -56,25 +56,25 @@ public sealed class CodigoERotuloNaColetaDoProcessoTests
         { Obrigatoriedade.Quando(QuandoAnteriorVerdadeiro()), "QUANDO" },
     };
 
-    [Theory(DisplayName = "O tipo de campo de cada fato sai com o código do tipo e o rótulo do catálogo")]
+    [Theory(DisplayName = "O tipo de campo de cada dado sai com o código do tipo e o rótulo do catálogo")]
     [MemberData(nameof(TiposDeCampoComSeuCodigo))]
     public void ProjetarFormularios_TipoDeCampo_LevaOCodigoEORotuloDoCatalogo(TipoDeCampo tipoDeCampo, string codigo)
     {
-        FatoColetadoDto fato = ProjetarFato(ComOQueOTipoExige(Fato("FATO_DO_TIPO", 1).DoTipo(tipoDeCampo), tipoDeCampo).ComObrigatoriedade(Obrigatoriedade.Sempre));
+        DadoColetadoDto dado = ProjetarDado(ComOQueOTipoExige(Dado("DADO_DO_TIPO", 1).DoTipo(tipoDeCampo), tipoDeCampo).ComObrigatoriedade(Obrigatoriedade.Sempre));
 
-        CodigoComRotulo<TipoDeCampo> tipo = fato.Apresentacao.TipoDeCampo;
+        CodigoComRotulo<TipoDeCampo> tipo = dado.Apresentacao.TipoDeCampo;
 
         tipo.Codigo.Should().Be(codigo);
         tipo.Rotulo.Should().Be(RotuloDoCatalogo<TipoDeCampo>(codigo));
     }
 
-    [Theory(DisplayName = "A obrigatoriedade de cada fato sai com o código do tipo e o rótulo do catálogo")]
+    [Theory(DisplayName = "A obrigatoriedade de cada dado sai com o código do tipo e o rótulo do catálogo")]
     [MemberData(nameof(ObrigatoriedadesComSeuCodigo))]
     public void ProjetarFormularios_Obrigatoriedade_LevaOCodigoEORotuloDoCatalogo(Obrigatoriedade obrigatoriedade, string codigo)
     {
-        FatoColetadoDto fato = ProjetarFato(Fato("FATO_DO_TIPO", 1).ComObrigatoriedade(obrigatoriedade));
+        DadoColetadoDto dado = ProjetarDado(Dado("DADO_DO_TIPO", 1).ComObrigatoriedade(obrigatoriedade));
 
-        CodigoComRotulo<TipoObrigatoriedade> tipo = fato.Regras.Obrigatoriedade.Tipo;
+        CodigoComRotulo<TipoObrigatoriedade> tipo = dado.Regras.Obrigatoriedade.Tipo;
 
         tipo.Codigo.Should().Be(codigo);
         tipo.Rotulo.Should().Be(RotuloDoCatalogo<TipoObrigatoriedade>(codigo));
@@ -109,28 +109,28 @@ public sealed class CodigoERotuloNaColetaDoProcessoTests
         PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(Anterior, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
     /// <summary>O texto só nasce com formato e o município, com a UF respondida antes: a regra do tipo, não o assunto do teste.</summary>
-    private static FatoColetadoDeTeste ComOQueOTipoExige(FatoColetadoDeTeste fato, TipoDeCampo tipo) => tipo switch
+    private static DadoColetadoDeTeste ComOQueOTipoExige(DadoColetadoDeTeste dado, TipoDeCampo tipo) => tipo switch
     {
-        TipoDeCampo.Texto => fato.ComFormato("NOME_PESSOA"),
-        TipoDeCampo.Municipio => fato.ComRestricoes(new MunicipiosDaUf(Anterior)),
-        _ => fato,
+        TipoDeCampo.Texto => dado.ComFormato("NOME_PESSOA"),
+        TipoDeCampo.Municipio => dado.ComRestricoes(new MunicipiosDaUf(Anterior)),
+        _ => dado,
     };
 
-    /// <summary>Cada dado que o processo cita tem um valor, como o catálogo informa: o formulário de teste cita dados na condição das páginas e dos fatos.</summary>
+    /// <summary>Cada dado que o processo cita tem um valor, como o catálogo informa: o formulário de teste cita dados na condição das páginas e dos dados.</summary>
     private static QuantidadesDosDadosCitados QuantidadesDosDadosDoProcessoDeTeste(ProcessoSeletivo processo) =>
-        QuantidadesDeTeste.DeUmValor([.. FatosCitadosNoProcesso.De(processo)]);
+        QuantidadesDeTeste.DeUmValor([.. DadosCitadosNoProcesso.De(processo)]);
 
-    private static FatoColetadoDeTeste Fato(string codigo, int ordem) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).NaSecao(FormularioDeTeste.Secao);
+    private static DadoColetadoDeTeste Dado(string codigo, int ordem) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).NaSecao(FormularioDeTeste.Secao);
 
-    private static FatoColetadoDto ProjetarFato(FatoColetadoDeTeste fato)
+    private static DadoColetadoDto ProjetarDado(DadoColetadoDeTeste dado)
     {
         ProcessoSeletivo processo = NovoProcesso();
         processo.DefinirFormulario(PapelDoFormularioDeTeste.Habilitacao, null, null, FormularioDeTeste.Paginas()).IsSuccess.Should().BeTrue();
-        FatoColetadoDeTeste anterior = Fato(Anterior, 0).ComObrigatoriedade(Obrigatoriedade.Sempre);
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [anterior.Construir(), fato.Construir()]).IsSuccess.Should().BeTrue();
+        DadoColetadoDeTeste anterior = Dado(Anterior, 0).ComObrigatoriedade(Obrigatoriedade.Sempre);
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [anterior.Construir(), dado.Construir()]).IsSuccess.Should().BeTrue();
 
-        return ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDosDadosDoProcessoDeTeste(processo)).Single().Coleta.Itens.Single(static f => f.FatoCodigo == "FATO_DO_TIPO");
+        return ProjecaoDaColeta.ProjetarFormularios(processo, QuantidadesDosDadosDoProcessoDeTeste(processo)).Single().Coleta.Itens.Single(static f => f.DadoCodigo == "DADO_DO_TIPO");
     }
 
     /// <summary>

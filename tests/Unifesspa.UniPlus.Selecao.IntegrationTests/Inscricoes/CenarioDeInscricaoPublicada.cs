@@ -213,9 +213,9 @@ internal sealed class CenarioDeInscricaoPublicada
         Dictionary<string, JsonElement> respostas = RespostasDeIdentificacao();
         AcrescentarDeclaracoesPessoais(respostas);
         AcrescentarContatos(respostas);
-        foreach ((string fato, JsonElement valor) in doProcesso)
+        foreach ((string dado, JsonElement valor) in doProcesso)
         {
-            respostas[fato] = valor;
+            respostas[dado] = valor;
         }
 
         TermoExigidoFormulario termo = processo.TermosExigidos.Single();

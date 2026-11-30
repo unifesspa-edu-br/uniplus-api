@@ -20,14 +20,14 @@ public static class ListarProtecaoDoCatalogoQueryHandler
     public static async Task<Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>>> Handle(
         ListarProtecaoDoCatalogoQuery query,
         ITipoDocumentoRepository tipos,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         IVerificadorDeAcesso verificador,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(tipos);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
 
         if (!LerSituacao(query.Situacao, out SituacaoDaAprovacao? situacao))
         {
@@ -37,7 +37,7 @@ public static class ListarProtecaoDoCatalogoQueryHandler
         Result<AcessoAoCatalogoDeProtecao> autorizado = await AutorizarAsync(verificador, cancellationToken).ConfigureAwait(false);
         return autorizado.IsFailure
             ? Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>>.Failure(autorizado.Error!)
-            : Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>>.Success(await ListarAsync(autorizado.Value, tipos, fatos, situacao, cancellationToken).ConfigureAwait(false));
+            : Result<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>>.Success(await ListarAsync(autorizado.Value, tipos, dados, situacao, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>
@@ -81,7 +81,7 @@ public static class ListarProtecaoDoCatalogoQueryHandler
     private static async Task<IReadOnlyList<ItemDaProtecaoDoCatalogoDto>> ListarAsync(
         AcessoAoCatalogoDeProtecao acesso,
         ITipoDocumentoRepository tipos,
-        IFatoCandidatoRepository fatos,
+        IDadoCandidatoRepository dados,
         SituacaoDaAprovacao? situacao,
         CancellationToken cancellationToken)
     {
@@ -91,9 +91,9 @@ public static class ListarProtecaoDoCatalogoQueryHandler
             itens.AddRange((await tipos.ListarSemProtecaoAprovadaAsync(cancellationToken).ConfigureAwait(false)).Select(static t => t.ToItemDaProtecao()));
         }
 
-        if (acesso.VeOsDoisCadastros || acesso.ManterFatos)
+        if (acesso.VeOsDoisCadastros || acesso.ManterDados)
         {
-            itens.AddRange((await fatos.ListarSemProtecaoAprovadaAsync(cancellationToken).ConfigureAwait(false)).Select(static f => f.ToItemDaProtecao()));
+            itens.AddRange((await dados.ListarSemProtecaoAprovadaAsync(cancellationToken).ConfigureAwait(false)).Select(static f => f.ToItemDaProtecao()));
         }
 
         return [.. itens.Where(i => NaSituacao(i, situacao))];

@@ -131,7 +131,7 @@ public sealed class ObjetoNoLugarDoCodigoEndpointTests
 
     private static object Item(object tipoDaObrigatoriedade) => new
     {
-        fatoCodigo = "PRIMEIRO",
+        dadoCodigo = "PRIMEIRO",
         regras = new
         {
             exibicao = (object?)null,

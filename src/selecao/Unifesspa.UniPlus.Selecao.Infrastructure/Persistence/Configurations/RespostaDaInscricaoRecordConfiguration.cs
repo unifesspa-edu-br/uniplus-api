@@ -36,7 +36,7 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
         builder.Property(r => r.InscricaoId).HasComment("Identificador da inscrição à qual pertence.");
         builder.Property(r => r.OcorrenciaId).HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.");
         builder.Property(r => r.Posicao).HasComment("Posição do valor em uma resposta com vários valores; nula para valor único.");
-        builder.Property(r => r.FatoCodigo).HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+        builder.Property(r => r.DadoCodigo).HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
         builder.Property(r => r.ValorSimOuNao).HasColumnName("valor_sim_ou_nao").HasComment("Resposta de sim ou não, quando aplicável.");
         builder.Property(r => r.ValorNumero).HasComment("Resposta numérica, quando aplicável.");
         builder.Property(r => r.ValorCodigo).HasComment("Código da opção ou município respondido, quando aplicável.");
@@ -73,7 +73,7 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
         builder.Property(r => r.OcorrenciaId).ClassificaComo(ClassificacaoDeProtecao.Interno);
         builder.Property(r => r.Posicao).ClassificaComo(ClassificacaoDeProtecao.Interno);
 
-        builder.Property(r => r.FatoCodigo).HasColumnName("codigo_do_dado").ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(FormaDoItem.FatoCodigoMaxLength).IsRequired();
+        builder.Property(r => r.DadoCodigo).HasColumnName("codigo_do_dado").ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(FormaDoItem.DadoCodigoMaxLength).IsRequired();
         builder.Property(r => r.Origem).ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(9).IsRequired().HasComment("Origem da resposta.");
         builder.Property(r => r.Tipo).ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(10).IsRequired().HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio.");
         builder.Property(r => r.ValorCodigo).HasMaxLength(OpcaoDoDado.CodigoMaxLength);
@@ -83,8 +83,8 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
 
     private static void ConfigurarValorCifrado(EntityTypeBuilder<RespostaDaInscricaoRecord> builder)
     {
-        // As colunas de valor guardam valores de fatos de classes diferentes, cuja classificação real é a do
-        // fato coletado da linha, resolvida pelo projetor: valem a mais alta, o padrão do tipo. Só a chave e
+        // As colunas de valor guardam valores de dados de classes diferentes, cuja classificação real é a do
+        // dado coletado da linha, resolvida pelo projetor: valem a mais alta, o padrão do tipo. Só a chave e
         // o metadado são Interno, para que uma coluna nova herde o padrão seguro.
         builder.Property(r => r.ValorCifrado)
             .HasColumnType("bytea")
@@ -106,7 +106,7 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
 
     private static void ConfigurarIndices(EntityTypeBuilder<RespostaDaInscricaoRecord> builder)
     {
-        builder.HasIndex(r => new { r.InscricaoId, r.OcorrenciaId, r.FatoCodigo, r.Posicao })
+        builder.HasIndex(r => new { r.InscricaoId, r.OcorrenciaId, r.DadoCodigo, r.Posicao })
             .IsUnique()
             .AreNullsDistinct(false)
             .HasDatabaseName("ux_respostas_da_inscricao_valor");
@@ -116,16 +116,16 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
 
     private static void ConfigurarIndicesPorValor(EntityTypeBuilder<RespostaDaInscricaoRecord> builder)
     {
-        builder.HasIndex(r => new { r.FatoCodigo, r.ValorCodigo })
+        builder.HasIndex(r => new { r.DadoCodigo, r.ValorCodigo })
             .HasFilter("valor_codigo IS NOT NULL")
             .HasDatabaseName("ix_respostas_da_inscricao_dado_codigo");
-        builder.HasIndex(r => new { r.FatoCodigo, r.ValorSimOuNao })
+        builder.HasIndex(r => new { r.DadoCodigo, r.ValorSimOuNao })
             .HasFilter("valor_sim_ou_nao IS NOT NULL")
             .HasDatabaseName("ix_respostas_da_inscricao_dado_sim_ou_nao");
-        builder.HasIndex(r => new { r.FatoCodigo, r.ValorNumero })
+        builder.HasIndex(r => new { r.DadoCodigo, r.ValorNumero })
             .HasFilter("valor_numero IS NOT NULL")
             .HasDatabaseName("ix_respostas_da_inscricao_dado_numero");
-        builder.HasIndex(r => new { r.FatoCodigo, r.ValorData })
+        builder.HasIndex(r => new { r.DadoCodigo, r.ValorData })
             .HasFilter("valor_data IS NOT NULL")
             .HasDatabaseName("ix_respostas_da_inscricao_dado_data");
     }

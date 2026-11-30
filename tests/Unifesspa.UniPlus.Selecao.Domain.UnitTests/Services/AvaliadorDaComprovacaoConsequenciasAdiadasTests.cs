@@ -31,23 +31,23 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, consequencia, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
-    private static DocumentoExigido DocumentoCondicional(string fato) =>
+    private static DocumentoExigido DocumentoCondicional(string dado) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
             .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COD", "Nome", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
             .ComMomento(new MomentoDaExigencia(FaseId, null, FormularioDeTeste.FormularioDaInscricao))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [CondicaoGatilho.Criar(0, dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
-    private static Dictionary<string, FatoResolvido> Fatos(params (string Fato, bool Valor)[] fatos) =>
-        fatos.ToDictionary(
-            static f => f.Fato,
-            static f => FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(f.Valor)),
+    private static Dictionary<string, DadoResolvido> Dados(params (string Dado, bool Valor)[] dados) =>
+        dados.ToDictionary(
+            static f => f.Dado,
+            static f => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(f.Valor)),
             StringComparer.Ordinal);
 
     private static RegrasDeComprovacaoDaVersao Regras(params RegraDeComprovacao[] regrasSemGrupo) =>
@@ -55,11 +55,11 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
 
     private static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regras,
-        IReadOnlyDictionary<string, FatoResolvido>? fatos = null,
+        IReadOnlyDictionary<string, DadoResolvido>? dados = null,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>? apresentacoes = null,
         IReadOnlySet<Guid>? bloqueadas = null) =>
         AvaliadorDaComprovacao.Resolver(
-            regras, fatos ?? new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+            regras, dados ?? new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             apresentacoes ?? SemApresentacoes, null, bloqueadas);
 
     [Fact(DisplayName = "Regra de documento que aguarda dados não aplica consequência, enquanto o outro item aplica")]
@@ -85,7 +85,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         DocumentoExigido bloqueado = DocumentoGeral("ELIMINA_DO_PROCESSO");
         (RegraDeComprovacao regraSemGrupo, RegraDeComprovacao grupoDeTodos) = CriarGrupoAlternativoComCondicionais(bloqueado);
         ResultadoDaComprovacao resultado = Resolver(
-            Regras(regraSemGrupo), fatos: Fatos(("CONDICAO", false)), bloqueadas: new HashSet<Guid> { bloqueado.Id }).Value!;
+            Regras(regraSemGrupo), dados: Dados(("CONDICAO", false)), bloqueadas: new HashSet<Guid> { bloqueado.Id }).Value!;
 
         VerificarConsequenciaAdiada(resultado, regraSemGrupo, grupoDeTodos);
     }
@@ -101,7 +101,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         RegraDeComprovacao grupoDeTodos = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [regraDeDocumento, regraNaoAplicavelDentro]).Value!;
         RegraDeComprovacao regraNaoAplicavelFora = RegraDeComprovacao.CriarRegraDeDocumento(naoAplicavelFora, 1).Value!;
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, "RETIRA_A_MODALIDADE"), 0, [], [grupoDeTodos, regraNaoAplicavelFora]).Value!;
-        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), fatos: Fatos(("CONDICAO", false))).Value!;
+        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), dados: Dados(("CONDICAO", false))).Value!;
 
         resultado.RegrasComConsequenciaAdiada.Should().BeEmpty();
         resultado.ConsequenciasVigentes.Should().ContainSingle(c => c.RegraDeComprovacaoId == regraSemGrupo.Id && c.Consequencia == "RETIRA_A_MODALIDADE");
@@ -117,7 +117,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, "ELIMINA_DO_PROCESSO"), 0, [], [regraCumprida, regraNaoAplicavel]).Value!;
 
         Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresenta = ApresentacaoDe(satisfeito);
-        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), fatos: Fatos(("CONDICAO", false)), apresentacoes: apresenta).Value!;
+        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), dados: Dados(("CONDICAO", false)), apresentacoes: apresenta).Value!;
 
         VerificarImpossivelComConsequencia(resultado, regraSemGrupo);
     }
@@ -182,7 +182,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> membros = MembrosDaFamilia();
 
         ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(
-            Regras(regraSemGrupo), new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), SemApresentacoes, membros,
+            Regras(regraSemGrupo), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), SemApresentacoes, membros,
             new HashSet<Guid> { bloqueado.Id }).Value!;
 
         VerificarOcorrencias(resultado, bloqueado);
@@ -260,14 +260,14 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         {
             ["FAMILIA"] =
             [
-                new OcorrenciaDoGrupo("m1", new Dictionary<string, FatoResolvido>(StringComparer.Ordinal)),
-                new OcorrenciaDoGrupo("m2", new Dictionary<string, FatoResolvido>(StringComparer.Ordinal)),
+                new OcorrenciaDoGrupo("m1", new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)),
+                new OcorrenciaDoGrupo("m2", new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)),
             ],
         };
 
     private static ResultadoDaComprovacao ResolverComDocumentoBloqueado(
         RegraDeComprovacao regraSemGrupo, DocumentoExigido satisfeito, DocumentoExigido bloqueado) =>
-        Resolver(Regras(regraSemGrupo), fatos: Fatos(("CONDICAO", false)), apresentacoes: ApresentacaoDe(satisfeito),
+        Resolver(Regras(regraSemGrupo), dados: Dados(("CONDICAO", false)), apresentacoes: ApresentacaoDe(satisfeito),
             bloqueadas: new HashSet<Guid> { bloqueado.Id }).Value!;
 
 }

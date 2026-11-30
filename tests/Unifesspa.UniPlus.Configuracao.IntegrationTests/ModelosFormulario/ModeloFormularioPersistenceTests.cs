@@ -35,8 +35,8 @@ public sealed class ModeloFormularioPersistenceTests
         _fixture = fixture;
     }
 
-    private static PredicadoDnf Quando(string fato, string valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
+    private static PredicadoDnf Quando(string dado, string valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 
     private static ModeloFormulario Novo(string codigo)
     {

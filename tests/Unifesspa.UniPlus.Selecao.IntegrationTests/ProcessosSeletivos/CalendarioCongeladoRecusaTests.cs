@@ -87,9 +87,9 @@ public sealed class CalendarioCongeladoRecusaTests
             JsonObject primeiro = dias[0]!.AsObject();
             dias.Add(JsonNode.Parse(primeiro.ToJsonString())!);
         },
-        "absorver a duplicata esconderia cadastro inconsistente dentro de um artefato imutável");
+        "absorver a duplicata esconderia cadastro inconsistente dentro de um artedado imutável");
 
-    [Fact(DisplayName = "Ordem fora da canônica é recusada — o artefato tem de ser o que este encoder emite")]
+    [Fact(DisplayName = "Ordem fora da canônica é recusada — o artedado tem de ser o que este encoder emite")]
     public void OrdemNaoCanonica_Recusada() => DeveRecusar(
         bloco =>
         {
@@ -114,7 +114,7 @@ public sealed class CalendarioCongeladoRecusaTests
     [Fact(DisplayName = "Bloco declarado ausente com conteúdo é recusado")]
     public void AusenteComConteudo_Recusado() => DeveRecusar(
         bloco => bloco["presente"] = false,
-        "declarar ausência mantendo a lista é contradição interna do artefato");
+        "declarar ausência mantendo a lista é contradição interna do artedado");
 
     private static Result<EnvelopeReidratado> ReidratarSemCalendarioComRecursoSoNa(string ondeSobra)
     {
@@ -200,7 +200,7 @@ public sealed class CalendarioCongeladoRecusaTests
 
     [Theory(DisplayName = "Texto em forma Unicode decomposta é recusado — mesmo vindo de bytes que não passaram pelo serializador canônico")]
     // O serializador canônico normaliza toda string para NFC na emissão, então este estado não
-    // nasce de uma publicação: nasce de bytes montados fora dele. Por isso o artefato é
+    // nasce de uma publicação: nasce de bytes montados fora dele. Por isso o artedado é
     // reserializado aqui pelo serializador comum, que preserva a forma decomposta — usar o
     // canônico desfaria a mutação e o teste passaria sem provar nada.
     [InlineData("versaoDoCalendario", "202\u0036\u0301")]

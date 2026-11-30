@@ -53,7 +53,7 @@ public sealed class PreVisualizacaoDoProcessoEndpointTests
         corpo.GetProperty("formularios").EnumerateArray()
             .Single(static f => f.GetProperty("codigo").GetString() == "INSCRICAO")
             .GetProperty("itens").EnumerateArray()
-            .Single(static i => i.GetProperty("fatoCodigo").GetString() == "RG_NUMERO");
+            .Single(static i => i.GetProperty("dadoCodigo").GetString() == "RG_NUMERO");
 
     private static async Task<HttpResponseMessage> EnviarAsync(HttpClient client, Guid processoId, object simulacao)
     {

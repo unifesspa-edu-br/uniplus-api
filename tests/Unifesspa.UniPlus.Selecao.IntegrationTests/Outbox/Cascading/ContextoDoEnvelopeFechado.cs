@@ -97,7 +97,7 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
             regra = new { codigo = RegraDoFada.Multiplicativo.Codigo(), versao = "v1" },
             fator = 1.2000m,
             teto = 95.5000m,
-            fatoElegibilidadeCodigo = FormularioDeTeste.FatoBooleanoDaInscricao,
+            dadoElegibilidadeCodigo = FormularioDeTeste.DadoBooleanoDaInscricao,
             baseLegal = new { id = baseLegalDoFadaId },
         });
 
@@ -114,8 +114,8 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
             fundamentos = (string[]?)null,
         });
 
-    public Task<HttpResponseMessage> PutReferenciaTemporalFatosAsync() => EnviarAsync(
-        HttpMethod.Put, $"{Rota}/{ProcessoId}/referencia-temporal-fatos",
+    public Task<HttpResponseMessage> PutReferenciaTemporalDadosAsync() => EnviarAsync(
+        HttpMethod.Put, $"{Rota}/{ProcessoId}/referencia-temporal-dados",
         new { tipo = ReferenciaTipo.DataEspecifica.Codigo(), data = new DateOnly(2026, 1, 31) });
 
     public Task<HttpResponseMessage> PutCriteriosDesempateAsync(Guid objetivaId)

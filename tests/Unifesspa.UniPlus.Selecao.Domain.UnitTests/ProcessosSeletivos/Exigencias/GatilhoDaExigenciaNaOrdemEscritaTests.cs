@@ -5,9 +5,9 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -26,7 +26,7 @@ public sealed class GatilhoDaExigenciaNaOrdemEscritaTests
 {
     private static readonly JsonElement Um = JsonSerializer.SerializeToElement(1);
 
-    private static readonly CatalogoDosFatosCitados DadoDeResidenciaSoNoResultado =
+    private static readonly CatalogoDosDadosCitados DadoDeResidenciaSoNoResultado =
         new(new Dictionary<string, string> { [TempoDeResidencia] = "RESULTADO" }, [], new Dictionary<string, IReadOnlyCollection<string>>());
 
     private static ExigenciaNoDocumento ComDuasClausulas(int posicao) =>
@@ -36,7 +36,7 @@ public sealed class GatilhoDaExigenciaNaOrdemEscritaTests
 
     private static string?[] Ponteiros(ConfiguracaoDeclarada configuracao)
     {
-        ConhecimentoDosFatos conhecimento = ConhecimentoDosFatos.Da(configuracao, DadoDeResidenciaSoNoResultado);
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, DadoDeResidenciaSoNoResultado);
         IReadOnlyList<FieldError> recusas = ConferenciaDosGatilhosDasExigencias.Conferir(conhecimento, GatilhoDaExigencia.DaConfiguracao(configuracao));
 
         return [.. PonteiroNoDocumento.Converter(recusas, configuracao.Origem).Select(static recusa => recusa.Field)];

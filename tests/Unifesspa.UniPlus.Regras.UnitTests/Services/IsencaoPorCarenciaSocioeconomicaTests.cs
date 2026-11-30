@@ -37,11 +37,11 @@ public sealed class IsencaoPorCarenciaSocioeconomicaTests
     [InlineData(true, OrigemEscolar.Regular, OrigemEscolar.MaisDeUmForaDaRede, false)]
     public void Avaliar_PerfilDoPedido(bool rendaAteUmSalarioEMeio, string formaDeConclusao, string ondeCursou, bool temDireito)
     {
-        Ternario resultado = IsencaoPorCarenciaSocioeconomica.Condicao.Avaliar(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal)
+        Ternario resultado = IsencaoPorCarenciaSocioeconomica.Condicao.Avaliar(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)
         {
-            [IsencaoPorCarenciaSocioeconomica.FatoRenda] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(rendaAteUmSalarioEMeio)),
-            [OrigemEscolar.FatoFormaDeConclusao] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(formaDeConclusao)),
-            [OrigemEscolar.FatoOndeCursou] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(ondeCursou)),
+            [IsencaoPorCarenciaSocioeconomica.DadoRenda] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(rendaAteUmSalarioEMeio)),
+            [OrigemEscolar.DadoFormaDeConclusao] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(formaDeConclusao)),
+            [OrigemEscolar.DadoOndeCursou] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(ondeCursou)),
         });
 
         resultado.Should().Be(temDireito ? Ternario.Verdadeiro : Ternario.Falso);

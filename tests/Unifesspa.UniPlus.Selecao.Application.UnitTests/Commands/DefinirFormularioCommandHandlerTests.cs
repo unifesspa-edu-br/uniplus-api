@@ -39,7 +39,7 @@ public sealed class DefinirFormularioCommandHandlerTests
     public async Task Handle_ProcessoInexistente_RetornaErroSemCampo()
     {
         DefinirFormularioCommand command = new(Guid.NewGuid(), PapelDoFormularioDeTeste.Habilitacao.Codigo(), null, null, true, []);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
 
         Result result = await DefinirFormularioCommandHandler.Handle(
@@ -56,7 +56,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         ProcessoSeletivo processo = ApoioDaCascataDeRemanejamento.NovoProcessoPublicado();
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
         IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
         DefinirFormularioCommand command = new(processo.Id, PapelDoFormularioDeTeste.Inscricao.Codigo(), null, null, true, []);
 
@@ -66,7 +66,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         await ConferirQueNadaFoiLidoNemGravadoAsync(reader, unitOfWork);
     }
 
-    private static async Task ConferirQueNadaFoiLidoNemGravadoAsync(IFatoCandidatoReader reader, IUnitOfWork unitOfWork)
+    private static async Task ConferirQueNadaFoiLidoNemGravadoAsync(IDadoCandidatoReader reader, IUnitOfWork unitOfWork)
     {
         await reader.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -94,19 +94,19 @@ public sealed class DefinirFormularioCommandHandlerTests
         result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Contain(("paginas[0].apresentacao.titulo", EstruturaFormularioErrorCodes.PaginaTituloInvalido));
     }
 
-    [Fact(DisplayName = "Exibição de seção que cita fato fora do catálogo é recusada na pagina, junto das recusas de estrutura e de título")]
-    public async Task Handle_ExibicaoComFatoDesconhecido_RecusaNaPagina()
+    [Fact(DisplayName = "Exibição de seção que cita dado fora do catálogo é recusada na pagina, junto das recusas de estrutura e de título")]
+    public async Task Handle_ExibicaoComDadoDesconhecido_RecusaNaPagina()
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS Formulário", out Guid faseDeInscricao);
         PaginaDoFormularioInput secao = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS").ComTitulo("Dados")
-            .ExibidaQuando([[new CondicaoPrecondicaoInput("FATO_INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
+            .ExibidaQuando([[new CondicaoPrecondicaoInput("DADO_INEXISTENTE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
 
         Result result = await DefinirAsync(
             processo, PapelDoFormularioDeTeste.Inscricao, faseDeInscricao, new string('a', 301), [secao], CatalogoDoConjuntoBasico.Com([]));
 
         result.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
-            ("paginas[0].exibicao", "PredicadoDnf.FatoDesconhecido"),
+            ("paginas[0].exibicao", "PredicadoDnf.DadoDesconhecido"),
             ("titulo", EstruturaFormularioErrorCodes.TituloTamanho),
             ("paginas", "EstruturaFormulario.BlocoExigidoAusente"),
         ]);
@@ -177,23 +177,23 @@ public sealed class DefinirFormularioCommandHandlerTests
         completa.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.ItemForaDeSecao);
     }
 
-    [Fact(DisplayName = "Com página recusada, a exibição que cita fato de seção posterior continua sem ser conferida pela posição")]
+    [Fact(DisplayName = "Com página recusada, a exibição que cita dado de seção posterior continua sem ser conferida pela posição")]
     public async Task Handle_PaginaRecusadaEExibicaoPelaPosicao_NaoConfereAPosicao()
     {
         ProcessoSeletivo processo = ProcessoComItemNaSecao("POSTERIOR", out Guid faseDeInscricao);
         PaginaDoFormularioInput exibida = EntradaDaPaginaDoFormularioDeTeste.Secao("DADOS", 0).ComTitulo("Dados")
             .ExibidaQuando([[new CondicaoPrecondicaoInput("CONDICAO_DA_HABILITACAO", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement(true))]]).Construir();
         PaginaDoFormularioInput posterior = EntradaDaPaginaDoFormularioDeTeste.Secao("POSTERIOR", 1).ComTitulo("Posterior").Construir();
-        IReadOnlyList<FatoCandidatoView> catalogo = [CondicaoDaHabilitacaoNoCatalogo()];
+        IReadOnlyList<DadoCandidatoView> catalogo = [CondicaoDaHabilitacaoNoCatalogo()];
 
         Result recusada = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, [exibida, posterior, PaginaDeTipoInvalido("FIM", 2)], catalogo);
         Result completa = await DefinirAsync(processo, PapelDoFormularioDeTeste.Habilitacao, faseDeInscricao, null, [exibida, posterior, Revisao(2)], catalogo);
 
         recusada.Errors.Select(static e => e.Error.Code).Should().Equal(EstruturaFormularioErrorCodes.TipoDePaginaObrigatorio);
-        completa.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[0].exibicao", "GrafoFormulario.CitaFatoPosterior"));
+        completa.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("paginas[0].exibicao", "GrafoFormulario.CitaDadoPosterior"));
     }
 
-    private static FatoCandidatoView CondicaoDaHabilitacaoNoCatalogo() => CatalogoDoConjuntoBasico.Fatos.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with
+    private static DadoCandidatoView CondicaoDaHabilitacaoNoCatalogo() => CatalogoDoConjuntoBasico.Dados.Single(static f => f.Codigo == "DESEJA_NOME_SOCIAL") with
     {
         Codigo = "CONDICAO_DA_HABILITACAO",
         Binding = "CAMPO_FORMULARIO:CONDICAO_DA_HABILITACAO",
@@ -216,7 +216,7 @@ public sealed class DefinirFormularioCommandHandlerTests
             Revisao(2)).GetAwaiter().GetResult();
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         processo.DefinirItens(
-            [FatoColetadoDeTeste.Coletando("CONDICAO_DA_HABILITACAO", 0).DoTipo(TipoDeCampo.SimOuNao).NaSecao(secao).Construir()],
+            [DadoColetadoDeTeste.Coletando("CONDICAO_DA_HABILITACAO", 0).DoTipo(TipoDeCampo.SimOuNao).NaSecao(secao).Construir()],
             papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
         return processo;
     }
@@ -232,12 +232,12 @@ public sealed class DefinirFormularioCommandHandlerTests
             EntradaDaPaginaDoFormularioDeTeste.BlocoDeSistema("REVISAO", 1, "REVISAO_E_ACEITE").ComTitulo("Revisão e aceite").Construir(),
         ];
 
-        Result result = await DefinirAsync(processo, PapelDoFormularioDeTeste.Inscricao, faseDeInscricao, titulo: null, paginas, CatalogoDoConjuntoBasico.Fatos);
+        Result result = await DefinirAsync(processo, PapelDoFormularioDeTeste.Inscricao, faseDeInscricao, titulo: null, paginas, CatalogoDoConjuntoBasico.Dados);
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
         processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Paginas.OrderBy(static e => e.Ordem).Select(static e => e.Codigo)
             .Should().Equal(ConjuntoBasicoDaInscricao.CodigoDaSecao, "DADOS", "REVISAO");
-        processo.FatosColetados.Select(static f => f.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+        processo.DadosColetados.Select(static f => f.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
     }
 
     [Fact(DisplayName = "A consequência da falta de envio do vocabulário é gravada no formulário")]
@@ -295,9 +295,9 @@ public sealed class DefinirFormularioCommandHandlerTests
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         JanelaDeTempo prazo = new(new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero), null);
         DefinirFormularioCommand command = new(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null, null, true, PaginasValidas()) { PrazoDeEnvio = prazo };
-        (await DefinirFormularioCommandHandler.Handle(command, repository, Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await DefinirFormularioCommandHandler.Handle(command, repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().Be(prazo);
-        (await DefinirFormularioCommandHandler.Handle(command with { PrazoDeEnvio = null }, repository, Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
+        (await DefinirFormularioCommandHandler.Handle(command with { PrazoDeEnvio = null }, repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None)).IsSuccess.Should().BeTrue();
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.PrazoDeEnvio.Should().BeNull();
     }
 
@@ -313,7 +313,7 @@ public sealed class DefinirFormularioCommandHandlerTests
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null, null, true, paginas, consequencia),
-            repository, Substitute.For<IFatoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
+            repository, Substitute.For<IDadoCandidatoReader>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
     }
 
     private static Task<Result> DefinirAsync(
@@ -326,11 +326,11 @@ public sealed class DefinirFormularioCommandHandlerTests
         Guid? faseId,
         string? titulo,
         IReadOnlyList<PaginaDoFormularioInput> paginas,
-        IReadOnlyList<FatoCandidatoView> catalogo)
+        IReadOnlyList<DadoCandidatoView> catalogo)
     {
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns(catalogo);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(

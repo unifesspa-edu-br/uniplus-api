@@ -52,9 +52,9 @@ public static class PonteiroNoDocumento
         ["classificacao.regrasEliminacao[].areaCodigo"] = "classificacao.regrasEliminacao[].parametros.areaCodigo",
         ["classificacao.criterios[].ordem"] = "classificacao.criteriosDeDesempate[]",
         ["classificacao.criterios[].parametros.etapaRef"] = "classificacao.criteriosDeDesempate[].parametros.etapaChave",
-        ["classificacao.criterios[].parametros.fato"] = "classificacao.criteriosDeDesempate[].parametros.codigoDoDado",
-        ["formularios[].itens[].fatoCodigo"] = "formularios[].itens[].codigoDoDado",
-        ["formularios[].grupos[].subitens[].fatoCodigo"] = "formularios[].grupos[].subitens[].codigoDoDado",
+        ["classificacao.criterios[].parametros.dado"] = "classificacao.criteriosDeDesempate[].parametros.codigoDoDado",
+        ["formularios[].itens[].dadoCodigo"] = "formularios[].itens[].codigoDoDado",
+        ["formularios[].grupos[].subitens[].dadoCodigo"] = "formularios[].grupos[].subitens[].codigoDoDado",
 
         // A distribuição de vagas: o corpo do pedido cita cadastro por id e o documento, pelo código; a regra é um objeto no documento.
         ["distribuicaoVagas[].ofertaCursoId"] = "distribuicaoVagas[].ofertaCursoCodigo",
@@ -81,7 +81,7 @@ public static class PonteiroNoDocumento
         ["importacao.primeiraFaseDepoisDaImportacao"] = "importacao.primeiraFaseDepoisDaImportacaoChave",
 
         // O FADA e o atendimento: o dado de elegibilidade e a base legal vão pelo código, e cada lista de ids vira a lista de códigos.
-        ["fada.fatoElegibilidadeCodigo"] = "fada.codigoDoDadoDeElegibilidade",
+        ["fada.dadoElegibilidadeCodigo"] = "fada.codigoDoDadoDeElegibilidade",
         ["fada.baseLegalId"] = "fada.baseLegalCodigo",
         ["atendimento.condicaoIds"] = "atendimento.condicoes",
         ["atendimento.condicaoIds[]"] = "atendimento.condicoes[].condicaoCodigo",
@@ -95,8 +95,8 @@ public static class PonteiroNoDocumento
         ["documentosExigidos.exigencias[].tipoDocumentoId"] = "documentosExigidos.exigencias[].tipoDocumentoCodigo",
         ["documentosExigidos.exigencias[].faseId"] = "documentosExigidos.exigencias[].faseChave",
         ["documentosExigidos.exigencias[].etapaId"] = "documentosExigidos.exigencias[].etapaChave",
-        ["documentosExigidos.exigencias[].fatosComprovados"] = "documentosExigidos.exigencias[].dadosComprovados",
-        ["documentosExigidos.exigencias[].fatosComprovados[]"] = "documentosExigidos.exigencias[].dadosComprovados[]",
+        ["documentosExigidos.exigencias[].dadosComprovados"] = "documentosExigidos.exigencias[].dadosComprovados",
+        ["documentosExigidos.exigencias[].dadosComprovados[]"] = "documentosExigidos.exigencias[].dadosComprovados[]",
     };
 
     // A lista que o documento chama por outro nome, ou guarda dentro do bloco das exigências: o nome do corpo do pedido vale para a

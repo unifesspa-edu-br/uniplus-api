@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>
 /// A forma das regras do formulário vindas da escrita — predicado, obrigatoriedade e restrição de
-/// valor —, a mesma para item e termo, no processo e no modelo. A semântica (fatos citáveis, operador e valor do domínio) é conferida depois,
+/// valor —, a mesma para item e termo, no processo e no modelo. A semântica (dados citáveis, operador e valor do domínio) é conferida depois,
 /// contra o catálogo.
 /// </summary>
 public static class EntradaDeRegras
@@ -84,7 +84,7 @@ public static class EntradaDeRegras
     private static Result<CondicaoDnf> LerCondicao(CondicaoPrecondicaoInput? condicao) =>
         condicao is null
             ? Result<CondicaoDnf>.ValidationFailure([new FieldError("", new DomainError(PredicadoDnfErrorCodes.CondicaoNula, "O predicado contém uma condição nula."))])
-            : CondicaoDnf.CriarInformada(condicao.Fato, condicao.Operador, condicao.Valor);
+            : CondicaoDnf.CriarInformada(condicao.Dado, condicao.Operador, condicao.Valor);
 
     /// <summary>
     /// A obrigatoriedade do token e do predicado: <c>SEMPRE</c> e <c>NUNCA</c> sem predicado,
@@ -126,7 +126,7 @@ public static class EntradaDeRegras
     public static ImpedimentoInput? ParaEntrada(Formularios.Impedimento? impedimento) =>
         impedimento is null ? null : new(ParaEntrada(impedimento.Quando), impedimento.Mensagem);
 
-    /// <summary>A restrição de valor da entrada, pelo tipo; os valores e fatos citados são conferidos depois.</summary>
+    /// <summary>A restrição de valor da entrada, pelo tipo; os valores e dados citados são conferidos depois.</summary>
     public static Result<RestricaoValor> Restricao(RestricaoValorInput? input)
     {
         if (input is null)
@@ -140,14 +140,14 @@ public static class EntradaDeRegras
 
     private static Result<RestricaoValor> PorTipo(RestricaoValorInput input)
     {
-        IReadOnlyList<string> fatos = input.Fatos ?? [];
+        IReadOnlyList<string> dados = input.Dados ?? [];
         return RestricoesDeValor.TipoDeclarado(input.Tipo) switch
         {
             TipoRestricaoValor.FaixaNumerica => RestricoesDeValor.Faixa(input.Minimo, input.Maximo),
             TipoRestricaoValor.TamanhoTexto => LerTamanhoDeTexto(input.Minimo, input.Maximo),
             TipoRestricaoValor.OpcoesPermitidas => Opcoes(input.Entradas),
-            TipoRestricaoValor.OpcoesDasRespostas => RestricoesDeValor.DasRespostas(fatos),
-            TipoRestricaoValor.MunicipiosDaUf => RestricoesDeValor.DaUf(fatos),
+            TipoRestricaoValor.OpcoesDasRespostas => RestricoesDeValor.DasRespostas(dados),
+            TipoRestricaoValor.MunicipiosDaUf => RestricoesDeValor.DaUf(dados),
             TipoRestricaoValor.FaixaDeData => RestricoesDeValor.FaixaDeDataLida(Limite(input.DataMinima), Limite(input.DataMaxima)),
             _ => TipoDeRestricaoDesconhecido(),
         };
@@ -272,7 +272,7 @@ public static class EntradaDeRegras
     {
         ArgumentNullException.ThrowIfNull(predicado);
         return [.. predicado.Clausulas.Select(static c => (IReadOnlyList<CondicaoPrecondicaoInput>)
-            [.. c.Condicoes.Select(static k => new CondicaoPrecondicaoInput(k.Fato, k.Operador.Codigo(), k.Valor))])];
+            [.. c.Condicoes.Select(static k => new CondicaoPrecondicaoInput(k.Dado, k.Operador.Codigo(), k.Valor))])];
     }
 
     /// <summary>O token da obrigatoriedade; o predicado do <c>QUANDO</c> vai à parte (<see cref="ParaEntrada(PredicadoDnf?)"/>).</summary>
@@ -339,8 +339,8 @@ public static class EntradaDeRegras
             TamanhoTexto tamanho => new(tipo, tamanho.Minimo, tamanho.Maximo),
             OpcoesPermitidas opcoes => new(tipo, Entradas: [.. opcoes.Entradas.Select(static e =>
                 new OpcoesCondicionadasInput([.. e.Valores.Order(StringComparer.Ordinal)], ParaEntrada(e.Quando)))]),
-            OpcoesDasRespostas respostas => new(tipo, Fatos: respostas.Fatos),
-            MunicipiosDaUf daUf => new(tipo, Fatos: [daUf.FatoUf]),
+            OpcoesDasRespostas respostas => new(tipo, Dados: respostas.Dados),
+            MunicipiosDaUf daUf => new(tipo, Dados: [daUf.DadoUf]),
             FaixaDeData faixaDeData => new(tipo, DataMinima: ParaEntrada(faixaDeData.Minima), DataMaxima: ParaEntrada(faixaDeData.Maxima)),
             _ => throw new ArgumentOutOfRangeException(nameof(restricao), restricao.Tipo, "Restrição de valor fora do vocabulário."),
         };

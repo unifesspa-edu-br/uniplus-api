@@ -24,7 +24,7 @@ internal sealed class EnderecoDaInscricaoRecordConfiguration : IEntityTypeConfig
 
         builder.Property(e => e.InscricaoId).HasComment("Identificador da inscrição à qual pertence.");
         builder.Property(e => e.OcorrenciaId).HasComment("Identificador da ocorrência de grupo, quando a resposta pertence a um grupo repetível.");
-        builder.Property(e => e.FatoCodigo).HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
+        builder.Property(e => e.DadoCodigo).HasComment("Código do dado do candidato. Exemplos: RENDA_PER_CAPITA, CONCORRER_RENDA.");
         builder.Property(e => e.Origem).HasComment("Origem da resposta: INFORMADA pela pessoa candidata ou CALCULADA pelo sistema.");
         builder.Property(e => e.Cep).HasComment("Código postal do endereço, quando informado.");
         builder.Property(e => e.Logradouro).HasComment("Nome do logradouro, quando informado.");
@@ -45,7 +45,7 @@ internal sealed class EnderecoDaInscricaoRecordConfiguration : IEntityTypeConfig
             t.HasCheckConstraint("ck_enderecos_da_inscricao_origem", $"origem IN ({SqlDosCodigosDeContrato.Lista<OrigemDaResposta>()})");
         });
 
-        // Cada componente do endereço é valor de um fato cuja classificação real vem do fato coletado da
+        // Cada componente do endereço é valor de um dado cuja classificação real vem do dado coletado da
         // linha, resolvida pelo projetor: valem a mais alta, o padrão do tipo. Só a chave e o metadado são
         // Interno, para que uma coluna nova herde o padrão seguro.
         builder.HasKey(e => e.Id);
@@ -53,7 +53,7 @@ internal sealed class EnderecoDaInscricaoRecordConfiguration : IEntityTypeConfig
         builder.Property(e => e.InscricaoId).ClassificaComo(ClassificacaoDeProtecao.Interno);
         builder.Property(e => e.OcorrenciaId).ClassificaComo(ClassificacaoDeProtecao.Interno);
 
-        builder.Property(e => e.FatoCodigo).HasColumnName("codigo_do_dado").ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(FormaDoItem.FatoCodigoMaxLength).IsRequired();
+        builder.Property(e => e.DadoCodigo).HasColumnName("codigo_do_dado").ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(FormaDoItem.DadoCodigoMaxLength).IsRequired();
         builder.Property(e => e.Origem).ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(9).IsRequired().HasComment("Origem da resposta.");
         builder.Property(e => e.Procedencia)
             .HasComment("Como o endereço foi preenchido no formulário: pela busca do CEP no Geo ou à mão.");
@@ -72,7 +72,7 @@ internal sealed class EnderecoDaInscricaoRecordConfiguration : IEntityTypeConfig
             .HasConstraintName("fk_enderecos_da_inscricao_ocorrencia_de_grupo_da_inscricao")
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(e => new { e.InscricaoId, e.OcorrenciaId, e.FatoCodigo })
+        builder.HasIndex(e => new { e.InscricaoId, e.OcorrenciaId, e.DadoCodigo })
             .IsUnique()
             .AreNullsDistinct(false)
             .HasDatabaseName("ux_enderecos_da_inscricao_dado");

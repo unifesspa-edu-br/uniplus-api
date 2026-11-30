@@ -23,7 +23,7 @@ public sealed class DocumentosDoComprovanteTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(obrigatorio, consequencia, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static readonly CodigoDoFormulario[] FormulariosDaInscricao = [FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)];

@@ -105,7 +105,7 @@ internal static class LeituraDasModalidades
 
         public string? DestinoFinal { get; init; }
 
-        public IReadOnlyList<(int Clausula, string Fato, Operador Operador, JsonElement Valor)> Regra { get; init; } = [];
+        public IReadOnlyList<(int Clausula, string Dado, Operador Operador, JsonElement Valor)> Regra { get; init; } = [];
 
         public string? AcaoQuandoIndeferido { get; init; }
 

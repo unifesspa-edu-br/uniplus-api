@@ -111,7 +111,7 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// </summary>
     /// <remarks>
     /// A retificação lê a cadeia inteira na abertura: um candidato pode ter preenchido um formulário
-    /// em qualquer versão publicada, e só o fato coletado em todas elas é garantido (UNI-REQ-0144).
+    /// em qualquer versão publicada, e só o dado coletado em todas elas é garantido (UNI-REQ-0144).
     /// </remarks>
     Task<IReadOnlyList<VersaoConfiguracao>> ObterVersoesAsync(
         Guid processoSeletivoId,

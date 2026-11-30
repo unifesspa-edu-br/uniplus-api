@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 /// <remarks>
 /// Espelha <see cref="CodigoTipoDeficiencia"/> em formato e disciplina de erro, sem
-/// código reservado: é o valor que o candidato escolhe no fato
+/// código reservado: é o valor que o candidato escolhe no dado
 /// <c>RECURSO_ACESSIBILIDADE</c>, e nenhum recurso é citado literalmente por norma.
 /// </remarks>
 public sealed record CodigoRecursoAcessibilidade

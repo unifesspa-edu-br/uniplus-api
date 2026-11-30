@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 /// <summary>
 /// Os avisos da revisão das concessões: a abertura, os lembretes de 48 e de 24 horas e as concessões retidas. Cada um sai
-/// uma vez por revisão, tipo e destinatário, no outbox da transação que gravou o fato, e não leva motivo, nome de pessoa
+/// uma vez por revisão, tipo e destinatário, no outbox da transação que gravou o dado, e não leva motivo, nome de pessoa
 /// nem e-mail. Quem tem as permissões de aprovar é avisado sempre; cada beneficiário recebe pelo e-mail da própria
 /// concessão, e a que não tem e-mail só vai ao log.
 /// </summary>

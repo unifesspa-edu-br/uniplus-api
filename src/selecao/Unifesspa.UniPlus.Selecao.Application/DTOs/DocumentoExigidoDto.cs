@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Aplicabilidade">A quem a exigência se aplica e sob qual gatilho.</param>
 /// <param name="Indeferimento">A obrigatoriedade, a consequência do indeferimento e as bases legais.</param>
 /// <param name="Requisitos">O que restringe o arquivo enviado.</param>
-/// <param name="FatosComprovados">Os fatos do processo que o documento comprova; voltam no PUT.</param>
+/// <param name="DadosComprovados">Os dados do processo que o documento comprova; voltam no PUT.</param>
 public sealed record DocumentoExigidoDto(
     Guid Id,
     TipoDocumentoDaExigenciaDto TipoDocumento,
@@ -26,7 +26,7 @@ public sealed record DocumentoExigidoDto(
     AplicabilidadeDaExigenciaDto Aplicabilidade,
     IndeferimentoDoDocumentoDto Indeferimento,
     RequisitosDoDocumentoDto Requisitos,
-    IReadOnlyList<string> FatosComprovados)
+    IReadOnlyList<string> DadosComprovados)
 {
     /// <summary>Chave local que identifica a exigência no processo.</summary>
     public required string Chave { get; init; }
@@ -81,7 +81,7 @@ public sealed record ModeloDaExigenciaDto(Guid ModeloId, string NomeArquivo, Cod
 /// canônico (<c>JsonElement.GetRawText()</c>), round-tripável direto de volta pelo mesmo
 /// PUT (<c>ConferenciaDasCondicoesDaExigencia</c> o reparseia como JSON).
 /// </summary>
-public sealed record CondicaoGatilhoDto(Guid Id, int Clausula, string Fato, CodigoComRotulo<Operador> Operador, string Valor);
+public sealed record CondicaoGatilhoDto(Guid Id, int Clausula, string Dado, CodigoComRotulo<Operador> Operador, string Valor);
 
 /// <summary>
 /// DTO de leitura de <see cref="Domain.Entities.DocumentoExigidoBaseLegal"/>.

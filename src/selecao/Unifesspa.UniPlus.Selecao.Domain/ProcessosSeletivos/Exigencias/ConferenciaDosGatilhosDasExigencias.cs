@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 /// </summary>
 public static class ConferenciaDosGatilhosDasExigencias
 {
-    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosFatos conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos)
+    public static IReadOnlyList<FieldError> Conferir(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos)
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
         ArgumentNullException.ThrowIfNull(gatilhos);
@@ -26,10 +26,10 @@ public static class ConferenciaDosGatilhosDasExigencias
         return [.. NaOrdemDoDocumento(conhecimento, gatilhos).SelectMany(gatilho => RecusasDoGatilho(conhecimento, gatilho))];
     }
 
-    private static IOrderedEnumerable<GatilhoDaExigencia> NaOrdemDoDocumento(ConhecimentoDosFatos conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
+    private static IOrderedEnumerable<GatilhoDaExigencia> NaOrdemDoDocumento(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
         gatilhos.OrderBy(gatilho => conhecimento.Origem.PosicaoDeOrigem(PartesRecusadasDasExigencias.ListaDasExigencias, gatilho.PosicaoDaExigencia));
 
-    private static IEnumerable<FieldError> RecusasDoGatilho(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho) =>
+    private static IEnumerable<FieldError> RecusasDoGatilho(ConhecimentoDosDados conhecimento, GatilhoDaExigencia gatilho) =>
         conhecimento.PontoDaExigencia(gatilho.CodigoDoFormulario, gatilho.FaseId) is { } ponto
             ? gatilho.Citacoes
                 .Select(citacao => (citacao.Campo, citacao.Dado, Recusa: RecusaDaCitacao(conhecimento, gatilho, citacao.Dado, ponto)))
@@ -37,26 +37,26 @@ public static class ConferenciaDosGatilhosDasExigencias
                 .Select(citacao => new FieldError(citacao.Campo, citacao.Recusa!, Origem: citacao.Dado))
             : [];
 
-    private static DomainError? RecusaDaCitacao(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, string dado, PontoDeUso ponto) =>
+    private static DomainError? RecusaDaCitacao(ConhecimentoDosDados conhecimento, GatilhoDaExigencia gatilho, string dado, PontoDeUso ponto) =>
         conhecimento.NaExigencia(dado, ponto).Recusa
         ?? RecusaDoGrupoRepetivel(conhecimento, gatilho, dado)
         ?? RecusaDaVersaoPublicada(conhecimento, dado, ponto);
 
-    private static DomainError? RecusaDaVersaoPublicada(ConhecimentoDosFatos conhecimento, string dado, PontoDeUso ponto) =>
+    private static DomainError? RecusaDaVersaoPublicada(ConhecimentoDosDados conhecimento, string dado, PontoDeUso ponto) =>
         conhecimento.NaoGarantidoNasVersoesPublicadas(dado, ponto.Formulario?.Codigo) is null
             ? null
             : conhecimento.Publicadas.Falha ?? new DomainError(
-                RetificacaoErrorCodes.FatoAusenteDeVersaoPublicada,
+                RetificacaoErrorCodes.DadoAusenteDeVersaoPublicada,
                 "O dado citado na condição de aplicação da exigência vem de outro formulário, que não o coletou em todas as versões publicadas do edital: quem preencheu esse formulário numa versão anterior não o informou.");
 
-    private static DomainError? RecusaDoGrupoRepetivel(ConhecimentoDosFatos conhecimento, GatilhoDaExigencia gatilho, string dado)
+    private static DomainError? RecusaDoGrupoRepetivel(ConhecimentoDosDados conhecimento, GatilhoDaExigencia gatilho, string dado)
     {
         string? grupoDoCampo = conhecimento.GrupoDoCampo(dado);
 
         return grupoDoCampo is null || string.Equals(grupoDoCampo, gatilho.GrupoDeRepeticao, StringComparison.Ordinal)
             ? null
             : new DomainError(
-                DocumentoExigidoErrorCodes.FatoDeMembroForaDaRepeticao,
+                DocumentoExigidoErrorCodes.DadoDeMembroForaDaRepeticao,
                 "O dado citado na condição de aplicação da exigência é campo de grupo repetível e só é citado pela exigência que repete por esse grupo.");
     }
 }

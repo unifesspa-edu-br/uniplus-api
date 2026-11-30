@@ -93,7 +93,7 @@ public sealed class DecifraDosSensiveisDoComprovanteTests : IClassFixture<Inscri
         Func<Task> ler = () => _cenario.ComprovantesGravadosAsync(original.Id);
         if (apagaOCifrado && apagaOHmac)
         {
-            (await _cenario.ComprovantesGravadosAsync(original.Id)).Should().ContainSingle().Which.IntegridadeConfere().Should().BeFalse("o hash cobre o código do fato sensível que sumiu");
+            (await _cenario.ComprovantesGravadosAsync(original.Id)).Should().ContainSingle().Which.IntegridadeConfere().Should().BeFalse("o hash cobre o código do dado sensível que sumiu");
         }
         else
         {

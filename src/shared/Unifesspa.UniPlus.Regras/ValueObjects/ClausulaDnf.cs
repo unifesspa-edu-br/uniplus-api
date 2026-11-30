@@ -33,7 +33,7 @@ public sealed record ClausulaDnf
     }
 
     /// <summary>
-    /// Avalia a cláusula (E lógico ternário, fail-closed) contra os fatos já
+    /// Avalia a cláusula (E lógico ternário, fail-closed) contra os dados já
     /// resolvidos de um candidato: <see cref="Ternario.Falso"/> se qualquer condição avaliar
     /// <see cref="Ternario.Falso"/> (vence sobre indeterminação); senão
     /// <see cref="Ternario.Indeterminado"/> se qualquer uma avaliar indeterminada; senão
@@ -43,16 +43,16 @@ public sealed record ClausulaDnf
     /// O átomo tem quatro estados, mas a cláusula continua ternária:
     /// <see cref="EstadoAtomo.NaoAplicavel"/> <b>colapsa como <see cref="Ternario.Falso"/>
     /// resolvido</b> aqui. É o colapso que dá a resposta correta ao consumidor: um gatilho
-    /// que cita um fato inaplicável resolve falso — a exigência não se aplica, em definitivo —
+    /// que cita um dado inaplicável resolve falso — a exigência não se aplica, em definitivo —
     /// em vez de ficar pendente esperando um valor que nunca virá.
     /// </remarks>
-    public Ternario Avaliar(IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    public Ternario Avaliar(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
-        ArgumentNullException.ThrowIfNull(fatosResolvidos);
+        ArgumentNullException.ThrowIfNull(dadosResolvidos);
         bool algumaIndeterminada = false;
         foreach (CondicaoDnf condicao in Condicoes)
         {
-            EstadoAtomo resultado = AvaliarCondicao(condicao, fatosResolvidos);
+            EstadoAtomo resultado = AvaliarCondicao(condicao, dadosResolvidos);
             if (resultado is EstadoAtomo.Falso or EstadoAtomo.NaoAplicavel)
             {
                 return Ternario.Falso;
@@ -64,12 +64,12 @@ public sealed record ClausulaDnf
     }
 
     /// <summary>
-    /// Avalia um átomo isolado, propagando o estado do fato para <b>qualquer</b> operador.
+    /// Avalia um átomo isolado, propagando o estado do dado para <b>qualquer</b> operador.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Fato <see cref="EstadoFato.NaoAplicavel"/> dá átomo <see cref="EstadoAtomo.NaoAplicavel"/>,
-    /// e fato ausente do dicionário ou <see cref="EstadoFato.Indeterminado"/> dá átomo
+    /// Dado <see cref="EstadoDado.NaoAplicavel"/> dá átomo <see cref="EstadoAtomo.NaoAplicavel"/>,
+    /// e dado ausente do dicionário ou <see cref="EstadoDado.Indeterminado"/> dá átomo
     /// <see cref="EstadoAtomo.Indeterminado"/> — em ambos os casos para todo operador, inclusive
     /// <see cref="Operador.Diferente"/>/<see cref="Operador.NenhumDe"/>. A negação inverte um
     /// <b>valor</b>; sobre a inaplicabilidade ou sobre a ausência de informação não há o que
@@ -83,27 +83,27 @@ public sealed record ClausulaDnf
     /// forma que este predicado não sabe comparar".
     /// </para>
     /// </remarks>
-    private static EstadoAtomo AvaliarCondicao(CondicaoDnf condicao, IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    private static EstadoAtomo AvaliarCondicao(CondicaoDnf condicao, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
         // O nulo é tratado como ausência em vez de estourar: um dicionário montado por um
         // adaptador descuidado não deve derrubar a avaliação inteira, e "não sei" é a leitura
         // conservadora de uma entrada sem conteúdo — nunca "não se aplica", que dispensaria a
         // exigência por um defeito de montagem.
-        FatoResolvido? fato = fatosResolvidos.GetValueOrDefault(condicao.Fato);
+        DadoResolvido? dado = dadosResolvidos.GetValueOrDefault(condicao.Dado);
 
-        return fato is { Estado: EstadoFato.Resolvido, Valor: { } valorCandidato }
+        return dado is { Estado: EstadoDado.Resolvido, Valor: { } valorCandidato }
             ? AvaliarValor(condicao, valorCandidato)
-            : EstadoSemValorParaComparar(fato);
+            : EstadoSemValorParaComparar(dado);
     }
 
-    private static EstadoAtomo EstadoSemValorParaComparar(FatoResolvido? fato) => fato?.Estado switch
+    private static EstadoAtomo EstadoSemValorParaComparar(DadoResolvido? dado) => dado?.Estado switch
     {
-        EstadoFato.NaoAplicavel => EstadoAtomo.NaoAplicavel,
+        EstadoDado.NaoAplicavel => EstadoAtomo.NaoAplicavel,
 
         // Opcional em branco com a etapa concluída (UNI-REQ-0074): não há valor a comparar nem a
         // negar, então a condição é falsa para todo operador, inclusive DIFERENTE e NENHUM_DE — quem
         // não respondeu não satisfaz "diferente de X" por omissão.
-        EstadoFato.NaoInformado => EstadoAtomo.Falso,
+        EstadoDado.NaoInformado => EstadoAtomo.Falso,
         _ => EstadoAtomo.Indeterminado,
     };
 
@@ -160,7 +160,7 @@ public sealed record ClausulaDnf
             : AvaliarSobreEscalar(operadorBase, valorCandidato, valorConfigurado);
 
     /// <summary>
-    /// Fato multivalorado: o candidato resolve para um CONJUNTO (array JSON), não um escalar. A forma do valor
+    /// Dado multivalorado: o candidato resolve para um CONJUNTO (array JSON), não um escalar. A forma do valor
     /// resolvido decide a semântica, sem metadado extra: IGUAL passa a significar pertinência do valor
     /// configurado no conjunto do candidato; ALGUM_DE, interseção não vazia entre o conjunto do candidato e a lista
     /// configurada (ADR-0111).

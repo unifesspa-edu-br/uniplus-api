@@ -16,7 +16,7 @@ internal static class PredicadoDnfGravado
 {
     public static IReadOnlyList<IReadOnlyList<CondicaoGravada>> Gravar(PredicadoDnf predicado) =>
         [.. predicado.Clausulas.Select(static c => (IReadOnlyList<CondicaoGravada>)
-            [.. c.Condicoes.Select(static d => new CondicaoGravada(d.Fato, d.Operador.Codigo(), d.Valor))])];
+            [.. c.Condicoes.Select(static d => new CondicaoGravada(d.Dado, d.Operador.Codigo(), d.Valor))])];
 
     public static PredicadoDnf Remontar(IReadOnlyList<IReadOnlyList<CondicaoGravada>> clausulas)
     {

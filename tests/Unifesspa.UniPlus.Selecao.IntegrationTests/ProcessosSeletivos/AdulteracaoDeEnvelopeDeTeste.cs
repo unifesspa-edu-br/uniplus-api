@@ -37,7 +37,7 @@ internal static class AdulteracaoDeEnvelopeDeTeste
     /// Mesmo raciocínio de <see cref="ReidratarComEnvelopeAdulterado"/>, mas sobre o processo de
     /// referência da golden fixture (<see cref="EnvelopeDeReferencia.ProcessoDeReferencia"/>) —
     /// é ele, não <see cref="ExemploDeProcessoSeletivoProcessoRico.ProcessoRico"/>, quem tem <c>documentosExigidos</c>
-    /// populado, e por isso <c>metadadosFatos[].valoresDominioDeclarados</c> só existe aqui.
+    /// populado, e por isso <c>metadadosDados[].valoresDominioDeclarados</c> só existe aqui.
     /// </summary>
     public static Result<EnvelopeReidratado> ReidratarComEnvelopeDeReferenciaAdulterado(Action<JsonObject> adulterar)
     {
@@ -50,11 +50,11 @@ internal static class AdulteracaoDeEnvelopeDeTeste
         return ExemploDeProcessoSeletivo.Registro.Reidratar(PublicarSobreBytes(processo, dados, congelado, adulterados));
     }
 
-    public static JsonObject FatoColetadoPorCodigo(JsonObject envelope, string codigo) =>
+    public static JsonObject DadoColetadoPorCodigo(JsonObject envelope, string codigo) =>
         envelope["dadosDosFormularios"]!.AsArray()
-            .Single(fato => fato!["codigoDoDado"]!.GetValue<string>() == codigo)!.AsObject();
+            .Single(dado => dado!["codigoDoDado"]!.GetValue<string>() == codigo)!.AsObject();
 
-    public static JsonObject MetadadoFatoPorCodigo(JsonObject envelope, string codigo) =>
+    public static JsonObject MetadadoDadoPorCodigo(JsonObject envelope, string codigo) =>
         envelope["documentosExigidos"]!["definicoesDosDados"]!.AsArray()
             .Single(metadado => metadado!["codigoDoDado"]!.GetValue<string>() == codigo)!.AsObject();
 
@@ -83,7 +83,7 @@ internal static class AdulteracaoDeEnvelopeDeTeste
     }
 
     private static SnapshotCanonico CongelarReferencia(ProcessoSeletivo processo, DadosEdital dados) =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(new EntradaCanonicalizacao(processo, dados, EnvelopeDeReferencia.HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosFatosCongelados: EnvelopeDeReferencia.MetadadosFatosDeReferencia(), ValoresSelecionaveisCongelados: EnvelopeDeReferencia.ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(new EntradaCanonicalizacao(processo, dados, EnvelopeDeReferencia.HashFixo, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(MetadadosDadosCongelados: EnvelopeDeReferencia.MetadadosDadosDeReferencia(), ValoresSelecionaveisCongelados: EnvelopeDeReferencia.ValoresSelecionaveisDeReferencia(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     private static VersaoConfiguracao PublicarSobreBytes(
         ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, byte[] bytes)

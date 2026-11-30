@@ -114,28 +114,28 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
         ProcessoSeletivo processo = QueExigeODocumento("PS painel do derivado", tipo, ["RENDA_PER_CAPITA"]);
 
         ConformidadeProcessoSeletivoDto? result = (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo)
-            .ComCatalogoDeFatos(CatalogoComDerivadosPendentes("RENDA_PER_CAPITA"))
+            .ComCatalogoDeDados(CatalogoComDerivadosPendentes("RENDA_PER_CAPITA"))
             .ComTiposDocumento(TiposVivos(tipo))
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
 
-        result!.Itens.Where(static i => i.Codigo.Contains("Fato", StringComparison.Ordinal) || i.Codigo.Contains("fato", StringComparison.Ordinal))
-            .Where(static i => !i.Ok).Select(static i => i.Codigo).Should().Equal("ProcessoSeletivo.FatoComProtecaoPendente:RENDA_PER_CAPITA");
-        result.Itens.Single(static i => i.Codigo == "ProcessoSeletivo.FatoComProtecaoPendente:RENDA_PER_CAPITA")
-            .Dimensao.Should().Be(DimensaoConformidade.ColetaDeFatos);
+        result!.Itens.Where(static i => i.Codigo.Contains("Dado", StringComparison.Ordinal) || i.Codigo.Contains("dado", StringComparison.Ordinal))
+            .Where(static i => !i.Ok).Select(static i => i.Codigo).Should().Equal("ProcessoSeletivo.DadoComProtecaoPendente:RENDA_PER_CAPITA");
+        result.Itens.Single(static i => i.Codigo == "ProcessoSeletivo.DadoComProtecaoPendente:RENDA_PER_CAPITA")
+            .Dimensao.Should().Be(DimensaoConformidade.ColetaDeDados);
     }
 
-    [Fact(DisplayName = "Vários fatos pendentes saem com códigos distintos, cada um identificando o seu fato")]
-    public async Task Handle_VariosFatosPendentes_CodigosDistintos()
+    [Fact(DisplayName = "Vários dados pendentes saem com códigos distintos, cada um identificando o seu dado")]
+    public async Task Handle_VariosDadosPendentes_CodigosDistintos()
     {
         TipoDocumentoView tipo = CadastrosVivos.TipoDocumento("LAUDO_MEDICO");
         ConformidadeProcessoSeletivoDto? result = await ConformidadeComDerivadosPendentesAsync(
             tipo, "RENDA_PER_CAPITA", "FAIXA_ETARIA", "IDADE_DO_CANDIDATO");
 
-        result!.Itens.Where(static i => i.Codigo.StartsWith("ProcessoSeletivo.FatoComProtecaoPendente", StringComparison.Ordinal)).Select(static i => i.Codigo)
+        result!.Itens.Where(static i => i.Codigo.StartsWith("ProcessoSeletivo.DadoComProtecaoPendente", StringComparison.Ordinal)).Select(static i => i.Codigo)
             .Should().BeEquivalentTo(
-                "ProcessoSeletivo.FatoComProtecaoPendente:FAIXA_ETARIA",
-                "ProcessoSeletivo.FatoComProtecaoPendente:IDADE_DO_CANDIDATO",
-                "ProcessoSeletivo.FatoComProtecaoPendente:RENDA_PER_CAPITA");
+                "ProcessoSeletivo.DadoComProtecaoPendente:FAIXA_ETARIA",
+                "ProcessoSeletivo.DadoComProtecaoPendente:IDADE_DO_CANDIDATO",
+                "ProcessoSeletivo.DadoComProtecaoPendente:RENDA_PER_CAPITA");
         result.Itens.Select(static i => i.Codigo).Should().OnlyHaveUniqueItems();
     }
 
@@ -224,7 +224,7 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
         ProcessoSeletivo processo = QueExigeODocumento("PS painel do gatilho", tipo, dadoDoGatilho: dadoDoGatilho);
 
         ConformidadeProcessoSeletivoDto? result = (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo)
-            .ComCatalogoDeFatos(CatalogoComODadoNaFaseDoProcesso("CPF"))
+            .ComCatalogoDeDados(CatalogoComODadoNaFaseDoProcesso("CPF"))
             .ComTiposDocumento(TiposVivos(tipo))
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
 
@@ -266,30 +266,30 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
         return tipos;
     }
 
-    private static async Task<ConformidadeProcessoSeletivoDto?> ConformidadeComDerivadosPendentesAsync(TipoDocumentoView tipo, params string[] fatos)
+    private static async Task<ConformidadeProcessoSeletivoDto?> ConformidadeComDerivadosPendentesAsync(TipoDocumentoView tipo, params string[] dados)
     {
-        ProcessoSeletivo processo = QueExigeODocumento("PS painel dos fatos", tipo, fatos);
+        ProcessoSeletivo processo = QueExigeODocumento("PS painel dos dados", tipo, dados);
 
         return (await ServicosNeutros(RepositorioDo(processo)).ComMotivosDeDecisaoDoProcesso(processo)
-            .ComCatalogoDeFatos(CatalogoComDerivadosPendentes(fatos))
+            .ComCatalogoDeDados(CatalogoComDerivadosPendentes(dados))
             .ComTiposDocumento(TiposVivos(tipo))
             .ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(processo.Id))).Value;
     }
 
-    private static IFatoCandidatoReader CatalogoComODadoNaFaseDoProcesso(string codigo)
+    private static IDadoCandidatoReader CatalogoComODadoNaFaseDoProcesso(string codigo)
     {
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
         catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(
-            CatalogoDoConjuntoBasico.Fatos.Select(fato => fato.Codigo == codigo ? fato with { PontoResolucao = "RESULTADO_FINAL" } : fato)));
+            CatalogoDoConjuntoBasico.Dados.Select(dado => dado.Codigo == codigo ? dado with { PontoResolucao = "RESULTADO_FINAL" } : dado)));
 
         return catalogo;
     }
 
-    private static IFatoCandidatoReader CatalogoComDerivadosPendentes(params string[] codigos)
+    private static IDadoCandidatoReader CatalogoComDerivadosPendentes(params string[] codigos)
     {
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[
-            .. codigos.Select(codigo => CatalogoDoConjuntoBasico.Fatos[0] with { Codigo = codigo, Origem = CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), ProtecaoAprovada = false })]));
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[
+            .. codigos.Select(codigo => CatalogoDoConjuntoBasico.Dados[0] with { Codigo = codigo, Origem = CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), ProtecaoAprovada = false })]));
 
         return catalogo;
     }

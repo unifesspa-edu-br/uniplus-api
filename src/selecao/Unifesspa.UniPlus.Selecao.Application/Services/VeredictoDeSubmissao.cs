@@ -29,8 +29,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// da inscrição por <see cref="AvaliacaoDaInscricao.DaInscricao"/>. Quem chama passa só essa parte: um
 /// item ou termo obrigatório de outro formulário, como o da isenção, não é pendência da inscrição. Com as
 /// páginas concluídas, a submissão é o candidato declarando que terminou: um campo opcional sem
-/// resposta deixa de ser pendência (<see cref="EstadoFato.Indeterminado"/>) e passa a
-/// <see cref="EstadoFato.NaoInformado"/>, que não pesa; só o obrigatório sem resposta permanece
+/// resposta deixa de ser pendência (<see cref="EstadoDado.Indeterminado"/>) e passa a
+/// <see cref="EstadoDado.NaoInformado"/>, que não pesa; só o obrigatório sem resposta permanece
 /// indeterminado.
 /// </remarks>
 public static class VeredictoDeSubmissao
@@ -60,7 +60,7 @@ public static class VeredictoDeSubmissao
         ArgumentNullException.ThrowIfNull(aceites);
 
         ClassificadorDoGeo classificador = new(geo);
-        return [.. ProblemasDosItens(avaliacao.Itens, avaliacao.Fatos, caminho: null, diaDoEnvio, classificador),
+        return [.. ProblemasDosItens(avaliacao.Itens, avaliacao.Dados, caminho: null, diaDoEnvio, classificador),
             .. RecusasDosGrupos(avaliacao.Grupos, diaDoEnvio, classificador),
             .. RecusasDosTermos(avaliacao.Termos, termosExigidos, aceites)];
     }
@@ -91,7 +91,7 @@ public static class VeredictoDeSubmissao
                 classificador.ContagemAbaixoDoMinimo(grupo));
         if (!grupo.OcorrenciaDoCandidatoValida)
             yield return Independente(Recusa(grupo.Codigo, InscricaoErrorCodes.GrupoCandidatoAusente, "O grupo inclui o candidato, mas nenhuma ocorrência o representa."));
-        if (grupo.Obrigatorio == Ternario.Verdadeiro && grupo.Estado == EstadoFato.Indeterminado)
+        if (grupo.Obrigatorio == Ternario.Verdadeiro && grupo.Estado == EstadoDado.Indeterminado)
             yield return Independente(Recusa(grupo.Codigo, InscricaoErrorCodes.ItemObrigatorioAusente, $"O grupo '{grupo.Codigo}' é obrigatório e não tem ocorrência nenhuma."));
     }
 
@@ -100,7 +100,7 @@ public static class VeredictoDeSubmissao
     {
         foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
         {
-            foreach (RecusaDaSubmissao recusa in ProblemasDosItens(ocorrencia.Itens, ocorrencia.Fatos, $"{grupo.Codigo}.{ocorrencia.Id}", diaDoEnvio, classificador))
+            foreach (RecusaDaSubmissao recusa in ProblemasDosItens(ocorrencia.Itens, ocorrencia.Dados, $"{grupo.Codigo}.{ocorrencia.Id}", diaDoEnvio, classificador))
             {
                 yield return recusa;
             }
@@ -149,14 +149,14 @@ public static class VeredictoDeSubmissao
             string.Equals(a.FormularioCodigo, exigido.FormularioCodigo, StringComparison.Ordinal) && string.Equals(a.Codigo, exigido.Codigo, StringComparison.Ordinal));
 
     private static IEnumerable<RecusaDaSubmissao> ProblemasDosItens(
-        IReadOnlyList<AvaliacaoItem> itens, IReadOnlyDictionary<string, FatoResolvido> fatos, string? caminho, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
+        IReadOnlyList<AvaliacaoItem> itens, IReadOnlyDictionary<string, DadoResolvido> dados, string? caminho, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
     {
         foreach (AvaliacaoItem item in itens)
         {
             if (item.Visivel != Ternario.Verdadeiro)
                 continue;
-            string campo = caminho is null ? item.FatoCodigo : $"{caminho}.{item.FatoCodigo}";
-            foreach (RecusaDaSubmissao recusa in RecusasDoItem(item, campo, fatos, diaDoEnvio, classificador))
+            string campo = caminho is null ? item.DadoCodigo : $"{caminho}.{item.DadoCodigo}";
+            foreach (RecusaDaSubmissao recusa in RecusasDoItem(item, campo, dados, diaDoEnvio, classificador))
             {
                 yield return recusa;
             }
@@ -164,15 +164,15 @@ public static class VeredictoDeSubmissao
     }
 
     private static IEnumerable<RecusaDaSubmissao> RecusasDoItem(
-        AvaliacaoItem item, string campo, IReadOnlyDictionary<string, FatoResolvido> fatos, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
+        AvaliacaoItem item, string campo, IReadOnlyDictionary<string, DadoResolvido> dados, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
     {
         if (item.Impedido == Ternario.Verdadeiro)
-            yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.FatoCodigo}' impede o envio desta inscrição."));
+            yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.DadoCodigo}' impede o envio desta inscrição."));
         if (item.RestricoesVioladas.Count > 0)
             yield return new RecusaDaSubmissao(RecusaDaResposta.De(campo, item, diaDoEnvio), classificador.RestricaoViolada(item));
-        if (fatos.TryGetValue(item.FatoCodigo, out FatoResolvido? resolvido) && resolvido.Estado == EstadoFato.Indeterminado)
+        if (dados.TryGetValue(item.DadoCodigo, out DadoResolvido? resolvido) && resolvido.Estado == EstadoDado.Indeterminado)
             yield return new RecusaDaSubmissao(
-                Recusa(campo, InscricaoErrorCodes.ItemObrigatorioAusente, $"O item '{item.FatoCodigo}' é obrigatório e está sem resposta."),
+                Recusa(campo, InscricaoErrorCodes.ItemObrigatorioAusente, $"O item '{item.DadoCodigo}' é obrigatório e está sem resposta."),
                 classificador.ItemObrigatorioAusente(item, campo));
     }
 
@@ -188,7 +188,7 @@ public static class VeredictoDeSubmissao
             ? []
             : geo.Definicao.Paginas
                 .SelectMany(static e => e.Itens.Concat(e.Grupos.SelectMany(static g => g.Subitens)))
-                .ToDictionary(static i => i.FatoCodigo, StringComparer.Ordinal);
+                .ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
 
         private readonly Dictionary<string, DefinicaoGrupo> _grupos = geo is null
             ? []
@@ -202,7 +202,7 @@ public static class VeredictoDeSubmissao
             geo is not null
             && (item.Obrigatorio == Ternario.Indeterminado
                 || (geo.CamposRespondidos.Contains(campo)
-                    && _itens.TryGetValue(item.FatoCodigo, out DefinicaoItem? definicao)
+                    && _itens.TryGetValue(item.DadoCodigo, out DefinicaoItem? definicao)
                     && definicao.Restricoes.Any(CitaDerivadoIndeterminado)));
 
         public bool RestricaoViolada(AvaliacaoItem item) => geo is not null && item.RestricoesVioladas.Any(CitaDerivadoIndeterminado);
@@ -215,7 +215,7 @@ public static class VeredictoDeSubmissao
             && grupo.Ocorrencias.Count < definicao.Minimo;
 
         private bool CitaDerivadoIndeterminado(RestricaoValor restricao) =>
-            restricao.FatosCitados.Any(geo!.DerivadosIndeterminados.Contains);
+            restricao.DadosCitados.Any(geo!.DerivadosIndeterminados.Contains);
     }
 
     private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
@@ -227,7 +227,7 @@ public readonly record struct RecusaDaSubmissao(FieldError Recusa, bool DependeD
 /// <summary>
 /// O que o Geo fora do ar deixou indeterminado na avaliação: a definição do formulário, para saber o que cada regra cita, e os
 /// derivados de residência que ficaram indeterminados por causa dele e os campos que o candidato respondeu, pelo caminho
-/// (<c>FATO</c> ou <c>GRUPO.ocorrencia.FATO</c>).
+/// (<c>DADO</c> ou <c>GRUPO.ocorrencia.DADO</c>).
 /// </summary>
 public sealed record DependenciaDoGeo(DefinicaoFormulario Definicao, IReadOnlySet<string> DerivadosIndeterminados, IReadOnlySet<string> CamposRespondidos)
 {

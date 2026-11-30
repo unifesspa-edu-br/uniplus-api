@@ -20,7 +20,7 @@ using static InscricaoDeTeste;
 
 public sealed class InscricaoComprovantesTests
 {
-    [Fact(DisplayName = "A resposta do CPF segue cifrada como identificador ao salvar e ao enviar, mesmo com o fato congelado como pessoal")]
+    [Fact(DisplayName = "A resposta do CPF segue cifrada como identificador ao salvar e ao enviar, mesmo com o dado congelado como pessoal")]
     public void CpfReclassificadoComoPessoal_ContinuaCifradoENaoVaiAoComprovante()
     {
         RespostasAdmitidas comoPessoal = ComCpfClassificadoComoPessoal();

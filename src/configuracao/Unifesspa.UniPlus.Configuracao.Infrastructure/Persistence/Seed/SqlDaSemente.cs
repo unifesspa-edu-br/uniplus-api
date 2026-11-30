@@ -65,7 +65,7 @@ internal static class SqlDaSemente
 
     /// <summary>
     /// A inserção que ignora a linha já gravada com a mesma chave <paramref name="chave"/>. Para os
-    /// fatos e os valores a chave é o identificador fixo: um código já ocupado por outro cadastro do
+    /// dados e os valores a chave é o identificador fixo: um código já ocupado por outro cadastro do
     /// ambiente falha pelo índice único, com o nome do código, em vez de ser ignorado e deixar os
     /// filhos apontando para a linha que não entrou.
     /// </summary>

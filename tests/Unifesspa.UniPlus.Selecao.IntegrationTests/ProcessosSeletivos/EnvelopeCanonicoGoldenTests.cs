@@ -25,7 +25,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Norma
 /// </summary>
 /// <remarks>
 /// <para>
-/// O envelope é o artefato de maior peso jurídico do módulo — a evidência que
+/// O envelope é o artedado de maior peso jurídico do módulo — a evidência que
 /// sustenta o resultado do certame — e era, até esta suíte, <b>o único contrato
 /// do repositório sem gate de regressão</b>: <c>SnapshotVigenteDto.Configuracao</c>
 /// é um <c>JsonNode</c>, e o schema gerado na baseline OpenAPI é literalmente
@@ -34,7 +34,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Norma
 /// </para>
 /// <para>
 /// A fixture compara <b>byte a byte</b>. Os três canários provam que ela protege
-/// de fato — uma fixture que não falha quando o envelope muda não é gate, é
+/// de dado — uma fixture que não falha quando o envelope muda não é gate, é
 /// decoração.
 /// </para>
 /// <para>
@@ -109,7 +109,7 @@ public sealed class EnvelopeCanonicoGoldenTests
         Unifesspa.UniPlus.TestSupport.ResultadoDeConferencia.Mensagem(resultado,
             $"tests/Unifesspa.UniPlus.Selecao.IntegrationTests/ProcessosSeletivos/Fixtures/{nome}");
 
-    // ── CA-04 (canários) — a fixture PROTEGE de fato ──
+    // ── CA-04 (canários) — a fixture PROTEGE de dado ──
 
     [Fact(DisplayName = "Canario_ChaveNova — acrescentar uma chave ao envelope faz a fixture falhar")]
     public void Canario_ChaveNova()
@@ -174,7 +174,7 @@ public sealed class EnvelopeCanonicoGoldenTests
     {
         ProcessoSeletivo processo = ProcessoDeReferencia();
         DadosEdital dados = DadosDeReferencia();
-        IReadOnlyDictionary<string, MetadadoFatoCongelado> metadados = MetadadosFatosDeReferencia();
+        IReadOnlyDictionary<string, MetadadoDadoCongelado> metadados = MetadadosDadosDeReferencia();
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valoresSelecionaveis = ValoresSelecionaveisDeReferencia();
 
         byte[] primeira = Canonicalizer.Canonicalizar(EntradaDeReferencia(processo, dados, metadados, valoresSelecionaveis)).Bytes;
@@ -216,7 +216,7 @@ public sealed class EnvelopeCanonicoGoldenTests
         processo.DefinirAtendimentoEspecializado(
             AtendimentoEspecializado.Criar([], [], []).Value!).IsSuccess.Should().BeTrue();
 
-        processo.DefinirDistribuicaoVagas([DistribuicaoDeReferencia()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([DistribuicaoDeReferencia()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         return processo;
     }
 

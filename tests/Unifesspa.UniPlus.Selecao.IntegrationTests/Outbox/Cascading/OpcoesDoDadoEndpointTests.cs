@@ -40,8 +40,8 @@ public sealed class OpcoesDoDadoEndpointTests
         ConfiraAsEdicoesDeclaradasNaOrdem(processo);
     }
 
-    [Fact(DisplayName = "PUT na rota antiga das opções por fato não existe mais")]
-    public async Task Put_RotaAntigaDasOpcoesPorFato_DevolveNaoEncontrado()
+    [Fact(DisplayName = "PUT na rota antiga das opções por dado não existe mais")]
+    public async Task Put_RotaAntigaDasOpcoesPorDado_DevolveNaoEncontrado()
     {
         Guid processoId = await SemearProcessoDoEnemAsync();
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -110,7 +110,7 @@ public sealed class OpcoesDoDadoEndpointTests
     private static void ConfiraQueNenhumFormularioColetaAsEdicoes(JsonDocument processo) =>
         processo.RootElement.GetProperty("formularios").EnumerateArray()
             .SelectMany(static f => FormularioNaRespostaDoProcesso.Itens(f))
-            .Select(static f => f.GetProperty("fatoCodigo").GetString())
+            .Select(static f => f.GetProperty("dadoCodigo").GetString())
             .Should().NotContain("EDICOES_DO_ENEM");
 
     private static void ConfiraAsEdicoesDeclaradasNaOrdem(JsonDocument processo)

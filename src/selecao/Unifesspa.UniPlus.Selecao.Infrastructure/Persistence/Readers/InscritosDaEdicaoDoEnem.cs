@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// As inscrições enviadas que escolheram uma edição do ENEM: a edição é a resposta do fato
+/// As inscrições enviadas que escolheram uma edição do ENEM: a edição é a resposta do dado
 /// <c>EDICOES_DO_ENEM</c> da própria inscrição, então a consulta não depende de nenhuma tabela nova.
 /// </summary>
 public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem

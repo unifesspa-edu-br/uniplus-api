@@ -25,7 +25,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Authorization.Avro;
 /// chave da mensagem é a execução do servidor que originou os registros: todos os lotes de uma requisição vão para a
 /// mesma partição, na ordem em que foram publicados. Quem consome separa o lote e deduplica por <c>chave</c> de
 /// registro. A deduplicação vale para a nova tentativa dentro da mesma execução; uma nova requisição do usuário é um
-/// novo acesso, com registros próprios. O valor leva o registro sem o dado, só o código do fato, e o schema dele é o
+/// novo acesso, com registros próprios. O valor leva o registro sem o dado, só o código do dado, e o schema dele é o
 /// embutido em <c>Authorization/Contracts/Schemas</c>.
 /// </remarks>
 public sealed partial class RegistroDeAcessoKafka : IRegistroOperacionalRestrito, IDisposable

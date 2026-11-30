@@ -12,7 +12,7 @@ internal static class ManifestoDoEnvelope
     /// um tipo declarado em dois grupos recusa a composição.
     /// </summary>
     internal static readonly Dictionary<Type, (string[] Congeladas, (string Propriedade, string Motivo)[] Excluidas)> Entradas =
-        new[] { ManifestoDeEtapasVagasEClassificacao.Entradas, ManifestoDeEditalSnapshotsECronograma.Entradas, ManifestoDeExigenciasFatosEFormulario.Entradas }
+        new[] { ManifestoDeEtapasVagasEClassificacao.Entradas, ManifestoDeEditalSnapshotsECronograma.Entradas, ManifestoDeExigenciasDadosEFormulario.Entradas }
             .SelectMany(static grupo => grupo)
             .ToDictionary(static entrada => entrada.Key, static entrada => entrada.Value);
 }

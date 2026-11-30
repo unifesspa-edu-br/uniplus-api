@@ -204,19 +204,19 @@ public sealed class ProjecaoDaClassificacaoTests
 
         dto.Parametros.IdadeMinima.Should().Be(60);
         dto.Parametros.EtapaRef.Should().BeNull();
-        dto.Parametros.Fato.Should().BeNull();
+        dto.Parametros.Dado.Should().BeNull();
         dto.Parametros.Operador.Should().BeNull();
     }
 
-    [Fact(DisplayName = "O desempate por predicado de fato devolve o fato, o operador e o valor")]
-    public void ProjetarCriteriosDeDesempate_PredicadoDeFato_DevolveFatoOperadorEValor()
+    [Fact(DisplayName = "O desempate por predicado de dado devolve o dado, o operador e o valor")]
+    public void ProjetarCriteriosDeDesempate_PredicadoDeDado_DevolveDadoOperadorEValor()
     {
         CriterioDesempateDto dto = ProjetarUnicoCriterio(
             CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("PROFESSOR_RURAL", Operador.Igual, true),
             QuantidadesDeTeste.DeUmValor("PROFESSOR_RURAL"));
 
-        dto.Parametros.Fato.Should().Be("PROFESSOR_RURAL");
-        dto.Parametros.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
+        dto.Parametros.Dado.Should().Be("PROFESSOR_RURAL");
+        dto.Parametros.Operador.Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico));
         dto.Parametros.Valor.Should().Be("true");
         dto.Parametros.EtapaRef.Should().BeNull();
     }
@@ -230,8 +230,8 @@ public sealed class ProjecaoDaClassificacaoTests
     public void ProjetarCriteriosDeDesempate_ValorDaCondicao_MantemOTipoNoTextoJson(object valor, string textoEsperado)
     {
         CriterioDesempateDto dto = ProjetarUnicoCriterio(
-            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("FATO_DE_TESTE", Operador.Igual, valor),
-            QuantidadesDeTeste.DeUmValor("FATO_DE_TESTE"));
+            CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("DADO_DE_TESTE", Operador.Igual, valor),
+            QuantidadesDeTeste.DeUmValor("DADO_DE_TESTE"));
 
         dto.Parametros.Valor.Should().Be(textoEsperado);
     }
@@ -243,7 +243,7 @@ public sealed class ProjecaoDaClassificacaoTests
             CenariosDeDefinirEtapas.ProcessoSemEtapas(), CriterioDePredicado("MODALIDADE", Operador.AlgumDe, new[] { "LB_PPI", "AC" }),
             QuantidadesDeTeste.DeUmValor("MODALIDADE"));
 
-        dto.Parametros.Operador.Should().Be(OperadoresDoFato.ComRotulo(Operador.AlgumDe, QuantidadeDeValores.ValorUnico));
+        dto.Parametros.Operador.Should().Be(OperadoresDoDado.ComRotulo(Operador.AlgumDe, QuantidadeDeValores.ValorUnico));
         dto.Parametros.Valor.Should().Be("[\"LB_PPI\",\"AC\"]");
     }
 
@@ -303,7 +303,7 @@ public sealed class ProjecaoDaClassificacaoTests
     private static CriterioDesempate Criterio(int ordem, string codigo, ParametrosCriterioDesempate parametros) =>
         CriterioDesempate.Criar(ordem, ReferenciaRegra.De(codigo, "v1", HashDoCriterio), parametros).Value!;
 
-    private static CriterioDesempate CriterioDePredicado(string fato, Operador operador, object valor) =>
-        Criterio(1, RegraDeDesempate.CondicaoSobreDado.Codigo(), new ParametrosDesempatePredicadoFato(
-            CondicaoDnf.Criar(fato, operador, JsonSerializer.SerializeToElement(valor)).Value!));
+    private static CriterioDesempate CriterioDePredicado(string dado, Operador operador, object valor) =>
+        Criterio(1, RegraDeDesempate.CondicaoSobreDado.Codigo(), new ParametrosDesempatePredicadoDado(
+            CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(valor)).Value!));
 }

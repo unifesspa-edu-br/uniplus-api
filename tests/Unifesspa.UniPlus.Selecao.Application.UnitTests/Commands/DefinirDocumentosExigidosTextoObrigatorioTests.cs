@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDosDocumentosExigidos;
 
 /// <summary>
-/// O fato e o valor da condição do gatilho, e a referência, a abrangência e a situação da base legal, omitidos ou nulos, são
+/// O dado e o valor da condição do gatilho, e a referência, a abrangência e a situação da base legal, omitidos ou nulos, são
 /// recusados pelo domínio no campo, junto das demais recusas do pedido, e nunca viram falha de servidor.
 /// </summary>
 public sealed class DefinirDocumentosExigidosTextoObrigatorioTests
@@ -33,15 +33,15 @@ public sealed class DefinirDocumentosExigidosTextoObrigatorioTests
         return cenario.DefinirAsync(cenario.ItemGeral().ComBasesLegais(bases));
     }
 
-    [Theory(DisplayName = "O fato da condição ausente, nulo, vazio ou em branco é recusado no campo, com o código próprio do fato")]
+    [Theory(DisplayName = "O dado da condição ausente, nulo, vazio ou em branco é recusado no campo, com o código próprio do dado")]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task Handle_FatoDaCondicaoAusente_RecusaOCampo(string? fato)
+    public async Task Handle_DadoDaCondicaoAusente_RecusaOCampo(string? dado)
     {
-        Result resultado = await DefinirComCondicaoAsync(new(0, fato, "IGUAL", "\"X\""));
+        Result resultado = await DefinirComCondicaoAsync(new(0, dado, "IGUAL", "\"X\""));
 
-        Recusas(resultado).Should().Equal(($"{Condicoes}[0].fato", "CondicaoDnf.FatoObrigatorio"));
+        Recusas(resultado).Should().Equal(($"{Condicoes}[0].dado", "CondicaoDnf.DadoObrigatorio"));
     }
 
     [Fact(DisplayName = "O valor da condição ausente ou nulo é recusado no campo, com o código genérico de campo obrigatório, sem falha de servidor")]
@@ -52,19 +52,19 @@ public sealed class DefinirDocumentosExigidosTextoObrigatorioTests
         Recusas(resultado).Should().Equal(($"{Condicoes}[0].valor", CodigosDeValidacao.Obrigatorio));
     }
 
-    [Fact(DisplayName = "O fato e o valor da condição ausentes vêm na mesma resposta, junto do operador desconhecido")]
-    public async Task Handle_FatoValorEOperadorInvalidos_AcumulaOsTres()
+    [Fact(DisplayName = "O dado e o valor da condição ausentes vêm na mesma resposta, junto do operador desconhecido")]
+    public async Task Handle_DadoValorEOperadorInvalidos_AcumulaOsTres()
     {
         Result resultado = await DefinirComCondicaoAsync(new(0, null, "XPTO", null));
 
         Recusas(resultado).Should().Equal(
-            ($"{Condicoes}[0].fato", "CondicaoDnf.FatoObrigatorio"),
+            ($"{Condicoes}[0].dado", "CondicaoDnf.DadoObrigatorio"),
             ($"{Condicoes}[0].operador", "CondicaoDnf.OperadorInvalido"),
             ($"{Condicoes}[0].valor", CodigosDeValidacao.Obrigatorio));
     }
 
-    [Fact(DisplayName = "O valor ausente de uma condição vem junto do fato ausente de outra")]
-    public async Task Handle_ValorAusenteNumaCondicaoEFatoAusenteNaOutra_RecusaAsDuas()
+    [Fact(DisplayName = "O valor ausente de uma condição vem junto do dado ausente de outra")]
+    public async Task Handle_ValorAusenteNumaCondicaoEDadoAusenteNaOutra_RecusaAsDuas()
     {
         CenarioDaExigencia cenario = ProcessoComUmaFase();
         ItemDocumentoExigidoDeTeste item = cenario.ItemGeral().Condicional(new(0, "SEXO", "IGUAL", null), new(1, null, "IGUAL", "\"X\""));
@@ -73,7 +73,7 @@ public sealed class DefinirDocumentosExigidosTextoObrigatorioTests
 
         Recusas(resultado).Should().Equal(
             ($"{Condicoes}[0].valor", CodigosDeValidacao.Obrigatorio),
-            ($"{Condicoes}[1].fato", "CondicaoDnf.FatoObrigatorio"));
+            ($"{Condicoes}[1].dado", "CondicaoDnf.DadoObrigatorio"));
     }
 
     [Theory(DisplayName = "A referência da base legal ausente, nula, vazia ou em branca é recusada no campo")]

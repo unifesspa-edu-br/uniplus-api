@@ -15,11 +15,11 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 public static class OpcaoPelasCotasDaLei
 {
-    /// <summary>O fato derivado da opção pelas cotas da lei.</summary>
-    public const string Fato = "OPTOU_PELAS_COTAS_DA_LEI";
+    /// <summary>O dado derivado da opção pelas cotas da lei.</summary>
+    public const string Dado = "OPTOU_PELAS_COTAS_DA_LEI";
 
     /// <summary>A opção por concorrer às vagas reservadas a egressos de escola pública.</summary>
-    public const string FatoConcorrerEscolaPublica = "CONCORRER_EP";
+    public const string DadoConcorrerEscolaPublica = "CONCORRER_EP";
 
     /// <summary>
     /// O código da reserva de vagas para pessoa com deficiência, a única ação afirmativa a que quem
@@ -33,14 +33,14 @@ public static class OpcaoPelasCotasDaLei
     [
         RegraDerivacao.CriarBooleana(Exigir(PredicadoDnf.CriarDeCondicoesAgrupadas(
         [
-            (1, Condicao(OrigemEscolar.FatoEgresso, true)),
-            (1, Condicao(FatoConcorrerEscolaPublica, true)),
+            (1, Condicao(OrigemEscolar.DadoEgresso, true)),
+            (1, Condicao(DadoConcorrerEscolaPublica, true)),
         ]))),
     ];
 
-    /// <summary>Os fatos de que a opção pelas cotas depende: os que a regra dela cita.</summary>
+    /// <summary>Os dados de que a opção pelas cotas depende: os que a regra dela cita.</summary>
     public static IReadOnlyList<string> DependenciasDaOpcao { get; } =
-        [.. RegrasDaOpcao.SelectMany(static r => r.FatosCitados).Distinct(StringComparer.Ordinal)];
+        [.. RegrasDaOpcao.SelectMany(static r => r.DadosCitados).Distinct(StringComparer.Ordinal)];
 
     /// <summary>
     /// Se a cláusula exige a opção pelas cotas com o valor dado: verdadeiro na cota da lei, falso na
@@ -50,7 +50,7 @@ public static class OpcaoPelasCotasDaLei
     {
         ArgumentNullException.ThrowIfNull(clausula);
         return clausula.Condicoes.Any(c =>
-            string.Equals(c.Fato, Fato, StringComparison.Ordinal)
+            string.Equals(c.Dado, Dado, StringComparison.Ordinal)
             && c.Operador == Operador.Igual
             && c.Valor.ValueKind == (optou ? JsonValueKind.True : JsonValueKind.False));
     }
@@ -83,12 +83,12 @@ public static class OpcaoPelasCotasDaLei
 
     private static bool CitaCondicaoSemACitarAOpcao(PredicadoDnf regra)
     {
-        IReadOnlyCollection<string> citados = regra.FatosCitados;
-        return citados.Count > 0 && !citados.Contains(Fato, StringComparer.Ordinal);
+        IReadOnlyCollection<string> citados = regra.DadosCitados;
+        return citados.Count > 0 && !citados.Contains(Dado, StringComparer.Ordinal);
     }
 
-    private static CondicaoDnf Condicao(string fato, bool valor) =>
-        Exigir(CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)));
+    private static CondicaoDnf Condicao(string dado, bool valor) =>
+        Exigir(CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)));
 
     /// <summary>A regra é fixa no código: o que o domínio recusasse aqui é defeito, não recusa ao usuário.</summary>
     private static T Exigir<T>(Result<T> resultado) =>

@@ -23,19 +23,19 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 internal sealed class SelecaoDasDerivacoesDoModelo(
     ProcessoSeletivo processo,
     ContextoDoCatalogo contexto,
-    IFatoCandidatoReader fatoCandidatoReader,
+    IDadoCandidatoReader dadoCandidatoReader,
     RelatorioDaAplicacaoDoModelo relatorio)
 {
     // Mantém o que o processo grava e o que a oferta deriva. A regra do sistema que as derivações efetivas
     // suprem enquanto o processo não grava outra é copiada como as demais: a cópia não pode depender de a
     // oferta continuar com cota da lei.
-    private readonly Dictionary<string, ConfiguracaoDerivacaoFato> _derivados = DerivadosDoProcesso(processo);
+    private readonly Dictionary<string, ConfiguracaoDerivacaoDado> _derivados = DerivadosDoProcesso(processo);
 
     /// <summary>As derivações a copiar para o processo e as recusas do que o processo precisa configurar antes.</summary>
     public async Task<DerivacoesEscolhidas> EscolherAsync(string[] citados, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao =
-            await fatoCandidatoReader.ListarRegrasPadraoAsync(cancellationToken).ConfigureAwait(false);
+            await dadoCandidatoReader.ListarRegrasPadraoAsync(cancellationToken).ConfigureAwait(false);
         List<Visita> visitas = [.. Visitas(citados, regrasPadrao)];
 
         return new DerivacoesEscolhidas(
@@ -50,23 +50,23 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     public FieldError? ConferirModalidade(string[] citados, List<ConfiguracaoDerivacaoInput> aCopiar)
     {
         IEnumerable<string> fechamento = citados.Concat(aCopiar
-            .SelectMany(static d => d.Regras ?? []).SelectMany(static r => r.Quando ?? []).SelectMany(static c => c).Select(static c => c.Fato));
+            .SelectMany(static d => d.Regras ?? []).SelectMany(static r => r.Quando ?? []).SelectMany(static c => c).Select(static c => c.Dado));
         return processo.DistribuicaoVagas.Count == 0
-            && fechamento.Any(c => contexto.Fatos.TryGetValue(c, out FatoCandidatoView? fato) && fato.FonteValoresValor == FonteValoresFato.Modalidade)
+            && fechamento.Any(c => contexto.Dados.TryGetValue(c, out DadoCandidatoView? dado) && dado.FonteValoresValor == FonteValoresDado.Modalidade)
                 ? new FieldError(PosicaoNoModelo.Campo, new DomainError(
                     AplicacaoDeModeloErrorCodes.SemDistribuicaoDeVagas,
                     "O modelo cita a modalidade de concorrência, que depende da distribuição de vagas do processo; defina a distribuição de vagas antes."))
                 : null;
     }
 
-    /// <summary>Resolve as derivações a copiar contra o universo de fatos da configuração final.</summary>
+    /// <summary>Resolve as derivações a copiar contra o universo de dados da configuração final.</summary>
     public DerivacoesResolvidas Resolver(List<ConfiguracaoDerivacaoInput> aCopiar, IReadOnlySet<string> universo)
     {
         List<ResolucaoDaDerivacao> resolucoes = [.. aCopiar.Select(d => DerivacaoInformada.De(d).Resolver(contexto, universo))];
         List<FieldError> recusas = [.. ResolucaoDasDerivacoes.RecusasPorGrupo(
-            resolucoes, (erro, i) => erro with { Field = PosicaoNoModelo.Campo, Origem = aCopiar[i].CodigoFato })];
+            resolucoes, (erro, i) => erro with { Field = PosicaoNoModelo.Campo, Origem = aCopiar[i].CodigoDado })];
 
-        return new DerivacoesResolvidas([.. resolucoes.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoFato>()], recusas);
+        return new DerivacoesResolvidas([.. resolucoes.Select(static r => r.Configuracao).OfType<ConfiguracaoDerivacaoDado>()], recusas);
     }
 
     private IEnumerable<Visita> Visitas(
@@ -86,22 +86,22 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     }
 
     private bool UsaRegraDeDerivacao(string codigo) =>
-        contexto.Fatos.TryGetValue(codigo, out FatoCandidatoView? fato) && VinculoDeFato.Usa(fato.Binding, MecanismoDoVinculo.RegraDeDerivacao);
+        contexto.Dados.TryGetValue(codigo, out DadoCandidatoView? dado) && VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao);
 
     private Visita Visitar(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao) =>
-        _derivados.TryGetValue(codigo, out ConfiguracaoDerivacaoFato? derivado)
+        _derivados.TryGetValue(codigo, out ConfiguracaoDerivacaoDado? derivado)
             ? Mantida(codigo, derivado)
             : DoCatalogo(codigo, regrasPadrao);
 
-    private Visita Mantida(string codigo, ConfiguracaoDerivacaoFato derivado)
+    private Visita Mantida(string codigo, ConfiguracaoDerivacaoDado derivado)
     {
         relatorio.Mantidas.Add(codigo);
-        return new Visita(null, null, DerivacoesDaOferta.Deriva(codigo) ? derivado.FatosCitados : []);
+        return new Visita(null, null, DerivacoesDaOferta.Deriva(codigo) ? derivado.DadosCitados : []);
     }
 
     private Visita DoCatalogo(string codigo, IReadOnlyDictionary<string, IReadOnlyList<RegraDerivacao>> regrasPadrao)
     {
-        if (string.Equals(codigo, OpcaoPelasCotasDaLei.Fato, StringComparison.Ordinal))
+        if (string.Equals(codigo, OpcaoPelasCotasDaLei.Dado, StringComparison.Ordinal))
         {
             return Visita.Recusada(CotaDaLeiNaoOfertada(codigo));
         }
@@ -123,7 +123,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         return new Visita(
             new ConfiguracaoDerivacaoInput(codigo, [.. regras.Select(static (r, ordem) => new RegraDerivacaoInput(ordem, Quando(r.Quando), r.Contribui))]),
             null,
-            regras.SelectMany(static r => r.FatosCitados));
+            regras.SelectMany(static r => r.DadosCitados));
     }
 
     private FieldError CotaDaLeiNaoOfertada(string codigo) => Recusa(
@@ -139,13 +139,13 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
     // O dado é nomeado como o catálogo o nomeia; o código fica em Origem, fora da mensagem. Sem o dado no
     // catálogo lido, o texto genérico dispensa o código.
     private string NomeDoDado(string codigo, string descricao, string semNome) =>
-        contexto.Fatos.TryGetValue(codigo, out FatoCandidatoView? fato) ? $"o dado '{fato.Nome}' ({descricao})" : semNome;
+        contexto.Dados.TryGetValue(codigo, out DadoCandidatoView? dado) ? $"o dado '{dado.Nome}' ({descricao})" : semNome;
 
-    private static Dictionary<string, ConfiguracaoDerivacaoFato> DerivadosDoProcesso(ProcessoSeletivo processo) =>
+    private static Dictionary<string, ConfiguracaoDerivacaoDado> DerivadosDoProcesso(ProcessoSeletivo processo) =>
         processo.DerivacoesEfetivas()
-            .Where(r => DerivacoesDaOferta.Deriva(r.CodigoFato)
-                || processo.RegrasDerivacao.Any(g => string.Equals(g.CodigoFato, r.CodigoFato, StringComparison.Ordinal)))
-            .ToDictionary(static r => r.CodigoFato, StringComparer.Ordinal);
+            .Where(r => DerivacoesDaOferta.Deriva(r.CodigoDado)
+                || processo.RegrasDerivacao.Any(g => string.Equals(g.CodigoDado, r.CodigoDado, StringComparison.Ordinal)))
+            .ToDictionary(static r => r.CodigoDado, StringComparer.Ordinal);
 
     private static FieldError Recusa(string codigo, string codigoDoErro, string mensagem) =>
         new(PosicaoNoModelo.Campo, new DomainError(codigoDoErro, mensagem), Origem: codigo);
@@ -167,5 +167,5 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
 /// <summary>As derivações a copiar do catálogo e as recusas das que o processo precisa configurar antes.</summary>
 internal sealed record DerivacoesEscolhidas(List<ConfiguracaoDerivacaoInput> ACopiar, List<FieldError> Recusas);
 
-/// <summary>As derivações resolvidas contra o universo de fatos e as recusas das que não resolvem.</summary>
-internal sealed record DerivacoesResolvidas(List<ConfiguracaoDerivacaoFato> Derivacoes, List<FieldError> Recusas);
+/// <summary>As derivações resolvidas contra o universo de dados e as recusas das que não resolvem.</summary>
+internal sealed record DerivacoesResolvidas(List<ConfiguracaoDerivacaoDado> Derivacoes, List<FieldError> Recusas);

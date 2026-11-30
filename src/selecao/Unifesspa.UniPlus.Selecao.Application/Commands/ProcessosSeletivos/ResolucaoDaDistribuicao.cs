@@ -66,12 +66,12 @@ internal sealed class ResolucaoDaDistribuicao(
 
         _citacoesDoQuadroForaDaSelecao = await CitarAsModalidadesDoQuadroForaDaSelecaoAsync(cancellationToken).ConfigureAwait(false);
         RecusasDaForma = ConferirForma();
-        RecusasDaDeclaracao = ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(Declarada(), FatosDoCadastro());
+        RecusasDaDeclaracao = ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(Declarada(), DadosDoCadastro());
     }
 
     /// <summary>Cria a configuração, que monta o quadro: só quando a oferta não tem recusa alguma.</summary>
     internal Result<ConfiguracaoDistribuicaoVagas> Montar() =>
-        ConfiguracaoDistribuicaoVagas.Criar(pedido.OfertaCursoId, Declarada(), FatosDoCadastro());
+        ConfiguracaoDistribuicaoVagas.Criar(pedido.OfertaCursoId, Declarada(), DadosDoCadastro());
 
     private void Recusar(string campo, DomainError? erro)
     {
@@ -266,7 +266,7 @@ internal sealed class ResolucaoDaDistribuicao(
             : [.. Quadro.Where(static linha => linha.Quantidade is null).Select(static linha => linha.ModalidadeId)];
 
     // A oferta não encontrada não dá teto nem grupo de área do ENEM, e a regra recusada não dá rol.
-    private FatosDaOfertaNoCadastro FatosDoCadastro() => new()
+    private DadosDaOfertaNoCadastro DadosDoCadastro() => new()
     {
         VagasAnuaisAutorizadas = _oferta?.VagasAnuaisAutorizadas,
         ModalidadesAdmitidas = _regra is null ? null : ModalidadesAdmitidasDaDeclaracaoDaRegra.Extrair(_regra.DeclaracaoDaRegra),

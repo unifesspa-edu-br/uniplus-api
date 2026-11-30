@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.CatalogoDeProtecaoDeTeste;
 
 /// <summary>
-/// Monta o laudo médico complementar (tipo de documento) ou o fato "tem renda" no circuito de aprovação, solicitado por
+/// Monta o laudo médico complementar (tipo de documento) ou o dado "tem renda" no circuito de aprovação, solicitado por
 /// Isabella e, quando o cenário pede, com as manifestações técnicas de Kevin e de Lúcia, Gestores de proteção de dados.
 /// </summary>
 internal sealed class ItemSobAprovacaoBuilder
@@ -41,11 +41,11 @@ internal sealed class ItemSobAprovacaoBuilder
         return tipo;
     }
 
-    public FatoCandidato Fato()
+    public DadoCandidato Dado()
     {
-        FatoCandidato fato = NovoFato();
-        Preparar(fato.SolicitarAprovacaoDaProtecao, fato.Aprovacao, new ItemDaProtecao(CadastroDoCatalogo.Fato, fato.Id));
-        return fato;
+        DadoCandidato dado = NovoDado();
+        Preparar(dado.SolicitarAprovacaoDaProtecao, dado.Aprovacao, new ItemDaProtecao(CadastroDoCatalogo.Dado, dado.Id));
+        return dado;
     }
 
     private void Preparar(Func<string, DateTimeOffset, Result> solicitar, AprovacaoDaProtecao circuito, ItemDaProtecao item)

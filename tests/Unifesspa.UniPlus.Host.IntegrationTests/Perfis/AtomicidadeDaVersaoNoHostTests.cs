@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 /// <summary>
-/// A operação sobre o perfil é uma transação só: o fato, as decisões, os avisos e o outbox entram juntos ou nenhum
+/// A operação sobre o perfil é uma transação só: o dado, as decisões, os avisos e o outbox entram juntos ou nenhum
 /// entra. As falhas vêm do banco real, sem gancho no código de produção.
 /// </summary>
 [Collection(MonolitoDaInstalacaoCollection.Name)]
@@ -24,7 +24,7 @@ public sealed class AtomicidadeDaVersaoNoHostTests : AprovacaoDaVersaoNoHostTest
     {
     }
 
-    [Fact(DisplayName = "A remoção que falha não deixa fato, aviso nem e-mail no outbox")]
+    [Fact(DisplayName = "A remoção que falha não deixa dado, aviso nem e-mail no outbox")]
     public async Task RemocaoQueFalha_NaoDeixaNada()
     {
         await ResetarAsync();

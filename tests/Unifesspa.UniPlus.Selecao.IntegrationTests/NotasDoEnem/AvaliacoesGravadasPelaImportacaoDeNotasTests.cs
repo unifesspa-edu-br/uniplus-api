@@ -105,7 +105,7 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
     private static async Task AlterarEdicaoEOfertaAsync(UniPlusDbContext db, Cenario cenario)
     {
         await db.RespostasDaInscricao
-            .Where(r => r.InscricaoId == cenario.Inscricoes[2] && r.FatoCodigo == Unifesspa.UniPlus.Regras.Services.EdicaoDoEnem.Fato)
+            .Where(r => r.InscricaoId == cenario.Inscricoes[2] && r.DadoCodigo == Unifesspa.UniPlus.Regras.Services.EdicaoDoEnem.Dado)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ValorCodigo, "2024"));
         await db.Inscricoes.Where(i => i.Id == cenario.Inscricoes[1])
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.OfertaCursoSegundaOpcaoId, (Guid?)null));

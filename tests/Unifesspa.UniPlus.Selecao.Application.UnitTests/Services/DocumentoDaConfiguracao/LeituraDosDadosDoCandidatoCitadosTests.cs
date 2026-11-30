@@ -20,11 +20,11 @@ public sealed class LeituraDosDadosDoCandidatoCitadosTests
     private static readonly CodigosCitadosPorCadastro SemCodigos = new([], null, [], [], [], null, [], []);
     private static readonly (string Codigo, string Versao) CondicaoSobreDado = (RegraDeDesempate.CondicaoSobreDado.Codigo(), "v1");
 
-    private readonly IFatoCandidatoReader _catalogo = Substitute.For<IFatoCandidatoReader>();
+    private readonly IDadoCandidatoReader _catalogo = Substitute.For<IDadoCandidatoReader>();
 
     private LeituraDosDadosDoCandidatoCitados Leitura() => new(_catalogo);
 
-    private static FatoCandidatoView Dado(string codigo) => CenarioDosCriteriosDeDesempate.FatosDoCatalogo()[0] with { Codigo = codigo };
+    private static DadoCandidatoView Dado(string codigo) => CenarioDosCriteriosDeDesempate.DadosDoCatalogo()[0] with { Codigo = codigo };
 
     private void CatalogoTem(params string[] codigos) =>
         _catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns([.. codigos.Select(Dado)]);
@@ -88,7 +88,7 @@ public sealed class LeituraDosDadosDoCandidatoCitadosTests
         lidos.DadosDaColeta.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O dado que o catálogo não tem fica de fora, sem falha, e o que ele tem traz o fato e a cópia do catálogo")]
+    [Fact(DisplayName = "O dado que o catálogo não tem fica de fora, sem falha, e o que ele tem traz o dado e a cópia do catálogo")]
     public async Task DadoInexistente_FicaDeFora()
     {
         CatalogoTem("RENDA_FAMILIAR");
@@ -97,9 +97,9 @@ public sealed class LeituraDosDadosDoCandidatoCitadosTests
             SemCodigos with { DadosDoCandidato = ["RENDA_FAMILIAR", "DADO_QUE_NAO_EXISTE"] }, CancellationToken.None);
 
         lidos.DadosDaColeta.Keys.Should().Equal("RENDA_FAMILIAR");
-        lidos.DadosDaColeta["RENDA_FAMILIAR"].Fato.Codigo.Should().Be("RENDA_FAMILIAR");
-        lidos.DadosDaColeta["RENDA_FAMILIAR"].Fato.Dominio.Should().Be(TipoDoDado.SimOuNao);
+        lidos.DadosDaColeta["RENDA_FAMILIAR"].Dado.Codigo.Should().Be("RENDA_FAMILIAR");
+        lidos.DadosDaColeta["RENDA_FAMILIAR"].Dado.Dominio.Should().Be(TipoDoDado.SimOuNao);
         lidos.DadosDaColeta["RENDA_FAMILIAR"].Copia.ClassificacaoProtecao.Should().Be("PESSOAL");
-        lidos.DadosDaColeta["RENDA_FAMILIAR"].Copia.Descricao.Should().Be("Descrição do fato.");
+        lidos.DadosDaColeta["RENDA_FAMILIAR"].Copia.Descricao.Should().Be("Descrição do dado.");
     }
 }

@@ -153,8 +153,8 @@ public sealed class DecisoesDaProtecaoEndpointTests : HistoricoDaProtecaoTestBas
         const string Paulo = "paulo.conceicao";
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Fixture.Factory.Services, Paulo);
         await ConcessoesDeTeste.ConcederPermissoesAsync(
-            Fixture.Factory.Services, Paulo, PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoManter.Codigo,
-            PermissaoConfiguracao.FatosCandidatoConsultar.Codigo);
+            Fixture.Factory.Services, Paulo, PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoManter.Codigo,
+            PermissaoConfiguracao.DadosCandidatoConsultar.Codigo);
         using HttpClient client = Fixture.Factory.CreateClient();
 
         HttpResponseMessage resposta = await Enviar(client, HttpMethod.Get, $"{Base}/decisoes", new Persona(Paulo, "Paulo"));

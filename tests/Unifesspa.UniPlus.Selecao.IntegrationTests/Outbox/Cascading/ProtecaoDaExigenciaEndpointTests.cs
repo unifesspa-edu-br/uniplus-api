@@ -31,7 +31,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// A proteção do tipo de documento na exigência, pelo HTTP e com versões de verdade: a exigência
 /// copia a proteção do tipo ao ser gravada, a publicação e o fechamento da retificação recusam a
-/// que comprova um fato mais protegido que o tipo, e reclassificar o tipo depois não muda o que a
+/// que comprova um dado mais protegido que o tipo, e reclassificar o tipo depois não muda o que a
 /// exigência já copiou.
 /// </summary>
 [Collection(CascadingCollection.Name)]
@@ -39,8 +39,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Trait("Category", "OutboxCascading")]
 public sealed class ProtecaoDaExigenciaEndpointTests
 {
-    private const string FatoSensivel = "QUILOMBOLA";
-    private const string RecusaDeProtecao = "uniplus.selecao.processo_seletivo.exigencia_menos_protegida_que_fato_comprovado";
+    private const string DadoSensivel = "QUILOMBOLA";
+    private const string RecusaDeProtecao = "uniplus.selecao.processo_seletivo.exigencia_menos_protegida_que_dado_comprovado";
 
     private static readonly int PrimeiraOrdem = ConjuntoBasicoDaInscricao.Itens.Count;
 
@@ -48,10 +48,10 @@ public sealed class ProtecaoDaExigenciaEndpointTests
 
     public ProtecaoDaExigenciaEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
-    [Fact(DisplayName = "Publicação recusa a exigência pessoal que comprova fato sensível e aceita a sensível")]
-    public async Task Publicacao_ExigenciaMenosProtegidaQueOFato_Recusa()
+    [Fact(DisplayName = "Publicação recusa a exigência pessoal que comprova dado sensível e aceita a sensível")]
+    public async Task Publicacao_ExigenciaMenosProtegidaQueODado_Recusa()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Publicacao_ExigenciaMenosProtegidaQueOFato_Recusa));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Publicacao_ExigenciaMenosProtegidaQueODado_Recusa));
         Guid pessoal = await SemearTipoAsync(ClassificacaoDeProtecao.Pessoal, "ATESTADO_SIMPLES");
         Guid sensivel = await SemearTipoAsync(ClassificacaoDeProtecao.Sensivel, "LAUDO_MEDICO");
 
@@ -65,7 +65,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
     [Fact(DisplayName = "Tipo reclassificado para sensível entre a gravação e a publicação: a exigência publica sensível")]
     public async Task Publicacao_CongelaAProtecaoVigenteDoTipo()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Publicacao_CongelaAProtecaoVigenteDoTipo));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Publicacao_CongelaAProtecaoVigenteDoTipo));
         Guid tipo = await SemearTipoAsync(ClassificacaoDeProtecao.Pessoal, "ATESTADO_SIMPLES");
         await Aceito(ctx.PutExigenciaAsync(tipo));
 
@@ -77,10 +77,10 @@ public sealed class ProtecaoDaExigenciaEndpointTests
             .Should().Be("SENSIVEL");
     }
 
-    [Fact(DisplayName = "Tipo reclassificado para pessoal entre a gravação e a publicação: a publicação recusa o fato sensível comprovado")]
+    [Fact(DisplayName = "Tipo reclassificado para pessoal entre a gravação e a publicação: a publicação recusa o dado sensível comprovado")]
     public async Task Publicacao_TipoReclassificadoParaMenosProtegido_Recusa()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Publicacao_TipoReclassificadoParaMenosProtegido_Recusa));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Publicacao_TipoReclassificadoParaMenosProtegido_Recusa));
         Guid tipo = await SemearTipoAsync(ClassificacaoDeProtecao.Sensivel, "LAUDO_MEDICO");
         await Aceito(ctx.PutExigenciaAsync(tipo));
 
@@ -90,12 +90,12 @@ public sealed class ProtecaoDaExigenciaEndpointTests
     }
 
     [Fact(DisplayName = "Exigência pessoal que comprova a renda per capita (derivada) e o tipo de deficiência é recusada pelo tipo de deficiência")]
-    public async Task Publicacao_ComprovaFatoDerivadoEFatoSensivel_RecusaPeloSensivel()
+    public async Task Publicacao_ComprovaDadoDerivadoEDadoSensivel_RecusaPeloSensivel()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Publicacao_ComprovaFatoDerivadoEFatoSensivel_RecusaPeloSensivel));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Publicacao_ComprovaDadoDerivadoEDadoSensivel_RecusaPeloSensivel));
         Guid pessoal = await SemearTipoAsync(ClassificacaoDeProtecao.Pessoal, "DECLARACAO_RENDA_E_SAUDE");
 
-        await Aceito(ctx.PutExigenciaAsync(pessoal, comprova: ["RENDA_PER_CAPITA", FatoSensivel]));
+        await Aceito(ctx.PutExigenciaAsync(pessoal, comprova: ["RENDA_PER_CAPITA", DadoSensivel]));
 
         await DeveRecusarAsync(ctx.PublicarAsync(), RecusaDeProtecao);
     }
@@ -103,21 +103,21 @@ public sealed class ProtecaoDaExigenciaEndpointTests
     [Fact(DisplayName = "O painel de conformidade marca pendente o mesmo caso que a publicação recusa")]
     public async Task Painel_MarcaPendenteOQueAPublicacaoRecusa()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Painel_MarcaPendenteOQueAPublicacaoRecusa));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Painel_MarcaPendenteOQueAPublicacaoRecusa));
         Guid pessoal = await SemearTipoAsync(ClassificacaoDeProtecao.Pessoal, "DECLARACAO_RENDA_E_SAUDE");
-        await Aceito(ctx.PutExigenciaAsync(pessoal, comprova: ["RENDA_PER_CAPITA", FatoSensivel]));
+        await Aceito(ctx.PutExigenciaAsync(pessoal, comprova: ["RENDA_PER_CAPITA", DadoSensivel]));
 
         await DeveRecusarAsync(ctx.PublicarAsync(), RecusaDeProtecao);
         using JsonDocument painel = JsonDocument.Parse(await ctx.ObterConformidadeAsync());
         painel.RootElement.GetProperty("itens").EnumerateArray()
-            .Single(i => i.GetProperty("codigo").GetString() == "exigencia_menos_protegida_que_fato_comprovado")
+            .Single(i => i.GetProperty("codigo").GetString() == "exigencia_menos_protegida_que_dado_comprovado")
             .GetProperty("ok").GetBoolean().Should().BeFalse();
     }
 
     [Fact(DisplayName = "Reclassificar o tipo de documento depois da gravação não muda a exigência publicada")]
     public async Task ReclassificarOTipo_NaoMudaAExigenciaPublicada()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(ReclassificarOTipo_NaoMudaAExigenciaPublicada));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(ReclassificarOTipo_NaoMudaAExigenciaPublicada));
         Guid sensivel = await SemearTipoAsync(ClassificacaoDeProtecao.Sensivel, "LAUDO_MEDICO");
         await Aceito(ctx.PutExigenciaAsync(sensivel));
         await Aceito(ctx.PublicarAsync());
@@ -127,13 +127,13 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         using JsonDocument processo = JsonDocument.Parse(await ctx.ObterProcessoAsync());
         JsonElement exigencia = processo.RootElement.GetProperty("documentosExigidos").EnumerateArray().Single();
         ClassificacaoPublicada(exigencia).Should().Be("SENSIVEL");
-        exigencia.GetProperty("fatosComprovados").EnumerateArray().Select(static f => f.GetString()).Should().Equal(FatoSensivel);
+        exigencia.GetProperty("dadosComprovados").EnumerateArray().Select(static f => f.GetString()).Should().Equal(DadoSensivel);
     }
 
     [Fact(DisplayName = "A retificação do ato conserva a proteção sensível publicada, mesmo depois do rebaixamento no cadastro")]
     public async Task Retificacao_TipoReclassificado_ConservaAProtecaoPublicada()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Retificacao_TipoReclassificado_ConservaAProtecaoPublicada));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Retificacao_TipoReclassificado_ConservaAProtecaoPublicada));
         Guid tipo = await SemearTipoAsync(ClassificacaoDeProtecao.Sensivel, "LAUDO_MEDICO");
         await Aceito(ctx.PutExigenciaAsync(tipo));
         await Aceito(ctx.PublicarAsync());
@@ -166,10 +166,10 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         }
     }
 
-    [Fact(DisplayName = "A publicação recusa o tipo e o fato que aguardam a aprovação da proteção com as duas causas, sem a chave field")]
-    public async Task Publicacao_TipoEFatoComProtecaoPendente_RecusaComAsDuasCausasSemCampo()
+    [Fact(DisplayName = "A publicação recusa o tipo e o dado que aguardam a aprovação da proteção com as duas causas, sem a chave field")]
+    public async Task Publicacao_TipoEDadoComProtecaoPendente_RecusaComAsDuasCausasSemCampo()
     {
-        Contexto ctx = await ProcessoComFatoSensivelAsync(nameof(Publicacao_TipoEFatoComProtecaoPendente_RecusaComAsDuasCausasSemCampo));
+        Contexto ctx = await ProcessoComDadoSensivelAsync(nameof(Publicacao_TipoEDadoComProtecaoPendente_RecusaComAsDuasCausasSemCampo));
         Guid sensivel = await SemearTipoAsync(ClassificacaoDeProtecao.Sensivel, "LAUDO_MEDICO", "Laudo médico");
         await Aceito(ctx.PutExigenciaAsync(sensivel));
         await VoltarParaPendenteAsync(sensivel);
@@ -199,11 +199,11 @@ public sealed class ProtecaoDaExigenciaEndpointTests
             JsonElement[] causas = [.. problema.RootElement.GetProperty("errors").EnumerateArray()];
             causas.Select(static c => c.GetProperty("code").GetString()).Should().Equal(
                 "uniplus.selecao.processo_seletivo.tipo_documento_com_protecao_pendente",
-                "uniplus.selecao.processo_seletivo.fato_com_protecao_pendente");
+                "uniplus.selecao.processo_seletivo.dado_com_protecao_pendente");
             string[] mensagens = [.. causas.Select(static c => c.GetProperty("message").GetString()!)];
             mensagens[0].Should().StartWith("O tipo de documento 'Laudo médico', exigido pelo processo, aguarda a aprovação do Representante do controlador");
             mensagens[1].Should().StartWith("O dado do candidato 'Quilombola', usado pelo processo, aguarda a aprovação do Representante do controlador");
-            mensagens.Should().AllSatisfy(static m => m.Should().NotContain("LAUDO_MEDICO").And.NotContain(FatoSensivel));
+            mensagens.Should().AllSatisfy(static m => m.Should().NotContain("LAUDO_MEDICO").And.NotContain(DadoSensivel));
             causas.Any(static c => c.TryGetProperty("field", out JsonElement _)).Should().BeFalse("a causa do cadastro não aponta campo do pedido");
             problema.RootElement.GetProperty("code").GetString().Should().Be(causas[0].GetProperty("code").GetString());
         }
@@ -214,7 +214,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE configuracao.tipos_de_documento SET protecao_situacao = 'PENDENTE' WHERE id = {tipoId}");
-        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE configuracao.dados_do_candidato SET protecao_situacao = 'PENDENTE' WHERE codigo = {FatoSensivel}");
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE configuracao.dados_do_candidato SET protecao_situacao = 'PENDENTE' WHERE codigo = {DadoSensivel}");
     }
 
     private async Task<Guid> SemearTipoAsync(ClassificacaoDeProtecao classificacao, string prefixo, string? nome = null)
@@ -242,8 +242,8 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         await db.AprovarCatalogoAsync();
     }
 
-    /// <summary>Um processo publicável cuja inscrição coleta um fato sensível do catálogo.</summary>
-    private async Task<Contexto> ProcessoComFatoSensivelAsync(string nome)
+    /// <summary>Um processo publicável cuja inscrição coleta um dado sensível do catálogo.</summary>
+    private async Task<Contexto> ProcessoComDadoSensivelAsync(string nome)
     {
         CascadingApiFactory api = _fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
@@ -277,7 +277,7 @@ public sealed class ProtecaoDaExigenciaEndpointTests
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         using JsonDocument problema = JsonDocument.Parse(corpo);
         problema.RootElement.GetProperty("code").GetString().Should().Be(codigo, corpo);
-        problema.RootElement.GetProperty("detail").GetString().Should().Contain(FatoSensivel);
+        problema.RootElement.GetProperty("detail").GetString().Should().Contain(DadoSensivel);
     }
 
     private sealed record Contexto(CascadingApiFactory Api, HttpClient Client, Guid ProcessoId, Guid DocumentoEditalId, Guid FaseId)
@@ -289,22 +289,22 @@ public sealed class ProtecaoDaExigenciaEndpointTests
                 new { itens = new[] { ItemSensivel() } });
 
         private static object ItemSensivel() =>
-            FormularioDeInscricaoHttp.Item(FatoSensivel, PrimeiraOrdem, FatoSensivel, "SIM_OU_NAO", "NUNCA", paginaCodigo: FormularioDeInscricaoHttp.Secao);
+            FormularioDeInscricaoHttp.Item(DadoSensivel, PrimeiraOrdem, DadoSensivel, "SIM_OU_NAO", "NUNCA", paginaCodigo: FormularioDeInscricaoHttp.Secao);
 
         public Task<HttpResponseMessage> PutExigenciaAsync(Guid tipoDocumentoId, string[]? comprova = null) =>
             EnviarAsync(
                 HttpMethod.Put,
                 new Uri($"/api/selecao/processos-seletivos/{ProcessoId}/documentos-exigidos", UriKind.Relative),
-                new[] { new { forma = "DOCUMENTO", documento = DocumentoDaExigencia(tipoDocumentoId, comprova ?? [FatoSensivel]) } });
+                new[] { new { forma = "DOCUMENTO", documento = DocumentoDaExigencia(tipoDocumentoId, comprova ?? [DadoSensivel]) } });
 
-        private object DocumentoDaExigencia(Guid tipoDocumentoId, string[] fatosComprovados) => new
+        private object DocumentoDaExigencia(Guid tipoDocumentoId, string[] dadosComprovados) => new
         {
             tipoDocumento = new { id = tipoDocumentoId },
             momento = new { faseId = FaseId, formularioCodigo = "INSCRICAO" },
             aplicabilidade = new { tipo = "GERAL", condicoes = Array.Empty<object>() },
             indeferimento = new { obrigatorio = false, basesLegais = Array.Empty<object>() },
             requisitos = RequisitosDoDocumentoDeTeste.QualquerFormatoEmJson,
-            fatosComprovados,
+            dadosComprovados,
         };
 
         public Task<HttpResponseMessage> PublicarAsync() =>

@@ -26,7 +26,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly List<AtoDaProtecaoDoCatalogo> _registrados = [];
@@ -39,29 +39,29 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
         _tipos.ListarPendentesPorIdAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<TipoDocumento>)[.. pendentes.Where(t => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(t.Id))]);
 
-    private void PendentesDeFato(params FatoCandidato[] pendentes) =>
-        _fatos.ListarPendentesPorIdAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<FatoCandidato>)[.. pendentes.Where(f => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(f.Id))]);
+    private void PendentesDeDado(params DadoCandidato[] pendentes) =>
+        _dados.ListarPendentesPorIdAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<DadoCandidato>)[.. pendentes.Where(f => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(f.Id))]);
 
     private static ItemParaSolicitarDto Tipo(TipoDocumento tipo) => new("TIPO_DOCUMENTO", tipo.Id);
 
-    private static ItemParaSolicitarDto Fato(FatoCandidato fato) => new("DADO_DO_CANDIDATO", fato.Id);
+    private static ItemParaSolicitarDto Dado(DadoCandidato dado) => new("DADO_DO_CANDIDATO", dado.Id);
 
-    [Fact(DisplayName = "A solicitação leva os tipos e fatos pendentes e avisa cada titular da permissão de aprovar")]
+    [Fact(DisplayName = "A solicitação leva os tipos e dados pendentes e avisa cada titular da permissão de aprovar")]
     public async Task Handle_ReuneOsPendentesEAvisa()
     {
         TipoDocumento laudo = NovoTipo();
         TipoDocumento comprovante = NovoTipo("COMPROVANTE_RESIDENCIA", "Comprovante de residência");
-        FatoCandidato fato = NovoFato();
+        DadoCandidato dado = NovoDado();
         PendentesDeTipo(laudo, comprovante);
-        PendentesDeFato(fato);
+        PendentesDeDado(dado);
 
         (Result<SolicitacaoDaProtecaoDto> resposta, IEnumerable<object> mensagens) = await EnviarAsync(
-            VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.FatosCandidatoManter),
-            new[] { Caroline, "leandro.viana@unifesspa.edu.br" }, Tipo(laudo), Tipo(comprovante), Fato(fato));
+            VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.DadosCandidatoManter),
+            new[] { Caroline, "leandro.viana@unifesspa.edu.br" }, Tipo(laudo), Tipo(comprovante), Dado(dado));
 
         resposta.Value.Should().Be(new SolicitacaoDaProtecaoDto(2, 1));
-        DevemEstarSolicitadas(laudo.Aprovacao, comprovante.Aprovacao, fato.Aprovacao);
+        DevemEstarSolicitadas(laudo.Aprovacao, comprovante.Aprovacao, dado.Aprovacao);
         mensagens.Should().AllBeOfType<EnviarEmail>().Which.Select(m => m.Destinatario).Should().BeEquivalentTo(Caroline, "leandro.viana@unifesspa.edu.br");
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -74,7 +74,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     {
         TipoDocumento laudo = NovoTipo();
         PendentesDeTipo(laudo);
-        PendentesDeFato();
+        PendentesDeDado();
 
         (_, IEnumerable<object> mensagens) = await EnviarAsync(VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), new[] { Caroline }, Tipo(laudo));
 
@@ -88,18 +88,18 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     {
         TipoDocumento laudo = NovoTipo();
         TipoDocumento comprovante = NovoTipo("COMPROVANTE_RESIDENCIA", "Comprovante de residência");
-        FatoCandidato fato = NovoFato();
+        DadoCandidato dado = NovoDado();
         PendentesDeTipo(laudo, comprovante);
-        PendentesDeFato(fato);
+        PendentesDeDado(dado);
 
         (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(
-            VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.FatosCandidatoManter), new[] { Caroline }, Tipo(laudo));
+            VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.DadosCandidatoManter), new[] { Caroline }, Tipo(laudo));
 
         resposta.Value.Should().Be(new SolicitacaoDaProtecaoDto(1, 0));
         laudo.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Solicitada);
         comprovante.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Pendente);
-        fato.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Pendente);
-        await _fatos.DidNotReceiveWithAnyArgs().ListarPendentesPorIdAsync(default!, default);
+        dado.Aprovacao.Situacao.Should().Be(SituacaoDaAprovacao.Pendente);
+        await _dados.DidNotReceiveWithAnyArgs().ListarPendentesPorIdAsync(default!, default);
     }
 
     [Fact(DisplayName = "O item repetido na lista conta uma vez")]
@@ -119,15 +119,15 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     public async Task Handle_ItemDeCadastroSemPermissao_Recusa()
     {
         TipoDocumento laudo = NovoTipo();
-        FatoCandidato fato = NovoFato();
+        DadoCandidato dado = NovoDado();
 
         IVerificadorDeAcesso verificador = VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter);
-        (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(verificador, new[] { Caroline }, Tipo(laudo), Fato(fato));
+        (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(verificador, new[] { Caroline }, Tipo(laudo), Dado(dado));
 
         resposta.Error!.Code.Should().Be(ProtecaoDoCatalogoErrorCodes.SemPermissaoNoCatalogo);
         await _tipos.DidNotReceiveWithAnyArgs().ListarPendentesPorIdAsync(default!, default);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
-        NegativasRegistradas(verificador).Should().Equal(PermissaoConfiguracao.FatosCandidatoManter.Codigo);
+        NegativasRegistradas(verificador).Should().Equal(PermissaoConfiguracao.DadosCandidatoManter.Codigo);
     }
 
     [Fact(DisplayName = "A lista vazia é recusada com código próprio")]
@@ -189,10 +189,10 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
         resposta.Error!.Code.Should().Be(ProtecaoDoCatalogoErrorCodes.SemPermissaoNoCatalogo);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
         NegativasRegistradas(verificador).Should().BeEquivalentTo(
-            [PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoManter.Codigo]);
+            [PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoManter.Codigo]);
     }
 
-    [Fact(DisplayName = "Sem nenhuma das quatro permissões do catálogo de tipos de documento e de fatos do candidato, as quatro negativas são registradas uma vez só")]
+    [Fact(DisplayName = "Sem nenhuma das quatro permissões do catálogo de tipos de documento e de dados do candidato, as quatro negativas são registradas uma vez só")]
     public async Task Handle_SemNenhumaPermissao_RegistraAsQuatroNegativasUmaVez()
     {
         IVerificadorDeAcesso verificador = VerificadorCom();
@@ -202,7 +202,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
         NegativasRegistradas(verificador).Should().HaveCount(4);
     }
 
-    [Fact(DisplayName = "Quem só consulta a proteção do catálogo de tipos de documento e de fatos do candidato não solicita: a recusa grava as negativas dos dois cadastros")]
+    [Fact(DisplayName = "Quem só consulta a proteção do catálogo de tipos de documento e de dados do candidato não solicita: a recusa grava as negativas dos dois cadastros")]
     public async Task Handle_SoConsulta_Recusa()
     {
         IVerificadorDeAcesso verificador = VerificadorCom(PermissaoConfiguracao.ProtecaoDoCatalogoConsultar);
@@ -211,7 +211,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 
         resposta.Error!.Code.Should().Be(ProtecaoDoCatalogoErrorCodes.SemPermissaoNoCatalogo);
         NegativasRegistradas(verificador).Should().BeEquivalentTo(
-            PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoManter.Codigo);
+            PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoManter.Codigo);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -246,7 +246,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     {
         TipoDocumento laudo = NovoTipo();
         PendentesDeTipo(laudo);
-        PendentesDeFato();
+        PendentesDeDado();
 
         (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), Array.Empty<string>(), Tipo(laudo));
@@ -261,7 +261,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     {
         TipoDocumento laudo = NovoTipo();
         PendentesDeTipo(laudo);
-        PendentesDeFato();
+        PendentesDeDado();
 
         (Result<SolicitacaoDaProtecaoDto> resposta, _) = await EnviarAsync(
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), new[] { "sem-arroba", " " }, Tipo(laudo));
@@ -278,7 +278,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
         TipoDocumento jaSolicitado = NovoTipo("COMPROVANTE_RESIDENCIA", "Comprovante de residência");
         jaSolicitado.SolicitarAprovacaoDaProtecao(Isabella, Agora);
         PendentesDeTipo(pendente, jaSolicitado);
-        PendentesDeFato();
+        PendentesDeDado();
 
         (Result<SolicitacaoDaProtecaoDto> resposta, IEnumerable<object> mensagens) = await EnviarAsync(
             VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter), new[] { Caroline }, Tipo(pendente), Tipo(jaSolicitado));
@@ -294,17 +294,17 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
     {
         TipoDocumento laudo = NovoTipo();
         TipoDocumento comprovante = NovoTipo("COMPROVANTE_RESIDENCIA", "Comprovante de residência");
-        FatoCandidato fato = NovoFato();
+        DadoCandidato dado = NovoDado();
         PendentesDeTipo(laudo, comprovante);
-        PendentesDeFato(fato);
+        PendentesDeDado(dado);
 
         await EnviarAsync(
-            VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.FatosCandidatoManter), new[] { Caroline }, Tipo(laudo), Tipo(comprovante), Fato(fato));
+            VerificadorCom(PermissaoConfiguracao.TiposDocumentoManter, PermissaoConfiguracao.DadosCandidatoManter), new[] { Caroline }, Tipo(laudo), Tipo(comprovante), Dado(dado));
 
         AtoDaProtecaoDoCatalogo[] registrados = AtosRegistrados();
         registrados.Should().HaveCount(3).And.OnlyContain(static a => EhASolicitacaoDaIsabella(a));
         registrados.Select(a => (a.Cadastro, a.ItemId, a.ItemCodigo)).Should().BeEquivalentTo(
-            [(CadastroDoCatalogo.TipoDocumento, laudo.Id, "LAUDO_MEDICO_COMPLEMENTAR"), (CadastroDoCatalogo.TipoDocumento, comprovante.Id, "COMPROVANTE_RESIDENCIA"), (CadastroDoCatalogo.Fato, fato.Id, "TEM_RENDA")]);
+            [(CadastroDoCatalogo.TipoDocumento, laudo.Id, "LAUDO_MEDICO_COMPLEMENTAR"), (CadastroDoCatalogo.TipoDocumento, comprovante.Id, "COMPROVANTE_RESIDENCIA"), (CadastroDoCatalogo.Dado, dado.Id, "TEM_RENDA")]);
     }
 
     private AtoDaProtecaoDoCatalogo[] AtosRegistrados() => [.. _registrados];
@@ -349,7 +349,7 @@ public sealed class SolicitarAprovacaoDaProtecaoCommandHandlerTests
 
         return SolicitarAprovacaoDaProtecaoCommandHandler.Handle(
             new SolicitarAprovacaoDaProtecaoCommand(itens),
-            new SolicitacaoDaProtecaoDoCatalogo(_tipos, _fatos, _atos, _unitOfWork, titulares, Relogio()),
+            new SolicitacaoDaProtecaoDoCatalogo(_tipos, _dados, _atos, _unitOfWork, titulares, Relogio()),
             verificador,
             UsuarioIsabella(),
             CancellationToken.None);

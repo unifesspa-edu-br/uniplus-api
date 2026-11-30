@@ -25,7 +25,7 @@ internal sealed record DimensoesDasSementesDoModelo(
     private static int Maior<T>(IEnumerable<T> origem, Func<T, int?> medida) =>
         origem.Select(medida).Max() ?? 0;
 
-    private static IEnumerable<FatoColetadoInput> TodosOsItens(IEnumerable<ConteudoDoModeloInput> modelos) =>
+    private static IEnumerable<DadoColetadoInput> TodosOsItens(IEnumerable<ConteudoDoModeloInput> modelos) =>
         modelos.SelectMany(static m => (m.Itens ?? []).Concat((m.Grupos ?? []).SelectMany(static g => g.Subitens ?? [])));
 
     private static IEnumerable<RestricaoValorInput> RestricoesDeValor(IEnumerable<ConteudoDoModeloInput> modelos) =>

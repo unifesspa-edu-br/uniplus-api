@@ -36,7 +36,7 @@ public sealed class ItemDocumentoExigidoInputValidator : AbstractValidator<ItemD
 }
 
 /// <summary>
-/// Forma de uma condição do gatilho: cláusula informada, fato, operador do catálogo e valor. A cláusula negativa é recusada
+/// Forma de uma condição do gatilho: cláusula informada, dado, operador do catálogo e valor. A cláusula negativa é recusada
 /// por <c>CondicaoGatilho.Criar</c>, e não aqui, para que a regra tenha uma só fonte.
 /// </summary>
 public sealed class CondicaoGatilhoInputValidator : AbstractValidator<CondicaoGatilhoInput>
@@ -46,7 +46,7 @@ public sealed class CondicaoGatilhoInputValidator : AbstractValidator<CondicaoGa
     public CondicaoGatilhoInputValidator()
     {
         RuleFor(c => c.Clausula).NotNull().WithMessage("Informe a cláusula da condição.");
-        RuleFor(c => c.Fato).NotEmpty().WithMessage("O fato da condição é obrigatório.");
+        RuleFor(c => c.Dado).NotEmpty().WithMessage("O dado da condição é obrigatório.");
         RuleFor(c => c.Operador)
             .Must(static codigo => CatalogoDe<Operador>.TentarObter(codigo, out _))
             .WithMessage($"Operador deve ser um de: {CodigosDosOperadores}.");

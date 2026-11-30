@@ -134,7 +134,7 @@ public sealed class ModalidadesDaConsultaDaInscricaoTests
         comCotas.Itens.Single(static m => m.Codigo == "AC").Nome.Should().Be("Ampla concorrência");
         semCotas.Itens.Select(static m => m.Codigo).Should().Equal("AC");
         semOrigem.Situacao!.Codigo.Should().Be("FALTA_RESPONDER");
-        semOrigem.Pendencias.Select(static p => p.FatoCodigo).Should().Equal(OrigemEscolar.FatoFormaDeConclusao, OrigemEscolar.FatoOndeCursou);
+        semOrigem.Pendencias.Select(static p => p.DadoCodigo).Should().Equal(OrigemEscolar.DadoFormaDeConclusao, OrigemEscolar.DadoOndeCursou);
     }
 
     [Fact(DisplayName = "Pessoa com deficiência que optou pelas cotas concorre à AC, a LI_EP, a LI_PCD e também à AC_PCD, sobre a versão publicada")]

@@ -17,8 +17,8 @@ public sealed class VocabularioRecusadoNoEnvelopeTests
         JsonObject item = JsonNode.Parse("""{"codigoDoDado":"EXEMPLO_DERIVADO_REPETIDO","regras":[{"ordem":0,"contribui":null,"quando":null}]}""")!.AsObject();
         JsonObject documento = new() { ["calculosDosDados"] = new JsonArray(item, item.DeepClone()) };
         LeitorEnvelope leitor = new();
-        IReadOnlyList<ConfiguracaoDerivacaoFato> regras = LeituraDaDerivacao.LerRegrasDerivacao(leitor, documento);
-        DomainError erro = ConferenciaDoVocabularioDeFatos.ConferirDerivados(regras, [], [], [])!;
+        IReadOnlyList<ConfiguracaoDerivacaoDado> regras = LeituraDaDerivacao.LerRegrasDerivacao(leitor, documento);
+        DomainError erro = ConferenciaDoVocabularioDeDados.ConferirDerivados(regras, [], [], [])!;
         leitor.Propagar<object>(erro);
         FieldError causa = leitor.Falha<object>().Errors.Should().ContainSingle().Subject;
         causa.Error.Code.Should().Be("EnvelopeCodec.EnvelopeMalformado");

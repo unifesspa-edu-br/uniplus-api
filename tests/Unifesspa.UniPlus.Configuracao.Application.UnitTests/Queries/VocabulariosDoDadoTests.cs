@@ -50,13 +50,13 @@ public sealed class VocabulariosDoDadoTests
     [Fact]
     public void TentarObter_OrigemAntiga_Recusa()
     {
-        CatalogoDe<OrigemFato>.TentarObter("DERIVADO", out _).Should().BeFalse();
+        CatalogoDe<OrigemDado>.TentarObter("DERIVADO", out _).Should().BeFalse();
     }
 
     [Fact]
     public void Serializar_Dado_DevolveTipoEQuantidadeComCodigoERotulo()
     {
-        FatoCandidatoView dado = DadoDoCandidatoBuilder.Construir();
+        DadoCandidatoView dado = DadoDoCandidatoBuilder.Construir();
         JsonNode json = JsonSerializer.SerializeToNode(dado, JsonSerializerOptions.Web)!;
         json["dominio"]!["codigo"]!.ToString().Should().Be("OPCAO");
         json["dominio"]!["rotulo"]!.ToString().Should().Be("Opção");

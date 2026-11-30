@@ -53,7 +53,7 @@ public sealed class AplicarModeloDeIsencaoDaTaxaTests
         pedido.Obrigatorio.Should().BeFalse("o pedido de isenção é facultativo");
         pedido.ModeloDeOrigem.Should().NotBeNull();
         processo.Campos.Should().ContainSingle(c =>
-            c.FatoCodigo == IsencaoPorCarenciaSocioeconomica.FatoRenda && c.FormularioId == pedido.Id);
+            c.DadoCodigo == IsencaoPorCarenciaSocioeconomica.DadoRenda && c.FormularioId == pedido.Id);
     }
 
     private async Task<ProcessoSeletivo> LerComFormulariosECamposAsync(Guid processoId)
@@ -92,8 +92,8 @@ public sealed class AplicarModeloDeIsencaoDaTaxaTests
         int ordem = FormularioDeTeste.PrimeiraOrdemDeInscricao;
         Result itens = processo.DefinirItens(
         [
-            PerguntaDeEscolhaUnica(OrigemEscolar.FatoFormaDeConclusao, ordem, "Como você concluiu o ensino médio?"),
-            PerguntaDeEscolhaUnica(OrigemEscolar.FatoOndeCursou, ordem + 1, "Onde você cursou o ensino médio?"),
+            PerguntaDeEscolhaUnica(OrigemEscolar.DadoFormaDeConclusao, ordem, "Como você concluiu o ensino médio?"),
+            PerguntaDeEscolhaUnica(OrigemEscolar.DadoOndeCursou, ordem + 1, "Onde você cursou o ensino médio?"),
         ]);
         itens.IsSuccess.Should().BeTrue(itens.Error?.Message);
     }
@@ -106,8 +106,8 @@ public sealed class AplicarModeloDeIsencaoDaTaxaTests
         taxaDefinida.IsSuccess.Should().BeTrue(taxaDefinida.Error?.Message);
     }
 
-    private static FatoColetado PerguntaDeEscolhaUnica(string fatoCodigo, int ordem, string rotulo) =>
-        FatoColetadoDeTeste.Coletando(fatoCodigo, ordem)
+    private static DadoColetado PerguntaDeEscolhaUnica(string dadoCodigo, int ordem, string rotulo) =>
+        DadoColetadoDeTeste.Coletando(dadoCodigo, ordem)
             .ComRotulo(rotulo)
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

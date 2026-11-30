@@ -64,7 +64,7 @@ public sealed class CorpoDoCadastroDeModeloDeFormularioTests(ITestOutputHelper s
 
     private static List<ConteudoDoModeloInput> ConteudosDosModelosSemeados()
     {
-        Dictionary<string, string> formatos = FatoCandidatoSeed.Itens
+        Dictionary<string, string> formatos = DadoCandidatoSeed.Itens
             .Where(static f => f.Formato is not null)
             .ToDictionary(static f => f.Codigo, static f => f.Formato!.Value.Codigo(), StringComparer.Ordinal);
 

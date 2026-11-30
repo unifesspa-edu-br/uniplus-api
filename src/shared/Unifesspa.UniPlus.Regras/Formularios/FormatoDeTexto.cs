@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// A resposta do campo de texto está no formato que o fato declara no catálogo (ADR-0136): o tipo de
+/// A resposta do campo de texto está no formato que o dado declara no catálogo (ADR-0136): o tipo de
 /// valor do Kernel confere CPF, e-mail, telefone, CEP e nome de pessoa, e o texto livre aceita
 /// qualquer texto. Não é restrição que o administrador declara no item: vem do formato do campo, e a
 /// avaliação a confere junto das restrições dele, para o interpretador do front não ser mais rígido

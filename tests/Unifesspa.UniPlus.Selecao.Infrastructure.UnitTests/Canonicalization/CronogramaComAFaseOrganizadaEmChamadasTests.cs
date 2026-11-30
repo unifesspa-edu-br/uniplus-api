@@ -21,7 +21,7 @@ public sealed class CronogramaComAFaseOrganizadaEmChamadasTests
 {
     private const string Chave = "organizadaEmChamadas";
 
-    private static FaseCronograma Fase(bool organizada, ReferenciaTemporalFatos? referencia = null) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    private static FaseCronograma Fase(bool organizada, ReferenciaTemporalDados? referencia = null) => FaseCronograma.Reidratar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         new Guid("6666aaaa-0000-4000-8000-000000000003"),
         OrigensDoTipoDeFaseDeTeste.Da(
             new Guid("4444dddd-0000-4000-8000-000000000003"), "HABILITACAO", OrigemDataFase.NoEdital,
@@ -54,7 +54,7 @@ public sealed class CronogramaComAFaseOrganizadaEmChamadasTests
     [Fact]
     public void Fase_ComReferenciaTemporal_GravaERestauraReferencia()
     {
-        ReferenciaTemporalFatos referencia = ReferenciaTemporalFatos.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value!;
+        ReferenciaTemporalDados referencia = ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 2, 1), null).Value!;
         JsonObject item = SacarFase(Fase(false, referencia));
 
         LeitorEnvelope leitor = Ler(item, out IReadOnlyList<FaseCronograma> fases);

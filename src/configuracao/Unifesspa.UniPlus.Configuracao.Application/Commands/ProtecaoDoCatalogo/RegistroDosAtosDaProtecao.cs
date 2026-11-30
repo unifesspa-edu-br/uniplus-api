@@ -19,10 +19,10 @@ internal static class RegistroDosAtosDaProtecao
         atos.Adicionar(AtoDaProtecaoDoCatalogo.Registrar(new TipoSobAprovacao(tipo).Retrato(), ato, ator, em));
     }
 
-    public static void Registrar(this IAtoDaProtecaoDoCatalogoRepository atos, FatoCandidato fato, AtoDaProtecao ato, AtorDoAto ator, DateTimeOffset em)
+    public static void Registrar(this IAtoDaProtecaoDoCatalogoRepository atos, DadoCandidato dado, AtoDaProtecao ato, AtorDoAto ator, DateTimeOffset em)
     {
         ArgumentNullException.ThrowIfNull(atos);
 
-        atos.Adicionar(AtoDaProtecaoDoCatalogo.Registrar(new FatoSobAprovacao(fato).Retrato(), ato, ator, em));
+        atos.Adicionar(AtoDaProtecaoDoCatalogo.Registrar(new DadoSobAprovacao(dado).Retrato(), ato, ator, em));
     }
 }

@@ -43,7 +43,7 @@ public sealed class UltimoRepresentanteNoHostTests : UltimoRepresentanteNoHostTe
         (await VigentesAsync()).Should().Equal(Leandro.ContaId.ToString());
     }
 
-    // As duas revogações correm de fato sobrepostas: a transação do teste segura a trava do papel até o banco registrar
+    // As duas revogações correm de dado sobrepostas: a transação do teste segura a trava do papel até o banco registrar
     // as duas em espera. Sem a conferência sob essa trava, as duas passariam e a instituição ficaria sem Representante.
     [Fact(DisplayName = "Duas revogações simultâneas dos dois últimos Representantes: uma passa, a outra é recusada, e sobra exatamente um")]
     public async Task RevogacoesSimultaneas_SobraExatamenteUm()

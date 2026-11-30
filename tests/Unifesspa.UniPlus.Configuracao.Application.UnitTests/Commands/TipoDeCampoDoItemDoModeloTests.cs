@@ -50,7 +50,7 @@ public sealed class TipoDeCampoDoItemDoModeloTests
     [Fact(DisplayName = "Tipo de campo desconhecido acumula com a recusa da obrigatoriedade do mesmo item")]
     public void Ler_TipoDesconhecidoEObrigatoriedadeInvalida_AcumulaAsDuas()
     {
-        FatoColetadoInput item = Campo("texto").ComObrigatoriedade("TALVEZ").Construir();
+        DadoColetadoInput item = Campo("texto").ComObrigatoriedade("TALVEZ").Construir();
 
         LeituraDoConteudo leitura = new(SemFormatos);
         leitura.Ler(Conteudo(item));
@@ -81,11 +81,11 @@ public sealed class TipoDeCampoDoItemDoModeloTests
         lido.Itens.Should().BeEmpty();
     }
 
-    private static ConteudoDoModeloInput Conteudo(FatoColetadoInput item) =>
+    private static ConteudoDoModeloInput Conteudo(DadoColetadoInput item) =>
         new(null, [item], [], [], [], "Habilitação");
 
-    private static FatoColetadoInput Item(string? tipoDeCampo) => Campo(tipoDeCampo).Construir();
+    private static DadoColetadoInput Item(string? tipoDeCampo) => Campo(tipoDeCampo).Construir();
 
-    private static EntradaDoFatoColetadoDeTeste Campo(string? tipoDeCampo) =>
-        EntradaDoFatoColetadoDeTeste.Coletando("CERTIFICADO").ComRotulo("Certificado").DoTipo(tipoDeCampo);
+    private static EntradaDoDadoColetadoDeTeste Campo(string? tipoDeCampo) =>
+        EntradaDoDadoColetadoDeTeste.Coletando("CERTIFICADO").ComRotulo("Certificado").DoTipo(tipoDeCampo);
 }

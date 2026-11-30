@@ -40,7 +40,7 @@ public sealed class DadosComprovadosNoEsquemaTests
     [Fact(DisplayName = "O código acima do limite do domínio é recusado pela forma, no item, sem repetir o texto")]
     public void Ler_CodigoAcimaDoLimite_RecusaNoItem()
     {
-        string codigo = new('A', FatoDoCatalogo.CodigoMaxLength + 1);
+        string codigo = new('A', DadoDoCatalogo.CodigoMaxLength + 1);
 
         Result<DocumentoLido> resultado = Ler($"[\"{codigo}\"]");
 
@@ -53,7 +53,7 @@ public sealed class DadosComprovadosNoEsquemaTests
 
     [Fact(DisplayName = "O código com exatamente o limite do domínio é aceito")]
     public void Ler_CodigoNoLimite_EAceito() =>
-        Ler($"[\"{new string('A', FatoDoCatalogo.CodigoMaxLength)}\"]").IsSuccess.Should().BeTrue();
+        Ler($"[\"{new string('A', DadoDoCatalogo.CodigoMaxLength)}\"]").IsSuccess.Should().BeTrue();
 
     private static Result<DocumentoLido> Ler(string dadosComprovados) => Leitura.Ler($$"""
         { "formato": "uniplus.selecao.configuracao", "versaoFormato": 1,

@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 /// </summary>
 /// <remarks>
 /// O dado derivado que nenhum item do processo usa continua no envelope, congelado como a versão vigente o tem, mas não
-/// bloqueia: o que barra é a proteção que o processo de fato depende.
+/// bloqueia: o que barra é a proteção que o processo de dado depende.
 /// </remarks>
 internal static class ConferenciaDaAprovacaoDaProtecao
 {
@@ -33,16 +33,16 @@ internal static class ConferenciaDaAprovacaoDaProtecao
     public static Result Conferir(
         ProcessoSeletivo processo,
         IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos,
-        IReadOnlyList<FatoCandidatoView> catalogoDeFatos)
+        IReadOnlyList<DadoCandidatoView> catalogoDeDados)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(tiposVivos);
-        ArgumentNullException.ThrowIfNull(catalogoDeFatos);
+        ArgumentNullException.ThrowIfNull(catalogoDeDados);
 
         List<FieldError> erros =
         [
             .. PendenciasDosTiposDeDocumento(processo, tiposVivos),
-            .. PendenciasDosDados(processo, catalogoDeFatos),
+            .. PendenciasDosDados(processo, catalogoDeDados),
         ];
 
         return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
@@ -63,12 +63,12 @@ internal static class ConferenciaDaAprovacaoDaProtecao
 
     /// <summary>Os dados do candidato que o processo usa e que aguardam a aprovação; o código do dado vai em <c>Origem</c>.</summary>
     public static IEnumerable<FieldError> PendenciasDosDados(
-        ProcessoSeletivo processo, IReadOnlyList<FatoCandidatoView> catalogoDeFatos)
+        ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogoDeDados)
     {
-        HashSet<string> usados = new(ReferenciasVivas.Vinculos(processo.Declaracao()).Fatos, StringComparer.Ordinal);
-        usados.UnionWith(processo.DocumentosExigidos.SelectMany(static d => d.FatosComprovados));
+        HashSet<string> usados = new(ReferenciasVivas.Vinculos(processo.Declaracao()).Dados, StringComparer.Ordinal);
+        usados.UnionWith(processo.DocumentosExigidos.SelectMany(static d => d.DadosComprovados));
 
-        return catalogoDeFatos
+        return catalogoDeDados
             .Where(f => !f.ProtecaoAprovada && usados.Contains(f.Codigo))
             .OrderBy(static f => f.Codigo, StringComparer.Ordinal)
             .Select(DadoUsadoPendente);
@@ -85,9 +85,9 @@ internal static class ConferenciaDaAprovacaoDaProtecao
             $"O tipo de documento '{tipo.Nome}', exigido pelo processo, aguarda a aprovação do Representante do controlador, "
             + $"e o processo só pode ser publicado ou retificado depois dela. {OrientacaoDaAprovacao}ou troque o tipo de documento da exigência."), Origem: tipo.Codigo);
 
-    private static FieldError DadoUsadoPendente(FatoCandidatoView dado) =>
+    private static FieldError DadoUsadoPendente(DadoCandidatoView dado) =>
         new(null, new DomainError(
-            ProcessoSeletivoErrorCodes.FatoComProtecaoPendente,
+            ProcessoSeletivoErrorCodes.DadoComProtecaoPendente,
             $"O dado do candidato '{dado.Nome}', usado pelo processo, aguarda a aprovação do Representante do controlador, "
             + $"e o processo só pode ser publicado ou retificado depois dela. {OrientacaoDaAprovacao}"
             + "ou retire o dado do formulário, da regra, da condição ou da exigência de documento que o usa."), Origem: dado.Codigo);

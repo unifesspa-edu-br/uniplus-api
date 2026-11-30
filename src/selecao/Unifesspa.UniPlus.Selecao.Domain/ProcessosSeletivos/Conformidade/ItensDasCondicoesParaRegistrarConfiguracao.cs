@@ -10,8 +10,8 @@ internal static class ItensDasCondicoesParaRegistrarConfiguracao
 {
     internal static IReadOnlyList<ItemConformidade> Avaliar(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros) =>
     [
-        .. ItensDasExigenciasDocumentais.Avaliar(configuracao, cadastros.FatosDeModalidade, cadastros.Protecao),
-        .. ItensDaColetaDeFatos.Avaliar(configuracao, cadastros),
+        .. ItensDasExigenciasDocumentais.Avaliar(configuracao, cadastros.DadosDeModalidade, cadastros.Protecao),
+        .. ItensDaColetaDeDados.Avaliar(configuracao, cadastros),
         .. ItensDosFormularios.Avaliar(configuracao),
         .. ItensDaDistribuicaoDeVagas.Avaliar(configuracao),
         .. ItensDoDesempate.Avaliar(configuracao),

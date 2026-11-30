@@ -35,7 +35,7 @@ internal static class LigacaoAoFormulario
     public static FormularioProcesso FormularioNaFase(PapelDoFormularioDeTeste papel, FaseCronograma fase) =>
         FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(papel, fase.Id), CronogramaDoProcesso.Do([fase]), null, FormularioDeTeste.Paginas(papel)).Value!;
 
-    public static FatoColetado Em(this FatoColetado item, FormularioProcesso formulario)
+    public static DadoColetado Em(this DadoColetado item, FormularioProcesso formulario)
     {
         item.VincularFormulario(formulario);
         return item;
@@ -53,6 +53,6 @@ internal static class LigacaoAoFormulario
         return termo;
     }
 
-    public static IReadOnlyList<FatoColetado> Em(this IEnumerable<FatoColetado> itens, FormularioProcesso formulario) =>
+    public static IReadOnlyList<DadoColetado> Em(this IEnumerable<DadoColetado> itens, FormularioProcesso formulario) =>
         [.. itens.Select(item => item.Em(formulario))];
 }

@@ -32,7 +32,7 @@ internal static class FormularioDoEnvioDeTeste
 
     /// <summary>
     /// As respostas do conjunto básico do candidato: toda inscrição
-    /// coleta esses fatos na seção reservada, então o veredito de submissão só passa quando todos
+    /// coleta esses dados na seção reservada, então o veredito de submissão só passa quando todos
     /// os obrigatórios estão preenchidos — não só o item que o teste declara além do básico.
     /// Escolhas que mantêm os condicionais fora de obrigatoriedade: nacionalidade NATO (sem
     /// documento de estrangeiro), órgão emissor da lista (sem o nome do outro órgão), não deseja nome
@@ -98,7 +98,7 @@ internal static class FormularioDoEnvioDeTeste
     /// <paramref name="ajustar"/> muda o processo antes de a versão o congelar.
     /// </summary>
     internal static (VersaoConfiguracao Versao, ConfiguracaoPublicada Configuracao, VersaoTermoEscolhida Termo) MontarVersaoComItemObrigatorioETermo(
-        IReadOnlyList<FatoColetado>? outrosItens = null, IReadOnlyList<GrupoColetado>? grupos = null, Action<ProcessoSeletivo>? ajustar = null,
+        IReadOnlyList<DadoColetado>? outrosItens = null, IReadOnlyList<GrupoColetado>? grupos = null, Action<ProcessoSeletivo>? ajustar = null,
         Func<ProcessoSeletivo, (IReadOnlyList<DocumentoExigido> Documentos, IReadOnlyList<RegraDeComprovacao> Nos)>? exigencias = null)
     {
         VersaoTermoEscolhida versaoDoTermo = new(
@@ -108,13 +108,13 @@ internal static class FormularioDoEnvioDeTeste
         Result itensDefinidos = processoBase.DefinirItens([ItemApelidoObrigatorio(), .. outrosItens ?? []], grupos: grupos);
         itensDefinidos.IsSuccess.Should().BeTrue(itensDefinidos.Error?.Message);
         processoBase.DefinirTermosDoFormulario(PapelDoFormularioDeTeste.Inscricao, [TermoDeVeracidade(versaoDoTermo)]).IsSuccess.Should().BeTrue(
-            "o termo não cita fato nenhum, então não tem citação pendente de garantir");
+            "o termo não cita dado nenhum, então não tem citação pendente de garantir");
         ajustar?.Invoke(processoBase);
 
         return (VersaoComDataDeReferenciaFixa(), ConfiguracaoDoProcesso(processoBase, exigencias), versaoDoTermo);
     }
 
-    internal static FatoColetado ItemApelidoObrigatorio() => FatoColetadoDeTeste.Coletando("APELIDO", 0)
+    internal static DadoColetado ItemApelidoObrigatorio() => DadoColetadoDeTeste.Coletando("APELIDO", 0)
         .ComRotulo("Apelido")
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -136,13 +136,13 @@ internal static class FormularioDoEnvioDeTeste
             new VagasDeclaradas([.. processoBase.DistribuicaoVagas], 1, processoBase.Fada is not null,
                 processoBase.Fada, null, processoBase.AtendimentoEspecializado!),
             new ExigenciasDeclaradas(documentos, nos),
-            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processoBase.FatosColetados], [.. processoBase.GruposColetados]), [.. processoBase.GruposColetados], [.. processoBase.Formularios], [.. processoBase.TermosExigidos],
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processoBase.DadosColetados], [.. processoBase.GruposColetados]), [.. processoBase.GruposColetados], [.. processoBase.Formularios], [.. processoBase.TermosExigidos],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null)
         { DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", new DateOnly(2026, 12, 10), null)] };
     }
 
-    // documentosExigidos.dataReferenciaFatos congelada: o conjunto básico traz DATA_NASCIMENTO,
+    // documentosExigidos.dataReferenciaDados congelada: o conjunto básico traz DATA_NASCIMENTO,
     // que FAIXA_ETARIA apura contra esta data, nunca a de hoje.
     internal static VersaoConfiguracao VersaoComDataDeReferenciaFixa() => VersaoConfiguracao.Abrir(
         ProcessoId,
@@ -160,7 +160,7 @@ internal static class FormularioDoEnvioDeTeste
     internal static Guid OfertaDo(ConfiguracaoPublicada configuracao) => configuracao.Vagas.DistribuicaoVagas[0].OfertaCursoOrigemId;
 
     /// <summary>Um booleano que, respondido "não", esconde o que depende dele.</summary>
-    internal static FatoColetado Pergunta(string fato, int ordem) => FatoColetadoDeTeste.Coletando(fato, ordem)
+    internal static DadoColetado Pergunta(string dado, int ordem) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComClassificacao("SENSIVEL")
         .Construir();
@@ -168,7 +168,7 @@ internal static class FormularioDoEnvioDeTeste
     internal static GrupoColetado GrupoMunicipal() => GrupoColetadoDeTeste.Agrupando("LOCAIS", 1)
         .ComRotulo("Locais")
         .ComOcorrencias(0, null)
-        .ComCampos(FatoColetadoDeTeste.Coletando("LOCAL_MUNICIPIO", 0)
+        .ComCampos(DadoColetadoDeTeste.Coletando("LOCAL_MUNICIPIO", 0)
             .ComRotulo("Município")
             .DoTipo(TipoDeCampo.Municipio)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -176,6 +176,6 @@ internal static class FormularioDoEnvioDeTeste
             .Construir())
         .Construir();
 
-    internal static Dictionary<string, JsonElement> Texto(params (string Fato, string Valor)[] respostas) =>
-        respostas.ToDictionary(static r => r.Fato, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal);
+    internal static Dictionary<string, JsonElement> Texto(params (string Dado, string Valor)[] respostas) =>
+        respostas.ToDictionary(static r => r.Dado, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal);
 }

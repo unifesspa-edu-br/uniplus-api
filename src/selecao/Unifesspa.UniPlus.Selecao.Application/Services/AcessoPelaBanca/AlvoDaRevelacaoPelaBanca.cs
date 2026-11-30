@@ -6,7 +6,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 /// <param name="EtapaId">A etapa em que a avaliação acontece.</param>
 /// <param name="BancaId">A banca à qual a pessoa precisa estar designada.</param>
 /// <param name="InscricaoId">A inscrição avaliada.</param>
-/// <param name="FatoCodigo">O código do campo identificador.</param>
+/// <param name="DadoCodigo">O código do campo identificador.</param>
 /// <param name="Ocorrencia">A ocorrência, quando o campo está num grupo que se repete.</param>
 public sealed record AlvoDaRevelacaoPelaBanca(
-    Guid ProcessoId, Guid FaseId, Guid EtapaId, Guid BancaId, Guid InscricaoId, string FatoCodigo, string? Ocorrencia);
+    Guid ProcessoId, Guid FaseId, Guid EtapaId, Guid BancaId, Guid InscricaoId, string DadoCodigo, string? Ocorrencia);

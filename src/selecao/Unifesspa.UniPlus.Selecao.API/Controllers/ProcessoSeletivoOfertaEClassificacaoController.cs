@@ -89,7 +89,7 @@ public sealed class ProcessoSeletivoOfertaEClassificacaoController : ControllerB
         ArgumentNullException.ThrowIfNull(request);
 
         Result resultado = await _commandBus.Send(
-            new DefinirFadaCommand(id, request.Aplica, request.Regra, request.Fator, request.Teto, request.FatoElegibilidadeCodigo, request.BaseLegal),
+            new DefinirFadaCommand(id, request.Aplica, request.Regra, request.Fator, request.Teto, request.DadoElegibilidadeCodigo, request.BaseLegal),
             cancellationToken);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }

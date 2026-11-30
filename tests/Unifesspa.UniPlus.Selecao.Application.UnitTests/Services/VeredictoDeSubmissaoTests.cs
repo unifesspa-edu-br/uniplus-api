@@ -27,14 +27,14 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ApoioDoVer
 /// </summary>
 public sealed class VeredictoDeSubmissaoTests
 {
-    private static AvaliacaoItem ItemVisivelObrigatorio(string fato, IReadOnlyList<RestricaoValor>? restricoesVioladas = null, Ternario impedido = Ternario.Falso) =>
-        new(fato, "DADOS", Ternario.Verdadeiro, Ternario.Verdadeiro, restricoesVioladas ?? [], impedido);
+    private static AvaliacaoItem ItemVisivelObrigatorio(string dado, IReadOnlyList<RestricaoValor>? restricoesVioladas = null, Ternario impedido = Ternario.Falso) =>
+        new(dado, "DADOS", Ternario.Verdadeiro, Ternario.Verdadeiro, restricoesVioladas ?? [], impedido);
 
     [Fact(DisplayName = "Avaliação sem item, grupo ou termo pendente não recusa nada")]
     public void Avaliar_SemPendencia_NaoRecusaNada()
     {
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement("Nanda")) },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("Nanda")) },
             itens: [ItemVisivelObrigatorio("APELIDO")]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
@@ -46,7 +46,7 @@ public sealed class VeredictoDeSubmissaoTests
     public void Avaliar_ItemObrigatorioSemResposta_Recusa()
     {
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = FatoResolvido.Indeterminado() },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = DadoResolvido.Indeterminado() },
             itens: [ItemVisivelObrigatorio("APELIDO")]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
@@ -59,7 +59,7 @@ public sealed class VeredictoDeSubmissaoTests
     {
         AvaliacaoItem item = new("APELIDO", "DADOS", Ternario.Verdadeiro, Ternario.Falso, [], Ternario.Falso);
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = FatoResolvido.NaoInformado() },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = DadoResolvido.NaoInformado() },
             itens: [item]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
@@ -72,7 +72,7 @@ public sealed class VeredictoDeSubmissaoTests
     {
         AvaliacaoItem item = new("APELIDO", "DADOS", Ternario.Falso, Ternario.Verdadeiro, [], Ternario.Falso);
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = FatoResolvido.NaoAplicavel() },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = DadoResolvido.NaoAplicavel() },
             itens: [item]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
@@ -85,7 +85,7 @@ public sealed class VeredictoDeSubmissaoTests
     {
         AvaliacaoItem item = ItemVisivelObrigatorio("APELIDO", restricoesVioladas: [new TamanhoTexto(1, 5)]);
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement("Apelido Enorme")) },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement("Apelido Enorme")) },
             itens: [item]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
@@ -98,7 +98,7 @@ public sealed class VeredictoDeSubmissaoTests
     {
         AvaliacaoItem item = ItemVisivelObrigatorio("CONDICAO_IMPEDITIVA", impedido: Ternario.Verdadeiro);
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["CONDICAO_IMPEDITIVA"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)) },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["CONDICAO_IMPEDITIVA"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(true)) },
             itens: [item]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
@@ -110,9 +110,9 @@ public sealed class VeredictoDeSubmissaoTests
     public void Avaliar_GrupoContagemInvalidaESemCandidato_RecusaAsDuas()
     {
         AvaliacaoGrupo grupo = new(
-            "COMPOSICAO_FAMILIAR", "DADOS", Ternario.Verdadeiro, Ternario.Falso, EstadoFato.Resolvido,
+            "COMPOSICAO_FAMILIAR", "DADOS", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido,
             ContagemValida: false, OcorrenciaDoCandidatoValida: false, Ocorrencias: []);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), grupos: [grupo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), grupos: [grupo]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
 
@@ -126,12 +126,12 @@ public sealed class VeredictoDeSubmissaoTests
         AvaliacaoItem itemDoMembro = ItemVisivelObrigatorio("RG_NUMERO_MEMBRO");
         AvaliacaoOcorrencia ocorrencia = new(
             "membro-1", [itemDoMembro],
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["RG_NUMERO_MEMBRO"] = FatoResolvido.Indeterminado() },
-            EstadoFato.Indeterminado);
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["RG_NUMERO_MEMBRO"] = DadoResolvido.Indeterminado() },
+            EstadoDado.Indeterminado);
         AvaliacaoGrupo grupo = new(
-            "COMPOSICAO_FAMILIAR", "DADOS", Ternario.Verdadeiro, Ternario.Falso, EstadoFato.Indeterminado,
+            "COMPOSICAO_FAMILIAR", "DADOS", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Indeterminado,
             ContagemValida: true, OcorrenciaDoCandidatoValida: true, Ocorrencias: [ocorrencia]);
-        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, FatoResolvido>(StringComparer.Ordinal), grupos: [grupo]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), grupos: [grupo]);
 
         IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
 
@@ -175,7 +175,7 @@ public sealed class VeredictoDeSubmissaoTests
 
     private static AvaliacaoFormulario AvaliacaoComRecusasEmTodasAsPartes(Ternario obrigatoriedadeDoPrimeiroGrupo = Ternario.Falso) =>
         AvaliacaoCom(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = FatoResolvido.Indeterminado() },
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["APELIDO"] = DadoResolvido.Indeterminado() },
             itens: [ItemVisivelObrigatorio("APELIDO")],
             termos: [new AvaliacaoTermo(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro)],
             grupos: [GrupoComRecusas("GRUPO_1", "membro-1", obrigatoriedadeDoPrimeiroGrupo), GrupoComRecusas("GRUPO_2", "membro-2", Ternario.Falso)]);
@@ -184,9 +184,9 @@ public sealed class VeredictoDeSubmissaoTests
     {
         AvaliacaoOcorrencia ocorrencia = new(
             id, [ItemVisivelObrigatorio("NOME_MEMBRO")],
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["NOME_MEMBRO"] = FatoResolvido.Indeterminado() },
-            EstadoFato.Indeterminado);
-        return new(codigo, "DADOS", Ternario.Verdadeiro, obrigatorio, EstadoFato.Indeterminado,
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["NOME_MEMBRO"] = DadoResolvido.Indeterminado() },
+            EstadoDado.Indeterminado);
+        return new(codigo, "DADOS", Ternario.Verdadeiro, obrigatorio, EstadoDado.Indeterminado,
             ContagemValida: false, OcorrenciaDoCandidatoValida: true, Ocorrencias: [ocorrencia]);
     }
 

@@ -59,7 +59,7 @@ public sealed class FormulariosController : ControllerBase
     }
 
     /// <summary>
-    /// Apresentação pública do formulário de um código — título, seções, termos e os fatos
+    /// Apresentação pública do formulário de um código — título, seções, termos e os dados
     /// coletados com sua apresentação, e as regras que o front interpreta (ADR-0139), projetados da
     /// versão que o certame <b>divulgado</b> serve.
     /// </summary>
@@ -164,8 +164,8 @@ public sealed class FormulariosController : ControllerBase
         EnviarMutacao(new RemoverFormularioCommand(id, codigo), cancellationToken);
 
     /// <summary>
-    /// Substitui os itens do formulário do código: os fatos que ele coleta, com a ordem, a seção
-    /// e a pré-condição. Cada fato é coletado por um só formulário do processo.
+    /// Substitui os itens do formulário do código: os dados que ele coleta, com a ordem, a seção
+    /// e a pré-condição. Cada dado é coletado por um só formulário do processo.
     /// </summary>
     [HttpPut(RaizDosFormulariosDoProcesso + SegmentoDoCodigo + "/itens")]
     [EndpointName("DefinirItensDoFormularioDoProcesso")]
@@ -185,7 +185,7 @@ public sealed class FormulariosController : ControllerBase
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return EnviarMutacao(new DefinirFatosColetadosCommand(id, codigo, request.Itens, request.Grupos), cancellationToken);
+        return EnviarMutacao(new DefinirDadosColetadosCommand(id, codigo, request.Itens, request.Grupos), cancellationToken);
     }
 
     /// <summary>

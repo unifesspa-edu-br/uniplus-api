@@ -91,7 +91,7 @@ internal static class ProjecaoDasVagas
                 ProjecaoDoProcessoSeletivo.Referencia(fada.Regra),
                 fada.Fator,
                 fada.Teto,
-                fada.FatoElegibilidadeCodigo,
+                fada.DadoElegibilidadeCodigo,
                 new BaseLegalCongeladaDto(
                     fada.BaseLegalId,
                     fada.TipoInstrumento,

@@ -27,6 +27,6 @@ internal static class ConfiguracaoPublicadaDeTeste
         configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas, configuracao.Exigencias,
         coleta, configuracao.DivulgacaoETaxa, configuracao.IdentificadorLegivel);
 
-    internal static IReadOnlyList<FatoColetado> CamposDaColeta(IEnumerable<FatoColetado> itens, IReadOnlyList<GrupoColetado> grupos) =>
+    internal static IReadOnlyList<DadoColetado> CamposDaColeta(IEnumerable<DadoColetado> itens, IReadOnlyList<GrupoColetado> grupos) =>
         [.. itens, .. grupos.SelectMany(static g => g.Subitens)];
 }

@@ -25,11 +25,11 @@ public sealed class RegraCopiadaDoModeloTests
     [InlineData("regrasDeComprovacao[1].itens[1].documento.momento.formularioCodigo", "conjuntoDeDocumentos.grupos[0].documentos[1]")]
     [InlineData("regrasDeComprovacao[0].documento.indeferimento.obrigatorio", "conjuntoDeDocumentos.documentos[0].indeferimento.obrigatorio")]
     [InlineData("regrasDeComprovacao[1].itens[1].documento.momento.faseId", "conjuntoDeDocumentos.grupos[0].documentos[1].momento.faseId")]
-    [InlineData("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[2].fato", "conjuntoDeDocumentos.documentos[0]")]
+    [InlineData("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[2].dado", "conjuntoDeDocumentos.documentos[0]")]
     [InlineData("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[2].valor", "conjuntoDeDocumentos.documentos[0]")]
-    [InlineData("regrasDeComprovacao[0].documento.fatosComprovados[1]", "conjuntoDeDocumentos.documentos[0]")]
-    [InlineData("regrasDeComprovacao[1].itens[1].documento.aplicabilidade.condicoes[0].fato", "conjuntoDeDocumentos.grupos[0].documentos[1]")]
-    [InlineData("regrasDeComprovacao[1].itens[0].documento.fatosComprovados[0]", "conjuntoDeDocumentos.grupos[0].documentos[0]")]
+    [InlineData("regrasDeComprovacao[0].documento.dadosComprovados[1]", "conjuntoDeDocumentos.documentos[0]")]
+    [InlineData("regrasDeComprovacao[1].itens[1].documento.aplicabilidade.condicoes[0].dado", "conjuntoDeDocumentos.grupos[0].documentos[1]")]
+    [InlineData("regrasDeComprovacao[1].itens[0].documento.dadosComprovados[0]", "conjuntoDeDocumentos.grupos[0].documentos[0]")]
     [InlineData("regrasDeComprovacao[1].cardinalidade.quantidadeMinima", "conjuntoDeDocumentos.grupos[0].quantidadeMinima")]
     public void NoModelo_PosicaoCopiada_ApontaOModelo(string campo, string esperado)
     {
@@ -60,9 +60,9 @@ public sealed class RegraCopiadaDoModeloTests
     {
         FieldError[] recusas =
         [
-            Recusa("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].fato"),
-            Recusa("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[1].fato"),
-            Recusa("regrasDeComprovacao[1].documento.aplicabilidade.condicoes[0].fato"),
+            Recusa("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[0].dado"),
+            Recusa("regrasDeComprovacao[0].documento.aplicabilidade.condicoes[1].dado"),
+            Recusa("regrasDeComprovacao[1].documento.aplicabilidade.condicoes[0].dado"),
         ];
 
         IReadOnlyList<string?> campos = [.. RegraCopiadaDoModelo.RecusasNoModelo(recusas, Copiadas).Select(static recusa => recusa.Field)];

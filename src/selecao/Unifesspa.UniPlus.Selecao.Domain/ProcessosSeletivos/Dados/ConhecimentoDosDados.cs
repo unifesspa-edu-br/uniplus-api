@@ -1,0 +1,276 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// A pergunta que decide se uma regra é válida: o dado que ela cita é conhecido no ponto onde ela
+/// é usada? (UNI-REQ-0144, UNI-REQ-0077.) O dado é conhecido quando (1) o produtor é o formulário do
+/// ponto ou um que ele alcança, (2) a fase do catálogo é igual ou anterior à vez do envio do ponto
+/// (<see cref="NoPonto"/>, regra de formulário) ou à fase da exigência na ordem do cronograma
+/// (<see cref="NaExigencia"/>, regra de aplicação e de repetição da exigência de documento) e (3) o
+/// derivado tem todas as dependências conhecidas pelas mesmas condições; o ciclo não é conhecido. O dado
+/// que nenhum formulário produz e o catálogo situa numa fase é resolvido pelo sistema nela. O dado que um
+/// relatório da importação traz em toda linha, inteiro quando é parte de dado básico, é resposta anterior a
+/// todos os formulários, e o dado "veio na importação" do dado básico é conhecido quando algum relatório
+/// declara o dado inteiro, mesmo em coluna opcional, que pode vir preenchida.
+/// </summary>
+public sealed record ConhecimentoDosDados(
+    IReadOnlyList<ColetaDoFormulario> Coletas,
+    CatalogoDosDadosCitados Catalogo,
+    IReadOnlyCollection<FaseCronograma> Cronograma) : IOrigensDoDado
+{
+    /// <summary>
+    /// O conhecimento dos dados da configuração: as coletas dos formulários na ordem que a publicação usa, o catálogo com as
+    /// dependências que as regras de derivação do processo acrescentam às dos derivados do catálogo, e o cronograma. É o ponto
+    /// de uso único das conferências que julgam o que uma regra cita.
+    /// </summary>
+    public static ConhecimentoDosDados Da(ConfiguracaoDeclarada configuracao, CatalogoDosDadosCitados catalogo)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(catalogo);
+
+        return new(ColetaDoFormulario.DosFormularios(configuracao), ComAsDerivacoesDoProcesso(catalogo, configuracao), configuracao.Cronograma.CronogramaFases) { Origem = configuracao.Origem };
+    }
+
+    /// <summary>O conhecimento da configuração com o que as versões publicadas coletaram, como a publicação e o painel o usam.</summary>
+    public static ConhecimentoDosDados Da(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
+    {
+        ArgumentNullException.ThrowIfNull(cadastros);
+
+        return Da(configuracao, cadastros.CatalogoDosDados) with { Publicadas = cadastros.Historico };
+    }
+
+    /// <summary>Os relatórios da importação do resultado; vazio até existir o catálogo de leiautes: o dado que só o arquivo importado traz fica fora do processo.</summary>
+    public RelatoriosConsiderados Relatorios { get; init; } = RelatoriosConsiderados.Nenhum;
+
+    /// <summary>Onde cada parte da configuração está no documento recebido; a identidade quando a configuração vem da raiz.</summary>
+    public OrigemNoDocumento Origem { get; init; } = OrigemNoDocumento.Identidade;
+
+    /// <summary>A leitura das versões publicadas, inclusive a falha que impede conferir as respostas.</summary>
+    public HistoricoDasVersoesPublicadas Publicadas { get; init; } = HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao;
+
+    /// <summary>Se o dado é conhecido no ponto, para a regra de formulário: a fase do catálogo vale pela vez do envio.</summary>
+    public ConhecimentoDoDadoNoPonto NoPonto(string dado, PontoDeUso ponto)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dado);
+        ArgumentNullException.ThrowIfNull(ponto);
+        return Conhecimento(dado, ponto, [], FaseDoCatalogoNoEnvio);
+    }
+
+    /// <summary>
+    /// Se o dado é conhecido no formulário que entrega a exigência de documento, na ordem das recusas: a origem e o alcance das
+    /// respostas, a fase em que o dado fica conhecido, que não pode ser posterior à da exigência na ordem do cronograma
+    /// (<see cref="FaseEmQueODadoFicaConhecido"/>), e as dependências do derivado.
+    /// </summary>
+    public ConhecimentoNaExigencia NaExigencia(string dado, PontoDeUso ponto)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dado);
+        ArgumentNullException.ThrowIfNull(ponto);
+
+        ConhecimentoDoDadoNoPonto daOrigem = DaOrigem(dado, ponto);
+        if (daOrigem != ConhecimentoDoDadoNoPonto.Conhecido)
+        {
+            return new(daOrigem, null);
+        }
+
+        return RecusaDaFaseNaExigencia(dado, ponto) is { } daFase
+            ? new(ConhecimentoDoDadoNoPonto.Conhecido, daFase)
+            : new(DasDependenciasNaExigencia(dado, ponto), null);
+    }
+
+    /// <summary>
+    /// O primeiro dado coletado por outro formulário que as versões publicadas não garantem, entre o dado citado e
+    /// as dependências dele (UNI-REQ-0144): quem preencheu aquele formulário numa versão anterior pode não o ter
+    /// informado. O dado coletado encerra a busca, e o que nenhum formulário produz vale pelas dependências.
+    /// </summary>
+    /// <param name="dado">O dado citado.</param>
+    /// <param name="formularioDeQuemCita">O formulário de quem cita, cujos dados seguem a versão dele; nulo quando quem cita não é formulário.</param>
+    public (string Dado, CodigoDoFormulario Produtor)? NaoGarantidoNasVersoesPublicadas(string dado, CodigoDoFormulario? formularioDeQuemCita)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dado);
+
+        return NaoGarantido(Publicadas, dado, formularioDeQuemCita, []);
+    }
+
+    IReadOnlyCollection<FaseCronograma> IOrigensDoDado.Cronograma => Cronograma;
+
+    string? IOrigensDoDado.CodigoDaFaseDoCatalogo(string dado) => Catalogo.FaseDoCatalogoPorDado.GetValueOrDefault(dado);
+
+    IEnumerable<FaseCronograma> IOrigensDoDado.FasesDosFormulariosQueColetam(string dado) =>
+        Coletas.Where(coleta => coleta.Produz(dado))
+            .SelectMany(coleta => Cronograma.Where(fase => fase.Id == coleta.Formulario.FaseId));
+
+    IEnumerable<string> IOrigensDoDado.Dependencias(string dado) =>
+        Catalogo.DependenciasDosDerivados.GetValueOrDefault(dado) ?? [];
+
+    /// <summary>O código do grupo repetível de que o dado é campo, em qualquer formulário, ou nulo.</summary>
+    public string? GrupoDoCampo(string dado) =>
+        Coletas.Select(coleta => coleta.GrupoDoCampo(dado)).FirstOrDefault(static grupo => grupo is not null);
+
+    /// <summary>
+    /// O ponto de uso da exigência de documento: o formulário que a entrega, na fase dela. Nulo quando o
+    /// processo não tem o formulário na fase da exigência, que é recusa da conferência das exigências.
+    /// </summary>
+    public PontoDeUso? PontoDaExigencia(CodigoDoFormulario codigoDoFormulario, Guid faseDaExigenciaId) =>
+        Coletas.Select(static coleta => coleta.Formulario).FirstOrDefault(formulario => formulario.Codigo == codigoDoFormulario && formulario.FaseId == faseDaExigenciaId) is { } formularioDaExigencia
+        && Cronograma.FirstOrDefault(fase => fase.Id == faseDaExigenciaId) is { } faseDaExigencia
+            ? new PontoDeUso(faseDaExigencia, formularioDaExigencia)
+            : null;
+
+    /// <summary>
+    /// Os dados que os formulários alcançados pelo ponto produzem e que são conhecidos nele, sem os do
+    /// próprio formulário do ponto: o que as regras dele podem citar além dos campos dele.
+    /// </summary>
+    public IReadOnlySet<string> ConhecidosAntesDoFormulario(PontoDeUso ponto)
+    {
+        ArgumentNullException.ThrowIfNull(ponto);
+        return Coletas
+            .Where(coleta => coleta.Formulario.Codigo != ponto.Formulario?.Codigo && AlcanceDasRespostas.Alcanca(ponto, coleta.Formulario, Cronograma))
+            .SelectMany(static coleta => coleta.DadosProduzidos)
+            .Concat(DadosDaImportacao)
+            .Where(dado => NoPonto(dado, ponto) == ConhecimentoDoDadoNoPonto.Conhecido)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>Os dados que os relatórios trazem em toda linha e os dados de presença dos dados que eles trazem inteiros.</summary>
+    private IEnumerable<string> DadosDaImportacao =>
+        Relatorios.Considerados.SelectMany(static leiaute => leiaute.Dados)
+            .Where(static dado => dado.Presenca == PresencaDoDadoNoArquivo.EmTodaLinha)
+            .Select(static dado => dado.DadoCodigo)
+            .Concat(Catalogo.PresencasNaImportacao.Select(static presenca => presenca.Dado));
+
+    private static CatalogoDosDadosCitados ComAsDerivacoesDoProcesso(CatalogoDosDadosCitados catalogo, ConfiguracaoDeclarada configuracao)
+    {
+        Dictionary<string, IReadOnlyCollection<string>> dependencias = new(catalogo.DependenciasDosDerivados, StringComparer.Ordinal);
+        foreach (ConfiguracaoDerivacaoDado regra in configuracao.DerivacoesEfetivas())
+        {
+            IEnumerable<string> doCatalogo = dependencias.TryGetValue(regra.CodigoDado, out IReadOnlyCollection<string>? jaConhecidas) ? jaConhecidas : [];
+            dependencias[regra.CodigoDado] = [.. doCatalogo.Concat(regra.DadosCitados).Distinct(StringComparer.Ordinal)];
+        }
+
+        return catalogo with { DependenciasDosDerivados = dependencias };
+    }
+
+    private ConhecimentoDoDadoNoPonto Conhecimento(
+        string dado, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoDadoNoPonto> faseDoCatalogo)
+    {
+        ConhecimentoDoDadoNoPonto daOrigem = DaOrigem(dado, ponto);
+        if (daOrigem != ConhecimentoDoDadoNoPonto.Conhecido)
+        {
+            return daOrigem;
+        }
+
+        ConhecimentoDoDadoNoPonto daFase = faseDoCatalogo(dado, ponto);
+        return daFase == ConhecimentoDoDadoNoPonto.Conhecido && Catalogo.DependenciasDosDerivados.ContainsKey(dado)
+            ? DependenciasNoPonto(dado, ponto, emAvaliacao, faseDoCatalogo)
+            : daFase;
+    }
+
+    /// <summary>A recusa de a fase em que o dado fica conhecido ser posterior à da exigência, antes de qualquer outra situação; nula quando não é.</summary>
+    public DomainError? RecusaDaFaseNaExigencia(string dado, PontoDeUso ponto)
+    {
+        ArgumentNullException.ThrowIfNull(ponto);
+        OrdemDoCronograma ordem = OrdemDoCronograma.Do(Cronograma);
+
+        return FaseEmQueODadoFicaConhecido.RecusaDeFasePosterior(dado, FaseEmQueODadoFicaConhecido.Resolver(this, ordem, dado), ponto.Fase, ordem);
+    }
+
+    // A fase do catálogo já foi julgada pela ordem do cronograma: aqui só contam a origem e o alcance das dependências.
+    private ConhecimentoDoDadoNoPonto DasDependenciasNaExigencia(string dado, PontoDeUso ponto) =>
+        Catalogo.DependenciasDosDerivados.ContainsKey(dado)
+            ? DependenciasNoPonto(dado, ponto, [], static (_, _) => ConhecimentoDoDadoNoPonto.Conhecido)
+            : ConhecimentoDoDadoNoPonto.Conhecido;
+
+    /// <summary>
+    /// O formulário que produz o dado é o do ponto ou um que ele alcança. Sem formulário produtor, o dado vale
+    /// pela importação, quando um relatório o traz, ou pelo catálogo: o declarado não existe no processo, e o
+    /// derivado ou o resolvido pelo sistema vale pelo catálogo.
+    /// </summary>
+    private ConhecimentoDoDadoNoPonto DaOrigem(string dado, PontoDeUso ponto)
+    {
+        ColetaDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(dado))];
+        if (produtores.Length > 0)
+        {
+            return produtores.Any(produtor => AlcanceDasRespostas.Alcanca(ponto, produtor.Formulario, Cronograma))
+                ? ConhecimentoDoDadoNoPonto.Conhecido
+                : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
+        }
+
+        return DaImportacao(dado) ?? DoCatalogo(dado);
+    }
+
+    private (string Dado, CodigoDoFormulario Produtor)? NaoGarantido(
+        HistoricoDasVersoesPublicadas publicadas, string dado, CodigoDoFormulario? formularioDeQuemCita, HashSet<string> emAvaliacao)
+    {
+        CodigoDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(dado)).Select(static coleta => coleta.Formulario.Codigo)];
+        if (produtores.Length > 0)
+        {
+            return produtores.Any(produtor => produtor == formularioDeQuemCita || publicadas.Garante(produtor, dado)) ? null : (dado, produtores[0]);
+        }
+
+        return emAvaliacao.Add(dado)
+            ? (Catalogo.DependenciasDosDerivados.GetValueOrDefault(dado) ?? [])
+                .Select(dependencia => NaoGarantido(publicadas, dependencia, formularioDeQuemCita, emAvaliacao))
+                .FirstOrDefault(static naoGarantido => naoGarantido is not null)
+            : null;
+    }
+
+    private ConhecimentoDoDadoNoPonto? DaImportacao(string dado)
+    {
+        if (Catalogo.PresencasNaImportacao.FirstOrDefault(presenca => string.Equals(presenca.Dado, dado, StringComparison.Ordinal)) is { } presenca)
+        {
+            return Relatorios.DeclaramTodosEmAlgum(presenca.DadosDoDadoBasico) ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.ForaDoProcesso;
+        }
+
+        IReadOnlySet<string>? dadoBasico = Catalogo.PresencasNaImportacao.FirstOrDefault(presenca => presenca.DadosDoDadoBasico.Contains(dado))?.DadosDoDadoBasico;
+        bool trazido = dadoBasico is null ? Relatorios.Traz(dado) : Relatorios.TrazTodosEmAlgum(dadoBasico);
+        return trazido ? ConhecimentoDoDadoNoPonto.Conhecido : null;
+    }
+
+    private ConhecimentoDoDadoNoPonto DoCatalogo(string dado)
+    {
+        bool situadoNoCatalogo = Catalogo.FaseDoCatalogoPorDado.ContainsKey(dado) || Catalogo.DependenciasDosDerivados.ContainsKey(dado);
+        bool derivadoSemRegraNoProcesso = Catalogo.DadosDerivadosPorRegra.Contains(dado) && !Catalogo.DependenciasDosDerivados.ContainsKey(dado);
+        return situadoNoCatalogo && !derivadoSemRegraNoProcesso && !Catalogo.DadosDeclarados.Contains(dado)
+            ? ConhecimentoDoDadoNoPonto.Conhecido
+            : ConhecimentoDoDadoNoPonto.ForaDoProcesso;
+    }
+
+    private ConhecimentoDoDadoNoPonto FaseDoCatalogoNoEnvio(string dado, PontoDeUso ponto)
+    {
+        if (!Catalogo.FaseDoCatalogoPorDado.TryGetValue(dado, out string? codigoDaFase))
+        {
+            return ConhecimentoDoDadoNoPonto.Conhecido;
+        }
+
+        FaseCronograma? faseDoCatalogo = FaseEmQueODadoFicaConhecido.FaseDoPontoDeResolucao(codigoDaFase, Cronograma);
+        if (faseDoCatalogo is null)
+        {
+            return ConhecimentoDoDadoNoPonto.FaseDoCatalogoForaDoCronograma;
+        }
+
+        return MomentoDoEnvio.Da(faseDoCatalogo, Cronograma) <= MomentoDoEnvio.Da(ponto.Fase, Cronograma)
+            ? ConhecimentoDoDadoNoPonto.Conhecido
+            : ConhecimentoDoDadoNoPonto.ConhecidoEmFasePosterior;
+    }
+
+    private ConhecimentoDoDadoNoPonto DependenciasNoPonto(
+        string dado, PontoDeUso ponto, HashSet<string> emAvaliacao, Func<string, PontoDeUso, ConhecimentoDoDadoNoPonto> faseDoCatalogo)
+    {
+        if (!emAvaliacao.Add(dado))
+        {
+            return ConhecimentoDoDadoNoPonto.DependenciaDesconhecida;
+        }
+
+        bool todasConhecidas = Catalogo.DependenciasDosDerivados[dado]
+            .All(dependencia => Conhecimento(dependencia, ponto, emAvaliacao, faseDoCatalogo) == ConhecimentoDoDadoNoPonto.Conhecido);
+        emAvaliacao.Remove(dado);
+        return todasConhecidas ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.DependenciaDesconhecida;
+    }
+}

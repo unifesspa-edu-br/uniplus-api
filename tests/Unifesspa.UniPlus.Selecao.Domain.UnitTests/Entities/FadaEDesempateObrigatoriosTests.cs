@@ -24,7 +24,7 @@ public sealed class FadaEDesempateObrigatoriosTests
         .Select(static i => i.Codigo);
 
     private static ConfiguracaoDoFada Fada() =>
-        ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('a', 64)), 1.20m, null, FormularioDeTeste.FatoBooleanoDaInscricao, new BaseLegalCongelada(Guid.NewGuid(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
+        ConfiguracaoDoFada.Criar(ReferenciaRegra.De(RegraDoFada.Multiplicativo.Codigo(), "v1", new string('a', 64)), 1.20m, null, FormularioDeTeste.DadoBooleanoDaInscricao, new BaseLegalCongelada(Guid.NewGuid(), "PORTARIA_UNIFESSPA_NO_2514_2023", "PORTARIA", "Portaria Unifesspa nº 2514/2023", "Institui inclusão regional", [("1504208", "Marabá", "PA")])).Value!;
 
     [Fact(DisplayName = "FADA por declarar é a única pendência, e declarar que não aplica a resolve")]
     public void FadaNaoDeclarado_ApontaOItem_ENaoAplicaLibera()

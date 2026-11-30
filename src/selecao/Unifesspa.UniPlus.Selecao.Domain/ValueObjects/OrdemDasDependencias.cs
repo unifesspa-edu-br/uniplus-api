@@ -25,7 +25,7 @@ internal sealed class OrdemDasDependencias
         ILookup<ParteDaConfiguracao, ParteDaConfiguracao> citacoes = _montagem.Dependencias.ToLookup(static d => d.Destino, static d => d.Origem);
         Dictionary<string, ParteDaConfiguracao> porIdentidade = partes.ToDictionary(static p => p.Identidade, StringComparer.Ordinal);
         List<NoDoGrafo> nos = [.. partes.Select((p, indice) => new NoDoGrafo(p.Identidade, [.. citacoes[p].Select(static c => c.Identidade)], indice))];
-        return [.. GrafoDeFatos.Ordenar(nos).Ordem.Select(id => porIdentidade[id])];
+        return [.. GrafoDeDados.Ordenar(nos).Ordem.Select(id => porIdentidade[id])];
     }
 
     private long PosicaoEfetiva(ParteDaConfiguracao parte)

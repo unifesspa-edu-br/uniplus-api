@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Quais fases já começaram, com a unidade que cada uma tem na versão publicada vigente. Só lê: as versões já vigentes
-/// (a que ainda não vige não conta como evidência) e os fatos do processo com o instante deles; quem decide quais fases
+/// (a que ainda não vige não conta como evidência) e os dados do processo com o instante deles; quem decide quais fases
 /// começaram é <see cref="InicioDasFases"/>. A unidade é a da versão mais vigente em que a fase aparece (UNI-REQ-0332).
 /// </summary>
 internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
@@ -35,7 +35,7 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     public async Task<FasesIniciadas> ObterAsync(Guid processoId, DateTimeOffset agora, CancellationToken cancellationToken = default)
     {
         IReadOnlyList<FasesDaVersaoPublicada> versoes = await VersoesVigentesAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
-        InicioDasFases inicio = new(versoes, await FatosAsync(processoId, cancellationToken).ConfigureAwait(false));
+        InicioDasFases inicio = new(versoes, await DadosAsync(processoId, cancellationToken).ConfigureAwait(false));
         HashSet<Guid> iniciadas = inicio.FasesIniciadas(agora);
 
         return new FasesIniciadas(
@@ -81,7 +81,7 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
             FasesNoEnvelope.Das(v.ConfiguracaoCongelada)))];
     }
 
-    private async Task<FatosDoInicioDasFases> FatosAsync(Guid processoId, CancellationToken cancellationToken) => new(
+    private async Task<DadosDoInicioDasFases> DadosAsync(Guid processoId, CancellationToken cancellationToken) => new(
         await AtosAsync(processoId, cancellationToken).ConfigureAwait(false),
         await ExecucoesDeEtapaAsync(processoId, cancellationToken).ConfigureAwait(false),
         await InscricoesAsync(processoId, cancellationToken).ConfigureAwait(false),
@@ -135,7 +135,7 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     }
 
     // O ato conta como início do lugar pelo instante da divulgação, gravado uma só vez no registro: nenhum estado
-    // posterior do ato retira o fato nem muda o instante. A chave que não declara um lugar reconhecível é descartada.
+    // posterior do ato retira o dado nem muda o instante. A chave que não declara um lugar reconhecível é descartada.
     private async Task<IReadOnlyList<AtoPublicadoNoLugar>> AtosAsync(Guid processoId, CancellationToken cancellationToken)
     {
         var atos = await _context.AtosDoProcesso

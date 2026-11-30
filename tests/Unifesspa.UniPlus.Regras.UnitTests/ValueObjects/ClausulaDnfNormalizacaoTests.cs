@@ -51,11 +51,11 @@ public sealed class ClausulaDnfNormalizacaoTests
         object valor = operador is Operador.AlgumDe or Operador.NenhumDe ? new[] { configurado } : configurado;
         CondicaoDnf condicao = CondicaoDnf.Criar("MUNICIPIO", operador, JsonSerializer.SerializeToElement(valor)).Value!;
         ClausulaDnf clausula = ClausulaDnf.Criar([condicao]).Value!;
-        Dictionary<string, FatoResolvido> fatos = new()
+        Dictionary<string, DadoResolvido> dados = new()
         {
-            ["MUNICIPIO"] = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(resposta)),
+            ["MUNICIPIO"] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(resposta)),
         };
-        Ternario resultado = clausula.Avaliar(fatos);
+        Ternario resultado = clausula.Avaliar(dados);
         resultado.Should().NotBe(Ternario.Indeterminado);
         return resultado == Ternario.Verdadeiro;
     }

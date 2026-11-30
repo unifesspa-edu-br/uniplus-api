@@ -76,7 +76,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         ComRespostas(Canonizar(MesclarRespostas(Respostas, recebidas ?? throw new ArgumentNullException(nameof(recebidas))), definicoes));
     public PreenchimentoDoCandidato CanonizarGrupos(IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> recebidos, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes) =>
         ComGrupos(TransformarGrupos(GruposAposMesclar(recebidos), r => Canonizar(MesclarRespostas(new Dictionary<string, JsonElement>(StringComparer.Ordinal), r), definicoes)));
-    public PreenchimentoDoCandidato FiltrarRespostas(IReadOnlyDictionary<string, FatoResolvido> fatos) => ComRespostas(RespostasAplicaveis(Respostas, fatos));
+    public PreenchimentoDoCandidato FiltrarRespostas(IReadOnlyDictionary<string, DadoResolvido> dados) => ComRespostas(RespostasAplicaveis(Respostas, dados));
     public PreenchimentoDoCandidato FiltrarGrupos(IReadOnlyList<AvaliacaoGrupo> grupos) => ComGrupos(GruposAplicaveis(grupos));
     public static Dictionary<string, JsonElement> Mesclar(IReadOnlyDictionary<string, JsonElement> atual, IReadOnlyDictionary<string, JsonElement> recebida) => MesclarRespostas(atual, recebida ?? throw new ArgumentNullException(nameof(recebida)));
 
@@ -152,24 +152,24 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, Func<IReadOnlyDictionary<string, JsonElement>, IReadOnlyDictionary<string, JsonElement>> transformar) =>
         grupos.ToDictionary(static g => g.Key, g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)[.. g.Value.Select(o => o with { Respostas = transformar(o.Respostas) })], StringComparer.Ordinal);
 
-    public PreenchimentoDoCandidato QueSeAplicam(IReadOnlyDictionary<string, FatoResolvido> fatos, IReadOnlyList<AvaliacaoGrupo> grupos) =>
-        Criar(Opcoes, RespostasAplicaveis(Respostas, fatos), GruposAplicaveis(grupos), Aceites);
+    public PreenchimentoDoCandidato QueSeAplicam(IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyList<AvaliacaoGrupo> grupos) =>
+        Criar(Opcoes, RespostasAplicaveis(Respostas, dados), GruposAplicaveis(grupos), Aceites);
 
-    private static Dictionary<string, JsonElement> RespostasAplicaveis(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, FatoResolvido> fatos) =>
-        respostas.Where(r => !(fatos.TryGetValue(r.Key, out FatoResolvido? fato) && fato.Estado == EstadoFato.NaoAplicavel))
+    private static Dictionary<string, JsonElement> RespostasAplicaveis(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, DadoResolvido> dados) =>
+        respostas.Where(r => !(dados.TryGetValue(r.Key, out DadoResolvido? dado) && dado.Estado == EstadoDado.NaoAplicavel))
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     private Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> GruposAplicaveis(IReadOnlyList<AvaliacaoGrupo> grupos)
     {
         Dictionary<string, AvaliacaoGrupo> avaliados = grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
-        return Grupos.Where(g => !avaliados.TryGetValue(g.Key, out AvaliacaoGrupo? a) || a.Estado != EstadoFato.NaoAplicavel)
+        return Grupos.Where(g => !avaliados.TryGetValue(g.Key, out AvaliacaoGrupo? a) || a.Estado != EstadoDado.NaoAplicavel)
             .ToDictionary(static g => g.Key, g => avaliados.TryGetValue(g.Key, out AvaliacaoGrupo? a) ? OcorrenciasAplicaveis(g.Value, a) : g.Value, StringComparer.Ordinal);
     }
 
     private static IReadOnlyList<OcorrenciaDeGrupoInscricao> OcorrenciasAplicaveis(IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias, AvaliacaoGrupo grupo)
     {
         Dictionary<string, AvaliacaoOcorrencia> avaliadas = grupo.Ocorrencias.ToDictionary(static o => o.Id, StringComparer.Ordinal);
-        return [.. ocorrencias.Select(o => avaliadas.TryGetValue(o.Id, out AvaliacaoOcorrencia? a) ? o with { Respostas = RespostasAplicaveis(o.Respostas, a.Fatos) } : o)];
+        return [.. ocorrencias.Select(o => avaliadas.TryGetValue(o.Id, out AvaliacaoOcorrencia? a) ? o with { Respostas = RespostasAplicaveis(o.Respostas, a.Dados) } : o)];
     }
 
     public IReadOnlyList<FieldError> RecusasDeForma(RespostasAdmitidas admitidas)
@@ -182,9 +182,9 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         ArgumentNullException.ThrowIfNull(respostas);
         ArgumentNullException.ThrowIfNull(grupos);
         ArgumentNullException.ThrowIfNull(admitidas);
-        bool SoDeGrupo(string fato) => admitidas.Definicoes.ContainsKey(fato) && !admitidas.DoNivelSuperior.Contains(fato);
-        List<FieldError> recusas = [.. respostas.Keys.Where(SoDeGrupo).Select(fato => new FieldError(fato, new DomainError(
-            InscricaoErrorCodes.FatoSoDeGrupo, "Este campo só pode ser respondido dentro de uma ocorrência do grupo. Remova-o das respostas de nível superior e informe-o na ocorrência.")))];
+        bool SoDeGrupo(string dado) => admitidas.Definicoes.ContainsKey(dado) && !admitidas.DoNivelSuperior.Contains(dado);
+        List<FieldError> recusas = [.. respostas.Keys.Where(SoDeGrupo).Select(dado => new FieldError(dado, new DomainError(
+            InscricaoErrorCodes.DadoSoDeGrupo, "Este campo só pode ser respondido dentro de uma ocorrência do grupo. Remova-o das respostas de nível superior e informe-o na ocorrência.")))];
         recusas.AddRange(ConferirValores(respostas.Where(r => !SoDeGrupo(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), grupos, admitidas.Definicoes, admitidas.SubitensPorGrupo, envio));
         return recusas;
     }
@@ -253,8 +253,8 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         IReadOnlySet<string> subitens, IReadOnlyDictionary<string, DefinicaoDaResposta> definicoes, bool envio)
     {
         string prefixo = $"{grupo}.{ocorrencia.Id}.";
-        return ocorrencia.Respostas.Keys.Where(fato => !subitens.Contains(fato)).Select(fato => new FieldError(prefixo + fato,
-            new DomainError(InscricaoErrorCodes.FatoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir.")))
+        return ocorrencia.Respostas.Keys.Where(dado => !subitens.Contains(dado)).Select(dado => new FieldError(prefixo + dado,
+            new DomainError(InscricaoErrorCodes.DadoForaDoGrupo, "Este campo não pertence ao grupo. Remova-o desta ocorrência e responda-o fora do grupo, se o formulário o pedir.")))
             .Concat(RecusasDeValor(ocorrencia.Respostas.Where(r => subitens.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal), definicoes, prefixo, envio));
     }
 
@@ -263,7 +263,7 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         foreach ((string codigo, JsonElement valor) in respostas)
         {
             if (!definicoes.TryGetValue(codigo, out DefinicaoDaResposta? definicao))
-                yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.FatoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."));
+                yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."));
             else if (valor.ValueKind != JsonValueKind.Null && !definicao.Aceita(valor))
                 yield return new FieldError(prefixo + codigo, new DomainError(InscricaoErrorCodes.ValorForaDoTipo, "A resposta não tem o tipo que o campo pede."));
             else if (valor.ValueKind != JsonValueKind.Null)
@@ -285,13 +285,13 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
 
     private static HashSet<string> CamposOcultos(AvaliacaoFormulario avaliacao)
     {
-        HashSet<string> ocultos = [.. avaliacao.Itens.Where(static i => i.Visivel != Ternario.Verdadeiro).Select(static i => i.FatoCodigo)];
+        HashSet<string> ocultos = [.. avaliacao.Itens.Where(static i => i.Visivel != Ternario.Verdadeiro).Select(static i => i.DadoCodigo)];
         foreach (AvaliacaoGrupo grupo in avaliacao.Grupos)
         {
             if (grupo.Visivel != Ternario.Verdadeiro) ocultos.Add(grupo.Codigo + ".");
             foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
                 foreach (AvaliacaoItem item in ocorrencia.Itens.Where(static i => i.Visivel != Ternario.Verdadeiro))
-                    ocultos.Add($"{grupo.Codigo}.{ocorrencia.Id}.{item.FatoCodigo}");
+                    ocultos.Add($"{grupo.Codigo}.{ocorrencia.Id}.{item.DadoCodigo}");
         }
         return ocultos;
     }
@@ -301,10 +301,10 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
         List<string> campos = [];
         foreach (AvaliacaoPagina pagina in avaliacao.Paginas)
         {
-            campos.AddRange(avaliacao.Itens.Where(i => i.PaginaCodigo == pagina.Codigo).Select(static i => i.FatoCodigo));
+            campos.AddRange(avaliacao.Itens.Where(i => i.PaginaCodigo == pagina.Codigo).Select(static i => i.DadoCodigo));
             foreach (AvaliacaoGrupo grupo in avaliacao.Grupos.Where(g => g.PaginaCodigo == pagina.Codigo))
                 foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
-                    campos.AddRange(ocorrencia.Itens.Select(i => $"{grupo.Codigo}.{ocorrencia.Id}.{i.FatoCodigo}"));
+                    campos.AddRange(ocorrencia.Itens.Select(i => $"{grupo.Codigo}.{ocorrencia.Id}.{i.DadoCodigo}"));
         }
         int Ordem(FieldError erro) => campos.FindIndex(c => erro.Field == c || erro.Field?.StartsWith(c + "[", StringComparison.Ordinal) == true) is int indice && indice >= 0 ? indice : int.MaxValue;
         Queue<FieldError> ordenadas = new(recusas.Where(EhRecusaDeValor).OrderBy(Ordem));

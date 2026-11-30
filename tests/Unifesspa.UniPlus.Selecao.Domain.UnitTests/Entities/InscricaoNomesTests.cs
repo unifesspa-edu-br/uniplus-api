@@ -167,7 +167,7 @@ public sealed class InscricaoNomesTests
     public void Submeter_NaoDesejaNomeSocial_NaoGravaNomeSocial()
     {
         ResultadoDaAvaliacaoDaInscricao semNomeSocial = FormularioDeTeste.AvaliacaoDoEnvio(new(
-            new Dictionary<string, FatoResolvido>(StringComparer.Ordinal) { ["NOME_SOCIAL"] = FatoResolvido.NaoAplicavel() }, [], [], [], []));
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["NOME_SOCIAL"] = DadoResolvido.NaoAplicavel() }, [], [], [], []));
 
         Result<ComprovanteInscricao> resultado = SubmeterComNomeSocial(
             PersonasDeTeste.NomeSocialFernandaDrumond, RespostasDeNomeSocial(false, "Outro Nome"), semNomeSocial);

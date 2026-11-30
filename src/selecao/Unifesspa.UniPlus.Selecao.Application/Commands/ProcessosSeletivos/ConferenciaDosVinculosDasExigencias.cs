@@ -22,9 +22,9 @@ internal static class ConferenciaDosVinculosDasExigencias
     /// traz o caminho de cada regra sem grupo no pedido.
     /// </summary>
     public static IReadOnlyList<FieldError> Conferir(
-        ProcessoSeletivo processo, FatosDoGatilho? fatos, IReadOnlyList<RegraDeComprovacao> regrasSemGrupo, IReadOnlyList<string> caminhosDasRegrasSemGrupo)
+        ProcessoSeletivo processo, DadosDoGatilho? dados, IReadOnlyList<RegraDeComprovacao> regrasSemGrupo, IReadOnlyList<string> caminhosDasRegrasSemGrupo)
     {
-        if (fatos is null)
+        if (dados is null)
         {
             return [];
         }
@@ -33,7 +33,7 @@ internal static class ConferenciaDosVinculosDasExigencias
         IReadOnlyList<string> caminhos = CaminhosDasExigencias.DosDocumentos(regras, CaminhosDasExigencias.DasRegras(regrasSemGrupo, caminhosDasRegrasSemGrupo));
         IEnumerable<DocumentoExigido> documentos = regras.Select(static regra => regra.DocumentoExigido).OfType<DocumentoExigido>();
         return ConferenciaDeVinculoNovo.ConferirNosCampos(
-            fatos.Catalogo,
+            dados.Catalogo,
             VinculosExistentes(processo),
             [.. documentos.SelectMany((documento, posicao) => CamposDoDocumento(documento, caminhos[posicao]))]);
     }
@@ -43,22 +43,22 @@ internal static class ConferenciaDosVinculosDasExigencias
         string condicoes = $"{caminho}.{AplicabilidadeDaExigenciaInput.CaminhoDasCondicoes}";
         IEnumerable<VinculosDoCampo> condicionais = documento.CondicoesNaOrdemRecebida.SelectMany((condicao, posicao) => new[]
         {
-            new VinculosDoCampo($"{condicoes}[{posicao}].{CondicaoGatilhoInput.CaminhoDoFato}", VinculosDeFatos.De([condicao.Fato], [])),
+            new VinculosDoCampo($"{condicoes}[{posicao}].{CondicaoGatilhoInput.CaminhoDoDado}", VinculosDeDados.De([condicao.Dado], [])),
             new VinculosDoCampo($"{condicoes}[{posicao}].{CondicaoGatilhoInput.CaminhoDoValor}", SoOValor(condicao)),
         });
-        IEnumerable<VinculosDoCampo> comprovados = documento.FatosComprovados.Select((fato, posicao) =>
-            new VinculosDoCampo($"{caminho}.{ItemDocumentoExigidoInput.CaminhoDosFatosComprovados}[{posicao}]", VinculosDeFatos.De([fato], [])));
+        IEnumerable<VinculosDoCampo> comprovados = documento.DadosComprovados.Select((dado, posicao) =>
+            new VinculosDoCampo($"{caminho}.{ItemDocumentoExigidoInput.CaminhoDosDadosComprovados}[{posicao}]", VinculosDeDados.De([dado], [])));
         return [.. condicionais, .. comprovados];
     }
 
     // O dado da condição é conferido no campo dele; no campo do valor só o valor comparado.
-    private static VinculosDeFatos SoOValor(CondicaoGatilho condicao) =>
-        VinculosDeFatos.De([], [(condicao.Fato, condicao.Valor)]) with { Fatos = new HashSet<string>(StringComparer.Ordinal) };
+    private static VinculosDeDados SoOValor(CondicaoGatilho condicao) =>
+        VinculosDeDados.De([], [(condicao.Dado, condicao.Valor)]) with { Dados = new HashSet<string>(StringComparer.Ordinal) };
 
-    private static VinculosDeFatos VinculosExistentes(ProcessoSeletivo processo)
+    private static VinculosDeDados VinculosExistentes(ProcessoSeletivo processo)
     {
-        VinculosDeFatos vivos = ReferenciasVivas.Vinculos(processo.Declaracao());
-        IEnumerable<string> comprovados = processo.DocumentosExigidos.SelectMany(static d => d.FatosComprovados);
-        return vivos with { Fatos = new HashSet<string>(vivos.Fatos.Concat(comprovados), StringComparer.Ordinal) };
+        VinculosDeDados vivos = ReferenciasVivas.Vinculos(processo.Declaracao());
+        IEnumerable<string> comprovados = processo.DocumentosExigidos.SelectMany(static d => d.DadosComprovados);
+        return vivos with { Dados = new HashSet<string>(vivos.Dados.Concat(comprovados), StringComparer.Ordinal) };
     }
 }

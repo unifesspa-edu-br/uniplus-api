@@ -23,7 +23,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class RecusasDasOpcoesDasRespostasNoCongelamentoTests
 {
-    private const string SemValoresOfertados = "ProcessoSeletivo.FatoColetadoSemValoresOfertados";
+    private const string SemValoresOfertados = "ProcessoSeletivo.DadoColetadoSemValoresOfertados";
 
     [Fact(DisplayName = "Um campo sem valores vigentes e um campo cujas opções não cabem no outro recusam juntos, a resolução primeiro")]
     public void CampoSemValoresECampoForaDasOpcoes_RecusamJuntos()
@@ -86,7 +86,7 @@ public sealed class RecusasDasOpcoesDasRespostasNoCongelamentoTests
             segunda => segunda.Should().Contain("'OPCAO_D'"));
     }
 
-    private static ProcessoSeletivo ProcessoComCampos(IReadOnlyList<FatoColetado> campos)
+    private static ProcessoSeletivo ProcessoComCampos(IReadOnlyList<DadoColetado> campos)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             "PS Opções das respostas", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
@@ -97,33 +97,33 @@ public sealed class RecusasDasOpcoesDasRespostasNoCongelamentoTests
         return processo;
     }
 
-    private static void Opcoes(ProcessoSeletivo processo, string fato, params string[] codigos) =>
-        processo.DefinirOpcoesSemLimites(fato, [.. codigos.Select((c, i) => OpcaoDoDado.Criar(fato, c, c, i).Value!)])
+    private static void Opcoes(ProcessoSeletivo processo, string dado, params string[] codigos) =>
+        processo.DefinirOpcoesSemLimites(dado, [.. codigos.Select((c, i) => OpcaoDoDado.Criar(dado, c, c, i).Value!)])
             .IsSuccess.Should().BeTrue();
 
-    private static FatoColetado CampoDoProcesso(string codigo, int ordem, string[] formadoPor) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado CampoDoProcesso(string codigo, int ordem, string[] formadoPor) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso)
             .ComRestricoes(formadoPor.Length > 0 ? [new OpcoesDasRespostas(formadoPor)] : [])
             .Construir();
 
-    private static FatoColetado CampoDoCatalogo(string codigo, int ordem) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
+    private static DadoColetado CampoDoCatalogo(string codigo, int ordem) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).DoTipo(TipoDeCampo.EscolhaUnica).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
 
-    private static Dictionary<string, FatoCandidatoView> Catalogo(params string[] codigos) =>
-        codigos.ToDictionary(static c => c, static c => c == "TIPO_DEFICIENCIA" ? TipoDeDeficienciaSemTipoVivo() : FatoDoProcesso(c), StringComparer.Ordinal);
+    private static Dictionary<string, DadoCandidatoView> Catalogo(params string[] codigos) =>
+        codigos.ToDictionary(static c => c, static c => c == "TIPO_DEFICIENCIA" ? TipoDeDeficienciaSemTipoVivo() : DadoDoProcesso(c), StringComparer.Ordinal);
 
-    private static FatoCandidatoView FatoDoProcesso(string codigo) => new(
-        Id: Guid.CreateVersion7(), Codigo: codigo, Nome: codigo, Descricao: "Descrição do fato.", Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
+    private static DadoCandidatoView DadoDoProcesso(string codigo) => new(
+        Id: Guid.CreateVersion7(), Codigo: codigo, Nome: codigo, Descricao: "Descrição do dado.", Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
         Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores), ValoresDominio: null, PontoResolucao: "INSCRICAO", Binding: $"CAMPO_FORMULARIO:{codigo}",
-        ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
-        HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+        ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")),
+        HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
-    private static FatoCandidatoView TipoDeDeficienciaSemTipoVivo() => FatoDoProcesso("TIPO_DEFICIENCIA") with
+    private static DadoCandidatoView TipoDeDeficienciaSemTipoVivo() => DadoDoProcesso("TIPO_DEFICIENCIA") with
     {
-        ValoresDominioDeclarados = [new FatoValorDominioViewItem("TEA", "Transtorno do espectro autista", 0, Ativo: false)],
-        FonteValores = CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.TiposDeDeficiencia),
+        ValoresDominioDeclarados = [new DadoValorDominioViewItem("TEA", "Transtorno do espectro autista", 0, Ativo: false)],
+        FonteValores = CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.TiposDeDeficiencia),
     };
 }

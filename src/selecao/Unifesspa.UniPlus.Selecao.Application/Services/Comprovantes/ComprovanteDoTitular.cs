@@ -45,13 +45,13 @@ internal static class ComprovanteDoTitular
 
     private static FormularioNoComprovanteDto MontarFormulario(InsumosDoComprovante insumos)
     {
-        FatosDaVersao fatos = FatosDaVersao.De(insumos.Envelope);
+        DadosDaVersao dados = DadosDaVersao.De(insumos.Envelope);
         return new()
         {
-            Secoes = ItensDoComprovante.Secoes(insumos, fatos),
-            Derivados = ItensDoComprovante.Derivados(insumos, fatos),
+            Secoes = ItensDoComprovante.Secoes(insumos, dados),
+            Derivados = ItensDoComprovante.Derivados(insumos, dados),
             TermosAceitos = TermosEDocumentosDoComprovante.Termos(insumos),
-            Documentos = TermosEDocumentosDoComprovante.Documentos(insumos, fatos),
+            Documentos = TermosEDocumentosDoComprovante.Documentos(insumos, dados),
         };
     }
 }

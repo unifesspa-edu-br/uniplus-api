@@ -34,7 +34,7 @@ public sealed class RecusaDoCorpoNaoAlteraAInscricaoTests
     private static (Inscricao Rascunho, VersaoConfiguracao Fixada, VersaoConfiguracao Divulgada, IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs)
         RascunhoComRetificacaoDivulgada()
     {
-        FatoColetado item = FatoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
+        DadoColetado item = DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
         (VersaoConfiguracao fixada, ConfiguracaoPublicada configuracao) = MontarVersaoComItem(item);
         (VersaoConfiguracao divulgada, _) = MontarVersaoComItem(item);
         Inscricao rascunho = NovaInscricao(PersonasDeTeste.FernandaDrumond, "conta-1", fixada.Id);

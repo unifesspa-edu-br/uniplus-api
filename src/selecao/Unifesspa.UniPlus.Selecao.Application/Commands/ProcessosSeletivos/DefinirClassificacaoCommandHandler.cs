@@ -18,7 +18,7 @@ public static class DefinirClassificacaoCommandHandler
         IProcessoSeletivoRepository processoSeletivoRepository,
         IRegraCatalogoReader regraCatalogoReader,
         IPesoAreaEnemReader pesoAreaEnemReader,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -27,20 +27,20 @@ public static class DefinirClassificacaoCommandHandler
         ArgumentNullException.ThrowIfNull(regraCatalogoReader);
         ArgumentNullException.ThrowIfNull(pesoAreaEnemReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         Result<ProcessoSeletivo> obtido = await ProcessoSeletivoEmEdicao
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
             : await DefinirEGravarAsync(obtido.Value!, command, new CadastrosDaClassificacao(regraCatalogoReader, pesoAreaEnemReader),
-                unitOfWork, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+                unitOfWork, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirEGravarAsync(
         ProcessoSeletivo processo, DefinirClassificacaoCommand command, CadastrosDaClassificacao cadastros,
-        IUnitOfWork unitOfWork, IFatoCandidatoReader fatos, CancellationToken cancellationToken)
+        IUnitOfWork unitOfWork, IDadoCandidatoReader dados, CancellationToken cancellationToken)
     {
-        Result definido = await DefinirAsync(processo, command, cadastros, fatos, cancellationToken).ConfigureAwait(false);
+        Result definido = await DefinirAsync(processo, command, cadastros, dados, cancellationToken).ConfigureAwait(false);
         if (definido.IsFailure)
         {
             return definido;
@@ -51,7 +51,7 @@ public static class DefinirClassificacaoCommandHandler
     }
 
     private static async Task<Result> DefinirAsync(
-        ProcessoSeletivo processo, DefinirClassificacaoCommand command, CadastrosDaClassificacao cadastros, IFatoCandidatoReader fatos, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, DefinirClassificacaoCommand command, CadastrosDaClassificacao cadastros, IDadoCandidatoReader dados, CancellationToken cancellationToken)
     {
         RegrasCitadasNaClassificacao regras = await cadastros.ResolverRegrasAsync(command, cancellationToken).ConfigureAwait(false);
         QuadroDePesosResolvido quadro = await cadastros.ResolverQuadroAsync(regras.Calculo, command, cancellationToken).ConfigureAwait(false);
@@ -61,11 +61,11 @@ public static class DefinirClassificacaoCommandHandler
             return Result.ValidationFailure(RecusasDoPedido(regras.Campos(command, quadro), regras, quadro));
         }
 
-        return await ValidarEDefinirAsync(processo, regras.Declaracao(command, quadro), quadro, fatos, cancellationToken).ConfigureAwait(false);
+        return await ValidarEDefinirAsync(processo, regras.Declaracao(command, quadro), quadro, dados, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> ValidarEDefinirAsync(
-        ProcessoSeletivo processo, DeclaracaoDaClassificacao declaracao, QuadroDePesosResolvido quadro, IFatoCandidatoReader fatos, CancellationToken cancellationToken)
+        ProcessoSeletivo processo, DeclaracaoDaClassificacao declaracao, QuadroDePesosResolvido quadro, IDadoCandidatoReader dados, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoClassificacao> configuracao = ConfiguracaoClassificacao.Criar(declaracao);
         List<FieldError> erros = quadro.RecusasJuntoCom(configuracao.IsFailure ? configuracao.Errors : []);
@@ -75,16 +75,16 @@ public static class DefinirClassificacaoCommandHandler
         }
 
         string[] agregados = RegrasDasOpcoesDoDado.ProcessoUsaEdicoesDoEnem(processo.Identidade.OrigemCandidatos.GetValueOrDefault(), configuracao.Value!)
-            ? [] : await AgregadosDoEnemAsync(fatos, cancellationToken).ConfigureAwait(false);
+            ? [] : await AgregadosDoEnemAsync(dados, cancellationToken).ConfigureAwait(false);
         Result definido = processo.DefinirClassificacao(configuracao.Value!, agregados);
         return definido.IsFailure ? Result.ValidationFailure(definido.Errors) : definido;
     }
 
-    private static async Task<string[]> AgregadosDoEnemAsync(IFatoCandidatoReader fatos, CancellationToken cancellationToken)
+    private static async Task<string[]> AgregadosDoEnemAsync(IDadoCandidatoReader dados, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = await fatos.ListarAsync(cancellationToken).ConfigureAwait(false);
-        return [.. VocabularioDeFatos.MembroPorAgregado(catalogo)
-            .Where(static par => string.Equals(par.Value, EdicaoDoEnem.Fato, StringComparison.Ordinal))
+        IReadOnlyList<DadoCandidatoView> catalogo = await dados.ListarAsync(cancellationToken).ConfigureAwait(false);
+        return [.. VocabularioDeDados.MembroPorAgregado(catalogo)
+            .Where(static par => string.Equals(par.Value, EdicaoDoEnem.Dado, StringComparison.Ordinal))
             .Select(static par => par.Key)];
     }
 

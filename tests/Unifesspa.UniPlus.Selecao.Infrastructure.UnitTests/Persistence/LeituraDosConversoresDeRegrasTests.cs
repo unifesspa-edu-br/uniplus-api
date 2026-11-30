@@ -46,7 +46,7 @@ public sealed class LeituraDosConversoresDeRegrasTests
         };
         Action leitura = () => LerRegra(tipo, json);
         leitura.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain(
-            "CondicaoDnf.FatoObrigatorio, CondicaoDnf.OperadorInvalido.");
+            "CondicaoDnf.DadoObrigatorio, CondicaoDnf.OperadorInvalido.");
     }
 
     private static object? LerRegra(string tipo, string json) => tipo switch

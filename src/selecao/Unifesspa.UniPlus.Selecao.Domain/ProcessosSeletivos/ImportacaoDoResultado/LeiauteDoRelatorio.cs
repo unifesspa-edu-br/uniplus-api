@@ -16,10 +16,10 @@ public sealed record LeiauteDoRelatorio(string Codigo, string Versao, string Has
 
     public override int GetHashCode() => HashCode.Combine(Codigo, Versao, Hash, Dados.Count);
 
-    /// <summary>Se o leiaute tem o fato entre os dados do arquivo, em coluna obrigatória ou opcional.</summary>
-    public bool Declara(string fato) => Dados.Any(dado => string.Equals(dado.FatoCodigo, fato, StringComparison.Ordinal));
+    /// <summary>Se o leiaute tem o dado entre os dados do arquivo, em coluna obrigatória ou opcional.</summary>
+    public bool Declara(string dado) => Dados.Any(dadoDoArquivo => string.Equals(dadoDoArquivo.DadoCodigo, dado, StringComparison.Ordinal));
 
-    /// <summary>Se o relatório traz o fato em toda linha do arquivo.</summary>
-    public bool Traz(string fato) =>
-        Dados.Any(dado => dado.Presenca == PresencaDoDadoNoArquivo.EmTodaLinha && string.Equals(dado.FatoCodigo, fato, StringComparison.Ordinal));
+    /// <summary>Se o relatório traz o dado em toda linha do arquivo.</summary>
+    public bool Traz(string dado) =>
+        Dados.Any(dadoDoArquivo => dadoDoArquivo.Presenca == PresencaDoDadoNoArquivo.EmTodaLinha && string.Equals(dadoDoArquivo.DadoCodigo, dado, StringComparison.Ordinal));
 }

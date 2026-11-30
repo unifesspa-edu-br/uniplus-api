@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 /// <remarks>
 /// <para>O <see cref="Codigo"/> (value object <see cref="CodigoTipoDeficiencia"/>)
-/// é a identidade semântica exigida por UNI-REQ-0061 — é ele que os fatos de
+/// é a identidade semântica exigida por UNI-REQ-0061 — é ele que os dados de
 /// atendimento congelam junto com a origem. É informado pelo operador (não há
 /// geração automática no backend), único entre tipos vivos (índice único parcial
 /// <c>WHERE is_deleted = false</c>) e <b>editável</b>, pois o consumo cross-módulo
@@ -29,7 +29,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// soft-delete e nunca bloqueada por referência.</para>
 /// <para>
 /// <c>Descricao</c> é <b>obrigatória</b> (ADR-0116): serve também como a
-/// descrição por valor exigida pela spec para o fato <c>TIPO_DEFICIENCIA</c>
+/// descrição por valor exigida pela spec para o dado <c>TIPO_DEFICIENCIA</c>
 /// (<c>DECLARADO</c>), exposta via <c>ITipoDeficienciaReader</c>. <c>Permanente</c>
 /// é anulável — <see langword="null"/> significa "ainda não classificado pelo
 /// CEPS", distinto de <see langword="false"/> ("classificado como

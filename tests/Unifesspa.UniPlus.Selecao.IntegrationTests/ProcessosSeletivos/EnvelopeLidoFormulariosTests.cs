@@ -56,7 +56,7 @@ public sealed class EnvelopeLidoFormulariosTests
     {
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
         PredicadoDnf optou = PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+            [(0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
         processo.DefinirTermos(
             [ExemploDeProcessoSeletivoEntrada.Termo("CIENCIA_DA_RESERVA", 0, exibicao: optou, obrigatoriedade: Obrigatoriedade.Quando(optou))]).IsSuccess.Should().BeTrue();
 
@@ -66,7 +66,7 @@ public sealed class EnvelopeLidoFormulariosTests
         FidelidadeDoEnvelopeDeTeste.Conferir(processo, versao, congelado);
         Envelope(congelado)["calculosDosDados"]!.AsArray()
             .Select(static d => d!["codigoDoDado"]!.GetValue<string>())
-            .Should().NotContain(OpcaoPelasCotasDaLei.Fato);
+            .Should().NotContain(OpcaoPelasCotasDaLei.Dado);
         ConferirDerivacoesDoRecortePublico(versao);
     }
 
@@ -120,12 +120,12 @@ public sealed class EnvelopeLidoFormulariosTests
         CodigoDoFormulario codigo = FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao);
         processo.DefinirFormulario(FormulariosDoProcessoDeTeste.Declarado(FormulariosDoProcessoDeTeste.Habilitacao, habilitacao.Id, obrigatorio: true), "Habilitação", FormulariosDoProcessoDeTeste.PaginasSemConjuntoBasico())
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(codigo, [CertificadoEmitidoSeCorOuRacaPreta()]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(codigo, [CertificadoEmitidoSeCorOuRacaPreta()]).IsSuccess.Should().BeTrue();
         processo.DefinirTermosDoFormulario(codigo, [ExemploDeProcessoSeletivoEntrada.Termo("VERACIDADE", 0)])
             .IsSuccess.Should().BeTrue();
     }
 
-    private static FatoColetado CertificadoEmitidoSeCorOuRacaPreta() => FatoColetadoDeTeste.Coletando("CERTIFICADO_EMITIDO", 0)
+    private static DadoColetado CertificadoEmitidoSeCorOuRacaPreta() => DadoColetadoDeTeste.Coletando("CERTIFICADO_EMITIDO", 0)
         .ComRotulo("Certificado emitido")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ExibidoQuando(ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA"))
@@ -137,25 +137,25 @@ public sealed class EnvelopeLidoFormulariosTests
         [
             SelecaoObrigatoria("COR_RACA", 0, "Cor ou raça").Construir(),
             SelecaoObrigatoria("RENDA", 1, "Faixa de renda familiar").Construir(),
-            FatoDaBolsa(),
+            DadoDaBolsa(),
             FormularioDeTeste.CampoDaEdicaoDoEnem(3),
             ConcorrerEscolaPublica(4),
         ], grupos: []).IsSuccess.Should().BeTrue();
 
-    private static FatoColetadoDeTeste SelecaoObrigatoria(string codigo, int ordem, string rotulo) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetadoDeTeste SelecaoObrigatoria(string codigo, int ordem, string rotulo) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ComRotulo(rotulo)
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre);
 
-    private static FatoColetado ConcorrerEscolaPublica(int ordem) =>
-        FatoColetadoDeTeste.Coletando(OpcaoPelasCotasDaLei.FatoConcorrerEscolaPublica, ordem)
+    private static DadoColetado ConcorrerEscolaPublica(int ordem) =>
+        DadoColetadoDeTeste.Coletando(OpcaoPelasCotasDaLei.DadoConcorrerEscolaPublica, ordem)
             .ComRotulo("Deseja concorrer às vagas de escola pública?")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
 
-    private static FatoColetado FatoDaBolsa() =>
-        FatoColetadoDeTeste.Coletando("TEM_BOLSA", 2)
+    private static DadoColetado DadoDaBolsa() =>
+        DadoColetadoDeTeste.Coletando("TEM_BOLSA", 2)
             .ComRotulo("Tem bolsa")
             .ComObrigatoriedade(Obrigatoriedade.Quando(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("COR_RACA", Operador.Igual, JsonSerializer.SerializeToElement("PRETA")).Value!)]).Value!))
             .ComAjuda("Renda por pessoa da família")
@@ -169,15 +169,15 @@ public sealed class EnvelopeLidoFormulariosTests
             SelecaoObrigatoria("RENDA", 1, "Faixa de renda familiar")
                 .ExibidoQuando(ExibicaoDeTeste.Quando("COR_RACA", Operador.Igual, "PRETA"))
                 .Construir(),
-            FatoColetadoDeTeste.Coletando("NOME_SOCIAL", 2).ComRotulo("Nome social").DeTexto("NOME_PESSOA").Construir(),
+            DadoColetadoDeTeste.Coletando("NOME_SOCIAL", 2).ComRotulo("Nome social").DeTexto("NOME_PESSOA").Construir(),
             ObrigatorioDoTipo("DATA_NASCIMENTO", 3, "Data de nascimento", TipoDeCampo.Data),
             ObrigatorioDoTipo("ENDERECO_RESIDENCIAL", 4, "Endereço residencial", TipoDeCampo.Endereco),
             FormularioDeTeste.CampoDaEdicaoDoEnem(5),
             ConcorrerEscolaPublica(6),
         ], grupos: []).IsSuccess.Should().BeTrue();
 
-    private static FatoColetado ObrigatorioDoTipo(string codigo, int ordem, string rotulo, TipoDeCampo tipo) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    private static DadoColetado ObrigatorioDoTipo(string codigo, int ordem, string rotulo, TipoDeCampo tipo) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ComRotulo(rotulo)
             .DoTipo(tipo)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -191,8 +191,8 @@ public sealed class EnvelopeLidoFormulariosTests
         avaliavel.IsSuccess.Should().BeTrue(avaliavel.Error?.Message);
         RecorteDoFormulario recorte = RecorteDoFormulario.De(
             avaliavel.Value!.Definicao, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Inscricao).Valor);
-        recorte.Regras.Derivacoes!.Select(static d => d.FatoCodigo)
-            .Should().Contain([OpcaoPelasCotasDaLei.Fato, OrigemEscolar.FatoEgresso]);
-        recorte.Pressupostos.Should().NotContain(OpcaoPelasCotasDaLei.Fato);
+        recorte.Regras.Derivacoes!.Select(static d => d.DadoCodigo)
+            .Should().Contain([OpcaoPelasCotasDaLei.Dado, OrigemEscolar.DadoEgresso]);
+        recorte.Pressupostos.Should().NotContain(OpcaoPelasCotasDaLei.Dado);
     }
 }

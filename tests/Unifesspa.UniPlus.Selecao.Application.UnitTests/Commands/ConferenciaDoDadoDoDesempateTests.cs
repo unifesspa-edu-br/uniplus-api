@@ -27,14 +27,14 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado));
 
-        IReadOnlyList<FieldError> recusas = ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo(DadoDoCatalogo(OrigemFato.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")));
+        IReadOnlyList<FieldError> recusas = ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")));
 
         recusas.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Field = "classificacao.criterios[0].parametros.fato",
+            Field = "classificacao.criterios[0].parametros.dado",
             Error = new
             {
-                Code = DocumentoExigidoErrorCodes.FatoNaoColetadoPeloProcesso,
+                Code = DocumentoExigidoErrorCodes.DadoNaoColetadoPeloProcesso,
                 Message = "O dado 'PROFESSOR_RURAL', citado pelo critério de desempate 1, não é coletado nem derivado pelo processo.",
             },
         });
@@ -49,7 +49,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, "REGIME_DE_VAGA"));
         processo.DefinirRegrasDerivacao(
-            [ConfiguracaoDerivacaoFato.Criar("REGIME_DE_VAGA", [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!]).IsSuccess.Should().BeTrue();
+            [ConfiguracaoDerivacaoDado.Criar("REGIME_DE_VAGA", [RegraDerivacaoConfigurada.Criar(0, "AC", null).Value!]).Value!]).IsSuccess.Should().BeTrue();
 
         ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo()).Should().BeEmpty();
     }
@@ -58,7 +58,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     public void Conferir_DadoCalculadoPeloSistema_Aceita() =>
         ConferenciaDoDadoDoDesempate.Conferir(
             ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado)),
-            Catalogo(DadoDoCatalogo(OrigemFato.Calculado, "ATRIBUTO_CANDIDATO:PROFESSOR_RURAL"))).Should().BeEmpty();
+            Catalogo(DadoDoCatalogo(OrigemDado.Calculado, "ATRIBUTO_CANDIDATO:PROFESSOR_RURAL"))).Should().BeEmpty();
 
     [Fact(DisplayName = "Cada critério com dado fora do processo é recusado no campo dele, na ordem, e o campo conta os critérios que não citam dado")]
     public void Conferir_DoisDadosForaDoProcesso_RecusaUmaPorCriterio()
@@ -67,9 +67,9 @@ public sealed class ConferenciaDoDadoDoDesempateTests
             1, ReferenciaRegra.De(RegraDeDesempate.Idoso.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo), new ParametrosDesempateIdoso(60)).Value!;
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(3, "TEM_RENDA"), idoso, CriterioSobre(2, DadoNaoColetado));
 
-        IReadOnlyList<FieldError> recusas = ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo(DadoDoCatalogo(OrigemFato.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")));
+        IReadOnlyList<FieldError> recusas = ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")));
 
-        recusas.Select(static r => r.Field).Should().Equal("classificacao.criterios[1].parametros.fato", "classificacao.criterios[2].parametros.fato");
+        recusas.Select(static r => r.Field).Should().Equal("classificacao.criterios[1].parametros.dado", "classificacao.criterios[2].parametros.dado");
         recusas[0].Error.Message.Should().Contain("'PROFESSOR_RURAL'").And.Contain("critério de desempate 2");
         recusas[1].Error.Message.Should().Contain("'TEM_RENDA'").And.Contain("critério de desempate 3");
     }
@@ -79,7 +79,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, "COR_RACA"), CriterioSobre(2, DadoNaoColetado));
 
-        FieldError recusa = ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo(DadoDoCatalogo(OrigemFato.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL"))).Should().ContainSingle().Subject;
+        FieldError recusa = ConferenciaDoDadoDoDesempate.Conferir(processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL"))).Should().ContainSingle().Subject;
 
         PonteiroNoDocumento.Converter(recusa.Field, OrigemNoDocumento.Identidade).Should().Be("/classificacao/criteriosDeDesempate/1/parametros/codigoDoDado");
     }
@@ -93,10 +93,10 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado));
 
-        Result<IReadOnlyDictionary<string, MetadadoFatoCongelado>?> resultado = ConferenciaDosFatosAoCongelar.Conferir(
-            processo, Catalogo(DadoDoCatalogo(OrigemFato.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo));
+        Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> resultado = ConferenciaDosDadosAoCongelar.Conferir(
+            processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo));
 
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("classificacao.criterios[0].parametros.fato");
+        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("classificacao.criterios[0].parametros.dado");
     }
 
     [Fact(DisplayName = "O congelamento aceita o desempate que cita dado coletado")]
@@ -104,7 +104,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, "COR_RACA"));
 
-        ConferenciaDosFatosAoCongelar.Conferir(processo, Catalogo(), CadastrosDeTeste.Para(processo)).IsSuccess.Should().BeTrue();
+        ConferenciaDosDadosAoCongelar.Conferir(processo, Catalogo(), CadastrosDeTeste.Para(processo)).IsSuccess.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoComCriterios(params CriterioDesempate[] criterios)
@@ -118,17 +118,17 @@ public sealed class ConferenciaDoDadoDoDesempateTests
         CriterioDesempate.Criar(
             ordem,
             ReferenciaRegra.De(RegraDeDesempate.CondicaoSobreDado.Codigo(), "v1", ProcessoSeletivoConformeBuilder.HashFixo),
-            new ParametrosDesempatePredicadoFato(CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!;
+            new ParametrosDesempatePredicadoDado(CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)).Value!;
 
-    private static Dictionary<string, FatoCandidatoView> Catalogo(params FatoCandidatoView[] acrescimos) =>
+    private static Dictionary<string, DadoCandidatoView> Catalogo(params DadoCandidatoView[] acrescimos) =>
         CatalogoDoConjuntoBasico.Com(acrescimos).ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
 
-    private static FatoCandidatoView DadoDoCatalogo(OrigemFato origem, string binding) =>
-        CatalogoDoConjuntoBasico.Fatos[0] with
+    private static DadoCandidatoView DadoDoCatalogo(OrigemDado origem, string binding) =>
+        CatalogoDoConjuntoBasico.Dados[0] with
         {
             Codigo = DadoNaoColetado,
             Dominio = CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao),
-            Origem = CodigoComRotulo<OrigemFato>.De(origem),
+            Origem = CodigoComRotulo<OrigemDado>.De(origem),
             Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
             Binding = binding,
             FonteValores = null,

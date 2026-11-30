@@ -30,7 +30,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
 
     public async Task<Result<PlanoDaAplicacaoDoModelo>> PlanejarAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidatoView> catalogo = await cadastros.Fatos.ListarAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DadoCandidatoView> catalogo = await cadastros.Dados.ListarAsync(cancellationToken).ConfigureAwait(false);
         ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, catalogo);
         ConteudoDoModeloInput conteudo = modelo.Conteudo;
         FormularioSelecionado formulario = new SelecaoDoFormularioDoModelo(processo, formularioDoProcesso, contexto, _relatorio).Copiar(conteudo);
@@ -42,7 +42,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     }
 
     private Result<PlanoDaAplicacaoDoModelo> Concluir(ContextoDoCatalogo contexto, ConteudoDoModeloInput conteudo,
-        FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia, IReadOnlyList<FatoCandidatoView> catalogo)
+        FormularioSelecionado formulario, TermosSelecionados termos, PartesResolvidas copia, IReadOnlyList<DadoCandidatoView> catalogo)
     {
         List<FieldError> recusas = [.. formulario.Recusas, .. copia.Recusas];
         if (recusas.Count > 0) return Result<PlanoDaAplicacaoDoModelo>.ValidationFailure(recusas);
@@ -62,8 +62,8 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
         TermosSelecionados termos,
         CancellationToken cancellationToken)
     {
-        SelecaoDasDerivacoesDoModelo derivacoes = new(processo, contexto, cadastros.Fatos, _relatorio);
-        string[] citados = FatosCitadosPeloModelo.Todos(conteudo, formulario, termos);
+        SelecaoDasDerivacoesDoModelo derivacoes = new(processo, contexto, cadastros.Dados, _relatorio);
+        string[] citados = DadosCitadosPeloModelo.Todos(conteudo, formulario, termos);
         DerivacoesEscolhidas escolhidas = await derivacoes.EscolherAsync(citados, cancellationToken).ConfigureAwait(false);
         FieldError? semDistribuicaoDeVagas = derivacoes.ConferirModalidade(citados, escolhidas.ACopiar);
 
@@ -73,13 +73,13 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     private PartesResolvidas ResolverPartes(ContextoDoCatalogo contexto, FormularioSelecionado formulario, TermosSelecionados termos,
         SelecaoDasDerivacoesDoModelo derivacoes, DerivacoesEscolhidas escolhidas, FieldError? semDistribuicaoDeVagas)
     {
-        HashSet<string> coletados = new(processo.FatosColetados.Select(static f => f.FatoCodigo)
-            .Concat(formulario.Itens.Itens.Select(static i => i.FatoCodigo)), StringComparer.Ordinal);
-        HashSet<string> universo = new(coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoFato))
-            .Concat(escolhidas.ACopiar.Select(static d => d.CodigoFato).OfType<string>()), StringComparer.Ordinal);
+        HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo)
+            .Concat(formulario.Itens.Itens.Select(static i => i.DadoCodigo)), StringComparer.Ordinal);
+        HashSet<string> universo = new(coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado))
+            .Concat(escolhidas.ACopiar.Select(static d => d.CodigoDado).OfType<string>()), StringComparer.Ordinal);
         DerivacoesResolvidas resolvidas = derivacoes.Resolver(escolhidas.ACopiar, universo);
         TermosResolvidos termosResolvidos = SelecaoDosTermosDoModelo.Resolver(termos, contexto,
-            new HashSet<string>(universo.Concat(VocabularioDeFatos.DerivadosDoSistemaResolvidos(coletados)), StringComparer.Ordinal));
+            new HashSet<string>(universo.Concat(VocabularioDeDados.DerivadosDoSistemaResolvidos(coletados)), StringComparer.Ordinal));
         List<FieldError> recusas = [.. escolhidas.Recusas];
         if (semDistribuicaoDeVagas is not null) recusas.Add(semDistribuicaoDeVagas);
         recusas.AddRange(resolvidas.Recusas);
@@ -90,28 +90,28 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     // O valor desativado no catálogo é recusado como vínculo novo; o que o processo já citava continua.
     private Result ConferirVinculoNovo(ContextoDoCatalogo contexto, FormularioSelecionado formulario, PartesResolvidas copia) =>
         ConferenciaDeVinculoNovo.Conferir(
-            contexto.Fatos,
+            contexto.Dados,
             ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeFatos.De(
-                formulario.Itens.Itens.Concat(formulario.Grupos.Grupos.SelectMany(static g => g.Subitens)).Select(static i => i.FatoCodigo)
-                    .Concat(copia.Derivacoes.Select(static d => d.CodigoFato)),
+            VinculosDeDados.De(
+                formulario.Itens.Itens.Concat(formulario.Grupos.Grupos.SelectMany(static g => g.Subitens)).Select(static i => i.DadoCodigo)
+                    .Concat(copia.Derivacoes.Select(static d => d.CodigoDado)),
                 CondicoesDaCopia(formulario, copia),
                 copia.Derivacoes.SelectMany(static d => d.CodigosContribuidos)));
 
-    private static IEnumerable<(string Fato, JsonElement Valor)> CondicoesDaCopia(FormularioSelecionado formulario, PartesResolvidas copia) =>
+    private static IEnumerable<(string Dado, JsonElement Valor)> CondicoesDaCopia(FormularioSelecionado formulario, PartesResolvidas copia) =>
         formulario.Itens.Itens.SelectMany(static i => i.Condicoes)
             .Concat(formulario.Grupos.Grupos.SelectMany(static g => g.Condicoes))
             .Concat(formulario.Paginas.Montadas.SelectMany(static e => e.Condicoes))
             .Concat(copia.Termos.SelectMany(static t => t.Condicoes))
-            .Select(static c => (c.Fato, c.Valor))
-            .Concat(copia.Derivacoes.SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => (c.Fato, c.Valor)));
+            .Select(static c => (c.Dado, c.Valor))
+            .Concat(copia.Derivacoes.SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => (c.Dado, c.Valor)));
 
     private PlanoDaAplicacaoDoModelo NovoPlano(
         ConteudoDoModeloInput conteudo,
         FormularioSelecionado formulario,
         TermosSelecionados termos,
         PartesResolvidas copia,
-        IReadOnlyList<FatoCandidatoView> catalogo) =>
+        IReadOnlyList<DadoCandidatoView> catalogo) =>
         new(
             new CopiaDeModeloDeFormulario(
                 formularioDoProcesso.Codigo, conteudo.Titulo, formulario.Paginas.Montadas, formulario.Itens.Itens, formulario.Grupos.Grupos,
@@ -121,5 +121,5 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
             catalogo);
 
     private sealed record PartesResolvidas(
-        List<ConfiguracaoDerivacaoFato> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas);
+        List<ConfiguracaoDerivacaoDado> Derivacoes, List<TermoExigidoFormulario> Termos, List<FieldError> Recusas);
 }

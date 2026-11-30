@@ -54,11 +54,11 @@ internal static class ApoioDaIdentidadeDeNegocio
             ["ordem"] = valor.Ordem,
         });
 
-    internal static Dictionary<string, MetadadoFatoCongelado> MetadadosDaCorRaca(ValorDominioDeclaradoCongelado alfa, ValorDominioDeclaradoCongelado zeta) =>
+    internal static Dictionary<string, MetadadoDadoCongelado> MetadadosDaCorRaca(ValorDominioDeclaradoCongelado alfa, ValorDominioDeclaradoCongelado zeta) =>
         new(StringComparer.Ordinal)
         {
-            ["COR_RACA"] = new MetadadoFatoCongelado(
-                Codigo: "COR_RACA", Dominio: TipoDoDado.Opcao, Origem: OrigemFato.Declarado, Cardinalidade: QuantidadeDeValores.ValorUnico,
+            ["COR_RACA"] = new MetadadoDadoCongelado(
+                Codigo: "COR_RACA", Dominio: TipoDoDado.Opcao, Origem: OrigemDado.Declarado, Cardinalidade: QuantidadeDeValores.ValorUnico,
                 PontoResolucao: "INSCRICAO", Binding: "CAMPO_FORMULARIO:COR_RACA",
                 ValoresDominio: null, ValoresDominioDeclarados: [alfa, zeta]),
         };
@@ -127,27 +127,27 @@ internal static class ApoioDaIdentidadeDeNegocio
         return [.. exigenciasJson.Select(static e => e!["tipoDocumentoNome"]!.GetValue<string>())];
     }
 
-    internal static FatoColetado FatoBooleanoPessoal(string codigo, int ordem, PredicadoDnf? exibicao) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    internal static DadoColetado DadoBooleanoPessoal(string codigo, int ordem, PredicadoDnf? exibicao) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ComRotulo($"Rótulo {codigo[..1]}")
             .ExibidoQuando(exibicao)
             .Construir();
 
     private static bool DoCaso(string idCanonico) =>
-        idCanonico.EndsWith("/A_FATO", StringComparison.Ordinal) || idCanonico.EndsWith("/B_FATO", StringComparison.Ordinal);
+        idCanonico.EndsWith("/A_DADO", StringComparison.Ordinal) || idCanonico.EndsWith("/B_DADO", StringComparison.Ordinal);
 
-    private static readonly string[] OrdemCanonicaDosNos = ["CAMPO/B_FATO", "DADO/B_FATO", "CAMPO/A_FATO", "DADO/A_FATO"];
+    private static readonly string[] OrdemCanonicaDosNos = ["CAMPO/B_DADO", "DADO/B_DADO", "CAMPO/A_DADO", "DADO/A_DADO"];
 
     internal static void ConferirAOrdemTopologica(JsonObject grafoJson)
     {
         // Só os nós do caso: o formulário de inscrição traz também os do conjunto básico.
         List<string> ordemTopologica = [.. grafoJson["ordemDeDependencia"]!.AsArray().Select(static n => n!.GetValue<string>()).Where(DoCaso)];
-        ordemTopologica.Should().HaveCountGreaterThanOrEqualTo(2, "pré-condição: o caminho existe e tem nós de A_FATO e de B_FATO");
+        ordemTopologica.Should().HaveCountGreaterThanOrEqualTo(2, "pré-condição: o caminho existe e tem nós de A_DADO e de B_DADO");
         List<string> ordenadosAlfabeticamente = [.. ordemTopologica.OrderBy(static r => r, StringComparer.Ordinal)];
-        ordenadosAlfabeticamente.FindIndex(static r => r.Contains("A_FATO", StringComparison.Ordinal))
+        ordenadosAlfabeticamente.FindIndex(static r => r.Contains("A_DADO", StringComparison.Ordinal))
             .Should().BeLessThan(
-                ordenadosAlfabeticamente.FindIndex(static r => r.Contains("B_FATO", StringComparison.Ordinal)),
-                "pré-condição: reordenar os MESMOS rótulos alfabeticamente poria A_FATO antes de B_FATO — o oposto da ordem topológica " +
+                ordenadosAlfabeticamente.FindIndex(static r => r.Contains("B_DADO", StringComparison.Ordinal)),
+                "pré-condição: reordenar os MESMOS rótulos alfabeticamente poria A_DADO antes de B_DADO — o oposto da ordem topológica " +
                 "que o domínio calcula (produtor antes do consumidor)");
 
         ordemTopologica.Should().Equal(
@@ -160,12 +160,12 @@ internal static class ApoioDaIdentidadeDeNegocio
         grafoJson["itens"]!.AsArray().Select(static n => n!["identificador"]!.GetValue<string>()).Where(DoCaso).Should().Equal(
             OrdemCanonicaDosNos,
             "os nós saem na MESMA ordem canônica que GrafoDependenciaConjunta calcula (ordem de coleta efetiva, depois Classe/Codigo) — " +
-            "não a ordem alfabética, que poria CAMPO/A_FATO primeiro");
+            "não a ordem alfabética, que poria CAMPO/A_DADO primeiro");
 
     /// <summary>
-    /// As origens das duas arestas de RESPOSTA_DO_CAMPO ("CAMPO/" + o código do fato), em ordem alfabética,
-    /// começariam por A_FATO — o oposto da ordem canônica, que segue a ordem de coleta efetiva do nó de
-    /// origem (B_FATO, Ordem 0, primeiro).
+    /// As origens das duas arestas de RESPOSTA_DO_CAMPO ("CAMPO/" + o código do dado), em ordem alfabética,
+    /// começariam por A_DADO — o oposto da ordem canônica, que segue a ordem de coleta efetiva do nó de
+    /// origem (B_DADO, Ordem 0, primeiro).
     /// </summary>
     internal static void ConferirAsArestasDoGrafo(JsonObject grafoJson) =>
         grafoJson["ligacoes"]!.AsArray()
@@ -173,12 +173,12 @@ internal static class ApoioDaIdentidadeDeNegocio
             .Where(static a => DoCaso(a.Origem))
             .Should().Equal(
                 [
-                    ("RESPOSTA_DO_CAMPO", "CAMPO/B_FATO", "DADO/B_FATO"),
-                    ("RESPOSTA_DO_CAMPO", "CAMPO/A_FATO", "DADO/A_FATO"),
-                    ("EXIBICAO", "DADO/B_FATO", "CAMPO/A_FATO"),
+                    ("RESPOSTA_DO_CAMPO", "CAMPO/B_DADO", "DADO/B_DADO"),
+                    ("RESPOSTA_DO_CAMPO", "CAMPO/A_DADO", "DADO/A_DADO"),
+                    ("EXIBICAO", "DADO/B_DADO", "CAMPO/A_DADO"),
                 ],
                 "as arestas saem ordenadas por (Tipo, Origem, Destino) canônicos — as duas de RESPOSTA_DO_CAMPO desempatam pela ordem de coleta " +
-                "efetiva da origem (B_FATO antes de A_FATO), o oposto da ordem alfabética da pré-condição");
+                "efetiva da origem (B_DADO antes de A_DADO), o oposto da ordem alfabética da pré-condição");
 
     /// <summary>Inserido fisicamente na ordem ERRADA (Zebu antes de Abaco): um canonicalizador que preservasse a ordem de entrada reproduziria a sequência errada.</summary>
     internal static ConfiguracaoDoFada FadaComMunicipiosDeMesmoCodigoIbgeForaDeOrdem() =>

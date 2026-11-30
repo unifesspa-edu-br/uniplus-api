@@ -22,7 +22,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
     /// </summary>
     internal const int NomeMaxLength = 300;
 
-    private const int ReferenciaTemporalFatosTipoMaxLength = 20;
+    private const int ReferenciaTemporalDadosTipoMaxLength = 20;
 
     // Mesmas larguras das demais referências ao catálogo de regras no módulo — a identidade
     // (codigo, versao, hash) tem a mesma forma onde quer que uma dimensão aplique regra.
@@ -211,7 +211,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
             .HasConstraintName("fk_regras_de_comprovacao_processo_seletivo")
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Grafo de coleta de fatos — quais fatos o processo coleta, em que ordem e
+        // Grafo de coleta de dados — quais dados o processo coleta, em que ordem e
         // sob qual pré-condição. Cascade pelo mesmo motivo dos documentos exigidos: a FK é
         // obrigatória e o agregado substitui a coleção por inteiro.
         // Todo campo pertence ao processo — o item e o campo de grupo repetível —; os itens são a
@@ -224,7 +224,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         builder.Navigation(p => p.Campos)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.Ignore(p => p.FatosColetados);
+        builder.Ignore(p => p.DadosColetados);
 
         // Grupos repetíveis (UNI-REQ-0146) — mesma disciplina dos campos; os campos de cada grupo são
         // também campos do processo.
@@ -237,7 +237,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         builder.Navigation(p => p.GruposColetados)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // Formulários do processo, cada um com o seu código (UNI-REQ-0144) — mesma disciplina de FatosColetados.
+        // Formulários do processo, cada um com o seu código (UNI-REQ-0144) — mesma disciplina de DadosColetados.
         builder.HasMany(p => p.Formularios)
             .WithOne()
             .HasForeignKey(f => f.ProcessoSeletivoId)
@@ -247,7 +247,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         builder.Navigation(p => p.Formularios)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // Termos exigidos pelo formulário (UNI-REQ-0086) — mesma disciplina de FatosColetados.
+        // Termos exigidos pelo formulário (UNI-REQ-0086) — mesma disciplina de DadosColetados.
         builder.HasMany(p => p.TermosExigidos)
             .WithOne()
             .HasForeignKey(t => t.ProcessoSeletivoId)
@@ -257,7 +257,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         builder.Navigation(p => p.TermosExigidos)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // Opções declaradas pelo processo — mesma disciplina de FatosColetados.
+        // Opções declaradas pelo processo — mesma disciplina de DadosColetados.
         builder.HasMany(p => p.OpcoesDeclaradas)
             .WithOne()
             .HasForeignKey(o => o.ProcessoSeletivoId)
@@ -280,7 +280,7 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         // A configuração de cada dado é montada das duas coleções acima; não é gravada à parte.
         builder.Ignore(p => p.OpcoesDosDados);
 
-        // Regras de derivação — mesma disciplina de FatosColetados: FK obrigatória,
+        // Regras de derivação — mesma disciplina de DadosColetados: FK obrigatória,
         // cascade, substituição por inteiro pelo agregado.
         builder.HasMany(p => p.RegrasDerivacao)
             .WithOne()
@@ -291,18 +291,18 @@ public sealed class ProcessoSeletivoConfiguration : IEntityTypeConfiguration<Pro
         builder.Navigation(p => p.RegrasDerivacao)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // ReferenciaTemporalFatos — VO 0..1 sem identidade própria,
+        // ReferenciaTemporalDados — VO 0..1 sem identidade própria,
         // owned inline em processos_seletivos (nunca entidade filha própria — ela não tem
         // Id nem ciclo de vida próprio, diferente das coleções acima).
         builder.OwnsOne(p => p.ProvaPresencial, prova => prova.ConfigurarProvaPresencial());
         builder.OwnsOne(p => p.ImportacaoDoResultado, importacao => importacao.ConfigurarImportacaoDoResultado());
         builder.ConfigurarCadastroDeReserva();
-        builder.OwnsOne(p => p.ReferenciaTemporalFatos, referencia =>
+        builder.OwnsOne(p => p.ReferenciaTemporalDados, referencia =>
         {
             referencia.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
             referencia.Property(r => r.Tipo)
                 .HasColumnName("referencia_temporal_dados_tipo")
-                .HasMaxLength(ReferenciaTemporalFatosTipoMaxLength)
+                .HasMaxLength(ReferenciaTemporalDadosTipoMaxLength)
                 .HasComment("Referência para apurar os dados do candidato. Ausente quando não declarada.");
             referencia.Property(r => r.Data).HasColumnName("referencia_temporal_dados_data").HasComment("Data escolhida quando a referência para apurar os dados do candidato é uma data específica.");
             referencia.Property(r => r.FaseId).HasColumnName("referencia_temporal_dados_fase_id").HasComment("Identificador da fase escolhida quando a referência para apurar os dados do candidato é o início ou o fim de uma fase.");

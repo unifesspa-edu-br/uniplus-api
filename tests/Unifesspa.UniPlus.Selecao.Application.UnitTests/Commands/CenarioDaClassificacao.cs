@@ -40,7 +40,7 @@ internal sealed class CenarioDaClassificacao
         _repository.ObterParaMutacaoAsync(processoId, Arg.Any<CancellationToken>()).Returns(processo);
     }
 
-    public IFatoCandidatoReader Fatos { get; } = Substitute.For<IFatoCandidatoReader>();
+    public IDadoCandidatoReader Dados { get; } = Substitute.For<IDadoCandidatoReader>();
 
     public IPesoAreaEnemReader PesoAreaEnemReader { get; } = Substitute.For<IPesoAreaEnemReader>();
 
@@ -124,7 +124,7 @@ internal sealed class CenarioDaClassificacao
 
     public Task<Result> DefinirAsync(DefinirClassificacaoCommand command) =>
         DefinirClassificacaoCommandHandler.Handle(
-            command, _repository, _regraCatalogoReader, PesoAreaEnemReader, Fatos, UnitOfWork, CancellationToken.None);
+            command, _repository, _regraCatalogoReader, PesoAreaEnemReader, Dados, UnitOfWork, CancellationToken.None);
 
     /// <summary>Confere que as únicas consultas ao catálogo foram as das regras informadas, uma vez cada, e nenhuma outra.</summary>
     public async Task ConsultouSoAsRegrasDoCatalogoAsync(params (string Codigo, string Versao)[] esperadas)

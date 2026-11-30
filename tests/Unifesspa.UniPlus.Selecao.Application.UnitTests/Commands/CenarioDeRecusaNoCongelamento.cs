@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FatoCitadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.DadoCitadoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.RegrasLegaisDeTeste;
 
@@ -130,8 +130,8 @@ internal sealed class CenarioDeRecusaNoCongelamento
 
     private static CenarioDeRecusaNoCongelamento ParaPublicacao()
     {
-        DependenciasDosHandlersQueCongelam publicacao = DependenciasDosHandlersQueCongelam.Para(ProcessoQueColetaOFato(comItemNovo: false));
-        publicacao.Servicos.ComCatalogoDeFatos(CatalogoDoFatoColetado());
+        DependenciasDosHandlersQueCongelam publicacao = DependenciasDosHandlersQueCongelam.Para(ProcessoQueColetaODado(comItemNovo: false));
+        publicacao.Servicos.ComCatalogoDeDados(CatalogoDoDadoColetado());
 
         return new(OperacaoQueCongela.Publicar, publicacao.Processo, publicacao.Servicos);
     }
@@ -178,12 +178,12 @@ internal sealed class CenarioDeRecusaNoCongelamento
     /// <summary>O processo não saiu do estado em que estava: nenhum evento de publicação ficou no agregado.</summary>
     public void AfirmarQueNaoTransitou() => Processo.DequeueDomainEvents().Should().BeEmpty();
 
-    private static IFatoCandidatoReader CatalogoDoFatoColetado()
+    private static IDadoCandidatoReader CatalogoDoDadoColetado()
     {
-        FatoCandidatoView vivo = FatoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
+        DadoCandidatoView vivo = DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL");
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
         catalogo.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[vivo, FatoNovoDoCatalogo(vivo)]));
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[vivo, DadoNovoDoCatalogo(vivo)]));
 
         return catalogo;
     }

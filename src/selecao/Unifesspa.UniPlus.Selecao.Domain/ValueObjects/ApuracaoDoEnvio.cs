@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-/// <summary>A avaliação e os fatos apurados para o envio, com os documentos que integram o comprovante.</summary>
+/// <summary>A avaliação e os dados apurados para o envio, com os documentos que integram o comprovante.</summary>
 public sealed record ApuracaoDoEnvio
 {
     public ApuracaoDoEnvio(ResultadoDaAvaliacaoDaInscricao avaliacao, IReadOnlyDictionary<string, JsonElement> derivados,

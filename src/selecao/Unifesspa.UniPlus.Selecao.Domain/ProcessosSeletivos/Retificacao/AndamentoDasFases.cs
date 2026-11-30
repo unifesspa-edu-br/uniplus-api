@@ -13,13 +13,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// volta a correr quando uma versão nova prorroga o fim. No instante exato do fim o período ainda corre.
 /// </summary>
 public sealed record AndamentoDasFases(
-    IReadOnlyCollection<FaseCronograma> FasesDaBase, IReadOnlyCollection<EtapaProcesso> EtapasDaBase, FatosDaExecucao Fatos)
+    IReadOnlyCollection<FaseCronograma> FasesDaBase, IReadOnlyCollection<EtapaProcesso> EtapasDaBase, DadosDaExecucao Dados)
 {
     public AndamentoDaFase Da(FaseCronograma faseDaBase)
     {
         ArgumentNullException.ThrowIfNull(faseDaBase);
 
-        if (!Fatos.FasesIniciadas.Contem(faseDaBase.TipoFaseOrigemId))
+        if (!Dados.FasesIniciadas.Contem(faseDaBase.TipoFaseOrigemId))
         {
             return AndamentoDaFase.PorComecar;
         }
@@ -31,7 +31,7 @@ public sealed record AndamentoDasFases(
         fase.PublicaResultadoDefinitivo ? TodosOsDefinitivosPublicados(fase) : PeriodoEncerrado(fase);
 
     private bool PeriodoEncerrado(FaseCronograma fase) =>
-        new JanelaDeTempo(fase.Inicio, fase.Fim).PosicaoDe(Fatos.Instante) == PosicaoNaJanela.Depois;
+        new JanelaDeTempo(fase.Inicio, fase.Fim).PosicaoDe(Dados.Instante) == PosicaoNaJanela.Depois;
 
     private bool TodosOsDefinitivosPublicados(FaseCronograma fase)
     {
@@ -39,6 +39,6 @@ public sealed record AndamentoDasFases(
 
         return fase.Produtos
             .Where(static produto => produto.Papel == PapelDaPublicacaoPrevista.Definitivo)
-            .All(definitivo => Fatos.ItensPublicados.Contains(identidades[definitivo.Id]));
+            .All(definitivo => Dados.ItensPublicados.Contains(identidades[definitivo.Id]));
     }
 }

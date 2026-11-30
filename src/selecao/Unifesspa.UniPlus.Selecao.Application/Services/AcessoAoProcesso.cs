@@ -35,11 +35,11 @@ public static class AcessoAoProcesso
             inscricaoId: inscricaoId).Value!;
 
     /// <summary>
-    /// O resource de um campo da inscrição: o registro do acesso nomeia o fato e, no grupo que se repete, a ocorrência.
+    /// O resource de um campo da inscrição: o registro do acesso nomeia o dado e, no grupo que se repete, a ocorrência.
     /// </summary>
     public static ResourceContext ResourceDoCampo(
-        Guid unidadeId, Guid processoId, Guid inscricaoId, string fatoCodigo, string? ocorrencia) =>
-        ResourceDaInscricao(unidadeId, processoId, inscricaoId).ComCampo(fatoCodigo, ocorrencia).Value!;
+        Guid unidadeId, Guid processoId, Guid inscricaoId, string dadoCodigo, string? ocorrencia) =>
+        ResourceDaInscricao(unidadeId, processoId, inscricaoId).ComCampo(dadoCodigo, ocorrencia).Value!;
 
     /// <summary>
     /// O resource de um documento da inscrição, com a sensibilidade da classificação congelada da exigência a que o

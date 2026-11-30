@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <summary>
 /// O que a definição dos critérios de desempate consulta fora do processo: o catálogo das regras de desempate, lido
 /// uma vez para cada critério se resolver em memória, e, quando algum critério cita <c>DESEMPATE_CONDICAO_SOBRE_DADO</c>, os
-/// fatos do candidato. A leitura acontece antes de o processo ser travado para a mutação.
+/// dados do candidato. A leitura acontece antes de o processo ser travado para a mutação.
 /// </summary>
 internal sealed class CadastrosDoDesempate
 {
@@ -23,16 +23,16 @@ internal sealed class CadastrosDoDesempate
 
     private CadastrosDoDesempate(
         Dictionary<(string Codigo, string Versao), RegraCatalogo> regras,
-        FatosDoDesempate? fatos,
+        DadosDoDesempate? dados,
         IRegraCatalogoReader regraCatalogoReader)
     {
         _regras = regras;
-        Fatos = fatos;
+        Dados = dados;
         _regraCatalogoReader = regraCatalogoReader;
     }
 
-    /// <summary>Os fatos do candidato; ausentes quando nenhum critério cita um predicado de fato.</summary>
-    public FatosDoDesempate? Fatos { get; }
+    /// <summary>Os dados do candidato; ausentes quando nenhum critério cita um predicado de dado.</summary>
+    public DadosDoDesempate? Dados { get; }
 
     /// <summary>
     /// Lista vazia ou acima do teto não consulta nada: a lista acima do teto é recusada inteira pelo agregado, sem leitura
@@ -41,7 +41,7 @@ internal sealed class CadastrosDoDesempate
     public static async Task<CadastrosDoDesempate> LerAsync(
         IReadOnlyList<CriterioDesempateInput> criterios,
         IRegraCatalogoReader regraCatalogoReader,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         CancellationToken cancellationToken)
     {
         if (criterios.Count == 0 || RegrasDoDesempate.ConferirQuantidadeDeCriteriosDesempate(criterios.Count).Count > 0)
@@ -49,14 +49,14 @@ internal sealed class CadastrosDoDesempate
             return new([], null, regraCatalogoReader);
         }
 
-        FatosDoDesempate? fatos = criterios.Any(static c => c.Regra?.Codigo == RegraDeDesempate.CondicaoSobreDado.Codigo())
-            ? await FatosDoDesempate.LerAsync(fatoCandidatoReader, cancellationToken).ConfigureAwait(false)
+        DadosDoDesempate? dados = criterios.Any(static c => c.Regra?.Codigo == RegraDeDesempate.CondicaoSobreDado.Codigo())
+            ? await DadosDoDesempate.LerAsync(dadoCandidatoReader, cancellationToken).ConfigureAwait(false)
             : null;
         IReadOnlyList<RegraCatalogo> regras = await regraCatalogoReader
             .ListarPorTipoAsync(TipoRegra.CriterioDesempate, cancellationToken)
             .ConfigureAwait(false);
 
-        return new(regras.ToDictionary(static r => (r.Codigo, r.Versao)), fatos, regraCatalogoReader);
+        return new(regras.ToDictionary(static r => (r.Codigo, r.Versao)), dados, regraCatalogoReader);
     }
 
     /// <summary>
@@ -91,7 +91,7 @@ internal sealed class CadastrosDoDesempate
             input.Ordem, input.Parametros ?? ParametrosDoCriterioDesempateInput.Ausentes, regra.Value!.Codigo);
         return parametros.IsFailure
             ? (RecusaDoCriterio(input.Ordem, parametros.Errors), null)
-            : (CriterioDesempate.Criar(input.Ordem, regra.Value.Referencia(), parametros.Value!, Fatos?.Vocabulario), parametros.Value);
+            : (CriterioDesempate.Criar(input.Ordem, regra.Value.Referencia(), parametros.Value!, Dados?.Vocabulario), parametros.Value);
     }
 
     // A recusa que sai antes de CriterioDesempate.Criar acumula a da ordem, que Criar confere e que não depende da regra.

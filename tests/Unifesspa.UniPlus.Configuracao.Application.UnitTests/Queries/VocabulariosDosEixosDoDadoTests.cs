@@ -10,28 +10,28 @@ using Unifesspa.UniPlus.Regras.Enums;
 public sealed class VocabulariosDosEixosDoDadoTests
 {
     [Fact]
-    public void Handle_OrigensFato_DevolveParesNaOrdemDeclarada()
+    public void Handle_OrigensDado_DevolveParesNaOrdemDeclarada()
     {
-        IReadOnlyList<CodigoComRotulo<OrigemFato>> itens = ListarOrigensFatoQueryHandler.Handle(new ListarOrigensFatoQuery());
+        IReadOnlyList<CodigoComRotulo<OrigemDado>> itens = ListarOrigensDadoQueryHandler.Handle(new ListarOrigensDadoQuery());
         itens.Should().Equal(
-            CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado),
-            CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado),
-            CodigoComRotulo<OrigemFato>.De(OrigemFato.Integracao));
+            CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado),
+            CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado),
+            CodigoComRotulo<OrigemDado>.De(OrigemDado.Integracao));
     }
 
     [Fact]
-    public void Handle_FontesValoresFato_DevolveParesNaOrdemDeclarada()
+    public void Handle_FontesValoresDado_DevolveParesNaOrdemDeclarada()
     {
-        IReadOnlyList<CodigoComRotulo<FonteValoresFato>> itens = ListarFontesValoresFatoQueryHandler.Handle(new ListarFontesValoresFatoQuery());
+        IReadOnlyList<CodigoComRotulo<FonteValoresDado>> itens = ListarFontesValoresDadoQueryHandler.Handle(new ListarFontesValoresDadoQuery());
         itens.Should().Equal(
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Modalidade),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.MunicipiosDoFada),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.UnidadesFederativas),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Municipios),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.TiposDeDeficiencia),
-            CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.MunicipiosProvaPresencial));
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Modalidade),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.MunicipiosDoFada),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.UnidadesFederativas),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Municipios),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.TiposDeDeficiencia),
+            CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.MunicipiosProvaPresencial));
     }
 
     [Fact]
@@ -48,12 +48,12 @@ public sealed class VocabulariosDosEixosDoDadoTests
     }
 
     [Fact]
-    public void Handle_EscoposFato_DevolveParesNaOrdemDeclarada()
+    public void Handle_EscoposDado_DevolveParesNaOrdemDeclarada()
     {
-        IReadOnlyList<CodigoComRotulo<EscopoFato>> itens = ListarEscoposFatoQueryHandler.Handle(new ListarEscoposFatoQuery());
+        IReadOnlyList<CodigoComRotulo<EscopoDado>> itens = ListarEscoposDadoQueryHandler.Handle(new ListarEscoposDadoQuery());
         itens.Should().Equal(
-            CodigoComRotulo<EscopoFato>.De(EscopoFato.Candidato),
-            CodigoComRotulo<EscopoFato>.De(EscopoFato.MembroGrupo));
+            CodigoComRotulo<EscopoDado>.De(EscopoDado.Candidato),
+            CodigoComRotulo<EscopoDado>.De(EscopoDado.MembroGrupo));
     }
 
     [Fact]

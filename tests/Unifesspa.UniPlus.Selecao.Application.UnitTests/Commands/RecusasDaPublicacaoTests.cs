@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -78,20 +78,20 @@ public sealed class RecusasDaPublicacaoTests
     /// <summary>
     /// Canonicalizador espião que reproduz o efeito colateral real do
     /// <c>SnapshotPublicacaoCanonicalizer</c> ao serializar <c>documentosExigidos</c>:
-    /// invoca <see cref="ProcessoSeletivo.ResolverDataReferenciaFatos"/>. Um processo com
-    /// gatilho FAIXA_ETARIA sem <see cref="ReferenciaTemporalFatos"/> configurada faz esse
+    /// invoca <see cref="ProcessoSeletivo.ResolverDataReferenciaDados"/>. Um processo com
+    /// gatilho FAIXA_ETARIA sem <see cref="ReferenciaTemporalDados"/> configurada faz esse
     /// método LANÇAR — se o handler chamar este canonicalizador antes do guard de domínio,
     /// o teste falha com <see cref="InvalidOperationException"/> não tratada em vez de
     /// receber o <c>DomainError</c> nomeado.
     /// </summary>
-    private sealed class CanonicalizerQueResolveReferenciaTemporalFatos : ISnapshotPublicacaoCanonicalizer
+    private sealed class CanonicalizerQueResolveReferenciaTemporalDados : ISnapshotPublicacaoCanonicalizer
     {
         public bool FoiInvocado { get; private set; }
 
         public SnapshotCanonico Canonicalizar(EntradaCanonicalizacao entrada)
         {
             FoiInvocado = true;
-            ReferenciaTemporalDosFatos.ResolverDataReferenciaFatos(entrada.Processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId), "FAIXA_ETARIA");
+            ReferenciaTemporalDosDados.ResolverDataReferenciaDados(entrada.Processo.Declaracao(), TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId), "FAIXA_ETARIA");
             return new SnapshotCanonico(EnvelopeProjetavelDeTeste.Bytes, "1.2", "canonical-json/sha256@v1");
         }
     }
@@ -119,7 +119,7 @@ public sealed class RecusasDaPublicacaoTests
         DocumentoExigido exigencia = ExigenciaPorFaixaEtaria(faseId);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]).IsSuccess.Should().BeTrue();
 
-        // Nenhuma ReferenciaTemporalFatos configurada — o gatilho FAIXA_ETARIA a exige.
+        // Nenhuma ReferenciaTemporalDados configurada — o gatilho FAIXA_ETARIA a exige.
 
         return processo;
     }
@@ -143,16 +143,16 @@ public sealed class RecusasDaPublicacaoTests
     [Fact(DisplayName = "Publicar_ExigenciaComGatilhoPorFaixaEtariaSemReferenciaTemporal_NaoCanonicalizaAntesDoGuard — a conferência da referência temporal também precede a canonicalização (ADR-0109 D5)")]
     public async Task Publicar_ExigenciaComGatilhoPorFaixaEtariaSemReferenciaTemporal_NaoCanonicalizaAntesDoGuard()
     {
-        CanonicalizerQueResolveReferenciaTemporalFatos canonicalizer = new();
+        CanonicalizerQueResolveReferenciaTemporalDados canonicalizer = new();
         PublicacaoSobConferencia conferencia = new(NovoProcessoConformeComGatilhoPorFaixaEtariaSemReferencia(out _), canonicalizer, TipoDeAberturaDoEdital());
 
         (Result resposta, IEnumerable<object> eventos) = await conferencia.PublicarAsync("EDITAL_ABERTURA");
 
         resposta.IsFailure.Should().BeTrue();
-        resposta.Error!.Code.Should().Be("ProcessoSeletivo.ReferenciaTemporalFatosAusente");
+        resposta.Error!.Code.Should().Be("ProcessoSeletivo.ReferenciaTemporalDadosAusente");
         canonicalizer.FoiInvocado.Should().BeFalse(
             "a conferência da referência temporal precede a canonicalização — sem ele, " +
-            "ResolverDataReferenciaFatos(TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)) lançaria dentro do canonicalizador e a publicação " +
+            "ResolverDataReferenciaDados(TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)) lançaria dentro do canonicalizador e a publicação " +
             "devolveria 500 em vez do 422 nomeado.");
         eventos.Should().BeEmpty();
     }
@@ -227,7 +227,7 @@ public sealed class RecusasDaPublicacaoTests
                     .ComUsuario(UsuarioDeTeste())
                     .ComTiposDeAto(tipoDeAtoReader)
                     .ComObrigatoriedadesLegais(ObrigatoriedadesSemRegraVigente())
-                    .ComCatalogoDeFatos(Substitute.For<IFatoCandidatoReader>())
+                    .ComCatalogoDeDados(Substitute.For<IDadoCandidatoReader>())
                     .ComCalendario(Substitute.For<ICalendarioVigenteReader>())
                     .ComRelogio(TimeProvider.System);
         }

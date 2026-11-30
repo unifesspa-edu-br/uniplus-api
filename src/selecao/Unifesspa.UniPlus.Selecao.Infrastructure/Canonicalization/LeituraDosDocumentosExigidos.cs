@@ -22,14 +22,14 @@ internal static class LeituraDosDocumentosExigidos
 {
     /// <summary>
     /// Orquestra o bloco inteiro: <c>exigencias</c>, <c>obrigatoriedades</c> (e o predicado que as condiciona),
-    /// <c>referenciaTemporalFatos</c> e <c>metadadosFatos</c>. O bloco de topo <c>regrasDeComprovacao</c> é irmão
+    /// <c>referenciaTemporalDados</c> e <c>metadadosDados</c>. O bloco de topo <c>regrasDeComprovacao</c> é irmão
     /// deste, e por isso não é lido aqui.
     /// </summary>
     internal static (
         ResultadoConformidade? Conformidade,
         IReadOnlyList<DocumentoExigido> DocumentosExigidos,
-        ReferenciaTemporalFatos? ReferenciaTemporalFatos,
-        IReadOnlyDictionary<string, MetadadoFatoCongelado>? MetadadosFatosCongelados)
+        ReferenciaTemporalDados? ReferenciaTemporalDados,
+        IReadOnlyDictionary<string, MetadadoDadoCongelado>? MetadadosDadosCongelados)
         LerDocumentosExigidos(LeitorEnvelope leitor, JsonObject payload)
     {
         JsonObject bloco = leitor.Objeto(payload, "documentosExigidos", "$");
@@ -44,8 +44,8 @@ internal static class LeituraDosDocumentosExigidos
     private static (
         ResultadoConformidade? Conformidade,
         IReadOnlyList<DocumentoExigido> DocumentosExigidos,
-        ReferenciaTemporalFatos? ReferenciaTemporalFatos,
-        IReadOnlyDictionary<string, MetadadoFatoCongelado>? MetadadosFatosCongelados)
+        ReferenciaTemporalDados? ReferenciaTemporalDados,
+        IReadOnlyDictionary<string, MetadadoDadoCongelado>? MetadadosDadosCongelados)
         LerBlocoDosDocumentos(LeitorEnvelope leitor, JsonObject bloco)
     {
         leitor.ExigirChaves(
@@ -54,20 +54,20 @@ internal static class LeituraDosDocumentosExigidos
 
         IReadOnlyList<DocumentoExigido> exigencias = LeituraDasExigencias.LerExigencias(leitor, bloco);
         ResultadoConformidade? conformidade = LerObrigatoriedades(leitor, bloco);
-        ReferenciaTemporalFatos? referenciaTemporalFatos = LeituraDosFatos.LerReferenciaTemporalFatosPolitica(leitor, bloco);
+        ReferenciaTemporalDados? referenciaTemporalDados = LeituraDosDados.LerReferenciaTemporalDadosPolitica(leitor, bloco);
 
-        IReadOnlyDictionary<string, MetadadoFatoCongelado> metadadosFatos = LerDadosDeReferencia(leitor, bloco);
+        IReadOnlyDictionary<string, MetadadoDadoCongelado> metadadosDados = LerDadosDeReferencia(leitor, bloco);
 
         return leitor.Falhou
             ? (null, [], null, null)
-            : (conformidade, exigencias, referenciaTemporalFatos, metadadosFatos);
+            : (conformidade, exigencias, referenciaTemporalDados, metadadosDados);
     }
 
-    private static Dictionary<string, MetadadoFatoCongelado> LerDadosDeReferencia(LeitorEnvelope leitor, JsonObject bloco)
+    private static Dictionary<string, MetadadoDadoCongelado> LerDadosDeReferencia(LeitorEnvelope leitor, JsonObject bloco)
     {
         // A data resolvida participa do payload fechado; a prova de coerência é o round-trip.
         leitor.Array(bloco, "datasDeReferenciaDosDados", "documentosExigidos");
-        return LeituraDosMetadadosDosFatos.LerMetadadosFatos(leitor, bloco);
+        return LeituraDosMetadadosDosDados.LerMetadadosDados(leitor, bloco);
     }
 
     /// <summary>Reaproveita <see cref="LerPredicadoObrigatoriedade"/> para o predicado de cada regra.</summary>

@@ -25,9 +25,9 @@ internal static class CenarioDeRetificacaoDeTeste
     internal const string Novo = "NOVO";
 
     internal sealed record Cenario(
-        ProcessoSeletivo Processo, FaseCronograma Inscricao, FaseCronograma Habilitacao, FaseCronograma Matricula, FatosDasVersoesPublicadas Publicadas)
+        ProcessoSeletivo Processo, FaseCronograma Inscricao, FaseCronograma Habilitacao, FaseCronograma Matricula, DadosDasVersoesPublicadas Publicadas)
     {
-        public CadastrosDaConfiguracao Cadastros => CadastrosDeTeste.Com(fatosDasVersoesPublicadas: Publicadas);
+        public CadastrosDaConfiguracao Cadastros => CadastrosDeTeste.Com(dadosDasVersoesPublicadas: Publicadas);
 
         public DomainError? PrimeiraCausa() => CondicoesParaRegistrarConfiguracaoDeTeste.PrimeiraCausa(Processo, Cadastros);
     }
@@ -47,7 +47,7 @@ internal static class CenarioDeRetificacaoDeTeste
 
         ConfiguracaoPublicada primeira = VersoesPublicadasDeTeste.DoProcesso(processo);
         processo.DefinirItens([Item("TEM_RENDA", 0), Item(Novo, 1)]).IsSuccess.Should().BeTrue();
-        FatosDasVersoesPublicadas publicadas = VersoesPublicadasDeTeste.SemEixosCongelados([primeira, VersoesPublicadasDeTeste.DoProcesso(processo)]);
+        DadosDasVersoesPublicadas publicadas = VersoesPublicadasDeTeste.SemEixosCongelados([primeira, VersoesPublicadasDeTeste.DoProcesso(processo)]);
         return new Cenario(processo, inscricao, habilitacao, matricula, publicadas);
     }
 
@@ -64,7 +64,7 @@ internal static class CenarioDeRetificacaoDeTeste
         processo.DefinirFormulario(
                 PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Habilitacao, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
     }
 
     internal static FaseCronograma Fase(int ordem, string codigo, bool coletaInscricao = false, bool coletaIsencao = false) =>
@@ -76,14 +76,14 @@ internal static class CenarioDeRetificacaoDeTeste
             new PublicacoesDaFase(Produtos: [ProdutoDaFase.Criar(codigo, PapelDaPublicacaoPrevista.Definitivo)], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
-    internal static FatoColetado Item(string codigo, int ordem) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir();
+    internal static DadoColetado Item(string codigo, int ordem) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir();
 
-    internal static FatoColetado Campo(string codigo, int ordem) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
+    internal static DadoColetado Campo(string codigo, int ordem) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
 
-    internal static FatoColetado ItemQueCita(string codigo, int ordem, string citado) =>
-        FatoColetadoDeTeste.Coletando(codigo, ordem)
+    internal static DadoColetado ItemQueCita(string codigo, int ordem, string citado) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem)
             .ExibidoQuando(ExibicaoDeTeste.Quando(citado, Operador.Igual, true))
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
@@ -94,31 +94,31 @@ internal static class CenarioDeRetificacaoDeTeste
             .ComCampos([.. campos.Select(static (campo, indice) => Campo(campo, indice))])
             .Construir();
 
-    internal static PredicadoDnf Cita(string fato) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+    internal static PredicadoDnf Cita(string dado) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
-    internal static FatosDasVersoesPublicadas PublicarFormulariosNaMesmaFase(ProcessoSeletivo processo, FaseCronograma unica)
+    internal static DadosDasVersoesPublicadas PublicarFormulariosNaMesmaFase(ProcessoSeletivo processo, FaseCronograma unica)
     {
         processo.DefinirItens([Item("TEM_RENDA", 0)]).IsSuccess.Should().BeTrue();
         processo.DefinirFormulario(
                 PapelDoFormularioDeTeste.IsencaoTaxa, unica.Id, null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.IsencaoTaxa))
             .IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("COMPROVANTE", 0)]).IsSuccess.Should().BeTrue();
         ConfiguracaoPublicada primeira = VersoesPublicadasDeTeste.DoProcesso(processo);
         processo.DefinirItens([Item("TEM_RENDA", 0), Item(Novo, 1)]).IsSuccess.Should().BeTrue();
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("COMPROVANTE", 0), Item("LAUDO", 1)])
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.IsencaoTaxa, [Item("COMPROVANTE", 0), Item("LAUDO", 1)])
             .IsSuccess.Should().BeTrue();
         return VersoesPublicadasDeTeste.SemEixosCongelados([primeira, VersoesPublicadasDeTeste.DoProcesso(processo)]);
     }
 
     /// <summary><c>RENDA_DECLARADA</c> depende da dependência dada, direto ou por um derivado intermediário.</summary>
-    internal static IReadOnlyList<ConfiguracaoDerivacaoFato> Derivacoes(bool indireto, string dependencia) =>
+    internal static IReadOnlyList<ConfiguracaoDerivacaoDado> Derivacoes(bool indireto, string dependencia) =>
         indireto
             ? [Derivado("RENDA_DECLARADA", "RENDA_INTERMEDIARIA"), Derivado("RENDA_INTERMEDIARIA", dependencia)]
             : [Derivado("RENDA_DECLARADA", dependencia)];
 
-    internal static ConfiguracaoDerivacaoFato Derivado(string derivado, string dependencia) =>
-        ConfiguracaoDerivacaoFato.Criar(
+    internal static ConfiguracaoDerivacaoDado Derivado(string derivado, string dependencia) =>
+        ConfiguracaoDerivacaoDado.Criar(
             derivado,
             [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, dependencia, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!])
             .Value!;

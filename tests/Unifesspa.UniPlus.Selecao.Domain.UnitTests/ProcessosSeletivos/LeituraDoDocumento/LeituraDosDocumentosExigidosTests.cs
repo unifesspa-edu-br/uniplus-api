@@ -155,7 +155,7 @@ public sealed class LeituraDosDocumentosExigidosTests
 
         ExigenciasLidas lidas = Ler(exigencia);
 
-        lidas.Exigencias.DocumentosExigidos.Single().FatosComprovados.Should().Equal("nome_civil", "data_de_nascimento");
+        lidas.Exigencias.DocumentosExigidos.Single().DadosComprovados.Should().Equal("nome_civil", "data_de_nascimento");
     }
 
     [Fact(DisplayName = "Os dados comprovados repetidos recusam a exigência no campo dos dados")]
@@ -163,7 +163,7 @@ public sealed class LeituraDosDocumentosExigidosTests
     {
         ExigenciasLidas lidas = Ler(Exigencia(0, "identidade") with { DadosComprovados = ["nome_civil", "nome_civil"] });
 
-        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/dadosComprovados", DocumentoExigido.FatosComprovadosInvalidos));
+        Causas(lidas).Should().Equal(("/documentosExigidos/exigencias/0/dadosComprovados", DocumentoExigido.DadosComprovadosInvalidos));
     }
 
     [Fact(DisplayName = "A condição com o valor nulo escrito e a sem o valor são recusadas como valor obrigatório")]

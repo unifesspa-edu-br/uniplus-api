@@ -37,14 +37,14 @@ public sealed class OpcoesDaVersaoFixadaTests
         (Guid processoId, InscricaoDto iniciar) = await _cenario.PublicarEIniciarAsync(escrita, processo, PersonasDeTeste.FernandaDrumond);
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         ContextoDaVersaoFixada contexto = await ContextoAsync(leitura, iniciar.Formulario.VersaoFormularioId, processoId);
-        contexto.Ofertas[AtendimentoEspecializado.FatoRecursoAcessibilidade].Should().BeEquivalentTo(["SALA_AMAMENTACAO"]);
-        RecusasDosRecursos(contexto).Should().ContainSingle(e => e.Field == AtendimentoEspecializado.FatoRecursoAcessibilidade + "[1]"
+        contexto.Ofertas[AtendimentoEspecializado.DadoRecursoAcessibilidade].Should().BeEquivalentTo(["SALA_AMAMENTACAO"]);
+        RecusasDosRecursos(contexto).Should().ContainSingle(e => e.Field == AtendimentoEspecializado.DadoRecursoAcessibilidade + "[1]"
             && e.Error.Code == InscricaoErrorCodes.OpcaoNaoPermitida);
     }
 
     private static ProcessoSeletivo ProcessoComRecurso()
     {
-        FatoColetado campoRecurso = FatoColetadoDeTeste.Coletando(AtendimentoEspecializado.FatoRecursoAcessibilidade, 1)
+        DadoColetado campoRecurso = DadoColetadoDeTeste.Coletando(AtendimentoEspecializado.DadoRecursoAcessibilidade, 1)
             .ComRotulo("De qual recurso de acessibilidade você vai precisar?")
             .DoTipo(TipoDeCampo.EscolhaMultipla)
             .ComClassificacao("SENSIVEL")
@@ -55,7 +55,7 @@ public sealed class OpcoesDaVersaoFixadaTests
     }
 
     private static IReadOnlyList<FieldError> RecusasDosRecursos(ContextoDaVersaoFixada contexto) =>
-        Conferir(contexto, AtendimentoEspecializado.FatoRecursoAcessibilidade, JsonSerializer.SerializeToElement(new[] { "SALA_AMAMENTACAO", "INTERPRETE_LIBRAS" }));
+        Conferir(contexto, AtendimentoEspecializado.DadoRecursoAcessibilidade, JsonSerializer.SerializeToElement(new[] { "SALA_AMAMENTACAO", "INTERPRETE_LIBRAS" }));
 
     [Fact(DisplayName = "A versão fixada recusa o órgão emissor fora da lista congelada")]
     public async Task OrgaoEmissor_ForaDaListaCongelada_ERecusado()

@@ -35,7 +35,7 @@ public sealed record AvisoConformidadeDto(string Codigo, string Dimensao, string
 /// localidade que rege a contagem dos prazos, convenção de contagem declarada, completude dos
 /// itens obrigatórios, coerência do cronograma, cobertura da cascata de remanejamento e as
 /// checagens de pré-canonicalização (exigências documentais, consequência de indeferimento,
-/// referência temporal de fatos, regras de derivação e o grafo de dependência conjunto). A leitura não altera o processo.
+/// referência temporal de dados, regras de derivação e o grafo de dependência conjunto). A leitura não altera o processo.
 /// </summary>
 /// <remarks>
 /// <b>Não é "publicável".</b> Todos os itens <c>Ok</c> significa que o agregado está

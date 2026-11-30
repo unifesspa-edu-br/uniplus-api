@@ -49,7 +49,7 @@ internal static class ApoioDaDistribuicaoDeVagas
             new(RegraCatalogoReader, OfertaCursoReader, ModalidadeReader, ReferenciaReservaDemograficaReader);
 
         internal Task<Result<IReadOnlyList<ConfiguracaoDistribuicaoVagasDto>>> DefinirAsync(DefinirDistribuicaoVagasCommand command) =>
-            DefinirDistribuicaoVagasCommandHandler.Handle(command, Repository, Resolvedor, CadastrosVivos.CatalogoDeFatos(), UnitOfWork, CancellationToken.None);
+            DefinirDistribuicaoVagasCommandHandler.Handle(command, Repository, Resolvedor, CadastrosVivos.CatalogoDeDados(), UnitOfWork, CancellationToken.None);
 
         internal void NenhumCadastroConsultado()
         {

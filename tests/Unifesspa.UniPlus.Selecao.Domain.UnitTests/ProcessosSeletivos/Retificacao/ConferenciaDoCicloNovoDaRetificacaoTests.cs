@@ -150,8 +150,8 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         IdentidadeDoItemDoEdital item = Item(prova, preliminar);
         FaseCronograma[] novas = [ComJanela(prova, UmDiaDepois, UmDiaDepois.AddDays(8))];
 
-        IReadOnlyList<FieldError> semDeclarar = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [], novas, [], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), item), NomesDaVersaoPublicada);
-        IReadOnlyList<FieldError> declarado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [], novas, [], Declarados(CicloDaFase(0, prova, preliminar)), Fatos(Iniciadas(), item), NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> semDeclarar = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [], novas, [], CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), item), NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> declarado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [], novas, [], Declarados(CicloDaFase(0, prova, preliminar)), Dados(Iniciadas(), item), NomesDaVersaoPublicada);
 
         semDeclarar.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
         declarado.Should().BeEmpty();
@@ -178,8 +178,8 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         FaseCronograma prova = Fase(1, "PROVA");
         IdentidadeDoItemDoEdital item = PreliminarDaEtapa(publicada);
 
-        IReadOnlyList<FieldError> recusado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [publicada], [prova], [nova], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), item), NomesDaVersaoPublicada);
-        IReadOnlyList<FieldError> declarado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [publicada], [prova], [nova], Declarados(CicloDaEtapa(0, publicada, PreliminarDaEtapaPublicada(publicada))), Fatos(Iniciadas(), item), NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> recusado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [publicada], [prova], [nova], CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), item), NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> declarado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [publicada], [prova], [nova], Declarados(CicloDaEtapa(0, publicada, PreliminarDaEtapaPublicada(publicada))), Dados(Iniciadas(), item), NomesDaVersaoPublicada);
 
         recusado.Should().ContainSingle().Which.Field.Should().BeNull();
         declarado.Should().BeEmpty();
@@ -194,9 +194,9 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         FaseCronograma prova = Fase(1, "PROVA");
         IdentidadeDoItemDoEdital item = PreliminarDaEtapa(publicada);
 
-        IReadOnlyList<FieldError> trocado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [publicada], [prova], [nova], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), item), NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> trocado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [publicada], [prova], [nova], CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), item), NomesDaVersaoPublicada);
         IReadOnlyList<FieldError> mantido = ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            [prova], [publicada], [prova], [EtapaDaProvaComProcedimento(etapaId, RegraDeProcedimentoDoRecurso.Recalculo.Codigo())], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), item), NomesDaVersaoPublicada);
+            [prova], [publicada], [prova], [EtapaDaProvaComProcedimento(etapaId, RegraDeProcedimentoDoRecurso.Recalculo.Codigo())], CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), item), NomesDaVersaoPublicada);
 
         trocado.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
         mantido.Should().BeEmpty();
@@ -209,9 +209,9 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         FaseCronograma inscricao = Fase(1, "INSCRICAO");
         FaseCronograma prova = Fase(2, "PROVA");
         FaseCronograma[] novas = [ComJanela(inscricao, UmDiaDepois, UmDiaDepois.AddDays(8)), prova];
-        FatosDaExecucao fatos = Fatos(Iniciadas(), PreliminarDaEtapa(etapa));
+        DadosDaExecucao dados = Dados(Iniciadas(), PreliminarDaEtapa(etapa));
 
-        IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir([inscricao, prova], [etapa], novas, [etapa], CiclosNovosDeclarados.Nenhum, fatos, NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir([inscricao, prova], [etapa], novas, [etapa], CiclosNovosDeclarados.Nenhum, dados, NomesDaVersaoPublicada);
 
         resultado.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
     }
@@ -222,9 +222,9 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         EtapaProcesso etapa = EtapaDaProva(Guid.CreateVersion7(), peso: 1m);
         FaseCronograma prova = Fase(1, "PROVA");
         FaseCronograma[] novas = [ComJanela(prova, UmDiaDepois, UmDiaDepois.AddDays(8))];
-        FatosDaExecucao fatos = Fatos(Iniciadas(), PreliminarDaEtapa(etapa));
+        DadosDaExecucao dados = Dados(Iniciadas(), PreliminarDaEtapa(etapa));
 
-        IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [etapa], novas, [etapa], CiclosNovosDeclarados.Nenhum, fatos, NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir([prova], [etapa], novas, [etapa], CiclosNovosDeclarados.Nenhum, dados, NomesDaVersaoPublicada);
 
         resultado.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
     }
@@ -238,7 +238,7 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         FaseCronograma[] novas = [ComJanela(isencao, UmDiaDepois, UmDiaDepois.AddDays(8)), inscricao];
 
         IReadOnlyList<FieldError> resultado = ConferenciaDoCicloNovoDaRetificacao.Conferir(
-            [isencao, inscricao], [], novas, [], CiclosNovosDeclarados.Nenhum, Fatos(Iniciadas(), Item(inscricao, preliminar)), NomesDaVersaoPublicada);
+            [isencao, inscricao], [], novas, [], CiclosNovosDeclarados.Nenhum, Dados(Iniciadas(), Item(inscricao, preliminar)), NomesDaVersaoPublicada);
 
         resultado.Should().BeEmpty();
     }
@@ -324,6 +324,6 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
 
         internal IReadOnlyList<FieldError> Conferir(FaseCronograma[] novas, CicloNovoDeclarado[] declarados, params IdentidadeDoItemDoEdital[] publicados) =>
             ConferenciaDoCicloNovoDaRetificacao.Conferir(
-                Fases, [], novas, [], Declarados(declarados), Fatos(Iniciadas(), publicados), NomesDaVersaoPublicada);
+                Fases, [], novas, [], Declarados(declarados), Dados(Iniciadas(), publicados), NomesDaVersaoPublicada);
     }
 }

@@ -51,7 +51,7 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
             .ComAplicabilidade(new AplicabilidadeDaExigencia(aplicabilidade, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(consequenciaDoDescumprimento is null, consequenciaDoDescumprimento, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     internal static DocumentoExigido ExigenciaComPrazoEValidade(
@@ -62,7 +62,7 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, prazo, validade))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     internal static EtapaProcesso Etapa(string nome, string faseCodigo, int ordem) =>
@@ -131,7 +131,7 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(obrigatorio, consequencia, basesLegais ?? []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     /// <summary>O documento obrigatório que só vale quando os gatilhos dados acontecem, exigido na fase, com base legal resolvida.</summary>
@@ -142,7 +142,7 @@ internal static class ApoioDosDocumentosExigidosDoProcessoSeletivo
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, gatilhos))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, [BaseLegalResolvida()]))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, new PrazoDeEmissaoBuilder().SemPrazo().Construir(), new ValidadeDoDocumentoBuilder().NaoExige().Construir()))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     /// <summary>Grupo com quantidade mínima de um documento, consequência e base legal resolvida.</summary>

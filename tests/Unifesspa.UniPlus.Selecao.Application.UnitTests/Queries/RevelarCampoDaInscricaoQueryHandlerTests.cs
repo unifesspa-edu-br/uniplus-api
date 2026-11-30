@@ -32,7 +32,7 @@ public sealed class RevelarCampoDaInscricaoQueryHandlerTests
     private static readonly string CodigoDaClasse = PermissaoSelecao.DadosIdentificadoresConsultar.Codigo;
     private static readonly string CodigoRevelar = PermissaoSelecao.DadosIdentificadoresRevelar.Codigo;
 
-    [Fact(DisplayName = "O fato de formato CPF é revelado formatado")]
+    [Fact(DisplayName = "O dado de formato CPF é revelado formatado")]
     public async Task Revela_Cpf_Formatado()
     {
         Result<CampoReveladoDto> resultado = await Revelar(PersonasDeTeste.FernandaDrumond.Valor);
@@ -114,7 +114,7 @@ public sealed class RevelarCampoDaInscricaoQueryHandlerTests
         resultado.Error!.Code.Should().Be(CodigoDoCampoNaoEncontrado);
         await kevin.Verificador.Received(1).ExigirAsync(
             Arg.Is<PermissionRequirement>(r => r.Permissao == CodigoRevelar),
-            Arg.Is<ResourceContext?>(r => r!.FatoCodigo == "CPF" && r.InscricaoId == cenario.InscricaoId),
+            Arg.Is<ResourceContext?>(r => r!.DadoCodigo == "CPF" && r.InscricaoId == cenario.InscricaoId),
             Arg.Any<CancellationToken>());
         await mundo.Inscricoes.DidNotReceiveWithAnyArgs().LocalizarIdentificadorAsync(default, default!, default, default, default);
     }
@@ -149,7 +149,7 @@ public sealed class RevelarCampoDaInscricaoQueryHandlerTests
         DecisaoNegada registrada = kevin.DecisoesRegistradas().Should().ContainSingle().Which.Should().BeOfType<DecisaoNegada>().Subject;
         registrada.Registro.Permissao.Should().Be(negada);
         registrada.Registro.ResourceId.Should().BeNull();
-        registrada.Registro.FatoCodigo.Should().BeNull();
+        registrada.Registro.DadoCodigo.Should().BeNull();
         registrada.Registro.MotivoNegativa.Should().Be("sem_concessao_aplicavel");
     }
 
@@ -194,7 +194,7 @@ public sealed class RevelarCampoDaInscricaoQueryHandlerTests
 
     private static InscricaoAdministrativaDeTeste CenarioComCpf() =>
         new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
-            .Fato("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, null, formato: "CPF");
+            .Dado("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, null, formato: "CPF");
 
     private static InscricaoAdministrativaDeTeste.Mundo Mundo(InscricaoAdministrativaDeTeste cenario, string? decifrado)
     {

@@ -33,7 +33,7 @@ public sealed class SementeSobreBancoOcupadoTests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "No banco vazio, entram os 5 termos, as 5 versões, os 4 modelos, o tipo PSR e os fatos, sem citação ausente")]
+    [Fact(DisplayName = "No banco vazio, entram os 5 termos, as 5 versões, os 4 modelos, o tipo PSR e os dados, sem citação ausente")]
     public async Task BancoVazio_GravaTudo()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -136,8 +136,8 @@ public sealed class SementeSobreBancoOcupadoTests
         await transacao.RollbackAsync();
     }
 
-    [Fact(DisplayName = "O fato com o código ocupado continua falhando pelo índice único, sem o texto do termo na mensagem")]
-    public async Task FatoComCodigoOcupado_FalhaPeloIndiceUnico()
+    [Fact(DisplayName = "O dado com o código ocupado continua falhando pelo índice único, sem o texto do termo na mensagem")]
+    public async Task DadoComCodigoOcupado_FalhaPeloIndiceUnico()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
         await using IDbContextTransaction transacao = await ctx.Database.BeginTransactionAsync();
@@ -149,8 +149,8 @@ public sealed class SementeSobreBancoOcupadoTests
         Func<Task> aplicar = () => AplicarAsync(ctx, new RegistroDeLogDeTeste());
 
         PostgresException violacao = (await aplicar.Should().ThrowAsync<PostgresException>()).Which;
-        violacao.ConstraintName.Should().Be(RestricoesDoBanco.FatoDoCandidatoCodigoUnico);
-        violacao.MessageText.Should().Contain(RestricoesDoBanco.FatoDoCandidatoCodigoUnico);
+        violacao.ConstraintName.Should().Be(RestricoesDoBanco.DadoDoCandidatoCodigoUnico);
+        violacao.MessageText.Should().Contain(RestricoesDoBanco.DadoDoCandidatoCodigoUnico);
         violacao.MessageText.Should().NotContain(SementePsrMedicina2027.Termos[0].Texto).And.NotContain(SementePsrMedicina2027.Termos[0].Nome);
         await transacao.RollbackAsync();
     }

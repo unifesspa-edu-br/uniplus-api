@@ -18,9 +18,9 @@ public sealed class CadastrosDaConfiguracaoTests
         Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> regras =
             new() { [("REGRA", "v1")] = new(TipoRegra.CriterioDesempate, referencia, default) };
         CadastrosDaConfiguracao cadastros = new(
-            padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos,
+            padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos,
             padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos)
-        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosFatos = padrao.CatalogoDosFatos };
+        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, CatalogoDosDados = padrao.CatalogoDosDados };
 
         regras.Clear();
 

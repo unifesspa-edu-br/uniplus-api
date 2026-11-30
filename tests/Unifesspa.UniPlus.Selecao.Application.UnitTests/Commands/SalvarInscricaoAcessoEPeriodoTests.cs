@@ -115,7 +115,7 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
             inscricaoRepository, unitOfWork, UsuarioComCpf(PersonasDeTeste.FernandaDrumond));
     }
 
-    private static FatoColetado ItemApelido() => FatoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
+    private static DadoColetado ItemApelido() => DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
 
     [Fact(DisplayName = "Fora do período da inscrição, salvar é recusado sem gravar nada")]
     public async Task Handle_ForaDoPeriodo_RecusaSemGravar()
@@ -133,7 +133,7 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
     [Fact(DisplayName = "O rascunho adota a versão divulgada que prorroga o período: salva depois do fim da versão em que ele nasceu")]
     public async Task Handle_PeriodoProrrogadoPelaRetificacao_Salva()
     {
-        FatoColetado item = ItemApelido();
+        DadoColetado item = ItemApelido();
         (VersaoConfiguracao fixada, ConfiguracaoPublicada configuracao) = MontarVersaoComItem(item);
         (VersaoConfiguracao divulgada, _) = MontarVersaoComItem(item);
         Inscricao existente = NovaInscricao(PersonasDeTeste.FernandaDrumond, "conta-1", fixada.Id);
@@ -194,7 +194,7 @@ public sealed class SalvarInscricaoAcessoEPeriodoTests
         await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    private static FatoColetado ApelidoComLimite() => FatoColetadoDeTeste.Coletando("APELIDO", 0)
+    private static DadoColetado ApelidoComLimite() => DadoColetadoDeTeste.Coletando("APELIDO", 0)
         .ComRotulo("Apelido")
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)

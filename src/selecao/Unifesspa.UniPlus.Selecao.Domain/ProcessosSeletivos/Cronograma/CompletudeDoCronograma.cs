@@ -63,7 +63,7 @@ internal static class CompletudeDoCronograma
                     "ProcessoSeletivo.FaseSemUnidadeResponsavel",
                     $"A fase {par.fase.Citacao} não tem unidade responsável definida — toda fase publicada responde a uma unidade da Unifesspa.")));
 
-    // A fase que não publica definitivo só conclui no fim do período: sem a data final, a fase seguinte não teria o fato que a libera.
+    // A fase que não publica definitivo só conclui no fim do período: sem a data final, a fase seguinte não teria o dado que a libera.
     // A fase com data fixada no edital já recusa o período incompleto, e a lista de produtos recusada não diz o que a fase publica.
     private static IEnumerable<FieldError> FasesSemDefinitivoSemDataFinal(CronogramaDoProcesso cronograma) =>
         cronograma.Fases

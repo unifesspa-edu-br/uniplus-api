@@ -20,7 +20,7 @@ using Microsoft.OpenApi;
 /// precisaria fixar no documento a URL de token do provedor, que muda por ambiente — e, em
 /// desenvolvimento, aponta para um host que só existe dentro da rede do Compose
 /// (<c>http://keycloak:8080</c>), inalcançável pelo navegador que renderiza a UI. O esquema Bearer
-/// descreve o que o servidor de fato exige (um JWT no <c>Authorization</c>) e vale igual em
+/// descreve o que o servidor de dado exige (um JWT no <c>Authorization</c>) e vale igual em
 /// qualquer ambiente; de onde veio o token é assunto de quem chama.
 /// </para>
 /// </remarks>

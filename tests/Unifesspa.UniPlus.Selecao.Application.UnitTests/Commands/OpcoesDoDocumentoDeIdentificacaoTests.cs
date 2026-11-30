@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeFatos;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeDados;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaAplicacaoDoModeloDeFormulario;
 
 public sealed class OpcoesDoDocumentoDeIdentificacaoTests
@@ -32,7 +32,7 @@ public sealed class OpcoesDoDocumentoDeIdentificacaoTests
         ProcessoSeletivo processo = ProcessoComInscricao();
         Result resultado = await DefinirNaInscricaoAsync(NovosMocks(processo, processo.Id), processo, [ItemComOpcoesBuilder.Criar("DOCUMENTO_IDENTIFICACAO", "RG", "CIN")]);
         resultado.IsSuccess.Should().BeTrue(string.Join("; ", resultado.Errors.Select(static e => $"{e.Field}: {e.Error.Code}")));
-        processo.FatosColetados.Select(static f => f.FatoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
+        processo.DadosColetados.Select(static f => f.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
         Opcoes(processo).Should().BeEquivalentTo("RG", "CIN");
     }
 
@@ -70,7 +70,7 @@ public sealed class OpcoesDoDocumentoDeIdentificacaoTests
     private static (VersaoConfiguracao, ConfiguracaoPublicada, VersaoTermoEscolhida) ConfiguracaoParaEnvio(ProcessoSeletivo processo)
     {
         (VersaoConfiguracao versao, ConfiguracaoPublicada baseConfiguracao, VersaoTermoEscolhida termo) = FormularioDoEnvioDeTeste.MontarVersaoComItemObrigatorioETermo();
-        ColetaDeclarada coleta = new([.. processo.FatosColetados], [.. processo.GruposColetados], [.. processo.Formularios], [], [], [], null);
+        ColetaDeclarada coleta = new([.. processo.DadosColetados], [.. processo.GruposColetados], [.. processo.Formularios], [], [], [], null);
         CronogramaDeclarado cronograma = new(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processo.CronogramaFases]);
         ConfiguracaoPublicada configuracao = new(cronograma, baseConfiguracao.Avaliacao, baseConfiguracao.Vagas,
             baseConfiguracao.Exigencias, coleta, baseConfiguracao.DivulgacaoETaxa, null);
@@ -109,21 +109,21 @@ public sealed class OpcoesDoDocumentoDeIdentificacaoTests
     {
         IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
         repositorio.ObterComConfiguracaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        IFatoCandidatoReader catalogo = Substitute.For<IFatoCandidatoReader>();
-        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Fatos);
+        IDadoCandidatoReader catalogo = Substitute.For<IDadoCandidatoReader>();
+        catalogo.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Dados);
         Result<FormularioApresentadoDoProcessoDto> apresentado = await ObterFormularioApresentadoDoRascunhoQueryHandler.Handle(
             new ObterFormularioApresentadoDoRascunhoQuery(processo.Id, FormularioDeTeste.CodigoDaInscricao), repositorio, catalogo, new ResolvedorFusoDeTeste(), CancellationToken.None);
         apresentado.IsSuccess.Should().BeTrue(apresentado.Error?.Message);
         Dictionary<string, JsonElement> respostas = new() { ["NACIONALIDADE"] = JsonSerializer.SerializeToElement("NATO") };
         AvaliacaoFormulario avaliacao = apresentado.Value!.Formulario.Regras.Avaliar(EntradaAvaliacaoFormulario.SoComRespostas(respostas)).Value!;
-        avaliacao.Itens.Single(static i => i.FatoCodigo == "DOCUMENTO_IDENTIFICACAO").Opcoes!.Codigos.Should().BeEquivalentTo(restantes);
+        avaliacao.Itens.Single(static i => i.DadoCodigo == "DOCUMENTO_IDENTIFICACAO").Opcoes!.Codigos.Should().BeEquivalentTo(restantes);
     }
 
     private static async Task ConferirRecusaNoEnvioAsync(ProcessoSeletivo processo)
     {
         (VersaoConfiguracao, ConfiguracaoPublicada, VersaoTermoEscolhida) versao = FormularioDoEnvioDeTeste.MontarVersaoComItemObrigatorioETermo(ajustar: destino =>
         {
-            Result definicao = destino.DefinirItens([.. processo.FatosColetados, CriarApelido(processo)]);
+            Result definicao = destino.DefinirItens([.. processo.DadosColetados, CriarApelido(processo)]);
             definicao.IsSuccess.Should().BeTrue(string.Join("; ", definicao.Errors.Select(static e => $"{e.Field}: {e.Error.Code}: {e.Error.Message}")));
         });
         CenarioDoEnvioDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, versao);
@@ -136,12 +136,12 @@ public sealed class OpcoesDoDocumentoDeIdentificacaoTests
         resultado.Errors.Should().Contain(static e => e.Field == "DOCUMENTO_IDENTIFICACAO" && e.Error.Code == "Inscricao.RespostaInvalida");
     }
 
-    private static FatoColetado CriarApelido(ProcessoSeletivo processo) =>
-        FatoColetadoDeTeste.Como(FormularioDoEnvioDeTeste.ItemApelidoObrigatorio())
-            .NaOrdem(processo.FatosColetados.Max(static fato => fato.Ordem) + 1)
+    private static DadoColetado CriarApelido(ProcessoSeletivo processo) =>
+        DadoColetadoDeTeste.Como(FormularioDoEnvioDeTeste.ItemApelidoObrigatorio())
+            .NaOrdem(processo.DadosColetados.Max(static dado => dado.Ordem) + 1)
             .Construir();
 
     private static IReadOnlyCollection<string> Opcoes(ProcessoSeletivo processo) =>
-        processo.FatosColetados.Single(static f => f.FatoCodigo == "DOCUMENTO_IDENTIFICACAO")
+        processo.DadosColetados.Single(static f => f.DadoCodigo == "DOCUMENTO_IDENTIFICACAO")
             .Restricoes.OfType<OpcoesPermitidas>().Single().Entradas.Single().Valores;
 }

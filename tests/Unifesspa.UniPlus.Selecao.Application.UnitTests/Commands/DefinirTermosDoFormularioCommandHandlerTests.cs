@@ -36,7 +36,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
 
     private sealed record Mocks(
         IProcessoSeletivoRepository Repository,
-        IFatoCandidatoReader FatoCandidatoReader,
+        IDadoCandidatoReader DadoCandidatoReader,
         ITermoConsentimentoReader TermoReader,
         IUnitOfWork UnitOfWork);
 
@@ -44,11 +44,11 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
     {
         Mocks mocks = new(
             Substitute.For<IProcessoSeletivoRepository>(),
-            Substitute.For<IFatoCandidatoReader>(),
+            Substitute.For<IDadoCandidatoReader>(),
             Substitute.For<ITermoConsentimentoReader>(),
             Substitute.For<IUnitOfWork>());
         mocks.Repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(FatosDoCatalogo()));
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>()).Returns(CatalogoDoConjuntoBasico.Com(DadosDoCatalogo()));
         mocks.TermoReader.ListarVersoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(
         [
             new VersaoTermoConsentimentoView(TermoId, VersaoId, "AUTORIZACAO_DE_CONSULTA", 1, "Autorização de consulta", "Autorizo a consulta.", "Lei 12.711/2012",
@@ -57,26 +57,26 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         return mocks;
     }
 
-    private static FatoCandidatoView[] FatosDoCatalogo() =>
+    private static DadoCandidatoView[] DadosDoCatalogo() =>
     [
-        new(Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-            ["BRANCA", "PRETA", "PARDA"], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
-        new(Guid.CreateVersion7(), "BAIXA_RENDA", "Baixa renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-            null, "INSCRICAO", "CAMPO_FORMULARIO:BAIXA_RENDA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
-        new(Guid.CreateVersion7(), "FAIXA_ETARIA", "Faixa etária", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Numerico), CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-            null, "INSCRICAO", "ATRIBUTO_CANDIDATO:FAIXA_ETARIA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
-        new(Guid.CreateVersion7(), "FAIXA_DE_RENDA", "Faixa de renda", "Descrição do fato.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemFato>.De(OrigemFato.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
-            ["MENOR_DE_18", "DE_18_A_59"], "INSCRICAO", "ATRIBUTO_CANDIDATO:FAIXA_DE_RENDA", null, CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new(Guid.CreateVersion7(), "COR_RACA", "Cor ou raça", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+            ["BRANCA", "PRETA", "PARDA"], "INSCRICAO", "CAMPO_FORMULARIO:COR_RACA", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new(Guid.CreateVersion7(), "BAIXA_RENDA", "Baixa renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+            null, "INSCRICAO", "CAMPO_FORMULARIO:BAIXA_RENDA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new(Guid.CreateVersion7(), "FAIXA_ETARIA", "Faixa etária", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Numerico), CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+            null, "INSCRICAO", "ATRIBUTO_CANDIDATO:FAIXA_ETARIA", null, null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
+        new(Guid.CreateVersion7(), "FAIXA_DE_RENDA", "Faixa de renda", "Descrição do dado.", CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), CodigoComRotulo<OrigemDado>.De(OrigemDado.Calculado), CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+            ["MENOR_DE_18", "DE_18_A_59"], "INSCRICAO", "ATRIBUTO_CANDIDATO:FAIXA_DE_RENDA", null, CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true),
     ];
 
     private static Task<Result> HandleAsync(Mocks mocks, ProcessoSeletivo processo, params TermoExigidoInput[] termos) =>
         DefinirTermosDoFormularioCommandHandler.Handle(
             new DefinirTermosDoFormularioCommand(processo.Id, PapelDoFormularioDeTeste.Habilitacao.Codigo(), termos),
-            mocks.Repository, mocks.FatoCandidatoReader, mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
+            mocks.Repository, mocks.DadoCandidatoReader, mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
 
     private static ProcessoSeletivo ProcessoQueColetaCorRaca() => ProcessoQueColeta(ItemCorRaca());
 
-    private static ProcessoSeletivo ProcessoQueColeta(params FatoColetado[] itens)
+    private static ProcessoSeletivo ProcessoQueColeta(params DadoColetado[] itens)
     {
         ProcessoSeletivo processo = ProcessoSeletivo.Criar(
             "PS Termos", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.ImportacaoExterna, Guid.NewGuid(),
@@ -86,15 +86,15 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         return processo;
     }
 
-    private static FatoColetado ItemCorRaca() =>
-        FatoColetadoDeTeste.Coletando("COR_RACA", 0)
+    private static DadoColetado ItemCorRaca() =>
+        DadoColetadoDeTeste.Coletando("COR_RACA", 0)
             .ComRotulo("Cor ou raça")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
 
-    private static FatoColetado ItemDataDeNascimento() =>
-        FatoColetadoDeTeste.Coletando("DATA_NASCIMENTO", 1)
+    private static DadoColetado ItemDataDeNascimento() =>
+        DadoColetadoDeTeste.Coletando("DATA_NASCIMENTO", 1)
             .ComRotulo("Data de nascimento")
             .DoTipo(TipoDeCampo.Data)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
@@ -113,8 +113,8 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         resultado.IsSuccess.Should().Be(coletaDataDeNascimento, resultado.Error?.Message);
     }
 
-    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Quando(string fato, object valor) =>
-        [[new CondicaoPrecondicaoInput(fato, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
+    private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Quando(string dado, object valor) =>
+        [[new CondicaoPrecondicaoInput(dado, "IGUAL", JsonSerializer.SerializeToElement(valor))]];
 
     [Fact(DisplayName = "Termo condicional é aceito e congela o conteúdo da versão escolhida")]
     public async Task Handle_TermoCondicional_CongelaVersao()
@@ -129,7 +129,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         TermoExigidoFormulario termo = processo.TermosExigidos.Should().ContainSingle().Which;
         termo.Should().BeEquivalentTo(new { Texto = "Autorizo a consulta.", FormaAceite = FormaAceite.RegistroComEnderecoIp, HashVersao = new string('b', 64) });
         termo.Obrigatoriedade.Tipo.Should().Be(TipoObrigatoriedade.Quando);
-        termo.Exibicao!.FatosCitados.Should().Equal("COR_RACA");
+        termo.Exibicao!.DadosCitados.Should().Equal("COR_RACA");
     }
 
     [Fact(DisplayName = "Versão que pertence a outro termo é recusada no índice do termo")]
@@ -148,8 +148,8 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         });
     }
 
-    [Fact(DisplayName = "Condição de termo que cita fato que o processo não coleta nem deriva é recusada")]
-    public async Task Handle_CondicaoCitaFatoNaoColetado_Recusa()
+    [Fact(DisplayName = "Condição de termo que cita dado que o processo não coleta nem deriva é recusada")]
+    public async Task Handle_CondicaoCitaDadoNaoColetado_Recusa()
     {
         ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
         Mocks mocks = NovosMocks(processo);
@@ -161,7 +161,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         processo.TermosExigidos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Condição que cita fato calculado de atributos do candidato sem dependências declaradas é recusada pelo nome, sem esconder a outra condição")]
+    [Fact(DisplayName = "Condição que cita dado calculado de atributos do candidato sem dependências declaradas é recusada pelo nome, sem esconder a outra condição")]
     public async Task Handle_CondicaoCitaAtributoDoCandidato_RecusaNomeadaEAcumula()
     {
         ProcessoSeletivo processo = ProcessoQueColetaCorRaca();
@@ -174,7 +174,7 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
         [
             ("termos[0].regras.exibicao", GrafoFormularioErrorCodes.CitaAtributoDoCandidato),
-            ("termos[0].regras.obrigatoriedade.predicado", "PredicadoDnf.FatoNaoColetadoPeloProcesso"),
+            ("termos[0].regras.obrigatoriedade.predicado", "PredicadoDnf.DadoNaoColetadoPeloProcesso"),
         ]);
     }
 
@@ -276,11 +276,11 @@ public sealed class DefinirTermosDoFormularioCommandHandlerTests
     private static Task<Result> HandleSemListaAsync(Mocks mocks, Guid processoId) =>
         DefinirTermosDoFormularioCommandHandler.Handle(
             new DefinirTermosDoFormularioCommand(processoId, PapelDoFormularioDeTeste.Habilitacao.Codigo(), null),
-            mocks.Repository, mocks.FatoCandidatoReader, mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
+            mocks.Repository, mocks.DadoCandidatoReader, mocks.TermoReader, mocks.UnitOfWork, CancellationToken.None);
 
     private static async Task ConferirQueNadaFoiLidoNemGravadoAsync(Mocks mocks)
     {
-        await mocks.FatoCandidatoReader.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
+        await mocks.DadoCandidatoReader.DidNotReceive().ListarAsync(Arg.Any<CancellationToken>());
         await mocks.TermoReader.DidNotReceive().ListarVersoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
         await mocks.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }

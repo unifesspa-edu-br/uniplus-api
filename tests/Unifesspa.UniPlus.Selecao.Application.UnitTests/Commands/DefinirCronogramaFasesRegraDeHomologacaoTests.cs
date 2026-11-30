@@ -28,17 +28,17 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCro
 
 /// <summary>
 /// A regra de homologação das inscrições que a fase declara no cronograma: a montagem confere cada condição pelo
-/// domínio e o enquadramento contra o vocabulário de fatos, acumula as recusas por posição, cada uma no campo da regra
+/// domínio e o enquadramento contra o vocabulário de dados, acumula as recusas por posição, cada uma no campo da regra
 /// que a causou (ADR-0125), e a regra ausente remove a que a fase tinha.
 /// </summary>
 public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
 {
     private static RegraDeHomologacaoDto? RegraGravada(CenarioDoCronogramaDeFases cenario) =>
-        ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.DeUmValor(FatoDoVocabulario)).Publicacoes.RegraDeHomologacao;
+        ProjecaoDaFaseDoCronograma.ProjetarFase(cenario.Processo.CronogramaFases.Single(), QuantidadesDeTeste.DeUmValor(DadoDoVocabulario)).Publicacoes.RegraDeHomologacao;
 
     private static RegraDeHomologacaoInput RegraComDuasAlternativas() => Regra(
         AtoDaClassificacao,
-        Alternativa(Condicao(edicao: 2025, motivo: "MOTIVO_B"), Condicao(edicao: 2024, motivo: "MOTIVO_A", enquadramento: Enquadramento(FatoDoVocabulario))),
+        Alternativa(Condicao(edicao: 2025, motivo: "MOTIVO_B"), Condicao(edicao: 2024, motivo: "MOTIVO_A", enquadramento: Enquadramento(DadoDoVocabulario))),
         Alternativa(Condicao(edicao: 2023, motivo: null)));
 
     [Fact(DisplayName = "A regra declarada é gravada na fase e devolvida na leitura, com as alternativas e os motivos na ordem declarada")]
@@ -66,7 +66,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         CondicaoPrecondicaoDto enquadramento = RegraGravada(cenario)!.Alternativas[0].Condicoes[1].Enquadramento!.Single().Single();
         semEnquadramento.Tipo.Should().Be(TipoDoRetornoDoInep);
         semEnquadramento.Enquadramento.Should().BeNull();
-        (enquadramento.Fato, enquadramento.Operador).Should().Be((FatoDoVocabulario, OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico)));
+        (enquadramento.Dado, enquadramento.Operador).Should().Be((DadoDoVocabulario, OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.ValorUnico)));
     }
 
     [Fact(DisplayName = "A regra sem alternativa é aceita e devolvida vazia: a fase homologa toda inscrição enviada")]
@@ -137,15 +137,15 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
             ($"{CampoDaRegra}.alternativas[1].condicoes", HomologacaoDasInscricoesErrorCodes.AlternativaSemCondicao));
     }
 
-    [Fact(DisplayName = "Enquadramento com fato fora do vocabulário é recusado no campo do enquadramento da condição")]
-    public async Task Handle_EnquadramentoComFatoForaDoVocabulario_RecusaNoEnquadramento()
+    [Fact(DisplayName = "Enquadramento com dado fora do vocabulário é recusado no campo do enquadramento da condição")]
+    public async Task Handle_EnquadramentoComDadoForaDoVocabulario_RecusaNoEnquadramento()
     {
         CenarioDoCronogramaDeFases cenario = Cenario();
-        RegraDeHomologacaoInput regra = Regra(AtoDaClassificacao, Alternativa(Condicao(enquadramento: Enquadramento("FATO_QUE_NAO_EXISTE"))));
+        RegraDeHomologacaoInput regra = Regra(AtoDaClassificacao, Alternativa(Condicao(enquadramento: Enquadramento("DADO_QUE_NAO_EXISTE"))));
 
         Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, regra));
 
-        Recusas(resultado).Should().Equal(($"{CampoDaRegra}.alternativas[0].condicoes[0].enquadramento[0][0].fato", "PredicadoDnf.FatoDesconhecido"));
+        Recusas(resultado).Should().Equal(($"{CampoDaRegra}.alternativas[0].condicoes[0].enquadramento[0][0].dado", "PredicadoDnf.DadoDesconhecido"));
     }
 
     [Fact(DisplayName = "Enquadramento mal formado é recusado no campo do enquadramento sem ler o vocabulário")]
@@ -157,7 +157,7 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, regra));
 
         Recusas(resultado).Should().Equal(($"{CampoDaRegra}.alternativas[0].condicoes[0].enquadramento[0]", "ClausulaDnf.ClausulaVazia"));
-        await cenario.FatoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await cenario.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 
     [Fact(DisplayName = "A recusa do enquadramento não impede o julgamento do tipo da mesma condição")]
@@ -165,31 +165,31 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
     {
         CenarioDoCronogramaDeFases cenario = Cenario();
         RegraDeHomologacaoInput regra = Regra(
-            AtoDaClassificacao, Alternativa(Condicao(tipo: "TAXA_PAGA", enquadramento: Enquadramento("FATO_QUE_NAO_EXISTE"))));
+            AtoDaClassificacao, Alternativa(Condicao(tipo: "TAXA_PAGA", enquadramento: Enquadramento("DADO_QUE_NAO_EXISTE"))));
 
         Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, regra));
 
         Recusas(resultado).Should().Equal(
             ($"{CampoDaRegra}.alternativas[0].condicoes[0].tipo", HomologacaoDasInscricoesErrorCodes.CondicaoNaoDisponivel),
-            ($"{CampoDaRegra}.alternativas[0].condicoes[0].enquadramento[0][0].fato", "PredicadoDnf.FatoDesconhecido"));
+            ($"{CampoDaRegra}.alternativas[0].condicoes[0].enquadramento[0][0].dado", "PredicadoDnf.DadoDesconhecido"));
     }
 
-    [Fact(DisplayName = "O vocabulário de fatos é lido uma vez por edição, qualquer que seja o número de enquadramentos")]
+    [Fact(DisplayName = "O vocabulário de dados é lido uma vez por edição, qualquer que seja o número de enquadramentos")]
     public async Task Handle_VariosEnquadramentosEmVariasFases_LeOVocabularioUmaVez()
     {
         CenarioDoCronogramaDeFases cenario = Cenario();
         RegraDeHomologacaoInput regra = Regra(
-            AtoDaClassificacao, Alternativa(Condicao(enquadramento: Enquadramento(FatoDoVocabulario)), Condicao(enquadramento: Enquadramento(FatoDoVocabulario, valor: false))));
+            AtoDaClassificacao, Alternativa(Condicao(enquadramento: Enquadramento(DadoDoVocabulario)), Condicao(enquadramento: Enquadramento(DadoDoVocabulario, valor: false))));
         FaseCronogramaInput primeira = Fase(cenario, regra);
         FaseCronogramaInput segunda = cenario.CadastrarFase(TipoFaseRecorrivel()) with { Ordem = 2, RegraDeHomologacao = regra };
 
         Result resultado = await cenario.DefinirFasesAsync(primeira, segunda);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        await cenario.FatoCandidatoReader.Received(1).ListarAsync(Arg.Any<CancellationToken>());
+        await cenario.DadoCandidatoReader.Received(1).ListarAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Regra sem enquadramento nenhum não lê o vocabulário de fatos")]
+    [Fact(DisplayName = "Regra sem enquadramento nenhum não lê o vocabulário de dados")]
     public async Task Handle_RegraSemEnquadramento_NaoLeOVocabulario()
     {
         CenarioDoCronogramaDeFases cenario = Cenario();
@@ -197,6 +197,6 @@ public sealed class DefinirCronogramaFasesRegraDeHomologacaoTests
         Result resultado = await cenario.DefinirFasesAsync(Fase(cenario, Regra(AtoDaClassificacao, Alternativa(Condicao()))));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        await cenario.FatoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
+        await cenario.DadoCandidatoReader.DidNotReceiveWithAnyArgs().ListarAsync(default);
     }
 }

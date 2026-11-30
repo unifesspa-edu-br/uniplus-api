@@ -37,7 +37,7 @@ internal sealed record EntradaDoGrupoColetadoDeTeste
 
     private bool TemRegras { get; init; } = true;
 
-    private IReadOnlyList<FatoColetadoInput> Subitens { get; init; } = [];
+    private IReadOnlyList<DadoColetadoInput> Subitens { get; init; } = [];
 
     /// <summary>O grupo de código dado, na ordem dada, com o rótulo igual ao código até o teste dar outro.</summary>
     public static EntradaDoGrupoColetadoDeTeste Compondo(string codigo, int ordem = 0) => new() { Codigo = codigo, Ordem = ordem, Rotulo = codigo };
@@ -58,7 +58,7 @@ internal sealed record EntradaDoGrupoColetadoDeTeste
         string? tipo, IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? predicado = null) =>
         this with { TipoDaObrigatoriedade = tipo, PredicadoDaObrigatoriedade = predicado };
 
-    public EntradaDoGrupoColetadoDeTeste ComCampos(params IReadOnlyList<FatoColetadoInput> campos) => this with { Subitens = campos };
+    public EntradaDoGrupoColetadoDeTeste ComCampos(params IReadOnlyList<DadoColetadoInput> campos) => this with { Subitens = campos };
 
     /// <summary>O grupo sem as ocorrências, como o pedido que as omite.</summary>
     public EntradaDoGrupoColetadoDeTeste SemOcorrencias() => this with { TemOcorrencias = false };

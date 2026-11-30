@@ -132,7 +132,7 @@ public sealed class SubmeterInscricaoMunicipiosTests
     [Fact(DisplayName = "O endereço sem código de cidade, ou com o nome do navegador, fica com a cidade que o Geo resolveu pelo CEP")]
     public async Task Handle_EnderecosConferidos_GravamACidadeDoGeo()
     {
-        FatoColetado comercial = EnderecoComercial();
+        DadoColetado comercial = EnderecoComercial();
         Dictionary<string, JsonElement> respostas = Texto();
         respostas["ENDERECO_RESIDENCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", cidade = new { nome = "SSA" } });
         respostas["ENDERECO_COMERCIAL"] = JsonSerializer.SerializeToElement(new { cep = "66010000", cidade = new { codigoIbge = Belem, nome = "BEL", uf = "PA" } });
@@ -198,8 +198,8 @@ public sealed class SubmeterInscricaoMunicipiosTests
         return geo;
     }
 
-    private static FatoColetado EnderecoComercial() =>
-        FatoColetadoDeTeste.Coletando("ENDERECO_COMERCIAL", 6).ComRotulo("Endereço comercial").DoTipo(TipoDeCampo.Endereco).Construir();
+    private static DadoColetado EnderecoComercial() =>
+        DadoColetadoDeTeste.Coletando("ENDERECO_COMERCIAL", 6).ComRotulo("Endereço comercial").DoTipo(TipoDeCampo.Endereco).Construir();
 
     private static void ConferirCidade(Inscricao inscricao, string endereco)
     {

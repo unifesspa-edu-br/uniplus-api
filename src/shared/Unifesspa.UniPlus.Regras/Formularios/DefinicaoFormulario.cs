@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 /// <remarks>
 /// As invariantes que tornariam a avaliação ambígua são protegidas com
-/// <see cref="ArgumentException"/>: um fato produzido por dois itens ou subitens, um fato que é ao
-/// mesmo tempo item e derivado, um grupo com o código de um fato, um agregado sobre grupo que o
+/// <see cref="ArgumentException"/>: um dado produzido por dois itens ou subitens, um dado que é ao
+/// mesmo tempo item e derivado, um grupo com o código de um dado, um agregado sobre grupo que o
 /// formulário não tem, e código de página ou de termo repetido. A recusa com mensagem ao administrador é
 /// do cadastro, antes de a descrição existir.
 /// </remarks>
@@ -25,7 +25,7 @@ public sealed record DefinicaoFormulario
     public DefinicaoFormulario(
         IReadOnlyList<DefinicaoPagina> paginas,
         IReadOnlyList<DefinicaoTermo> termos,
-        IReadOnlyList<DerivacaoDoFato> derivacoes,
+        IReadOnlyList<DerivacaoDoDado> derivacoes,
         IReadOnlyList<DefinicaoAgregado>? agregados = null)
     {
         ArgumentNullException.ThrowIfNull(paginas);
@@ -48,9 +48,9 @@ public sealed record DefinicaoFormulario
 
     public IReadOnlyList<DefinicaoTermo> Termos { get; }
 
-    public IReadOnlyList<DerivacaoDoFato> Derivacoes { get; }
+    public IReadOnlyList<DerivacaoDoDado> Derivacoes { get; }
 
-    /// <summary>Os fatos agregados sobre os grupos repetíveis, citáveis fora do grupo (ADR-0138).</summary>
+    /// <summary>Os dados agregados sobre os grupos repetíveis, citáveis fora do grupo (ADR-0138).</summary>
     public IReadOnlyList<DefinicaoAgregado> Agregados { get; }
 
     internal List<(DefinicaoPagina Pagina, DefinicaoItem Item)> ItensDasPaginas() =>
@@ -59,14 +59,14 @@ public sealed record DefinicaoFormulario
     internal List<(DefinicaoPagina Pagina, DefinicaoGrupo Grupo)> GruposDasPaginas() =>
         [.. Paginas.SelectMany(static pagina => pagina.Grupos.Select(grupo => (pagina, grupo)))];
 
-    internal List<NoDoGrafo> NosDoGrafoDeFatos()
+    internal List<NoDoGrafo> NosDoGrafoDeDados()
     {
         List<(DefinicaoPagina Pagina, DefinicaoItem Item)> itens = ItensDasPaginas();
         return [.. itens.Select(static (par, posicao) => new NoDoGrafo(
-                    par.Item.FatoCodigo, [.. (par.Pagina.Exibicao?.FatosCitados ?? []).Concat(par.Item.FatosCitados)], posicao)),
+                    par.Item.DadoCodigo, [.. (par.Pagina.Exibicao?.DadosCitados ?? []).Concat(par.Item.DadosCitados)], posicao)),
                 .. GruposDasPaginas().Select((par, posicao) => new NoDoGrafo(
-                    par.Grupo.Codigo, [.. (par.Pagina.Exibicao?.FatosCitados ?? []).Concat(par.Grupo.FatosDoCandidatoCitados)], itens.Count + posicao)),
-                .. Derivacoes.Select(static derivacao => new NoDoGrafo(derivacao.CodigoFato, derivacao.DependenciasDeclaradas, -1)),
+                    par.Grupo.Codigo, [.. (par.Pagina.Exibicao?.DadosCitados ?? []).Concat(par.Grupo.DadosDoCandidatoCitados)], itens.Count + posicao)),
+                .. Derivacoes.Select(static derivacao => new NoDoGrafo(derivacao.CodigoDado, derivacao.DependenciasDeclaradas, -1)),
                 .. Agregados.Select(static agregado => new NoDoGrafo(agregado.Codigo, [agregado.GrupoCodigo], -1))];
     }
 
@@ -77,18 +77,18 @@ public sealed record DefinicaoFormulario
     internal static string? Violacao(
         IReadOnlyList<DefinicaoPagina> paginas,
         IReadOnlyList<DefinicaoTermo> termos,
-        IReadOnlyList<DerivacaoDoFato> derivacoes,
+        IReadOnlyList<DerivacaoDoDado> derivacoes,
         IReadOnlyList<DefinicaoAgregado> sobreGrupos)
     {
         return Repetido(paginas.Select(static e => e.Codigo), "página")
             ?? Repetido(termos.Select(static t => t.Codigo), "termo")
             ?? Repetido(
-                paginas.SelectMany(static e => e.Itens).Select(static i => i.FatoCodigo)
-                    .Concat(paginas.SelectMany(static e => e.Grupos).SelectMany(static g => g.Subitens).Select(static i => i.FatoCodigo))
-                    .Concat(derivacoes.Select(static d => d.CodigoFato))
+                paginas.SelectMany(static e => e.Itens).Select(static i => i.DadoCodigo)
+                    .Concat(paginas.SelectMany(static e => e.Grupos).SelectMany(static g => g.Subitens).Select(static i => i.DadoCodigo))
+                    .Concat(derivacoes.Select(static d => d.CodigoDado))
                     .Concat(sobreGrupos.Select(static a => a.Codigo))
                     .Concat(paginas.SelectMany(static e => e.Grupos).Select(static g => g.Codigo)),
-                "fato produzido ou grupo do formulário")
+                "dado produzido ou grupo do formulário")
             ?? AgregadoSemGrupo(paginas, sobreGrupos);
     }
 
@@ -146,10 +146,10 @@ public sealed record DefinicaoPagina
 }
 
 /// <summary>
-/// Um grupo repetível: uma lista de ocorrências, cada uma com os subitens — fatos de membro —, com
+/// Um grupo repetível: uma lista de ocorrências, cada uma com os subitens — dados de membro —, com
 /// exibição e obrigatoriedade do grupo, o mínimo e, quando declarado, o máximo de ocorrências
 /// (ADR-0138, UNI-REQ-0146), e se o próprio candidato é um dos membros.
-/// As regras dos subitens citam fatos do candidato ou subitens anteriores da mesma ocorrência.
+/// As regras dos subitens citam dados do candidato ou subitens anteriores da mesma ocorrência.
 /// </summary>
 public sealed record DefinicaoGrupo
 {
@@ -207,31 +207,31 @@ public sealed record DefinicaoGrupo
         !IncluiCandidato || respondidas.Count == 0 || CandidatoComoMembro.TemUmaOcorrenciaDoCandidato(respondidas);
 
     /// <summary>
-    /// Os fatos do candidato de que o grupo depende: os da exibição e da obrigatoriedade dele e os
+    /// Os dados do candidato de que o grupo depende: os da exibição e da obrigatoriedade dele e os
     /// que os subitens citam fora da ocorrência.
     /// </summary>
-    public IReadOnlyCollection<string> FatosDoCandidatoCitados
+    public IReadOnlyCollection<string> DadosDoCandidatoCitados
     {
         get
         {
-            HashSet<string> dosSubitens = new(Subitens.Select(static s => s.FatoCodigo), StringComparer.Ordinal);
-            return [.. (Exibicao?.FatosCitados ?? [])
-                .Concat(Obrigatoriedade.FatosCitados)
-                .Concat(Subitens.SelectMany(static s => s.FatosCitados).SelectMany(DerivadosDoSistema.DependenciasDoMembro).Where(f => !dosSubitens.Contains(f)))
+            HashSet<string> dosSubitens = new(Subitens.Select(static s => s.DadoCodigo), StringComparer.Ordinal);
+            return [.. (Exibicao?.DadosCitados ?? [])
+                .Concat(Obrigatoriedade.DadosCitados)
+                .Concat(Subitens.SelectMany(static s => s.DadosCitados).SelectMany(DerivadosDoSistema.DependenciasDoMembro).Where(f => !dosSubitens.Contains(f)))
                 .Distinct(StringComparer.Ordinal)];
         }
     }
 }
 
 /// <summary>
-/// Um fato agregado sobre um grupo repetível: o fato de membro que ele agrega nas ocorrências do
+/// Um dado agregado sobre um grupo repetível: o dado de membro que ele agrega nas ocorrências do
 /// grupo e a operação (UNI-REQ-0146, ADR-0138).
 /// </summary>
 public sealed record DefinicaoAgregado
 {
-    public DefinicaoAgregado(string codigo, string grupoCodigo, string fatoDeMembro, OperacaoAgregado operacao)
+    public DefinicaoAgregado(string codigo, string grupoCodigo, string dadoDeMembro, OperacaoAgregado operacao)
     {
-        if (Violacao(codigo, grupoCodigo, fatoDeMembro) is { } violacao)
+        if (Violacao(codigo, grupoCodigo, dadoDeMembro) is { } violacao)
         {
             throw new ArgumentException(violacao, nameof(codigo));
         }
@@ -243,21 +243,21 @@ public sealed record DefinicaoAgregado
 
         Codigo = codigo;
         GrupoCodigo = grupoCodigo;
-        FatoDeMembro = fatoDeMembro;
+        DadoDeMembro = dadoDeMembro;
         Operacao = operacao;
     }
 
-    internal static string? Violacao(string? codigo, string? grupoCodigo, string? fatoDeMembro) =>
+    internal static string? Violacao(string? codigo, string? grupoCodigo, string? dadoDeMembro) =>
         string.IsNullOrWhiteSpace(codigo) ? "Um agregado do formulário não tem código."
         : string.IsNullOrWhiteSpace(grupoCodigo) ? "Um agregado do formulário não diz o grupo que agrega."
-        : string.IsNullOrWhiteSpace(fatoDeMembro) ? "Um agregado do formulário não diz o fato de membro que agrega."
+        : string.IsNullOrWhiteSpace(dadoDeMembro) ? "Um agregado do formulário não diz o dado de membro que agrega."
         : null;
 
     public string Codigo { get; }
 
     public string GrupoCodigo { get; }
 
-    public string FatoDeMembro { get; }
+    public string DadoDeMembro { get; }
 
     public OperacaoAgregado Operacao { get; }
 }

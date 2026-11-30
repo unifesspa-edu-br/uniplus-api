@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// <summary>O grupo que inclui o próprio candidato identifica a ocorrência dele pelo parentesco (UNI-REQ-0146).</summary>
 public sealed class CandidatoComoMembroTests
 {
-    private const string Parentesco = CandidatoComoMembro.FatoParentesco;
+    private const string Parentesco = CandidatoComoMembro.DadoParentesco;
 
     [Theory]
     [InlineData("valido", null)]
@@ -25,7 +25,7 @@ public sealed class CandidatoComoMembroTests
         (int? minimo, Subitem[] subitens) = Caso(caso);
 
         List<FieldError> erros = CandidatoComoMembro.Conferir(
-            minimo, [.. subitens.Select(static s => (s.FatoCodigo, s.TemExibicao, s.Obrigatoriedade, s.Restricoes))]);
+            minimo, [.. subitens.Select(static s => (s.DadoCodigo, s.TemExibicao, s.Obrigatoriedade, s.Restricoes))]);
 
         erros.Select(static e => e.Field).Should().Equal(campoRecusado is null ? [] : [campoRecusado]);
         erros.Should().AllSatisfy(static e => e.Error.Code.Should().Be(GrupoFormularioErrorCodes.CandidatoComoMembroIncompleto));
@@ -60,5 +60,5 @@ public sealed class CandidatoComoMembroTests
 
     private static OpcoesPermitidas Opcoes(params string[] valores) => new([new OpcoesCondicionadas(null, valores)]);
 
-    private sealed record Subitem(string FatoCodigo, bool TemExibicao, Obrigatoriedade Obrigatoriedade, IReadOnlyList<RestricaoValor> Restricoes);
+    private sealed record Subitem(string DadoCodigo, bool TemExibicao, Obrigatoriedade Obrigatoriedade, IReadOnlyList<RestricaoValor> Restricoes);
 }

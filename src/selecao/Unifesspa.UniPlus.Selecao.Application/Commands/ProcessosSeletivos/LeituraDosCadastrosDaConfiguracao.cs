@@ -52,7 +52,7 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
 
     private CadastrosDaConfiguracao Montar(ContextoDeContagemDePrazos contexto, CatalogoERecopia vivo,
         TiposDeAtoUnicosPorObjeto tipos, RegrasCitadasNaConfiguracao regras, MotivosEscolhidos escolhidos, PrecedenciasDosCadastros precedencias) =>
-        new(contexto, vivo.Catalogo.FatosDeModalidade, tipos, regras.Corretores, vivo.Recopiado.Protecao.Exigencias,
+        new(contexto, vivo.Catalogo.DadosDeModalidade, tipos, regras.Corretores, vivo.Recopiado.Protecao.Exigencias,
             escolhidos, HistoricoDasVersoesPublicadas.Lido(vivo.Recopiado.Publicadas))
         {
             Regras = regras.Regras,
@@ -60,6 +60,6 @@ public sealed class LeituraDosCadastrosDaConfiguracao(
             MunicipiosDoGeo = vivo.MunicipiosDoGeo,
             LimiteDeMunicipiosDeProva = options.Value.LimiteDeMunicipios,
             Precedencias = precedencias,
-            CatalogoDosFatos = CatalogoDosFatosCitadosDoVivo.De(vivo.Catalogo.Fatos),
+            CatalogoDosDados = CatalogoDosDadosCitadosDoVivo.De(vivo.Catalogo.Dados),
         };
 }

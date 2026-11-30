@@ -142,7 +142,7 @@ public sealed class DefinirFormularioCamposObrigatoriosTests
     {
         IProcessoSeletivoRepository repository = Substitute.For<IProcessoSeletivoRepository>();
         repository.ObterParaMutacaoAsync(processo.Id, Arg.Any<CancellationToken>()).Returns(processo);
-        IFatoCandidatoReader reader = Substitute.For<IFatoCandidatoReader>();
+        IDadoCandidatoReader reader = Substitute.For<IDadoCandidatoReader>();
         reader.ListarAsync(Arg.Any<CancellationToken>()).Returns([]);
         return DefinirFormularioCommandHandler.Handle(
             new DefinirFormularioCommand(

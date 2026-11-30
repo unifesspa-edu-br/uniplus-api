@@ -50,7 +50,7 @@ public sealed class TipoEtapa : EntityBase, IAuditableEntity
     // expressa "só pontua", "só elimina" e "os dois", mas não expressa "pode acumular os
     // dois papéis, nunca apenas eliminar" — nenhum tipo institucional pediu isso até aqui.
     //
-    // O par restringe o que pode ser declarado; não declara o fato. Quem diz que UMA etapa é
+    // O par restringe o que pode ser declarado; não declara o dado. Quem diz que UMA etapa é
     // classificatória continua sendo quem monta o certame, na própria etapa — é por isso que
     // isto não recria a segunda fonte de verdade que a ADR-0113 desfez ao tirar "produz
     // resultado" e "é definitivo" do cadastro de tipos de fase: lá o cadastro afirmava sobre

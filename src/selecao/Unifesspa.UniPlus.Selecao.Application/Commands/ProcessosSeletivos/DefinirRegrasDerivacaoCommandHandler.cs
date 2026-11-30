@@ -21,10 +21,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 /// regras de derivação de um processo em rascunho. A leitura e a conferência das derivações
 /// (<see cref="ResolucaoDasDerivacoes"/>) acumulam as recusas (ADR-0125) através de todas as configurações e
 /// regras: a forma da configuração, das regras e das condições e, na Application, que tem acesso ao vocabulário
-/// cross-módulo (ADR-0056), a semântica que o domínio não alcança — o fato alvo é <b>derivado com binding de
-/// regra de derivação</b>; cada condição <c>quando</c> valida operador × domínio × valor do fato citado, contra a
-/// oferta do próprio processo para os domínios dinâmicos; todo fato citado está disponível na configuração final
-/// (coletado ou derivado no processo); e o código contribuído pertence ao domínio do fato. A modalidade do
+/// cross-módulo (ADR-0056), a semântica que o domínio não alcança — o dado alvo é <b>derivado com binding de
+/// regra de derivação</b>; cada condição <c>quando</c> valida operador × domínio × valor do dado citado, contra a
+/// oferta do próprio processo para os domínios dinâmicos; todo dado citado está disponível na configuração final
+/// (coletado ou derivado no processo); e o código contribuído pertence ao domínio do dado. A modalidade do
 /// candidato e a opção pelas cotas da lei vêm da oferta de vagas e são recusadas como forma. O guard de rascunho é
 /// do agregado (<see cref="ProcessoSeletivo.DefinirRegrasDerivacao"/>).
 /// </summary>
@@ -33,34 +33,34 @@ public static class DefinirRegrasDerivacaoCommandHandler
     public static async Task<Result> Handle(
         DefinirRegrasDerivacaoCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<ProcessoSeletivo> obtido = await ProcessoSeletivoEmEdicao.ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirEGravarAsync(obtido.Value!, command, fatoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirEGravarAsync(obtido.Value!, command, dadoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirEGravarAsync(
         ProcessoSeletivo processo,
         DefinirRegrasDerivacaoCommand command,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<FatoCandidatoView> fatos = await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
-        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, fatos);
-        Result<List<ConfiguracaoDerivacaoFato>> configuracoes = ResolucaoDasDerivacoes.Resolver(processo, command.Configuracoes, contexto);
+        IReadOnlyList<DadoCandidatoView> dados = await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false);
+        ContextoDoCatalogo contexto = ContextoDoCatalogo.De(processo, dados);
+        Result<List<ConfiguracaoDerivacaoDado>> configuracoes = ResolucaoDasDerivacoes.Resolver(processo, command.Configuracoes, contexto);
         Result definido = configuracoes.IsFailure
             ? Result.ValidationFailure(configuracoes.Errors)
-            : DefinirNoProcesso(processo, contexto.Fatos, configuracoes.Value!);
+            : DefinirNoProcesso(processo, contexto.Dados, configuracoes.Value!);
         if (definido.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -70,14 +70,14 @@ public static class DefinirRegrasDerivacaoCommandHandler
     }
 
     private static Result DefinirNoProcesso(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, FatoCandidatoView> catalogo, List<ConfiguracaoDerivacaoFato> configuracoes)
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, List<ConfiguracaoDerivacaoDado> configuracoes)
     {
         Result vinculoNovo = ConferenciaDeVinculoNovo.Conferir(
             catalogo,
             ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeFatos.De(
-                configuracoes.Select(static c => c.CodigoFato),
-                configuracoes.SelectMany(static c => c.Regras).SelectMany(static r => r.Condicoes).Select(static c => (c.Fato, c.Valor)),
+            VinculosDeDados.De(
+                configuracoes.Select(static c => c.CodigoDado),
+                configuracoes.SelectMany(static c => c.Regras).SelectMany(static r => r.Condicoes).Select(static c => (c.Dado, c.Valor)),
                 configuracoes.SelectMany(static c => c.CodigosContribuidos)));
 
         return vinculoNovo.IsFailure ? vinculoNovo : processo.DefinirRegrasDerivacao(configuracoes);
@@ -85,27 +85,27 @@ public static class DefinirRegrasDerivacaoCommandHandler
 }
 
 /// <summary>
-/// Política de derivabilidade de um fato. Só pode ter regras de derivação configuradas
-/// o fato de <c>Origem = CALCULADO</c> cujo binding é o da própria regra de derivação
-/// (<c>REGRA_DE_CALCULO:{codigo}</c>). Um fato declarado, ou derivado por outro mecanismo (ex.:
+/// Política de derivabilidade de um dado. Só pode ter regras de derivação configuradas
+/// o dado de <c>Origem = CALCULADO</c> cujo binding é o da própria regra de derivação
+/// (<c>REGRA_DE_CALCULO:{codigo}</c>). Um dado declarado, ou derivado por outro mecanismo (ex.:
 /// computado de atributo do candidato), não é alvo de configuração de regras.
 /// </summary>
-internal static class DerivabilidadeDeFato
+internal static class DerivabilidadeDeDado
 {
-    public const string FatoDesconhecido = ConfiguracaoDerivacaoFatoErrorCodes.FatoDesconhecido;
-    public const string FatoNaoDerivavel = "ConfiguracaoDerivacaoFato.FatoNaoDerivavel";
-    public const string ContribuicaoIncoerenteComODominio = "ConfiguracaoDerivacaoFato.ContribuicaoIncoerenteComODominio";
+    public const string DadoDesconhecido = ConfiguracaoDerivacaoDadoErrorCodes.DadoDesconhecido;
+    public const string DadoNaoDerivavel = "ConfiguracaoDerivacaoDado.DadoNaoDerivavel";
+    public const string ContribuicaoIncoerenteComODominio = "ConfiguracaoDerivacaoDado.ContribuicaoIncoerenteComODominio";
 
     /// <summary>
     /// O derivado por regra é categórico, por união dos códigos contribuídos, ou booleano,
     /// verdadeiro quando alguma regra ativa (ADR-0136).
     /// </summary>
-    public static bool EhAlvoDeDerivacao(FatoCandidatoView fato)
+    public static bool EhAlvoDeDerivacao(DadoCandidatoView dado)
     {
-        ArgumentNullException.ThrowIfNull(fato);
+        ArgumentNullException.ThrowIfNull(dado);
 
-        return fato.OrigemValor == OrigemFato.Calculado
-            && fato.DominioValor is TipoDoDado.Opcao or TipoDoDado.SimOuNao
-            && string.Equals(fato.Binding, VinculoDeFato.De(MecanismoDoVinculo.RegraDeDerivacao, fato.Codigo), StringComparison.Ordinal);
+        return dado.OrigemValor == OrigemDado.Calculado
+            && dado.DominioValor is TipoDoDado.Opcao or TipoDoDado.SimOuNao
+            && string.Equals(dado.Binding, VinculoDeDado.De(MecanismoDoVinculo.RegraDeDerivacao, dado.Codigo), StringComparison.Ordinal);
     }
 }

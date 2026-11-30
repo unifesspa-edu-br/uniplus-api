@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// antes de bloquear o processo; depois do 404 e do teto, resolve cada critério no catálogo já lido, monta os
 /// parâmetros tipados conforme o código da regra e congela a referência — a existência do <c>etapaRef</c> no processo
 /// é garantida pela raiz (<see cref="ProcessoSeletivo.DefinirCriteriosDesempate"/>). Quando algum critério referencia
-/// <c>DESEMPATE_CONDICAO_SOBRE_DADO</c>, a condição é validada contra o vocabulário fechado de fatos do candidato
+/// <c>DESEMPATE_CONDICAO_SOBRE_DADO</c>, a condição é validada contra o vocabulário fechado de dados do candidato
 /// (ADR-0111). As recusas de todos os critérios se acumulam, cada uma no campo do critério, granularidade nunca coberta
 /// pelo FluentValidation.
 /// </summary>
@@ -27,18 +27,18 @@ public static class DefinirCriteriosDesempateCommandHandler
         DefinirCriteriosDesempateCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
         IRegraCatalogoReader regraCatalogoReader,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
         ArgumentNullException.ThrowIfNull(regraCatalogoReader);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         CadastrosDoDesempate cadastros = await CadastrosDoDesempate
-            .LerAsync(command.Criterios, regraCatalogoReader, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+            .LerAsync(command.Criterios, regraCatalogoReader, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
         Result<ProcessoSeletivo> obtido = await ProcessoSeletivoEmEdicao.ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken)
             .ConfigureAwait(false);
         return obtido.IsFailure
@@ -77,17 +77,17 @@ public static class DefinirCriteriosDesempateCommandHandler
         }
 
         CriteriosResolvidos resolvidos = await cadastros.ResolverAsync(command.Criterios, cancellationToken).ConfigureAwait(false);
-        return DefinirNoProcesso(processo, resolvidos, cadastros.Fatos);
+        return DefinirNoProcesso(processo, resolvidos, cadastros.Dados);
     }
 
-    private static Result DefinirNoProcesso(ProcessoSeletivo processo, CriteriosResolvidos resolvidos, FatosDoDesempate? fatos)
+    private static Result DefinirNoProcesso(ProcessoSeletivo processo, CriteriosResolvidos resolvidos, DadosDoDesempate? dados)
     {
         if (resolvidos.Recusas.Count > 0)
         {
             return RecusaDosCriterios(processo, resolvidos);
         }
 
-        Result vinculoNovo = ConferirVinculosNovos(processo, resolvidos.Criados, fatos);
+        Result vinculoNovo = ConferirVinculosNovos(processo, resolvidos.Criados, dados);
         if (vinculoNovo.IsFailure)
         {
             return vinculoNovo;
@@ -108,19 +108,19 @@ public static class DefinirCriteriosDesempateCommandHandler
         return Result.ValidationFailure(RegrasDoDesempate.AnexarAreasAceitasDoDesempate(processo.Declaracao(), erros));
     }
 
-    private static Result ConferirVinculosNovos(ProcessoSeletivo processo, IReadOnlyList<CriterioDesempate> criterios, FatosDoDesempate? fatos)
+    private static Result ConferirVinculosNovos(ProcessoSeletivo processo, IReadOnlyList<CriterioDesempate> criterios, DadosDoDesempate? dados)
     {
-        if (fatos is null)
+        if (dados is null)
         {
             return Result.Success();
         }
 
         return ConferenciaDeVinculoNovo.Conferir(
-            fatos.Catalogo,
+            dados.Catalogo,
             ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeFatos.De(
+            VinculosDeDados.De(
                 [],
-                criterios.Select(static c => c.Parametros).OfType<ParametrosDesempatePredicadoFato>()
-                    .Select(static a => (a.Condicao.Fato, a.Condicao.Valor))));
+                criterios.Select(static c => c.Parametros).OfType<ParametrosDesempatePredicadoDado>()
+                    .Select(static a => (a.Condicao.Dado, a.Condicao.Valor))));
     }
 }

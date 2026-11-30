@@ -89,7 +89,7 @@ public sealed class PdpMinimoNoHostTests : IAsyncLifetime
         scope.ServiceProvider.GetService<IConcessoesAtivasDoSujeito>().Should().NotBeNull();
         scope.ServiceProvider.GetService<IRegistroOperacionalRestrito>().Should().NotBeNull();
 
-        // Resolver de fato, e não só consultar o registro: o verificador depende
+        // Resolver de dado, e não só consultar o registro: o verificador depende
         // de peças que outras extensões registram (contexto do usuário, acessor
         // de correlação, relógio). Uma delas ausente só apareceria na primeira
         // requisição que tentasse decidir.

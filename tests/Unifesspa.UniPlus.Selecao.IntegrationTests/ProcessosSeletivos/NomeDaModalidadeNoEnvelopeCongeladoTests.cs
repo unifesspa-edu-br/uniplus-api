@@ -39,7 +39,7 @@ public sealed class NomeDaModalidadeNoEnvelopeCongeladoTests
         ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
         processo.DefinirDistribuicaoVagas(
             [DistribuicaoLei12711(nomeDaModalidadeAmpla: nome), DistribuicaoLei12711(ExemploDeProcessoSeletivo.OfertaDireito, ("HUMANISTICA_I", "Humanística I"))],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
         return ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo));
     }

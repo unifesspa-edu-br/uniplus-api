@@ -50,11 +50,11 @@ internal sealed class RegraDeDerivacaoInformada
     }
 
     /// <summary>
-    /// A semântica do predicado: fato citado no vocabulário e disponível na configuração final, operador e valor
-    /// do domínio do fato. Vazia quando as condições vieram mal formadas, e na regra incondicional, que não tem condição.
+    /// A semântica do predicado: dado citado no vocabulário e disponível na configuração final, operador e valor
+    /// do domínio do dado. Vazia quando as condições vieram mal formadas, e na regra incondicional, que não tem condição.
     /// </summary>
     public IReadOnlyList<FieldError> RecusasDeSemantica(
-        IReadOnlyDictionary<string, DescritorFatoCandidato> vocabulario,
+        IReadOnlyDictionary<string, DescritorDadoCandidato> vocabulario,
         IReadOnlySet<string> universo,
         IReadOnlyDictionary<string, DominioDeValores> dominiosDinamicos) =>
         _predicado is null
@@ -67,7 +67,7 @@ internal sealed class RegraDeDerivacaoInformada
         List<CondicaoRegraDerivacao> condicoes = [];
         foreach ((int clausula, CondicaoDnf condicao) in _linhas)
         {
-            Result<CondicaoRegraDerivacao> criada = CondicaoRegraDerivacao.Criar(clausula, condicao.Fato, condicao.Operador, condicao.Valor);
+            Result<CondicaoRegraDerivacao> criada = CondicaoRegraDerivacao.Criar(clausula, condicao.Dado, condicao.Operador, condicao.Valor);
             if (criada.IsFailure)
             {
                 return Result<RegraDerivacaoConfigurada>.Failure(criada.Error!);

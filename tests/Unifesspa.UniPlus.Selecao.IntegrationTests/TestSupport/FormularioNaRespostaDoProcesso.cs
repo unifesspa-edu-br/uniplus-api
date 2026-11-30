@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using System.Text.Json;
 
 /// <summary>
-/// O formulário na resposta do GET do processo: o de inscrição, a coleta dele — os itens e os grupos — e cada item pelo fato.
+/// O formulário na resposta do GET do processo: o de inscrição, a coleta dele — os itens e os grupos — e cada item pelo dado.
 /// </summary>
 internal static class FormularioNaRespostaDoProcesso
 {
@@ -17,6 +17,6 @@ internal static class FormularioNaRespostaDoProcesso
     public static IEnumerable<JsonElement> Grupos(JsonElement formulario) =>
         formulario.GetProperty("coleta").GetProperty("grupos").EnumerateArray();
 
-    public static JsonElement Item(JsonElement formulario, string fatoCodigo) =>
-        Itens(formulario).Single(f => f.GetProperty("fatoCodigo").GetString() == fatoCodigo);
+    public static JsonElement Item(JsonElement formulario, string dadoCodigo) =>
+        Itens(formulario).Single(f => f.GetProperty("dadoCodigo").GetString() == dadoCodigo);
 }

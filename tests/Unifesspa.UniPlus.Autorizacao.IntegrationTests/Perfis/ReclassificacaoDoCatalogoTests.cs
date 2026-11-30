@@ -90,7 +90,7 @@ public sealed class ReclassificacaoDoCatalogoTests : PerfilEndpointTestBase, IAs
 
         (await _cenario.PermissoesDaPessoaAsync(pessoa)).Should().Contain(PermissaoReclassificada);
         (await ContarReclassificacoesAsync(perfil)).Should().Be(1);
-        (await FatosSemAvisoDoPerfilAsync(perfil)).Should().Be(0);
+        (await DadosSemAvisoDoPerfilAsync(perfil)).Should().Be(0);
         (await ContarBasesConciliadasAsync(perfil)).Should().Be(1);
     }
 
@@ -102,11 +102,11 @@ public sealed class ReclassificacaoDoCatalogoTests : PerfilEndpointTestBase, IAs
         await _cenario.ConciliarAsync();
 
         (await _cenario.PermissoesDaPessoaAsync(pessoa)).Should().NotContain(PermissaoReclassificada).And.Contain(OutraPermissaoDoPerfil);
-        (await FatosSemAvisoDoPerfilAsync(perfil)).Should().Be(1);
+        (await DadosSemAvisoDoPerfilAsync(perfil)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "A rotina avisa cada fato uma só vez e grava uma linha de aviso por fato")]
-    public async Task Avisos_UmaLinhaPorFato()
+    [Fact(DisplayName = "A rotina avisa cada dado uma só vez e grava uma linha de aviso por dado")]
+    public async Task Avisos_UmaLinhaPorDado()
     {
         (Guid perfil, _) = await _cenario.PerfilConcedidoComCatalogoAnteriorAsync(ClassificacaoDeProtecao.Publico, deUnidade: false);
         await _cenario.ConciliarAsync();
@@ -114,7 +114,7 @@ public sealed class ReclassificacaoDoCatalogoTests : PerfilEndpointTestBase, IAs
         await ProcessarAvisosAsync();
         await ProcessarAvisosAsync();
 
-        (await FatosSemAvisoDoPerfilAsync(perfil)).Should().Be(0);
+        (await DadosSemAvisoDoPerfilAsync(perfil)).Should().Be(0);
         (await ContarAvisosDoPerfilAsync(perfil)).Should().Be(1);
     }
 
@@ -163,7 +163,7 @@ public sealed class ReclassificacaoDoCatalogoTests : PerfilEndpointTestBase, IAs
     private Task<long> ContarBasesConciliadasAsync(Guid perfil) =>
         ContarAsync("""SELECT count(*) AS "Value" FROM autorizacao.bases_da_permissao_concedida WHERE perfil_id = {0} AND origem = 'CONCILIACAO'""", perfil);
 
-    private Task<long> FatosSemAvisoDoPerfilAsync(Guid perfil) =>
+    private Task<long> DadosSemAvisoDoPerfilAsync(Guid perfil) =>
         ContarAsync(
             """
             SELECT count(*) AS "Value" FROM autorizacao.reclassificacoes_da_permissao r

@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class ImpedimentoNoFormularioTests
 {
-    private const string Fato = "VINCULO_PARFOR";
+    private const string Dado = "VINCULO_PARFOR";
 
     [Fact(DisplayName = "O campo com impedimento fora do formulário de inscrição é recusado")]
     public void DefinirItens_ImpedimentoNaHabilitacao_Recusa()
@@ -45,7 +45,7 @@ public sealed class ImpedimentoNoFormularioTests
     public void Publicacao_CampoOpcionalComImpedimento_Recusa(bool obrigatorio)
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
-        processo.DefinirFatosColetados(
+        processo.DefinirDadosColetados(
                 PapelDoFormularioDeTeste.Inscricao,
                 [.. FormularioDeTeste.DadosBasicos(), Campo(obrigatorio ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca)])
             .IsSuccess.Should().BeTrue();
@@ -54,11 +54,11 @@ public sealed class ImpedimentoNoFormularioTests
             .Should().Be(obrigatorio ? null : ItemFormularioErrorCodes.OpcionalQueAlimentaRegra);
     }
 
-    private static FatoColetado Campo(Obrigatoriedade obrigatoriedade) =>
-        FatoColetadoDeTeste.Coletando(Fato, FormularioDeTeste.PrimeiraOrdemDeInscricao)
+    private static DadoColetado Campo(Obrigatoriedade obrigatoriedade) =>
+        DadoColetadoDeTeste.Coletando(Dado, FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Vínculo com o PARFOR")
             .ComObrigatoriedade(obrigatoriedade)
             .NaSecao(FormularioDeTeste.Secao)
-            .ComImpedimento(new Impedimento(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(Fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!, "Quem tem vínculo com o PARFOR não pode se inscrever neste processo."))
+            .ComImpedimento(new Impedimento(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(Dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!, "Quem tem vínculo com o PARFOR não pode se inscrever neste processo."))
             .Construir();
 }

@@ -20,16 +20,16 @@ public sealed class EnvelopeCodecRecusaGruposColetadosTests
 {
     // ── gruposColetados (UNI-REQ-0146): o grupo e os campos fecham nas mesmas invariantes da escrita ──
 
-    [Theory(DisplayName = "gruposDosFormularios com código ou campo repetido entre fatos e grupos, ou na ordem de um item, é recusado")]
+    [Theory(DisplayName = "gruposDosFormularios com código ou campo repetido entre dados e grupos, ou na ordem de um item, é recusado")]
     [InlineData("codigo", "RENDA")]
     [InlineData("campo", "RENDA")]
     [InlineData("ordem", "RENDA")]
     public void GruposColetados_ColisaoComItens_Recusa(string chave, string valor)
     {
         Result<EnvelopeReidratado> resultado = ReidratarComEnvelopeAdulterado(envelope =>
-            ColidirOGrupoComFatoOuOrdem(envelope, chave, valor));
+            ColidirOGrupoComDadoOuOrdem(envelope, chave, valor));
 
-        resultado.IsFailure.Should().BeTrue("o encoder nunca congela grupo que colide com fato ou com a ordem de um item");
+        resultado.IsFailure.Should().BeTrue("o encoder nunca congela grupo que colide com dado ou com a ordem de um item");
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.EnvelopeMalformado);
         resultado.Error.Message.Should().Contain(
             "'gruposDosFormularios'", "a colisão é recusada pela conferência do próprio bloco, que vale mesmo com o grafo congelado recomputado");
@@ -107,7 +107,7 @@ public sealed class EnvelopeCodecRecusaGruposColetadosTests
         return grupo;
     }
 
-    private static void ColidirOGrupoComFatoOuOrdem(JsonObject envelope, string chave, string valor)
+    private static void ColidirOGrupoComDadoOuOrdem(JsonObject envelope, string chave, string valor)
     {
         JsonObject grupo = GrupoSemAgregados(envelope);
         switch (chave)
@@ -119,13 +119,13 @@ public sealed class EnvelopeCodecRecusaGruposColetadosTests
                 grupo["subitens"]!.AsArray()[0]!["codigoDoDado"] = valor;
                 break;
             default:
-                grupo["ordem"] = OrdemDoFato(envelope, valor);
+                grupo["ordem"] = OrdemDoDado(envelope, valor);
                 break;
         }
     }
 
-    private static int OrdemDoFato(JsonObject envelope, string codigo) =>
-        FatoColetadoPorCodigo(envelope, codigo)["ordem"]!.GetValue<int>();
+    private static int OrdemDoDado(JsonObject envelope, string codigo) =>
+        DadoColetadoPorCodigo(envelope, codigo)["ordem"]!.GetValue<int>();
 
     private static JsonArray AgregadosDoGrupo(JsonObject envelope) =>
         envelope["gruposDosFormularios"]!.AsArray().Single()!["agregados"]!.AsArray();

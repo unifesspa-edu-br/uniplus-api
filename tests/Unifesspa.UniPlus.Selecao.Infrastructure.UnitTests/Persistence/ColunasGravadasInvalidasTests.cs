@@ -29,7 +29,7 @@ public sealed class ColunasGravadasInvalidasTests
     [InlineData(typeof(FormatosPermitidos), nameof(FormatosPermitidos.Lista), nameof(DocumentoExigido.FormatosPermitidos))]
     [InlineData(typeof(DistincaoDasApresentacoes), nameof(DistincaoDasApresentacoes.OcorrenciasEsperadas), nameof(DistincaoDasApresentacoes.OcorrenciasEsperadas))]
     [InlineData(typeof(CondicaoGatilho), nameof(CondicaoGatilho.Valor), nameof(CondicaoGatilho.Valor))]
-    [InlineData(typeof(CondicaoPrecondicaoFato), nameof(CondicaoPrecondicaoFato.Valor), nameof(CondicaoPrecondicaoFato.Valor))]
+    [InlineData(typeof(CondicaoPrecondicaoDado), nameof(CondicaoPrecondicaoDado.Valor), nameof(CondicaoPrecondicaoDado.Valor))]
     [InlineData(typeof(CondicaoRegraDerivacao), nameof(CondicaoRegraDerivacao.Valor), nameof(CondicaoRegraDerivacao.Valor))]
     [InlineData(typeof(RegraCatalogo), nameof(RegraCatalogo.DeclaracaoDaRegra), nameof(RegraCatalogo))]
     [InlineData(typeof(RegraCatalogo), nameof(RegraCatalogo.Invariantes), nameof(RegraCatalogo))]

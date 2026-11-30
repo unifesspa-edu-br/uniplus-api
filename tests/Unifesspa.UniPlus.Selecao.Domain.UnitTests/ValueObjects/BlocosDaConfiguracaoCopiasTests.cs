@@ -50,7 +50,7 @@ public sealed class BlocosDaConfiguracaoCopiasTests
     [Fact]
     public void ColetaDeclarada_ListasOriginaisMutadas_ConservaEstrutura()
     {
-        List<FatoColetado> campos = [];
+        List<DadoColetado> campos = [];
         List<GrupoColetado> grupos = [];
         List<FormularioProcesso> formularios = [];
         ColetaDeclarada bloco = new(campos, grupos, formularios, [], [], [], null);
@@ -65,7 +65,7 @@ public sealed class BlocosDaConfiguracaoCopiasTests
     {
         List<TermoExigidoFormulario> termos = [];
         List<OpcaoDoDado> opcoes = [];
-        List<ConfiguracaoDerivacaoFato> derivacoes = [];
+        List<ConfiguracaoDerivacaoDado> derivacoes = [];
         ColetaDeclarada bloco = new([], [], [], termos, opcoes, derivacoes, null);
 
         ConferirCopia(termos, bloco.TermosExigidos);

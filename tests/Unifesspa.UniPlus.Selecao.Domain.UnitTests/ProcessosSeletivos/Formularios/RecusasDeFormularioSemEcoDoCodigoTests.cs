@@ -39,7 +39,7 @@ public sealed class RecusasDeFormularioSemEcoDoCodigoTests
 
     [Fact(DisplayName = "Gravar itens em formulário que o processo não tem recusa sem repetir o código")]
     public void DefinirItens_FormularioInexistente_NaoRepeteOCodigo() =>
-        ConferirNaoEncontrado(ProcessoConformeFactory.Criar().DefinirFatosColetados(
+        ConferirNaoEncontrado(ProcessoConformeFactory.Criar().DefinirDadosColetados(
             CodigoDoFormulario.Criar(CodigoInexistente).Value!, [Item("A", 0)]));
 
     [Fact(DisplayName = "Gravar termos em formulário que o processo não tem recusa sem repetir o código")]

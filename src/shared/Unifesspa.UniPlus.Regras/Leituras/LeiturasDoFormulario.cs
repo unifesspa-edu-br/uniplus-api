@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// quantidade de valores do dado, e a escrita aceita só o código (<c>operador.codigo</c>). O <see cref="Valor"/> é o valor JSON já tipado (texto, booleano, número ou
 /// lista), não um texto.
 /// </summary>
-public sealed record CondicaoPrecondicaoDto(string Fato, CodigoComRotulo<Operador> Operador, JsonElement Valor);
+public sealed record CondicaoPrecondicaoDto(string Dado, CodigoComRotulo<Operador> Operador, JsonElement Valor);
 
 /// <summary>
 /// A obrigatoriedade na leitura: <c>SEMPRE</c>, <c>NUNCA</c> ou <c>QUANDO</c>, com o predicado só em
@@ -43,15 +43,15 @@ public sealed record OpcoesCondicionadasDto(
 /// <summary>
 /// Uma restrição sobre o valor respondido no item, pelo <see cref="Tipo"/>: <c>FAIXA_NUMERICA</c> e
 /// <c>TAMANHO_TEXTO</c> com os limites, <c>OPCOES_PERMITIDAS</c> com os grupos de opções,
-/// <c>OPCOES_DAS_RESPOSTAS</c> com os fatos cujas respostas formam as opções, <c>MUNICIPIOS_DA_UF</c> com o
-/// fato da UF e <c>FAIXA_DE_DATA</c> com a data mínima e a máxima.
+/// <c>OPCOES_DAS_RESPOSTAS</c> com os dados cujas respostas formam as opções, <c>MUNICIPIOS_DA_UF</c> com o
+/// dado da UF e <c>FAIXA_DE_DATA</c> com a data mínima e a máxima.
 /// </summary>
 public sealed record RestricaoValorDto(
     CodigoComRotulo<TipoRestricaoValor> Tipo,
     decimal? Minimo,
     decimal? Maximo,
     IReadOnlyList<OpcoesCondicionadasDto>? Entradas,
-    IReadOnlyList<string>? Fatos,
+    IReadOnlyList<string>? Dados,
     LimiteDeDataDto? DataMinima,
     LimiteDeDataDto? DataMaxima);
 

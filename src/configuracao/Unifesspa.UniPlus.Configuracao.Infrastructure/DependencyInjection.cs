@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Configuracao.Infrastructure;
 
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Configuracao.Application.Queries.FatosCandidato;
+using Unifesspa.UniPlus.Configuracao.Application.Queries.DadosCandidato;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Configuracao.Domain.Interfaces;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Repositories;
@@ -22,7 +22,7 @@ public static class ConfiguracaoInfrastructureRegistration
         AdicionarRepositoriosDaOferta(services);
         AdicionarRepositoriosDosDocumentosEDoAtendimento(services);
         AdicionarRepositoriosDoProcesso(services);
-        AdicionarRepositoriosDoCatalogoDeFatos(services);
+        AdicionarRepositoriosDoCatalogoDeDados(services);
         AdicionarLeitoresDosCadastros(services);
         AdicionarLeitoresDoProcesso(services);
         return services;
@@ -64,11 +64,11 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<IModeloFormularioRepository, ModeloFormularioRepository>();
     }
 
-    // Os fatos do candidato e os registros só acrescentados da aprovação da proteção do catálogo de tipos de documento
-    // e de fatos do candidato.
-    private static void AdicionarRepositoriosDoCatalogoDeFatos(IServiceCollection services)
+    // Os dados do candidato e os registros só acrescentados da aprovação da proteção do catálogo de tipos de documento
+    // e de dados do candidato.
+    private static void AdicionarRepositoriosDoCatalogoDeDados(IServiceCollection services)
     {
-        services.AddScoped<IFatoCandidatoRepository, FatoCandidatoRepository>();
+        services.AddScoped<IDadoCandidatoRepository, DadoCandidatoRepository>();
         services.AddScoped<IAtoDaProtecaoDoCatalogoRepository, AtoDaProtecaoDoCatalogoRepository>();
         services.AddScoped<IManifestacaoDaProtecaoRepository, ManifestacaoDaProtecaoRepository>();
     }
@@ -88,7 +88,7 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<ITipoDeficienciaReader, TipoDeficienciaReader>();
     }
 
-    // Leitores cross-módulo (ADR-0056) do desenho do processo seletivo e do catálogo de fatos do candidato.
+    // Leitores cross-módulo (ADR-0056) do desenho do processo seletivo e do catálogo de dados do candidato.
     private static void AdicionarLeitoresDoProcesso(IServiceCollection services)
     {
         services.AddScoped<ITipoFaseReader>(sp => new TipoFaseReader(sp.GetRequiredService<UniPlusDbContext>()));
@@ -99,7 +99,7 @@ public static class ConfiguracaoInfrastructureRegistration
         services.AddScoped<ICalendarioVigenteReader>(sp => new CalendarioVigenteReader(sp.GetRequiredService<UniPlusDbContext>()));
         services.AddScoped<ITermoConsentimentoReader, TermoConsentimentoReader>();
         services.AddScoped<IModeloFormularioReader, ModeloFormularioReader>();
-        services.AddScoped<IFatoCandidatoReader, FatoCandidatoReader>();
-        services.AddScoped<IFatoCandidatoDoCatalogoReader, FatoCandidatoReader>();
+        services.AddScoped<IDadoCandidatoReader, DadoCandidatoReader>();
+        services.AddScoped<IDadoCandidatoDoCatalogoReader, DadoCandidatoReader>();
     }
 }

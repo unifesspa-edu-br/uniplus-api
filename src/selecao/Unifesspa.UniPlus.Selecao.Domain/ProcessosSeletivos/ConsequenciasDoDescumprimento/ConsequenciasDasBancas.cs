@@ -15,14 +15,14 @@ internal static class ConsequenciasDasBancas
         BancasParaConsequencias.Ler(configuracao, cronograma, etapas).Where(par => !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, par.Caminho)).Where(par => CoerenciaDaConsequenciaDoDescumprimento.AcrescimoNaoOferecido(configuracao, par.Consequencia))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.Acrescimo(par.Caminho, "A banca"));
 
-    internal static IEnumerable<FieldError> SemModalidade(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IEnumerable<FieldError> SemModalidade(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         BancasComRetirada(configuracao, cronograma, etapas)
-            .Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemModalidade(configuracao, modalidade => par.Exigencias.Any(exigencia => exigencia.PodeAlcancarModalidade(modalidade, fatos))))
+            .Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemModalidade(configuracao, modalidade => par.Exigencias.Any(exigencia => exigencia.PodeAlcancarModalidade(modalidade, dados))))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.SemModalidade(par.Caminho));
 
-    internal static IEnumerable<FieldError> SemAmpla(ConfiguracaoDeclarada configuracao, FatosDeModalidade fatos, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IEnumerable<FieldError> SemAmpla(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         BancasComRetirada(configuracao, cronograma, etapas)
-            .Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(configuracao, modalidade => par.Exigencias.Any(exigencia => exigencia.PodeAlcancarModalidade(modalidade, fatos))))
+            .Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(configuracao, modalidade => par.Exigencias.Any(exigencia => exigencia.PodeAlcancarModalidade(modalidade, dados))))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(par.Caminho));
 
     /// <summary>

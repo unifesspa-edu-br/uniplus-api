@@ -58,7 +58,7 @@ internal static class ConteudoDoModeloJson
 
     private static JsonObject CampoParaJson(ItemDoModelo campo) => new()
     {
-        ["codigoDoDado"] = campo.FatoCodigo,
+        ["codigoDoDado"] = campo.DadoCodigo,
         ["ordem"] = campo.Ordem,
         ["paginaCodigo"] = campo.PaginaCodigo,
         ["rotulo"] = campo.Apresentacao.Rotulo,
@@ -153,7 +153,7 @@ internal static class ConteudoDoModeloJson
             ? null
             : new JsonObject
             {
-                ["codigoDoDado"] = porOpcao.FatoCodigo,
+                ["codigoDoDado"] = porOpcao.DadoCodigo,
                 ["exceto"] = new JsonArray([.. porOpcao.Exceto.Select(static valor => (JsonNode)JsonValue.Create(valor))]),
             };
 

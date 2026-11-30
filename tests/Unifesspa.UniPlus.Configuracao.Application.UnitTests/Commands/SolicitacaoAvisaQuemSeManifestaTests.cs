@@ -26,7 +26,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
     private const string Lucia = "luciabrunaalmeida@unifesspa.edu.br";
 
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     [Fact(DisplayName = "Cada titular da permissão de se manifestar recebe um único e-mail da solicitação, sem nome de pessoa")]
@@ -87,7 +87,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         string[] depoisDeCadaCatalogo = [.. texto.Split("catálogo").Skip(1)];
 
         return depoisDeCadaCatalogo.Length > 0
-            && depoisDeCadaCatalogo.All(static resto => resto.StartsWith(" de tipos de documento e de fatos do candidato", StringComparison.Ordinal));
+            && depoisDeCadaCatalogo.All(static resto => resto.StartsWith(" de tipos de documento e de dados do candidato", StringComparison.Ordinal));
     }
 
     private Task<(Result<SolicitacaoDaProtecaoDto> Resposta, IEnumerable<object> Mensagens)> SolicitarAsync(
@@ -98,7 +98,7 @@ public sealed class SolicitacaoAvisaQuemSeManifestaTests
         ITitularesDaPermissao titulares = Substitute.For<ITitularesDaPermissao>();
         titulares.ListarEmailsAsync(PermissaoConfiguracao.ProtecaoDoCatalogoAprovar.Codigo, Arg.Any<CancellationToken>()).Returns(aprovadores);
         titulares.ListarEmailsAsync(PermissaoConfiguracao.ProtecaoDoCatalogoManifestar.Codigo, Arg.Any<CancellationToken>()).Returns(quemSeManifesta);
-        SolicitacaoDaProtecaoDoCatalogo solicitacao = new(_tipos, _fatos, Substitute.For<IAtoDaProtecaoDoCatalogoRepository>(), _unitOfWork, titulares, Relogio());
+        SolicitacaoDaProtecaoDoCatalogo solicitacao = new(_tipos, _dados, Substitute.For<IAtoDaProtecaoDoCatalogoRepository>(), _unitOfWork, titulares, Relogio());
 
         return SolicitarAprovacaoDaProtecaoCommandHandler.Handle(
             new SolicitarAprovacaoDaProtecaoCommand([new ItemParaSolicitarDto("TIPO_DOCUMENTO", laudo.Id)]),

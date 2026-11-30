@@ -19,7 +19,7 @@ public sealed class ConsultaPaginada : IDisposable
     /// <param name="rota">Rota da listagem.</param>
     /// <param name="propriedadeDoId">
     /// Propriedade de cada item que traz o identificador, quando não é <c>id</c>; para o identificador dentro de um objeto do
-    /// item, os nomes separados por ponto, como <c>fato.id</c>.
+    /// item, os nomes separados por ponto, como <c>dado.id</c>.
     /// </param>
     public ConsultaPaginada(HttpClient cliente, string rota, string propriedadeDoId = "id")
     {

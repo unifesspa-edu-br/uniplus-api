@@ -44,19 +44,19 @@ public sealed class AcessoARevelacaoDoCampo
     /// para o que não alcança, e a identidade incompleta e o impedimento pelo que são.
     /// </summary>
     public async Task<Result<VinculoDaInscricao>> DecidirAsync(
-        Guid processoId, Guid inscricaoId, string fatoCodigo, string? ocorrencia, CancellationToken cancellationToken)
+        Guid processoId, Guid inscricaoId, string dadoCodigo, string? ocorrencia, CancellationToken cancellationToken)
     {
         ConferenciaDoVinculo conferencia = await AcessoAInscricao
             .ConferirVinculoAsync(_processos, _inscricoes, processoId, inscricaoId, cancellationToken)
             .ConfigureAwait(false);
 
         return conferencia is Vinculo conferido
-            ? await DecidirDoVinculoAsync(conferido, processoId, inscricaoId, fatoCodigo, ocorrencia, cancellationToken).ConfigureAwait(false)
+            ? await DecidirDoVinculoAsync(conferido, processoId, inscricaoId, dadoCodigo, ocorrencia, cancellationToken).ConfigureAwait(false)
             : await RecusarInexistenteAsync(conferencia, processoId, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<VinculoDaInscricao>> DecidirDoVinculoAsync(
-        Vinculo conferido, Guid processoId, Guid inscricaoId, string fatoCodigo, string? ocorrencia, CancellationToken cancellationToken)
+        Vinculo conferido, Guid processoId, Guid inscricaoId, string dadoCodigo, string? ocorrencia, CancellationToken cancellationToken)
     {
         Result<InscricaoAlcancada> alcancada = await AcessoDoOperadorAInscricao
             .AlcancarAsync(_verificador, conferido, processoId, inscricaoId, ErrosDoCampoDaInscricao.NaoEncontrado, cancellationToken)
@@ -64,13 +64,13 @@ public sealed class AcessoARevelacaoDoCampo
 
         return alcancada.IsFailure
             ? Result<VinculoDaInscricao>.Failure(alcancada.Error!)
-            : await DecidirDoCampoAsync(conferido, processoId, inscricaoId, fatoCodigo, ocorrencia, cancellationToken).ConfigureAwait(false);
+            : await DecidirDoCampoAsync(conferido, processoId, inscricaoId, dadoCodigo, ocorrencia, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<VinculoDaInscricao>> DecidirDoCampoAsync(
-        Vinculo conferido, Guid processoId, Guid inscricaoId, string fatoCodigo, string? ocorrencia, CancellationToken cancellationToken)
+        Vinculo conferido, Guid processoId, Guid inscricaoId, string dadoCodigo, string? ocorrencia, CancellationToken cancellationToken)
     {
-        ResourceContext resource = AcessoAoProcesso.ResourceDoCampo(conferido.UnidadeId, processoId, inscricaoId, fatoCodigo, ocorrencia);
+        ResourceContext resource = AcessoAoProcesso.ResourceDoCampo(conferido.UnidadeId, processoId, inscricaoId, dadoCodigo, ocorrencia);
         DomainError? recusa = await DecisaoDoIdentificador
             .RecusaAsync(_verificador, conferido, resource, ErrosDoCampoDaInscricao.NaoEncontrado, cancellationToken)
             .ConfigureAwait(false);

@@ -122,12 +122,12 @@ public sealed class ProcessoSeletivoEdicaoTests
         processo.DefinirFada(aplica: false, configuracao: null).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Fatos coletados sem grupos informados são válidos")]
+    [Fact(DisplayName = "Dados coletados sem grupos informados são válidos")]
     public void GruposNulos_SaoValidos()
     {
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
 
-        processo.DefinirFatosColetados(PapelDoFormularioDeTeste.Inscricao, [], grupos: null)
+        processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, [], grupos: null)
             .IsSuccess.Should().BeTrue();
     }
 }

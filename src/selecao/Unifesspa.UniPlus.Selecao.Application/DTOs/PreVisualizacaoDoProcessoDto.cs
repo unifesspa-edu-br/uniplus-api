@@ -9,10 +9,10 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// O perfil simulado de um candidato para a pré-visualização do processo: as respostas dos
-/// formulários, por fato; as ocorrências dos grupos repetíveis; as páginas dadas como concluídas; e os
-/// pressupostos, os fatos que o formulário não coleta e a execução resolve fora dele — o grupo da
+/// formulários, por dado; as ocorrências dos grupos repetíveis; as páginas dadas como concluídas; e os
+/// pressupostos, os dados que o formulário não coleta e a execução resolve fora dele — o grupo da
 /// convocação, a faixa etária, a UF e o município de residência. Quando um pressuposto repete um
-/// fato do formulário, vale a resposta do formulário.
+/// dado do formulário, vale a resposta do formulário.
 /// </summary>
 public sealed record PreVisualizacaoDoProcessoInput(
     IReadOnlyDictionary<string, JsonElement>? Respostas = null,
@@ -57,7 +57,7 @@ public sealed record OpcoesSimuladasDto(IReadOnlyList<string> Codigos, bool Defi
 /// a resposta impede a inscrição, com a mensagem ao candidato quando o item tem impedimento.
 /// </summary>
 public sealed record ItemSimuladoDto(
-    string FatoCodigo,
+    string DadoCodigo,
     string? PaginaCodigo,
     CodigoComRotulo<Ternario> Visivel,
     CodigoComRotulo<Ternario> Obrigatorio,

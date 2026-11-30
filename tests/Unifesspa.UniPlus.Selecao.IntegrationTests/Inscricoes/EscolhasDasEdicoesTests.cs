@@ -190,7 +190,7 @@ public sealed class EscolhasDasEdicoesTests
     private static async Task ConferirEdicaoRetificadaAsync(UniPlusDbContext leitura, Guid processoId, Inscricao inscricao)
     {
         InscricaoAdministrativaDto administrativa = await MontarAdministrativaAsync(leitura, processoId, inscricao);
-        JsonElement valor = administrativa.Secoes.SelectMany(static s => s.Itens).Single(static i => i.FatoCodigo == Dado).Valor!.Value;
+        JsonElement valor = administrativa.Secoes.SelectMany(static s => s.Itens).Single(static i => i.DadoCodigo == Dado).Valor!.Value;
         valor.EnumerateArray().Select(static o => o.GetProperty("codigo").GetString()).Should().Equal("2026");
         valor.EnumerateArray().Select(static o => o.GetProperty("rotulo").GetString()).Should().Equal("ENEM 2026 retificado");
     }
@@ -206,7 +206,7 @@ public sealed class EscolhasDasEdicoesTests
         (Inscricao inscricao, _) = await _cenario.RelerAsync(processoId);
 
         InscricaoAdministrativaDto dto = await MontarAdministrativaAsync(db, processoId, inscricao);
-        JsonElement valor = dto.Secoes.SelectMany(static s => s.Itens).Single(static i => i.FatoCodigo == Dado).Valor!.Value;
+        JsonElement valor = dto.Secoes.SelectMany(static s => s.Itens).Single(static i => i.DadoCodigo == Dado).Valor!.Value;
         valor.EnumerateArray().Select(static o => o.GetProperty("codigo").GetString()).Should().Equal("2025", "2024");
         valor.EnumerateArray().Select(static o => o.GetProperty("rotulo").GetString()).Should().Equal("ENEM 2025", "ENEM 2024");
     }
@@ -306,11 +306,11 @@ public sealed class EscolhasDasEdicoesTests
 
     private static ProcessoSeletivo Processo(string nome, bool obrigatorio = false, bool ocultavel = false)
     {
-        FatoColetado campo = FatoColetadoDeTeste.Coletando(Dado, 2).DoTipo(TipoDeCampo.EscolhaMultipla)
+        DadoColetado campo = DadoColetadoDeTeste.Coletando(Dado, 2).DoTipo(TipoDeCampo.EscolhaMultipla)
             .ComRotulo("Edições do ENEM").ComObrigatoriedade(obrigatorio ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca)
             .ExibidoQuando(ocultavel ? Clausulas([("INFORMAR_ENEM", true)]) : null)
             .ComOrigem(OrigemValoresColeta.OpcoesDoProcesso).NaSecao(FormularioDeTeste.Secao).Construir();
-        FatoColetado controle = FatoColetadoDeTeste.Coletando("INFORMAR_ENEM", 1).NaSecao(FormularioDeTeste.Secao).Construir();
+        DadoColetado controle = DadoColetadoDeTeste.Coletando("INFORMAR_ENEM", 1).NaSecao(FormularioDeTeste.Secao).Construir();
         ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, camposAdicionais: ocultavel ? [controle, campo] : [campo],
             grupoAreaEnem: ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"));
         DefinirClassificacaoEnem(processo);

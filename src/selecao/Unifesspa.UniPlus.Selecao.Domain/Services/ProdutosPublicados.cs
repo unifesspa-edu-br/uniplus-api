@@ -7,7 +7,7 @@ using Enums;
 /// <summary>
 /// Os produtos que chegam substituem os produtos da fase ou da etapa sem trocar a identidade do que
 /// continua sendo a mesma publicação: a instância rastreada sobrevive, com o <c>Id</c> e o
-/// <c>CreatedAt</c> que já tinha, e só o que de fato mudou sai ou entra. Recriar a linha giraria o
+/// <c>CreatedAt</c> que já tinha, e só o que de dado mudou sai ou entra. Recriar a linha giraria o
 /// <c>Id</c>, que entra nos bytes canônicos e é a referência do produto âncora do recurso.
 /// </summary>
 /// <remarks>

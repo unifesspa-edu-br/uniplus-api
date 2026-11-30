@@ -50,7 +50,7 @@ public sealed class ConferenciaDosMunicipiosDaInscricao(IConferenciaEnderecoGeo 
     }
 
     /// <summary>
-    /// O fato da UF de cada campo de município: a restrição de municípios da UF é obrigatória em todo campo de município,
+    /// O dado da UF de cada campo de município: a restrição de municípios da UF é obrigatória em todo campo de município,
     /// no nível superior e nos subitens de grupo.
     /// </summary>
     private static Dictionary<string, string> UfDeCadaCampoDeMunicipio(DefinicaoFormulario definicao, RespostasAdmitidas admitidas)
@@ -58,10 +58,10 @@ public sealed class ConferenciaDosMunicipiosDaInscricao(IConferenciaEnderecoGeo 
         Dictionary<string, string> ufDoMunicipio = new(StringComparer.Ordinal);
         foreach (DefinicaoItem item in definicao.Paginas.SelectMany(static e => e.Itens.Concat(e.Grupos.SelectMany(static g => g.Subitens))))
         {
-            if (admitidas.Definicoes.TryGetValue(item.FatoCodigo, out DefinicaoDaResposta? definicaoDaResposta) && definicaoDaResposta.EhMunicipio
+            if (admitidas.Definicoes.TryGetValue(item.DadoCodigo, out DefinicaoDaResposta? definicaoDaResposta) && definicaoDaResposta.EhMunicipio
                 && item.Restricoes.OfType<MunicipiosDaUf>().FirstOrDefault() is { } daUf)
             {
-                ufDoMunicipio[item.FatoCodigo] = daUf.FatoUf;
+                ufDoMunicipio[item.DadoCodigo] = daUf.DadoUf;
             }
         }
 
@@ -82,10 +82,10 @@ public sealed class ConferenciaDosMunicipiosDaInscricao(IConferenciaEnderecoGeo 
             AvaliacaoFormulario avaliacao, IReadOnlyDictionary<string, JsonElement> respostas,
             Dictionary<string, string> ufDoMunicipio, CancellationToken cancellationToken)
         {
-            foreach (AvaliacaoItem item in avaliacao.Itens.Where(i => ufDoMunicipio.ContainsKey(i.FatoCodigo)))
+            foreach (AvaliacaoItem item in avaliacao.Itens.Where(i => ufDoMunicipio.ContainsKey(i.DadoCodigo)))
             {
-                await ConferirAsync(item.FatoCodigo, respostas, avaliacao.Fatos, avaliacao.Fatos,
-                    ufDoMunicipio[item.FatoCodigo], cancellationToken).ConfigureAwait(false);
+                await ConferirAsync(item.DadoCodigo, respostas, avaliacao.Dados, avaliacao.Dados,
+                    ufDoMunicipio[item.DadoCodigo], cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -93,45 +93,45 @@ public sealed class ConferenciaDosMunicipiosDaInscricao(IConferenciaEnderecoGeo 
             AvaliacaoFormulario avaliacao, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos,
             Dictionary<string, string> ufDoMunicipio, CancellationToken cancellationToken)
         {
-            foreach (AvaliacaoGrupo grupo in avaliacao.Grupos.Where(g => g.Estado != EstadoFato.NaoAplicavel && grupos.ContainsKey(g.Codigo)))
+            foreach (AvaliacaoGrupo grupo in avaliacao.Grupos.Where(g => g.Estado != EstadoDado.NaoAplicavel && grupos.ContainsKey(g.Codigo)))
             {
                 Dictionary<string, OcorrenciaDeGrupoInscricao> respondidas = [];
                 foreach (OcorrenciaDeGrupoInscricao respondida in grupos[grupo.Codigo])
                 {
                     respondidas.TryAdd(respondida.Id, respondida);
                 }
-                await ConferirOcorrenciasAsync(grupo, respondidas, avaliacao.Fatos, ufDoMunicipio, cancellationToken).ConfigureAwait(false);
+                await ConferirOcorrenciasAsync(grupo, respondidas, avaliacao.Dados, ufDoMunicipio, cancellationToken).ConfigureAwait(false);
             }
         }
 
         private async Task ConferirOcorrenciasAsync(
             AvaliacaoGrupo grupo, Dictionary<string, OcorrenciaDeGrupoInscricao> respondidas,
-            IReadOnlyDictionary<string, FatoResolvido> fatosDoCandidato, Dictionary<string, string> ufDoMunicipio, CancellationToken cancellationToken)
+            IReadOnlyDictionary<string, DadoResolvido> dadosDoCandidato, Dictionary<string, string> ufDoMunicipio, CancellationToken cancellationToken)
         {
             foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias.Where(o => respondidas.ContainsKey(o.Id)))
             {
-                foreach (AvaliacaoItem item in ocorrencia.Itens.Where(i => ufDoMunicipio.ContainsKey(i.FatoCodigo)))
+                foreach (AvaliacaoItem item in ocorrencia.Itens.Where(i => ufDoMunicipio.ContainsKey(i.DadoCodigo)))
                 {
-                    await ConferirAsync(item.FatoCodigo, respondidas[ocorrencia.Id].Respostas, ocorrencia.Fatos, fatosDoCandidato,
-                        ufDoMunicipio[item.FatoCodigo], cancellationToken, caminho: $"{grupo.Codigo}.{ocorrencia.Id}").ConfigureAwait(false);
+                    await ConferirAsync(item.DadoCodigo, respondidas[ocorrencia.Id].Respostas, ocorrencia.Dados, dadosDoCandidato,
+                        ufDoMunicipio[item.DadoCodigo], cancellationToken, caminho: $"{grupo.Codigo}.{ocorrencia.Id}").ConfigureAwait(false);
                 }
             }
         }
 
         /// <summary>Confere o município do campo; com o Geo já fora do ar, as demais conferências não valem a espera.</summary>
         public async Task ConferirAsync(
-            string fatoCodigo,
+            string dadoCodigo,
             IReadOnlyDictionary<string, JsonElement> respostasDoEscopo,
-            IReadOnlyDictionary<string, FatoResolvido> fatosDoEscopo,
-            IReadOnlyDictionary<string, FatoResolvido> fatosDoCandidato,
-            string fatoDaUf,
+            IReadOnlyDictionary<string, DadoResolvido> dadosDoEscopo,
+            IReadOnlyDictionary<string, DadoResolvido> dadosDoCandidato,
+            string dadoDaUf,
             CancellationToken cancellationToken,
             string? caminho = null)
         {
-            string campo = caminho is null ? fatoCodigo : $"{caminho}.{fatoCodigo}";
+            string campo = caminho is null ? dadoCodigo : $"{caminho}.{dadoCodigo}";
             if (GeoIndisponivel is not null || camposRecusados.Contains(campo)
-                || MunicipioConferivel(fatoCodigo, respostasDoEscopo, fatosDoEscopo) is not { } codigo
-                || UfResolvida(fatoDaUf, fatosDoEscopo, fatosDoCandidato) is not { } uf)
+                || MunicipioConferivel(dadoCodigo, respostasDoEscopo, dadosDoEscopo) is not { } codigo
+                || UfResolvida(dadoDaUf, dadosDoEscopo, dadosDoCandidato) is not { } uf)
             {
                 return;
             }
@@ -140,9 +140,9 @@ public sealed class ConferenciaDosMunicipiosDaInscricao(IConferenciaEnderecoGeo 
         }
 
         private static string? MunicipioConferivel(
-            string fatoCodigo, IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, FatoResolvido> fatos) =>
-            fatos.TryGetValue(fatoCodigo, out FatoResolvido? fato) && fato.Estado != EstadoFato.NaoAplicavel
-                && respostas.TryGetValue(fatoCodigo, out JsonElement resposta) ? ValorDeMunicipio.Codigo(resposta) : null;
+            string dadoCodigo, IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlyDictionary<string, DadoResolvido> dados) =>
+            dados.TryGetValue(dadoCodigo, out DadoResolvido? dado) && dado.Estado != EstadoDado.NaoAplicavel
+                && respostas.TryGetValue(dadoCodigo, out JsonElement resposta) ? ValorDeMunicipio.Codigo(resposta) : null;
 
         private async Task<Result<string>> MunicipioConferidoAsync(string codigo, string uf, CancellationToken cancellationToken)
         {
@@ -171,9 +171,9 @@ public sealed class ConferenciaDosMunicipiosDaInscricao(IConferenciaEnderecoGeo 
         }
 
         private static string? UfResolvida(
-            string fatoDaUf, IReadOnlyDictionary<string, FatoResolvido> fatosDoEscopo, IReadOnlyDictionary<string, FatoResolvido> fatosDoCandidato) =>
-            (fatosDoEscopo.TryGetValue(fatoDaUf, out FatoResolvido? doEscopo) ? doEscopo : fatosDoCandidato.GetValueOrDefault(fatoDaUf))
-                is { Estado: EstadoFato.Resolvido, Valor: { ValueKind: JsonValueKind.String } valor }
+            string dadoDaUf, IReadOnlyDictionary<string, DadoResolvido> dadosDoEscopo, IReadOnlyDictionary<string, DadoResolvido> dadosDoCandidato) =>
+            (dadosDoEscopo.TryGetValue(dadoDaUf, out DadoResolvido? doEscopo) ? doEscopo : dadosDoCandidato.GetValueOrDefault(dadoDaUf))
+                is { Estado: EstadoDado.Resolvido, Valor: { ValueKind: JsonValueKind.String } valor }
                 ? valor.GetString()
                 : null;
     }

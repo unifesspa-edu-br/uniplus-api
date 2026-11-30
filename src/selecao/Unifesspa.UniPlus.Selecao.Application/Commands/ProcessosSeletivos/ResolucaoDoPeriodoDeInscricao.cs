@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O período de inscrição resolvido, antes de entrar nos dados do edital.</summary>
@@ -38,7 +38,7 @@ internal static class ResolucaoDoPeriodoDeInscricao
         DateTimeOffset? periodoInscricaoFimInformado)
     {
         ArgumentNullException.ThrowIfNull(processo);
-        FaseCronograma? faseDeColeta = ReferenciaTemporalDosFatos.FaseQueAncoraOPeriodoDeInscricao(processo.Declaracao());
+        FaseCronograma? faseDeColeta = ReferenciaTemporalDosDados.FaseQueAncoraOPeriodoDeInscricao(processo.Declaracao());
 
         return faseDeColeta is null
             ? SemFaseDeColeta(periodoInscricaoInicioInformado, periodoInscricaoFimInformado)

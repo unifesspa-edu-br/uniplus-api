@@ -113,19 +113,19 @@ public sealed class InscricoesDoProcessoController : ControllerBase
     /// <summary>
     /// Revela o valor completo de UM campo identificador de uma inscrição enviada (o CPF, o número do RG, do passaporte e os
     /// demais que o processo classificou assim), pela permissão de revelar identificadores na unidade dona do processo;
-    /// consultar as inscrições não basta. O campo é referido pelo código do fato, que não é dado pessoal, e pela ocorrência
+    /// consultar as inscrições não basta. O campo é referido pelo código do dado, que não é dado pessoal, e pela ocorrência
     /// quando está num grupo. É POST e sem corpo para que nenhum intermediário o pré-carregue ou o guarde, e sem chave de
     /// idempotência porque a resposta, com o valor, nunca deve ser reaproveitada de cache. Cada revelação, permitida ou
-    /// negada, fica no registro de acessos com a inscrição, o código do fato e a ocorrência. A inscrição que não existe, a de
+    /// negada, fica no registro de acessos com a inscrição, o código do dado e a ocorrência. A inscrição que não existe, a de
     /// outro processo, a em rascunho, o campo que não é identificador e a recusa por falta de permissão respondem o mesmo 404.
     /// </summary>
     /// <param name="id">O processo seletivo.</param>
     /// <param name="inscricaoId">A inscrição.</param>
-    /// <param name="fatoCodigo">O código do fato a revelar.</param>
+    /// <param name="dadoCodigo">O código do dado a revelar.</param>
     /// <param name="ocorrencia">O identificador da ocorrência do grupo, quando o campo está em grupo.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [HttpPost("{inscricaoId:guid}/campos/{fatoCodigo:regex(^(?=.{{1,50}}$)[[A-Z]][[A-Z0-9]]*(_[[A-Z0-9]]+)*$)}/revelacao")]
+    [HttpPost("{inscricaoId:guid}/campos/{dadoCodigo:regex(^(?=.{{1,50}}$)[[A-Z]][[A-Z0-9]]*(_[[A-Z0-9]]+)*$)}/revelacao")]
     [EndpointName("RevelarCampoDaInscricao")]
     [VendorMediaType(Resource = "campo-revelado-da-inscricao", Versions = [1])]
     [ProducesResponseType(typeof(CampoReveladoDto), StatusCodes.Status200OK)]
@@ -133,10 +133,10 @@ public sealed class InscricoesDoProcessoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> RevelarCampo(
-        Guid id, Guid inscricaoId, string fatoCodigo, [FromQuery] string? ocorrencia, CancellationToken cancellationToken)
+        Guid id, Guid inscricaoId, string dadoCodigo, [FromQuery] string? ocorrencia, CancellationToken cancellationToken)
     {
         Result<CampoReveladoDto> resultado = await _queryBus
-            .Send(new RevelarCampoDaInscricaoQuery(id, inscricaoId, fatoCodigo, ocorrencia), cancellationToken)
+            .Send(new RevelarCampoDaInscricaoQuery(id, inscricaoId, dadoCodigo, ocorrencia), cancellationToken)
             .ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }

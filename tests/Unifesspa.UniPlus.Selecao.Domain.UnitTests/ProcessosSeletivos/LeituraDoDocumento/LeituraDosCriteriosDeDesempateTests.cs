@@ -125,8 +125,8 @@ public sealed class LeituraDosCriteriosDeDesempateTests
         lidos.Recusadas.Should().BeEmpty();
         CriterioDesempate adotado = lidos.Itens.Single(static item => item.PosicaoNoDocumento == 1).Item;
         adotado.Ordem.Should().Be(2);
-        CondicaoDnf condicao = adotado.Parametros.Should().BeOfType<ParametrosDesempatePredicadoFato>().Subject.Condicao;
-        (condicao.Fato, condicao.Operador, condicao.Valor.GetBoolean()).Should().Be(("PROFESSOR_RURAL", Operador.Igual, true));
+        CondicaoDnf condicao = adotado.Parametros.Should().BeOfType<ParametrosDesempatePredicadoDado>().Subject.Condicao;
+        (condicao.Dado, condicao.Operador, condicao.Valor.GetBoolean()).Should().Be(("PROFESSOR_RURAL", Operador.Igual, true));
     }
 
     [Theory(DisplayName = "A condição sem o dado, sem o operador ou sem o valor é recusada como incompleta, no campo que falta")]
@@ -138,7 +138,7 @@ public sealed class LeituraDosCriteriosDeDesempateTests
         ItensLidosDaClassificacao<CriterioDesempate> lidos = LerComDados(Condicao(0, dado, operador, comValor ? Json("true") : null));
 
         lidos.Itens.Should().BeEmpty();
-        Causas(lidos.Recusadas).Should().Equal(($"/classificacao/criteriosDeDesempate/0/parametros/{campo}", "CriterioDesempate.PredicadoFatoIncompleto"));
+        Causas(lidos.Recusadas).Should().Equal(($"/classificacao/criteriosDeDesempate/0/parametros/{campo}", "CriterioDesempate.PredicadoDadoIncompleto"));
     }
 
     [Fact(DisplayName = "O dado que o vocabulário do desempate não tem é recusado no dado")]
@@ -147,7 +147,7 @@ public sealed class LeituraDosCriteriosDeDesempateTests
         ItensLidosDaClassificacao<CriterioDesempate> lidos = LerComDados(Condicao(0, "DADO_INEXISTENTE", "IGUAL", Json("true")));
 
         lidos.Itens.Should().BeEmpty();
-        Causas(lidos.Recusadas).Should().Equal(("/classificacao/criteriosDeDesempate/0/parametros/codigoDoDado", "PredicadoDnf.FatoDesconhecido"));
+        Causas(lidos.Recusadas).Should().Equal(("/classificacao/criteriosDeDesempate/0/parametros/codigoDoDado", "PredicadoDnf.DadoDesconhecido"));
     }
 
     [Fact(DisplayName = "O operador que o tipo do dado não admite é recusado no operador")]
@@ -171,6 +171,6 @@ public sealed class LeituraDosCriteriosDeDesempateTests
     {
         ItensLidosDaClassificacao<CriterioDesempate> lidos = Ler(Condicao(0, "PROFESSOR_RURAL", "IGUAL", Json("true")));
 
-        Causas(lidos.Recusadas).Should().Equal(("/classificacao/criteriosDeDesempate/0/parametros/codigoDoDado", "PredicadoDnf.FatoDesconhecido"));
+        Causas(lidos.Recusadas).Should().Equal(("/classificacao/criteriosDeDesempate/0/parametros/codigoDoDado", "PredicadoDnf.DadoDesconhecido"));
     }
 }

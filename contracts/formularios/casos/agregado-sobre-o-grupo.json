@@ -7,12 +7,12 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "DECLARACAO_RURAL",
+            "dadoCodigo": "DECLARACAO_RURAL",
             "regras": {
               "exibicao": [
                 [
                   {
-                    "fato": "RURAL_NA_FAMILIA",
+                    "dado": "RURAL_NA_FAMILIA",
                     "operador": "IGUAL",
                     "valor": true
                   }
@@ -46,7 +46,7 @@
             },
             "subitens": [
               {
-                "fatoCodigo": "TRABALHADOR_RURAL",
+                "dadoCodigo": "TRABALHADOR_RURAL",
                 "regras": {
                   "exibicao": null,
                   "obrigatoriedade": {
@@ -70,7 +70,7 @@
       {
         "codigo": "RURAL_NA_FAMILIA",
         "grupoCodigo": "FAMILIA",
-        "fatoDeMembro": "TRABALHADOR_RURAL",
+        "dadoDeMembro": "TRABALHADOR_RURAL",
         "operacao": "EXISTE"
       }
     ]
@@ -107,7 +107,7 @@
               "estado": "RESOLVIDO",
               "campos": [
                 {
-                  "fatoCodigo": "TRABALHADOR_RURAL",
+                  "dadoCodigo": "TRABALHADOR_RURAL",
                   "estado": "RESOLVIDO"
                 }
               ]
@@ -117,7 +117,7 @@
               "estado": "RESOLVIDO",
               "campos": [
                 {
-                  "fatoCodigo": "TRABALHADOR_RURAL",
+                  "dadoCodigo": "TRABALHADOR_RURAL",
                   "estado": "RESOLVIDO"
                 }
               ]
@@ -128,7 +128,7 @@
     ],
     "campos": [
       {
-        "fatoCodigo": "DECLARACAO_RURAL",
+        "dadoCodigo": "DECLARACAO_RURAL",
         "regras": {
           "visivel": "VERDADEIRO",
           "obrigatorio": "VERDADEIRO"

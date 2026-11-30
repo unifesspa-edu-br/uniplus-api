@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>Monta as fases da versão publicada e os fatos da execução que as conferências da retificação comparam.</summary>
+/// <summary>Monta as fases da versão publicada e os dados da execução que as conferências da retificação comparam.</summary>
 internal static class FaseDaRetificacaoDeTeste
 {
     internal static readonly DateTimeOffset Instante = new(2027, 3, 10, 12, 0, 0, TimeSpan.Zero);
@@ -91,7 +91,7 @@ internal static class FaseDaRetificacaoDeTeste
     internal static FasesIniciadas Iniciadas(params FaseCronograma[] fases) =>
         new(fases.Select(static f => KeyValuePair.Create(f.TipoFaseOrigemId, f.UnidadeResponsavel?.OrigemId)));
 
-    internal static FatosDaExecucao Fatos(FasesIniciadas iniciadas, params IdentidadeDoItemDoEdital[] publicados) =>
+    internal static DadosDaExecucao Dados(FasesIniciadas iniciadas, params IdentidadeDoItemDoEdital[] publicados) =>
         new() { Instante = Instante, FasesIniciadas = iniciadas, ItensPublicados = new HashSet<IdentidadeDoItemDoEdital>(publicados) };
 
     /// <summary>O ciclo novo que o pedido declara para o produto da fase, na posição dada.</summary>

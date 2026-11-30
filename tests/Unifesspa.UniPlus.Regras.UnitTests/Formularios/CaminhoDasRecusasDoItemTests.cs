@@ -59,10 +59,10 @@ public sealed class CaminhoDasRecusasDoItemTests
             " AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ", 0, "Campo");
 
         erros.Select(static e => (e.Field, e.Error.Code)).Should().ContainSingle()
-            .Which.Should().Be(("fatoCodigo", ItemFormularioErrorCodes.FatoCodigoTamanho));
+            .Which.Should().Be(("dadoCodigo", ItemFormularioErrorCodes.DadoCodigoTamanho));
     }
 
-    private static PredicadoDnf Citando(string fato) =>
+    private static PredicadoDnf Citando(string dado) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+            [(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 }

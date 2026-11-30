@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>O que as sementes gravaram no banco: as contagens e os códigos dos modelos, para comparar com o esperado.</summary>
-internal sealed record ResumoDaSemente(int Termos, int Versoes, string Modelos, int Tipos, int Fatos);
+internal sealed record ResumoDaSemente(int Termos, int Versoes, string Modelos, int Tipos, int Dados);
 
 /// <summary>
 /// O que os testes da semente sobre banco real fazem com o banco da coleção, sempre dentro de uma transação que o teste
@@ -72,15 +72,15 @@ internal static class BancoDaSementeParaTeste
         int termos = await ContarAsync(ctx, $"SELECT count(*)::int AS \"Value\" FROM configuracao.termos_de_consentimento WHERE id = ANY({IdsDosTermos})");
         int versoes = await ContarAsync(ctx, $"SELECT count(*)::int AS \"Value\" FROM configuracao.versoes_do_termo_consentimento WHERE id = ANY({IdsDasVersoes})");
         int tipos = await ContarAsync(ctx, $"SELECT count(*)::int AS \"Value\" FROM configuracao.tipos_processo WHERE codigo = {CodigoDoTipoDeProcesso}");
-        int fatos = await ContarAsync(ctx, $"SELECT count(*)::int AS \"Value\" FROM configuracao.dados_do_candidato WHERE id::text LIKE '5e3d%'");
+        int dados = await ContarAsync(ctx, $"SELECT count(*)::int AS \"Value\" FROM configuracao.dados_do_candidato WHERE id::text LIKE '5e3d%'");
         List<string> modelos = await ctx.Database.SqlQuery<string>(
             $"SELECT codigo AS \"Value\" FROM configuracao.modelos_formulario WHERE codigo = ANY({CodigosDosModelos})").ToListAsync();
-        return new ResumoDaSemente(termos, versoes, string.Join(',', modelos.Order(StringComparer.Ordinal)), tipos, fatos);
+        return new ResumoDaSemente(termos, versoes, string.Join(',', modelos.Order(StringComparer.Ordinal)), tipos, dados);
     }
 
-    /// <summary>O resumo do banco em que a semente gravou tudo: os termos, as versões, os modelos, o tipo PSR e os fatos.</summary>
+    /// <summary>O resumo do banco em que a semente gravou tudo: os termos, as versões, os modelos, o tipo PSR e os dados.</summary>
     public static ResumoDaSemente ResumoCompleto { get; } = new(
-        Termos: 5, Versoes: 5, Modelos: ModelosOrdenados(CodigosDosModelos), Tipos: 1, Fatos: 10);
+        Termos: 5, Versoes: 5, Modelos: ModelosOrdenados(CodigosDosModelos), Tipos: 1, Dados: 10);
 
     public static string ModelosOrdenados(IEnumerable<string> codigos) => string.Join(',', codigos.Order(StringComparer.Ordinal));
 
@@ -111,7 +111,7 @@ internal static class BancoDaSementeParaTeste
             UNION ALL SELECT 'versao ' || to_jsonb(v)::text FROM configuracao.versoes_do_termo_consentimento v WHERE v.id = ANY({IdsDasVersoes})
             UNION ALL SELECT 'modelo ' || to_jsonb(m)::text FROM configuracao.modelos_formulario m WHERE m.codigo = ANY({CodigosDosModelos})
             UNION ALL SELECT 'tipo ' || to_jsonb(p)::text FROM configuracao.tipos_processo p WHERE p.codigo = {CodigoDoTipoDeProcesso}
-            UNION ALL SELECT 'fato ' || to_jsonb(f)::text FROM configuracao.dados_do_candidato f WHERE f.id::text LIKE '5e3d%'
+            UNION ALL SELECT 'dado ' || to_jsonb(f)::text FROM configuracao.dados_do_candidato f WHERE f.id::text LIKE '5e3d%'
             UNION ALL SELECT 'valor ' || to_jsonb(d)::text FROM configuracao.opcoes_dos_dados d WHERE d.id::text LIKE '5e3d%'
             """).ToListAsync();
         return string.Join("\n", linhas.Order(StringComparer.Ordinal));

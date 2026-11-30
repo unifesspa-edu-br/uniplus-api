@@ -57,9 +57,9 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
         return processo;
     }
 
-    private static FatoCandidato CriarDado(string codigo) => CriacaoDoFato.CriarDoAdministrador(
-        new DescritivoDoFato(codigo, "Dado do teste", "Descrição do dado."),
-        new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "RESULTADO_FINAL", EscopoFato.Candidato,
+    private static DadoCandidato CriarDado(string codigo) => CriacaoDoDado.CriarDoAdministrador(
+        new DescritivoDoDado(codigo, "Dado do teste", "Descrição do dado."),
+        new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "RESULTADO_FINAL", EscopoDado.Candidato,
             ClassificacaoDeProtecao.Pessoal, "Comprovação documental", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 
     private static TipoDocumento CriarTipoDeDocumento(string sufixo) => TipoDocumento.Criar(new DeclaracaoDoTipoDocumento(
@@ -82,7 +82,7 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
             ["aplicabilidade"] = new JsonObject
             {
                 ["tipo"] = "CONDICIONAL",
-                ["condicoes"] = new JsonArray(new JsonObject { ["clausula"] = 0, ["fato"] = Dado, ["operador"] = "IGUAL", ["valor"] = "true" }),
+                ["condicoes"] = new JsonArray(new JsonObject { ["clausula"] = 0, ["dado"] = Dado, ["operador"] = "IGUAL", ["valor"] = "true" }),
             },
             ["indeferimento"] = new JsonObject { ["obrigatorio"] = true, ["basesLegais"] = new JsonArray() },
             ["requisitos"] = new JsonObject { ["formatosPermitidos"] = "QUALQUER" },
@@ -133,9 +133,9 @@ internal sealed record CenarioDoDocumentoExigido(HttpClient Cliente, Guid Proces
     private static void ColetarDado(ProcessoSeletivo processo, string dado)
     {
         processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.PedidoDeIsencao, processo.CronogramaFases.Single().Id, obrigatorio: false);
-        processo.DefinirFatosColetados(
+        processo.DefinirDadosColetados(
                 FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.PedidoDeIsencao),
-                [FatoColetadoDeTeste.Coletando(dado, 0).ComRotulo("Dado do teste").ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir()])
+                [DadoColetadoDeTeste.Coletando(dado, 0).ComRotulo("Dado do teste").ComObrigatoriedade(Obrigatoriedade.Sempre).NaSecao(FormularioDeTeste.Secao).Construir()])
             .IsSuccess.Should().BeTrue();
     }
 }

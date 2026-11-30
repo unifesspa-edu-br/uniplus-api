@@ -39,7 +39,7 @@ internal static class PortavelDeTeste
     internal static AvaliacaoFormulario Avaliar(FormularioPortavel formulario, IReadOnlyDictionary<string, JsonElement> respostas)
     {
         Result<AvaliacaoFormulario> avaliacao = formulario.Avaliar(new EntradaAvaliacaoFormulario(
-            respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, Regras.ValueObjects.FatoResolvido>(StringComparer.Ordinal), Envio: null));
+            respostas, new HashSet<string>(StringComparer.Ordinal), new Dictionary<string, Regras.ValueObjects.DadoResolvido>(StringComparer.Ordinal), Envio: null));
         avaliacao.IsSuccess.Should().BeTrue(avaliacao.Error?.Message);
         return avaliacao.Value!;
     }
@@ -48,14 +48,14 @@ internal static class PortavelDeTeste
         new([new PaginaPortavel("INSCRICAO_DADOS", itens, [], null)], [], [], []);
 
     internal static ItemPortavel Item(
-        string fato,
+        string dado,
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? exibicao = null,
         string obrigatoriedade = "NUNCA",
         IReadOnlyList<string>? oferta = null) =>
-        new(fato, new RegrasDoCampoInput(new ObrigatoriedadeInput(obrigatoriedade, null), exibicao, [], null), oferta, null);
+        new(dado, new RegrasDoCampoInput(new ObrigatoriedadeInput(obrigatoriedade, null), exibicao, [], null), oferta, null);
 
-    internal static Dictionary<string, JsonElement> Respostas(params (string Fato, JsonElement Valor)[] respostas) =>
-        respostas.ToDictionary(static r => r.Fato, static r => r.Valor, StringComparer.Ordinal);
+    internal static Dictionary<string, JsonElement> Respostas(params (string Dado, JsonElement Valor)[] respostas) =>
+        respostas.ToDictionary(static r => r.Dado, static r => r.Valor, StringComparer.Ordinal);
 
     internal static JsonElement Texto(string valor) => JsonSerializer.SerializeToElement(valor);
 }

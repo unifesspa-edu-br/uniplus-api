@@ -68,7 +68,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         ProjetarClassificacao(payload, entrada.Processo);
         ProjetarExigenciasEFormularios(payload, entrada);
         ProjetarDeclaracoesDoProcesso(payload, entrada);
-        ProjetarFatos(payload, entrada);
+        ProjetarDados(payload, entrada);
         payload["motivosDeDecisao"] = SerializacaoDosMotivosDeDecisao.Serializar(entrada.ConfiguracaoPublicada?.MotivosDeDecisao ?? (entrada.Configuracao ?? entrada.Processo.Declaracao()).MotivosDeDecisao);
 
         return payload;
@@ -119,7 +119,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["atendimento"] = SerializacaoDoAtendimento.SerializarAtendimento(processo);
         payload["fada"] = SerializacaoDoFada.SerializarFada(processo);
         payload["ordemDeRemanejamento"] = SerializacaoDaCascata.SerializarCascataRemanejamento(processo);
-        payload["modalidadesOfertadas"] = SerializacaoDosFatos.SerializarModalidadesOfertadas(processo.DistribuicaoVagas);
+        payload["modalidadesOfertadas"] = SerializacaoDosDados.SerializarModalidadesOfertadas(processo.DistribuicaoVagas);
     }
 
     private static void ProjetarClassificacao(JsonObject payload, ProcessoSeletivo processo)
@@ -133,7 +133,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
     private static void ProjetarExigenciasEFormularios(JsonObject payload, EntradaCanonicalizacao entrada)
     {
         ProcessoSeletivo processo = entrada.Processo;
-        payload["documentosExigidos"] = SerializacaoDasExigencias.SerializarDocumentosExigidos(processo, entrada.Conformidade, entrada.DadosDeCatalogo.MetadadosFatosCongelados, entrada.ConfiguracaoPublicada?.DatasDeReferenciaDosDados ?? entrada.DatasDeReferenciaDosDados ?? []);
+        payload["documentosExigidos"] = SerializacaoDasExigencias.SerializarDocumentosExigidos(processo, entrada.Conformidade, entrada.DadosDeCatalogo.MetadadosDadosCongelados, entrada.ConfiguracaoPublicada?.DatasDeReferenciaDosDados ?? entrada.DatasDeReferenciaDosDados ?? []);
         payload["regrasDeComprovacao"] = SerializacaoDasExigencias.SerializarRegrasDeComprovacao(processo);
         payload["formularios"] = SerializacaoDosFormularios.SerializarFormularios(processo);
         payload["divulgacao"] = SerializacaoDaDivulgacaoEDaTaxa.SerializarDivulgacao(processo);
@@ -150,16 +150,16 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["manifestacaoDeInteresse"] = SerializacaoDaManifestacaoDeInteresse.Serializar(publicada is null ? processo.ManifestacaoDeInteresse : publicada.ManifestacaoDeInteresse);
     }
 
-    private static void ProjetarFatos(JsonObject payload, EntradaCanonicalizacao entrada)
+    private static void ProjetarDados(JsonObject payload, EntradaCanonicalizacao entrada)
     {
         ProcessoSeletivo processo = entrada.Processo;
-        payload["dadosDosFormularios"] = SerializacaoDosFatos.SerializarFatosColetados(processo.FatosColetados, processo.Formularios, entrada.DadosDeCatalogo.ValoresSelecionaveisCongelados);
-        payload["gruposDosFormularios"] = SerializacaoDosFatos.SerializarGruposColetados(processo.GruposColetados, processo.Formularios, entrada.DadosDeCatalogo.ValoresSelecionaveisCongelados, entrada.DadosDeCatalogo.AgregadosDosGrupos);
-        payload["calculosDosDados"] = SerializacaoDosFatos.SerializarRegrasDerivacao(processo.RegrasDerivacao);
-        payload["dependenciasEntreItens"] = SerializacaoDosFatos.SerializarGrafoDependencia(processo);
-        payload["versaoDasRegrasDeCalculo"] = CalculoDosFatosDerivados.VersaoSemantica;
+        payload["dadosDosFormularios"] = SerializacaoDosDados.SerializarDadosColetados(processo.DadosColetados, processo.Formularios, entrada.DadosDeCatalogo.ValoresSelecionaveisCongelados);
+        payload["gruposDosFormularios"] = SerializacaoDosDados.SerializarGruposColetados(processo.GruposColetados, processo.Formularios, entrada.DadosDeCatalogo.ValoresSelecionaveisCongelados, entrada.DadosDeCatalogo.AgregadosDosGrupos);
+        payload["calculosDosDados"] = SerializacaoDosDados.SerializarRegrasDerivacao(processo.RegrasDerivacao);
+        payload["dependenciasEntreItens"] = SerializacaoDosDados.SerializarGrafoDependencia(processo);
+        payload["versaoDasRegrasDeCalculo"] = CalculoDosDadosDerivados.VersaoSemantica;
         payload["opcoesDosDados"] = OpcoesDosDadosNoEnvelope.Serializar((entrada.ConfiguracaoPublicada?.Coleta ?? (entrada.Configuracao ?? processo.Declaracao()).Coleta).OpcoesDosDados);
-        payload["dadosCalculados"] = SerializacaoDosFatos.SerializarFatosDerivados(entrada.DadosDeCatalogo.FatosDerivadosCongelados);
+        payload["dadosCalculados"] = SerializacaoDosDados.SerializarDadosDerivados(entrada.DadosDeCatalogo.DadosDerivadosCongelados);
     }
 
     private static JsonObject SerializarTipoProcesso(TipoProcessoSnapshot tipo) => new()

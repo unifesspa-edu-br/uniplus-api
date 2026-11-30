@@ -23,7 +23,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 public sealed class PoliticaDeOrdenacaoIdentidadeDeNegocioTests
 {
     [Fact(DisplayName = "documentosExigidos.definicoesDosDados[].valoresDominioDeclarados: Ordem governa sobre o Codigo — oráculo de sequência exata")]
-    public void MetadadosFatos_ValoresDominioDeclarados_OrdemGovernaSobreCodigo()
+    public void MetadadosDados_ValoresDominioDeclarados_OrdemGovernaSobreCodigo()
     {
         ValorDominioDeclaradoCongelado valorZeta = new("ZETA_VALOR", "Zeta descricao", 0);
         ValorDominioDeclaradoCongelado valorAlfa = new("ALFA_VALOR", "Alfa descricao", 1);
@@ -93,9 +93,9 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeNegocioTests
     // ── delegação — grafoDependencia ──
 
     /// <summary>
-    /// <c>B_FATO</c> (Ordem 0, sem pré-condição) produz <c>A_FATO</c> (Ordem 1, pré-condição cita
-    /// <c>B_FATO</c>): o produtor tem de vir antes do consumidor na ordem topológica. Alfabeticamente
-    /// "A_FATO" precede "B_FATO" — o oposto da dependência real. O manifesto promete os TRÊS arrays
+    /// <c>B_DADO</c> (Ordem 0, sem pré-condição) produz <c>A_DADO</c> (Ordem 1, pré-condição cita
+    /// <c>B_DADO</c>): o produtor tem de vir antes do consumidor na ordem topológica. Alfabeticamente
+    /// "A_DADO" precede "B_DADO" — o oposto da dependência real. O manifesto promete os TRÊS arrays
     /// de <c>grafoDependencia</c> (<c>nos</c>, <c>arestas</c>, <c>ordemTopologica</c>) — este teste
     /// afirma a sequência exata dos três para o mesmo cenário, não só de <c>ordemTopologica</c>: um
     /// mutante que reordenasse <c>nos</c> ou <c>arestas</c> sozinho (alfabeticamente, ou pela ordem
@@ -105,9 +105,9 @@ public sealed class PoliticaDeOrdenacaoIdentidadeDeNegocioTests
     [Fact(DisplayName = "dependenciasEntreItens.nos/arestas/ordemTopologica: delegação — a ordem produzida pelo domínio é preservada, não reordenada alfabeticamente")]
     public void GrafoDependencia_OrdemTopologica_PreservaAOrdemDoDominio_NaoReordenaAlfabeticamente()
     {
-        FatoColetado fatoB = FatoBooleanoPessoal("B_FATO", 0, null);
-        FatoColetado fatoA = FatoBooleanoPessoal("A_FATO", 1, ExibicaoDeTeste.Quando("B_FATO", Operador.Igual, true));
-        ProcessoSeletivo processo = Montar(fatosColetados: [fatoA, fatoB]);
+        DadoColetado dadoB = DadoBooleanoPessoal("B_DADO", 0, null);
+        DadoColetado dadoA = DadoBooleanoPessoal("A_DADO", 1, ExibicaoDeTeste.Quando("B_DADO", Operador.Igual, true));
+        ProcessoSeletivo processo = Montar(dadosColetados: [dadoA, dadoB]);
 
         JsonObject grafoJson = ApoioDoEnvelopeCodec.Envelope(Canonicalizador.Canonicalizar(Entrada(processo)))["dependenciasEntreItens"]!.AsObject();
 

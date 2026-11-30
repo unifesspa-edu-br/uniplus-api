@@ -9,7 +9,7 @@ public sealed class NomeDeCampoNoPayloadTests
     [Theory(DisplayName = "O caminho vira camelCase por segmento e preserva os índices")]
     [InlineData("Nome", "nome")]
     [InlineData("Quadro[0].Quantidade", "quadro[0].quantidade")]
-    [InlineData("[0].Documento.Aplicabilidade.Condicoes[0].Fato", "[0].documento.aplicabilidade.condicoes[0].fato")]
+    [InlineData("[0].Documento.Aplicabilidade.Condicoes[0].Dado", "[0].documento.aplicabilidade.condicoes[0].dado")]
     [InlineData("Matriz[1][2].Valor", "matriz[1][2].valor")]
     public void De_CaminhoComSegmentosEIndices_ConverteSoOsNomes(string caminho, string esperado) =>
         NomeDeCampoNoPayload.De(caminho).Should().Be(esperado);

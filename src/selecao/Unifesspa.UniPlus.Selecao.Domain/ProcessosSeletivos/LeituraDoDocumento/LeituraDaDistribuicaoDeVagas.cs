@@ -50,7 +50,7 @@ internal static class LeituraDaDistribuicaoDeVagas
         }
 
         Result<ConfiguracaoDistribuicaoVagas> criada = ConfiguracaoDistribuicaoVagas.Criar(
-            resolvidos.OfertaOrigemId!.Value, resolvidos.Declarada, resolvidos.Fatos);
+            resolvidos.OfertaOrigemId!.Value, resolvidos.Declarada, resolvidos.Dados);
 
         return criada.IsSuccess ? (criada.Value, []) : (null, criada.Errors);
     }
@@ -63,6 +63,6 @@ internal static class LeituraDaDistribuicaoDeVagas
             resolvidos.Declarada.PercentualDaReservaLegal,
             distribuicao.Modalidades.Count,
             [.. distribuicao.Modalidades.Select(static modalidade => modalidade.QuantidadeDeclarada)]),
-        .. ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(resolvidos.Declarada, resolvidos.Fatos),
+        .. ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(resolvidos.Declarada, resolvidos.Dados),
     ];
 }

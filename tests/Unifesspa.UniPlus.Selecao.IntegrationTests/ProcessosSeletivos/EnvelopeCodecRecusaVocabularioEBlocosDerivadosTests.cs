@@ -73,7 +73,7 @@ public sealed class EnvelopeCodecRecusaVocabularioEBlocosDerivadosTests
             envelope["dadosDosFormularios"]!.AsArray()[0]!.AsObject()["componenteExibicao"] = "COMPONENTE-XPTO");
 
         resultado.IsFailure.Should().BeTrue("o componente tem de pertencer ao vocabulário fechado de componentes de exibição");
-        resultado.Error!.Code.Should().Be("FatoColetado.ComponenteExibicaoInvalido");
+        resultado.Error!.Code.Should().Be("DadoColetado.ComponenteExibicaoInvalido");
     }
 
     [Theory(DisplayName = "Componente de exibição fora da forma canônica é recusado como envelope malformado, e não normalizado em silêncio")]

@@ -16,9 +16,9 @@ internal static class RegrasDeComprovacaoInformadas
     public static bool ExisteGatilho(IReadOnlyList<RegraDeComprovacaoInformada> regras) =>
         regras.Any(regra => (regra.Documento?.Condicoes().Count ?? 0) > 0 || ExisteGatilho(regra.Itens ?? []));
 
-    /// <summary>Se alguma regra de documento declara fato comprovado.</summary>
-    public static bool ExisteFatoComprovado(IReadOnlyList<RegraDeComprovacaoInformada> regras) =>
-        regras.Any(regra => (regra.Documento?.FatosComprovados?.Count ?? 0) > 0 || ExisteFatoComprovado(regra.Itens ?? []));
+    /// <summary>Se alguma regra de documento declara dado comprovado.</summary>
+    public static bool ExisteDadoComprovado(IReadOnlyList<RegraDeComprovacaoInformada> regras) =>
+        regras.Any(regra => (regra.Documento?.DadosComprovados?.Count ?? 0) > 0 || ExisteDadoComprovado(regra.Itens ?? []));
 
     /// <summary>Os modelos citados pelas regras de documento.</summary>
     public static HashSet<Guid> ModelosCitados(IReadOnlyList<RegraDeComprovacaoInformada> regras) =>

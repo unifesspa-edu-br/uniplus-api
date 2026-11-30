@@ -5,12 +5,12 @@ using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
-/// <summary>O formato dos códigos que o conteúdo do modelo cita: fase, tipo de documento, fato e opção.</summary>
+/// <summary>O formato dos códigos que o conteúdo do modelo cita: fase, tipo de documento, dado e opção.</summary>
 public static class FormatoDosCodigosDoConteudo
 {
     private static readonly CampoDeCodigo Fase = Campo("Código da fase", 60);
     private static readonly CampoDeCodigo TipoDocumento = Campo("Código do tipo de documento", 50);
-    private static readonly CampoDeCodigo Fato = Campo("Código do fato", CodigoFatoCandidato.TamanhoMaximo);
+    private static readonly CampoDeCodigo Dado = Campo("Código do dado", CodigoDadoCandidato.TamanhoMaximo);
     private static readonly CampoDeCodigo Opcao = Campo("Código da opção", 60);
 
     private static CampoDeCodigo Campo(string nome, int maximo) => new(nome, maximo,
@@ -18,7 +18,7 @@ public static class FormatoDosCodigosDoConteudo
 
     internal static IEnumerable<FieldError> Conferir(ConteudoDoModelo conteudo) =>
         conteudo.Pressupostos.Select((valor, indice) => string.IsNullOrWhiteSpace(valor)
-            ? null : Fato.Recusa(valor, $"pressupostos[{indice}]"))
+            ? null : Dado.Recusa(valor, $"pressupostos[{indice}]"))
             .Concat(conteudo.Documentos.ComCaminho().SelectMany(static d => Documento(d.Documento, d.Caminho)))
             .OfType<FieldError>();
 
@@ -40,7 +40,7 @@ public static class FormatoDosCodigosDoConteudo
         string? faseCodigo,
         string? tipoDocumentoCodigo,
         IEnumerable<(string Campo, string? Texto)> referencias,
-        string? fatoPorOpcao,
+        string? dadoPorOpcao,
         IReadOnlyList<string?>? excetoPorOpcao,
         string caminho) =>
         new[]
@@ -49,15 +49,15 @@ public static class FormatoDosCodigosDoConteudo
             Informado(TipoDocumento, tipoDocumentoCodigo, $"{caminho}.tipoDocumentoCodigo"),
         }
         .Concat(Referencias(referencias))
-        .Concat(excetoPorOpcao is null ? [] : OpcoesInformadas(fatoPorOpcao, excetoPorOpcao, caminho))
+        .Concat(excetoPorOpcao is null ? [] : OpcoesInformadas(dadoPorOpcao, excetoPorOpcao, caminho))
         .OfType<FieldError>();
 
     private static FieldError? Informado(CampoDeCodigo campo, string? valor, string caminho) =>
         string.IsNullOrWhiteSpace(valor) ? null : campo.Recusa(valor, caminho);
 
-    private static IEnumerable<FieldError?> OpcoesInformadas(string? fatoCodigo, IReadOnlyList<string?> exceto, string caminho) =>
+    private static IEnumerable<FieldError?> OpcoesInformadas(string? dadoCodigo, IReadOnlyList<string?> exceto, string caminho) =>
         exceto.Select((valor, indice) => Informado(Opcao, valor, $"{caminho}.porOpcao.exceto[{indice}]"))
-            .Prepend(Informado(Fato, fatoCodigo, $"{caminho}.porOpcao.fatoCodigo"));
+            .Prepend(Informado(Dado, dadoCodigo, $"{caminho}.porOpcao.dadoCodigo"));
 
     private static IEnumerable<FieldError?> Documento(DocumentoExigidoDoModelo documento, string caminho) =>
     [
@@ -73,5 +73,5 @@ public static class FormatoDosCodigosDoConteudo
     private static IEnumerable<FieldError?> OpcoesLidas(ExigenciaPorOpcao? opcoes, string caminho) => opcoes is null
         ? []
         : opcoes.Exceto.Select((valor, indice) => Opcao.Recusa(valor, $"{caminho}.porOpcao.exceto[{indice}]"))
-            .Prepend(Fato.Recusa(opcoes.FatoCodigo, $"{caminho}.porOpcao.fatoCodigo"));
+            .Prepend(Dado.Recusa(opcoes.DadoCodigo, $"{caminho}.porOpcao.dadoCodigo"));
 }

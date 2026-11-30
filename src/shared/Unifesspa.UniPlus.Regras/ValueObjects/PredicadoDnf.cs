@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// Predicado sobre o candidato na forma normal disjuntiva — um OU de
 /// <see cref="ClausulaDnf"/>, cada uma um E de <see cref="CondicaoDnf"/>
 /// (ADR-0111). Compartilhado por <c>DESEMPATE_CONDICAO_SOBRE_DADO</c>
-/// (via <c>ParametrosDesempatePredicadoFato</c>) e pelos consumidores
+/// (via <c>ParametrosDesempatePredicadoDado</c>) e pelos consumidores
 /// <c>CondicaoGatilho</c> e <c>CampoFormulario.CondicaoExibicao</c>.
 /// </summary>
 /// <remarks>
@@ -31,11 +31,11 @@ public sealed record PredicadoDnf
 
     public IReadOnlyList<ClausulaDnf> Clausulas { get; }
 
-    /// <summary>Os códigos de fato citados pelas condições, sem repetição, na ordem em que aparecem.</summary>
-    public IReadOnlyCollection<string> FatosCitados =>
+    /// <summary>Os códigos de dado citados pelas condições, sem repetição, na ordem em que aparecem.</summary>
+    public IReadOnlyCollection<string> DadosCitados =>
         [.. Clausulas
             .SelectMany(static c => c.Condicoes)
-            .Select(static cond => cond.Fato)
+            .Select(static cond => cond.Dado)
             .Distinct(StringComparer.Ordinal)];
 
     /// <summary>
@@ -49,7 +49,7 @@ public sealed record PredicadoDnf
             && Clausulas.Zip(outro.Clausulas).All(static par =>
                 par.First.Condicoes.Count == par.Second.Condicoes.Count
                 && par.First.Condicoes.Zip(par.Second.Condicoes).All(static c =>
-                    string.Equals(c.First.Fato, c.Second.Fato, StringComparison.Ordinal)
+                    string.Equals(c.First.Dado, c.Second.Dado, StringComparison.Ordinal)
                     && c.First.Operador == c.Second.Operador
                     && JsonElement.DeepEquals(c.First.Valor, c.Second.Valor)));
     }
@@ -98,30 +98,30 @@ public sealed record PredicadoDnf
     }
 
     /// <summary>
-    /// Avalia o predicado contra os fatos já resolvidos de um candidato: OU ternário
+    /// Avalia o predicado contra os dados já resolvidos de um candidato: OU ternário
     /// sobre as cláusulas, cada uma um E ternário sobre as suas condições
     /// (<see cref="ClausulaDnf.Avaliar"/>). <see cref="Ternario.Verdadeiro"/> se qualquer
     /// cláusula for verdadeira; senão <see cref="Ternario.Indeterminado"/> se qualquer uma
-    /// for indeterminada; senão <see cref="Ternario.Falso"/>. Um fato citado numa condição
-    /// que não está presente em <paramref name="fatosResolvidos"/> (o processo não o
+    /// for indeterminada; senão <see cref="Ternario.Falso"/>. Um dado citado numa condição
+    /// que não está presente em <paramref name="dadosResolvidos"/> (o processo não o
     /// coletou, ou o motor ainda não o derivou) — ou está presente com valor nulo/de tipo
     /// incoerente — nunca faz a condição avaliar como <see cref="Ternario.Falso"/>: é
     /// <see cref="Ternario.Indeterminado"/>, fail-closed — nunca lança, e o restante do
     /// predicado continua avaliável normalmente.
     /// </summary>
-    public Ternario Avaliar(IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    public Ternario Avaliar(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
-        ArgumentNullException.ThrowIfNull(fatosResolvidos);
+        ArgumentNullException.ThrowIfNull(dadosResolvidos);
 
-        return AvaliarClausulas(fatosResolvidos);
+        return AvaliarClausulas(dadosResolvidos);
     }
 
-    private Ternario AvaliarClausulas(IReadOnlyDictionary<string, FatoResolvido> fatosResolvidos)
+    private Ternario AvaliarClausulas(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
         bool algumaIndeterminada = false;
         foreach (ClausulaDnf clausula in Clausulas)
         {
-            Ternario resultado = clausula.Avaliar(fatosResolvidos);
+            Ternario resultado = clausula.Avaliar(dadosResolvidos);
             if (resultado == Ternario.Verdadeiro)
             {
                 return Ternario.Verdadeiro;

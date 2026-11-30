@@ -114,7 +114,7 @@ internal static class RegrasDoCronograma
         {
             if (fase.ReferenciaTemporalDosDados is { FaseId: { } id } referencia && ids.TryGetValue(id, out Guid mantido))
             {
-                fase.DefinirReferenciaTemporalDosDados(ReferenciaTemporalFatos.Criar(referencia.Tipo, referencia.Data, mantido).Value);
+                fase.DefinirReferenciaTemporalDosDados(ReferenciaTemporalDados.Criar(referencia.Tipo, referencia.Data, mantido).Value);
             }
         }
     }

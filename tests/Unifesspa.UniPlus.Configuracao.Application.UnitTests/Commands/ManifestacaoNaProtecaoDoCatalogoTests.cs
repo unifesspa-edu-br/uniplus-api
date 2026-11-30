@@ -25,7 +25,7 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 public sealed class ManifestacaoNaProtecaoDoCatalogoTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IManifestacaoDaProtecaoRepository _manifestacoes = Substitute.For<IManifestacaoDaProtecaoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly List<ManifestacaoDaProtecaoDoCatalogo> _gravadas = [];
@@ -48,19 +48,19 @@ public sealed class ManifestacaoNaProtecaoDoCatalogoTests
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "A nova manifestação da mesma pessoa no fato substitui a vigente dela, lida do ciclo do item")]
-    public async Task Fato_SubstituiAVigenteDaMesmaPessoa()
+    [Fact(DisplayName = "A nova manifestação da mesma pessoa no dado substitui a vigente dela, lida do ciclo do item")]
+    public async Task Dado_SubstituiAVigenteDaMesmaPessoa()
     {
         ItemSobAprovacaoBuilder montagem = new ItemSobAprovacaoBuilder().Solicitado().ComManifestacao("RECOMENDA_NAO_USO", autor: UsuarioComoAutor());
-        FatoCandidato fato = Fato(montagem);
-        _manifestacoes.ListarDoCicloAsync(new ItemDaProtecao(CadastroDoCatalogo.Fato, fato.Id), CicloDaAprovacao.Primeiro, Arg.Any<CancellationToken>())
+        DadoCandidato dado = Dado(montagem);
+        _manifestacoes.ListarDoCicloAsync(new ItemDaProtecao(CadastroDoCatalogo.Dado, dado.Id), CicloDaAprovacao.Primeiro, Arg.Any<CancellationToken>())
             .Returns(montagem.Eventos);
 
-        Result resultado = await ManifestarAsync("DADO_DO_CANDIDATO", fato.Id, 1, "RECOMENDA_APROVACAO", null);
+        Result resultado = await ManifestarAsync("DADO_DO_CANDIDATO", dado.Id, 1, "RECOMENDA_APROVACAO", null);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         EventoGravado().SubstituiId.Should().Be(montagem.Eventos[0].Id);
-        fato.Aprovacao.ManifestacaoDesfavoravelVigente.Should().BeFalse();
+        dado.Aprovacao.ManifestacaoDesfavoravelVigente.Should().BeFalse();
     }
 
     [Fact(DisplayName = "O ciclo que mudou depois de lido e o item fora de solicitação são recusados sem gravar")]
@@ -93,7 +93,7 @@ public sealed class ManifestacaoNaProtecaoDoCatalogoTests
     [Fact(DisplayName = "A manifestação sobre item inexistente responde o não encontrado; a forma inválida não lê nada")]
     public async Task Inexistente_EFormaInvalida()
     {
-        (await ManifestarAsync("DADO_DO_CANDIDATO", Guid.NewGuid(), 1, "RECOMENDA_APROVACAO", null)).Error!.Code.Should().Be(FatoCandidatoErrorCodes.NaoEncontrado);
+        (await ManifestarAsync("DADO_DO_CANDIDATO", Guid.NewGuid(), 1, "RECOMENDA_APROVACAO", null)).Error!.Code.Should().Be(DadoCandidatoErrorCodes.NaoEncontrado);
         (await ManifestarAsync("TIPO_DOCUMENTO", Guid.NewGuid(), 0, "RECOMENDA_APROVACAO", null)).Errors.Should().ContainSingle(e => e.Field == "ciclo");
         await _tipos.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default);
     }
@@ -107,11 +107,11 @@ public sealed class ManifestacaoNaProtecaoDoCatalogoTests
         return tipo;
     }
 
-    private FatoCandidato Fato(ItemSobAprovacaoBuilder montagem)
+    private DadoCandidato Dado(ItemSobAprovacaoBuilder montagem)
     {
-        FatoCandidato fato = montagem.Fato();
-        _fatos.ObterPorIdAsync(fato.Id, Arg.Any<CancellationToken>()).Returns(fato);
-        return fato;
+        DadoCandidato dado = montagem.Dado();
+        _dados.ObterPorIdAsync(dado.Id, Arg.Any<CancellationToken>()).Returns(dado);
+        return dado;
     }
 
     private ManifestacaoDaProtecaoDoCatalogo EventoGravado() => _gravadas.Should().ContainSingle().Which;
@@ -119,7 +119,7 @@ public sealed class ManifestacaoNaProtecaoDoCatalogoTests
     private Task<Result> ManifestarAsync(string cadastro, Guid id, int? ciclo, string parecer, string? texto) =>
         RegistrarManifestacaoDaProtecaoCommandHandler.Handle(
             new RegistrarManifestacaoDaProtecaoCommand(new ItemInformado(cadastro, id), ciclo, new ConteudoInformado(parecer, texto)),
-            new ManifestacaoNaProtecaoDoCatalogo(new ItensSobAprovacao(_tipos, _fatos), _manifestacoes, _unitOfWork, Relogio()),
+            new ManifestacaoNaProtecaoDoCatalogo(new ItensSobAprovacao(_tipos, _dados), _manifestacoes, _unitOfWork, Relogio()),
             UsuarioIsabella(),
             CancellationToken.None);
 }

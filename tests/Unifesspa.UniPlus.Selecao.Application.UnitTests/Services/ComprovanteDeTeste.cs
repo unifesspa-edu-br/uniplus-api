@@ -24,21 +24,21 @@ internal static class ComprovanteDeTeste
 
     public static JsonElement Json(object? valor) => JsonSerializer.SerializeToElement(valor);
 
-    public static Dictionary<string, JsonElement> Respostas(params (string Fato, object? Valor)[] respostas) =>
-        respostas.ToDictionary(static r => r.Fato, static r => Json(r.Valor), StringComparer.Ordinal);
+    public static Dictionary<string, JsonElement> Respostas(params (string Dado, object? Valor)[] respostas) =>
+        respostas.ToDictionary(static r => r.Dado, static r => Json(r.Valor), StringComparer.Ordinal);
 
-    public static FatoColetado Texto(string codigo, string rotulo, int ordem = 1, string classificacao = "PESSOAL") => FatoColetadoDeTeste.Coletando(codigo, ordem)
+    public static DadoColetado Texto(string codigo, string rotulo, int ordem = 1, string classificacao = "PESSOAL") => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ComRotulo(rotulo)
         .DeTexto("LIVRE")
         .ComClassificacao(classificacao)
         .Construir();
 
     public static EnvelopeReidratado Envelope(
-        IReadOnlyList<FatoColetado>? itens = null,
+        IReadOnlyList<DadoColetado>? itens = null,
         IReadOnlyList<GrupoColetado>? grupos = null,
         IReadOnlyList<ConfiguracaoDistribuicaoVagas>? ofertas = null,
         int numeroDeOpcoes = 1,
-        IReadOnlyDictionary<string, FatoDerivadoCongelado>? derivados = null,
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? derivados = null,
         IdentificadorLegivel? identificador = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Comprovante");
@@ -46,7 +46,7 @@ internal static class ComprovanteDeTeste
         ConfiguracaoPublicada configuracao = ConfiguracaoDoProcesso(processo, ofertas, numeroDeOpcoes, identificador);
         return new EnvelopeReidratado(
             configuracao, DadosEdital.Criar("001/2026", DivulgacaoDeTeste.InicioDoPeriodo, DivulgacaoDeTeste.FimDoPeriodo, Guid.CreateVersion7()).Value!,
-            new string('a', 64), "America/Belem", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(FatosDerivadosCongelados: derivados));
+            new string('a', 64), "America/Belem", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada(DadosDerivadosCongelados: derivados));
     }
 
     private static ConfiguracaoPublicada ConfiguracaoDoProcesso(ProcessoSeletivo processo, IReadOnlyList<ConfiguracaoDistribuicaoVagas>? ofertas,
@@ -56,7 +56,7 @@ internal static class ComprovanteDeTeste
             new VagasDeclaradas([.. ofertas ?? [.. processo.DistribuicaoVagas]], numeroDeOpcoes, processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
-            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.FatosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [],
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta([.. processo.DadosColetados], [.. processo.GruposColetados]), [.. processo.GruposColetados], [.. processo.Formularios], [],
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), identificador);
 

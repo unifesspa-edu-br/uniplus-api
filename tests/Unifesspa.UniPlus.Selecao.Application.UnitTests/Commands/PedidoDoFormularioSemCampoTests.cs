@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeFatos;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaColetaDeDados;
 
 /// <summary>
 /// Os pedidos de definir os itens, os grupos, as páginas e os termos do formulário do processo, lidos do corpo JSON: o campo
@@ -19,11 +19,11 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ApoioDaCol
 /// </summary>
 public sealed class PedidoDoFormularioSemCampoTests
 {
-    private const string Condicao = """{ "fato": "BAIXA_RENDA", "operador": "IGUAL", "valor": true }""";
+    private const string Condicao = """{ "dado": "BAIXA_RENDA", "operador": "IGUAL", "valor": true }""";
 
     private const string Item = $$"""
         {
-          "fatoCodigo": "BAIXA_RENDA",
+          "dadoCodigo": "BAIXA_RENDA",
           "ordem": 0,
           "apresentacao": { "rotulo": "Baixa renda", "tipoDeCampo": "SIM_OU_NAO" },
           "regras": {
@@ -36,7 +36,7 @@ public sealed class PedidoDoFormularioSemCampoTests
 
     private const string CampoDoGrupo = """
         {
-          "fatoCodigo": "DECLARA_IRPF_MEMBRO_FAMILIA",
+          "dadoCodigo": "DECLARA_IRPF_MEMBRO_FAMILIA",
           "ordem": 0,
           "apresentacao": { "rotulo": "Declara imposto de renda", "tipoDeCampo": "SIM_OU_NAO" },
           "regras": { "obrigatoriedade": { "tipo": "SEMPRE" } }
@@ -72,9 +72,9 @@ public sealed class PedidoDoFormularioSemCampoTests
         ("apresentacao", "itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoObrigatorio),
         ("apresentacao.rotulo", "itens[0].apresentacao.rotulo", ItemFormularioErrorCodes.RotuloObrigatorio),
         ("apresentacao.tipoDeCampo", "itens[0].apresentacao.tipoDeCampo", ItemFormularioErrorCodes.TipoDeCampoObrigatorio),
-        ("regras", "itens[0].regras.obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida),
-        ("regras.obrigatoriedade", "itens[0].regras.obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida),
-        ("regras.obrigatoriedade.tipo", "itens[0].regras.obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida),
+        ("regras", "itens[0].regras.obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida),
+        ("regras.obrigatoriedade", "itens[0].regras.obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida),
+        ("regras.obrigatoriedade.tipo", "itens[0].regras.obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida),
         ("regras.impedimento.quando", "itens[0].regras.impedimento.quando", ItemFormularioErrorCodes.ImpedimentoSemCondicao));
 
     public static TheoryData<string, bool> ItensAceitos => Dobrar("regras.exibicao");
@@ -84,9 +84,9 @@ public sealed class PedidoDoFormularioSemCampoTests
         ("ocorrencias", "grupos[0].ocorrencias.incluiCandidato", GrupoFormularioErrorCodes.OcorrenciasObrigatorias),
         ("ocorrencias.minimo", "grupos[0].ocorrencias.minimo", GrupoFormularioErrorCodes.OcorrenciasObrigatorias),
         ("ocorrencias.incluiCandidato", "grupos[0].ocorrencias.incluiCandidato", GrupoFormularioErrorCodes.OcorrenciasObrigatorias),
-        ("regras", "grupos[0].regras.obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida),
-        ("regras.obrigatoriedade", "grupos[0].regras.obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida),
-        ("regras.obrigatoriedade.tipo", "grupos[0].regras.obrigatoriedade", FatoColetadoErrorCodes.ObrigatoriedadeInvalida));
+        ("regras", "grupos[0].regras.obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida),
+        ("regras.obrigatoriedade", "grupos[0].regras.obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida),
+        ("regras.obrigatoriedade.tipo", "grupos[0].regras.obrigatoriedade", DadoColetadoErrorCodes.ObrigatoriedadeInvalida));
 
     public static TheoryData<string, bool> GruposAceitos => Dobrar("regras.exibicao");
 
@@ -136,7 +136,7 @@ public sealed class PedidoDoFormularioSemCampoTests
     [MemberData(nameof(ItensRecusados))]
     public void Item_SemCampoObrigatorio_RecusaComOCodigoDeSempre(string ausente, string campo, string codigo, bool nulo)
     {
-        ItensLidos lidos = LeituraDosItensDoFormulario.Ler([Ler<FatoColetadoInput>(Item, ausente, nulo)], Contexto());
+        ItensLidos lidos = LeituraDosItensDoFormulario.Ler([Ler<DadoColetadoInput>(Item, ausente, nulo)], Contexto());
 
         lidos.Erros.Should().Contain(e => e.Field == campo && e.Error.Code == codigo);
     }
@@ -145,12 +145,12 @@ public sealed class PedidoDoFormularioSemCampoTests
     [MemberData(nameof(ItensAceitos))]
     public void Item_SemCampoOpcional_ContinuaAceito(string ausente, bool nulo)
     {
-        FatoColetadoInput item = Ler<FatoColetadoInput>(Item, ausente, nulo);
+        DadoColetadoInput item = Ler<DadoColetadoInput>(Item, ausente, nulo);
 
         ItensLidos lidos = LeituraDosItensDoFormulario.Ler([item], Contexto());
 
         lidos.Erros.Should().BeEmpty();
-        item.Should().BeEquivalentTo(Ler<FatoColetadoInput>(Item, ausente, nulo: true));
+        item.Should().BeEquivalentTo(Ler<DadoColetadoInput>(Item, ausente, nulo: true));
     }
 
     [Theory(DisplayName = "O grupo sem o campo que o contrato exige continua recusado com o código e o caminho de sempre")]

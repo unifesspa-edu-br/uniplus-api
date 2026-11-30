@@ -61,7 +61,7 @@ public sealed class ProjecaoDoProcessoSeletivoComposicaoTests
             .IsSuccess.Should().BeTrue();
         processo.DefinirDistribuicaoVagas(
             [Distribuicao(OfertaDeDireitoId), Distribuicao(OfertaDeMedicinaId), Distribuicao(OfertaDeAgronomiaId)],
-            FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+            DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
 
         return processo;
     }

@@ -50,7 +50,7 @@ internal static class CasamentoPorIdentidade
 
     /// <summary>
     /// Contraparte sem identidade não prova reatribuição: ela apenas não diz a que item pertence,
-    /// e afirmar reatribuição ali seria um fato que o dado não sustenta.
+    /// e afirmar reatribuição ali seria um dado que o dado não sustenta.
     /// </summary>
     internal static bool CarregaOCodigoDeOutroItem<T>(
         IEnumerable<T> contrapartes,

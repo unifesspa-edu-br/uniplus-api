@@ -23,14 +23,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaAplicacaoDoModeloDeFormulario;
 
 /// <summary>
-/// A cópia do modelo conforme o formulário: o par inscrição e habilitação decide onde o fato
+/// A cópia do modelo conforme o formulário: o par inscrição e habilitação decide onde o dado
 /// fica, e o modelo de inscrição é copiado com a seção dos dados básicos em primeiro.
 /// </summary>
 public sealed class AplicarModeloFormularioEConjuntoBasicoTests
 {
     private readonly CenarioDaAplicacaoDoModeloDeFormulario _cenario = new();
 
-    private static FatoColetadoInput ItemQuilombolaImpedidoParaPretos(string mensagem) =>
+    private static DadoColetadoInput ItemQuilombolaImpedidoParaPretos(string mensagem) =>
         Montar("QUILOMBOLA", FormularioDeTeste.PrimeiraOrdemDeInscricao).ComImpedimento(
             new ImpedimentoInput(
                 [[
@@ -39,57 +39,57 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
                 ]],
                 mensagem)).Construir();
 
-    [Fact(DisplayName = "Fora da inscrição, o fato que a inscrição coleta fica nela e sai da cópia")]
-    public async Task Handle_HabilitacaoComFatoDaInscricao_MantemNaInscricao()
+    [Fact(DisplayName = "Fora da inscrição, o dado que a inscrição coleta fica nela e sai da cópia")]
+    public async Task Handle_HabilitacaoComDadoDaInscricao_MantemNaInscricao()
     {
-        _cenario.Processo.DefinirItens([FatoBooleanoJaColetado("QUILOMBOLA", "Quilombola")]).IsSuccess.Should().BeTrue();
+        _cenario.Processo.DefinirItens([DadoBooleanoJaColetado("QUILOMBOLA", "Quilombola")]).IsSuccess.Should().BeTrue();
         ModeloFormularioView modelo = Modelo(PapelDoFormularioDeTeste.Habilitacao, [Item("QUILOMBOLA", 0), Item("CERTIFICADO", 1)]);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(PapelDoFormularioDeTeste.Habilitacao, modelo);
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.FatosMantidosNaInscricao.Should().Equal("QUILOMBOLA");
+        resultado.Value!.DadosMantidosNaInscricao.Should().Equal("QUILOMBOLA");
         Guid inscricao = _cenario.Processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id;
         Guid habilitacao = _cenario.Processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.Id;
-        _cenario.Processo.FatosColetados.Should().Contain(f => f.FatoCodigo == "QUILOMBOLA" && f.FormularioId == inscricao)
-            .And.Contain(f => f.FatoCodigo == "CERTIFICADO" && f.FormularioId == habilitacao);
+        _cenario.Processo.DadosColetados.Should().Contain(f => f.DadoCodigo == "QUILOMBOLA" && f.FormularioId == inscricao)
+            .And.Contain(f => f.DadoCodigo == "CERTIFICADO" && f.FormularioId == habilitacao);
     }
 
-    [Fact(DisplayName = "Na inscrição, o fato de outro formulário é trazido e relatado")]
-    public async Task Handle_InscricaoComFatoDeOutroFormulario_TrazERelata()
+    [Fact(DisplayName = "Na inscrição, o dado de outro formulário é trazido e relatado")]
+    public async Task Handle_InscricaoComDadoDeOutroFormulario_TrazERelata()
     {
-        _cenario.Processo.DefinirItens([FatoBooleanoJaColetado("CERTIFICADO", "Certificado")], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
+        _cenario.Processo.DefinirItens([DadoBooleanoJaColetado("CERTIFICADO", "Certificado")], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("CERTIFICADO", 0)]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.FatosTrazidosParaAInscricao.Should().Equal("CERTIFICADO");
-        _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.FormularioId.Should().Be(_cenario.Processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id);
+        resultado.Value!.DadosTrazidosParaAInscricao.Should().Equal("CERTIFICADO");
+        _cenario.Processo.DadosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.FormularioId.Should().Be(_cenario.Processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id);
     }
 
-    [Fact(DisplayName = "Na inscrição, o fato que outro formulário da inscrição coleta fica nele e não é trazido")]
-    public async Task Handle_FatoEmOutroFormularioDaInscricao_MantemENaoTraz()
+    [Fact(DisplayName = "Na inscrição, o dado que outro formulário da inscrição coleta fica nele e não é trazido")]
+    public async Task Handle_DadoEmOutroFormularioDaInscricao_MantemENaoTraz()
     {
         CodigoDoFormulario complementar = DeclararFormularioComplementarQueColeta("QUILOMBOLA", "Quilombola");
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [Item("QUILOMBOLA", 0)]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        resultado.Value!.FatosTrazidosParaAInscricao.Should().BeEmpty();
-        resultado.Value.FatosMantidosNaInscricao.Should().Equal("QUILOMBOLA");
-        _cenario.Processo.FatosColetados.Where(static f => f.FatoCodigo == "QUILOMBOLA").Should().ContainSingle()
+        resultado.Value!.DadosTrazidosParaAInscricao.Should().BeEmpty();
+        resultado.Value.DadosMantidosNaInscricao.Should().Equal("QUILOMBOLA");
+        _cenario.Processo.DadosColetados.Where(static f => f.DadoCodigo == "QUILOMBOLA").Should().ContainSingle()
             .Which.FormularioId.Should().Be(_cenario.Processo.Declaracao().Coleta.FormularioDe(complementar)!.Id);
     }
 
-    private CodigoDoFormulario DeclararFormularioComplementarQueColeta(string fato, string rotulo)
+    private CodigoDoFormulario DeclararFormularioComplementarQueColeta(string dado, string rotulo)
     {
         FormularioDeTeste.GarantirFormulario(_cenario.Processo, PapelDoFormularioDeTeste.Inscricao);
         FormularioProcesso inscricao = _cenario.Processo.Declaracao().Coleta.FormularioDe(CodigoDoFormulario.Criar(FormularioDeTeste.CodigoDaInscricao).Value!)!;
         CodigoDoFormulario complementar = CodigoDoFormulario.Criar("DADOS_COMPLEMENTARES").Value!;
         _cenario.Processo.DefinirFormulario(
             new FormularioDeclarado(complementar, inscricao.FaseId, Obrigatorio: true), null, [.. PaginasDeDados()]).IsSuccess.Should().BeTrue();
-        _cenario.Processo.DefinirFatosColetados(
-            complementar, [FatoColetadoDeTeste.Como(FatoBooleanoJaColetado(fato, rotulo)).NaSecao(FormularioDeTeste.Secao).Construir()])
+        _cenario.Processo.DefinirDadosColetados(
+            complementar, [DadoColetadoDeTeste.Como(DadoBooleanoJaColetado(dado, rotulo)).NaSecao(FormularioDeTeste.Secao).Construir()])
             .IsSuccess.Should().BeTrue();
         return complementar;
     }
@@ -104,33 +104,33 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         _cenario.Processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Paginas.MinBy(static e => e.Ordem)!.Codigo.Should().Be(ConjuntoBasicoDaInscricao.CodigoDaSecao);
-        _cenario.Processo.FatosColetados.Select(static f => f.FatoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Fatos);
-        _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.Ordem.Should().Be(FormularioDeTeste.PrimeiraOrdemDeInscricao);
+        _cenario.Processo.DadosColetados.Select(static f => f.DadoCodigo).Should().Contain(ConjuntoBasicoDaInscricao.Dados);
+        _cenario.Processo.DadosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.Ordem.Should().Be(FormularioDeTeste.PrimeiraOrdemDeInscricao);
     }
 
     [Fact(DisplayName = "O modelo de inscrição gravado com a seção dos dados básicos e um item que cita um deles é aplicado")]
     public async Task Handle_ModeloDeInscricaoComASecao_CitaDadoBasico()
     {
-        FatoColetadoInput porCor = ItemQueCita(Item("QUILOMBOLA", FormularioDeTeste.PrimeiraOrdemDeInscricao), "COR_RACA", "IGUAL", "PRETA");
+        DadoColetadoInput porCor = ItemQueCita(Item("QUILOMBOLA", FormularioDeTeste.PrimeiraOrdemDeInscricao), "COR_RACA", "IGUAL", "PRETA");
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [.. ConjuntoBasicoDaInscricao.Itens, porCor]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.FatosCitados.Should().Equal("COR_RACA");
+        _cenario.Processo.DadosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Which.DadosCitados.Should().Equal("COR_RACA");
     }
 
     [Fact(DisplayName = "O impedimento do item do modelo é copiado, e só a resposta anterior que ele cita é dependência do campo")]
     public async Task Handle_ItemComImpedimento_CopiaOImpedimento()
     {
         const string Mensagem = "Quem é quilombola e se declarou preto concorre pelo processo próprio.";
-        FatoColetadoInput impedido = ItemQuilombolaImpedidoParaPretos(Mensagem);
+        DadoColetadoInput impedido = ItemQuilombolaImpedidoParaPretos(Mensagem);
 
         Result<AplicacaoDeModeloDto> resultado = await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, [.. ConjuntoBasicoDaInscricao.Itens, impedido]));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        FatoColetado copiado = _cenario.Processo.FatosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Subject;
+        DadoColetado copiado = _cenario.Processo.DadosColetados.ForaDoConjuntoBasico().Should().ContainSingle().Subject;
         copiado.Impedimento!.Mensagem.Should().Be(Mensagem);
-        copiado.FatosCitados.Should().Equal("COR_RACA");
+        copiado.DadosCitados.Should().Equal("COR_RACA");
     }
 
     [Fact(DisplayName = "Todos os itens básicos lidos da configuração podem ser repetidos sem mudança")]
@@ -138,19 +138,19 @@ public sealed class AplicarModeloFormularioEConjuntoBasicoTests
     {
         (await _cenario.AplicarAsync(Modelo(PapelDoFormularioDeTeste.Inscricao, []))).IsSuccess.Should().BeTrue();
         ProcessoSeletivo processo = _cenario.Processo;
-        QuantidadesDosDadosCitados quantidades = QuantidadesDeTeste.DeUmValor([.. FatosCitadosNoProcesso.De(processo)]);
-        IReadOnlyList<FatoColetadoDto> lidos = ProjecaoDaColeta.ProjetarFormularios(processo, quantidades).Single().Coleta.Itens;
-        FatoColetadoInput[] enviados = [.. lidos.Select(static item => LerParaEscrita(JsonSerializer.SerializeToNode(item)!))];
+        QuantidadesDosDadosCitados quantidades = QuantidadesDeTeste.DeUmValor([.. DadosCitadosNoProcesso.De(processo)]);
+        IReadOnlyList<DadoColetadoDto> lidos = ProjecaoDaColeta.ProjetarFormularios(processo, quantidades).Single().Coleta.Itens;
+        DadoColetadoInput[] enviados = [.. lidos.Select(static item => LerParaEscrita(JsonSerializer.SerializeToNode(item)!))];
 
-        enviados.Select(static i => i.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+        enviados.Select(static i => i.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
         (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, [], ConjuntoBasicoDaInscricao.Itens);
         erros.Should().BeEmpty();
     }
 
-    private static FatoColetadoInput LerParaEscrita(JsonNode node)
+    private static DadoColetadoInput LerParaEscrita(JsonNode node)
     {
         ReduzirCodigos(node);
-        return node.Deserialize<FatoColetadoInput>()!;
+        return node.Deserialize<DadoColetadoInput>()!;
     }
 
     private static void ReduzirCodigos(JsonNode node)

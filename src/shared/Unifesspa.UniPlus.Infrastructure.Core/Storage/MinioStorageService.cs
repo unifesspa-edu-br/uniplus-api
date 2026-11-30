@@ -92,7 +92,7 @@ public sealed class MinioStorageService : IStorageService
         // download como completo e lança PartialContentException quando recebe
         // menos bytes que o Content-Length total do objeto — não aceita um
         // Range GET deliberadamente parcial. Uma URL pre-assinada de GET com
-        // header Range via HttpClient é o caminho que o MinIO honra de fato: o
+        // header Range via HttpClient é o caminho que o MinIO honra de dado: o
         // servidor nunca transmite mais que o intervalo pedido.
         PresignedGetObjectArgs presignedArgs = new PresignedGetObjectArgs()
             .WithBucket(bucket)

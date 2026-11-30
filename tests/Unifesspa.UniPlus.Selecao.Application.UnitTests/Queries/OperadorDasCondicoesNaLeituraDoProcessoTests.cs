@@ -45,8 +45,8 @@ public sealed class OperadorDasCondicoesNaLeituraDoProcessoTests
 
         CodigoComRotulo<Operador> resposta = quantidades.Operador("DADO", operador);
 
-        resposta.Should().Be(OperadoresDoFato.ComRotulo(operador, quantidade));
-        resposta.Rotulo.Should().Be(OperadoresDoFato.Rotulo(operador, quantidade));
+        resposta.Should().Be(OperadoresDoDado.ComRotulo(operador, quantidade));
+        resposta.Rotulo.Should().Be(OperadoresDoDado.Rotulo(operador, quantidade));
     }
 
     [Fact(DisplayName = "O processo publicado lê a quantidade da versão congelada, não do catálogo vivo")]
@@ -56,7 +56,7 @@ public sealed class OperadorDasCondicoesNaLeituraDoProcessoTests
 
         QuantidadesDosDadosCitados quantidades = QuantidadesDosDadosDoProcesso.DaVersao(envelope);
 
-        quantidades.Operador("MODALIDADE", Operador.Igual).Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
+        quantidades.Operador("MODALIDADE", Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
     }
 
     [Fact(DisplayName = "Com versão vigente, a leitura não consulta o catálogo vivo, que hoje diz um só valor")]
@@ -67,13 +67,13 @@ public sealed class OperadorDasCondicoesNaLeituraDoProcessoTests
         IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         PublicarNoRepositorio(processo, envelope, repositorio, codecs);
-        IFatoCandidatoReader catalogoVivo = QuantidadesDeTeste.LeitorDoCatalogo(("MODALIDADE", QuantidadeDeValores.ValorUnico));
+        IDadoCandidatoReader catalogoVivo = QuantidadesDeTeste.LeitorDoCatalogo(("MODALIDADE", QuantidadeDeValores.ValorUnico));
 
         Result<QuantidadesDosDadosCitados> resultado = await QuantidadesDosDadosDoProcesso.DoProcessoAsync(
             processo, repositorio, catalogoVivo, codecs, CancellationToken.None);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Operador("MODALIDADE", Operador.Igual).Should().Be(OperadoresDoFato.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
+        resultado.Value!.Operador("MODALIDADE", Operador.Igual).Should().Be(OperadoresDoDado.ComRotulo(Operador.Igual, QuantidadeDeValores.VariosValores));
         await catalogoVivo.DidNotReceive().ListarQuantidadesPorCodigoAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
@@ -88,7 +88,7 @@ public sealed class OperadorDasCondicoesNaLeituraDoProcessoTests
     }
 
     private static EnvelopeReidratado EnvelopeComModalidadeDeVariosValores() =>
-        ComprovanteDeTeste.Envelope(derivados: new Dictionary<string, FatoDerivadoCongelado>
+        ComprovanteDeTeste.Envelope(derivados: new Dictionary<string, DadoDerivadoCongelado>
         {
             ["MODALIDADE"] = new("MODALIDADE", "Modalidade", "Descrição", "SISTEMA", TipoDoDado.Texto,
                 QuantidadeDeValores.VariosValores, "PESSOAL", "BASE", "Finalidade"),

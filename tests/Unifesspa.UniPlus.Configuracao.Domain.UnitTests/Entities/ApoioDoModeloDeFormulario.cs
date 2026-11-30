@@ -19,15 +19,15 @@ internal static class ApoioDoModeloDeFormulario
     internal static readonly PaginaDoModelo Dados = new("DADOS", 0, TipoPaginaFormulario.Secao, null, "Dados", null, null, null);
     internal static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
 
-    internal static PredicadoDnf Quando(string fato, Operador operador = Operador.Igual) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, operador, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
+    internal static PredicadoDnf Quando(string dado, Operador operador = Operador.Igual) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(true)).Value!)]).Value!;
 
-    internal static ItemDoModelo Item(string fato, int ordem, Obrigatoriedade? obrigatoriedade = null, PredicadoDnf? exibicao = null, string? pagina = "DADOS") =>
+    internal static ItemDoModelo Item(string dado, int ordem, Obrigatoriedade? obrigatoriedade = null, PredicadoDnf? exibicao = null, string? pagina = "DADOS") =>
         new(
-            fato,
+            dado,
             ordem,
             pagina,
-            new ApresentacaoDoCampo(fato, TipoDeCampo.SimOuNao),
+            new ApresentacaoDoCampo(dado, TipoDeCampo.SimOuNao),
             null,
             new RegrasDoCampo(exibicao, obrigatoriedade ?? Obrigatoriedade.Sempre, []));
 
@@ -45,6 +45,6 @@ internal static class ApoioDoModeloDeFormulario
         new("COMPOSICAO_FAMILIAR", 1, "DADOS", "Composição familiar", new OcorrenciasDoGrupo(1, 10, IncluiCandidato: false),
             new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Sempre), campos);
 
-    internal static ItemDoModelo Campo(string fato, int ordem, Obrigatoriedade? obrigatoriedade = null, PredicadoDnf? exibicao = null) =>
-        Item(fato, ordem, obrigatoriedade, exibicao, pagina: null);
+    internal static ItemDoModelo Campo(string dado, int ordem, Obrigatoriedade? obrigatoriedade = null, PredicadoDnf? exibicao = null) =>
+        Item(dado, ordem, obrigatoriedade, exibicao, pagina: null);
 }

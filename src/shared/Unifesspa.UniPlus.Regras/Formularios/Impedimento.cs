@@ -33,14 +33,14 @@ public sealed record Impedimento(PredicadoDnf Quando, string Mensagem)
             : [.. impedimentosDosItens
                 .Select(static (impedimento, indice) => (Impedimento: impedimento, Indice: indice))
                 .Where(static p => p.Impedimento is not null)
-                .Select(static p => new FieldError($"itens[{p.Indice}].{FatoColetadoInput.CaminhoDasRegras}.impedimento", new DomainError(
+                .Select(static p => new FieldError($"itens[{p.Indice}].{DadoColetadoInput.CaminhoDasRegras}.impedimento", new DomainError(
                     ItemFormularioErrorCodes.ImpedimentoForaDaInscricao,
                     "Só o formulário de inscrição tem impedimento: ele impede a inscrição do candidato.")))];
     }
 
-    /// <summary>Os fatos citados pela condição, inclusive o do próprio campo.</summary>
-    public IReadOnlyCollection<string> FatosCitados => Quando.FatosCitados;
+    /// <summary>Os dados citados pela condição, inclusive o do próprio campo.</summary>
+    public IReadOnlyCollection<string> DadosCitados => Quando.DadosCitados;
 
     /// <summary>Se a resposta, com as anteriores, ativa o impedimento.</summary>
-    public Ternario Avaliar(IReadOnlyDictionary<string, FatoResolvido> fatos) => Quando.Avaliar(fatos);
+    public Ternario Avaliar(IReadOnlyDictionary<string, DadoResolvido> dados) => Quando.Avaliar(dados);
 }

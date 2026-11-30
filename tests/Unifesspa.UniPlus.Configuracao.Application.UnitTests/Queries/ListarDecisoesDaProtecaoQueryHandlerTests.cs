@@ -46,7 +46,7 @@ public sealed class ListarDecisoesDaProtecaoQueryHandlerTests
         await _atos.Received(1).ListarDecisoesAsync(
             Arg.Is<FiltroDasDecisoesDaProtecao>(f =>
                 f.Atos.SequenceEqual(new[] { AtoDaProtecao.Devolucao, AtoDaProtecao.AjusteRecomendado })
-                && f.Cadastro == CadastroDoCatalogo.Fato
+                && f.Cadastro == CadastroDoCatalogo.Dado
                 && f.De == new DateOnly(2026, 11, 1)
                 && f.Ate == new DateOnly(2026, 11, 2)
                 && f.Busca != null && f.Busca.Normalizado == "renda"

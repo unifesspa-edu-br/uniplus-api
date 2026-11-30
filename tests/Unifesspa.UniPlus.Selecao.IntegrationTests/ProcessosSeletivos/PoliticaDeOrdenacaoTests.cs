@@ -49,7 +49,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 /// caminho JSON, a camada da composição hierárquica que a rege (ADR-0109), o oráculo
 /// (chaves colocadas em conflito) e a precondição que a linha verifica antes de afirmar qualquer
 /// coisa — o caminho existe, há ao menos dois itens com chaves relevantes diferentes, a sequência
-/// que a política errada produziria de fato diverge da correta, e o oráculo não é trivial.
+/// que a política errada produziria de dado diverge da correta, e o oráculo não é trivial.
 /// </para>
 /// <list type="table">
 ///   <listheader><term>Caminho</term><description>Camada — conflito — teste</description></listheader>
@@ -58,12 +58,12 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 ///   <item><term><c>criteriosDesempate</c></term><description>Ordem semântica vs. conteúdo — <see cref="CriteriosDesempate_OrdemGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>cronogramaFases.fases</c></term><description>Ordem semântica vs. conteúdo — <see cref="CronogramaFases_Fases_OrdemGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>cronogramaFases.fases[].bancasRequeridas</c></term><description>Identidade de origem vs. conteúdo — <see cref="CronogramaFases_BancasRequeridas_IdentidadeDeOrigemGovernaSobreConteudo"/></description></item>
-///   <item><term><c>fatosColetados</c></term><description>Ordem semântica vs. conteúdo — <see cref="FatosColetados_OrdemGovernaSobreConteudo"/></description></item>
+///   <item><term><c>dadosColetados</c></term><description>Ordem semântica vs. conteúdo — <see cref="DadosColetados_OrdemGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>regrasDerivacao[].regras</c></term><description>Ordem semântica vs. conteúdo — <see cref="RegrasDerivacao_RegrasInternas_OrdemGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>ordemDeRemanejamento.ordens[].destinos</c></term><description>Ordem semântica vs. conteúdo — <see cref="CascataRemanejamento_DestinosDaMesmaOrigem_OrdemGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>ordemDeRemanejamento.ordens</c></term><description>Identidade de negócio (código da origem, ordinal) vs. ordem física de entrada — <see cref="CascataRemanejamento_Origens_OrdenaAlfabeticamentePorCodigo"/></description></item>
 ///   <item><term><c>regrasDeComprovacao</c></term><description>Ordem das regras e seus itens — <see cref="RegrasDeComprovacao_OrdemDeclaradaPrevalece"/></description></item>
-///   <item><term><c>documentosExigidos.metadadosFatos[].valoresDominioDeclarados</c></term><description>Ordem semântica vs. Codigo — <see cref="MetadadosFatos_ValoresDominioDeclarados_OrdemGovernaSobreCodigo"/></description></item>
+///   <item><term><c>documentosExigidos.metadadosDados[].valoresDominioDeclarados</c></term><description>Ordem semântica vs. Codigo — <see cref="MetadadosDados_ValoresDominioDeclarados_OrdemGovernaSobreCodigo"/></description></item>
 ///   <item><term><c>atendimento.condicoes</c>/<c>recursos</c>/<c>tiposDeficiencia</c></term><description>Identidade de origem vs. conteúdo, oráculo próprio para os três arrays — <see cref="AtendimentoEspecializado_Condicoes_IdentidadeDeOrigemGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>documentosExigidos.exigencias</c></term><description>Identidade parcial (fase + tipo) vs. conteúdo — <see cref="DocumentosExigidos_Exigencias_IdentidadeParcialGovernaSobreConteudo"/></description></item>
 ///   <item><term><c>documentosExigidos.exigencias</c> (empate de identidade)</term><description>Conteúdo vs. Id — <see cref="DocumentosExigidos_Exigencias_EmpateDeIdentidade_DesempataPeloConteudo"/></description></item>

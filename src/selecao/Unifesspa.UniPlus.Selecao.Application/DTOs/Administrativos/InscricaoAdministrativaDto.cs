@@ -92,8 +92,8 @@ public sealed record ItemDeRespostaDto : ItemClassificado
     {
     }
 
-    /// <summary>O código do fato no vocabulário do candidato.</summary>
-    public required string FatoCodigo { get; init; }
+    /// <summary>O código do dado no vocabulário do candidato.</summary>
+    public required string DadoCodigo { get; init; }
 
     /// <summary>O rótulo do campo no formulário do processo.</summary>
     public required string Rotulo { get; init; }

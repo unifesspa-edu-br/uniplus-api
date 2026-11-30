@@ -1,0 +1,276 @@
+namespace Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Configurations;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+using Unifesspa.UniPlus.Configuracao.Application.Persistence;
+using Unifesspa.UniPlus.Configuracao.Domain.Entities;
+using Unifesspa.UniPlus.Configuracao.Domain.Enums;
+using Unifesspa.UniPlus.Configuracao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Converters;
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+
+/// <summary>
+/// Configuração EF Core do catálogo de dados do candidato (<see cref="DadoCandidato"/>) — a tabela
+/// <c>dados_do_candidato</c> (UNI-REQ-0077, ADR-0111).
+/// </summary>
+/// <remarks>
+/// <para>
+/// O dado é desativado, nunca apagado, e a entidade deriva de <c>EntityBase</c> puro (sem
+/// soft-delete). Por isso o índice único <c>ux_dados_do_candidato_codigo</c> é
+/// <strong>total</strong>: o código é chave natural imutável de uma linha que nunca é removida.
+/// </para>
+/// <para>
+/// Os enums são persistidos pelo código de contrato, pela conversão padrão dos enums de contrato (falha
+/// ao ler um código desconhecido), cada um com um CHECK que restringe o texto ao domínio fechado.
+/// <c>ponto_resolucao</c>/<c>binding</c> (ADR-0116) são referência por valor, sem FK.
+/// </para>
+/// </remarks>
+public sealed class DadoCandidatoConfiguration : IEntityTypeConfiguration<DadoCandidato>
+{
+    private const int NomeMaxLength = 200;
+    private const int DescricaoMaxLength = 1000;
+    private const int CodigoDeContratoMaxLength = 20;
+    private const int FonteValoresMaxLength = 30;
+    private const int PontoResolucaoMaxLength = 50;
+    private const int BindingMaxLength = 200;
+
+    public void Configure(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+        builder.ToTable("dados_do_candidato", ChecksDoDadoCandidato.Configurar);
+        ConfigurarComentarios(builder);
+        ConfigurarIdentificacao(builder);
+        ConfigurarClassificacaoDoDado(builder);
+        ConfigurarProtecaoDeDados(builder);
+        ConfigurarAprovacaoDaProtecao(builder);
+        ConfigurarControle(builder);
+        ConfigurarReferenciasPorValor(builder);
+        ConfigurarRegrasPadrao(builder);
+        ConfigurarDependencias(builder);
+        ConfigurarValoresDeDominio(builder);
+        ConfigurarIndice(builder);
+        builder.HasData(MaterializarSeed());
+    }
+
+    private static void ConfigurarComentarios(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.Id).HasComment("Identificador do dado do candidato.");
+        builder.Property(f => f.Codigo).HasComment("Código único do dado, como RENDA_PER_CAPITA.");
+        builder.Property(f => f.Nome).HasComment("Nome apresentado para o dado.");
+        builder.Property(f => f.Descricao).HasComment("Descrição do significado e uso do dado.");
+        builder.Property(f => f.ComponenteExibicao).HasComment("Apresentação sugerida; nula quando não definida.");
+        builder.Property(f => f.Dominio).HasComment("Tipo do dado.");
+        builder.Property(f => f.Origem).HasComment("Origem do dado.");
+        builder.Property(f => f.Cardinalidade).HasComment("Quantidade de valores.");
+        builder.Property(f => f.FonteValores).HasComment("Origem das opções; nula para outros tipos.");
+        builder.Property(f => f.Formato).HasComment("Formato do texto; nulo para outros tipos.");
+        builder.Property(f => f.Escopo).HasComment("Pessoa a que se refere.");
+        builder.Property(f => f.ClassificacaoProtecao).HasComment("Classificação de proteção.");
+        builder.Property(f => f.FinalidadeTratamento).HasComment("Finalidade informada para o tratamento do dado.");
+        builder.Property(f => f.HipoteseLegal).HasComment("Hipótese legal para o tratamento do dado.");
+        builder.Property(f => f.SemeadoPeloSistema).HasComment("Indica se o dado foi fornecido pelo sistema.");
+        builder.Property(f => f.Ativo).HasComment("Indica se o dado está disponível para uso.");
+        builder.Property(f => f.PontoResolucao).HasComment("Código da fase em que o valor fica disponível.");
+        builder.Property(f => f.Binding).HasComment("Vínculo que produz o valor, no formato MECANISMO:REFERENCIA; o mecanismo é CAMPO_FORMULARIO, ATRIBUTO_CANDIDATO, REGRA_DE_CALCULO, CLASSIFICACAO, INTEGRACAO ou RESUMO_DE_GRUPO.");
+        builder.Property(f => f.RegrasPadrao).HasComment("Regras de cálculo padrão do dado, em documento JSON.");
+        builder.Property(f => f.Dependencias).HasComment("Códigos dos dados necessários ao cálculo pelo sistema.");
+    }
+
+    private static void ConfigurarIdentificacao(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.HasKey(f => f.Id);
+
+        // Chave Guid v7 gerada no domínio (EntityBase): ValueGeneratedNever força o
+        // EF a tratar a chave como fornecida pela aplicação (convenção do repo).
+        builder.Property(f => f.Id).ValueGeneratedNever();
+
+        builder.Property(f => f.Codigo).HasMaxLength(CodigoDadoCandidato.TamanhoMaximo).IsRequired();
+        builder.Property(f => f.Nome).HasMaxLength(NomeMaxLength).IsRequired();
+        builder.Property(f => f.Descricao).HasMaxLength(DescricaoMaxLength).IsRequired();
+    }
+
+    private static void ConfigurarClassificacaoDoDado(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        ConfigurarComponenteEDominio(builder);
+        ConfigurarOrigemCardinalidadeEEscopo(builder);
+        ConfigurarFonteEFormato(builder);
+    }
+
+    private static void ConfigurarComponenteEDominio(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        // componente de exibição: anulável — sem declaração vale o padrão que a consulta resolve.
+        builder.Property(f => f.ComponenteExibicao).HasMaxLength(CodigoDeContratoMaxLength);
+
+        builder.Property(f => f.Dominio).HasColumnName("tipo")
+            .HasMaxLength(CodigoDeContratoMaxLength)
+            .IsRequired();
+    }
+
+    private static void ConfigurarOrigemCardinalidadeEEscopo(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.Origem).HasMaxLength(CodigoDeContratoMaxLength).IsRequired();
+        builder.Property(f => f.Cardinalidade).HasColumnName("quantidade_de_valores")
+            .HasMaxLength(CodigoDeContratoMaxLength).IsRequired();
+        builder.Property(f => f.Escopo).HasMaxLength(CodigoDeContratoMaxLength).IsRequired();
+    }
+
+    private static void ConfigurarFonteEFormato(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        // fonte_valores (ADR-0136): anulável — só o dado de opção tem fonte; os demais ficam com NULL.
+        builder.Property(f => f.FonteValores).HasColumnName("fonte_das_opcoes")
+            .HasMaxLength(FonteValoresMaxLength);
+
+        // formato (ADR-0136): anulável — só o dado de domínio texto tem formato.
+        builder.Property(f => f.Formato).HasMaxLength(CodigoDeContratoMaxLength);
+    }
+
+    // Proteção de dados (ADR-0136): classificação na escala da ADR-0081, finalidade e
+    // hipótese legal do tratamento, obrigatórias em todo dado.
+    private static void ConfigurarProtecaoDeDados(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.ClassificacaoProtecao)
+            .HasMaxLength(ColunaDaClassificacao.MaxLength)
+            .IsRequired();
+        builder.Property(f => f.FinalidadeTratamento).HasMaxLength(ProtecaoDeDados.FinalidadeMaxLength).IsRequired();
+        builder.Property(f => f.HipoteseLegal)
+            .HasMaxLength(40)
+            .IsRequired();
+    }
+
+    // Aprovação da proteção de dados (ADR-0153): table splitting em colunas protecao_*. Todo dado
+    // nasce pendente, o semeado inclusive; a semente dá só o valor inicial da proteção.
+    private static void ConfigurarAprovacaoDaProtecao(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.OwnsOne(f => f.Aprovacao, ConfigurarColunasDaAprovacao);
+        builder.Navigation(f => f.Aprovacao).IsRequired();
+    }
+
+    private static void ConfigurarColunasDaAprovacao(OwnedNavigationBuilder<DadoCandidato, AprovacaoDaProtecao> aprovacao)
+    {
+        AprovacaoDaProtecaoOwnedConfiguration.Configure(aprovacao);
+        aprovacao.Property(a => a.Situacao).HasComment("Situação da análise.");
+        aprovacao.Property(a => a.Ciclo).HasComment("Número do ciclo de análise da proteção, iniciado em 1.");
+        aprovacao.Property(a => a.SolicitadaEm).HasComment("Data e hora da solicitação de análise, quando houver.");
+        aprovacao.Property(a => a.SolicitadaPor).HasComment("Identificador de quem solicitou a análise, quando houver.");
+        aprovacao.Property(a => a.DecididaEm).HasComment("Data e hora da decisão, quando houver.");
+        aprovacao.Property(a => a.DecididaPor).HasComment("Identificador de quem decidiu, quando houver.");
+        aprovacao.Property(a => a.ClassificacaoRecomendada).HasComment("Classificação recomendada; nula quando não houver.");
+        aprovacao.Property(a => a.Justificativa).HasComment("Justificativa da decisão, quando informada.");
+        aprovacao.Property(a => a.AceitaEm).HasComment("Data e hora da aceitação, quando houver.");
+        aprovacao.Property(a => a.AceitaPor).HasComment("Identificador de quem aceitou, quando houver.");
+        aprovacao.Property(a => a.ManifestadaEm).HasComment("Data e hora da última manifestação no ciclo, quando houver.");
+        aprovacao.Property(a => a.ManifestacaoDesfavoravelVigente).HasComment("Indica se há manifestação desfavorável vigente.");
+        aprovacao.Property(a => a.ManifestacoesNoCiclo).HasComment("Quantidade de manifestações no ciclo atual.");
+        aprovacao.HasData(DadoCandidatoSeed.Itens.Select(item => new { DadoCandidatoId = item.Id, Situacao = SituacaoDaAprovacao.Pendente, Ciclo = CicloDaAprovacao.Primeiro, ManifestacaoDesfavoravelVigente = false, ManifestacoesNoCiclo = 0 }));
+    }
+
+    private static void ConfigurarControle(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.SemeadoPeloSistema).IsRequired();
+        builder.Property(f => f.Ativo).IsRequired();
+        builder.Property(f => f.CreatedBy).HasMaxLength(255);
+        builder.Property(f => f.UpdatedBy).HasMaxLength(255);
+
+        // Concorrência otimista pela coluna de sistema xmin (convenção do provider Npgsql, sem
+        // coluna própria): duas edições concorrentes do mesmo dado não se sobrescrevem.
+        builder.Property<uint>("Version").IsRowVersion();
+    }
+
+    // ponto_resolucao/binding (ADR-0116): referência por valor, sem FK — mesmo
+    // padrão de dominio/origem/cardinalidade (código como valor, não linha viva).
+    private static void ConfigurarReferenciasPorValor(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.PontoResolucao).HasColumnName("fase_de_disponibilidade").HasMaxLength(PontoResolucaoMaxLength).IsRequired();
+        builder.Property(f => f.Binding).HasColumnName("fonte_do_valor").HasMaxLength(BindingMaxLength).IsRequired();
+    }
+
+    // Regras padrão do derivado por regra (ADR-0136): lidas e gravadas sempre inteiras, junto do
+    // dado, sem consulta por condição — por isso num documento, e não em linhas.
+    private static void ConfigurarRegrasPadrao(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.RegrasPadrao)
+            .HasColumnType("jsonb")
+            .HasConversion(RegrasPadraoJson.Converter, RegrasPadraoJson.Comparer)
+            .HasDefaultValueSql("'[]'::jsonb")
+            .IsRequired();
+    }
+
+    // Dependências do derivado do sistema (ADR-0136), declaradas pelo seed a partir do mecanismo
+    // que calcula o dado.
+    private static void ConfigurarDependencias(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.Property(f => f.Dependencias)
+            .HasColumnName("dependencias")
+            .HasDefaultValueSql("'{}'::text[]")
+            .IsRequired();
+    }
+
+    // Coleção filha (ADR-0116): descrição por valor de um categórico estático.
+    // Cascade porque o filho não tem sentido sem o pai (mesmo padrão de
+    // AtendimentoEspecializado.Condicoes).
+    private static void ConfigurarValoresDeDominio(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.HasMany(f => f.ValoresDominioDeclarados)
+            .WithOne()
+            .HasForeignKey(v => v.DadoCandidatoId)
+            .HasConstraintName("fk_opcoes_dos_dados_dados_do_candidato")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(f => f.ValoresDominioDeclarados)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+
+    // UNIQUE total do código (chave natural imutável): o dado é desativado, nunca apagado,
+    // então não há slot a liberar — a unicidade é absoluta.
+    private static void ConfigurarIndice(EntityTypeBuilder<DadoCandidato> builder)
+    {
+        builder.HasIndex(f => f.Codigo)
+            .IsUnique()
+            .HasDatabaseName(RestricoesDoBanco.DadoDoCandidatoCodigoUnico);
+    }
+
+    /// <summary>
+    /// Projeta o seed (<see cref="DadoCandidatoSeed.Itens"/>) para linhas que o
+    /// <c>HasData</c> congela como literais na migration inicial. O instante é fixo
+    /// (as linhas não passam pelo <c>AuditableInterceptor</c>); mudar o seed muda o
+    /// modelo, e a migration inicial é gerada de novo.
+    /// </summary>
+    private static IEnumerable<object> MaterializarSeed()
+    {
+        // Instante fixo do seed (HasData exige valor determinístico).
+        DateTimeOffset seedCriadoEm = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        return DadoCandidatoSeed.Itens.Select(item => new
+        {
+            item.Id,
+            item.Codigo,
+            item.Nome,
+            item.Descricao,
+            item.ComponenteExibicao,
+            item.Dominio,
+            item.Origem,
+            item.Cardinalidade,
+            item.FonteValores,
+            item.Formato,
+            item.PontoResolucao,
+            item.Binding,
+            item.Escopo,
+            item.ClassificacaoProtecao,
+            item.FinalidadeTratamento,
+            item.HipoteseLegal,
+            SemeadoPeloSistema = true,
+            Ativo = true,
+            RegrasPadrao = item.RegrasPadrao ?? (IReadOnlyList<RegraDerivacao>)[],
+            Dependencias = DerivadosDoSistema.Dependencias.GetValueOrDefault(item.Codigo) ?? [],
+            CreatedAt = seedCriadoEm,
+        });
+    }
+}

@@ -12,15 +12,15 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 public sealed class CaminhosDeRecusaNoEnvelopeTests
 {
     [Fact]
-    public void LerFatosColetados_TipoDeCampoDesconhecido_RecusaComCaminhoDoDocumento()
+    public void LerDadosColetados_TipoDeCampoDesconhecido_RecusaComCaminhoDoDocumento()
     {
         FormulariosDoDocumento formularios = FormulariosDoDocumentoDeTeste.ComFormularios();
-        FatoColetado fato = ItensDoFormularioDeTeste.Campo("FATO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!);
-        JsonArray fatos = SerializacaoDosFatos.SerializarFatosColetados([fato], formularios.Formularios, null);
-        fatos[0]!["tipoDeCampo"] = "DESCONHECIDO";
+        DadoColetado dado = ItensDoFormularioDeTeste.Campo("DADO", 0, formularios.De(FormulariosDoDocumentoDeTeste.CodigoDaInscricao)!);
+        JsonArray dados = SerializacaoDosDados.SerializarDadosColetados([dado], formularios.Formularios, null);
+        dados[0]!["tipoDeCampo"] = "DESCONHECIDO";
         LeitorEnvelope leitor = new();
 
-        LeituraDosFatos.LerFatosColetados(leitor, new JsonObject { ["dadosDosFormularios"] = fatos }, formularios);
+        LeituraDosDados.LerDadosColetados(leitor, new JsonObject { ["dadosDosFormularios"] = dados }, formularios);
 
         leitor.Falhou.Should().BeTrue();
         leitor.Erro.Message.Should().Contain("dadosDosFormularios[0].tipoDeCampo");

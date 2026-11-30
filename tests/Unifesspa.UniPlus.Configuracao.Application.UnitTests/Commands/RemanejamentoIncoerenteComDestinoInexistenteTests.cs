@@ -31,7 +31,7 @@ public sealed class RemanejamentoIncoerenteComDestinoInexistenteTests
     private const string DestinoInexistente = "XPTO";
 
     private static readonly IReadOnlyList<IReadOnlyList<CondicaoDoPredicadoInput>> OptouPelasCotas =
-        [[new CondicaoDoPredicadoInput(OpcaoPelasCotasDaLei.Fato, "IGUAL", JsonSerializer.SerializeToElement(true))]];
+        [[new CondicaoDoPredicadoInput(OpcaoPelasCotasDaLei.Dado, "IGUAL", JsonSerializer.SerializeToElement(true))]];
     private static readonly RemanejamentoDasVagasInformado DestinoUnicoInexistente = new("DESTINO_UNICO", Destino: DestinoInexistente);
 
     private static readonly (string? Campo, string Codigo)[] RecusasEsperadas =
@@ -42,14 +42,14 @@ public sealed class RemanejamentoIncoerenteComDestinoInexistenteTests
 
     private readonly IModalidadeRepository _repository = Substitute.For<IModalidadeRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly IFatoCandidatoRepository _fatoRepository = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dadoRepository = Substitute.For<IDadoCandidatoRepository>();
     private readonly IPrecedenciaFaseRepository _precedenciaRepository = Substitute.For<IPrecedenciaFaseRepository>();
 
     public RemanejamentoIncoerenteComDestinoInexistenteTests()
     {
         _repository.CodigosVivosExistemAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(false);
         _precedenciaRepository.ListarVivasAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _fatoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([FatoDaOpcaoPelasCotas()]);
+        _dadoRepository.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns([DadoDaOpcaoPelasCotas()]);
     }
 
     [Fact(DisplayName = "Cadastrar cota reservada com destino único inexistente recusa a regra pela natureza e o destino inexistente")]
@@ -60,7 +60,7 @@ public sealed class RemanejamentoIncoerenteComDestinoInexistenteTests
             Remanejamento: DestinoUnicoInexistente, RegraDeAplicabilidade: OptouPelasCotas);
 
         Result<Guid> resultado = await CriarModalidadeCommandHandler.Handle(
-            comando, _repository, _fatoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
+            comando, _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(RecusasEsperadas);
         await _repository.DidNotReceive().AdicionarAsync(Arg.Any<Modalidade>(), Arg.Any<CancellationToken>());
@@ -75,7 +75,7 @@ public sealed class RemanejamentoIncoerenteComDestinoInexistenteTests
             Remanejamento: DestinoUnicoInexistente, RegraDeAplicabilidade: OptouPelasCotas);
 
         Result resultado = await AtualizarModalidadeCommandHandler.Handle(
-            comando, _repository, _fatoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
+            comando, _repository, _dadoRepository, _precedenciaRepository, _unitOfWork, CancellationToken.None);
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(RecusasEsperadas);
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -92,10 +92,10 @@ public sealed class RemanejamentoIncoerenteComDestinoInexistenteTests
         return existente;
     }
 
-    private static FatoCandidato FatoDaOpcaoPelasCotas() =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(OpcaoPelasCotasDaLei.Fato, OpcaoPelasCotasDaLei.Fato, "Descrição do fato."),
-            new DefinicaoDoFato(
-                TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Sensivel,
+    private static DadoCandidato DadoDaOpcaoPelasCotas() =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(OpcaoPelasCotasDaLei.Dado, OpcaoPelasCotasDaLei.Dado, "Descrição do dado."),
+            new DefinicaoDoDado(
+                TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Sensivel,
                 "Enquadramento na reserva de vagas.", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 }

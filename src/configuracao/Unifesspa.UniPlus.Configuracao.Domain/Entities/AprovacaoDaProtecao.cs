@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// O circuito de aprovação da proteção de dados de um tipo de documento ou fato do candidato (ADR-0153): o item nasce
+/// O circuito de aprovação da proteção de dados de um tipo de documento ou dado do candidato (ADR-0153): o item nasce
 /// pendente, o administrador do cadastro o envia numa solicitação, o Representante do controlador o aprova, recomenda o
 /// ajuste da classificação ou o devolve com a justificativa, e o administrador do cadastro aceita a recomendação do
 /// ajuste ou edita o item. Guarda quem agiu e quando em cada passo, só o ciclo corrente: mudar a classificação, a

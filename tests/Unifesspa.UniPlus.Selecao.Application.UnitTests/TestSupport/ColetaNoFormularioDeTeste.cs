@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class ColetaNoFormularioDeTeste
 {
-    public static FatoColetado NoFormulario(this FatoColetado item, FormularioProcesso formulario) => FatoColetado.Criar(
-        item.FatoCodigo,
+    public static DadoColetado NoFormulario(this DadoColetado item, FormularioProcesso formulario) => DadoColetado.Criar(
+        item.DadoCodigo,
         item.Ordem,
         item.PaginaCodigo,
         item.Apresentacao,

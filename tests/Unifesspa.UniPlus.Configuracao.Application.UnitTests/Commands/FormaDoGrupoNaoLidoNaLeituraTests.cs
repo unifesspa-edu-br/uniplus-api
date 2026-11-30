@@ -59,7 +59,7 @@ public sealed class FormaDoGrupoNaoLidoNaLeituraTests
     public void Ler_ParentescoNaoLido_NaoAcusaOParentescoAusente()
     {
         GrupoColetadoInput grupo = EntradaDoGrupoColetadoDeTeste.Compondo("COMPOSICAO").ComOcorrencias(1, 10).IncluindoOCandidato()
-            .ComObrigatoriedade("SEMPRE").ComCampos(Montar(CandidatoComoMembro.FatoParentesco, 0).NaSecao(null).ComObrigatoriedade("INEXISTENTE").Construir()).Construir();
+            .ComObrigatoriedade("SEMPRE").ComCampos(Montar(CandidatoComoMembro.DadoParentesco, 0).NaSecao(null).ComObrigatoriedade("INEXISTENTE").Construir()).Construir();
 
         IReadOnlyList<(string Campo, string Codigo)> recusas = Ler(grupo);
 

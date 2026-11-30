@@ -46,8 +46,8 @@ public enum BlocoSistema
 /// <summary>Uma página, na forma que a estrutura do formulário confere.</summary>
 public sealed record PaginaEstrutura(string Codigo, int? Ordem, TipoPaginaFormulario Tipo, BlocoSistema? Bloco);
 
-/// <summary>Um item, na forma que a estrutura do formulário confere: o fato, a ordem e a seção.</summary>
-public sealed record ItemEstrutura(string FatoCodigo, int Ordem, string? PaginaCodigo);
+/// <summary>Um item, na forma que a estrutura do formulário confere: o dado, a ordem e a seção.</summary>
+public sealed record ItemEstrutura(string DadoCodigo, int Ordem, string? PaginaCodigo);
 
 /// <summary>
 /// As regras de forma de um formulário, as mesmas no processo e no modelo (ADR-0137): quais blocos
@@ -165,7 +165,7 @@ public static class EstruturaFormulario
     private static FieldError? RecusaDoItemForaDeSecao(
         ItemEstrutura item, int posicao, Dictionary<string, PaginaEstrutura> secoes, bool secaoObrigatoria) =>
         (item.PaginaCodigo is not { } pagina ? secaoObrigatoria : !secoes.ContainsKey(pagina))
-            ? Recusa($"itens[{posicao}].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao, $"O item '{item.FatoCodigo}' precisa estar numa seção do formulário.")
+            ? Recusa($"itens[{posicao}].paginaCodigo", EstruturaFormularioErrorCodes.ItemForaDeSecao, $"O item '{item.DadoCodigo}' precisa estar numa seção do formulário.")
             : null;
 
     private static List<FieldError> RecusaDaOrdemDosItens(Dictionary<string, PaginaEstrutura> secoes, IReadOnlyList<ItemEstrutura> itens)
@@ -176,7 +176,7 @@ public static class EstruturaFormulario
             if (secoes[emOrdem[i].PaginaCodigo!].Ordem < secoes[emOrdem[i - 1].PaginaCodigo!].Ordem)
             {
                 return [Recusa("itens", EstruturaFormularioErrorCodes.ItemForaDaOrdemDasSecoes,
-                    $"O item '{emOrdem[i].FatoCodigo}' vem depois de '{emOrdem[i - 1].FatoCodigo}', mas está numa seção anterior à dele.")];
+                    $"O item '{emOrdem[i].DadoCodigo}' vem depois de '{emOrdem[i - 1].DadoCodigo}', mas está numa seção anterior à dele.")];
             }
         }
 

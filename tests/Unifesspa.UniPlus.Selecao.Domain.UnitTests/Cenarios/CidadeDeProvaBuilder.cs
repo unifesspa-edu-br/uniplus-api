@@ -34,7 +34,7 @@ internal sealed class CidadeDeProvaBuilder
 
     internal CidadeDeProvaBuilder ComCampo(Obrigatoriedade obrigatoriedade, PredicadoDnf? exibicao = null)
     {
-        FatoColetado campo = FatoColetadoDeTeste.Coletando("CIDADE_DE_PROVA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
+        DadoColetado campo = DadoColetadoDeTeste.Coletando("CIDADE_DE_PROVA", FormularioDeTeste.PrimeiraOrdemDeInscricao)
             .ComRotulo("Cidade de prova")
             .DoTipo(TipoDeCampo.EscolhaUnica)
             .ComObrigatoriedade(obrigatoriedade)

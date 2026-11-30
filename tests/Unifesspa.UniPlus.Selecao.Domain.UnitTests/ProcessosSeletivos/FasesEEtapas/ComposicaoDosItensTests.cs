@@ -57,7 +57,7 @@ public sealed class ComposicaoDosItensTests
         FormularioProcesso formulario = FormularioProcesso.Criar(declarado, cronograma, null, FormularioDeTeste.Paginas()).Value!;
         ColetaDeclarada coleta = lida.Coleta;
         ColetaDeclarada nova = new(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
-            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalFatos);
+            coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
         return new(lida.Identidade, lida.Cronograma, lida.Avaliacao, lida.Vagas, lida.Exigencias, nova, lida.DivulgacaoETaxa);
     }
 

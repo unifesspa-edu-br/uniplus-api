@@ -7,37 +7,37 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// O que quem age pode no circuito de aprovação da proteção de dados do catálogo: manter os tipos de documento, manter os
-/// fatos, aprovar e consultar. A solicitação e a consulta alcançam os dois cadastros de uma vez, então o acesso é decidido
+/// dados, aprovar e consultar. A solicitação e a consulta alcançam os dois cadastros de uma vez, então o acesso é decidido
 /// item a item por permissão, e não por um único atributo no endpoint. Quem decide é o próprio handler: nenhum emissor
 /// consegue entregar o acesso pronto. A consulta só lê: não abre a solicitação nem a decisão.
 /// </summary>
 public readonly record struct AcessoAoCatalogoDeProtecao
 {
-    private AcessoAoCatalogoDeProtecao(DecisaoDeAcesso tipos, DecisaoDeAcesso fatos, DecisaoDeAcesso aprovacao, DecisaoDeAcesso consulta)
+    private AcessoAoCatalogoDeProtecao(DecisaoDeAcesso tipos, DecisaoDeAcesso dados, DecisaoDeAcesso aprovacao, DecisaoDeAcesso consulta)
     {
         Tipos = tipos;
-        Fatos = fatos;
+        Dados = dados;
         Aprovacao = aprovacao;
         Consulta = consulta;
     }
 
     public bool ManterTipos => Tipos is DecisaoPermitida;
 
-    public bool ManterFatos => Fatos is DecisaoPermitida;
+    public bool ManterDados => Dados is DecisaoPermitida;
 
     public bool Aprovar => Aprovacao is DecisaoPermitida;
 
     /// <summary>Consulta a proteção do catálogo, como o Gestor de proteção de dados, sem decidir nem solicitar.</summary>
     public bool Consultar => Consulta is DecisaoPermitida;
 
-    public bool Algum => ManterTipos || ManterFatos || Aprovar || Consultar;
+    public bool Algum => ManterTipos || ManterDados || Aprovar || Consultar;
 
     /// <summary>Vê os dois cadastros: quem aprova ou quem consulta a proteção do catálogo.</summary>
     public bool VeOsDoisCadastros => Aprovar || Consultar;
 
     public static DomainError SemPermissao { get; } = new(
         ProtecaoDoCatalogoErrorCodes.SemPermissaoNoCatalogo,
-        "Sem permissão para manter os tipos de documento, manter os fatos, aprovar ou consultar a proteção de dados do catálogo.");
+        "Sem permissão para manter os tipos de documento, manter os dados, aprovar ou consultar a proteção de dados do catálogo.");
 
     public static DomainError IdentidadeIncompleta { get; } = new(
         ProtecaoDoCatalogoErrorCodes.IdentidadeIncompleta,
@@ -45,14 +45,14 @@ public readonly record struct AcessoAoCatalogoDeProtecao
 
     private DecisaoDeAcesso? Tipos { get; }
 
-    private DecisaoDeAcesso? Fatos { get; }
+    private DecisaoDeAcesso? Dados { get; }
 
     private DecisaoDeAcesso? Aprovacao { get; }
 
     private DecisaoDeAcesso? Consulta { get; }
 
     // Da permissão de classe mais alta para a mais baixa: é a primeira permitida que a leitura registra.
-    private DecisaoDeAcesso[] Avaliadas => [.. new[] { Aprovacao, Consulta, Tipos, Fatos }.OfType<DecisaoDeAcesso>()];
+    private DecisaoDeAcesso[] Avaliadas => [.. new[] { Aprovacao, Consulta, Tipos, Dados }.OfType<DecisaoDeAcesso>()];
 
     /// <summary>
     /// Avalia as quatro permissões sem registrar e, se nenhuma delas autoriza o pedido, grava as negativas pela política de
@@ -96,12 +96,12 @@ public readonly record struct AcessoAoCatalogoDeProtecao
     /// as negativas.
     /// </summary>
     public Task RegistrarRecusaDosCadastrosAsync(
-        IVerificadorDeAcesso verificador, bool tipos, bool fatos, CancellationToken cancellationToken)
+        IVerificadorDeAcesso verificador, bool tipos, bool dados, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(verificador);
 
         DecisaoDeAcesso[] negadas = Algum
-            ? [.. new[] { tipos ? Tipos : null, fatos ? Fatos : null }.OfType<DecisaoNegada>()]
+            ? [.. new[] { tipos ? Tipos : null, dados ? Dados : null }.OfType<DecisaoNegada>()]
             : [];
 
         return negadas.Length == 0
@@ -109,12 +109,12 @@ public readonly record struct AcessoAoCatalogoDeProtecao
             : verificador.RegistrarDesfechoAsync(negadas, IntencaoDoRegistro.Pedido, cancellationToken);
     }
 
-    // Depois de manter os tipos, que já identificou o solicitante: manter os fatos, aprovar e consultar a proteção.
+    // Depois de manter os tipos, que já identificou o solicitante: manter os dados, aprovar e consultar a proteção.
     private static async Task<AcessoAoCatalogoDeProtecao> AvaliarAsDemaisAsync(
         IVerificadorDeAcesso verificador, DecisaoDeAcesso tipos, CancellationToken cancellationToken) =>
         new(
             tipos,
-            await AvaliarAsync(verificador, PermissaoConfiguracao.FatosCandidatoManter, ResourceTiposConfiguracao.FatoCandidato, cancellationToken).ConfigureAwait(false),
+            await AvaliarAsync(verificador, PermissaoConfiguracao.DadosCandidatoManter, ResourceTiposConfiguracao.DadoCandidato, cancellationToken).ConfigureAwait(false),
             await AvaliarAsync(verificador, PermissaoConfiguracao.ProtecaoDoCatalogoAprovar, ResourceTiposConfiguracao.ProtecaoDoCatalogo, cancellationToken).ConfigureAwait(false),
             await AvaliarAsync(verificador, PermissaoConfiguracao.ProtecaoDoCatalogoConsultar, ResourceTiposConfiguracao.ProtecaoDoCatalogo, cancellationToken).ConfigureAwait(false));
 

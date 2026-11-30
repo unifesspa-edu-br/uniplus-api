@@ -63,7 +63,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         ArquivosDaInscricao arquivos = await documentos.CarregarAsync(entrada.Pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliacaoDaInscricaoPorOpcao.Avaliar(entrada.Pedido.Contexto, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(entrada.Pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(entrada.Mesclado.Respostas,
-            InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), FatosConhecidos(entrada.Derivados),
+            InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), DadosConhecidos(entrada.Derivados),
             AvaliacaoDaInscricao.CodigosDasPaginasDaInscricao(entrada.Pedido.Contexto.Configuracao),
             entrada.Envio, arquivos.ApresentacoesVerificadas(), NaFaseDaInscricao: true)));
         return avaliacao.IsFailure
@@ -165,14 +165,14 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(pedido.Inscricao.Formulario.Preenchimento.GruposAposMesclar(pedido.Recebido.Grupos), StringComparer.Ordinal),
         pedido.Recebido.Aceites);
 
-    private static Dictionary<string, FatoResolvido> FatosConhecidos(DerivadosCalculados derivados)
+    private static Dictionary<string, DadoResolvido> DadosConhecidos(DerivadosCalculados derivados)
     {
-        Dictionary<string, FatoResolvido> fatos = derivados.Valores.ToDictionary(static d => d.Key, static d => FatoResolvido.Resolvido(d.Value), StringComparer.Ordinal);
+        Dictionary<string, DadoResolvido> dados = derivados.Valores.ToDictionary(static d => d.Key, static d => DadoResolvido.Resolvido(d.Value), StringComparer.Ordinal);
         foreach (string indeterminado in derivados.Indeterminados)
         {
-            fatos[indeterminado] = FatoResolvido.Indeterminado();
+            dados[indeterminado] = DadoResolvido.Indeterminado();
         }
-        return fatos;
+        return dados;
     }
 
     private static HashSet<string> CaminhosRespondidos(CorpoDoRascunho preenchimento) =>
@@ -183,7 +183,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
     ];
 }
 
-/// <summary>O preenchimento mesclado e os fatos usados para avaliar o envio, no mesmo dia institucional.</summary>
+/// <summary>O preenchimento mesclado e os dados usados para avaliar o envio, no mesmo dia institucional.</summary>
 public sealed record AvaliacaoDoEnvio(
     EnvioPreparado Pedido, CorpoDoRascunho Mesclado, ConferenciaDosEnderecos Endereco, DerivadosCalculados Derivados, EnvioDasRespostas Envio);
 

@@ -54,7 +54,7 @@ public sealed class ManifestoDoEnvelopeTests
         Alcancar(Encontrar(typeof(DadosEdital)), alcancados);
         Alcancar(Encontrar(typeof(ResultadoConformidade)), alcancados);
         alcancados.Should().Contain(Encontrar(typeof(DocumentoExigido)));
-        alcancados.Should().Contain(Encontrar(typeof(FatoColetado)));
+        alcancados.Should().Contain(Encontrar(typeof(DadoColetado)));
         alcancados.Should().Contain(Encontrar(typeof(ParametrosDesempateIdoso)));
         string[] declarados = [.. ManifestoDoEnvelope.Entradas.Keys.Select(static tipo => tipo.FullName!)];
         alcancados.Select(static tipo => tipo.FullName).Except(declarados).Should().BeEmpty();

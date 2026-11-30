@@ -12,7 +12,7 @@ namespace Unifesspa.UniPlus.Configuracao.Domain.Errors;
 //   NaoEncontrado         → 404 NotFound
 public static class TipoDeficienciaErrorCodes
 {
-    /// <summary>Código ausente (UNI-REQ-0061): a identidade congelada nos fatos de atendimento é código + origem.</summary>
+    /// <summary>Código ausente (UNI-REQ-0061): a identidade congelada nos dados de atendimento é código + origem.</summary>
     public const string CodigoObrigatorio = "TipoDeficiencia.CodigoObrigatorio";
     public const string CodigoFormatoInvalido = "TipoDeficiencia.CodigoFormatoInvalido";
     public const string CodigoJaExiste = "TipoDeficiencia.CodigoJaExiste";
@@ -21,7 +21,7 @@ public static class TipoDeficienciaErrorCodes
     public const string NomeTamanho = "TipoDeficiencia.NomeTamanho";
     public const string NomeJaExiste = "TipoDeficiencia.NomeJaExiste";
 
-    /// <summary>Descrição ausente (ADR-0116): serve à descrição por valor do fato <c>TIPO_DEFICIENCIA</c>.</summary>
+    /// <summary>Descrição ausente (ADR-0116): serve à descrição por valor do dado <c>TIPO_DEFICIENCIA</c>.</summary>
     public const string DescricaoObrigatoria = "TipoDeficiencia.DescricaoObrigatoria";
     public const string DescricaoTamanho = "TipoDeficiencia.DescricaoTamanho";
     public const string NaoEncontrado = "TipoDeficiencia.NaoEncontrado";

@@ -35,13 +35,13 @@ public sealed record RegrasDoCampo
     public Impedimento? Impedimento { get; }
 
     /// <summary>
-    /// Os fatos de que o campo depende: os citados pela exibição, pela obrigatoriedade, pelas restrições
+    /// Os dados de que o campo depende: os citados pela exibição, pela obrigatoriedade, pelas restrições
     /// e pelo impedimento, sem repetição. O impedimento cita a resposta do próprio campo, que não é
     /// dependência: só as respostas anteriores entram.
     /// </summary>
-    public IReadOnlyCollection<string> FatosCitadosPor(string fatoDoCampo) =>
-        [.. (Exibicao?.FatosCitados ?? []).Concat(Obrigatoriedade.FatosCitados).Concat(Restricoes.SelectMany(static r => r.FatosCitados))
-            .Concat((Impedimento?.FatosCitados ?? []).Where(f => !string.Equals(f, fatoDoCampo, StringComparison.Ordinal)))
+    public IReadOnlyCollection<string> DadosCitadosPor(string dadoDoCampo) =>
+        [.. (Exibicao?.DadosCitados ?? []).Concat(Obrigatoriedade.DadosCitados).Concat(Restricoes.SelectMany(static r => r.DadosCitados))
+            .Concat((Impedimento?.DadosCitados ?? []).Where(f => !string.Equals(f, dadoDoCampo, StringComparison.Ordinal)))
             .Distinct(StringComparer.Ordinal)];
 
     /// <summary>As mesmas regras, com as restrições na ordem do tipo, a ordem em que o campo as guarda.</summary>

@@ -35,7 +35,7 @@ public sealed class ConfiguracaoPublicada
         IdentificadorLegivel = identificadorLegivel;
     }
 
-    public IReadOnlyList<ProcessosSeletivos.Fatos.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
+    public IReadOnlyList<ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
     public CronogramaDeclarado Cronograma { get; }
     public AvaliacaoDeclarada Avaliacao { get; }
     public VagasDeclaradas Vagas { get; }
@@ -50,6 +50,6 @@ public sealed class ConfiguracaoPublicada
     public IReadOnlyList<MotivoDeDecisaoDeclarado> MotivosDeDecisao { get; init; } = [];
 
     /// <summary>As derivações configuradas e as que a união das ofertas escolhidas define.</summary>
-    public IReadOnlyList<ConfiguracaoDerivacaoFato> DerivacoesEfetivas(IReadOnlyCollection<Guid>? ofertasDeCurso = null) =>
+    public IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesEfetivas(IReadOnlyCollection<Guid>? ofertasDeCurso = null) =>
         DerivacoesDaOferta.Efetivas(Coleta.RegrasDerivacao, DerivacoesDaOferta.DistribuicaoDasOfertas(Vagas.DistribuicaoVagas, ofertasDeCurso ?? []));
 }

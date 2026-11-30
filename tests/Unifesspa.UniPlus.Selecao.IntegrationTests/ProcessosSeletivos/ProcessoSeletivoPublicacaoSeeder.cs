@@ -54,7 +54,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
     {
         ProcessoSeletivo processo = ProcessoVazio(nome);
         DefinirAtendimentoEspecializadoVazio(processo);
-        processo.DefinirDistribuicaoVagas([DistribuicaoDaModalidadeAmpla()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([DistribuicaoDaModalidadeAmpla()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         DefinirClassificacaoImportadaEFaseDeResultadoFinal(processo, inicioDaFase, fase);
 
         DefinirTaxaEFormularioDeInscricao(processo);
@@ -82,7 +82,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
 
     private static ConfiguracaoDistribuicaoVagas DistribuicaoDaModalidadeAmpla() => ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
         new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 40, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = Regra(RegraDeDistribuicaoDeVagas.Institucional.Codigo()), Modalidades = [ModalidadeAmplaDeTeste()] },
-        new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+        new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
 
     private static void DefinirClassificacaoImportadaEFaseDeResultadoFinal(ProcessoSeletivo processo, DateTimeOffset? inicioDaFase = null, FaseCronograma? fase = null)
     {
@@ -156,7 +156,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
     {
         ProcessoSeletivo processo = ProcessoVazio(nome);
         DefinirAtendimentoEspecializadoVazio(processo);
-        processo.DefinirDistribuicaoVagas([OfertaFederalCompleta()], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([OfertaFederalCompleta()], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         DefinirClassificacaoImportadaEFaseDeResultadoFinal(processo);
 
         if (comCascata)
@@ -185,7 +185,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
                 Guid.CreateVersion7(), "Censo IBGE 2022", 78.55m, 1.20m, 8.40m, "Lei 12.711/2012 art. 3º").Value!,
                 Modalidades = modalidades
             },
-            new FatosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!;
     }
 
     private static List<ModalidadeSelecionada> ModalidadesFederais()
@@ -249,7 +249,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
         SnapshotCanonico canonico = Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(
             processo, dados, documento.HashSha256!, FusoInstitucional.ZoneId,
             Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo),
-            FatosDerivadosCongelados: FatosDerivadosCongeladosDeTeste.Padrao)));
+            DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
         Result<VersaoConfiguracao> publicarResult = processo.Publicar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(canonico.Bytes, canonico.SchemaVersion, canonico.AlgoritmoHash, documento.HashSha256!), AtorUsuarioContaId = "integration-test-user", Contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico() });

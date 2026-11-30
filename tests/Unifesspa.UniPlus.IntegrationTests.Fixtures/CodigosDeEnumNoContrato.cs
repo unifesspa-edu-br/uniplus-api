@@ -15,7 +15,7 @@ public static class CodigosDeEnumNoContrato
         ["visivel"] = "TernarioCodigo",
         ["obrigatorio"] = "TernarioCodigo",
         ["impedido"] = "TernarioCodigo",
-        ["estado"] = "EstadoFatoCodigo",
+        ["estado"] = "EstadoDadoCodigo",
     };
 
     /// <summary>

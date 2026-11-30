@@ -98,7 +98,7 @@ public static class ConferenciaDosPrazosDaRetificacao
             return null;
         }
 
-        if (fimPublicado < andamento.Fatos.Instante && fimNovo != fimPublicado && andamento.Da(basePublicada) != AndamentoDaFase.PorComecar)
+        if (fimPublicado < andamento.Dados.Instante && fimNovo != fimPublicado && andamento.Da(basePublicada) != AndamentoDaFase.PorComecar)
         {
             return new DomainError(RetificacaoErrorCodes.PeriodoDeIsencaoEncerradoReaberto, $"O período de isenção da fase {basePublicada.Citacao} já encerrou, e ela não reabre.");
         }
@@ -133,7 +133,7 @@ public static class ConferenciaDosPrazosDaRetificacao
         OrdemDoCronograma ordem = OrdemDoCronograma.Do(andamento.FasesDaBase);
 
         return andamento.FasesDaBase
-            .Where(outra => ordem.Posterior(outra, fase) && andamento.Fatos.FasesIniciadas.Contem(outra.TipoFaseOrigemId))
+            .Where(outra => ordem.Posterior(outra, fase) && andamento.Dados.FasesIniciadas.Contem(outra.TipoFaseOrigemId))
             .OrderBy(static outra => outra.Ordem)
             .ThenBy(static outra => outra.Codigo, StringComparer.Ordinal)
             .FirstOrDefault();
@@ -165,7 +165,7 @@ public static class ConferenciaDosPrazosDaRetificacao
             .ToDictionary(static par => par.Etapa.Id);
 
         return andamento.EtapasDaBase
-            .Where(etapa => andamento.Fatos.FasesIniciadas.ContemEtapa(etapa.Id)
+            .Where(etapa => andamento.Dados.FasesIniciadas.ContemEtapa(etapa.Id)
                 && novasPorId.TryGetValue(etapa.Id, out (EtapaProcesso Etapa, int Posicao) nova) && nova.Etapa.Inicio != etapa.Inicio)
             .Select(etapa => Recusa(
                 $"etapas[{novasPorId[etapa.Id].Posicao}].inicio",

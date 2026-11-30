@@ -14,27 +14,27 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 public sealed class DadoDoCandidatoPendenteNoVinculoNovoTests
 {
-    private static readonly VinculosDeFatos SemVinculos = VinculosDeFatos.De([], []);
+    private static readonly VinculosDeDados SemVinculos = VinculosDeDados.De([], []);
 
     [Fact(DisplayName = "Dois dados pendentes geram duas causas na ordem dos códigos, cada uma com o nome e sem o código")]
     public void VinculoNovo_DoisDadosPendentes_UmaCausaPorDadoNaOrdemDosCodigos()
     {
-        Dictionary<string, FatoDoCatalogo> catalogo = Catalogo(
+        Dictionary<string, DadoDoCatalogo> catalogo = Catalogo(
             Pendente("Z_RENDA", "Renda familiar per capita"), Pendente("A_BENEFICIO", "Benefício social recebido"));
 
-        Result resultado = ConferenciaNoCatalogo.VinculoNovo(catalogo, SemVinculos, VinculosDeFatos.De(["Z_RENDA", "A_BENEFICIO"], []));
+        Result resultado = ConferenciaNoCatalogo.VinculoNovo(catalogo, SemVinculos, VinculosDeDados.De(["Z_RENDA", "A_BENEFICIO"], []));
 
         resultado.Errors.Select(static e => (e.Field, e.Error.Code, e.Error.Message)).Should().Equal(
-            (null, VinculoCatalogoErrorCodes.FatoComProtecaoPendente, MensagemDoDado("Benefício social recebido")),
-            (null, VinculoCatalogoErrorCodes.FatoComProtecaoPendente, MensagemDoDado("Renda familiar per capita")));
+            (null, VinculoCatalogoErrorCodes.DadoComProtecaoPendente, MensagemDoDado("Benefício social recebido")),
+            (null, VinculoCatalogoErrorCodes.DadoComProtecaoPendente, MensagemDoDado("Renda familiar per capita")));
         resultado.Errors.Should().OnlyContain(static e => !e.Error.Message.Contains("A_BENEFICIO") && !e.Error.Message.Contains("Z_RENDA"));
     }
 
     [Fact(DisplayName = "Dado pendente que o vínculo existente já usa não é recusado")]
     public void VinculoNovo_DadoPendenteJaVinculado_NaoRecusa()
     {
-        Dictionary<string, FatoDoCatalogo> catalogo = Catalogo(Pendente("Z_RENDA", "Renda familiar per capita"));
-        VinculosDeFatos usado = VinculosDeFatos.De(["Z_RENDA"], []);
+        Dictionary<string, DadoDoCatalogo> catalogo = Catalogo(Pendente("Z_RENDA", "Renda familiar per capita"));
+        VinculosDeDados usado = VinculosDeDados.De(["Z_RENDA"], []);
 
         ConferenciaNoCatalogo.VinculoNovo(catalogo, usado, usado).IsSuccess.Should().BeTrue();
     }
@@ -44,10 +44,10 @@ public sealed class DadoDoCandidatoPendenteNoVinculoNovoTests
         + "Retire o dado do formulário, da regra, da condição ou da exigência de documento em que ele foi incluído, "
         + "ou peça ao administrador do catálogo que envie a solicitação de aprovação, se ainda não a enviou.";
 
-    private static Dictionary<string, FatoDoCatalogo> Catalogo(params FatoDoCatalogo[] fatos) =>
-        fatos.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
+    private static Dictionary<string, DadoDoCatalogo> Catalogo(params DadoDoCatalogo[] dados) =>
+        dados.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
 
-    private static FatoDoCatalogo Pendente(string codigo, string nome) =>
-        new(codigo, nome, TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, OrigemFato.Declarado, "CAMPO_FORMULARIO:" + codigo,
-            null, EscopoFato.Candidato, Ativo: true, [], ProtecaoAprovada: false);
+    private static DadoDoCatalogo Pendente(string codigo, string nome) =>
+        new(codigo, nome, TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, OrigemDado.Declarado, "CAMPO_FORMULARIO:" + codigo,
+            null, EscopoDado.Candidato, Ativo: true, [], ProtecaoAprovada: false);
 }

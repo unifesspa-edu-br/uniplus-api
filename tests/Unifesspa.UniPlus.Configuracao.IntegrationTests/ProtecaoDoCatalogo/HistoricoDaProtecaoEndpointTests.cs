@@ -25,14 +25,14 @@ public sealed class HistoricoDaProtecaoEndpointTests : HistoricoDaProtecaoTestBa
     {
     }
 
-    [Fact(DisplayName = "A devolução continua registrada depois que o administrador corrige o fato, que volta a pendente")]
+    [Fact(DisplayName = "A devolução continua registrada depois que o administrador corrige o dado, que volta a pendente")]
     public async Task Devolucao_ContinuaRegistradaDepoisDaCorrecao()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        Guid id = await FatoDevolvidoECorrigidoAsync(client);
+        Guid id = await DadoDevolvidoECorrigidoAsync(client);
 
-        AprovacaoDoFato(await ObterFatoAsync(client, id)).GetProperty("situacao").GetString().Should().Be("PENDENTE");
-        HttpResponseMessage historico = await Enviar(client, HttpMethod.Get, $"{Fatos}/{id}/protecao/atos", Isabella);
+        AprovacaoDoDado(await ObterDadoAsync(client, id)).GetProperty("situacao").GetString().Should().Be("PENDENTE");
+        HttpResponseMessage historico = await Enviar(client, HttpMethod.Get, $"{Dados}/{id}/protecao/atos", Isabella);
         historico.StatusCode.Should().Be(HttpStatusCode.OK);
         historico.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.protecao-do-catalogo-ato.v1+json");
         List<JsonElement> atos = [.. (await historico.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray()];
@@ -48,9 +48,9 @@ public sealed class HistoricoDaProtecaoEndpointTests : HistoricoDaProtecaoTestBa
     public async Task Devolucao_DetalheTrazOsAtos()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        Guid id = await FatoDevolvidoECorrigidoAsync(client);
+        Guid id = await DadoDevolvidoECorrigidoAsync(client);
 
-        JsonElement detalhe = await (await Enviar(client, HttpMethod.Get, $"{Base}/fatos/{id}", Betina)).Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement detalhe = await (await Enviar(client, HttpMethod.Get, $"{Base}/dados/{id}", Betina)).Content.ReadFromJsonAsync<JsonElement>();
 
         detalhe.GetProperty("atos").EnumerateArray().Select(a => a.GetProperty("ato").GetString()).Should().Equal("SOLICITACAO", "DEVOLUCAO");
     }
@@ -77,32 +77,32 @@ public sealed class HistoricoDaProtecaoEndpointTests : HistoricoDaProtecaoTestBa
     public async Task HistoricoDoItem_RepresentanteNaoLe()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        (Guid tipo, Guid fato) = await TipoEFatoSemAtoAsync(client);
+        (Guid tipo, Guid dado) = await TipoEDadoSemAtoAsync(client);
 
         await ConcessoesDeTeste.ConcederGovernancaAsync(Fixture.Factory.Services, Paulo, TipoDeGovernanca.RepresentanteDoControlador);
 
         (await Enviar(client, HttpMethod.Get, $"{Tipos}/{tipo}/protecao/atos", PessoaPaulo)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        (await Enviar(client, HttpMethod.Get, $"{Fatos}/{fato}/protecao/atos", PessoaPaulo)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await Enviar(client, HttpMethod.Get, $"{Dados}/{dado}/protecao/atos", PessoaPaulo)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact(DisplayName = "Quem mantém ou consulta o cadastro lê o histórico do item")]
     public async Task HistoricoDoItem_QuemMantemOuConsultaLe()
     {
         using HttpClient client = Fixture.Factory.CreateClient();
-        (Guid tipo, Guid fato) = await TipoEFatoSemAtoAsync(client);
+        (Guid tipo, Guid dado) = await TipoEDadoSemAtoAsync(client);
         await ConcessoesDeTeste.ConcederPermissoesAsync(
-            Fixture.Factory.Services, Paulo, PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoConsultar.Codigo);
+            Fixture.Factory.Services, Paulo, PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoConsultar.Codigo);
 
         HttpResponseMessage doTipo = await Enviar(client, HttpMethod.Get, $"{Tipos}/{tipo}/protecao/atos", PessoaPaulo);
 
         doTipo.StatusCode.Should().Be(HttpStatusCode.OK);
         (await doTipo.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength().Should().Be(0, "o item que nunca foi solicitado não tem ato");
-        (await Enviar(client, HttpMethod.Get, $"{Fatos}/{fato}/protecao/atos", PessoaPaulo)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Enviar(client, HttpMethod.Get, $"{Dados}/{dado}/protecao/atos", PessoaPaulo)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Theory(DisplayName = "Os atos do item inexistente respondem 404 com o código do cadastro procurado")]
     [InlineData("admin/tipos-documento", "tipo_documento")]
-    [InlineData("admin/fatos-candidato", "fato_candidato")]
+    [InlineData("admin/dados-candidato", "dado_candidato")]
     public async Task Atos_ItemInexistente_Retorna404(string rota, string assunto)
     {
         using HttpClient client = Fixture.Factory.CreateClient();
@@ -114,25 +114,25 @@ public sealed class HistoricoDaProtecaoEndpointTests : HistoricoDaProtecaoTestBa
 
     private static Persona PessoaPaulo => new(Paulo, "Paulo");
 
-    private async Task<(Guid Tipo, Guid Fato)> TipoEFatoSemAtoAsync(HttpClient client)
+    private async Task<(Guid Tipo, Guid Dado)> TipoEDadoSemAtoAsync(HttpClient client)
     {
         await PrepararPersonasAsync();
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Fixture.Factory.Services, Paulo);
 
-        return (await CadastrarTipoAsync(client, $"{Marca()} Laudo médico complementar"), await CadastrarFatoAsync(client, $"{Marca()} Renda familiar bruta"));
+        return (await CadastrarTipoAsync(client, $"{Marca()} Laudo médico complementar"), await CadastrarDadoAsync(client, $"{Marca()} Renda familiar bruta"));
     }
 
-    // O fato solicitado por Isabella, devolvido por Betina e corrigido por Isabella depois.
-    private async Task<Guid> FatoDevolvidoECorrigidoAsync(HttpClient client)
+    // O dado solicitado por Isabella, devolvido por Betina e corrigido por Isabella depois.
+    private async Task<Guid> DadoDevolvidoECorrigidoAsync(HttpClient client)
     {
         await PrepararPersonasAsync();
-        Guid id = await CadastrarFatoAsync(client, $"{Marca()} Renda familiar bruta");
+        Guid id = await CadastrarDadoAsync(client, $"{Marca()} Renda familiar bruta");
         (await SolicitarAsync(client, Isabella, "DADO_DO_CANDIDATO", id)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await DecidirAsync(client, Betina, new("DADO_DO_CANDIDATO", id, "DEVOLUCAO", "PESSOAL", Justificativa: "A renda bruta é desnecessária para a finalidade.")))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        JsonElement fato = await ObterFatoAsync(client, id);
-        (await Enviar(client, HttpMethod.Put, $"{Fatos}/{id}", Isabella, new { nome = fato.GetProperty("descritivo").GetProperty("nome").GetString(), descricao = "Renda per capita da família." }))
+        JsonElement dado = await ObterDadoAsync(client, id);
+        (await Enviar(client, HttpMethod.Put, $"{Dados}/{id}", Isabella, new { nome = dado.GetProperty("descritivo").GetProperty("nome").GetString(), descricao = "Renda per capita da família." }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         return id;
     }

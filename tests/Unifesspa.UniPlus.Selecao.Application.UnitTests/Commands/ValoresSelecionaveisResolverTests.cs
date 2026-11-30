@@ -45,24 +45,24 @@ public sealed class ValoresSelecionaveisResolverTests
         processo.DefinirItens([]).IsSuccess.Should().BeTrue();
         processo.DocumentosExigidos.Should().BeEmpty("pré-condição: COR_RACA não é citado em gatilho algum");
 
-        FatoCandidatoView corRacaNoCatalogo = CorRacaNoCatalogo();
+        DadoCandidatoView corRacaNoCatalogo = CorRacaNoCatalogo();
 
-        EntradaCanonicalizacao entradaCapturada = await PublicarComFatoAsync(processo, corRacaNoCatalogo);
+        EntradaCanonicalizacao entradaCapturada = await PublicarComDadoAsync(processo, corRacaNoCatalogo);
         ConferirValoresDeCorRaca(entradaCapturada);
     }
 
     // ── D1-ter — encoder é quem lança quando falta entrada; aqui provamos que o HANDLER sempre entrega uma ──
 
-    [Fact(DisplayName = "Fato SIM_OU_NAO coletado recebe entrada null no dicionário — nunca fica de fora dele")]
-    public async Task Publicar_ComFatoBooleanoColetado_EntradaENula()
+    [Fact(DisplayName = "Dado SIM_OU_NAO coletado recebe entrada null no dicionário — nunca fica de fora dele")]
+    public async Task Publicar_ComDadoBooleanoColetado_EntradaENula()
     {
         ProcessoSeletivo processo = NovoProcessoConforme();
-        FatoCandidatoView baixaRendaNoCatalogo = PrepararBaixaRenda(processo);
+        DadoCandidatoView baixaRendaNoCatalogo = PrepararBaixaRenda(processo);
 
-        EntradaCanonicalizacao entradaCapturada = await PublicarComFatoAsync(processo, baixaRendaNoCatalogo);
+        EntradaCanonicalizacao entradaCapturada = await PublicarComDadoAsync(processo, baixaRendaNoCatalogo);
         entradaCapturada.DadosDeCatalogo.ValoresSelecionaveisCongelados.Should().ContainKey("BAIXA_RENDA");
         entradaCapturada.DadosDeCatalogo.ValoresSelecionaveisCongelados!["BAIXA_RENDA"].Should().BeNull(
-            "BAIXA_RENDA não é fato de seleção — a bicondicional exige null, nunca um array (mesmo vazio)");
+            "BAIXA_RENDA não é dado de seleção — a bicondicional exige null, nunca um array (mesmo vazio)");
     }
 
     // ── CA-06 — escopo-processo: subconjunto ofertado, ordem atribuída e ordem relativa preservada ──
@@ -78,9 +78,9 @@ public sealed class ValoresSelecionaveisResolverTests
         // não a ordem de inserção na oferta — que decide a posição.
         OfertarLactanteEPcd(processo);
 
-        FatoCandidatoView condicaoAtendimentoNoCatalogo = PrepararCondicaoAtendimento(processo);
+        DadoCandidatoView condicaoAtendimentoNoCatalogo = PrepararCondicaoAtendimento(processo);
 
-        EntradaCanonicalizacao entradaCapturada = await PublicarComFatoAsync(processo, condicaoAtendimentoNoCatalogo);
+        EntradaCanonicalizacao entradaCapturada = await PublicarComDadoAsync(processo, condicaoAtendimentoNoCatalogo);
         ConferirCondicoesOfertadas(entradaCapturada);
     }
 
@@ -93,9 +93,9 @@ public sealed class ValoresSelecionaveisResolverTests
         ProcessoSeletivo processo = NovoProcessoConforme();
         OfertarPcdESabatista(processo);
 
-        FatoCandidatoView condicaoAtendimentoNoCatalogo = PrepararCondicaoAtendimento(processo);
+        DadoCandidatoView condicaoAtendimentoNoCatalogo = PrepararCondicaoAtendimento(processo);
 
-        EntradaCanonicalizacao entradaCapturada = await PublicarComFatoAsync(processo, condicaoAtendimentoNoCatalogo);
+        EntradaCanonicalizacao entradaCapturada = await PublicarComDadoAsync(processo, condicaoAtendimentoNoCatalogo);
         entradaCapturada.DadosDeCatalogo.ValoresSelecionaveisCongelados!["CONDICAO_ATENDIMENTO"]!
             .Select(static v => v.Codigo).Should().Equal(
                 [AtendimentoEspecializado.CodigoCondicaoPcd, "SABATISTA"],
@@ -104,29 +104,29 @@ public sealed class ValoresSelecionaveisResolverTests
 
     // ══════════════════════════════════════════════════════════════════════════════
 
-    private static FatoCandidatoView CorRacaNoCatalogo()
+    private static DadoCandidatoView CorRacaNoCatalogo()
     {
-        FatoValorDominioViewItem[] seisValores = ValoresDeCorRaca();
-        FatoCandidatoView corRacaNoCatalogo = new(
-            Id: Guid.CreateVersion7(), Codigo: "COR_RACA", Nome: "Cor ou raça", Descricao: "Descrição do fato.",
-            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        DadoValorDominioViewItem[] seisValores = ValoresDeCorRaca();
+        DadoCandidatoView corRacaNoCatalogo = new(
+            Id: Guid.CreateVersion7(), Codigo: "COR_RACA", Nome: "Cor ou raça", Descricao: "Descrição do dado.",
+            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
             ValoresDominio: [.. seisValores.Select(static v => v.Codigo)],
             PontoResolucao: "INSCRICAO", Binding: "CAMPO_FORMULARIO:COR_RACA",
-            ValoresDominioDeclarados: seisValores, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+            ValoresDominioDeclarados: seisValores, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.Catalogo), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
         return corRacaNoCatalogo;
     }
 
-    private static FatoCandidatoView PrepararBaixaRenda(ProcessoSeletivo processo)
+    private static DadoCandidatoView PrepararBaixaRenda(ProcessoSeletivo processo)
     {
-        FatoColetado baixaRenda = FatoColetadoDeTeste.Coletando("BAIXA_RENDA", 0).ComRotulo("Baixa renda").Construir();
+        DadoColetado baixaRenda = DadoColetadoDeTeste.Coletando("BAIXA_RENDA", 0).ComRotulo("Baixa renda").Construir();
         processo.DefinirItens([baixaRenda]).IsSuccess.Should().BeTrue();
 
-        FatoCandidatoView baixaRendaNoCatalogo = new(
-            Id: Guid.CreateVersion7(), Codigo: "BAIXA_RENDA", Nome: "Baixa renda", Descricao: "Descrição do fato.",
-            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
+        DadoCandidatoView baixaRendaNoCatalogo = new(
+            Id: Guid.CreateVersion7(), Codigo: "BAIXA_RENDA", Nome: "Baixa renda", Descricao: "Descrição do dado.",
+            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.SimOuNao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.ValorUnico),
             ValoresDominio: null, PontoResolucao: "INSCRICAO", Binding: "CAMPO_FORMULARIO:BAIXA_RENDA",
-            ValoresDominioDeclarados: null, FonteValores: null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+            ValoresDominioDeclarados: null, FonteValores: null, Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
         return baixaRendaNoCatalogo;
     }
@@ -155,19 +155,19 @@ public sealed class ValoresSelecionaveisResolverTests
                 tiposDeficiencia: []).Value!).IsSuccess.Should().BeTrue();
     }
 
-    private static FatoCandidatoView PrepararCondicaoAtendimento(ProcessoSeletivo processo)
+    private static DadoCandidatoView PrepararCondicaoAtendimento(ProcessoSeletivo processo)
     {
-        FatoColetado condicaoAtendimento = FatoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
+        DadoColetado condicaoAtendimento = DadoColetadoDeTeste.Coletando("CONDICAO_ATENDIMENTO", 0)
             .ComRotulo("Condição de atendimento")
             .DoTipo(TipoDeCampo.EscolhaMultipla)
             .Construir();
         processo.DefinirItens([condicaoAtendimento]).IsSuccess.Should().BeTrue();
 
-        FatoCandidatoView condicaoAtendimentoNoCatalogo = new(
-            Id: Guid.CreateVersion7(), Codigo: "CONDICAO_ATENDIMENTO", Nome: "Condição de atendimento", Descricao: "Descrição do fato.",
-            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemFato>.De(OrigemFato.Declarado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
+        DadoCandidatoView condicaoAtendimentoNoCatalogo = new(
+            Id: Guid.CreateVersion7(), Codigo: "CONDICAO_ATENDIMENTO", Nome: "Condição de atendimento", Descricao: "Descrição do dado.",
+            Dominio: CodigoComRotulo<TipoDoDado>.De(TipoDoDado.Opcao), Origem: CodigoComRotulo<OrigemDado>.De(OrigemDado.Declarado), Cardinalidade: CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
             ValoresDominio: null, PontoResolucao: "INSCRICAO", Binding: "CAMPO_FORMULARIO:CONDICAO_ATENDIMENTO",
-            ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresFato>.De(FonteValoresFato.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoFatoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoFatoDeTeste.Finalidade, ProtecaoAprovada: true);
+            ValoresDominioDeclarados: null, FonteValores: CodigoComRotulo<FonteValoresDado>.De(FonteValoresDado.OpcoesDoProcesso), Ativo: true, ClassificacaoProtecao: CodigoComRotulo<ClassificacaoDeProtecao>.De(CatalogoDe<ClassificacaoDeProtecao>.Obter("PESSOAL")), HipoteseLegal: CodigoComRotulo<HipoteseLegalTratamento>.De(CatalogoDe<HipoteseLegalTratamento>.Obter(ProtecaoDoDadoDeTeste.HipoteseLegal)), FinalidadeTratamento: ProtecaoDoDadoDeTeste.Finalidade, ProtecaoAprovada: true);
 
         return condicaoAtendimentoNoCatalogo;
     }
@@ -200,26 +200,26 @@ public sealed class ValoresSelecionaveisResolverTests
         entradaCapturada!.DadosDeCatalogo.ValoresSelecionaveisCongelados.Should().NotBeNull();
         entradaCapturada.DadosDeCatalogo.ValoresSelecionaveisCongelados.Should().ContainKey("COR_RACA");
         IReadOnlyList<ValorDominioDeclaradoCongelado>? valores = entradaCapturada.DadosDeCatalogo.ValoresSelecionaveisCongelados!["COR_RACA"];
-        valores.Should().NotBeNull("COR_RACA é fato de seleção — a entrada tem de ser um array, nunca null");
+        valores.Should().NotBeNull("COR_RACA é dado de seleção — a entrada tem de ser um array, nunca null");
         valores!.Select(static v => v.Codigo).Should().BeEquivalentTo(
             ["BRANCA", "PRETA", "PARDA", "AMARELA", "INDIGENA", "NAO_INFORMADO"],
-            "os 6 valores do catálogo têm de estar todos presentes, mesmo sem nenhuma condição de gatilho citando o fato");
+            "os 6 valores do catálogo têm de estar todos presentes, mesmo sem nenhuma condição de gatilho citando o dado");
     }
 
-    private static async Task<EntradaCanonicalizacao> PublicarComFatoAsync(ProcessoSeletivo processo, FatoCandidatoView fato)
+    private static async Task<EntradaCanonicalizacao> PublicarComDadoAsync(ProcessoSeletivo processo, DadoCandidatoView dado)
     {
         EntradaCanonicalizacao? entradaCapturada = null;
         (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo, e => entradaCapturada = e);
-        CatalogoComFato(mocks, fato);
+        CatalogoComDado(mocks, dado);
         (Result resposta, IEnumerable<object> _) = await HandleAsync(mocks, processo, documento);
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         entradaCapturada.Should().NotBeNull();
         return entradaCapturada!;
     }
 
-    private static void CatalogoComFato(Mocks mocks, FatoCandidatoView fato) =>
-        mocks.FatoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
-            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<FatoCandidatoView>)[fato]));
+    private static void CatalogoComDado(Mocks mocks, DadoCandidatoView dado) =>
+        mocks.DadoCandidatoReader.ListarAsync(Arg.Any<CancellationToken>())
+            .Returns(CatalogoDoConjuntoBasico.Com((IReadOnlyList<DadoCandidatoView>)[dado]));
 
     private static void ConferirCondicoesOfertadas(EntradaCanonicalizacao? entradaCapturada)
     {
@@ -235,7 +235,7 @@ public sealed class ValoresSelecionaveisResolverTests
         valores.Select(static v => v.Ordem).Should().Equal([0, 1], "numerado 0..n-1 pela projeção, D3");
     }
 
-    private static FatoValorDominioViewItem[] ValoresDeCorRaca()
+    private static DadoValorDominioViewItem[] ValoresDeCorRaca()
     {
         return
         [
@@ -276,7 +276,7 @@ public sealed class ValoresSelecionaveisResolverTests
         ISnapshotPublicacaoCanonicalizer Canonicalizer,
         ITipoAtoPublicadoReader TipoDeAtoReader,
         IObrigatoriedadeLegalRepository ObrigatoriedadeLegalRepository,
-        IFatoCandidatoReader FatoCandidatoReader);
+        IDadoCandidatoReader DadoCandidatoReader);
 
     private static IProcessoSeletivoRepository RepositorioDoProcesso(ProcessoSeletivo processo)
     {
@@ -294,7 +294,7 @@ public sealed class ValoresSelecionaveisResolverTests
             Canonicalizador(captura),
             TipoDeAtoDeAbertura(),
             Obrigatoriedades(),
-            Substitute.For<IFatoCandidatoReader>()), documento);
+            Substitute.For<IDadoCandidatoReader>()), documento);
     }
 
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> HandleAsync(
@@ -313,7 +313,7 @@ public sealed class ValoresSelecionaveisResolverTests
             .ComUsuario(userContext)
             .ComTiposDeAto(mocks.TipoDeAtoReader)
             .ComObrigatoriedadesLegais(mocks.ObrigatoriedadeLegalRepository)
-            .ComCatalogoDeFatos(mocks.FatoCandidatoReader)
+            .ComCatalogoDeDados(mocks.DadoCandidatoReader)
             .ComRelogio(TimeProvider.System);
     }
 

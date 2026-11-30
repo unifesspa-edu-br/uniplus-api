@@ -139,7 +139,7 @@ public sealed class RegrasLidasDoCampoTests
             [opcoes],
             new Impedimento(Predicado(("CAMPO", true)), Mensagem));
 
-        regras.CondicoesDoCampo("CAMPO").Select(static c => c.Fato).Should().BeEquivalentTo(
+        regras.CondicoesDoCampo("CAMPO").Select(static c => c.Dado).Should().BeEquivalentTo(
             ["ANTERIOR_EXIBICAO", "ANTERIOR_OBRIGATORIEDADE", "CAMPO", "ANTERIOR_OPCOES", "CAMPO"]);
     }
 
@@ -169,7 +169,7 @@ public sealed class RegrasLidasDoCampoTests
     private static RegrasLidasDoCampo ComImpedimento(Impedimento? impedimento) =>
         new(null, Obrigatoriedade.Nunca, [], impedimento);
 
-    private static PredicadoDnf Predicado(params (string Fato, object Valor)[] condicoes) =>
+    private static PredicadoDnf Predicado(params (string Dado, object Valor)[] condicoes) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [.. condicoes.Select(static c => (0, CondicaoDnf.Criar(c.Fato, Operador.Igual, JsonSerializer.SerializeToElement(c.Valor)).Value!))]).Value!;
+            [.. condicoes.Select(static c => (0, CondicaoDnf.Criar(c.Dado, Operador.Igual, JsonSerializer.SerializeToElement(c.Valor)).Value!))]).Value!;
 }

@@ -11,9 +11,9 @@ internal static class ItemDaProtecaoNaoEncontrado
         "Tipo de documento não encontrado.");
 
     private static readonly DomainError DadoDoCandidato = new(
-        FatoCandidatoErrorCodes.NaoEncontrado,
+        DadoCandidatoErrorCodes.NaoEncontrado,
         "Dado do candidato não encontrado.");
 
     internal static DomainError Do(CadastroDaProtecaoDoCatalogo cadastro) =>
-        cadastro == CadastroDaProtecaoDoCatalogo.Fato ? DadoDoCandidato : TipoDeDocumento;
+        cadastro == CadastroDaProtecaoDoCatalogo.Dado ? DadoDoCandidato : TipoDeDocumento;
 }

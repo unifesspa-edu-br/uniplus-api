@@ -2,9 +2,9 @@ namespace Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Resultado da avaliação de um <b>átomo</b> — uma <see cref="Regras.ValueObjects.CondicaoDnf"/>
-/// isolada — contra os fatos de um candidato (Story #926). Tem quatro estados,
+/// isolada — contra os dados de um candidato (Story #926). Tem quatro estados,
 /// um a mais que <see cref="Ternario"/>, porque o átomo é o único ponto onde a
-/// inaplicabilidade do fato ainda é distinguível.
+/// inaplicabilidade do dado ainda é distinguível.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -28,19 +28,19 @@ namespace Unifesspa.UniPlus.Regras.Enums;
 /// </remarks>
 public enum EstadoAtomo
 {
-    /// <summary>O fato citado se aplica, mas não se sabe o seu valor — o átomo fica pendente.</summary>
+    /// <summary>O dado citado se aplica, mas não se sabe o seu valor — o átomo fica pendente.</summary>
     Indeterminado = 0,
 
-    /// <summary>O fato está resolvido e satisfaz o operador.</summary>
+    /// <summary>O dado está resolvido e satisfaz o operador.</summary>
     Verdadeiro = 1,
 
-    /// <summary>O fato está resolvido e não satisfaz o operador.</summary>
+    /// <summary>O dado está resolvido e não satisfaz o operador.</summary>
     Falso = 2,
 
     /// <summary>
-    /// O fato citado não se aplica ao candidato. Vale para <b>todo</b> operador,
+    /// O dado citado não se aplica ao candidato. Vale para <b>todo</b> operador,
     /// inclusive os de exclusão: a negação inverte um valor, nunca a
-    /// inaplicabilidade. Um átomo <c>CONCORRER_PCD DIFERENTE SIM</c> sobre um fato
+    /// inaplicabilidade. Um átomo <c>CONCORRER_PCD DIFERENTE SIM</c> sobre um dado
     /// inaplicável é inaplicável — não verdadeiro.
     /// </summary>
     NaoAplicavel = 3,

@@ -43,7 +43,7 @@ public static class CidadeDeProvaNosFormularios
                 "O formulário pede a cidade de prova, mas o processo não tem prova presencial.")
             : null;
 
-    private static IEnumerable<FatoColetado> CamposDaCidadeDeProva(ConfiguracaoDeclarada configuracao) =>
+    private static IEnumerable<DadoColetado> CamposDaCidadeDeProva(ConfiguracaoDeclarada configuracao) =>
         configuracao.Coleta.Itens.Concat(configuracao.Coleta.GruposColetados.SelectMany(static grupo => grupo.Subitens))
             .Where(static item => item.OrigemValores == OrigemValoresColeta.MunicipiosDaProvaPresencial);
 }

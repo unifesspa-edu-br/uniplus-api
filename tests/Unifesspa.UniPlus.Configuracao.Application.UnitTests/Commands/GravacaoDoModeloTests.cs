@@ -32,16 +32,16 @@ public sealed class GravacaoDoModeloTests
     private const string IndiceUnicoDoCodigo = "ux_modelos_formulario_codigo";
 
     private readonly IModeloFormularioRepository _repository = Substitute.For<IModeloFormularioRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly ITermoConsentimentoReader _termos = Substitute.For<ITermoConsentimentoReader>();
     private readonly ITipoProcessoReader _tipos = Substitute.For<ITipoProcessoReader>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     public GravacaoDoModeloTests()
     {
-        FatoCandidato certificado = Declarado("CERTIFICADO");
+        DadoCandidato certificado = Declarado("CERTIFICADO");
         Aprovar(certificado);
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [certificado]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [certificado]);
         _termos.ListarVersoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
@@ -112,7 +112,7 @@ public sealed class GravacaoDoModeloTests
 
         Result resultado = await AtualizarAsync(existente.Id, Conteudo(Item("NAO_EXISTE", 0)), nome: "Habilitação Medicina Revisada");
 
-        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("conteudo.itens[0].fatoCodigo", ItemFormularioErrorCodes.FatoDesconhecido));
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(("conteudo.itens[0].dadoCodigo", ItemFormularioErrorCodes.DadoDesconhecido));
         nomeNoDescarte.Should().Be("Habilitação Medicina", "a recusa chega antes de qualquer mudança no agregado");
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
@@ -197,10 +197,10 @@ public sealed class GravacaoDoModeloTests
     private Task<Result<Guid>> CriarAsync() =>
         CriarModeloFormularioCommandHandler.Handle(
             new CriarModeloFormularioCommand("HABILITACAO_MEDICINA", EntradaDeOutraFaseObrigatoria, new DescritivoDoModeloInput("Habilitação Medicina", null, null), Conteudo(Item("CERTIFICADO", 0))),
-            _repository, _fatos, _termos, _tipos, _unitOfWork, CancellationToken.None);
+            _repository, _dados, _termos, _tipos, _unitOfWork, CancellationToken.None);
 
     private Task<Result> AtualizarAsync(Guid id, ConteudoDoModeloInput conteudo, string nome = "Habilitação Medicina") =>
         AtualizarModeloFormularioCommandHandler.Handle(
             new AtualizarModeloFormularioCommand(id, new DescritivoDoModeloInput(nome, null, null), conteudo),
-            _repository, _fatos, _termos, _tipos, _unitOfWork, CancellationToken.None);
+            _repository, _dados, _termos, _tipos, _unitOfWork, CancellationToken.None);
 }

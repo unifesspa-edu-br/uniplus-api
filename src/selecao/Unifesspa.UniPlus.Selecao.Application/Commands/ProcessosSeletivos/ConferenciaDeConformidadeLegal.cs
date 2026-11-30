@@ -48,7 +48,7 @@ public sealed class ConferenciaDeConformidadeLegal(
         ProcessoSeletivo processo,
         string tipoProcessoCodigo,
         DateOnly dataReferencia,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(processo);
@@ -61,7 +61,7 @@ public sealed class ConferenciaDeConformidadeLegal(
         return referencias.IsFailure
             ? Result<ResultadoConformidade>.Failure(referencias.Error!)
             : SomenteAprovadas(AvaliadorConformidadeLegal.Avaliar(
-                processo, tipoProcessoCodigo, regrasVigentes, referencias.Value!.Identidades, fatosDeModalidade));
+                processo, tipoProcessoCodigo, regrasVigentes, referencias.Value!.Identidades, dadosDeModalidade));
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public sealed class ConferenciaDeConformidadeLegal(
         ProcessoSeletivo processo,
         string tipoProcessoCodigo,
         DateOnly dataReferencia,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(processo);
@@ -88,7 +88,7 @@ public sealed class ConferenciaDeConformidadeLegal(
         ConferenciaDeReferenciasDasRegras.RelatorioDeReferencias referencias = await ReferenciasLevantadasAsync(regrasVigentes, cancellationToken)
             .ConfigureAwait(false);
         ResultadoConformidade resultado = AvaliadorConformidadeLegal.Avaliar(
-            processo, tipoProcessoCodigo, regrasVigentes, referencias.Identidades, fatosDeModalidade);
+            processo, tipoProcessoCodigo, regrasVigentes, referencias.Identidades, dadosDeModalidade);
 
         return new ConformidadeLegalLevantada(resultado, referencias.RegrasInavaliaveis);
     }

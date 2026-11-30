@@ -97,10 +97,10 @@ public sealed class ComposicaoDosGruposEndpointTests(CascadingFixture fixture)
 
     private static void ConfigurarGrupo(ProcessoSeletivo processo)
     {
-        FatoColetado fato = FatoColetadoDeTeste.Coletando("MEMBRO_TESTE", 0)
+        DadoColetado dado = DadoColetadoDeTeste.Coletando("MEMBRO_TESTE", 0)
             .ComRotulo("Pessoa").ComObrigatoriedade(Obrigatoriedade.Sempre).Construir();
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando("PESSOAS", 0)
-            .ComRotulo("Pessoas").ComOcorrencias(1, 10).ComObrigatoriedade(Obrigatoriedade.Sempre).ComCampos(fato).Construir();
+            .ComRotulo("Pessoas").ComOcorrencias(1, 10).ComObrigatoriedade(Obrigatoriedade.Sempre).ComCampos(dado).Construir();
         processo.DefinirItens([], grupos: [grupo]).IsSuccess.Should().BeTrue();
     }
 

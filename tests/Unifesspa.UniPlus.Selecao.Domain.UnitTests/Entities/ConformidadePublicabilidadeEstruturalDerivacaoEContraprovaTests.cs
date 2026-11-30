@@ -44,7 +44,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
     public void PreCanon_DerivadoBooleano_ProvaExclusao()
     {
         ProcessoSeletivo processo = CotaEAcaoAfirmativaPor("EGRESSO_ESCOLA_PUBLICA", true, false);
-        ConfiguracaoDerivacaoFato egresso = ConfiguracaoDerivacaoFato.Criar(
+        ConfiguracaoDerivacaoDado egresso = ConfiguracaoDerivacaoDado.Criar(
             "EGRESSO_ESCOLA_PUBLICA", [RegraDerivacaoConfigurada.Criar(0, contribui: null, condicoes: null).Value!]).Value!;
         processo.DefinirRegrasDerivacao([egresso]).IsSuccess.Should().BeTrue();
 
@@ -62,7 +62,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
     [Fact(DisplayName = "Pré-canonicalização: cotas que exigem a opção e ação afirmativa institucional que a recusa não acendem o item")]
     public void PreCanon_OpcaoPelasCotasSeparaCotaDeAcaoAfirmativa_ItemOk() =>
         ItemDaExclusividadeOk(ProcessoComCotaEAcaoAfirmativa(
-                Exige((OpcaoPelasCotasDaLei.Fato, true)), Exige((OpcaoPelasCotasDaLei.Fato, false), ("PCD", true))))
+                Exige((OpcaoPelasCotasDaLei.Dado, true)), Exige((OpcaoPelasCotasDaLei.Dado, false), ("PCD", true))))
             .Should().BeTrue();
 
     /// <summary>
@@ -72,7 +72,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
     [Fact(DisplayName = "Pré-canonicalização: cotas que exigem a opção e AC_PCD que não a cita não acendem o item")]
     public void PreCanon_AcPcdSemCitarAOpcao_ItemOk() =>
         ItemDaExclusividadeOk(ProcessoComCotaEAcaoAfirmativa(
-                Exige((OpcaoPelasCotasDaLei.Fato, true)), Exige(("PCD", true)), ModalidadesFederaisLei12711.AcPcd))
+                Exige((OpcaoPelasCotasDaLei.Dado, true)), Exige(("PCD", true)), ModalidadesFederaisLei12711.AcPcd))
             .Should().BeTrue();
 
     [Fact(DisplayName = "Pré-canonicalização: ciclo entre duas configurações de derivação — item vermelho e Publicar recusa com GrafoDependenciaConjuntaErrorCodes.GrafoConjuntoComCiclo")]
@@ -112,15 +112,15 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
             .Should().ContainSingle(static causa => causa.Error.Code == ItemFormularioErrorCodes.ItensEmExcesso);
     }
 
-    private static ConfiguracaoDerivacaoFato[] DuasDerivacoesQueSeCitam()
+    private static ConfiguracaoDerivacaoDado[] DuasDerivacoesQueSeCitam()
     {
         CondicaoRegraDerivacao citaD2 = CondicaoRegraDerivacao.Criar(1, "D2", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
         CondicaoRegraDerivacao citaD1 = CondicaoRegraDerivacao.Criar(1, "D1", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
 
         return
         [
-            ConfiguracaoDerivacaoFato.Criar("D1", [RegraDerivacaoConfigurada.Criar(0, "X", [citaD2]).Value!]).Value!,
-            ConfiguracaoDerivacaoFato.Criar("D2", [RegraDerivacaoConfigurada.Criar(0, "Y", [citaD1]).Value!]).Value!,
+            ConfiguracaoDerivacaoDado.Criar("D1", [RegraDerivacaoConfigurada.Criar(0, "X", [citaD2]).Value!]).Value!,
+            ConfiguracaoDerivacaoDado.Criar("D2", [RegraDerivacaoConfigurada.Criar(0, "Y", [citaD1]).Value!]).Value!,
         ];
     }
 
@@ -156,8 +156,8 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
             regras.TryAdd((regra.Codigo, regra.Versao), new RegraDoCatalogoCitada(default, regra, default));
         }
 
-        return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.FatosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
-        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, NomesDasFases = padrao.NomesDasFases, CatalogoDosFatos = padrao.CatalogoDosFatos };
+        return new CadastrosDaConfiguracao(padrao.ContagemDePrazos, padrao.DadosDeModalidade, padrao.TiposDeAtoUnicos, padrao.Corretores, padrao.Protecao, padrao.MotivosEscolhidos, padrao.Historico)
+        { Regras = regras, MunicipiosDoGeo = padrao.MunicipiosDoGeo, Precedencias = padrao.Precedencias, NomesDasFases = padrao.NomesDasFases, CatalogoDosDados = padrao.CatalogoDosDados };
     }
 
     private static string[] VermelhosDe(ProcessoSeletivo processo, ConfiguracaoDeclarada configuracao) =>
@@ -197,7 +197,7 @@ public sealed class ConformidadePublicabilidadeEstruturalDerivacaoEContraprovaTe
             "PS Precedência", TiposDeProcessoDeTeste.Sisu, OrigemCandidatos.InscricaoPropria, Guid.NewGuid(),
             UnidadeAdministradoraSnapshot.Criar("CEPS", "CEPS", "ceps", "Centro de Processos Seletivos", "ADMINISTRATIVA").Value!,
             LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!, identificadorLegivel: IdentificadoresDeTeste.Novo());
-        processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], FatosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
+        processo.DefinirDistribuicaoVagas([DistribuicaoAmpla(10)], DadosDeModalidadeDeTeste.DoCatalogo).IsSuccess.Should().BeTrue();
         processo.DefinirClassificacao(ClassificacaoImportada()).IsSuccess.Should().BeTrue();
         processo.DefinirCronogramaFases([FaseBase(coletaInscricao: false)], []).IsSuccess.Should().BeTrue();
 

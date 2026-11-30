@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
-/// Corpo da decisão do Representante do controlador sobre a proteção de dados de um tipo de documento ou fato do
+/// Corpo da decisão do Representante do controlador sobre a proteção de dados de um tipo de documento ou dado do
 /// candidato. Declara no contrato o vocabulário do cadastro e da decisão; a recusa do valor fora dele continua sendo do
 /// handler.
 /// </summary>
@@ -25,7 +25,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 /// </param>
 public sealed record DecidirProtecaoDoCatalogoRequest(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
-    [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Fato)]
+    [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Dado)]
     string? Cadastro,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]

@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// A aplicação da cópia de um modelo de formulário ao processo (UNI-REQ-0144, ADR-0061): substitui
-/// o formulário inteiro, preserva a fase, registra a origem, traz para a inscrição o fato de outro
+/// o formulário inteiro, preserva a fase, registra a origem, traz para a inscrição o dado de outro
 /// formulário e confere o estado final antes de mudar o processo.
 /// </summary>
 public sealed class ProcessoSeletivoAplicarModeloTests
@@ -26,12 +26,12 @@ public sealed class ProcessoSeletivoAplicarModeloTests
     public void AplicarModeloDeFormulario_Publicado_RecusaSemMudar()
     {
         ProcessoSeletivo processo = ProcessoEmEdicaoDeTeste.Publicado(out _);
-        FatoColetado[] antes = [.. processo.FatosColetados];
+        DadoColetado[] antes = [.. processo.DadosColetados];
 
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("COR_RACA", 0)));
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
-        processo.FatosColetados.Should().Equal(antes);
+        processo.DadosColetados.Should().Equal(antes);
     }
 
     [Fact(DisplayName = "A cópia num processo sem o formulário é recusada, sem criar formulário nem origem")]
@@ -44,7 +44,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
             recusa => recusa.Field == "formularioCodigo" && recusa.Error.Code == FormularioProcessoErrorCodes.FormularioInexistente);
         processo.Formularios.Should().BeEmpty();
-        processo.FatosColetados.Should().BeEmpty();
+        processo.DadosColetados.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A reaplicação substitui os itens do formulário, preserva a fase e registra a origem")]
@@ -59,7 +59,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("COR_RACA", 0)));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.FatosColetados.Select(static f => f.FatoCodigo).Should().Equal("COR_RACA");
+        processo.DadosColetados.Select(static f => f.DadoCodigo).Should().Equal("COR_RACA");
         FormularioProcesso formulario = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!;
         formulario.FaseId.Should().NotBeNull().And.Be(fase);
         formulario.PrazoDeEnvio.Should().Be(prazo);
@@ -80,8 +80,8 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.ModeloDeOrigem!.Nome.Should().Be("Modelo atualizado");
     }
 
-    [Fact(DisplayName = "Na inscrição, o fato que outro formulário coletava passa para a inscrição")]
-    public void AplicarModeloDeFormulario_InscricaoComFatoDeOutroFormulario_TrazOFato()
+    [Fact(DisplayName = "Na inscrição, o dado que outro formulário coletava passa para a inscrição")]
+    public void AplicarModeloDeFormulario_InscricaoComDadoDeOutroFormulario_TrazODado()
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirItensComFaseDeInscricao([]).IsSuccess.Should().BeTrue();
@@ -90,27 +90,27 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("CERTIFICADO", 0)));
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.FatosColetados.Should().ContainSingle().Which.FormularioId.Should().Be(processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id);
+        processo.DadosColetados.Should().ContainSingle().Which.FormularioId.Should().Be(processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id);
     }
 
-    [Fact(DisplayName = "Na inscrição, o fato que outro formulário da inscrição já coleta é recusado, sem mudar o processo")]
-    public void AplicarModeloDeFormulario_InscricaoComFatoDeOutroFormularioDaInscricao_RecusaSemMudar()
+    [Fact(DisplayName = "Na inscrição, o dado que outro formulário da inscrição já coleta é recusado, sem mudar o processo")]
+    public void AplicarModeloDeFormulario_InscricaoComDadoDeOutroFormularioDaInscricao_RecusaSemMudar()
     {
         ProcessoSeletivo processo = ProcessoComSegundoFormularioDaInscricao(PapelDoFormularioDeTeste.Habilitacao, Item("CERTIFICADO", 0));
-        FatoColetado[] antes = [.. processo.FatosColetados];
+        DadoColetado[] antes = [.. processo.DadosColetados];
 
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("CERTIFICADO", 0)));
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
-            recusa => recusa.Field == "itens" && recusa.Error.Code == FatoColetadoErrorCodes.FatoDuplicado
+            recusa => recusa.Field == "itens" && recusa.Error.Code == DadoColetadoErrorCodes.DadoDuplicado
                 && recusa.Error.Message.Contains("'CERTIFICADO'", StringComparison.Ordinal)
                 && recusa.Error.Message.Contains("HABILITACAO", StringComparison.Ordinal));
-        processo.FatosColetados.Should().Equal(antes);
+        processo.DadosColetados.Should().Equal(antes);
         processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.ModeloDeOrigem.Should().BeNull();
     }
 
-    [Fact(DisplayName = "Na inscrição, o fato de um formulário que não é da inscrição é trazido e a citação dele continua válida")]
-    public void AplicarModeloDeFormulario_InscricaoComFatoDeFormularioForaDaInscricao_TrazOFatoEMantemACitacao()
+    [Fact(DisplayName = "Na inscrição, o dado de um formulário que não é da inscrição é trazido e a citação dele continua válida")]
+    public void AplicarModeloDeFormulario_InscricaoComDadoDeFormularioForaDaInscricao_TrazODadoEMantemACitacao()
     {
         ProcessoSeletivo processo = ProcessoComSegundoFormularioDaInscricao(
             PapelDoFormularioDeTeste.IsencaoTaxa, Item("CERTIFICADO", 0), Item("DECLARACAO", 1, exibidoQuando: "CERTIFICADO"));
@@ -119,13 +119,13 @@ public sealed class ProcessoSeletivoAplicarModeloTests
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         Guid inscricao = processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.Id;
-        processo.FatosColetados.Single(static f => f.FatoCodigo == "CERTIFICADO").FormularioId.Should().Be(inscricao);
-        processo.FatosColetados.Single(static f => f.FatoCodigo == "DECLARACAO").FormularioId
+        processo.DadosColetados.Single(static f => f.DadoCodigo == "CERTIFICADO").FormularioId.Should().Be(inscricao);
+        processo.DadosColetados.Single(static f => f.DadoCodigo == "DECLARACAO").FormularioId
             .Should().Be(processo.FormularioDe(PapelDoFormularioDeTeste.IsencaoTaxa)!.Id);
     }
 
-    [Fact(DisplayName = "Na inscrição, os fatos de outro formulário da inscrição são recusados juntos, em ordem de código")]
-    public void AplicarModeloDeFormulario_InscricaoComFatosDeOutroFormularioDaInscricao_RecusaTodosEmOrdemDeCodigo()
+    [Fact(DisplayName = "Na inscrição, os dados de outro formulário da inscrição são recusados juntos, em ordem de código")]
+    public void AplicarModeloDeFormulario_InscricaoComDadosDeOutroFormularioDaInscricao_RecusaTodosEmOrdemDeCodigo()
     {
         ProcessoSeletivo processo = ProcessoComSegundoFormularioDaInscricao(
             PapelDoFormularioDeTeste.Habilitacao, Item("PROCURADOR", 0), Item("CERTIFICADO", 1));
@@ -133,14 +133,14 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         Result resultado = processo.AplicarModeloDeFormulario(
             Copia(PapelDoFormularioDeTeste.Inscricao, Item("PROCURADOR", 0), Item("CERTIFICADO", 1)));
 
-        resultado.Errors.Should().HaveCount(2).And.OnlyContain(static e => e.Error.Code == FatoColetadoErrorCodes.FatoDuplicado);
+        resultado.Errors.Should().HaveCount(2).And.OnlyContain(static e => e.Error.Code == DadoColetadoErrorCodes.DadoDuplicado);
         resultado.Errors.Select(static e => e.Error.Message).Should().SatisfyRespectively(
             primeira => primeira.Should().Contain("'CERTIFICADO'"),
             segunda => segunda.Should().Contain("'PROCURADOR'"));
     }
 
-    [Fact(DisplayName = "Fora da inscrição, os fatos que outro formulário coleta são recusados juntos")]
-    public void AplicarModeloDeFormulario_ForaDaInscricaoComFatosDeOutroFormulario_RecusaTodos()
+    [Fact(DisplayName = "Fora da inscrição, os dados que outro formulário coleta são recusados juntos")]
+    public void AplicarModeloDeFormulario_ForaDaInscricaoComDadosDeOutroFormulario_RecusaTodos()
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirItens([Item("CERTIFICADO", 0), Item("PROCURADOR", 1)], papel: PapelDoFormularioDeTeste.IsencaoTaxa).IsSuccess.Should().BeTrue();
@@ -150,12 +150,12 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         Result resultado = processo.AplicarModeloDeFormulario(
             Copia(PapelDoFormularioDeTeste.Habilitacao, Item("CERTIFICADO", 0), Item("PROCURADOR", 1)));
 
-        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(FatoColetadoErrorCodes.FatoDuplicado, FatoColetadoErrorCodes.FatoDuplicado);
+        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(DadoColetadoErrorCodes.DadoDuplicado, DadoColetadoErrorCodes.DadoDuplicado);
         processo.FormularioDe(PapelDoFormularioDeTeste.Habilitacao)!.ModeloDeOrigem.Should().BeNull();
         processo.Campos.Should().OnlyContain(f => f.FormularioId == isencao);
     }
 
-    [Fact(DisplayName = "A cópia que deixaria sem o fato citado outro formulário é recusada, sem mudar o processo")]
+    [Fact(DisplayName = "A cópia que deixaria sem o dado citado outro formulário é recusada, sem mudar o processo")]
     public void AplicarModeloDeFormulario_CitacaoQueFicariaOrfa_RecusaSemMudar()
     {
         ProcessoSeletivo processo = Processo();
@@ -164,8 +164,8 @@ public sealed class ProcessoSeletivoAplicarModeloTests
 
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("COR_RACA", 0)));
 
-        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
-        processo.FatosColetados.ForaDoConjuntoBasico().Select(static f => f.FatoCodigo).Should().BeEquivalentTo(["QUILOMBOLA", "DECLARACAO"]);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
+        processo.DadosColetados.ForaDoConjuntoBasico().Select(static f => f.DadoCodigo).Should().BeEquivalentTo(["QUILOMBOLA", "DECLARACAO"]);
         processo.FormularioDe(PapelDoFormularioDeTeste.Inscricao)!.ModeloDeOrigem.Should().BeNull();
     }
 
@@ -179,7 +179,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
 
         Result resultado = processo.AplicarModeloDeFormulario(Copia(PapelDoFormularioDeTeste.Inscricao, Item("COR_RACA", 0)));
 
-        resultado.Errors.Should().HaveCount(2).And.OnlyContain(static e => e.Error.Code == GrafoFormularioErrorCodes.CitaFatoNaoConhecido);
+        resultado.Errors.Should().HaveCount(2).And.OnlyContain(static e => e.Error.Code == GrafoFormularioErrorCodes.CitaDadoNaoConhecido);
     }
 
     [Fact(DisplayName = "A citação que outro formulário já tinha inválida não impede a aplicação; fica para a publicação")]
@@ -237,7 +237,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
             Copia(PapelDoFormularioDeTeste.Inscricao, Item("QUILOMBOLA", 0)) with { DerivacoesNovas = [Derivacao("PERFIL_B", "QUILOMBOLA")] });
 
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        processo.RegrasDerivacao.Select(static r => r.CodigoFato).Should().BeEquivalentTo(["PERFIL_A", "PERFIL_B"]);
+        processo.RegrasDerivacao.Select(static r => r.CodigoDado).Should().BeEquivalentTo(["PERFIL_A", "PERFIL_B"]);
     }
 
     private static ProcessoSeletivo Processo() => ProcessoSeletivo.Criar(
@@ -247,7 +247,7 @@ public sealed class ProcessoSeletivoAplicarModeloTests
 
     // O formulário de habilitação é obrigatório e fica ligado à fase de inscrição: é da inscrição. O de isenção da taxa é
     // facultativo, então não é, mesmo ligado à mesma fase.
-    private static ProcessoSeletivo ProcessoComSegundoFormularioDaInscricao(PapelDoFormularioDeTeste papel, params FatoColetado[] itensDoSegundo)
+    private static ProcessoSeletivo ProcessoComSegundoFormularioDaInscricao(PapelDoFormularioDeTeste papel, params DadoColetado[] itensDoSegundo)
     {
         ProcessoSeletivo processo = Processo();
         processo.DefinirItensComFaseDeInscricao([]).IsSuccess.Should().BeTrue();
@@ -257,16 +257,16 @@ public sealed class ProcessoSeletivoAplicarModeloTests
         return processo;
     }
 
-    private static CopiaDeModeloDeFormulario Copia(PapelDoFormularioDeTeste papel, params FatoColetado[] itens) =>
+    private static CopiaDeModeloDeFormulario Copia(PapelDoFormularioDeTeste papel, params DadoColetado[] itens) =>
         new(FormularioDeTeste.CodigoDoPapel(papel), "Formulário", FormularioDeTeste.Paginas(), itens, [], [], [], Origem);
 
-    private static FatoColetado Item(string fato, int ordem, string? exibidoQuando = null) => FatoColetadoDeTeste.Coletando(fato, ordem)
+    private static DadoColetado Item(string dado, int ordem, string? exibidoQuando = null) => DadoColetadoDeTeste.Coletando(dado, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ExibidoQuando(exibidoQuando is null ? null : ExibicaoDeTeste.Quando(exibidoQuando, Operador.Igual, true))
         .NaSecao(FormularioDeTeste.Secao)
         .Construir();
 
-    private static ConfiguracaoDerivacaoFato Derivacao(string fato, string citado) => ConfiguracaoDerivacaoFato.Criar(
-        fato,
+    private static ConfiguracaoDerivacaoDado Derivacao(string dado, string citado) => ConfiguracaoDerivacaoDado.Criar(
+        dado,
         [RegraDerivacaoConfigurada.Criar(0, "SIM", [CondicaoRegraDerivacao.Criar(0, citado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!]).Value!]).Value!;
 }

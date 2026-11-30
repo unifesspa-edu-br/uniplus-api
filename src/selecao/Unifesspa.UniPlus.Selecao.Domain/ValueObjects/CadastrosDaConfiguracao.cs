@@ -4,7 +4,7 @@ using System.Collections.Frozen;
 
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 
 /// <summary>
@@ -19,7 +19,7 @@ public sealed class CadastrosDaConfiguracao
 
     public CadastrosDaConfiguracao(
         ContextoDeContagemDePrazos contagemDePrazos,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         TiposDeAtoUnicosPorObjeto tiposDeAtoUnicos,
         CorretoresDasEtapas corretores,
         ProtecaoVigenteDasExigencias protecao,
@@ -27,14 +27,14 @@ public sealed class CadastrosDaConfiguracao
         HistoricoDasVersoesPublicadas? historico = null)
     {
         ArgumentNullException.ThrowIfNull(contagemDePrazos);
-        ArgumentNullException.ThrowIfNull(fatosDeModalidade);
+        ArgumentNullException.ThrowIfNull(dadosDeModalidade);
         ArgumentNullException.ThrowIfNull(tiposDeAtoUnicos);
         ArgumentNullException.ThrowIfNull(corretores);
         ArgumentNullException.ThrowIfNull(protecao);
         ArgumentNullException.ThrowIfNull(motivosEscolhidos);
 
         ContagemDePrazos = contagemDePrazos;
-        FatosDeModalidade = fatosDeModalidade;
+        DadosDeModalidade = dadosDeModalidade;
         TiposDeAtoUnicos = tiposDeAtoUnicos;
         Corretores = corretores;
         Protecao = protecao;
@@ -45,7 +45,7 @@ public sealed class CadastrosDaConfiguracao
     /// <summary>O calendário vigente e o fuso institucional.</summary>
     public ContextoDeContagemDePrazos ContagemDePrazos { get; }
 
-    public FatosDeModalidade FatosDeModalidade { get; }
+    public DadosDeModalidade DadosDeModalidade { get; }
 
     public TiposDeAtoUnicosPorObjeto TiposDeAtoUnicos { get; }
 
@@ -80,11 +80,11 @@ public sealed class CadastrosDaConfiguracao
     public required MunicipiosConferidosNoGeo MunicipiosDoGeo { get; init; }
 
     /// <summary>
-    /// O catálogo de fatos lido uma vez, na visão que as conferências das regras de formulário e de exigência usam: em que
-    /// fase cada fato fica conhecido e de que fatos depende cada derivado. Obrigatório para que nenhum caminho que julga a
+    /// O catálogo de dados lido uma vez, na visão que as conferências das regras de formulário e de exigência usam: em que
+    /// fase cada dado fica conhecido e de que dados depende cada derivado. Obrigatório para que nenhum caminho que julga a
     /// configuração a julgue sem ele.
     /// </summary>
-    public required CatalogoDosFatosCitados CatalogoDosFatos { get; init; }
+    public required CatalogoDosDadosCitados CatalogoDosDados { get; init; }
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 

@@ -124,7 +124,7 @@ public sealed class PrazoInterposicaoInvariantesSemanticaTests
         string texto = string.Join(' ', Invariantes());
         texto.Should().NotContain("âncora").And.NotContain("janela").And.NotContain("append-only");
         texto.Should().Contain("publicação de uma publicação prevista preliminar da própria fase");
-        texto.Should().Contain("julgamento e retificação são novos fatos");
+        texto.Should().Contain("julgamento e retificação são novos dados");
     }
 
     [Fact(DisplayName = "O documento admite horas, dias úteis e dias nos prazos, para o domínio recusar dias corridos com causa própria")]

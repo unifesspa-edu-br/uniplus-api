@@ -162,7 +162,7 @@ Registrar a camada não basta — nomear cada array de `Ordem` semântica pelo q
 | `fatosColetados` | ordem de exibição e coleta no formulário; também limita toda pré-condição a citar só fato ANTERIOR |
 | `regrasDeComprovacao` e `regrasDeComprovacao[*].itens` | posição declarada no fluxo documental — a álgebra de satisfação (grupos E/OU) é comutativa, a apresentação ao candidato não |
 | `regrasDerivacao[].regras` | ordem configurada de avaliação da derivação, incluindo qual regra é incondicional |
-| `documentosExigidos.metadadosFatos[].valoresDominioDeclarados` | ordem de apresentação das opções de um fato de seleção no formulário |
+| `documentosExigidos.metadadosDados[].valoresDominioDeclarados` | ordem de apresentação das opções de um fato de seleção no formulário |
 | `grafoDependencia.ordemTopologica` | ordem produtor→consumidor entre campo, fato e exigência — delegada ao domínio, ver E1.2 |
 
 ### E1.2 — `grafoDependencia.nos`/`arestas`/`ordemTopologica` é delegação, não uma quarta camada

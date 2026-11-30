@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 /// Os avisos do que a revisão das concessões fez às concessões e à versão anterior: a migração e a revogação, avisadas ao
 /// beneficiário uma vez por linha; as migrações que passam a aguardar o Representante do controlador, o envio de decisões com recusas e as
 /// revogações das decisões, avisados aos grupos de quem decide; e a versão anterior encerrada. Nenhum leva lista de
-/// beneficiários, motivo nem dado pessoal; o aviso nasce na transação que gravou o fato.
+/// beneficiários, motivo nem dado pessoal; o aviso nasce na transação que gravou o dado.
 /// </summary>
 public sealed class AvisosDosEfeitosDaRevisao
 {
@@ -178,12 +178,12 @@ public sealed class AvisosDosEfeitosDaRevisao
     }
 
     private async Task<IReadOnlyList<EnviarEmail>> AosGruposAsync(
-        ModeloDeAviso modelo, Guid fatoId, IEnumerable<GrupoDaGovernanca> grupos, IReadOnlyCollection<Identidade> excluidos, CancellationToken cancellationToken)
+        ModeloDeAviso modelo, Guid dadoId, IEnumerable<GrupoDaGovernanca> grupos, IReadOnlyCollection<Identidade> excluidos, CancellationToken cancellationToken)
     {
         List<DestinatarioDoAviso> destinatarios = await _grupos.ListarAsync(grupos, cancellationToken).ConfigureAwait(false);
 
         return await _emissor
-            .EmitirAsync(new PedidoDeAviso(modelo, fatoId, string.Empty, destinatarios, excluidos), cancellationToken)
+            .EmitirAsync(new PedidoDeAviso(modelo, dadoId, string.Empty, destinatarios, excluidos), cancellationToken)
             .ConfigureAwait(false);
     }
 

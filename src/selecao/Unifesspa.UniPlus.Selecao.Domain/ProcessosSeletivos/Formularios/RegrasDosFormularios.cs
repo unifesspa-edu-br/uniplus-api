@@ -15,14 +15,14 @@ public static class RegrasDosFormularios
         FormularioDeclarado declarado,
         string? titulo,
         IReadOnlyList<PaginaDoFormulario> paginas,
-        IReadOnlyList<FatoColetado>? itensDaCriacao,
+        IReadOnlyList<DadoColetado>? itensDaCriacao,
         ConsequenciaDoDescumprimento? consequenciaDaFaltaDeEnvio, JanelaDeTempo? prazoDeEnvio)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(declarado);
 
         FormularioProcesso? existente = configuracao.Coleta.FormularioDe(declarado.Codigo);
-        IReadOnlyList<FatoColetado>? itensIniciais = existente is null && itensDaCriacao is { Count: > 0 } ? itensDaCriacao : null;
+        IReadOnlyList<DadoColetado>? itensIniciais = existente is null && itensDaCriacao is { Count: > 0 } ? itensDaCriacao : null;
         IReadOnlyList<FieldError> recusas = ConferirFormulario(configuracao, declarado, titulo, paginas, itensDaCriacao: itensIniciais);
         return recusas.Count > 0
             ? Result<PlanoDoFormulario>.ValidationFailure(recusas)
@@ -41,11 +41,11 @@ public static class RegrasDosFormularios
     }
 
     private static Result<PlanoDoFormulario> MontarPlano(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<FatoColetado>? itensIniciais)
+        ConfiguracaoDeclarada configuracao, FormularioProcesso novo, FormularioProcesso? existente, IReadOnlyList<DadoColetado>? itensIniciais)
     {
         Result itens = itensIniciais is null
             ? Result.Success()
-            : RegrasDaColeta.ConferirFatosColetados(configuracao, novo, itensIniciais, []);
+            : RegrasDaColeta.ConferirDadosColetados(configuracao, novo, itensIniciais, []);
         return itens.IsFailure
             ? Result<PlanoDoFormulario>.ValidationFailure(itens.Errors)
             : Result<PlanoDoFormulario>.Success(new PlanoDoFormulario(novo, existente, MudancaDaDefinicao(configuracao, novo, existente, itensIniciais)));
@@ -55,7 +55,7 @@ public static class RegrasDosFormularios
         ConfiguracaoDeclarada configuracao,
         FormularioProcesso novo,
         FormularioProcesso? existente,
-        IReadOnlyList<FatoColetado>? itensIniciais)
+        IReadOnlyList<DadoColetado>? itensIniciais)
     {
         if (existente is not null)
         {
@@ -68,7 +68,7 @@ public static class RegrasDosFormularios
 
     /// <summary>
     /// A fase do formulário, se informada, está no cronograma; as páginas têm estrutura válida, acomodam
-    /// os itens e só citam fatos que o formulário conhece antes delas. A lista vem na posição do pedido,
+    /// os itens e só citam dados que o formulário conhece antes delas. A lista vem na posição do pedido,
     /// com nulo na página recusada: cada página montada é conferida contra as outras montadas, e o que
     /// conclui algo sobre o formulário inteiro (blocos exigidos, revisão e aceite no fim, itens, exibição
     /// pela posição) só é conferido com todas as páginas. A lista nula é a que o pedido não enviou: as regras das páginas
@@ -79,7 +79,7 @@ public static class RegrasDosFormularios
         FormularioDeclarado declarado,
         string? titulo,
         IReadOnlyList<PaginaDoFormulario?>? paginas,
-        IReadOnlyList<FatoColetado>? itensDaCriacao = null)
+        IReadOnlyList<DadoColetado>? itensDaCriacao = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(declarado);
@@ -103,13 +103,13 @@ public static class RegrasDosFormularios
     }
 
     private static List<FieldError> RecusasDasPaginas(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<FatoColetado>? itensDaCriacao) =>
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario?> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao) =>
         paginas.Any(static p => p is null)
             ? [.. EstruturaFormulario.ValidarCadaPagina(configuracao.Estrutura(declarado), [.. paginas.Select(static p => p?.Estrutura)])]
             : RecusasDoFormularioCompleto(configuracao, declarado, [.. paginas.OfType<PaginaDoFormulario>()], itensDaCriacao);
 
     private static List<FieldError> RecusasDoFormularioCompleto(
-        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<FatoColetado>? itensDaCriacao)
+        ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao)
     {
         IReadOnlyList<PaginaEstrutura> estrutura = [.. paginas.Select(static e => e.Estrutura)];
         List<FieldError> recusas = [.. EstruturaFormulario.ValidarPaginas(configuracao.Estrutura(declarado), estrutura)];
@@ -125,7 +125,7 @@ public static class RegrasDosFormularios
 
     // Os itens não estão no corpo do formulário; a recusa aponta as páginas e nomeia o item.
     private static IEnumerable<FieldError> RecusasDosItens(
-        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaEstrutura> estrutura, IReadOnlyList<FatoColetado>? itensDaCriacao) =>
+        ConfiguracaoDeclarada configuracao, FormularioProcesso? existente, IReadOnlyList<PaginaEstrutura> estrutura, IReadOnlyList<DadoColetado>? itensDaCriacao) =>
         EstruturaFormulario.ValidarItens(
             estrutura,
             itensDaCriacao is null && existente is not null ? ItensDoFormulario(configuracao, existente) : CitacoesDosFormularios.ParaEstrutura(itensDaCriacao ?? [], []),
@@ -136,9 +136,9 @@ public static class RegrasDosFormularios
     // na criação, com os que o formulário recebe ao nascer.
     private static IEnumerable<FieldError> RecusasDeExibicao(
         ConfiguracaoDeclarada configuracao, FormularioDeclarado declarado, FormularioProcesso? existente,
-        IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<FatoColetado>? itensDaCriacao)
+        IReadOnlyList<PaginaDoFormulario> paginas, IReadOnlyList<DadoColetado>? itensDaCriacao)
     {
-        FatoColetado[] itens = [.. itensDaCriacao ?? (existente is null ? [] : configuracao.Coleta.ItensDo(existente))];
+        DadoColetado[] itens = [.. itensDaCriacao ?? (existente is null ? [] : configuracao.Coleta.ItensDo(existente))];
         DependenciasDoFormulario dependencias = CitacoesDosFormularios.DependenciasDe(configuracao, declarado, itens);
         PaginaDoGrafo[] paginasDoGrafo = [.. paginas.Select(static e => e.ParaGrafo())];
         ItemDoGrafo[] itensDoGrafo = [.. itens.Select(static i => i.ParaGrafo())];

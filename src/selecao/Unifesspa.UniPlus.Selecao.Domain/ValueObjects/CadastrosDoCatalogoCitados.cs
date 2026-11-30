@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 public sealed record CadastrosDoCatalogoCitados
 {
     private readonly FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> _regras = FrozenDictionary<(string Codigo, string Versao), RegraDoCatalogoCitada>.Empty;
-    private readonly FrozenDictionary<string, DescritorFatoCandidato> _dadosDoDesempate = FrozenDictionary<string, DescritorFatoCandidato>.Empty;
+    private readonly FrozenDictionary<string, DescritorDadoCandidato> _dadosDoDesempate = FrozenDictionary<string, DescritorDadoCandidato>.Empty;
     private readonly FrozenDictionary<string, DadoDoCandidatoCitado> _dadosDoCandidato = FrozenDictionary<string, DadoDoCandidatoCitado>.Empty;
     private readonly FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida> _versoesDeTermo =
         FrozenDictionary<(string Codigo, int Numero), VersaoTermoEscolhida>.Empty;
@@ -29,7 +29,7 @@ public sealed record CadastrosDoCatalogoCitados
     /// O vocabulário de dados do candidato que o desempate por condição pode citar (ADR-0111), pelo código. Só é lido quando o documento cita
     /// essa regra; vazio recusa todo dado, o que mantém fechada a leitura que o recebeu sem o vocabulário.
     /// </summary>
-    public IReadOnlyDictionary<string, DescritorFatoCandidato> DadosDoDesempate
+    public IReadOnlyDictionary<string, DescritorDadoCandidato> DadosDoDesempate
     {
         get => _dadosDoDesempate;
         init => _dadosDoDesempate = Congelado(value);

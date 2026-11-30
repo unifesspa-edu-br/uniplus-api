@@ -27,7 +27,7 @@ public sealed class InstantesDeExpiracaoEmMicrossegundosTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
 
     private static ArquivoDaApresentacao ArquivoPendente() => ArquivoDaApresentacao.IniciarPendente(

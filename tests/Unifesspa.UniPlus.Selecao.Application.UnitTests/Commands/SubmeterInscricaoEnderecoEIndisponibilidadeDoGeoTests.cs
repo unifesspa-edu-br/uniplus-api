@@ -138,7 +138,7 @@ public sealed class SubmeterInscricaoEnderecoEIndisponibilidadeDoGeoTests
         resultado.Errors.Should().Contain(e => e.Field == "CPF" && e.Error.Code == InscricaoErrorCodes.CpfDiferenteDoDono);
     }
 
-    private static FatoColetado ObrigatorioSoParaQuemMoraEm(string municipio) => FatoColetadoDeTeste.Coletando("OUTRA_REGIAO", 7)
+    private static DadoColetado ObrigatorioSoParaQuemMoraEm(string municipio) => DadoColetadoDeTeste.Coletando("OUTRA_REGIAO", 7)
         .ComRotulo("Outra região")
         .DeTexto("LIVRE")
         .ComObrigatoriedade(Obrigatoriedade.Quando(PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar("MUNICIPIO_RESIDENCIA", Operador.Igual, JsonSerializer.SerializeToElement(municipio)).Value!)]).Value!))
@@ -170,7 +170,7 @@ public sealed class SubmeterInscricaoEnderecoEIndisponibilidadeDoGeoTests
     [Fact(DisplayName = "Campo obrigatório em definitivo e vazio conta como recusa mesmo quando uma restrição dele cita a residência que o Geo deixou indeterminada")]
     public async Task Handle_ObrigatorioVazioComRestricaoSobreAResidencia_ContaComoRecusa()
     {
-        FatoColetado doEstado = FatoColetadoDeTeste.Coletando("LOCAL_NO_ESTADO", 8)
+        DadoColetado doEstado = DadoColetadoDeTeste.Coletando("LOCAL_NO_ESTADO", 8)
             .ComRotulo("Local no estado")
             .DoTipo(TipoDeCampo.Municipio)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)

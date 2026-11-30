@@ -23,7 +23,7 @@ public static class ObterProcessoSeletivoQueryHandler
     public static async Task<Result<ProcessoSeletivoDto>> Handle(
         ObterProcessoSeletivoQuery query,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IRegistroCodecsEnvelope registroCodecs,
         CancellationToken cancellationToken)
     {
@@ -35,18 +35,18 @@ public static class ObterProcessoSeletivoQueryHandler
             .ConfigureAwait(false);
         return processo is null
             ? Result<ProcessoSeletivoDto>.Failure(AcessoAoProcesso.NaoEncontrado())
-            : await ProjetarAsync(processo, processoSeletivoRepository, fatoCandidatoReader, registroCodecs, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(processo, processoSeletivoRepository, dadoCandidatoReader, registroCodecs, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<ProcessoSeletivoDto>> ProjetarAsync(
         ProcessoSeletivo processo,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IRegistroCodecsEnvelope registroCodecs,
         CancellationToken cancellationToken)
     {
         Result<QuantidadesDosDadosCitados> quantidades = await QuantidadesDosDadosDoProcesso
-            .DoProcessoAsync(processo, processoSeletivoRepository, fatoCandidatoReader, registroCodecs, cancellationToken)
+            .DoProcessoAsync(processo, processoSeletivoRepository, dadoCandidatoReader, registroCodecs, cancellationToken)
             .ConfigureAwait(false);
         return quantidades.IsFailure
             ? Result<ProcessoSeletivoDto>.Failure(quantidades.Error!)

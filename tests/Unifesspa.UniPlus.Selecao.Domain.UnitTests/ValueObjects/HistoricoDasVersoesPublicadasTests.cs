@@ -19,12 +19,12 @@ public sealed class HistoricoDasVersoesPublicadasTests
         HistoricoDasVersoesPublicadas.AntesDaPrimeiraPublicacao.Garante(Codigo, "DADO").Should().BeTrue();
 
     [Fact]
-    public void Garante_HistoricoLido_UsaOsFatos()
+    public void Garante_HistoricoLido_UsaOsDados()
     {
         FormularioProcesso formulario = LigacaoAoFormulario.FormularioNoPapel(PapelDoFormularioDeTeste.Inscricao);
-        FatoColetado item = FatoColetadoDeTeste.Coletando("DADO", 0).Construir().Em(formulario);
-        FatosDasVersoesPublicadas fatos = VersoesPublicadasDeTeste.SemEixosCongelados([VersoesPublicadasDeTeste.Versao([formulario], [item])]);
-        HistoricoDasVersoesPublicadas historico = HistoricoDasVersoesPublicadas.Lido(fatos);
+        DadoColetado item = DadoColetadoDeTeste.Coletando("DADO", 0).Construir().Em(formulario);
+        DadosDasVersoesPublicadas dados = VersoesPublicadasDeTeste.SemEixosCongelados([VersoesPublicadasDeTeste.Versao([formulario], [item])]);
+        HistoricoDasVersoesPublicadas historico = HistoricoDasVersoesPublicadas.Lido(dados);
 
         historico.Garante(Codigo, "DADO").Should().BeTrue();
         historico.Garante(Codigo, "AUSENTE").Should().BeFalse();
@@ -41,12 +41,12 @@ public sealed class HistoricoDasVersoesPublicadasTests
         historico.Falha.Should().Be(falha);
     }
     [Fact]
-    public void PendenciaDeFatoJaColetadoRemovido_HistoricoIlegivel_DevolveFalha()
+    public void PendenciaDeDadoJaColetadoRemovido_HistoricoIlegivel_DevolveFalha()
     {
         DomainError falha = new("Historico.Ilegivel", "Histórico ilegível");
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar();
 
-        PendenciasDosFormularios.PendenciaDeFatoJaColetadoRemovido(processo.Declaracao(), HistoricoDasVersoesPublicadas.Ilegivel(falha))
+        PendenciasDosFormularios.PendenciaDeDadoJaColetadoRemovido(processo.Declaracao(), HistoricoDasVersoesPublicadas.Ilegivel(falha))
             .Should().Be(falha);
     }
 }

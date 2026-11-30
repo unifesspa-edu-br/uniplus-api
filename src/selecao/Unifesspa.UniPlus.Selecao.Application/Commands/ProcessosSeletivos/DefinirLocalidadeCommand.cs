@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 
 /// <summary>
 /// Redeclara o município cujo calendário rege a contagem dos prazos do certame
-/// (UNI-REQ-0111). Ao contrário da referência temporal de fatos, não há remoção por
+/// (UNI-REQ-0111). Ao contrário da referência temporal de dados, não há remoção por
 /// ausência: a localidade existe desde a criação do processo e só pode ser trocada por
 /// outra — um processo sem ela não é estado representável.
 /// </summary>

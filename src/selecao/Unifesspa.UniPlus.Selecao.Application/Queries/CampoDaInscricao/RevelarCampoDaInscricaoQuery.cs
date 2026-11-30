@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// </summary>
 /// <param name="ProcessoSeletivoId">O processo da rota.</param>
 /// <param name="InscricaoId">A inscrição.</param>
-/// <param name="FatoCodigo">O código do fato, que não é dado pessoal.</param>
+/// <param name="DadoCodigo">O código do dado, que não é dado pessoal.</param>
 /// <param name="Ocorrencia">O identificador da ocorrência do grupo, quando o campo está num grupo.</param>
-public sealed record RevelarCampoDaInscricaoQuery(Guid ProcessoSeletivoId, Guid InscricaoId, string FatoCodigo, string? Ocorrencia)
+public sealed record RevelarCampoDaInscricaoQuery(Guid ProcessoSeletivoId, Guid InscricaoId, string DadoCodigo, string? Ocorrencia)
     : IQuery<Result<CampoReveladoDto>>;

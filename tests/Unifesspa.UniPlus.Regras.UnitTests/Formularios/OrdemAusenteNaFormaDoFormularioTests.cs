@@ -45,25 +45,25 @@ public sealed class OrdemAusenteNaFormaDoFormularioTests
     [Fact(DisplayName = "O conjunto básico mescla itens e grupos sem ordem sem falhar, e deixa a ausência para a recusa")]
     public void ConjuntoBasico_OrdemAusente_NaoFalhaEMantemAAusencia()
     {
-        FatoColetadoInput semOrdem = EntradaDoFatoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir() with { Ordem = null };
+        DadoColetadoInput semOrdem = EntradaDoDadoColetadoDeTeste.Coletando("DECLARA_IRPF_MEMBRO_FAMILIA").ComRotulo("Declara imposto de renda").DoTipo("SIM_OU_NAO").Construir() with { Ordem = null };
 
-        (IReadOnlyList<FatoColetadoInput> itens, _, _) =
+        (IReadOnlyList<DadoColetadoInput> itens, _, _) =
             ConjuntoBasicoDaInscricao.MesclarItens([semOrdem], [], ConjuntoBasicoDaInscricao.Referencia([]));
 
-        itens.Single(static i => i.FatoCodigo == "DECLARA_IRPF_MEMBRO_FAMILIA").Ordem.Should().BeNull();
+        itens.Single(static i => i.DadoCodigo == "DECLARA_IRPF_MEMBRO_FAMILIA").Ordem.Should().BeNull();
     }
 
     [Fact(DisplayName = "O item básico igual à referência, mas sem ordem, não é coberto pela ordem da referência")]
     public void ConjuntoBasico_BasicoSemOrdem_MantemAAusenciaParaARecusa()
     {
-        FatoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
+        DadoColetadoInput nome = ConjuntoBasicoDaInscricao.Itens[0];
 
-        (IReadOnlyList<FatoColetadoInput> itens, _, List<FieldError> erros) =
+        (IReadOnlyList<DadoColetadoInput> itens, _, List<FieldError> erros) =
             ConjuntoBasicoDaInscricao.MesclarItens([nome with { Ordem = null }], [], ConjuntoBasicoDaInscricao.Itens);
 
         erros.Should().BeEmpty();
-        itens.Where(i => i.FatoCodigo == nome.FatoCodigo).Should().ContainSingle().Which.Ordem.Should().BeNull();
-        FormaDoItem.ValidarFormaBasica(nome.FatoCodigo, itens.Single(i => i.FatoCodigo == nome.FatoCodigo).Ordem, nome.Apresentacao!.Rotulo)
+        itens.Where(i => i.DadoCodigo == nome.DadoCodigo).Should().ContainSingle().Which.Ordem.Should().BeNull();
+        FormaDoItem.ValidarFormaBasica(nome.DadoCodigo, itens.Single(i => i.DadoCodigo == nome.DadoCodigo).Ordem, nome.Apresentacao!.Rotulo)
             .Should().ContainSingle().Which.Error.Code.Should().Be(CodigosDeValidacao.Obrigatorio);
     }
 }

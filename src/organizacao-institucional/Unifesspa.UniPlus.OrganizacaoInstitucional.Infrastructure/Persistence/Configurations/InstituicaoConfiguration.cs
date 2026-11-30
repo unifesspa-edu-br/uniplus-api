@@ -27,7 +27,7 @@ internal sealed class InstituicaoConfiguration : IEntityTypeConfiguration<Instit
         // sem ela, qualquer caminho de escrita (SQL de carga, correção manual) poderia
         // gravar instituicao_unica = false e burlar o índice único parcial — duas
         // Instituições vivas (uma true, uma false) passariam. Com o CHECK, a coluna
-        // só admite true, então o índice único parcial garante de fato uma só Instituição.
+        // só admite true, então o índice único parcial garante de dado uma só Instituição.
         builder.ToTable("instituicoes", t =>
         {
             t.HasCheckConstraint("ck_instituicoes_instituicao_unica", "instituicao_unica = true");

@@ -16,7 +16,7 @@ public sealed class RequiresIdempotencyKeyAttribute : Attribute
     /// (teto de 24h, ADR-0027) — tipos de atributo não aceitam <c>int?</c>,
     /// então <c>-1</c> é o sentinel de "não configurado" (nenhum TTL real é
     /// negativo). Existe para o caso em que a resposta cacheada carrega um
-    /// artefato com validade própria mais curta que 24h (ex.: URL
+    /// artedado com validade própria mais curta que 24h (ex.: URL
     /// pre-assinada de upload) — sem o override, um replay depois da URL
     /// expirar devolveria uma URL inutilizável, sem meio do cliente reobter
     /// uma válida sem gerar outro registro pendente com nova Idempotency-Key.

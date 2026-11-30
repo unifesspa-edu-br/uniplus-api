@@ -24,16 +24,16 @@ public sealed class FormularioDoProcessoNoModeloTests
     }
 
     [Theory(DisplayName = "Dado, grupo e termo pertencem a um formulário e saem com ele")]
-    [InlineData(typeof(FatoColetado))]
+    [InlineData(typeof(DadoColetado))]
     [InlineData(typeof(GrupoColetado))]
     [InlineData(typeof(TermoExigidoFormulario))]
     public void Item_Formulario_EObrigatorioEEmCascata(Type entidade)
     {
         IEntityType tipo = ModeloDaSelecao.Entidade(entidade);
 
-        tipo.FindProperty(nameof(FatoColetado.FormularioId))!.IsNullable.Should().BeFalse();
+        tipo.FindProperty(nameof(DadoColetado.FormularioId))!.IsNullable.Should().BeFalse();
         IForeignKey chave = tipo.GetForeignKeys().Single(static f => f.PrincipalEntityType.ClrType == typeof(FormularioProcesso));
-        chave.Properties.Select(static p => p.Name).Should().Equal(nameof(FatoColetado.FormularioId));
+        chave.Properties.Select(static p => p.Name).Should().Equal(nameof(DadoColetado.FormularioId));
         chave.DeleteBehavior.Should().Be(DeleteBehavior.Cascade);
     }
 
@@ -50,10 +50,10 @@ public sealed class FormularioDoProcessoNoModeloTests
     [Fact(DisplayName = "A ordem do dado é única dentro do formulário, fora dos grupos")]
     public void Dado_Ordem_EUnicaNoFormularioForaDosGrupos()
     {
-        IIndex indice = ModeloDaSelecao.Entidade(typeof(FatoColetado)).GetIndexes().Single(static i => i.GetDatabaseName() == "ux_dados_dos_formularios_formulario_ordem");
+        IIndex indice = ModeloDaSelecao.Entidade(typeof(DadoColetado)).GetIndexes().Single(static i => i.GetDatabaseName() == "ux_dados_dos_formularios_formulario_ordem");
 
         indice.IsUnique.Should().BeTrue();
-        indice.Properties.Select(static p => p.Name).Should().Equal(nameof(FatoColetado.FormularioId), nameof(FatoColetado.Ordem));
+        indice.Properties.Select(static p => p.Name).Should().Equal(nameof(DadoColetado.FormularioId), nameof(DadoColetado.Ordem));
         indice.GetFilter().Should().Be("grupo_coletado_id IS NULL");
     }
 }

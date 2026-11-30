@@ -60,9 +60,9 @@ public sealed class EnvelopeReidratado
     private static DadosDeCatalogoDaConfiguracaoPublicada CompletarDadosDeCatalogo(DadosDeCatalogoDaConfiguracaoPublicada dados) => dados with
     {
         AgregadosDosGrupos = dados.AgregadosDosGrupos ?? [],
-        ApresentacaoDosPressupostos = dados.ApresentacaoDosPressupostos ?? new Dictionary<string, ApresentacaoDoFato>(StringComparer.Ordinal),
+        ApresentacaoDosPressupostos = dados.ApresentacaoDosPressupostos ?? new Dictionary<string, ApresentacaoDoDado>(StringComparer.Ordinal),
         TiposDeAtoCongelados = dados.TiposDeAtoCongelados ?? new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal),
-        FatosDerivadosCongelados = dados.FatosDerivadosCongelados ?? new Dictionary<string, FatoDerivadoCongelado>(StringComparer.Ordinal),
+        DadosDerivadosCongelados = dados.DadosDerivadosCongelados ?? new Dictionary<string, DadoDerivadoCongelado>(StringComparer.Ordinal),
     };
 }
 

@@ -82,7 +82,7 @@ public sealed class EnvelopeCodecTiposRegrasEColunasTests
             Definir(envelope, "criteriosDesempate.3.parametros.valor", "   "));
 
         resultado.IsFailure.Should().BeTrue(
-            "um valor em branco no predicado de fato faria round-trip PERFEITO e restauraria um desempate que não decide nada");
+            "um valor em branco no predicado de dado faria round-trip PERFEITO e restauraria um desempate que não decide nada");
         resultado.Error!.Code.Should().Be("CondicaoDnf.FormaIncoerenteComOperador");
     }
 

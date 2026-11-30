@@ -10,10 +10,10 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 public sealed class EditalEDerivacaoRecusadosNoEnvelopeTests
 {
     [Fact]
-    public void LerApresentacao_FatoRepetido_NaoRepeteValor()
+    public void LerApresentacao_DadoRepetido_NaoRepeteValor()
     {
-        const string valor = "ExemploFatoRepetido";
-        JsonObject documento = new() { ["dadosCitadosSemPergunta"] = new JsonArray(Fato(valor), Fato(valor)) };
+        const string valor = "ExemploDadoRepetido";
+        JsonObject documento = new() { ["dadosCitadosSemPergunta"] = new JsonArray(Dado(valor), Dado(valor)) };
         LeitorEnvelope leitor = new();
         LeituraDoEdital.LerApresentacaoDosPressupostos(leitor, documento);
         Conferir(leitor.Falha<object>().Errors.Should().ContainSingle().Subject, valor, "dadosCitadosSemPergunta");
@@ -24,14 +24,14 @@ public sealed class EditalEDerivacaoRecusadosNoEnvelopeTests
     {
         const string valor = "ExemploVersaoDesconhecida";
         JsonObject documento = new() { ["versaoDasRegrasDeCalculo"] = valor };
-        BlocoDeFatosEDerivacao bloco = new([], [], [], documento["versaoDasRegrasDeCalculo"]!.GetValue<string>());
-        DomainError erro = LeituraDaDerivacao.ValidarBlocoDeFatosEDerivacao(bloco, [], [], [], [], documento)!;
+        BlocoDeDadosEDerivacao bloco = new([], [], [], documento["versaoDasRegrasDeCalculo"]!.GetValue<string>());
+        DomainError erro = LeituraDaDerivacao.ValidarBlocoDeDadosEDerivacao(bloco, [], [], [], [], documento)!;
         LeitorEnvelope leitor = new();
         leitor.Propagar<object>(erro);
         Conferir(leitor.Falha<object>().Errors.Should().ContainSingle().Subject, valor, "versaoDasRegrasDeCalculo");
     }
 
-    private static JsonObject Fato(string valor) => new() { ["codigoDoDado"] = valor, ["rotulo"] = "Dado", ["tipoDeCampo"] = null };
+    private static JsonObject Dado(string valor) => new() { ["codigoDoDado"] = valor, ["rotulo"] = "Dado", ["tipoDeCampo"] = null };
 
     private static void Conferir(FieldError causa, string valor, string caminho)
     {

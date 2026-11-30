@@ -12,13 +12,13 @@ public sealed class CausasDaExibicaoNoEnvelopeTests
     [InlineData(false, true)]
     [InlineData(false, false)]
     [InlineData(true, false)]
-    public void LerFatosColetados_ExibicaoInvalida_PropagaCausas(bool separadas, bool unica)
+    public void LerDadosColetados_ExibicaoInvalida_PropagaCausas(bool separadas, bool unica)
     {
-        JsonObject fato = Fato();
-        fato["exibicao"] = CondicoesNoEnvelope.Invalidas(separadas, unica);
-        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(fato) };
+        JsonObject dado = Dado();
+        dado["exibicao"] = CondicoesNoEnvelope.Invalidas(separadas, unica);
+        JsonObject documento = new() { ["dadosDosFormularios"] = new JsonArray(dado) };
         LeitorEnvelope leitor = new();
-        LeituraDosFatos.LerFatosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
+        LeituraDosDados.LerDadosColetados(leitor, documento, FormulariosDoDocumentoDeTeste.ComFormularios());
         CondicoesNoEnvelope.Conferir(documento, leitor, "dadosDosFormularios[0].exibicao", separadas, unica);
     }
 
@@ -37,7 +37,7 @@ public sealed class CausasDaExibicaoNoEnvelopeTests
         CondicoesNoEnvelope.Conferir(documento, leitor, "gruposDosFormularios[0].exibicao", separadas, unica);
     }
 
-    private static JsonObject Fato() => JsonNode.Parse("""
+    private static JsonObject Dado() => JsonNode.Parse("""
         {"ajuda":null,"classificacaoProtecao":"PESSOAL","codigoDoDado":"DADO","componenteExibicao":null,
         "descricao":"Descrição","exibicao":null,"formularioCodigo":"INSCRICAO","finalidadeTratamento":"Finalidade",
         "formato":"LIVRE","hipoteseLegal":"CUMPRIMENTO_OBRIGACAO_LEGAL","impedimento":null,

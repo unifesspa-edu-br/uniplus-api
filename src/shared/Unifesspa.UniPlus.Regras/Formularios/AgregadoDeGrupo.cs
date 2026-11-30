@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
 /// <summary>O que um agregado faz com as ocorrências de um grupo repetível.</summary>
-[DescricaoDoContrato("O que o fato agregado calcula a partir das ocorrências de um grupo repetível.")]
+[DescricaoDoContrato("O que o dado agregado calcula a partir das ocorrências de um grupo repetível.")]
 public enum OperacaoAgregado
 {
     /// <summary>Verdadeiro quando alguma ocorrência respondeu verdadeiro: "existe membro que…".</summary>
@@ -26,16 +26,16 @@ public enum OperacaoAgregado
 }
 
 /// <summary>
-/// O fato agregado sobre um grupo repetível (UNI-REQ-0146, UNI-REQ-0075, ADR-0138): calculado por
-/// mecanismo genérico a partir do fato de membro que ele aponta, o único jeito de uma regra de fora
-/// do grupo depender das ocorrências. A operação sai do domínio do fato de membro — booleano dá
+/// O dado agregado sobre um grupo repetível (UNI-REQ-0146, UNI-REQ-0075, ADR-0138): calculado por
+/// mecanismo genérico a partir do dado de membro que ele aponta, o único jeito de uma regra de fora
+/// do grupo depender das ocorrências. A operação sai do domínio do dado de membro — booleano dá
 /// <see cref="OperacaoAgregado.Existe"/>, categórico dá <see cref="OperacaoAgregado.ValoresPresentes"/>
-/// — e o agregado não tem valores próprios: os do categórico são os do fato de membro.
+/// — e o agregado não tem valores próprios: os do categórico são os do dado de membro.
 /// </summary>
 public static class AgregadoDeGrupo
 {
     /// <summary>
-    /// A operação do agregado sobre um fato de membro do domínio dado; nula quando o domínio não se resume, como nos
+    /// A operação do agregado sobre um dado de membro do domínio dado; nula quando o domínio não se resume, como nos
     /// demais domínios.
     /// </summary>
     public static OperacaoAgregado? OperacaoDoDominio(TipoDoDado? tipo) => tipo switch
@@ -49,26 +49,26 @@ public static class AgregadoDeGrupo
     /// O agregado no estado do grupo, como o derivado por regra: grupo oculto ou não informado não
     /// contribui, e o agregado resolve vazio — <c>EXISTE</c> falso, <c>VALORES_PRESENTES</c> sem
     /// valor; grupo pendente deixa o agregado pendente; grupo resolvido agrega as ocorrências, e a
-    /// ocorrência em que o fato de membro não se aplica ou não foi informado não contribui.
+    /// ocorrência em que o dado de membro não se aplica ou não foi informado não contribui.
     /// </summary>
-    public static FatoResolvido Calcular(AvaliacaoGrupo grupo, string fatoDeMembro, OperacaoAgregado operacao)
+    public static DadoResolvido Calcular(AvaliacaoGrupo grupo, string dadoDeMembro, OperacaoAgregado operacao)
     {
         ArgumentNullException.ThrowIfNull(grupo);
-        ArgumentException.ThrowIfNullOrWhiteSpace(fatoDeMembro);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dadoDeMembro);
         if (!Enum.IsDefined(operacao))
         {
             throw new ArgumentOutOfRangeException(nameof(operacao), operacao, "A operação do agregado não é conhecida.");
         }
 
-        return grupo.Estado == EstadoFato.Indeterminado
-            ? FatoResolvido.Indeterminado()
-            : FatoResolvido.Resolvido(Agregar(RespostasDoMembro(grupo, fatoDeMembro), operacao));
+        return grupo.Estado == EstadoDado.Indeterminado
+            ? DadoResolvido.Indeterminado()
+            : DadoResolvido.Resolvido(Agregar(RespostasDoMembro(grupo, dadoDeMembro), operacao));
     }
 
-    private static List<JsonElement> RespostasDoMembro(AvaliacaoGrupo grupo, string fatoDeMembro) =>
-        grupo.Estado == EstadoFato.Resolvido
+    private static List<JsonElement> RespostasDoMembro(AvaliacaoGrupo grupo, string dadoDeMembro) =>
+        grupo.Estado == EstadoDado.Resolvido
             ? [.. grupo.Ocorrencias
-                .Select(o => o.Fatos.TryGetValue(fatoDeMembro, out FatoResolvido? fato) ? fato.Valor : null)
+                .Select(o => o.Dados.TryGetValue(dadoDeMembro, out DadoResolvido? dado) ? dado.Valor : null)
                 .OfType<JsonElement>()]
             : [];
 

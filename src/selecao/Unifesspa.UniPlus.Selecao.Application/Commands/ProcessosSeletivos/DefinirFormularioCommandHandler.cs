@@ -19,8 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 
 /// <summary>
 /// Monta as páginas com as recusas acumuladas por página (ADR-0125) e entrega ao processo, que confere
-/// a estrutura do formulário, a fase, os itens já definidos e os fatos que a exibição de cada seção
-/// cita. A semântica da exibição (fato do catálogo, operador e valor do domínio) é conferida aqui,
+/// a estrutura do formulário, a fase, os itens já definidos e os dados que a exibição de cada seção
+/// cita. A semântica da exibição (dado do catálogo, operador e valor do domínio) é conferida aqui,
 /// contra o catálogo.
 /// </summary>
 public static class DefinirFormularioCommandHandler
@@ -28,27 +28,27 @@ public static class DefinirFormularioCommandHandler
     public static async Task<Result> Handle(
         DefinirFormularioCommand command,
         IProcessoSeletivoRepository processoSeletivoRepository,
-        IFatoCandidatoReader fatoCandidatoReader,
+        IDadoCandidatoReader dadoCandidatoReader,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
-        ArgumentNullException.ThrowIfNull(fatoCandidatoReader);
+        ArgumentNullException.ThrowIfNull(dadoCandidatoReader);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         Result<ProcessoSeletivo> obtido = await ProcessoSeletivoEmEdicao
             .ObterAsync(processoSeletivoRepository, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return obtido.IsFailure
             ? Result.Failure(obtido.Error!)
-            : await DefinirESalvarAsync(command, obtido.Value!, fatoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
+            : await DefinirESalvarAsync(command, obtido.Value!, dadoCandidatoReader, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result> DefinirESalvarAsync(
-        DefinirFormularioCommand command, ProcessoSeletivo processo, IFatoCandidatoReader fatoCandidatoReader, IUnitOfWork unitOfWork,
+        DefinirFormularioCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        Result definido = await DefinirAsync(command, processo, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        Result definido = await DefinirAsync(command, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
         if (definido.IsSuccess)
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -58,7 +58,7 @@ public static class DefinirFormularioCommandHandler
     }
 
     private static async Task<Result> DefinirAsync(
-        DefinirFormularioCommand command, ProcessoSeletivo processo, IFatoCandidatoReader fatoCandidatoReader, CancellationToken cancellationToken)
+        DefinirFormularioCommand command, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
     {
         Result<CodigoDoFormulario> codigo = CodigoDoFormulario.Criar(command.FormularioCodigo);
         if (codigo.IsFailure)
@@ -67,15 +67,15 @@ public static class DefinirFormularioCommandHandler
         }
 
         (FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao) = FormularioDeclarado.Declarar(codigo.Value!, command.FaseId, command.Obrigatorio);
-        return await LerEGravarAsync(command, declarado, recusasDaDeclaracao, processo, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        return await LerEGravarAsync(command, declarado, recusasDaDeclaracao, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>As recusas da declaração, as das páginas e as da estrutura acumulam no mesmo <c>errors[]</c>, nessa ordem (ADR-0125).</summary>
     private static async Task<Result> LerEGravarAsync(
         DefinirFormularioCommand command, FormularioDeclarado declarado, List<FieldError> recusasDaDeclaracao, ProcessoSeletivo processo,
-        IFatoCandidatoReader fatoCandidatoReader, CancellationToken cancellationToken)
+        IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
     {
-        FormularioLido lido = await LerAsync(command, declarado, processo, fatoCandidatoReader, cancellationToken).ConfigureAwait(false);
+        FormularioLido lido = await LerAsync(command, declarado, processo, dadoCandidatoReader, cancellationToken).ConfigureAwait(false);
         return recusasDaDeclaracao.Count > 0 || lido.Erros.Count > 0 || lido.RecusasDoVinculoNovo.Count > 0
             ? Result.ValidationFailure([.. recusasDaDeclaracao, .. lido.Erros, .. ConferirEstrutura(command, declarado, processo, lido), .. lido.RecusasDoVinculoNovo])
             : Gravar(command, declarado, processo, lido);
@@ -87,7 +87,7 @@ public static class DefinirFormularioCommandHandler
     /// básicos, a primeira: o que nasce agora nasce também com os itens dela.
     /// </summary>
     private static async Task<FormularioLido> LerAsync(
-        DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, IFatoCandidatoReader fatoCandidatoReader, CancellationToken cancellationToken)
+        DefinirFormularioCommand command, FormularioDeclarado declarado, ProcessoSeletivo processo, IDadoCandidatoReader dadoCandidatoReader, CancellationToken cancellationToken)
     {
         bool guardaOConjuntoBasico = ConjuntoBasicoNaInscricao.Guarda(processo.Declaracao(), declarado);
         (IReadOnlyList<PaginaDoFormularioInput>? entradas, List<FieldError> daSecao) = guardaOConjuntoBasico && command.Paginas is { } enviadas
@@ -95,8 +95,8 @@ public static class DefinirFormularioCommandHandler
             : (command.Paginas, []);
         PaginasDoFormularioLidas lidas = EscritaDasPaginasDoFormulario.Ler(entradas);
         bool criaInscricao = guardaOConjuntoBasico && processo.Declaracao().Coleta.FormularioDe(declarado.Codigo) is null;
-        IReadOnlyList<FatoCandidatoView> catalogo = criaInscricao || lidas.Exibicoes.Any(static e => e is not null)
-            ? await fatoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)
+        IReadOnlyList<DadoCandidatoView> catalogo = criaInscricao || lidas.Exibicoes.Any(static e => e is not null)
+            ? await dadoCandidatoReader.ListarAsync(cancellationToken).ConfigureAwait(false)
             : [];
         return LerContraOCatalogo(command, declarado, processo, new PaginasEmLeitura(lidas, daSecao, criaInscricao), ContextoDoCatalogo.De(processo, catalogo));
     }
@@ -107,15 +107,15 @@ public static class DefinirFormularioCommandHandler
         Result<ConsequenciaDoDescumprimento?> consequencia = LeituraDaConsequenciaDaFaltaDeEnvio.Ler(command.ConsequenciaDaFaltaDeEnvio, declarado.Codigo);
         List<FieldError> erros = [.. paginas.DaSecao, .. paginas.Lidas.Erros, .. EscritaDasPaginasDoFormulario.ConferirExibicoes(paginas.Lidas, contexto), .. consequencia.Errors];
         ItensLidos? lidosDaCriacao = paginas.CriaInscricao ? LeituraDosItensDoFormulario.Ler(ConjuntoBasicoDaInscricao.Itens, contexto) : null;
-        List<FatoColetado>? itensDaCriacao = lidosDaCriacao is null ? null : ResolverItensDaCriacao(lidosDaCriacao, contexto, erros);
+        List<DadoColetado>? itensDaCriacao = lidosDaCriacao is null ? null : ResolverItensDaCriacao(lidosDaCriacao, contexto, erros);
         return new FormularioLido(
             paginas.Lidas, itensDaCriacao, erros, consequencia.Value,
             RecusasDoVinculoNovo(processo, contexto, paginas.Lidas, lidosDaCriacao));
     }
 
-    private static List<FatoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)
+    private static List<DadoColetado> ResolverItensDaCriacao(ItensLidos lidos, ContextoDoCatalogo contexto, List<FieldError> erros)
     {
-        (List<FatoColetado> basicos, List<FieldError> errosDosBasicos) = EscritaDosItens.Resolver(lidos, contexto);
+        (List<DadoColetado> basicos, List<FieldError> errosDosBasicos) = EscritaDosItens.Resolver(lidos, contexto);
         erros.AddRange(errosDosBasicos);
         return basicos;
     }
@@ -126,12 +126,12 @@ public static class DefinirFormularioCommandHandler
     /// </summary>
     private static List<FieldError> RecusasDoVinculoNovo(ProcessoSeletivo processo, ContextoDoCatalogo contexto, PaginasDoFormularioLidas lidas, ItensLidos? criacao) =>
         [.. ConferenciaDeVinculoNovo.Conferir(
-            contexto.Fatos,
+            contexto.Dados,
             ReferenciasVivas.Vinculos(processo.Declaracao()),
-            VinculosDeFatos.De(
+            VinculosDeDados.De(
                 criacao?.CodigosEnviados ?? [],
                 lidas.Exibicoes.SelectMany(static e => e?.Clausulas ?? []).SelectMany(static c => c.Condicoes).Concat(criacao?.CondicoesLidas ?? [])
-                    .Select(static c => (c.Fato, c.Valor)))).Errors];
+                    .Select(static c => (c.Dado, c.Valor)))).Errors];
 
     /// <summary>
     /// As recusas do formulário somam-se às das páginas (ADR-0125). Cada página montada é conferida contra as outras na posição
@@ -161,7 +161,7 @@ public static class DefinirFormularioCommandHandler
     /// novo ao catálogo.
     /// </summary>
     private sealed record FormularioLido(
-        PaginasDoFormularioLidas Paginas, List<FatoColetado>? ItensDaCriacao, List<FieldError> Erros,
+        PaginasDoFormularioLidas Paginas, List<DadoColetado>? ItensDaCriacao, List<FieldError> Erros,
         ConsequenciaDoDescumprimento? ConsequenciaDaFaltaDeEnvio, List<FieldError> RecusasDoVinculoNovo);
 }
 

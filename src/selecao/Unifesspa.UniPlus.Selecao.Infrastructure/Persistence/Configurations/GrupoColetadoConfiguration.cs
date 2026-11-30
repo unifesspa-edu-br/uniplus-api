@@ -61,11 +61,11 @@ public sealed class GrupoColetadoConfiguration : IEntityTypeConfiguration<GrupoC
 
         builder.Ignore(g => g.Ocorrencias);
         builder.Ignore(g => g.Regras);
-        builder.Ignore(g => g.FatosCitados);
+        builder.Ignore(g => g.DadosCitados);
         builder.Ignore(g => g.Condicoes);
 
-        // O código do grupo é único no processo, como o do fato; a ordem que ele compartilha com os
-        // itens do formulário é invariante do agregado, conferida em DefinirFatosColetados.
+        // O código do grupo é único no processo, como o do dado; a ordem que ele compartilha com os
+        // itens do formulário é invariante do agregado, conferida em DefinirDadosColetados.
         builder.HasIndex(g => new { g.ProcessoSeletivoId, g.Codigo })
             .IsUnique()
             .HasDatabaseName("ux_grupos_dos_formularios_processo_codigo");

@@ -23,7 +23,7 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
     private static readonly TimeSpan UmMicrossegundo = TimeSpan.FromTicks(10);
 
     private static IReadOnlyList<FieldError> Conferir(FaseCronograma[] fasesDaBase, FaseCronograma[] fasesNovas, FasesIniciadas iniciadas) =>
-        ConferenciaDosPrazosDaRetificacao.Conferir(fasesNovas, [], new AndamentoDasFases(fasesDaBase, [], Fatos(iniciadas)));
+        ConferenciaDosPrazosDaRetificacao.Conferir(fasesNovas, [], new AndamentoDasFases(fasesDaBase, [], Dados(iniciadas)));
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));
@@ -43,11 +43,11 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
         FaseCronograma prova = Fase(1, "PROVA", (Passado, Passado.AddDays(5)), produtos: [definitivo]);
         FaseCronograma resultado = Fase(2, "RESULTADO");
         FasesIniciadas iniciadas = Iniciadas(prova, resultado);
-        FatosDaExecucao fatos = Fatos(iniciadas, Item(prova, definitivo));
+        DadosDaExecucao dados = Dados(iniciadas, Item(prova, definitivo));
 
-        ConferenciaDosPrazosDaRetificacao.Conferir([prova, resultado], [], new AndamentoDasFases([prova, resultado], [], fatos)).Should().BeEmpty();
+        ConferenciaDosPrazosDaRetificacao.Conferir([prova, resultado], [], new AndamentoDasFases([prova, resultado], [], dados)).Should().BeEmpty();
         Recusas(ConferenciaDosPrazosDaRetificacao.Conferir(
-            [ComJanela(prova, Passado.AddDays(1), Passado.AddDays(9)), resultado], [], new AndamentoDasFases([prova, resultado], [], fatos))).Should().Equal(
+            [ComJanela(prova, Passado.AddDays(1), Passado.AddDays(9)), resultado], [], new AndamentoDasFases([prova, resultado], [], dados))).Should().Equal(
             ("fases[0].inicio", RetificacaoErrorCodes.FaseConcluidaAlterada),
             ("fases[0].fim", RetificacaoErrorCodes.FaseConcluidaAlterada));
     }
@@ -275,10 +275,10 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
         FaseCronograma inscricao = Fase(1, "INSCRICAO", (Passado, Passado.AddDays(5)));
         FaseCronograma prova = Fase(2, "PROVA", (Passado, Passado.AddDays(5)), produtos: [definitivo]);
         FaseCronograma resultado = Fase(3, "RESULTADO");
-        FatosDaExecucao fatos = Fatos(Iniciadas(inscricao, prova, resultado), Item(prova, definitivo));
+        DadosDaExecucao dados = Dados(Iniciadas(inscricao, prova, resultado), Item(prova, definitivo));
 
         Recusas(ConferenciaDosPrazosDaRetificacao.Conferir(
-            [resultado, ComJanela(prova, Passado, Passado.AddDays(9)), inscricao], [], new AndamentoDasFases([inscricao, prova, resultado], [], fatos))).Should().Equal(
+            [resultado, ComJanela(prova, Passado, Passado.AddDays(9)), inscricao], [], new AndamentoDasFases([inscricao, prova, resultado], [], dados))).Should().Equal(
             ("fases[1].fim", RetificacaoErrorCodes.FaseConcluidaAlterada));
     }
 
@@ -296,7 +296,7 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
         EtapaProcesso iniciada = EtapaComJanela("Prova objetiva", Passado, 2);
         EtapaProcesso porComecar = EtapaComJanela("Prova discursiva", Instante.AddDays(5), 1);
         FasesIniciadas iniciadas = new([], etapas: [new EtapaIniciada(iniciada.Id, iniciada.Nome, NaVersaoVigente: true)]);
-        AndamentoDasFases andamento = new([], [iniciada, porComecar], Fatos(iniciadas));
+        AndamentoDasFases andamento = new([], [iniciada, porComecar], Dados(iniciadas));
 
         ConferenciaDosPrazosDaRetificacao.Conferir([], [CopiaComInicio(iniciada, Passado.AddDays(2)), CopiaComInicio(porComecar, Instante.AddDays(9))], andamento)
             .Select(static r => (r.Field, r.Error.Code)).Should().Equal(
@@ -308,7 +308,7 @@ public sealed class ConferenciaDosPrazosDaRetificacaoTests
     public void Etapa_InicioAlterado_MensagemSemONomeDigitado()
     {
         EtapaProcesso iniciada = EtapaComJanela("Prova objetiva do cargo", Passado, 2);
-        AndamentoDasFases andamento = new([], [iniciada], Fatos(new FasesIniciadas([], etapas: [new EtapaIniciada(iniciada.Id, iniciada.Nome, NaVersaoVigente: true)])));
+        AndamentoDasFases andamento = new([], [iniciada], Dados(new FasesIniciadas([], etapas: [new EtapaIniciada(iniciada.Id, iniciada.Nome, NaVersaoVigente: true)])));
 
         IReadOnlyList<FieldError> recusas = ConferenciaDosPrazosDaRetificacao.Conferir([], [CopiaComInicio(iniciada, Passado.AddDays(2))], andamento);
 

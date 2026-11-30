@@ -19,37 +19,37 @@ using static Unifesspa.UniPlus.Configuracao.Application.UnitTests.TestSupport.Ca
 public sealed class ListarAtosDoItemDaProtecaoQueryHandlerTests
 {
     private readonly ITipoDocumentoRepository _tipos = Substitute.For<ITipoDocumentoRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly IAtoDaProtecaoDoCatalogoRepository _atos = Substitute.For<IAtoDaProtecaoDoCatalogoRepository>();
 
     private Task<Result<IReadOnlyList<AtoDaProtecaoDto>>> ListarAsync(CadastroDaProtecaoDoCatalogo cadastro, Guid id) =>
         ListarAtosDoItemDaProtecaoQueryHandler.Handle(
-            new ListarAtosDoItemDaProtecaoQuery(cadastro, id), _tipos, _fatos, _atos, CancellationToken.None);
+            new ListarAtosDoItemDaProtecaoQuery(cadastro, id), _tipos, _dados, _atos, CancellationToken.None);
 
-    [Fact(DisplayName = "O fato lê só os atos do próprio cadastro")]
-    public async Task Fato_LeOsAtosDoFato()
+    [Fact(DisplayName = "O dado lê só os atos do próprio cadastro")]
+    public async Task Dado_LeOsAtosDoDado()
     {
-        FatoCandidato fato = NovoFato();
-        _fatos.ObterPorIdParaLeituraAsync(fato.Id, Arg.Any<CancellationToken>()).Returns(fato);
-        _atos.ListarDoItemAsync(CadastroDoCatalogo.Fato, fato.Id, Arg.Any<CancellationToken>()).Returns(
+        DadoCandidato dado = NovoDado();
+        _dados.ObterPorIdParaLeituraAsync(dado.Id, Arg.Any<CancellationToken>()).Returns(dado);
+        _atos.ListarDoItemAsync(CadastroDoCatalogo.Dado, dado.Id, Arg.Any<CancellationToken>()).Returns(
         [
-            AtoDaProtecaoDoCatalogo.Registrar(Retrato(fato), AtoDaProtecao.Solicitacao, new AtorDoAto(Emissor, Isabella, "Isabella Priscila Figueiredo"), Agora),
+            AtoDaProtecaoDoCatalogo.Registrar(Retrato(dado), AtoDaProtecao.Solicitacao, new AtorDoAto(Emissor, Isabella, "Isabella Priscila Figueiredo"), Agora),
         ]);
 
-        Result<IReadOnlyList<AtoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Fato, fato.Id);
+        Result<IReadOnlyList<AtoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Dado, dado.Id);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value.Should().ContainSingle().Which.Ato.Should().Be("SOLICITACAO");
         await _tipos.DidNotReceive().ObterPorIdParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O fato que não existe recusa com o erro de dado do candidato não encontrado, sem ler o registro")]
-    public async Task FatoInexistente_RecusaComDadoDoCandidatoNaoEncontrado()
+    [Fact(DisplayName = "O dado que não existe recusa com o erro de dado do candidato não encontrado, sem ler o registro")]
+    public async Task DadoInexistente_RecusaComDadoDoCandidatoNaoEncontrado()
     {
-        Result<IReadOnlyList<AtoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Fato, Guid.NewGuid());
+        Result<IReadOnlyList<AtoDaProtecaoDto>> resultado = await ListarAsync(CadastroDaProtecaoDoCatalogo.Dado, Guid.NewGuid());
 
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be(FatoCandidatoErrorCodes.NaoEncontrado);
+        resultado.Error!.Code.Should().Be(DadoCandidatoErrorCodes.NaoEncontrado);
         await _atos.DidNotReceiveWithAnyArgs().ListarDoItemAsync(default, default, default);
     }
 

@@ -55,23 +55,23 @@ public sealed class InscricaoGruposTests
         inscricao.Formulario.Preenchimento.Grupos.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Salvar recusa na ocorrência a resposta de fato que não é subitem do grupo")]
+    [Theory(DisplayName = "Salvar recusa na ocorrência a resposta de dado que não é subitem do grupo")]
     [InlineData("RENDA_MENSAL", "subitem de outro grupo")]
-    [InlineData("NOME_SOCIAL", "fato de nível superior")]
-    public void Salvar_FatoForaDoGrupo_RecusaSemMutar(string fato, string origem)
+    [InlineData("NOME_SOCIAL", "dado de nível superior")]
+    public void Salvar_DadoForaDoGrupo_RecusaSemMutar(string dado, string origem)
     {
         Inscricao inscricao = NovaInscricao();
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = FamiliaComMembro((fato, "valor"));
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = FamiliaComMembro((dado, "valor"));
 
         Result resultado = inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(), grupos, SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
 
-        resultado.Errors.Should().ContainSingle(origem).Which.Field.Should().Be($"COMPOSICAO_FAMILIAR.membro-1.{fato}");
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.FatoForaDoGrupo);
+        resultado.Errors.Should().ContainSingle(origem).Which.Field.Should().Be($"COMPOSICAO_FAMILIAR.membro-1.{dado}");
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DadoForaDoGrupo);
         inscricao.Revisao.Should().Be(1);
         inscricao.Formulario.Preenchimento.Grupos.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Salvar recusa no nível superior o fato que só existe como subitem de grupo, sem mutar nada")]
+    [Fact(DisplayName = "Salvar recusa no nível superior o dado que só existe como subitem de grupo, sem mutar nada")]
     public void Salvar_SubitemDeGrupoNoNivelSuperior_RecusaSemMutar()
     {
         Inscricao inscricao = NovaInscricao();
@@ -80,13 +80,13 @@ public sealed class InscricaoGruposTests
         Result resultado = inscricao.Salvar(PreenchimentoDoCandidato.ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, SemGrupos(), SemAceites()), Admitidas, PrecondicaoIfMatch.DeTags([inscricao.ETag]));
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("RENDA_MENSAL");
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.FatoSoDeGrupo);
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DadoSoDeGrupo);
         inscricao.Revisao.Should().Be(1);
         inscricao.Formulario.Preenchimento.Respostas.Should().ContainKey("CPF").And.NotContainKey("RENDA_MENSAL");
     }
 
-    [Fact(DisplayName = "Salvar admite no nível superior e na ocorrência o fato que o formulário coleta nos dois lugares")]
-    public void Salvar_FatoNosDoisNiveis_Admite()
+    [Fact(DisplayName = "Salvar admite no nível superior e na ocorrência o dado que o formulário coleta nos dois lugares")]
+    public void Salvar_DadoNosDoisNiveis_Admite()
     {
         Inscricao inscricao = NovaInscricao();
         Dictionary<string, JsonElement> respostas = Respostas(("RG_NUMERO", "123456"));
@@ -96,7 +96,7 @@ public sealed class InscricaoGruposTests
             .IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Submeter recusa no nível superior o fato que só existe como subitem de grupo")]
+    [Fact(DisplayName = "Submeter recusa no nível superior o dado que só existe como subitem de grupo")]
     public void Submeter_SubitemDeGrupoNoNivelSuperior_Recusa()
     {
         Inscricao inscricao = NovaInscricao();
@@ -107,7 +107,7 @@ public sealed class InscricaoGruposTests
             Apuracao(FormularioDeTeste.AvaliacaoSemOcultos), PrecondicaoIfMatch.DeTags([inscricao.ETag]), Instante());
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("RENDA_MENSAL");
-        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.FatoSoDeGrupo);
+        resultado.Error!.Code.Should().Be(InscricaoErrorCodes.DadoSoDeGrupo);
     }
 
     [Fact(DisplayName = "Salvar preserva o grupo omitido do corpo e substitui o grupo enviado, mesmo vazio")]

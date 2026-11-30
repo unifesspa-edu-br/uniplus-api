@@ -21,13 +21,13 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 public static class OrigemEscolar
 {
     /// <summary>Como o candidato concluiu o ensino médio.</summary>
-    public const string FatoFormaDeConclusao = "FORMA_CONCLUSAO_EM";
+    public const string DadoFormaDeConclusao = "FORMA_CONCLUSAO_EM";
 
     /// <summary>Onde o candidato cursou o ensino médio.</summary>
-    public const string FatoOndeCursou = "ONDE_CURSOU_EM";
+    public const string DadoOndeCursou = "ONDE_CURSOU_EM";
 
     /// <summary>O egresso de escola pública, derivado das duas respostas.</summary>
-    public const string FatoEgresso = "EGRESSO_ESCOLA_PUBLICA";
+    public const string DadoEgresso = "EGRESSO_ESCOLA_PUBLICA";
 
     public const string Regular = "REGULAR";
     public const string Eja = "EJA";
@@ -69,22 +69,22 @@ public static class OrigemEscolar
     [
         RegraDerivacao.CriarBooleana(Exigir(PredicadoDnf.CriarDeCondicoesAgrupadas(
         [
-            (1, Condicao(FatoOndeCursou, Operador.AlgumDe, RedePublica)),
-            (2, Condicao(FatoOndeCursou, Operador.Igual, ConcluiuPorCertificacao)),
-            (2, Condicao(FatoFormaDeConclusao, Operador.AlgumDe, Certificacoes)),
+            (1, Condicao(DadoOndeCursou, Operador.AlgumDe, RedePublica)),
+            (2, Condicao(DadoOndeCursou, Operador.Igual, ConcluiuPorCertificacao)),
+            (2, Condicao(DadoFormaDeConclusao, Operador.AlgumDe, Certificacoes)),
         ]))),
     ];
 
-    /// <summary>Os fatos de que o egresso de escola pública depende: os que a regra dele cita.</summary>
+    /// <summary>Os dados de que o egresso de escola pública depende: os que a regra dele cita.</summary>
     public static IReadOnlyList<string> DependenciasDoEgresso { get; } =
-        [.. RegrasDoEgresso.SelectMany(static r => r.FatosCitados).Distinct(StringComparer.Ordinal)];
+        [.. RegrasDoEgresso.SelectMany(static r => r.DadosCitados).Distinct(StringComparer.Ordinal)];
 
     /// <summary>A derivação do egresso de escola pública.</summary>
-    public static DerivacaoDoFato DerivacaoDoEgresso() =>
-        Exigir(DerivacaoDoFato.CriarBooleana(FatoEgresso, RegrasDoEgresso, DependenciasDoEgresso));
+    public static DerivacaoDoDado DerivacaoDoEgresso() =>
+        Exigir(DerivacaoDoDado.CriarBooleana(DadoEgresso, RegrasDoEgresso, DependenciasDoEgresso));
 
-    private static CondicaoDnf Condicao<T>(string fato, Operador operador, T valor) =>
-        Exigir(CondicaoDnf.Criar(fato, operador, JsonSerializer.SerializeToElement(valor)));
+    private static CondicaoDnf Condicao<T>(string dado, Operador operador, T valor) =>
+        Exigir(CondicaoDnf.Criar(dado, operador, JsonSerializer.SerializeToElement(valor)));
 
     /// <summary>A regra é fixa no código: o que o domínio recusasse aqui é defeito, não recusa ao usuário.</summary>
     private static T Exigir<T>(Result<T> resultado) =>

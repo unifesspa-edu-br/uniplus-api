@@ -17,7 +17,7 @@ public static class CamposDoFormularioNoContrato
         ("ApresentacaoDoCampoInput", ["rotulo", "tipoDeCampo"]),
         ("CondicaoPrecondicaoInput", ["operador"]),
         ("ExibicaoEObrigatoriedadeInput", ["obrigatoriedade"]),
-        ("FatoColetadoInput", ["apresentacao", "regras"]),
+        ("DadoColetadoInput", ["apresentacao", "regras"]),
         ("GrupoColetadoInput", ["ocorrencias", "regras"]),
         ("GrupoPortavel", ["ocorrencias", "regras", "subitens"]),
         ("ImpedimentoInput", ["mensagem", "quando"]),

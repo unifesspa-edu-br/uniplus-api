@@ -31,7 +31,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Converters;
 /// padrão de <see cref="FaseCronograma"/>/<see cref="ModalidadeSelecionada"/>.
 /// <see cref="FormatosPermitidos"/> é a exceção: o CHECK
 /// <c>ck_documentos_exigidos_formatos_permitidos_coerente</c> é defesa em profundidade contra a
-/// corrida check-then-act do domínio, mesmo padrão de <c>FatoCandidatoConfiguration</c> (módulo
+/// corrida check-then-act do domínio, mesmo padrão de <c>DadoCandidatoConfiguration</c> (módulo
 /// Configuração).
 /// </summary>
 public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<DocumentoExigido>
@@ -98,7 +98,7 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
             .HasComment("Classificação de proteção de dados do documento, copiada do tipo de documento.");
         builder.Property(d => d.FinalidadeTratamento).HasMaxLength(FinalidadeTratamentoMaxLength).IsRequired().HasComment("Finalidade do tratamento dos dados do documento, copiada do tipo de documento.");
         builder.Property(d => d.HipoteseLegal).HasMaxLength(HipoteseLegalMaxLength).IsRequired().HasComment("Hipótese legal do tratamento dos dados do documento, copiada do tipo de documento.");
-        builder.Property(d => d.FatosComprovados).HasColumnName("dados_comprovados").IsRequired().HasComment("Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados.");
+        builder.Property(d => d.DadosComprovados).HasColumnName("dados_comprovados").IsRequired().HasComment("Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados.");
         builder.Property(d => d.Aplicabilidade).HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
             .HasComment("A quem a exigência se aplica: todos os candidatos ou só quem atende às condições da exigência.");
         builder.Property(d => d.Obrigatorio).IsRequired().HasComment("Indica se a falta do documento impede a inscrição de seguir.");

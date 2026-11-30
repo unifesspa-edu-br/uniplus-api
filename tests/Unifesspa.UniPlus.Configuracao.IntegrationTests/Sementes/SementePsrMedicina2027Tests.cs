@@ -28,7 +28,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 [Collection(ConfiguracaoDbCollection.Name)]
 public sealed class SementePsrMedicina2027Tests
 {
-    private static readonly string[] CodigosDosFatos =
+    private static readonly string[] CodigosDosDados =
     [
         "SOLICITA_FATOR_ATENUACAO", "CAMINHO_FATOR_ATENUACAO", "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO",
         "SOLICITA_ATENDIMENTO_ESPECIALIZADO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO",
@@ -45,8 +45,8 @@ public sealed class SementePsrMedicina2027Tests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "Depois da preparação do banco, o tipo PSR, os termos promovidos e os fatos do administrador, com descrição e valores, são lidos")]
-    public async Task PreparacaoDoBanco_GravaOTipoOsTermosEOsFatos()
+    [Fact(DisplayName = "Depois da preparação do banco, o tipo PSR, os termos promovidos e os dados do administrador, com descrição e valores, são lidos")]
+    public async Task PreparacaoDoBanco_GravaOTipoOsTermosEOsDados()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
@@ -55,7 +55,7 @@ public sealed class SementePsrMedicina2027Tests
         tipo.Ativo.Should().BeTrue();
 
         await ConferirTermosPromovidosAsync(ctx);
-        await ConferirFatosDoAdministradorAsync(ctx);
+        await ConferirDadosDoAdministradorAsync(ctx);
     }
 
     [Fact(DisplayName = "Nos modelos semeados, a pergunta de sim ou não termina em interrogação, e a ajuda não manda responder nem repete o rótulo")]
@@ -78,7 +78,7 @@ public sealed class SementePsrMedicina2027Tests
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
         string antes = await LerEstadoAsync(ctx);
 
-        foreach (ComandoDaSemente comando in SementePsrMedicina2027.ComandosDoTipoTermosEFatos())
+        foreach (ComandoDaSemente comando in SementePsrMedicina2027.ComandosDoTipoTermosEDados())
         {
             await ctx.Database.ExecuteSqlRawAsync(comando.Texto);
         }
@@ -94,7 +94,7 @@ public sealed class SementePsrMedicina2027Tests
         modelos.Should().HaveCount(3);
         foreach (ModeloFormulario modelo in modelos.Where(static m => m.Codigo != SementePsrMedicina2027.ModeloDeHabilitacao))
         {
-            string? ajuda = modelo.Conteudo.Itens.Single(static i => i.FatoCodigo == "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO").Apresentacao.Ajuda;
+            string? ajuda = modelo.Conteudo.Itens.Single(static i => i.DadoCodigo == "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO").Apresentacao.Ajuda;
             ajuda.Should().Contain("20/11/2024 a 20/11/2026").And.Contain("ininterrupto");
         }
     }
@@ -151,19 +151,19 @@ public sealed class SementePsrMedicina2027Tests
         inscricao.Conteudo.Termos.Should().NotContain(static t => t.Codigo == CodigoDoTermoDoBancoCentral);
         TermoDoModelo termoDoBancoCentral = habilitacao.Conteudo.Termos.Should()
             .ContainSingle(static t => t.Codigo == CodigoDoTermoDoBancoCentral).Subject;
-        termoDoBancoCentral.FatosCitados.Should().BeEquivalentTo(["CONCORRER_RENDA"]);
+        termoDoBancoCentral.DadosCitados.Should().BeEquivalentTo(["CONCORRER_RENDA"]);
         habilitacao.Conteudo.Pressupostos.Should().Contain("CONCORRER_RENDA");
     }
 
     private static void ConferirFatorDeAtenuacaoPedidoUmaVez(ModeloFormulario inscricao)
     {
-        Dictionary<string, ItemDoModelo> itens = inscricao.Conteudo.Itens.ToDictionary(static i => i.FatoCodigo, StringComparer.Ordinal);
-        itens["SOLICITA_FATOR_ATENUACAO"].FatosCitados.Should().BeEmpty("o pedido é feito a todo candidato");
+        Dictionary<string, ItemDoModelo> itens = inscricao.Conteudo.Itens.ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
+        itens["SOLICITA_FATOR_ATENUACAO"].DadosCitados.Should().BeEmpty("o pedido é feito a todo candidato");
         itens["SOLICITA_FATOR_ATENUACAO"].Apresentacao.Ajuda.Should().NotContainAny(["reside", "conta de"]);
-        itens["CAMINHO_FATOR_ATENUACAO"].FatosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM"]);
-        itens["MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO"].FatosCitados.Should()
+        itens["CAMINHO_FATOR_ATENUACAO"].DadosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM"]);
+        itens["MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO"].DadosCitados.Should()
             .BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "FORMA_CONCLUSAO_EM", "CAMINHO_FATOR_ATENUACAO"]);
-        itens["MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"].FatosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "CAMINHO_FATOR_ATENUACAO"]);
+        itens["MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"].DadosCitados.Should().BeEquivalentTo(["SOLICITA_FATOR_ATENUACAO", "CAMINHO_FATOR_ATENUACAO"]);
         string[] doFator = ["CAMINHO_FATOR_ATENUACAO", "MUNICIPIO_ENSINO_MEDIO_FATOR_ATENUACAO", "MUNICIPIO_RESIDENCIA_FATOR_ATENUACAO"];
         doFator.Should().OnlyContain(c => itens[c].Regras.Obrigatoriedade.Tipo == TipoObrigatoriedade.Sempre, "o que aparece é exigido");
     }
@@ -176,9 +176,9 @@ public sealed class SementePsrMedicina2027Tests
         ModeloFormulario inscricao = await ctx.ModelosFormulario.SingleAsync(m => m.Codigo == SementePsrMedicina2027.ModeloDeInscricaoSemProva);
 
         inscricao.Conteudo.Paginas.Should().Contain(static e => e.Codigo == ConjuntoBasicoDaInscricao.CodigoDaSecao);
-        inscricao.Conteudo.Itens.Where(static i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao).Select(static i => i.FatoCodigo)
-            .Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.FatoCodigo));
-        inscricao.Conteudo.Itens.Single(static i => i.FatoCodigo == "CONCORRER_PPI").FatosCitados.Should().Contain("COR_RACA");
+        inscricao.Conteudo.Itens.Where(static i => i.PaginaCodigo == ConjuntoBasicoDaInscricao.CodigoDaSecao).Select(static i => i.DadoCodigo)
+            .Should().Equal(ConjuntoBasicoDaInscricao.Itens.Select(static i => i.DadoCodigo));
+        inscricao.Conteudo.Itens.Single(static i => i.DadoCodigo == "CONCORRER_PPI").DadosCitados.Should().Contain("COR_RACA");
     }
 
     [Fact(DisplayName = "A inscrição com prova pede o atendimento especializado em seção própria: quem pede escolhe a condição e o recurso, e descreve a condição fora da lista")]
@@ -187,7 +187,7 @@ public sealed class SementePsrMedicina2027Tests
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         ModeloFormulario inscricao = await ctx.ModelosFormulario.SingleAsync(m => m.Codigo == SementePsrMedicina2027.ModeloDeInscricaoComProva);
-        Dictionary<string, ItemDoModelo> itens = inscricao.Conteudo.Itens.ToDictionary(static i => i.FatoCodigo, StringComparer.Ordinal);
+        Dictionary<string, ItemDoModelo> itens = inscricao.Conteudo.Itens.ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
 
         ConferirSecaoDoAtendimento(inscricao, itens);
         ConferirExibicaoDoAtendimento(itens);
@@ -204,7 +204,7 @@ public sealed class SementePsrMedicina2027Tests
 
     private static void ConferirExibicaoDoAtendimento(Dictionary<string, ItemDoModelo> itens)
     {
-        itens["SOLICITA_ATENDIMENTO_ESPECIALIZADO"].FatosCitados.Should().BeEmpty("o pedido é feito a todo candidato");
+        itens["SOLICITA_ATENDIMENTO_ESPECIALIZADO"].DadosCitados.Should().BeEmpty("o pedido é feito a todo candidato");
         Exibicao(itens["CONDICAO_ATENDIMENTO"]).Should().Be(Se("SOLICITA_ATENDIMENTO_ESPECIALIZADO", true));
         Exibicao(itens["RECURSO_ACESSIBILIDADE"]).Should().Be(Se("SOLICITA_ATENDIMENTO_ESPECIALIZADO", true));
         Exibicao(itens["DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO"]).Should().Be(Se("CONDICAO_ATENDIMENTO", SementePsrMedicina2027.CondicaoForaDaLista));
@@ -222,12 +222,12 @@ public sealed class SementePsrMedicina2027Tests
         ModeloFormulario comProva = await ctx.ModelosFormulario.SingleAsync(m => m.Codigo == SementePsrMedicina2027.ModeloDeInscricaoComProva);
 
         string[] doAtendimento = ["SOLICITA_ATENDIMENTO_ESPECIALIZADO", "CONDICAO_ATENDIMENTO", "DESCRICAO_OUTRA_CONDICAO_ATENDIMENTO", "RECURSO_ACESSIBILIDADE"];
-        semProva.Conteudo.Itens.Select(static i => i.FatoCodigo).Should().NotContain(doAtendimento);
+        semProva.Conteudo.Itens.Select(static i => i.DadoCodigo).Should().NotContain(doAtendimento);
         semProva.Conteudo.Paginas.Should().NotContain(static e => e.Codigo == "ATENDIMENTO_ESPECIALIZADO");
         semProva.Conteudo.Documentos.DocumentosExigidos.Should().BeEmpty();
 
-        semProva.Conteudo.Itens.Should().Contain(static i => i.FatoCodigo == "TIPO_DEFICIENCIA");
-        comProva.Conteudo.Itens.Should().Contain(static i => i.FatoCodigo == "TIPO_DEFICIENCIA");
+        semProva.Conteudo.Itens.Should().Contain(static i => i.DadoCodigo == "TIPO_DEFICIENCIA");
+        comProva.Conteudo.Itens.Should().Contain(static i => i.DadoCodigo == "TIPO_DEFICIENCIA");
     }
 
     [Fact(DisplayName = "A inscrição com prova exige de quem solicita atendimento o laudo de cada condição ofertada e a certidão da lactante, com a base legal resolvida")]
@@ -257,7 +257,7 @@ public sealed class SementePsrMedicina2027Tests
     {
         DocumentoExigidoDoModelo laudo = inscricao.Conteudo.Documentos.DocumentosExigidos.Should().ContainSingle(static d => d.TipoDocumentoCodigo == "LAUDO_MEDICO").Which;
         laudo.PorOpcao.Should().BeEquivalentTo(new ExigenciaPorOpcao("CONDICAO_ATENDIMENTO", ["LACTANTE", "PESSOA_IDOSA"]));
-        laudo.Quando!.Clausulas.Single().Condicoes.Select(static c => c.Fato).Should().Equal("SOLICITA_ATENDIMENTO_ESPECIALIZADO");
+        laudo.Quando!.Clausulas.Single().Condicoes.Select(static c => c.Dado).Should().Equal("SOLICITA_ATENDIMENTO_ESPECIALIZADO");
     }
 
     private static void ConferirCertidaoDaLactante(ModeloFormulario inscricao)
@@ -289,45 +289,45 @@ public sealed class SementePsrMedicina2027Tests
         versoes.Should().OnlyContain(static v => v.FormaAceite == FormaAceite.RegistroComEnderecoIp && v.Hash.Length == 64);
     }
 
-    private static async Task ConferirFatosDoAdministradorAsync(UniPlusDbContext ctx)
+    private static async Task ConferirDadosDoAdministradorAsync(UniPlusDbContext ctx)
     {
-        List<FatoCandidato> fatos = await ctx.FatosCandidato
+        List<DadoCandidato> dados = await ctx.DadosCandidato
             .Include(static f => f.ValoresDominioDeclarados)
-            .Where(f => CodigosDosFatos.Contains(f.Codigo))
+            .Where(f => CodigosDosDados.Contains(f.Codigo))
             .ToListAsync();
-        fatos.Select(static f => f.Codigo).Should().BeEquivalentTo(CodigosDosFatos);
-        fatos.Should().OnlyContain(static f => (f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA" || !f.SemeadoPeloSistema) && f.Ativo && !string.IsNullOrWhiteSpace(f.Descricao));
-        fatos.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").SemeadoPeloSistema.Should().BeTrue();
-        fatos.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").ValoresDominioDeclarados.Should().HaveCount(7);
-        fatos.Single(static f => f.Codigo == "CATEGORIAS_RENDA_FAMILIA").Binding.Should().Be("RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA");
+        dados.Select(static f => f.Codigo).Should().BeEquivalentTo(CodigosDosDados);
+        dados.Should().OnlyContain(static f => (f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA" || !f.SemeadoPeloSistema) && f.Ativo && !string.IsNullOrWhiteSpace(f.Descricao));
+        dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").SemeadoPeloSistema.Should().BeTrue();
+        dados.Single(static f => f.Codigo == "CATEGORIA_RENDA_MEMBRO_FAMILIA").ValoresDominioDeclarados.Should().HaveCount(7);
+        dados.Single(static f => f.Codigo == "CATEGORIAS_RENDA_FAMILIA").Binding.Should().Be("RESUMO_DE_GRUPO:CATEGORIA_RENDA_MEMBRO_FAMILIA");
     }
 
     /// <summary>A condição de atendimento que dispara o documento: cada documento tem uma só cláusula.</summary>
     private static string CondicaoDe(DocumentoExigidoDoModelo documento) =>
-        documento.Quando!.Clausulas.Single().Condicoes.Single(static k => k.Fato == "CONDICAO_ATENDIMENTO").Valor.GetString()!;
+        documento.Quando!.Clausulas.Single().Condicoes.Single(static k => k.Dado == "CONDICAO_ATENDIMENTO").Valor.GetString()!;
 
     /// <summary>A exibição do item, na forma canônica em que o modelo a grava.</summary>
     private static string? Exibicao(ItemDoModelo item) =>
         item.Regras.Exibicao is null ? null : PredicadoDnfJson.ParaJson(item.Regras.Exibicao).ToJsonString();
 
-    /// <summary>A condição única "fato igual a valor", na mesma forma canônica.</summary>
-    private static string Se<T>(string fato, T valor) =>
+    /// <summary>A condição única "dado igual a valor", na mesma forma canônica.</summary>
+    private static string Se<T>(string dado, T valor) =>
         PredicadoDnfJson.ParaJson(PredicadoDnf.CriarDeCondicoesAgrupadas(
-            [(1, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!).ToJsonString();
+            [(1, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!).ToJsonString();
 
-    [Fact(DisplayName = "Fato que o domínio recusa derruba a geração da semente, em vez de virar linha que a API não aceita")]
-    public void FatoRecusadoPeloDominio_DerrubaAGeracao()
+    [Fact(DisplayName = "Dado que o domínio recusa derruba a geração da semente, em vez de virar linha que a API não aceita")]
+    public void DadoRecusadoPeloDominio_DerrubaAGeracao()
     {
-        SementePsrMedicina2027.FatoDaSemente invalido = new(
+        SementePsrMedicina2027.DadoDaSemente invalido = new(
             99,
-            _ => CriacaoDoFato.CriarDoAdministrador(
-                new DescritivoDoFato("codigo fora do padrao", "Fato inválido", "Descrição"),
-                new DefinicaoDoFato(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, "Finalidade", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)),
+            _ => CriacaoDoDado.CriarDoAdministrador(
+                new DescritivoDoDado("codigo fora do padrao", "Dado inválido", "Descrição"),
+                new DefinicaoDoDado(TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico, null, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, "Finalidade", HipoteseLegalTratamento.CumprimentoObrigacaoLegal)),
             []);
 
-        Action gerar = () => SementePsrMedicina2027.ComandosDosFatos([invalido]);
+        Action gerar = () => SementePsrMedicina2027.ComandosDosDados([invalido]);
 
-        gerar.Should().Throw<InvalidOperationException>().WithMessage("*fato 99*");
+        gerar.Should().Throw<InvalidOperationException>().WithMessage("*dado 99*");
     }
 
     /// <summary>A contagem e o conteúdo das linhas que a semente grava, para comparar antes e depois.</summary>
@@ -338,7 +338,7 @@ public sealed class SementePsrMedicina2027Tests
             SELECT concat_ws('|', 'tipo', codigo, nome) AS "Value" FROM configuracao.tipos_processo WHERE id::text LIKE '5e3d%'
             UNION ALL SELECT concat_ws('|', 'termo', nome, texto_rascunho) FROM configuracao.termos_de_consentimento WHERE id::text LIKE '5e3d%'
             UNION ALL SELECT concat_ws('|', 'versao', hash) FROM configuracao.versoes_do_termo_consentimento WHERE id::text LIKE '5e3d%'
-            UNION ALL SELECT concat_ws('|', 'fato', codigo, nome, descricao) FROM configuracao.dados_do_candidato WHERE id::text LIKE '5e3d%'
+            UNION ALL SELECT concat_ws('|', 'dado', codigo, nome, descricao) FROM configuracao.dados_do_candidato WHERE id::text LIKE '5e3d%'
             UNION ALL SELECT concat_ws('|', 'valor', codigo, descricao) FROM configuracao.opcoes_dos_dados WHERE id::text LIKE '5e3d%'
             """).ToListAsync();
         return string.Join("\n", linhas.Order(StringComparer.Ordinal));

@@ -22,7 +22,7 @@ public sealed record ContagensDoAviso(int? Pendentes = null, int? Aguardando = n
 /// <param name="Prazo">O fim da revisão das concessões ou o vencimento da versão, quando o aviso é de um prazo.</param>
 /// <param name="Mudanca">O que mudou na permissão, em texto fixo do vocabulário canônico, quando o aviso é da reclassificação.</param>
 /// <param name="Etapa">A etapa de aprovação a que o aviso se refere, quando há.</param>
-/// <param name="Forma">Como o fato aconteceu, quando o texto depende disso.</param>
+/// <param name="Forma">Como o dado aconteceu, quando o texto depende disso.</param>
 /// <param name="HorasRestantes">Quantas horas faltam para o prazo, quando o aviso as anuncia.</param>
 public sealed record ModeloDeAviso(
     TipoDeAviso Tipo,

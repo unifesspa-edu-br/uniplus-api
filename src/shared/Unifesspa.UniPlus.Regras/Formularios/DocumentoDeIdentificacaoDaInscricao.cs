@@ -26,7 +26,7 @@ internal static class DocumentoDeIdentificacaoDaInscricao
             DataMaxima: new LimiteDeDataInput(RestricaoValorJson.AncoraEnvio)),
     ];
 
-    internal static IReadOnlyList<FatoColetadoInput> Itens { get; } =
+    internal static IReadOnlyList<DadoColetadoInput> Itens { get; } =
     [
         Item(Escolha, "Documento de identificação", TipoDeCampo.EscolhaUnica, Brasileiro()),
         Item("RG_NUMERO", "Número do RG", TipoDeCampo.Texto, Documento("RG")),
@@ -58,10 +58,10 @@ internal static class DocumentoDeIdentificacaoDaInscricao
     private static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> Documentos(string[] valores) =>
         [[Condicao(Escolha, Operador.AlgumDe, valores)]];
 
-    private static CondicaoPrecondicaoInput Condicao(string fato, Operador operador, object valor) =>
-        new(fato, operador.Codigo(), JsonSerializer.SerializeToElement(valor));
+    private static CondicaoPrecondicaoInput Condicao(string dado, Operador operador, object valor) =>
+        new(dado, operador.Codigo(), JsonSerializer.SerializeToElement(valor));
 
-    private static FatoColetadoInput Item(string codigo, string rotulo, TipoDeCampo tipo,
+    private static DadoColetadoInput Item(string codigo, string rotulo, TipoDeCampo tipo,
         IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> exibicao,
         IReadOnlyList<RestricaoValorInput>? restricoes = null, string? ajuda = null) =>
         new(codigo, 0, new ApresentacaoDoCampoInput(rotulo, tipo.Codigo(), ajuda),

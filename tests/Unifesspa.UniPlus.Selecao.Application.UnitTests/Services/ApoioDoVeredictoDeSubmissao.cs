@@ -17,11 +17,11 @@ internal static class ApoioDoVeredictoDeSubmissao
     internal static readonly DateOnly DiaDoEnvio = new(2026, 10, 10);
 
     internal static AvaliacaoFormulario AvaliacaoCom(
-        IReadOnlyDictionary<string, FatoResolvido> fatos,
+        IReadOnlyDictionary<string, DadoResolvido> dados,
         IReadOnlyList<AvaliacaoItem>? itens = null,
         IReadOnlyList<AvaliacaoTermo>? termos = null,
         IReadOnlyList<AvaliacaoGrupo>? grupos = null) =>
-        new(fatos, itens ?? [], termos ?? [], grupos ?? [], []);
+        new(dados, itens ?? [], termos ?? [], grupos ?? [], []);
 
     internal static Dictionary<TermoNoFormulario, TermoAdmitido> TermoExigido(
         string codigo, Guid versaoId, string hash, string formulario = FormularioDeTeste.CodigoDaInscricao) =>
@@ -32,7 +32,7 @@ internal static class ApoioDoVeredictoDeSubmissao
             static formulario => new TermoNoFormulario(formulario, "DECLARACAO_VERACIDADE"), _ => new TermoAdmitido(versaoId, new string('a', 64)));
 
     internal static AvaliacaoFormulario AvaliacaoComTermoEm(params string[] formularios) => AvaliacaoCom(
-        new Dictionary<string, FatoResolvido>(StringComparer.Ordinal),
+        new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
         termos: [.. formularios.Select(static formulario => new AvaliacaoTermo(CodigoPrefixadoDe(formulario, "DECLARACAO_VERACIDADE"), Ternario.Verdadeiro, Ternario.Verdadeiro))]);
 
     /// <summary>

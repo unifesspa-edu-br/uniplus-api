@@ -116,7 +116,7 @@ public sealed class ProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalogoTestBase
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        (corpo.GetProperty("tiposDeDocumento").GetInt32(), corpo.GetProperty("fatos").GetInt32()).Should().Be((1, 0));
+        (corpo.GetProperty("tiposDeDocumento").GetInt32(), corpo.GetProperty("dados").GetInt32()).Should().Be((1, 0));
         (await SituacaoAsync(client, escolhido)).Should().Be("SOLICITADA");
         (await SituacaoAsync(client, outro)).Should().Be("PENDENTE");
     }
@@ -156,8 +156,8 @@ public sealed class ProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalogoTestBase
     {
         await TornarCarolineRepresentanteAsync();
         using HttpClient client = Fixture.Factory.CreateClient();
-        JsonElement quilombola = await ObterFatoAsync(client, IdDeQuilombola);
-        (await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(quilombola, hipoteseLegal: "EXERCICIO_REGULAR_DE_DIREITOS")))
+        JsonElement quilombola = await ObterDadoAsync(client, IdDeQuilombola);
+        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(quilombola, hipoteseLegal: "EXERCICIO_REGULAR_DE_DIREITOS")))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
         await TornarPauloMantenedorAsync(PermissaoConfiguracao.TiposDocumentoManter.Codigo);
 
@@ -165,14 +165,14 @@ public sealed class ProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalogoTestBase
             client, HttpMethod.Post, $"{Base}/solicitacoes", new { itens = new[] { new { cadastro = "DADO_DO_CANDIDATO", id = IdDeQuilombola } } });
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        ProtecaoDoFato(await ObterFatoAsync(client, IdDeQuilombola)).GetProperty("aprovacao").GetProperty("situacao").GetString().Should().Be("PENDENTE");
-        (await EnviarAsync(client, HttpMethod.Put, $"{Fatos}/{IdDeQuilombola}/definicao", DefinicaoDe(quilombola))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        ProtecaoDoDado(await ObterDadoAsync(client, IdDeQuilombola)).GetProperty("aprovacao").GetProperty("situacao").GetString().Should().Be("PENDENTE");
+        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(quilombola))).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    [Fact(DisplayName = "Quem mantém os tipos e os fatos, mas não é Representante do controlador, recebe 403 ao decidir e o item continua solicitado")]
+    [Fact(DisplayName = "Quem mantém os tipos e os dados, mas não é Representante do controlador, recebe 403 ao decidir e o item continua solicitado")]
     public async Task Decidir_SemPermissaoDeAprovar_Retorna403()
     {
-        await TornarPauloMantenedorAsync(PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.FatosCandidatoManter.Codigo);
+        await TornarPauloMantenedorAsync(PermissaoConfiguracao.TiposDocumentoManter.Codigo, PermissaoConfiguracao.DadosCandidatoManter.Codigo);
         using HttpClient client = Fixture.Factory.CreateClient();
         Guid id = await TipoSolicitadoAsync(client);
 

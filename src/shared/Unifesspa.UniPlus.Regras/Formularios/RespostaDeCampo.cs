@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 public static class RespostaDeCampo
 {
-    internal static EstadoFato EstadoSemResposta(Ternario obrigatorio, bool paginaConcluida) =>
-        obrigatorio == Ternario.Falso && paginaConcluida ? EstadoFato.NaoInformado : EstadoFato.Indeterminado;
+    internal static EstadoDado EstadoSemResposta(Ternario obrigatorio, bool paginaConcluida) =>
+        obrigatorio == Ternario.Falso && paginaConcluida ? EstadoDado.NaoInformado : EstadoDado.Indeterminado;
 
     /// <summary>
     /// Indica que o campo está sem resposta: nulo, ausente, texto em branco ou lista vazia. Uma lista
@@ -60,9 +60,9 @@ public static class RespostaDeCampo
     }
 
     /// <summary>
-    /// As respostas que valem diante da oferta: a de um fato ofertado só vale com códigos da oferta
+    /// As respostas que valem diante da oferta: a de um dado ofertado só vale com códigos da oferta
     /// — uma opção retirada ou um município fora da área do FADA não satisfaz condição alguma. A
-    /// resposta em branco e a de fato sem oferta passam como estão.
+    /// resposta em branco e a de dado sem oferta passam como estão.
     /// </summary>
     public static Dictionary<string, JsonElement> DentroDaOferta(
         IReadOnlyDictionary<string, JsonElement> respostas,
@@ -78,13 +78,13 @@ public static class RespostaDeCampo
     }
 
     /// <summary>
-    /// Os fatos que a simulação dá como conhecidos, fora do formulário: o valor dado resolve o fato,
+    /// Os dados que a simulação dá como conhecidos, fora do formulário: o valor dado resolve o dado,
     /// e o valor em branco é não informado — nenhuma condição sobre ele se cumpre.
     /// </summary>
-    public static Dictionary<string, FatoResolvido> ComoFatosConhecidos(IReadOnlyDictionary<string, JsonElement>? simulados) =>
+    public static Dictionary<string, DadoResolvido> ComoDadosConhecidos(IReadOnlyDictionary<string, JsonElement>? simulados) =>
         (simulados ?? new Dictionary<string, JsonElement>())
             .ToDictionary(
                 static p => p.Key,
-                static p => EstaVazia(p.Value) ? FatoResolvido.NaoInformado() : FatoResolvido.Resolvido(p.Value.Clone()),
+                static p => EstaVazia(p.Value) ? DadoResolvido.NaoInformado() : DadoResolvido.Resolvido(p.Value.Clone()),
                 StringComparer.Ordinal);
 }

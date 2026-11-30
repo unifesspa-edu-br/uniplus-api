@@ -35,7 +35,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
     private static readonly PaginaDoModelo Revisao = new("REVISAO", 1, TipoPaginaFormulario.Bloco, BlocoSistema.RevisaoEAceite, "Revisão", null, null, null);
 
     private readonly IModeloFormularioRepository _repository = Substitute.For<IModeloFormularioRepository>();
-    private readonly IFatoCandidatoRepository _fatos = Substitute.For<IFatoCandidatoRepository>();
+    private readonly IDadoCandidatoRepository _dados = Substitute.For<IDadoCandidatoRepository>();
     private readonly ICondicaoAtendimentoRepository _condicoes = Substitute.For<ICondicaoAtendimentoRepository>();
     private readonly IRecursoAcessibilidadeRepository _recursos = Substitute.For<IRecursoAcessibilidadeRepository>();
     private readonly ITipoDeficienciaRepository _tiposDeficiencia = Substitute.For<ITipoDeficienciaRepository>();
@@ -46,7 +46,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
     public ObterFormularioApresentadoDoModeloQueryHandlerTests()
     {
         _cadastro = new OpcoesDoCadastroInstitucional(_condicoes, _recursos, _tiposDeficiencia, _basesDoFada);
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => []);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => []);
     }
 
     [Fact(DisplayName = "Modelo inexistente é recusado como não encontrado e não consulta o catálogo")]
@@ -56,7 +56,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ModeloFormulario.NaoEncontrado");
-        await _fatos.DidNotReceiveWithAnyArgs().ListarTodosAsync(default);
+        await _dados.DidNotReceiveWithAnyArgs().ListarTodosAsync(default);
     }
 
     [Fact(DisplayName = "As seções e os campos saem na ordem, com o título")]
@@ -67,7 +67,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         FormularioApresentado resultado = (await ObterAsync(modelo)).Value!;
 
         resultado.Titulo.Should().Be("Habilitação");
-        resultado.Coleta.Itens.Select(static c => (c.FatoCodigo, c.Ordem, c.PaginaCodigo)).Should().Equal(("PRIMEIRO", 0, "DADOS"), ("SEGUNDO", 1, "DADOS"));
+        resultado.Coleta.Itens.Select(static c => (c.DadoCodigo, c.Ordem, c.PaginaCodigo)).Should().Equal(("PRIMEIRO", 0, "DADOS"), ("SEGUNDO", 1, "DADOS"));
         resultado.Paginas.Should().Equal(
             new PaginaApresentada(
                 "DADOS", "DADOS", 0, CodigoComRotulo<TipoPaginaFormulario>.De(TipoPaginaFormulario.Secao), null, new ApresentacaoDaPaginaDto("Dados", "Dados pessoais", "Atenção")),
@@ -102,22 +102,22 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
     [Fact(DisplayName = "O campo de seleção global oferta os valores ativos do catálogo, e o que o processo declara sai nulo")]
     public async Task Handle_CampoDeSelecao_OfertaOsValoresDoCatalogo()
     {
-        FatoCandidato cor = Fato("COR_RACA", FonteValoresFato.Catalogo);
+        DadoCandidato cor = Dado("COR_RACA", FonteValoresDado.Catalogo);
         cor.AdicionarValorDominio("PRETA", "Preta", 0, ativo: true).IsSuccess.Should().BeTrue();
         cor.AdicionarValorDominio("AMARELA", "Amarela", 1, ativo: false).IsSuccess.Should().BeTrue();
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [cor, Fato("MODALIDADE", FonteValoresFato.OpcoesDoProcesso)]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [cor, Dado("MODALIDADE", FonteValoresDado.OpcoesDoProcesso)]);
 
         FormularioApresentado resultado = (await ObterAsync(Modelo(itens: [Item("COR_RACA", 0), Item("MODALIDADE", 1)]))).Value!;
 
-        resultado.Coleta.Itens.Single(static c => c.FatoCodigo == "COR_RACA").ValoresSelecionaveis.Should().Equal(new ValorSelecionavel("PRETA", "Preta", 0));
-        resultado.Coleta.Itens.Single(static c => c.FatoCodigo == "MODALIDADE").ValoresSelecionaveis.Should().BeNull();
+        resultado.Coleta.Itens.Single(static c => c.DadoCodigo == "COR_RACA").ValoresSelecionaveis.Should().Equal(new ValorSelecionavel("PRETA", "Preta", 0));
+        resultado.Coleta.Itens.Single(static c => c.DadoCodigo == "MODALIDADE").ValoresSelecionaveis.Should().BeNull();
     }
 
     [Fact(DisplayName = "O campo do cadastro institucional oferta o cadastro vivo, que o processo recorta")]
     public async Task Handle_CampoDoCadastroInstitucional_OfertaOCadastroVivo()
     {
         _condicoes.ListarVivosParaLeituraAsync(Arg.Any<CancellationToken>()).Returns([CondicaoAtendimentoEspecializado.Criar("TEA", "Autismo", null).Value!]);
-        _fatos.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [Fato("CONDICAO_ATENDIMENTO", FonteValoresFato.OpcoesDoProcesso)]);
+        _dados.ListarTodosAsync(Arg.Any<CancellationToken>()).Returns(_ => [Dado("CONDICAO_ATENDIMENTO", FonteValoresDado.OpcoesDoProcesso)]);
 
         FormularioApresentado resultado = (await ObterAsync(Modelo(itens: [Item("CONDICAO_ATENDIMENTO", 0)]))).Value!;
 
@@ -176,7 +176,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         GrupoApresentado grupo = resultado.Coleta.Grupos.Should().ContainSingle().Which;
         (grupo.Codigo, grupo.Ordem, grupo.PaginaCodigo, grupo.Rotulo, grupo.Ocorrencias)
             .Should().Be(("FAMILIA", 1, "DADOS", "Composição familiar", new OcorrenciasDoGrupoDto(1, false, 3)));
-        grupo.Subitens.Select(static c => c.FatoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
+        grupo.Subitens.Select(static c => c.DadoCodigo).Should().Equal("PRIMEIRO", "SEGUNDO");
     }
 
     [Fact(DisplayName = "O modelo facultativo que serve à fase de inscrição sai com o conjunto básico, como o obrigatório")]
@@ -186,7 +186,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
         FormularioApresentado resultado = (await ObterAsync(modelo)).Value!;
 
-        resultado.Coleta.Itens.Should().Contain(static c => c.FatoCodigo == "CERTIFICADO").And.HaveCountGreaterThan(1);
+        resultado.Coleta.Itens.Should().Contain(static c => c.DadoCodigo == "CERTIFICADO").And.HaveCountGreaterThan(1);
     }
 
     [Fact(DisplayName = "O modelo facultativo de outra fase sai só com os itens do modelo")]
@@ -196,7 +196,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
         FormularioApresentado resultado = (await ObterAsync(modelo)).Value!;
 
-        resultado.Coleta.Itens.Select(static c => c.FatoCodigo).Should().Equal("CERTIFICADO");
+        resultado.Coleta.Itens.Select(static c => c.DadoCodigo).Should().Equal("CERTIFICADO");
     }
 
     [Fact(DisplayName = "O modelo de inscrição sai com o conjunto básico do candidato, como o formulário do processo o terá")]
@@ -206,7 +206,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
         FormularioApresentado resultado = (await ObterAsync(modelo)).Value!;
 
-        resultado.Coleta.Itens.Should().Contain(static c => c.FatoCodigo == "CERTIFICADO").And.HaveCountGreaterThan(1);
+        resultado.Coleta.Itens.Should().Contain(static c => c.DadoCodigo == "CERTIFICADO").And.HaveCountGreaterThan(1);
     }
 
     [Fact(DisplayName = "As regras recortadas citam os pressupostos que o modelo declara")]
@@ -216,7 +216,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
         FormularioApresentado resultado = (await ObterAsync(modelo)).Value!;
 
-        resultado.Pressupostos.Fatos.Select(static p => p.FatoCodigo).Should().Equal("CONCLUSAO_REGULAR");
+        resultado.Pressupostos.Dados.Select(static p => p.DadoCodigo).Should().Equal("CONCLUSAO_REGULAR");
         resultado.Pressupostos.DatasDeReferenciaDosDados.Should().BeEmpty();
         resultado.Pressupostos.FusoDoEnvio.Should().BeNull();
     }
@@ -229,7 +229,7 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
 
     private Task<Kernel.Results.Result<FormularioApresentado>> ObterAsync(Guid id) =>
         ObterFormularioApresentadoDoModeloQueryHandler.Handle(
-            new ObterFormularioApresentadoDoModeloQuery(id), _repository, _fatos, _cadastro, _termos, CancellationToken.None);
+            new ObterFormularioApresentadoDoModeloQuery(id), _repository, _dados, _cadastro, _termos, CancellationToken.None);
 
     private static TermoConsentimento TermoPromovido(out TermoConsentimentoVersao versao)
     {
@@ -255,16 +255,16 @@ public sealed class ObterFormularioApresentadoDoModeloQueryHandlerTests
         return modelo.Value!;
     }
 
-    private static ItemDoModelo Item(string fato, int ordem) =>
-        new(fato, ordem, "DADOS", new ApresentacaoDoCampo(fato, TipoDeCampo.EscolhaUnica), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
+    private static ItemDoModelo Item(string dado, int ordem) =>
+        new(dado, ordem, "DADOS", new ApresentacaoDoCampo(dado, TipoDeCampo.EscolhaUnica), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
 
-    private static ItemDoModelo Subitem(string fato, int ordem) => Item(fato, ordem) with { PaginaCodigo = null };
+    private static ItemDoModelo Subitem(string dado, int ordem) => Item(dado, ordem) with { PaginaCodigo = null };
 
-    private static PredicadoDnf Quando(string fato, object valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
+    private static PredicadoDnf Quando(string dado, object valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 
-    private static FatoCandidato Fato(string codigo, FonteValoresFato fonte) =>
-        CriacaoDoFato.CriarDoAdministrador(
-            new DescritivoDoFato(codigo, codigo, "Descrição do fato."),
-            new DefinicaoDoFato(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, fonte, null, "INSCRICAO", EscopoFato.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
+    private static DadoCandidato Dado(string codigo, FonteValoresDado fonte) =>
+        CriacaoDoDado.CriarDoAdministrador(
+            new DescritivoDoDado(codigo, codigo, "Descrição do dado."),
+            new DefinicaoDoDado(TipoDoDado.Opcao, QuantidadeDeValores.ValorUnico, fonte, null, "INSCRICAO", EscopoDado.Candidato, ClassificacaoDeProtecao.Pessoal, Finalidade, HipoteseLegalTratamento.CumprimentoObrigacaoLegal)).Value!;
 }

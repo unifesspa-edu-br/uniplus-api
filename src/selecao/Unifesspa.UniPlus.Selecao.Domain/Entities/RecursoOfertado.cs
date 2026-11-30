@@ -18,7 +18,7 @@ public sealed class RecursoOfertado : EntityBase
 
     /// <summary>
     /// Código do recurso no cadastro, congelado junto com a origem e o nome. É ele que o
-    /// candidato escolhe no fato <c>RECURSO_ACESSIBILIDADE</c> e que uma condição cita: o
+    /// candidato escolhe no dado <c>RECURSO_ACESSIBILIDADE</c> e que uma condição cita: o
     /// nome é rótulo editorial e muda sem aviso.
     /// </summary>
     public string RecursoCodigo { get; private set; } = string.Empty;

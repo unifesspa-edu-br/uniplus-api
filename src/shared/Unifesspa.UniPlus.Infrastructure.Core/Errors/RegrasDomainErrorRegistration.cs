@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors.Regras;
 
 /// <summary>
-/// Mapeamento dos códigos de erro emitidos pelas regras sobre fatos do candidato
-/// (<c>Unifesspa.UniPlus.Regras</c>): predicado, condição, cláusula, descritor do fato e
+/// Mapeamento dos códigos de erro emitidos pelas regras sobre dados do candidato
+/// (<c>Unifesspa.UniPlus.Regras</c>): predicado, condição, cláusula, descritor do dado e
 /// derivação. Registrados uma única vez porque Configuração e Seleção emitem os mesmos códigos
 /// e o registro de erros é global — o último
 /// registro de um código venceria sem aviso (ADR-0135).
@@ -23,7 +23,7 @@ public sealed class RegrasDomainErrorRegistration : IDomainErrorRegistration
         .. ErrosDosTermosDoFormulario.Mapeamentos,
         .. ErrosDaRestricaoDeValor.Mapeamentos,
         .. ErrosDoPredicado.Mapeamentos,
-        .. ErrosDaDerivacaoDosFatos.Mapeamentos,
+        .. ErrosDaDerivacaoDosDados.Mapeamentos,
         .. ErrosDoFormularioPortavel.Mapeamentos,
     ];
 }

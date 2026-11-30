@@ -17,14 +17,14 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas
 /// </summary>
 public sealed class ConfiguracaoDistribuicaoVagasDadoRecusadoTests
 {
-    private static readonly FatosDaOfertaNoCadastro FatosDeTeste = new() { OfertaCurso = OfertaCursoDeTeste.Medicina };
+    private static readonly DadosDaOfertaNoCadastro DadosDeTeste = new() { OfertaCurso = OfertaCursoDeTeste.Medicina };
 
     [Fact(DisplayName = "Criar recusa a quantidade negativa declarada em uma modalidade, no campo da linha do quadro")]
     public void Criar_QuantidadeNegativaDeclarada_Recusa()
     {
         DistribuicaoDeVagasDeclarada declarada = FixadaNoEdital(Fixada("IND", 60), Fixada("QUI", -3));
 
-        Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, FatosDeTeste);
+        Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, DadosDeTeste);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
@@ -43,7 +43,7 @@ public sealed class ConfiguracaoDistribuicaoVagasDadoRecusadoTests
             Modalidades = [.. AsOitoFederaisMaisAmplaConcorrencia(), retirada],
         };
 
-        Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, FatosDeTeste);
+        Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, DadosDeTeste);
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(
             erro => erro.Field == "quadro[9].quantidade" && erro.Error.Code == DistribuicaoDeVagasErrorCodes.QuantidadeVagaNegativa);
@@ -58,7 +58,7 @@ public sealed class ConfiguracaoDistribuicaoVagasDadoRecusadoTests
             Recusados = Recusando(DadoDaDistribuicaoDeVagas.Modalidades),
         };
 
-        Action criar = () => ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, FatosDeTeste);
+        Action criar = () => ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(), declarada, DadosDeTeste);
 
         criar.Should().Throw<InvalidOperationException>();
     }
@@ -81,10 +81,10 @@ public sealed class ConfiguracaoDistribuicaoVagasDadoRecusadoTests
     {
         DistribuicaoDeVagasDeclarada declarada = FixadaNoEdital(ModalidadeQueCitaUmDestino("IND", destino: "AUSENTE"));
 
-        ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(declarada, FatosDeTeste)
+        ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(declarada, DadosDeTeste)
             .Should().ContainSingle(recusa => recusa.Error.Code == DistribuicaoDeVagasErrorCodes.RemanejamentoDestinoNaoSelecionado);
         ConfiguracaoDistribuicaoVagas.ConferirDeclaracao(
-            declarada with { Recusados = Recusando(DadoDaDistribuicaoDeVagas.Modalidades) }, FatosDeTeste)
+            declarada with { Recusados = Recusando(DadoDaDistribuicaoDeVagas.Modalidades) }, DadosDeTeste)
             .Should().BeEmpty();
     }
 

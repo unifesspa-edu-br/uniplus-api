@@ -24,17 +24,17 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
 /// <summary>
 /// As condições da retificação conferidas no instante único da operação, depois da trava do processo: o corte (só prazo) e as
 /// regras de prazo, o ciclo recursal aberto e o ciclo novo declarado, sobre o cronograma que o processo passou a ter com o documento aplicado e o que a
-/// versão base e a execução já fizeram. Todas as causas se acumulam, sobre os fatos que <see cref="LeituraDosFatosDaExecucao"/>
+/// versão base e a execução já fizeram. Todas as causas se acumulam, sobre os dados que <see cref="LeituraDosDadosDaExecucao"/>
 /// leu uma só vez, inclusive os itens já publicados que o ciclo recursal e o ciclo novo comparam. A ordem das recusas é a dos prazos, da fase ou
 /// etapa iniciada que sai, do ciclo recursal aberto e, por último, do ciclo novo.
 /// </summary>
-public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosFatosDaExecucao fatos)
+public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados)
 {
     internal async Task<CondicoesConferidas> ConferirAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada daBase = origem.Base.VersaoReidratada.Value!.Configuracao;
-        FatosDaExecucao lidos = await fatos.LerAsync(processo.Id, daBase, instante.Instante, cancellationToken).ConfigureAwait(false);
+        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, cancellationToken).ConfigureAwait(false);
         AndamentoDasFases andamento = new(daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, lidos);
 
         IReadOnlyList<FieldError> prazos = ConferenciaDosPrazosDaRetificacao.Conferir(processo.CronogramaFases, processo.Etapas, andamento);

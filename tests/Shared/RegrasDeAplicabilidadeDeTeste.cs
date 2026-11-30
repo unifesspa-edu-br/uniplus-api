@@ -33,9 +33,9 @@ internal static class RegrasDeAplicabilidadeDeTeste
         ArgumentNullException.ThrowIfNull(processo);
         Result definido = processo.DefinirRegrasDerivacao(
             [
-                .. processo.RegrasDerivacao.Where(static r => !OpcaoPelasCotasDaLei.DependenciasDaOpcao.Contains(r.CodigoFato)),
-                .. OpcaoPelasCotasDaLei.DependenciasDaOpcao.Select(static fato =>
-                    ConfiguracaoDerivacaoFato.Criar(fato, [RegraDerivacaoConfigurada.Criar(0, null, null).Value!]).Value!),
+                .. processo.RegrasDerivacao.Where(static r => !OpcaoPelasCotasDaLei.DependenciasDaOpcao.Contains(r.CodigoDado)),
+                .. OpcaoPelasCotasDaLei.DependenciasDaOpcao.Select(static dado =>
+                    ConfiguracaoDerivacaoDado.Criar(dado, [RegraDerivacaoConfigurada.Criar(0, null, null).Value!]).Value!),
             ]);
         if (definido.IsFailure)
         {
@@ -44,5 +44,5 @@ internal static class RegrasDeAplicabilidadeDeTeste
     }
 
     private static PredicadoDnf Opcao(bool optou) => PredicadoDnf.CriarDeCondicoesAgrupadas(
-        [(0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Fato, Operador.Igual, JsonSerializer.SerializeToElement(optou)).Value!)]).Value!;
+        [(0, CondicaoDnf.Criar(OpcaoPelasCotasDaLei.Dado, Operador.Igual, JsonSerializer.SerializeToElement(optou)).Value!)]).Value!;
 }

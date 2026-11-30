@@ -7,7 +7,7 @@
         "exibicao": null,
         "itens": [
           {
-            "fatoCodigo": "TEM_BOLSA",
+            "dadoCodigo": "TEM_BOLSA",
             "regras": {
               "exibicao": null,
               "obrigatoriedade": {
@@ -21,12 +21,12 @@
             "formato": null
           },
           {
-            "fatoCodigo": "JUSTIFICATIVA",
+            "dadoCodigo": "JUSTIFICATIVA",
             "regras": {
               "exibicao": [
                 [
                   {
-                    "fato": "TEM_BOLSA",
+                    "dado": "TEM_BOLSA",
                     "operador": "DIFERENTE",
                     "valor": "SIM"
                   }
@@ -59,11 +59,11 @@
   "esperado": {
     "campos": [
       {
-        "fatoCodigo": "TEM_BOLSA",
+        "dadoCodigo": "TEM_BOLSA",
         "estado": "NAO_INFORMADO"
       },
       {
-        "fatoCodigo": "JUSTIFICATIVA",
+        "dadoCodigo": "JUSTIFICATIVA",
         "regras": {
           "visivel": "FALSO"
         }

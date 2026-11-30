@@ -29,9 +29,9 @@ public sealed record ExibicaoEObrigatoriedade
 
     public Obrigatoriedade Obrigatoriedade { get; }
 
-    /// <summary>Os fatos que a exibição e a obrigatoriedade citam, sem repetição.</summary>
-    public IReadOnlyCollection<string> FatosCitados =>
-        [.. (Exibicao?.FatosCitados ?? []).Concat(Obrigatoriedade.FatosCitados).Distinct(StringComparer.Ordinal)];
+    /// <summary>Os dados que a exibição e a obrigatoriedade citam, sem repetição.</summary>
+    public IReadOnlyCollection<string> DadosCitados =>
+        [.. (Exibicao?.DadosCitados ?? []).Concat(Obrigatoriedade.DadosCitados).Distinct(StringComparer.Ordinal)];
 
     /// <summary>As condições da exibição e da obrigatoriedade, para os vínculos e as referências a valor do processo.</summary>
     public IEnumerable<CondicaoDnf> Condicoes =>

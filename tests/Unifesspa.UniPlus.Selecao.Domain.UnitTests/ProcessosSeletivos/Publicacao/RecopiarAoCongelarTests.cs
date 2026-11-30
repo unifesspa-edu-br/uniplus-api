@@ -22,7 +22,7 @@ public sealed class RecopiarAoCongelarTests
         FaseCronograma inscricao = FaseDeInscricao();
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: inscricao);
         DocumentoExigido exigencia = ExigenciaSensivel(processo, inscricao);
-        FatoColetado item = processo.FatosColetados.First(static f => f.Formato is not null);
+        DadoColetado item = processo.DadosColetados.First(static f => f.Formato is not null);
         UnidadeResponsavelSnapshot renomeada = new(UnidadesDeTeste.Ceps.OrigemId, "NOVO_CODIGO", "NOVA", "Unidade renomeada");
 
         Result recopiado = processo.RecopiarAoCongelar(CopiasComCatalogoIncoerente(item, renomeada, exigencia));
@@ -61,10 +61,10 @@ public sealed class RecopiarAoCongelarTests
         exigencia.Chave.Should().Be(chave);
     }
 
-    private static CopiasDoCongelamento CopiasComCatalogoIncoerente(FatoColetado item, UnidadeResponsavelSnapshot renomeada, DocumentoExigido exigencia) => new(
+    private static CopiasDoCongelamento CopiasComCatalogoIncoerente(DadoColetado item, UnidadeResponsavelSnapshot renomeada, DocumentoExigido exigencia) => new(
         new Dictionary<string, CopiaDoItemNoCatalogo>
         {
-            [item.FatoCodigo] = new(OrigemValoresColeta.Catalogo, null, item.ClassificacaoProtecao, item.HipoteseLegal, item.FinalidadeTratamento, item.Descricao, null),
+            [item.DadoCodigo] = new(OrigemValoresColeta.Catalogo, null, item.ClassificacaoProtecao, item.HipoteseLegal, item.FinalidadeTratamento, item.Descricao, null),
         },
         new HashSet<string>(StringComparer.Ordinal),
         new Dictionary<Guid, UnidadeResponsavelSnapshot> { [renomeada.OrigemId] = renomeada },
@@ -90,7 +90,7 @@ public sealed class RecopiarAoCongelarTests
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []))
             .ComIndeferimento(new IndeferimentoDoDocumento(true, null, []))
             .ComRequisitos(new RequisitosDoDocumento(FormatosPermitidos.Criar(true, null).Value!, null, null, null, null))
-            .ComFatos(null)
+            .ComDados(null)
             .Criar().Value!;
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!])
             .IsSuccess.Should().BeTrue();

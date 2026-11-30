@@ -31,7 +31,7 @@ public static class ConferenciaDoCicloNovoDaRetificacao
     /// <param name="fasesNovas">As fases do cronograma que a retificação propõe.</param>
     /// <param name="etapasNovas">As etapas do cronograma que a retificação propõe.</param>
     /// <param name="declarados">Os ciclos novos que o pedido declara, resolvidos aqui contra a versão publicada.</param>
-    /// <param name="fatos">O que a execução já fez, lido depois da trava.</param>
+    /// <param name="dados">O que a execução já fez, lido depois da trava.</param>
     /// <param name="nomesDaVersaoPublicada">Os nomes que a cópia de cada tipo de ato guarda na versão publicada, e não os do catálogo vigente.</param>
     public static IReadOnlyList<FieldError> Conferir(
         IReadOnlyCollection<FaseCronograma> fasesDaBase,
@@ -39,7 +39,7 @@ public static class ConferenciaDoCicloNovoDaRetificacao
         IReadOnlyCollection<FaseCronograma> fasesNovas,
         IReadOnlyCollection<EtapaProcesso> etapasNovas,
         CiclosNovosDeclarados declarados,
-        FatosDaExecucao fatos,
+        DadosDaExecucao dados,
         NomesDosTiposDeAto nomesDaVersaoPublicada)
     {
         ArgumentNullException.ThrowIfNull(fasesDaBase);
@@ -47,10 +47,10 @@ public static class ConferenciaDoCicloNovoDaRetificacao
         ArgumentNullException.ThrowIfNull(fasesNovas);
         ArgumentNullException.ThrowIfNull(etapasNovas);
         ArgumentNullException.ThrowIfNull(declarados);
-        ArgumentNullException.ThrowIfNull(fatos);
+        ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(nomesDaVersaoPublicada);
 
-        HashSet<IdentidadeDoItemDoEdital> abertos = PreliminaresComCicloAberto(fasesDaBase, etapasDaBase, fatos);
+        HashSet<IdentidadeDoItemDoEdital> abertos = PreliminaresComCicloAberto(fasesDaBase, etapasDaBase, dados);
         IEnumerable<IdentidadeDoItemDoEdital> piso = PisoDoCicloNovo.Preliminares(fasesDaBase, etapasDaBase, fasesNovas, etapasNovas, abertos);
         RecusasDoCicloNovo recusas = new(fasesDaBase, etapasDaBase, nomesDaVersaoPublicada);
 
@@ -58,6 +58,6 @@ public static class ConferenciaDoCicloNovoDaRetificacao
     }
 
     private static HashSet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto(
-        IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<EtapaProcesso> etapasDaBase, FatosDaExecucao fatos) =>
-        [.. ConferenciaDoCicloRecursalAberto.CiclosAbertos(fasesDaBase, etapasDaBase, fatos.ItensPublicados).Select(static ciclo => ciclo.Preliminar)];
+        IReadOnlyCollection<FaseCronograma> fasesDaBase, IReadOnlyCollection<EtapaProcesso> etapasDaBase, DadosDaExecucao dados) =>
+        [.. ConferenciaDoCicloRecursalAberto.CiclosAbertos(fasesDaBase, etapasDaBase, dados.ItensPublicados).Select(static ciclo => ciclo.Preliminar)];
 }

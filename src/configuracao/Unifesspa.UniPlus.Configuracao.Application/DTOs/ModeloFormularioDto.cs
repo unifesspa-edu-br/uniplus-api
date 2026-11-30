@@ -29,7 +29,7 @@ public sealed record DeclaracaoDoModeloDto(bool ServeAFaseDeInscricao, bool Obri
 public sealed record DescritivoDoModeloDto(string Nome, string? Descricao, string? TipoProcessoCodigo);
 
 /// <summary>
-/// O conteúdo do modelo: o título, as páginas, os itens, os termos, os fatos pressupostos — coletados pela
+/// O conteúdo do modelo: o título, as páginas, os itens, os termos, os dados pressupostos — coletados pela
 /// inscrição, citáveis pelo modelo de outra fase (UNI-REQ-0144) —, os grupos repetíveis (UNI-REQ-0146)
 /// e o conjunto de documentos exigidos.
 /// </summary>
@@ -42,9 +42,9 @@ public sealed record ConteudoDoModeloDto(
     IReadOnlyList<GrupoDoModeloDto> Grupos,
     ConjuntoDeDocumentosDoModeloDto ConjuntoDeDocumentos);
 
-/// <summary>Um campo do modelo: o fato que ele coleta, a posição, a seção, a apresentação e as regras.</summary>
+/// <summary>Um campo do modelo: o dado que ele coleta, a posição, a seção, a apresentação e as regras.</summary>
 public sealed record ItemDoModeloDto(
-    string FatoCodigo,
+    string DadoCodigo,
     int Ordem,
     string? PaginaCodigo,
     ApresentacaoDoCampoDto Apresentacao,

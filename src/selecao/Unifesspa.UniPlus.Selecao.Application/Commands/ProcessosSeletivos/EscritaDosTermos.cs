@@ -23,7 +23,7 @@ internal sealed record TermosLidos(
 
 /// <summary>
 /// A escrita dos termos do formulário do processo, sem ler nem mudar o processo: a forma de cada
-/// termo, sem I/O; depois a versão escolhida no catálogo de termos e as condições contra os fatos
+/// termo, sem I/O; depois a versão escolhida no catálogo de termos e as condições contra os dados
 /// que o formulário conhece, os mesmos com que ele as avalia; e a unicidade de código e ordem.
 /// </summary>
 internal static class EscritaDosTermos
@@ -46,7 +46,7 @@ internal static class EscritaDosTermos
         return new TermosLidos(entradas, regras, erros);
     }
 
-    /// <param name="universo">Os fatos que as condições podem citar: os coletados e os derivados por regra.</param>
+    /// <param name="universo">Os dados que as condições podem citar: os coletados e os derivados por regra.</param>
     public static (List<TermoExigidoFormulario> Termos, List<FieldError> Erros) Resolver(
         TermosLidos lidos,
         ContextoDoCatalogo contexto,
@@ -115,7 +115,7 @@ internal static class EscritaDosTermos
     {
         DomainError? recusa = predicado is null
             ? null
-            : VocabularioDeFatos.CitacaoDeAtributoDoCandidato(predicado.FatosCitados, contexto.Fatos)
+            : VocabularioDeDados.CitacaoDeAtributoDoCandidato(predicado.DadosCitados, contexto.Dados)
                 ?? PredicadoDnfValidador.Validar(predicado, contexto.Vocabulario, universo, contexto.DominiosDinamicos).Error;
         return recusa is null ? [] : [new FieldError(caminho, recusa)];
     }

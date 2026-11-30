@@ -46,7 +46,7 @@ internal static class SerializacaoDaClassificacao
         ParametrosDesempateMaiorNotaEtapa maiorNotaEtapa => new JsonObject { ["etapaId"] = maiorNotaEtapa.EtapaId },
         ParametrosDesempateMaiorIdade => [],
         ParametrosDesempateIdoso idoso => new JsonObject { ["idadeMinima"] = idoso.IdadeMinima },
-        ParametrosDesempatePredicadoFato predicadoFato => SerializarPredicadoDoDesempate(predicadoFato.Condicao),
+        ParametrosDesempatePredicadoDado predicadoDado => SerializarPredicadoDoDesempate(predicadoDado.Condicao),
         ParametrosDesempateMaiorNotaAreaEnem maiorNotaAreaEnem => SerializarAreasDoDesempate(maiorNotaAreaEnem.Areas),
         _ => throw new InvalidOperationException($"Variante de {nameof(ParametrosCriterioDesempate)} não reconhecida: {parametros.GetType()}."),
     };
@@ -55,7 +55,7 @@ internal static class SerializacaoDaClassificacao
     {
         JsonObject objeto = new()
         {
-            ["codigoDoDado"] = HashCanonicalComputer.NormalizeNfc(condicao.Fato),
+            ["codigoDoDado"] = HashCanonicalComputer.NormalizeNfc(condicao.Dado),
             ["operador"] = condicao.Operador.Codigo(),
             ["valor"] = SerializacaoDosPredicados.SerializarValorDeAtomo(condicao.Operador, condicao.Valor)
         };

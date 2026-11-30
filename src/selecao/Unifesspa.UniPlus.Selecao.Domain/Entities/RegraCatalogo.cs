@@ -32,7 +32,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// configuração congelada (<see cref="VersaoConfiguracao"/>) referenciar uma
 /// linha por <c>(codigo, versao)</c>, essa linha ainda é vocabulário de seed e
 /// pode ser corrigida por substituição. A partir do primeiro congelamento que a
-/// referencia, ela vira fato e vale append-only estrito (congelamento dos parâmetros na publicação, UNI-REQ-0019) — o passado não
+/// referencia, ela vira dado e vale append-only estrito (congelamento dos parâmetros na publicação, UNI-REQ-0019) — o passado não
 /// se muta. A verificação é mecânica, contra o conjunto de versões congeladas.
 /// </para>
 /// <para>

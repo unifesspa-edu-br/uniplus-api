@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
 [Collection(ConfiguracaoEndpointCollection.Name)]
 public sealed class CursorDosDadosDoCandidatoTests
 {
-    private const string Rota = "/api/configuracao/admin/fatos-candidato";
-    private const string CaminhoDoId = "fato.id";
+    private const string Rota = "/api/configuracao/admin/dados-candidato";
+    private const string CaminhoDoId = "dado.id";
 
     private readonly ApoioDosCursoresDeConfiguracao _apoio;
 
@@ -54,7 +54,7 @@ public sealed class CursorDosDadosDoCandidatoTests
         using ProvaDoCursor prova = _apoio.Prova(Rota, CaminhoDoId);
 
         await prova.RecusaPeloFiltroAsync(
-            string.Empty, "origem", "declarado", HttpStatusCode.BadRequest, "uniplus.configuracao.fato_candidato.filtro_de_origem_invalida");
+            string.Empty, "origem", "declarado", HttpStatusCode.BadRequest, "uniplus.configuracao.dado_candidato.filtro_de_origem_invalida");
     }
 
     [Fact(DisplayName = "Cursor sem a chave, de outra coleção, malformado, de outra consulta ou vencido é recusado")]

@@ -23,7 +23,7 @@ public abstract class ProtecaoDoCatalogoTestBase
 {
     private protected const string Base = "/api/configuracao/admin/protecao-do-catalogo";
     private protected const string Tipos = "/api/configuracao/admin/tipos-documento";
-    private protected const string Fatos = "/api/configuracao/admin/fatos-candidato";
+    private protected const string Dados = "/api/configuracao/admin/dados-candidato";
     private protected const string Caroline = "caroline.lima";
     private protected const string Paulo = "paulo.conceicao";
     private protected static readonly Guid IdDeQuilombola = Guid.Parse("fa700000-0000-7000-8000-000000000002");
@@ -32,9 +32,9 @@ public abstract class ProtecaoDoCatalogoTestBase
 
     private protected ConfiguracaoEndpointFixture Fixture { get; }
 
-    private protected static object DefinicaoDe(JsonElement fato, string? dominio = null, string? hipoteseLegal = null)
+    private protected static object DefinicaoDe(JsonElement dado, string? dominio = null, string? hipoteseLegal = null)
     {
-        JsonElement definicao = fato.GetProperty("definicao");
+        JsonElement definicao = dado.GetProperty("definicao");
         JsonElement protecao = definicao.GetProperty("protecao");
         return new
         {
@@ -48,9 +48,9 @@ public abstract class ProtecaoDoCatalogoTestBase
         };
     }
 
-    /// <summary>A proteção de dados do fato, como a resposta do fato a traz dentro da definição.</summary>
-    private protected static JsonElement ProtecaoDoFato(JsonElement fato) =>
-        fato.GetProperty("definicao").GetProperty("protecao");
+    /// <summary>A proteção de dados do dado, como a resposta do dado a traz dentro da definição.</summary>
+    private protected static JsonElement ProtecaoDoDado(JsonElement dado) =>
+        dado.GetProperty("definicao").GetProperty("protecao");
 
     // Caroline, a pessoa do token padrão, é Representante do controlador e aprova a proteção do catálogo.
     private protected async Task TornarCarolineRepresentanteAsync()
@@ -135,11 +135,11 @@ public abstract class ProtecaoDoCatalogoTestBase
         return [.. (await resposta.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray()];
     }
 
-    private protected static async Task<JsonElement> ObterFatoAsync(HttpClient client, Guid id)
+    private protected static async Task<JsonElement> ObterDadoAsync(HttpClient client, Guid id)
     {
-        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Get, $"{Fatos}/{id}");
+        HttpResponseMessage resposta = await EnviarAsync(client, HttpMethod.Get, $"{Dados}/{id}");
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("fato");
+        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("dado");
     }
 
     private protected static async Task<HttpResponseMessage> EnviarAsync(HttpClient client, HttpMethod metodo, string url, object? corpo = null)

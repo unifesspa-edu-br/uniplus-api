@@ -97,7 +97,7 @@ internal sealed class ColetorDeDocumentosAvaliados(
 
         // Grupo pendente mantém a exigência indeterminada; só grupo oculto ou lista vazia válida a descartam.
         _documentos.Add(Avaliado(regra, ancestrais, repetido,
-            grupo?.Estado == EstadoFato.Indeterminado ? StatusResolucaoExigencia.AguardandoDados : StatusResolucaoExigencia.NaoExigida,
+            grupo?.Estado == EstadoDado.Indeterminado ? StatusResolucaoExigencia.AguardandoDados : StatusResolucaoExigencia.NaoExigida,
             null));
     }
 }

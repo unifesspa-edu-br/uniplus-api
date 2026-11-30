@@ -42,23 +42,23 @@ internal static class IsencaoDaTaxaDeTeste
             return;
         }
 
-        DefinirFormularioEFatosDaIsencao(processo, FaseDaIsencao(processo) ?? IncluirFaseDeIsencao(processo));
+        DefinirFormularioEDadosDaIsencao(processo, FaseDaIsencao(processo) ?? IncluirFaseDeIsencao(processo));
     }
 
-    internal static void DefinirFormularioEFatosDaIsencao(ProcessoSeletivo processo, Guid faseId)
+    internal static void DefinirFormularioEDadosDaIsencao(ProcessoSeletivo processo, Guid faseId)
     {
         processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.PedidoDeIsencao, faseId, obrigatorio: false);
-        Result fatos = processo.DefinirFatosColetados(
+        Result dados = processo.DefinirDadosColetados(
             FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.PedidoDeIsencao),
-            [FatoColetadoDeTeste.Coletando(IsencaoPorCarenciaSocioeconomica.FatoRenda, 0)
+            [DadoColetadoDeTeste.Coletando(IsencaoPorCarenciaSocioeconomica.DadoRenda, 0)
                 .ComRotulo("Renda familiar per capita de até um salário mínimo e meio")
                 .DoTipo(TipoDeCampo.SimOuNao)
                 .ComObrigatoriedade(Obrigatoriedade.Sempre)
                 .NaSecao(FormularioDeTeste.Secao)
                 .Construir()]);
-        if (fatos.IsFailure)
+        if (dados.IsFailure)
         {
-            throw new InvalidOperationException($"Os fatos do pedido de isenção de teste não puderam ser definidos: {fatos.Error?.Message}");
+            throw new InvalidOperationException($"Os dados do pedido de isenção de teste não puderam ser definidos: {dados.Error?.Message}");
         }
     }
 

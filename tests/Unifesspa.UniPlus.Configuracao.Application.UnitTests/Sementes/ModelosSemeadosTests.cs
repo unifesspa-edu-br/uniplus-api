@@ -46,21 +46,21 @@ public sealed class ModelosSemeadosTests
     private static void ConferirIdaEVolta(ComandoDaSemente modelo)
     {
         ConteudoDoModeloInput conteudo = LerConteudo(modelo);
-        IReadOnlyList<FatoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(conteudo.Itens!);
-        (IReadOnlyList<FatoColetadoInput> mesclados, _, List<FieldError> erros) =
+        IReadOnlyList<DadoColetadoInput> referencia = ConjuntoBasicoDaInscricao.Referencia(conteudo.Itens!);
+        (IReadOnlyList<DadoColetadoInput> mesclados, _, List<FieldError> erros) =
             ConjuntoBasicoDaInscricao.MesclarItens(conteudo.Itens!, conteudo.Grupos ?? [], ConjuntoBasicoDaInscricao.Itens);
         erros.Should().BeEmpty($"aplicação de {modelo.Item!.Codigo}");
-        FatoColetadoInput[] enviados = LerItensBasicos(mesclados);
-        enviados.Select(static item => item.FatoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Fatos);
+        DadoColetadoInput[] enviados = LerItensBasicos(mesclados);
+        enviados.Select(static item => item.DadoCodigo).Should().BeEquivalentTo(ConjuntoBasicoDaInscricao.Dados);
         (_, _, List<FieldError> errosEdicao) = ConjuntoBasicoDaInscricao.MesclarItens(enviados, [], referencia);
         errosEdicao.Should().BeEmpty($"edição de {modelo.Item.Codigo}");
     }
 
-    private static FatoColetadoInput[] LerItensBasicos(IReadOnlyList<FatoColetadoInput> mesclados)
+    private static DadoColetadoInput[] LerItensBasicos(IReadOnlyList<DadoColetadoInput> mesclados)
     {
         RecusasDaLeituraDoModelo recusas = new();
         LeituraDosCamposDoModelo leitor = new(recusas, new Dictionary<string, string>());
-        ItemDoModelo[] basicos = [.. mesclados.Where(i => ConjuntoBasicoDaInscricao.Fatos.Contains(i.FatoCodigo))
+        ItemDoModelo[] basicos = [.. mesclados.Where(i => ConjuntoBasicoDaInscricao.Dados.Contains(i.DadoCodigo))
             .Select((item, indice) => leitor.LerItem(item, $"itens[{indice}]", new LugarDoCampo(indice))!)];
         recusas.Recusas.Should().BeEmpty();
         ConteudoDoModelo gravado = new(null, [], basicos, [], [], []);
@@ -69,10 +69,10 @@ public sealed class ModelosSemeadosTests
         return [.. lido.ToDto(quantidades).Itens.Select(static item => LerParaEscrita(JsonSerializer.SerializeToNode(item)!))];
     }
 
-    private static FatoColetadoInput LerParaEscrita(JsonNode node)
+    private static DadoColetadoInput LerParaEscrita(JsonNode node)
     {
         ReduzirCodigos(node);
-        return node.Deserialize<FatoColetadoInput>()!;
+        return node.Deserialize<DadoColetadoInput>()!;
     }
 
     private static void ReduzirCodigos(JsonNode node)
@@ -103,7 +103,7 @@ public sealed class ModelosSemeadosTests
     {
         ConteudoDoModeloInput conteudo = LerConteudo(modelo);
         List<string> recusas = [];
-        foreach (IReadOnlyList<FatoColetadoInput> referencia in new[] { ConjuntoBasicoDaInscricao.Itens, ConjuntoBasicoDaInscricao.Referencia(conteudo.Itens!) })
+        foreach (IReadOnlyList<DadoColetadoInput> referencia in new[] { ConjuntoBasicoDaInscricao.Itens, ConjuntoBasicoDaInscricao.Referencia(conteudo.Itens!) })
         {
             (_, _, List<FieldError> erros) = ConjuntoBasicoDaInscricao.MesclarItens(conteudo.Itens!, conteudo.Grupos ?? [], referencia);
             recusas.AddRange(erros.Select(e => $"{modelo.Item!.Codigo}: {e}"));

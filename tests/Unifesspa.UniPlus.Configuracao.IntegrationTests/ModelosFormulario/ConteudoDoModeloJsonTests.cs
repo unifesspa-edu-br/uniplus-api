@@ -225,9 +225,9 @@ public sealed class ConteudoDoModeloJsonTests
         ItemDoModelo item = ConteudoDoModeloJson.Desserializar(json).Itens.Single();
 
         json.Should().Contain("\"tipoDeCampo\":\"SIM_OU_NAO\"").And.Contain("\"codigoDoDado\":\"QUILOMBOLA\"");
-        json.Should().NotContain("\"fatoCodigo\"").And.NotContain("tipoRenderizacao");
+        json.Should().NotContain("\"dadoCodigo\"").And.NotContain("tipoRenderizacao");
         item.Apresentacao.TipoDeCampo.Should().Be(TipoDeCampo.SimOuNao);
-        item.FatoCodigo.Should().Be("QUILOMBOLA");
+        item.DadoCodigo.Should().Be("QUILOMBOLA");
     }
 
     [Theory(DisplayName = "O tipo de campo do item é gravado no documento pelo código")]
@@ -379,8 +379,8 @@ public sealed class ConteudoDoModeloJsonTests
             [new FaixaNumerica(0, 10), new OpcoesDasRespostas(["COR_RACA"])],
             new Impedimento(Quando("BAIXA_RENDA", false), "Renda acima do limite")));
 
-    private static ItemDoModelo ItemMinimo(string fatoCodigo, int ordem) =>
-        new(fatoCodigo, ordem, null, new ApresentacaoDoCampo("Pergunta", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
+    private static ItemDoModelo ItemMinimo(string dadoCodigo, int ordem) =>
+        new(dadoCodigo, ordem, null, new ApresentacaoDoCampo("Pergunta", TipoDeCampo.SimOuNao), null, new RegrasDoCampo(null, Obrigatoriedade.Sempre, []));
 
     private static GrupoDoModelo GrupoCompleto() => new(
         "FAMILIA", 2, "DADOS", "Composição familiar", new OcorrenciasDoGrupo(1, 5, true),
@@ -404,6 +404,6 @@ public sealed class ConteudoDoModeloJsonTests
             new DataDeReferenciaDoDocumentoDoModelo(TipoDaDataDeReferencia.DataEspecifica, null, new DateOnly(2027, 2, 1)),
             EfeitoNaAnaliseDoDocumento.AceitarComAviso));
 
-    private static PredicadoDnf Quando(string fato, bool valor) =>
-        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(fato, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
+    private static PredicadoDnf Quando(string dado, bool valor) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(0, CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!)]).Value!;
 }

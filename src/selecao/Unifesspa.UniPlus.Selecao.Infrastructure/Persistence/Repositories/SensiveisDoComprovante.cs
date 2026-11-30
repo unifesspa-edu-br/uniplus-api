@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
 /// <summary>
 /// A proteção das respostas de cifra individual do comprovante: cifra ao gravar e, ao ler, decifra, confere que o envelope é
-/// deste comprovante (HMAC de id e valores) e que os fatos restaurados são os que o hash dele cobre.
+/// deste comprovante (HMAC de id e valores) e que os dados restaurados são os que o hash dele cobre.
 /// </summary>
 internal sealed class SensiveisDoComprovante
 {
@@ -67,7 +67,7 @@ internal sealed class SensiveisDoComprovante
     {
         if (!comprovante.IntegridadeConfere())
         {
-            throw new InvalidOperationException($"Os fatos sensíveis restaurados do comprovante {comprovante.Id} não são os que o hash dele cobre.");
+            throw new InvalidOperationException($"Os dados sensíveis restaurados do comprovante {comprovante.Id} não são os que o hash dele cobre.");
         }
     }
 

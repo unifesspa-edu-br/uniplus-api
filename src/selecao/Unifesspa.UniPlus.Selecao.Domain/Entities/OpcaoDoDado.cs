@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </remarks>
 public sealed class OpcaoDoDado : EntityBase, IParteDoProcesso
 {
-    public const int DadoCodigoMaxLength = FormaDoItem.FatoCodigoMaxLength;
+    public const int DadoCodigoMaxLength = FormaDoItem.DadoCodigoMaxLength;
     public const int CodigoMaxLength = 60;
     public const int RotuloMaxLength = 300;
 

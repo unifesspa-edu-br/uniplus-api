@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDeRecusaNoCongelamento;
 
 /// <summary>
-/// A versão vigente que o codec não sabe ler, percorrendo o fluxo inteiro da retificação. A retificação lê os fatos já
+/// A versão vigente que o codec não sabe ler, percorrendo o fluxo inteiro da retificação. A retificação lê os dados já
 /// coletados das versões publicadas, pelo mesmo codec, e a recópia já recusa ali.
 /// </summary>
 public sealed class CodecIlegivelNoFluxoDoCongelamentoTests

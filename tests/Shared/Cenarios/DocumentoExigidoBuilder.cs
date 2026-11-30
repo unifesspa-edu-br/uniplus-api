@@ -19,7 +19,7 @@ internal sealed class DocumentoExigidoBuilder
     private static readonly ChavesEmUso Chaves = new();
     private ChaveLocal? _chave;
     private RequisitosDoDocumento? _requisitos;
-    private IReadOnlyList<string>? _fatos;
+    private IReadOnlyList<string>? _dados;
     private PrazoDeEmissao? _prazoDeEmissao;
     private ValidadeDoDocumento? _validade;
 
@@ -35,7 +35,7 @@ internal sealed class DocumentoExigidoBuilder
     public DocumentoExigidoBuilder ComChave(ChaveLocal chave) { _chave = chave; return this; }
     public DocumentoExigidoBuilder ComMomento(MomentoDaExigencia momento) { _momento = momento; return this; }
     public DocumentoExigidoBuilder ComRequisitos(RequisitosDoDocumento requisitos) { _requisitos = requisitos; return this; }
-    public DocumentoExigidoBuilder ComFatos(IReadOnlyList<string>? fatos) { _fatos = fatos; return this; }
+    public DocumentoExigidoBuilder ComDados(IReadOnlyList<string>? dados) { _dados = dados; return this; }
 
     public Result<DocumentoExigido> Criar()
     {
@@ -46,7 +46,7 @@ internal sealed class DocumentoExigidoBuilder
             Chaves.Adicionar(chave);
         }
         RequisitosDoDocumento requisitos = _requisitos ?? new(FormatosPermitidos.Criar(true, null).Value!, null, null, _prazoDeEmissao, _validade);
-        return DocumentoExigido.Criar(chave, new(_tipo, _momento, _aplicabilidade, _indeferimento, requisitos, _fatos));
+        return DocumentoExigido.Criar(chave, new(_tipo, _momento, _aplicabilidade, _indeferimento, requisitos, _dados));
     }
 
     public DocumentoExigido Construir() => Criar().Value!;

@@ -7,7 +7,7 @@ using AwesomeAssertions;
 using static Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Contratos.ContratoDaConfiguracao;
 
 /// <summary>
-/// Os formulários, os itens, os grupos, os termos e as regras de derivação no esquema da configuração: o item cita o fato
+/// Os formulários, os itens, os grupos, os termos e as regras de derivação no esquema da configuração: o item cita o dado
 /// pelo código, o termo cita o termo e a versão do catálogo pelo código estável e pelo número, e o que o catálogo fornece
 /// não se declara no documento.
 /// </summary>
@@ -205,7 +205,7 @@ public sealed class FormulariosDoEsquemaDaConfiguracaoTests
                 { "contribui": "ACIMA" } ] } ] }
             """), Coleta).Should().BeEmpty();
 
-    [Fact(DisplayName = "A derivação sem o fato ou com valor contribuído acima de sessenta caracteres é recusada")]
+    [Fact(DisplayName = "A derivação sem o dado ou com valor contribuído acima de sessenta caracteres é recusada")]
     public void RegrasDeDerivacao_Invalida_Recusa()
     {
         CaminhosComErro(Documento("""{ "calculosDosDados": [ { "regras": [] } ] }"""), Coleta).Should().Contain("/calculosDosDados/0");

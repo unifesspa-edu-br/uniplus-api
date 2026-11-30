@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <param name="Texto">Até 2.000 caracteres; obrigatório em <c>RECOMENDA_AJUSTE</c> e <c>RECOMENDA_NAO_USO</c>.</param>
 public sealed record RegistrarManifestacaoDaProtecaoRequest(
     [property: ObrigatorioNoContrato, Description(TextosDoContrato.CampoObrigatorio)]
-    [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Fato)]
+    [property: VocabularioFechado(CadastrosDaProtecaoDoCatalogo.TipoDocumento, CadastrosDaProtecaoDoCatalogo.Dado)]
     string? Cadastro,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]

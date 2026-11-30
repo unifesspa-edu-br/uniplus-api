@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fatos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Coleta;
@@ -40,10 +40,10 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
     private static GrupoDoGrafo Grupo(string codigo, int ordem, params string[] campos) =>
         new(codigo, ordem, null, [], [.. campos.Select(static (campo, indice) => new ItemDoGrafo(campo, indice + 1, null, []))]);
 
-    private ConhecimentoDosFatos Conhecimento(params ColetaDoFormulario[] coletas) =>
+    private ConhecimentoDosDados Conhecimento(params ColetaDoFormulario[] coletas) =>
         new(
             coletas,
-            new CatalogoDosFatosCitados(
+            new CatalogoDosDadosCitados(
                 new Dictionary<string, string> { [DadoDaBanca] = "HABILITACAO", [OutroDadoDaBanca] = "HABILITACAO" }, [], new Dictionary<string, IReadOnlyCollection<string>>()),
             [_inscricao, _habilitacao]);
 
@@ -61,7 +61,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
     [Fact(DisplayName = "O grupo coletado no formulário que entrega a exigência é aceito")]
     public void GrupoDoProprioFormulario_Aceita()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("composicao", 1, "nome_do_membro", "renda_do_membro")));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("composicao", 1, "nome_do_membro", "renda_do_membro")));
 
         ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "composicao")]).Should().BeEmpty();
     }
@@ -69,7 +69,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
     [Fact(DisplayName = "O grupo coletado em formulário já alcançado é aceito")]
     public void GrupoDeFormularioAlcancado_Aceita()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("composicao", 1, "nome_do_membro")), Habilitacao());
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("composicao", 1, "nome_do_membro")), Habilitacao());
 
         ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaHabilitacao(0, "composicao")]).Should().BeEmpty();
     }
@@ -77,7 +77,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
     [Fact(DisplayName = "O grupo que nenhum formulário coleta é recusado no campo da repetição, sem as demais causas")]
     public void GrupoInexistente_RecusaSoEssaCausa()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("composicao", 1, "nome_do_membro")));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("composicao", 1, "nome_do_membro")));
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "pessoas_juridicas")])).Should().Equal(
             ("documentosExigidos.regrasDeComprovacao[0]" + Campo, ValidadorRepeticaoPorGrupo.GrupoInexistente));
@@ -86,25 +86,25 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
     [Fact(DisplayName = "O grupo coletado só em formulário que a exigência não alcança é recusado")]
     public void GrupoNaoAlcancado_Recusa()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(), Habilitacao(Grupo("composicao", 1, "nome_do_membro")));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(), Habilitacao(Grupo("composicao", 1, "nome_do_membro")));
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "composicao")])).Should().Equal(
-            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "O campo do grupo que só fica conhecido em fase posterior é recusado, mesmo que nenhuma condição o cite")]
     public void CampoDeFasePosterior_Recusa()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, "nome_do_avaliado", DadoDaBanca)));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, "nome_do_avaliado", DadoDaBanca)));
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "avaliados")])).Should().Equal(
-            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "Dois campos recusados dão duas causas, na ordem dos campos, e a mensagem nomeia o campo")]
     public void DoisCamposRecusados_DuasCausasNaOrdemDosCampos()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, OutroDadoDaBanca, "nome_do_avaliado", DadoDaBanca)));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, OutroDadoDaBanca, "nome_do_avaliado", DadoDaBanca)));
 
         IReadOnlyList<FieldError> causas = ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "avaliados")]);
 
@@ -116,7 +116,7 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
     [Fact(DisplayName = "Quatro exigências dão as causas das três recusadas, na ordem delas, e nenhuma para a que vale")]
     public void QuatroExigencias_AcumulaAsCausasNaOrdemDasExigencias()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(
+        ConhecimentoDosDados conhecimento = Conhecimento(
             Inscricao(Grupo("avaliados", 1, DadoDaBanca), Grupo("composicao", 2, "nome_do_membro")),
             Habilitacao(Grupo("habilitados", 1, "nome_do_habilitado")));
 
@@ -125,14 +125,14 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
 
         Causas(ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, repeticoes)).Should().Equal(
             ("documentosExigidos.regrasDeComprovacao[0]" + Campo, ValidadorRepeticaoPorGrupo.GrupoInexistente),
-            ("documentosExigidos.regrasDeComprovacao[1]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior),
-            ("documentosExigidos.regrasDeComprovacao[2]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+            ("documentosExigidos.regrasDeComprovacao[1]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior),
+            ("documentosExigidos.regrasDeComprovacao[2]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "A condição da exigência e o grupo que citam o mesmo dado posterior dão duas causas, em campos diferentes")]
     public void GatilhoEGrupoCitandoOMesmoDadoPosterior_DuasCausas()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, DadoDaBanca)));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, DadoDaBanca)));
 
         IReadOnlyList<FieldError> doGatilho = ConferenciaDosGatilhosDasExigencias.Conferir(
             conhecimento, [new GatilhoDaExigencia(
@@ -140,14 +140,14 @@ public sealed class ConferenciaDaRepeticaoPorGrupoTests
         IReadOnlyList<FieldError> doGrupo = ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaInscricao(0, "avaliados")]);
 
         Causas([.. doGatilho, .. doGrupo]).Should().Equal(
-            ("documentosExigidos.exigencias[0].condicoes[0][0].codigoDoDado", DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior),
-            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.FatoResolvidoEmFasePosterior));
+            ("documentosExigidos.exigencias[0].condicoes[0][0].codigoDoDado", DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior),
+            ("documentosExigidos.regrasDeComprovacao[0]" + Campo, DocumentoExigidoErrorCodes.DadoResolvidoEmFasePosterior));
     }
 
     [Fact(DisplayName = "A exigência cujo formulário o processo não tem na fase dela só recebe a recusa do grupo inexistente")]
     public void ExigenciaSemFormularioNaFase_NaoRecebeRecusaDeCampo()
     {
-        ConhecimentoDosFatos conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, DadoDaBanca)));
+        ConhecimentoDosDados conhecimento = Conhecimento(Inscricao(Grupo("avaliados", 1, DadoDaBanca)));
 
         ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, [NaHabilitacao(0, "avaliados")]).Should().BeEmpty();
     }

@@ -163,13 +163,13 @@ public sealed class DocumentoExigidoPorGruposTests
     }
 
     [Fact]
-    public void Reidratar_FatoComEspacos_PreservaReferencia()
+    public void Reidratar_DadoComEspacos_PreservaReferencia()
     {
-        DocumentoExigidoDeclarado declarada = Declarada() with { FatosComprovados = [" COR_RACA "] };
+        DocumentoExigidoDeclarado declarada = Declarada() with { DadosComprovados = [" COR_RACA "] };
 
         DocumentoExigido exigencia = DocumentoExigido.Reidratar(Chave, Guid.CreateVersion7(), declarada);
 
-        exigencia.FatosComprovados.Should().Equal(" COR_RACA ");
+        exigencia.DadosComprovados.Should().Equal(" COR_RACA ");
     }
 
     [Fact(DisplayName = "Criar vincula as condições e as bases legais ao Id da exigência criada")]

@@ -16,7 +16,7 @@ using static Unifesspa.UniPlus.Configuracao.Domain.UnitTests.TestSupport.Conteud
 
 /// <summary>
 /// Os textos do conteúdo que o banco não grava — com caractere nulo ou Unicode inválido —, em cada
-/// parte do conteúdo, inclusive nos valores e nos fatos citados pelas regras: a recusa aponta o campo.
+/// parte do conteúdo, inclusive nos valores e nos dados citados pelas regras: a recusa aponta o campo.
 /// </summary>
 public sealed class ConteudoDoModeloTextosNaoGravaveisTests
 {
@@ -26,7 +26,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
 
     private static JsonElement ValorComNulo => JsonSerializer.SerializeToElement(ComNulo);
 
-    private static PredicadoDnf QuandoOValorE(JsonElement valor) => Quando("FATO", Operador.Igual, valor);
+    private static PredicadoDnf QuandoOValorE(JsonElement valor) => Quando("DADO", Operador.Igual, valor);
 
     [Fact(DisplayName = "O conteúdo gravável não tem recusa, e o texto ausente não é recusado")]
     public void ConteudoGravavel_SemRecusa()
@@ -74,7 +74,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
         CamposRecusados(Vazio with { Itens = [campo] }).Should().Equal(
             "itens[0].regras.restricoes[0].entradas[0].valores",
             "itens[0].regras.restricoes[0].entradas[0].quando",
-            "itens[0].regras.restricoes[1].fatos",
+            "itens[0].regras.restricoes[1].dados",
             "itens[0].regras.impedimento.quando",
             "itens[0].regras.impedimento.mensagem");
     }
@@ -88,12 +88,12 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
             .Should().Equal("itens[0].regras.restricoes[0].entradas[0].valores", "itens[0].regras.restricoes[0].entradas[0].quando");
     }
 
-    [Fact(DisplayName = "O fato citado pelas opções das respostas e o fato da UF dos municípios são recusados")]
-    public void Item_RestricoesQueCitamFatos_Recusa()
+    [Fact(DisplayName = "O dado citado pelas opções das respostas e o dado da UF dos municípios são recusados")]
+    public void Item_RestricoesQueCitamDados_Recusa()
     {
         ItemDoModelo campo = Item("MUNICIPIO").ComRestricoes([new OpcoesDasRespostas([ComNulo]), new MunicipiosDaUf(ComNulo)]);
 
-        CamposRecusados(Vazio with { Itens = [campo] }).Should().Equal("itens[0].regras.restricoes[0].fatos", "itens[0].regras.restricoes[1].fatos");
+        CamposRecusados(Vazio with { Itens = [campo] }).Should().Equal("itens[0].regras.restricoes[0].dados", "itens[0].regras.restricoes[1].dados");
     }
 
     [Fact(DisplayName = "O rótulo do grupo e o código do campo de grupo são recusados no caminho do grupo")]
@@ -101,7 +101,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
     {
         GrupoDoModelo grupo = Grupo("COMPOSICAO", 0, null, Item("DECLARA_IRPF_MEMBRO_FAMILIA"), Item(ComNulo, 1).ComRotulo("Maior idade")) with { Rotulo = ComNulo };
 
-        CamposRecusados(Vazio with { Grupos = [grupo] }).Should().Equal("grupos[0].rotulo", "grupos[0].subitens[1].fatoCodigo");
+        CamposRecusados(Vazio with { Grupos = [grupo] }).Should().Equal("grupos[0].rotulo", "grupos[0].subitens[1].dadoCodigo");
     }
 
     [Fact(DisplayName = "A exibição e a obrigatoriedade são recusadas; o código é conferido pela forma")]
@@ -153,7 +153,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
         CamposRecusados(Vazio with { ConjuntoDeDocumentos = Conjunto(documento) }).Should().Equal(
             "conjuntoDeDocumentos.documentosExigidos[0].tipoDocumentoCodigo",
             "conjuntoDeDocumentos.documentosExigidos[0].quando",
-            "conjuntoDeDocumentos.documentosExigidos[0].porOpcao.fatoCodigo",
+            "conjuntoDeDocumentos.documentosExigidos[0].porOpcao.dadoCodigo",
             "conjuntoDeDocumentos.documentosExigidos[0].porOpcao.exceto[0]",
             "conjuntoDeDocumentos.documentosExigidos[0].indeferimento.basesLegais[0].observacao");
     }
@@ -212,7 +212,7 @@ public sealed class ConteudoDoModeloTextosNaoGravaveisTests
         JsonElement lista = JsonSerializer.SerializeToElement(new[] { "A", ComNulo });
         JsonElement objeto = JsonSerializer.SerializeToElement(new[] { new Dictionary<string, string> { [ComNulo] = "b" } });
 
-        CamposRecusados(Vazio with { Itens = [Item("A", exibicao: Quando("FATO", Operador.AlgumDe, lista)), Item("B", 1, Quando("FATO", Operador.AlgumDe, objeto))] })
+        CamposRecusados(Vazio with { Itens = [Item("A", exibicao: Quando("DADO", Operador.AlgumDe, lista)), Item("B", 1, Quando("DADO", Operador.AlgumDe, objeto))] })
             .Should().Equal("itens[0].regras.exibicao", "itens[1].regras.exibicao");
     }
 

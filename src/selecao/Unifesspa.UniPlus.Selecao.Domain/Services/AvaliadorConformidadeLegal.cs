@@ -50,8 +50,8 @@ public static class AvaliadorConformidadeLegal
     /// cadastro. Um código ausente do mapa não designa item vivo algum — a conferência de
     /// referências já recusa a regra antes de chegar aqui.
     /// </param>
-    /// <param name="fatosDeModalidade">
-    /// Os fatos cujos valores são modalidades: a cobertura de um documento por modalidade vale
+    /// <param name="dadosDeModalidade">
+    /// Os dados cujos valores são modalidades: a cobertura de um documento por modalidade vale
     /// tanto para o gatilho sobre a modalidade de concorrência quanto para o gatilho sobre o grupo
     /// da convocação.
     /// </param>
@@ -60,16 +60,16 @@ public static class AvaliadorConformidadeLegal
         string tipoProcessoCodigoAvaliado,
         IReadOnlyList<ObrigatoriedadeLegal> regras,
         IdentidadesDeCadastro identidades,
-        FatosDeModalidade fatosDeModalidade)
+        DadosDeModalidade dadosDeModalidade)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentException.ThrowIfNullOrWhiteSpace(tipoProcessoCodigoAvaliado);
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(identidades);
-        ArgumentNullException.ThrowIfNull(fatosDeModalidade);
+        ArgumentNullException.ThrowIfNull(dadosDeModalidade);
 
         List<(RegraAvaliada Avaliada, string? Aviso)> resultados =
-            [.. regras.Select(regra => AvaliarRegra(processo, tipoProcessoCodigoAvaliado, identidades, fatosDeModalidade, regra))];
+            [.. regras.Select(regra => AvaliarRegra(processo, tipoProcessoCodigoAvaliado, identidades, dadosDeModalidade, regra))];
 
         return new ResultadoConformidade(
             [.. resultados.Select(static r => r.Avaliada)],
@@ -80,10 +80,10 @@ public static class AvaliadorConformidadeLegal
         ProcessoSeletivo processo,
         string tipoProcessoCodigoAvaliado,
         IdentidadesDeCadastro identidades,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         ObrigatoriedadeLegal regra)
     {
-        (bool aprovada, string? motivo, string? aviso) = AvaliarPredicado(processo, identidades, fatosDeModalidade, regra.Predicado);
+        (bool aprovada, string? motivo, string? aviso) = AvaliarPredicado(processo, identidades, dadosDeModalidade, regra.Predicado);
         RegraAvaliada avaliada = new(
             regra.Id, regra.RegraCodigo, regra.Categoria, tipoProcessoCodigoAvaliado, regra.Predicado,
             aprovada, motivo, regra.BaseLegal, regra.AtoNormativoUrl, regra.PortariaInternaCodigo,
@@ -101,13 +101,13 @@ public static class AvaliadorConformidadeLegal
     private static Desfecho AvaliarPredicado(
         ProcessoSeletivo processo,
         IdentidadesDeCadastro identidades,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         PredicadoObrigatoriedade predicado) => predicado switch
         {
             EtapaObrigatoria p => AvaliarEtapaObrigatoria(processo, identidades, p),
             ModalidadesMinimas p => AvaliarModalidadesMinimas(processo, identidades, p),
             DesempateDeveIncluir p => AvaliarDesempateDeveIncluir(processo, p),
-            DocumentoObrigatorioParaModalidade p => AvaliarDocumentoObrigatorioParaModalidade(processo, identidades, fatosDeModalidade, p),
+            DocumentoObrigatorioParaModalidade p => AvaliarDocumentoObrigatorioParaModalidade(processo, identidades, dadosDeModalidade, p),
             AtendimentoDisponivel p => AvaliarAtendimentoDisponivel(processo, identidades, p),
             ConcorrenciaDuplaObrigatoria => AvaliarConcorrenciaDuplaObrigatoria(processo),
             Customizado => (true, null, "predicado customizado — aprovado por padrão, sem verificação automática"),
@@ -179,12 +179,12 @@ public static class AvaliadorConformidadeLegal
     /// </summary>
     /// <remarks>
     /// "Incondicionalmente" é a parte que faz esta verificação diferente do resolvedor de exigências
-    /// documentais (que avalia contra um candidato REAL, com todos os fatos dele resolvidos): aqui não há
+    /// documentais (que avalia contra um candidato REAL, com todos os dados dele resolvidos): aqui não há
     /// candidato — só a modalidade em si. Uma exigência GERAL cobre qualquer modalidade, por definição.
     /// Uma CONDICIONAL só cobre a modalidade avaliada se o predicado DNF casar usando <b>somente</b> os
-    /// fatos cujos valores são modalidades, todos iguais a <c>predicado.Modalidade</c> — se a exigência
-    /// também depender de outro fato (ex.: <c>FAIXA_ETARIA</c>), <see cref="PredicadoDnf.Avaliar"/> trata
-    /// esse fato como ausente e reprova a cláusula (conservador, nunca lança): nem todo candidato da
+    /// dados cujos valores são modalidades, todos iguais a <c>predicado.Modalidade</c> — se a exigência
+    /// também depender de outro dado (ex.: <c>FAIXA_ETARIA</c>), <see cref="PredicadoDnf.Avaliar"/> trata
+    /// esse dado como ausente e reprova a cláusula (conservador, nunca lança): nem todo candidato da
     /// modalidade seria coberto, e é essa parcialidade que a obrigação legal não admite. O tipo da
     /// exigência é conferido pela IDENTIDADE congelada, e não pelo código: renomear o tipo faria a
     /// exigência legítima deixar de casar, e reciclar o código faria outro documento passar por ele. Sem oferta
@@ -195,7 +195,7 @@ public static class AvaliadorConformidadeLegal
     private static Desfecho AvaliarDocumentoObrigatorioParaModalidade(
         ProcessoSeletivo processo,
         IdentidadesDeCadastro identidades,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         DocumentoObrigatorioParaModalidade predicado)
     {
         if (!identidades.Modalidades.TryGetValue(predicado.Modalidade ?? string.Empty, out Guid identidadeDaModalidade)
@@ -209,14 +209,14 @@ public static class AvaliadorConformidadeLegal
             return SemCoberturaIncondicional(predicado);
         }
 
-        return CobreIncondicionalmente(processo, fatosDeModalidade, codigosCongelados, identidadeExigida)
+        return CobreIncondicionalmente(processo, dadosDeModalidade, codigosCongelados, identidadeExigida)
             ? Aprovada
             : DiagnosticoDaFaltaDeCobertura(processo, predicado, identidadeExigida);
     }
 
     /// <summary>
     /// Os códigos congelados na distribuição de vagas, não o da regra: uma exigência CONDICIONAL guarda a
-    /// condição com o código que valia quando foi configurada, e alimentar o fato com o código novo da
+    /// condição com o código que valia quando foi configurada, e alimentar o dado com o código novo da
     /// regra reprovaria o processo conforme cuja renomeação esta avaliação acomoda. Ofertas congeladas em
     /// momentos diferentes podem carregar códigos diferentes para a mesma identidade; basta uma cobrir.
     /// </summary>
@@ -234,31 +234,31 @@ public static class AvaliadorConformidadeLegal
     /// </summary>
     private static bool CobreIncondicionalmente(
         ProcessoSeletivo processo,
-        FatosDeModalidade fatosDeModalidade,
+        DadosDeModalidade dadosDeModalidade,
         string[] codigosCongelados,
         Guid identidadeExigida) =>
         codigosCongelados.Any(codigo =>
         {
-            Dictionary<string, FatoResolvido> fatos = FatosDaModalidade(fatosDeModalidade, codigo);
+            Dictionary<string, DadoResolvido> dados = DadosDaModalidade(dadosDeModalidade, codigo);
 
             return processo.DocumentosExigidos.Any(e =>
                 e.TipoDocumentoOrigemId == identidadeExigida
                 && e.DeterminaResultado()
-                && e.AplicavelPara(fatos) == Ternario.Verdadeiro);
+                && e.AplicavelPara(dados) == Ternario.Verdadeiro);
         });
 
     /// <summary>
-    /// Só os fatos cujos valores são modalidades entram, todos com a modalidade avaliada: quem foi
-    /// convocado nela também concorre nela. Na publicação não há candidato, e todo outro fato é
+    /// Só os dados cujos valores são modalidades entram, todos com a modalidade avaliada: quem foi
+    /// convocado nela também concorre nela. Na publicação não há candidato, e todo outro dado é
     /// legitimamente desconhecido: a ausência resolve INDETERMINADO, que aqui significa cobertura não
     /// provada. Materializá-los como NAO_APLICAVEL colapsaria a cláusula em FALSO e afirmaria algo que
     /// não se sabe.
     /// </summary>
-    private static Dictionary<string, FatoResolvido> FatosDaModalidade(FatosDeModalidade fatosDeModalidade, string codigo)
+    private static Dictionary<string, DadoResolvido> DadosDaModalidade(DadosDeModalidade dadosDeModalidade, string codigo)
     {
-        FatoResolvido modalidade = FatoResolvido.Resolvido(JsonSerializer.SerializeToElement(codigo));
+        DadoResolvido modalidade = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(codigo));
 
-        return fatosDeModalidade.Codigos.ToDictionary(static fato => fato, _ => modalidade, StringComparer.Ordinal);
+        return dadosDeModalidade.Codigos.ToDictionary(static dado => dado, _ => modalidade, StringComparer.Ordinal);
     }
 
     /// <summary>

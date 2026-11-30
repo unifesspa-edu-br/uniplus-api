@@ -17,7 +17,7 @@ Separar três planos que costumam ser confundidos:
 
 | Plano | Dono | Conteúdo |
 |-------|------|----------|
-| **Event store** | Marten | Fatos canônicos do agregado (append-only), por schema próprio |
+| **Event store** | Marten | Dados canônicos do agregado (append-only), por schema próprio |
 | **Message store** | Wolverine | Estado operacional de entrega: inbox/outbox, retry, DLQ, sagas — **compartilhado** |
 | **Integration events** | Tradução explícita | Contratos públicos derivados dos fatos, **nunca o fato cru** |
 

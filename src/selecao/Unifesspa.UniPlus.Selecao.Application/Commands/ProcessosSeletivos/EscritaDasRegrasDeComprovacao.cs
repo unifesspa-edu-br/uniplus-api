@@ -36,7 +36,7 @@ internal static class EscritaDasRegrasDeComprovacao
         [.. Percorrer(regras).Where(static r => r.Declaracao.Forma == FormaDeComprovacao.Documento && r.Entrada.Documento is not null)
             .Select(static r => r.Entrada with { Itens = null })];
 
-    public static List<RegraDeComprovacaoInformada> RegrasParaLeituraDeFatos(IEnumerable<RegraInformadaConferida> regras) =>
+    public static List<RegraDeComprovacaoInformada> RegrasParaLeituraDeDados(IEnumerable<RegraInformadaConferida> regras) =>
         [.. Percorrer(regras).Where(static r => r.Declaracao.Forma == FormaDeComprovacao.Documento && r.Entrada.Documento is not null && !r.Repeticao.Recusada)
             .Select(static r => r.Entrada with { Itens = null })];
 
@@ -92,7 +92,7 @@ internal static class EscritaDasRegrasDeComprovacao
                 EscritaDaExigencia.AplicabilidadeDoToken(documento.Aplicabilidade()),
                 documento.ConsequenciaDoDescumprimento(),
                 documento.Condicoes().Count,
-                documento.FatosComprovados,
+                documento.DadosComprovados,
                 documento.Obrigatorio()))
             .Concat(RequisitosDoDocumento.ValidarTamanho(documento.TamanhoMaximoBytes()))
             .Select(EscritaDaExigencia.NoCaminhoDoPedido),

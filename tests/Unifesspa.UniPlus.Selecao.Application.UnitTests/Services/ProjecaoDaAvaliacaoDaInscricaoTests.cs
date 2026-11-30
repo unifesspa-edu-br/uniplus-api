@@ -88,7 +88,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
 
         Projetar(documentos, FaseDaInscricao.Id, pendencias).Value!.Documentos.Fases.Single().Pendencias.Should().BeEmpty();
         Projetar(documentos, faseId: null, pendencias).Value!.Documentos.Fases.Single(static f => f.Codigo == "HABILITACAO")
-            .Pendencias.Select(static p => p.FatoCodigo).Should().Equal("PEDIU_FATOR");
+            .Pendencias.Select(static p => p.DadoCodigo).Should().Equal("PEDIU_FATOR");
     }
 
     [Fact(DisplayName = "O documento traz ao portal os formatos, o limite efetivo, a quantidade mínima e os arquivos enviados da própria exigência e ocorrência")]

@@ -56,6 +56,8 @@ public sealed class DocumentosDaInscricaoController : ControllerBase
     // TTL alinhado ao da URL pré-assinada devolvida: um replay depois dela expirar devolveria uma URL inutilizável.
     [RequiresIdempotencyKey(TtlSeconds = PrazosDoArquivoEnviado.EnvioSegundos)]
     [ProducesResponseType(typeof(IniciarEnvioDeDocumentoDaInscricaoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
+        Description = "A inscrição foi alterada por uma operação simultânea (uniplus.selecao.inscricao.conflito_de_concorrencia), ou outra requisição com a mesma Idempotency-Key ainda está em processamento (uniplus.idempotency.processing_conflict). Repita depois com a MESMA chave. Concluída a operação anterior, a repetição recebe em replay o resultado dela quando guardável; caso contrário, a reserva é liberada e a repetição executa de novo.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

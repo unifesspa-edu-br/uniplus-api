@@ -83,7 +83,7 @@ internal static class LeituraDoDesempate
             RegraDeDesempate.MaiorNotaNaEtapa => LerMaiorNotaEtapa(leitor, parametros, path),
             RegraDeDesempate.MaiorIdade => LerMaiorIdade(leitor, parametros, path),
             RegraDeDesempate.Idoso => LerIdoso(leitor, parametros, path),
-            RegraDeDesempate.CondicaoSobreDado => LerPredicadoFato(leitor, parametros, path),
+            RegraDeDesempate.CondicaoSobreDado => LerPredicadoDado(leitor, parametros, path),
             RegraDeDesempate.MaiorNotaPorAreaDoEnem => LerMaiorNotaAreaEnem(leitor, parametros, path),
             _ => throw new ArgumentOutOfRangeException(nameof(regra)),
         };
@@ -108,14 +108,14 @@ internal static class LeituraDoDesempate
         return leitor.Falhou ? null : new ParametrosDesempateIdoso(idadeMinima);
     }
 
-    // O operador é reconhecido por `LerOperador`; a forma (fato não vazio, valor coerente com o operador) é conferida
+    // O operador é reconhecido por `LerOperador`; a forma (dado não vazio, valor coerente com o operador) é conferida
     // pela mesma factory que o caminho de comando usa. O decoder não revalida a semântica, porque o congelamento dos
     // parâmetros na publicação proíbe reinterpretar um predicado já congelado contra um catálogo que
     // pode ter mudado.
-    private static ParametrosCriterioDesempate? LerPredicadoFato(LeitorEnvelope leitor, JsonObject parametros, string path)
+    private static ParametrosCriterioDesempate? LerPredicadoDado(LeitorEnvelope leitor, JsonObject parametros, string path)
     {
         leitor.ExigirChaves(parametros, path, "codigoDoDado", "operador", "valor");
-        string fato = leitor.TextoNaoVazio(parametros, "codigoDoDado", path);
+        string dado = leitor.TextoNaoVazio(parametros, "codigoDoDado", path);
         Operador operador = LeituraDasCondicoes.LerOperador(leitor, parametros, path);
         System.Text.Json.JsonElement valor = leitor.Valor(parametros, "valor", path);
         if (leitor.Falhou)
@@ -123,10 +123,10 @@ internal static class LeituraDoDesempate
             return null;
         }
 
-        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(fato, operador.Codigo(), valor);
+        Result<CondicaoDnf> condicao = CondicaoDnf.CriarInformada(dado, operador.Codigo(), valor);
         return condicao.IsFailure
             ? leitor.Propagar<ParametrosCriterioDesempate>(condicao.Errors, path)
-            : new ParametrosDesempatePredicadoFato(condicao.Value!);
+            : new ParametrosDesempatePredicadoDado(condicao.Value!);
     }
 
     // A forma (ao menos uma área, código válido, sem repetição) é conferida por CriterioDesempate.Criar; a

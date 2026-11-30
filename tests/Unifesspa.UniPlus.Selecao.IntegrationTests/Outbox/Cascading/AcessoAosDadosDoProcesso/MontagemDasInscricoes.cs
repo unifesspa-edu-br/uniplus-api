@@ -39,7 +39,7 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         IDocumentoDaInscricaoRepository documentos = sp.GetRequiredService<IDocumentoDaInscricaoRepository>();
         (Guid fernanda, ArquivosDaInscricao arquivos) = await AdicionarFernandaAsync(inscricoes, sp.GetRequiredService<IComprovanteDaInscricaoRepository>(), documentos, processo);
         RascunhoDeInscricao rascunho = await AdicionarRascunhoAsync(inscricoes, documentos, processo);
-        Guid erick = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeErick, "conta-erick", FatosDoCenario.PassaporteDeErick);
+        Guid erick = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeErick, "conta-erick", DadosDoCenario.PassaporteDeErick);
         Guid servidora = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeHelena, PersonasDoAcesso.Caroline, null);
         Guid comGrupo = await AdicionarComGrupoAsync(inscricoes, processo);
         await sp.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
@@ -94,8 +94,8 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         Dictionary<string, DefinicaoDaResposta> definicoes = DefinicoesDoCpf();
         if (passaporte is not null)
         {
-            respostas[FatosDoCenario.Identificador] = JsonSerializer.SerializeToElement(passaporte);
-            definicoes[FatosDoCenario.Identificador] = IdentificadorEmTexto();
+            respostas[DadosDoCenario.Identificador] = JsonSerializer.SerializeToElement(passaporte);
+            definicoes[DadosDoCenario.Identificador] = IdentificadorEmTexto();
         }
 
         Inscricao inscricao = Submetida(processo, cpf, contaId, "000002", respostas, definicoes, SemGrupos());
@@ -107,10 +107,10 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
     private static async Task<Guid> AdicionarComGrupoAsync(IInscricaoRepository inscricoes, ProcessoPublicado processo)
     {
         Dictionary<string, DefinicaoDaResposta> definicoes = DefinicoesDoCpf();
-        definicoes[processo.FatoDoGrupo] = IdentificadorEmTexto();
+        definicoes[processo.DadoDoGrupo] = IdentificadorEmTexto();
 
         Inscricao inscricao = Submetida(
-            processo, CpfDoResponsavel, "conta-helena", "000003", RespostasDoCpf(CpfDoResponsavel), definicoes, OcorrenciasDosResponsaveis(processo.FatoDoGrupo));
+            processo, CpfDoResponsavel, "conta-helena", "000003", RespostasDoCpf(CpfDoResponsavel), definicoes, OcorrenciasDosResponsaveis(processo.DadoDoGrupo));
         await inscricoes.AdicionarAsync(inscricao);
         return inscricao.Id;
     }
@@ -156,17 +156,17 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
     private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> SemGrupos() =>
         new(StringComparer.Ordinal);
 
-    private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> OcorrenciasDosResponsaveis(string fatoDoGrupo) => new(StringComparer.Ordinal)
+    private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> OcorrenciasDosResponsaveis(string dadoDoGrupo) => new(StringComparer.Ordinal)
     {
-        [FatosDoCenario.GrupoDeResponsaveis] =
+        [DadosDoCenario.GrupoDeResponsaveis] =
         [
-            OcorrenciaDoResponsavel("membro-1", fatoDoGrupo, FatosDoCenario.RgDoPrimeiroResponsavel),
-            OcorrenciaDoResponsavel("membro-2", fatoDoGrupo, FatosDoCenario.RgDoSegundoResponsavel),
+            OcorrenciaDoResponsavel("membro-1", dadoDoGrupo, DadosDoCenario.RgDoPrimeiroResponsavel),
+            OcorrenciaDoResponsavel("membro-2", dadoDoGrupo, DadosDoCenario.RgDoSegundoResponsavel),
         ],
     };
 
-    private static OcorrenciaDeGrupoInscricao OcorrenciaDoResponsavel(string identificador, string fatoDoGrupo, string rg) =>
-        new(identificador, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [fatoDoGrupo] = JsonSerializer.SerializeToElement(rg) });
+    private static OcorrenciaDeGrupoInscricao OcorrenciaDoResponsavel(string identificador, string dadoDoGrupo, string rg) =>
+        new(identificador, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [dadoDoGrupo] = JsonSerializer.SerializeToElement(rg) });
 
     private static RespostasAdmitidas AdmitidasDoNome() => new(
         DefinicoesDoNome(),
