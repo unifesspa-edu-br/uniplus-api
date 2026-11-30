@@ -17,9 +17,9 @@ public sealed class LimitesDeEscolhasDoDadoConfiguration : IEntityTypeConfigurat
         builder.ToTable("limites_de_escolhas_do_dado", tabela =>
         {
             tabela.HasComment("Quantidades de escolhas declaradas para um dado do processo.");
-            tabela.HasCheckConstraint("ck_limites_escolhas_minima", "quantidade_minima_de_escolhas >= 0");
-            tabela.HasCheckConstraint("ck_limites_escolhas_maxima", "quantidade_maxima_de_escolhas >= 1");
-            tabela.HasCheckConstraint("ck_limites_escolhas_intervalo", "quantidade_minima_de_escolhas <= quantidade_maxima_de_escolhas");
+            tabela.HasCheckConstraint("ck_limites_de_escolhas_do_dado_minima", "quantidade_minima_de_escolhas >= 0");
+            tabela.HasCheckConstraint("ck_limites_de_escolhas_do_dado_maxima", "quantidade_maxima_de_escolhas >= 1");
+            tabela.HasCheckConstraint("ck_limites_de_escolhas_do_dado_intervalo", "quantidade_minima_de_escolhas <= quantidade_maxima_de_escolhas");
         });
         ConfigurarPropriedades(builder);
     }
@@ -32,6 +32,6 @@ public sealed class LimitesDeEscolhasDoDadoConfiguration : IEntityTypeConfigurat
         builder.Property(limites => limites.CodigoDoDado).HasMaxLength(OpcaoDoDado.DadoCodigoMaxLength).IsRequired().HasComment("Código do dado do candidato.");
         builder.Property(limites => limites.QuantidadeMinimaDeEscolhas).HasComment("Quantidade mínima de escolhas, quando declarada.");
         builder.Property(limites => limites.QuantidadeMaximaDeEscolhas).HasComment("Quantidade máxima de escolhas, quando declarada.");
-        builder.HasIndex(limites => new { limites.ProcessoSeletivoId, limites.CodigoDoDado }).IsUnique().HasDatabaseName("ux_limites_escolhas_processo_dado");
+        builder.HasIndex(limites => new { limites.ProcessoSeletivoId, limites.CodigoDoDado }).IsUnique().HasDatabaseName("ux_limites_de_escolhas_do_dado_processo_dado");
     }
 }
