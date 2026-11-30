@@ -180,7 +180,7 @@ jobs:
   # - Status checks separados por etapa — falhas mais informativas e
   #   políticas de branch protection mais granulares
   # - test-unit e test-integration paralelos — wall-time reduzido
-  # - bin/+obj/ compartilhados via artifact — sem rebuild redundante
+  # - saídas dos testes compartilhadas via artifact — sem rebuild redundante
   # ─────────────────────────────────────────────────────────────────────────
 
   build:
@@ -237,26 +237,26 @@ jobs:
             --configuration ${{ env.BUILD_CONFIG }} \
             --no-build
 
-      # Empacotar em tar antes do upload preserva a estrutura por projeto
-      # (<projeto>/bin/Release/...) — actions/upload-artifact "rebaseia" globs
-      # iniciados com ** e flatteniza arquivos sob bin/ / obj/ comuns no
-      # download, quebrando dotnet test --no-build --no-restore.
-      # Solução com tar foi adotada em vez de actions/cache porque cache
-      # depende de chave estável e, em PRs com push novo, pode atingir cache
-      # de runs anteriores em vez do build atual; tar via artifact garante
-      # que o exato output do build deste run chega aos test jobs.
+      # Os bin/Release em tests incluem assemblies, dependências, PDBs e arquivos
+      # auxiliares dos testes de unidade, arquitetura e integração. O restore de
+      # cada job recria os arquivos necessários em obj; --no-build dispensa os
+      # intermediários e os binários de src já estão copiados nos testes.
+      # O manifesto confere a origem da cobertura. O tar preserva os caminhos
+      # por projeto e o artifact entrega a compilação deste run, sem cache antigo.
+      # A janela longa encontra dependências repetidas em pastas de testes distantes.
       - name: Pack build output
         run: |
           python3 tools/coverage-sources.py verify build-coverage-source.json
-          find src tests -type d \( -path '*/bin/${{ env.BUILD_CONFIG }}' -o -name 'obj' \) > build-paths.txt
-          tar -cf build-output.tar -T build-paths.txt build-coverage-source.json
-          ls -lh build-output.tar
+          find tests -type d -path '*/bin/${{ env.BUILD_CONFIG }}' > build-paths.txt
+          tar -I 'zstd -T0 -3 --long=31' -cf build-output.tar.zst -T build-paths.txt build-coverage-source.json
+          ls -lh build-output.tar.zst
 
       - name: Upload build output
         uses: actions/upload-artifact@v5
         with:
           name: build-output
-          path: build-output.tar
+          path: build-output.tar.zst
+          compression-level: 0
           if-no-files-found: error
           retention-days: 1
 
@@ -296,7 +296,7 @@ jobs:
           name: build-output
 
       - name: Unpack build output
-        run: tar -xf build-output.tar
+        run: tar -I 'zstd -d --long=31' -xf build-output.tar.zst
 
       - name: Conferir checkout do build
         run: |
@@ -376,7 +376,7 @@ jobs:
           name: build-output
 
       - name: Unpack build output
-        run: tar -xf build-output.tar
+        run: tar -I 'zstd -d --long=31' -xf build-output.tar.zst
 
       - name: Conferir checkout do build
         run: |
