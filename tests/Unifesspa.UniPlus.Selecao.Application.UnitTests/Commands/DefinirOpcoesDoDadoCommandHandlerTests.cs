@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -220,6 +221,42 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.MutacaoPosPublicacaoBloqueada");
         reader.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private static async Task<IDadoCandidatoReader> ReaderDoEnemAsync()
+    {
+        IDadoCandidatoReader reader = CriarReader();
+        DadoCandidatoView dado = (await reader.ObterPorCodigoAsync("CATEGORIA_RENDA_MEMBRO_FAMILIA", CancellationToken.None))!;
+        reader.ObterPorCodigoAsync(EdicaoDoEnem.Dado, Arg.Any<CancellationToken>()).Returns(dado with
+        {
+            Codigo = EdicaoDoEnem.Dado,
+            Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores),
+        });
+        return reader;
+    }
+
+    private static ConfiguracaoClassificacao ClassificacaoEnemLocal() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+    {
+        RegraCalculo = ReferenciaRegra.De(RegraDeCalculoDaNota.MediaPonderada.Codigo(), "v1", new string('a', 64)),
+        RegraArredondamento = ReferenciaRegra.De(RegraDeArredondamentoDaNota.Truncar.Codigo(), "v1", new string('b', 64)),
+        CasasArredondamento = 2,
+        RegraOrdemAlocacao = ReferenciaRegra.De(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), "v1", new string('b', 64)),
+        BaseadoEmEnem = true,
+        ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
+        QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
+        EscalaNotaFinal = 100m,
+    }).Value!;
+
+    private static async Task<Result> ExecutarAsync(IReadOnlyList<OpcaoDoDadoInput> opcoes, int? minima = null, int? maxima = null)
+    {
+        ProcessoSeletivo processo = CriarProcesso();
+        IDadoCandidatoReader reader = CriarReader();
+        const string Dado = "CATEGORIA_RENDA_MEMBRO_FAMILIA";
+        DadoCandidatoView dado = (await reader.ObterPorCodigoAsync(Dado, CancellationToken.None))!;
+        reader.ObterPorCodigoAsync(Dado, Arg.Any<CancellationToken>())
+            .Returns(dado with { Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores) });
+        return await DefinirOpcoesDoDadoCommandHandler.Handle(new(processo.Id, Dado, opcoes, minima, maxima),
+            CriarRepositorio(processo), reader, Substitute.For<IUnitOfWork>(), CancellationToken.None);
     }
 
     private static Task<Result> HandleOpcaoSemRotuloAsync(IProcessoSeletivoRepository repositorio, IDadoCandidatoReader reader, Guid processoId) =>

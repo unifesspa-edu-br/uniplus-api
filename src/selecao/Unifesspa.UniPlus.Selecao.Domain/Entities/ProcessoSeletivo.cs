@@ -12,14 +12,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Classificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Desempate;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Fada;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
@@ -126,14 +127,15 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
     /// <param name="dadoNoCatalogo">O que o catálogo diz do dado; nulo quando o dado não está no catálogo.</param>
     /// <param name="leiautes">Os leiautes do INEP, que dizem quais edições do ENEM podem ser lidas.</param>
     public Result DefinirOpcoesDoDado(
-        string dadoCodigo, IReadOnlyList<OpcaoDoDado> opcoes, int? quantidadeMinimaDeEscolhas, int? quantidadeMaximaDeEscolhas,
+        string dadoCodigo, IReadOnlyList<OpcaoNoDocumento> opcoes, int? quantidadeMinimaDeEscolhas, int? quantidadeMaximaDeEscolhas,
         DadoDoCatalogoParaOpcoes? dadoNoCatalogo, CatalogoDeLeiautesDoInep leiautes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dadoCodigo);
         ArgumentNullException.ThrowIfNull(opcoes);
-        OpcoesDoDado proposta = new(dadoCodigo, [.. opcoes], quantidadeMinimaDeEscolhas, quantidadeMaximaDeEscolhas);
+        OpcoesLidas lidas = FormaDasOpcoes.Ler(dadoCodigo, opcoes);
+        OpcoesDoDado proposta = new(dadoCodigo, lidas.Adotadas, quantidadeMinimaDeEscolhas, quantidadeMaximaDeEscolhas);
         return Editar(
-            () => ConfiguracaoDasOpcoes.Planejar(Declaracao(), proposta, dadoNoCatalogo, leiautes, _opcoesDeclaradas, _limitesDeEscolhas),
+            () => ConfiguracaoDasOpcoes.Planejar(Declaracao(), proposta, dadoNoCatalogo, leiautes, _opcoesDeclaradas, _limitesDeEscolhas, lidas.Recusadas),
             AplicarMudanca);
     }
 

@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -28,9 +29,9 @@ internal static class ConfiguracaoDasOpcoes
     /// <summary>A troca das opções e dos limites do dado pelas propostas, ou todas as recusas, sem efeito.</summary>
     internal static Result<MudancaDaConfiguracao> Planejar(
         ConfiguracaoDeclarada configuracao, OpcoesDoDado proposta, DadoDoCatalogoParaOpcoes? dado, CatalogoDeLeiautesDoInep leiautes,
-        IReadOnlyList<OpcaoDoDado> opcoesAtuais, IReadOnlyList<LimitesDeEscolhasDoDado> limitesAtuais)
+        IReadOnlyList<OpcaoDoDado> opcoesAtuais, IReadOnlyList<LimitesDeEscolhasDoDado> limitesAtuais, IReadOnlyList<RecusaDeUmaParte> recusasDeForma)
     {
-        IReadOnlyList<FieldError> recusas = RegrasDasOpcoesDoDado.RecusasDaConfiguracao(configuracao, proposta, dado, leiautes);
+        IReadOnlyList<FieldError> recusas = RegrasDasOpcoesDoDado.RecusasDaConfiguracao(configuracao, proposta, dado, leiautes, recusasDeForma);
         return recusas.Count > 0
             ? Result<MudancaDaConfiguracao>.ValidationFailure(recusas)
             : Result<MudancaDaConfiguracao>.Success(new MudancaDaConfiguracao

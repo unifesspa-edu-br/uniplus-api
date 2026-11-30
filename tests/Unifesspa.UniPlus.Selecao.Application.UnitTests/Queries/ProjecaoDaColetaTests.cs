@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -84,7 +86,7 @@ public sealed class ProjecaoDaColetaTests
         ProcessoSeletivo processo = ProcessoComOpcoesDeDoisDados();
         processo.DefinirOpcoesDoDado("VAZIO", [], 1, 2,
             new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
-        processo.DefinirOpcoesDoDado("IDIOMA_DA_PROVA", [Opcao("IDIOMA_DA_PROVA", "INGLES", "Inglês", 1)], 0, 1,
+        processo.DefinirOpcoesDoDado("IDIOMA_DA_PROVA", [new OpcaoNoDocumento(0, "INGLES", "Inglês")], 0, 1,
             new(true, true, []), Unifesspa.UniPlus.Selecao.Domain.Leiautes.CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
         IReadOnlyList<OpcoesDoDado> dados = processo.Declaracao().Coleta.OpcoesDosDados;
         OpcoesDoDado cidades = dados.Single(d => d.DadoCodigo == "CIDADE_DE_PROVA");
