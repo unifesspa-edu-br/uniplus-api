@@ -22,19 +22,19 @@ internal static class HomologacaoDasInscricoesDeTeste
     internal static IReadOnlyList<string?> TiposDeDecisao { get; } = [TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo()];
 
     /// <summary>A regra que aponta o resultado e homologa a inscrição que tem resultado no retorno do INEP.</summary>
-    internal static RegraDeHomologacaoDasInscricoes Regra(string resultadoAtoCodigo = ResultadoDaFase) =>
-        RegraDeHomologacaoDasInscricoes.Declarar(resultadoAtoCodigo, [Alternativa(ConfirmacaoDoInep())]);
+    internal static RegraDeHomologacaoDasInscricoes Regra(string resultadoAtoCodigo = ResultadoDaFase, int edicaoDoExame = 2026) =>
+        RegraDeHomologacaoDasInscricoes.Declarar(resultadoAtoCodigo, [Alternativa(ConfirmacaoDoInep(edicaoDoExame: edicaoDoExame))]);
 
     /// <summary>
     /// As publicações da fase que publica o resultado definitivo e homologa as inscrições: o tipo de decisão e a regra que aponta
     /// o resultado dela.
     /// </summary>
     internal static PublicacoesDaFase PublicacoesDaFaseQueHomologa(
-        IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase) => new(
+        IReadOnlyList<ProdutoDaFase>? produtos = null, RegraRecursoFase? regraRecurso = null, string resultado = ResultadoDaFase, int edicaoDoExame = 2026) => new(
             produtos ?? [ProdutoDaFase.Criar(resultado, PapelDaPublicacaoPrevista.Definitivo)],
             regraRecurso,
             TiposDeDecisao,
-            Regra(resultado));
+            Regra(resultado, edicaoDoExame));
 
     /// <summary>
     /// As publicações da fase que homologa as inscrições de quem importa os candidatos: o resultado preliminar e o definitivo, com a
@@ -83,8 +83,8 @@ internal static class HomologacaoDasInscricoesDeTeste
             alvo: null,
             procedimentoDoCatalogo ?? ReferenciaRegra.De(RegraDeProcedimentoDoRecurso.Recorrecao.Codigo(), "v1", new string('a', 64)))]);
 
-    internal static CondicaoDeHomologacao ConfirmacaoDoInep(string motivo = MotivoSemResultadoNoInep) =>
-        CondicaoDeHomologacao.Declarar(CodigoDaConfirmacaoDoInep, edicaoDoExame: 2026, motivo, enquadramento: null).Value!;
+    internal static CondicaoDeHomologacao ConfirmacaoDoInep(string motivo = MotivoSemResultadoNoInep, int edicaoDoExame = 2026) =>
+        CondicaoDeHomologacao.Declarar(CodigoDaConfirmacaoDoInep, edicaoDoExame, motivo, enquadramento: null).Value!;
 
     internal static AlternativaDeCondicoes Alternativa(params CondicaoDeHomologacao[] condicoes) =>
         AlternativaDeCondicoes.Declarar(condicoes).Value!;

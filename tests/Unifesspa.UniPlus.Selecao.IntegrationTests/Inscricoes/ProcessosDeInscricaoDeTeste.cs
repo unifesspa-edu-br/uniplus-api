@@ -19,13 +19,13 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>Os processos de inscrição que os testes publicam: o conjunto básico, os campos próprios e a modalidade que deriva de resposta.</summary>
 internal static class ProcessosDeInscricaoDeTeste
 {
-    private static FaseCronograma FaseDeResultadoFinal() => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
+    private static FaseCronograma FaseDeResultadoFinal(int edicaoDoExame) => FaseCronograma.Criar(Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ChaveLocal.Criar("fase_resultado_final").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(
             Ordem: 1, Inicio: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(edicaoDoExame: edicaoDoExame),
         bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
     internal static ProcessoSeletivo NovoProcessoDeInscricao(
@@ -35,12 +35,12 @@ internal static class ProcessosDeInscricaoDeTeste
         IReadOnlyList<ModalidadeSelecionada>? modalidades = null,
         string? dadoDoFator = null,
         bool comIsencao = false,
-        (string? Codigo, string? Rotulo)? grupoAreaEnem = null)
+        ((string? Codigo, string? Rotulo) GrupoArea, int EdicaoDaHomologacao)? enem = null)
     {
         ProcessoSeletivo processo = ProcessoComAtendimento(nome, atendimento);
-        DefinirOferta(processo, modalidades, grupoAreaEnem);
+        DefinirOferta(processo, modalidades, enem?.GrupoArea);
         DefinirClassificacaoImportada(processo);
-        DefinirCronogramaEEtapas(processo, comIsencao);
+        DefinirCronogramaEEtapas(processo, comIsencao, enem?.EdicaoDaHomologacao ?? 2026);
         DefinirTaxaEFada(processo, comIsencao, dadoDoFator);
         DefinirCamposDaInscricao(processo, camposAdicionais);
         DefinirFormularioDaIsencao(processo, comIsencao);
@@ -151,15 +151,15 @@ internal static class ProcessosDeInscricaoDeTeste
     }
 
 
-    private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo, bool comIsencao)
+    private static void DefinirCronogramaEEtapas(ProcessoSeletivo processo, bool comIsencao, int edicaoDoExame)
     {
-        processo.DefinirCronogramaFases(FasesDoCronograma(comIsencao), []).IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases(FasesDoCronograma(comIsencao, edicaoDoExame), []).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([EtapaDaProvaObjetiva()]).IsSuccess.Should().BeTrue();
     }
 
-    private static List<FaseCronograma> FasesDoCronograma(bool comIsencao)
+    private static List<FaseCronograma> FasesDoCronograma(bool comIsencao, int edicaoDoExame)
     {
-        List<FaseCronograma> fases = [FaseDeResultadoFinal()];
+        List<FaseCronograma> fases = [FaseDeResultadoFinal(edicaoDoExame)];
         if (comIsencao)
         {
             // O período de isenção abre com a inscrição e fecha antes dela: é fase à parte.
