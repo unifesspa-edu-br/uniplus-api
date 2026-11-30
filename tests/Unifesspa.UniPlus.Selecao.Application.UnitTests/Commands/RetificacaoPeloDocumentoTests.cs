@@ -15,6 +15,9 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -63,6 +66,33 @@ public sealed class RetificacaoPeloDocumentoTests
     private static Task<(Result Resposta, IEnumerable<object> Eventos)> RetificarAsync(
         CenarioDeRetificacaoPublicada cenario, string? configuracao, PrecondicaoIfMatch? precondicao = null) =>
         cenario.Servicos.RetificarAsync(Comando(cenario.Processo.Id, configuracao, precondicao), EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), DocumentoDaBase());
+
+    [Fact]
+    public async Task Retificacao_OpcoesDoProcessoComCatalogoAlterado_RecusaSemGravar()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme();
+        processo.DefinirOpcoesSemLimites("DADO_TESTE", [OpcaoDoDado.Criar("DADO_TESTE", "A", "A", 0).Value!]).IsSuccess.Should().BeTrue();
+        VersaoConfiguracao versao = PublicarComOpcoes(processo);
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, versao);
+
+        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, Documento(FimPublicado));
+
+        resposta.Errors.Should().Contain(e => e.Error.Code == OpcoesDoDadoErrorCodes.OrigemDasOpcoesIncompativel);
+        eventos.Should().BeEmpty();
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    private static VersaoConfiguracao PublicarComOpcoes(ProcessoSeletivo processo)
+    {
+        CadastrosDaConfiguracao c = CadastrosDeTeste.Para(processo);
+        CadastrosDaConfiguracao cadastros = new(c.ContagemDePrazos, c.DadosDeModalidade, c.TiposDeAtoUnicos, c.Corretores, c.Protecao, c.MotivosEscolhidos, c.Historico)
+        {
+            Regras = c.Regras, CatalogoDosDados = c.CatalogoDosDados, MunicipiosDoGeo = c.MunicipiosDoGeo, Precedencias = c.Precedencias,
+            DadosParaOpcoes = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal) { ["DADO_TESTE"] = new(true, false, []) },
+        };
+        CenarioDeCongelamento congelamento = new() { Dados = DadosDoEdital(), Documento = new DocumentoCongelado(EnvelopeCongeladoDeTeste.SemAnexos(), "1.1", "canonical-json/sha256@v1", ProcessoSeletivoConformeBuilder.HashFixo), Relogio = new RelogioFixo(Agora) };
+        return processo.Publicar(congelamento, processo.Declaracao(), cadastros).Value!;
+    }
 
     [Fact(DisplayName = "Sem o documento, a recusa é do campo configuracao e o processo nem é bloqueado")]
     public async Task SemDocumento_RecusaAntesDoBloqueio()

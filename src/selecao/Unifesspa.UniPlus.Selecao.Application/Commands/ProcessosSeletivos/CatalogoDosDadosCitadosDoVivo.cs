@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.ProcessosSeletivos.Dados;
+using Domain.ProcessosSeletivos.Opcoes;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -24,6 +25,15 @@ internal static class CatalogoDosDadosCitadosDoVivo
             DadosDeIntegracao = CodigosDeOrigem(dados, OrigemDado.Integracao),
             DadosDerivadosPorRegra = [.. dados.Where(static dado => VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.RegraDeDerivacao)).Select(static dado => dado.Codigo)],
         };
+    }
+
+    internal static IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> ParaOpcoes(IReadOnlyList<DadoCandidatoView> dados)
+    {
+        IReadOnlyDictionary<string, string> membros = VocabularioDeDados.MembroPorAgregado(dados);
+        return dados.ToDictionary(static dado => dado.Codigo, dado => new DadoDoCatalogoParaOpcoes(
+            VocabularioDeDados.OpcoesDoProcesso(dado) && !VinculoDeDado.Usa(dado.Binding, MecanismoDoVinculo.ResumoDeGrupo),
+            dado.CardinalidadeValor == QuantidadeDeValores.VariosValores,
+            [.. membros.Where(par => string.Equals(par.Value, dado.Codigo, StringComparison.Ordinal)).Select(static par => par.Key)]), StringComparer.Ordinal);
     }
 
     private static string[] CodigosDeOrigem(DadoCandidatoView[] dados, OrigemDado origem) =>

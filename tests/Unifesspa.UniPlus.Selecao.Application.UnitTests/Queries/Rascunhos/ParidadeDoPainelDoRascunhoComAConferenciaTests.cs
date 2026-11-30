@@ -93,7 +93,7 @@ public sealed class ParidadeDoPainelDoRascunhoComAConferenciaTests
     {
         ProcessoSeletivo conforme = NovoProcessoConforme();
         ProcessoSeletivo nascido = ProcessoSeletivo.NascerNaPrimeiraPublicacao(Guid.CreateVersion7(), conforme.UnidadeAdministradoraOrigemId, conforme.Declaracao());
-        PrimeiraPublicacaoDoRascunho origem = new(Instante, OrigemNoDocumento.Identidade, MotivosDeDecisaoDoProcessoDeTeste.Escolha(conforme));
+        PrimeiraPublicacaoDoRascunho origem = new(Instante, OrigemNoDocumento.Identidade, MotivosDeDecisaoDoProcessoDeTeste.Escolha(conforme), conforme.Declaracao().Coleta.OpcoesDosDados);
 
         Julgamento julgamento = await JulgarAsync(nascido, origem);
 

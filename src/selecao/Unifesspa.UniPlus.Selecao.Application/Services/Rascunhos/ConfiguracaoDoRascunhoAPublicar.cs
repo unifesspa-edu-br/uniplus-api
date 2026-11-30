@@ -41,7 +41,7 @@ public sealed class ConfiguracaoDoRascunhoAPublicar(LeituraDaConfiguracaoDoDocum
     {
         ProcessoSeletivo processo = ProcessoSeletivo.NascerNaPrimeiraPublicacao(rascunho.Id, rascunho.UnidadeAdministradoraOrigemId, lida.Configuracao);
 
-        return new(processo, lida, new PrimeiraPublicacaoDoRascunho(instante, lida.Configuracao.Origem, lida.MotivosEscolhidos));
+        return new(processo, lida, new PrimeiraPublicacaoDoRascunho(instante, lida.Configuracao.Origem, lida.MotivosEscolhidos, lida.Configuracao.Coleta.OpcoesDosDados));
     }
 
     // A unidade ausente ou que o cadastro não resolveu já é causa da leitura; só a unidade resolvida e diferente da da linha ganha a causa daqui.

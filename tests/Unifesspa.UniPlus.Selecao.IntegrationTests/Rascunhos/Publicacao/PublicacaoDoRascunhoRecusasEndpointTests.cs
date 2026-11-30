@@ -64,6 +64,45 @@ public sealed class PublicacaoDoRascunhoRecusasEndpointTests : IAsyncLifetime, I
         await RascunhoDeveContinuarNaRevisao1Async(rascunho);
     }
 
+    [Fact(DisplayName = "A publicação recusa as opções inválidas gravadas pelo documento")]
+    public async Task Publicar_OpcoesInvalidas_422ComRecusasNaOrdem()
+    {
+        RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Diogo, ComOpcoesInvalidas);
+
+        using HttpResponseMessage resposta = await _cenario.PublicarAsync(Diogo, rascunho);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        JsonElement[] erros = [.. (await Corpo(resposta)).GetProperty("errors").EnumerateArray()];
+        erros.Select(erro => Campo(erro, "code")).Should().ContainInOrder(
+            "uniplus.selecao.edicoes_do_enem.ano_da_edicao_invalido",
+            "uniplus.selecao.edicoes_do_enem.edicao_sem_leiaute",
+            "uniplus.selecao.opcoes_do_dado.codigo_repetido",
+            "uniplus.selecao.opcoes_do_dado.quantidade_maxima_maior_que_opcoes");
+        await RascunhoDeveContinuarNaRevisao1Async(rascunho);
+    }
+
+    [Fact(DisplayName = "A máxima considera as opções distintas ao publicar")]
+    public async Task Publicar_MaximaMaiorQueOpcoesDistintas_422()
+    {
+        RascunhoPronto rascunho = await _cenario.CriarRascunhoCompletoAsync(Diogo, ComMaximaAcimaDasOpcoes);
+        using HttpResponseMessage resposta = await _cenario.PublicarAsync(Diogo, rascunho);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        JsonElement[] erros = [.. (await Corpo(resposta)).GetProperty("errors").EnumerateArray()];
+        erros.Select(erro => Campo(erro, "code")).Should().ContainInOrder(
+            "uniplus.selecao.opcoes_do_dado.codigo_repetido", "uniplus.selecao.opcoes_do_dado.quantidade_maxima_maior_que_opcoes");
+        await RascunhoDeveContinuarNaRevisao1Async(rascunho);
+    }
+
+    private static void ComMaximaAcimaDasOpcoes(JsonObject documento) => documento["coleta"]!["opcoesDosDados"] = JsonNode.Parse("""
+        [{"dadoCodigo":"EDICOES_DO_ENEM","opcoes":[{"codigo":"2024","rotulo":"2024"},
+          {"codigo":"2024","rotulo":"2024"}],"quantidadeMaximaDeEscolhas":2}]
+        """);
+
+    private static void ComOpcoesInvalidas(JsonObject documento) => documento["coleta"]!["opcoesDosDados"] = JsonNode.Parse("""
+        [{"dadoCodigo":"EDICOES_DO_ENEM","opcoes":[{"codigo":"24","rotulo":"24"},
+          {"codigo":"2023","rotulo":"2023"},{"codigo":"2023","rotulo":"2023"}],"quantidadeMaximaDeEscolhas":3}]
+        """);
+
     [Fact(DisplayName = "A cascata de remanejamento com regra inexistente responde 422 sem repetir o mesmo problema no mesmo ponteiro, e o rascunho continua")]
     public async Task Publicar_CascataInvalida_422SemCausaRepetida()
     {

@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Opcoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ProvaPresencial;
 
 /// <summary>
@@ -85,6 +86,8 @@ public sealed class CadastrosDaConfiguracao
     /// configuração a julgue sem ele.
     /// </summary>
     public required CatalogoDosDadosCitados CatalogoDosDados { get; init; }
+
+    public IReadOnlyDictionary<string, DadoDoCatalogoParaOpcoes> DadosParaOpcoes { get; init; } = new Dictionary<string, DadoDoCatalogoParaOpcoes>(StringComparer.Ordinal);
 
     public int LimiteDeMunicipiosDeProva { get; init; } = 100;
 

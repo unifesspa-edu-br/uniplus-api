@@ -42,6 +42,23 @@ public sealed partial class DefinirOpcoesDoDadoCommandHandlerTests
         await unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Handle_ListaVaziaComQuantidades_RecusaMaximaSemGravar()
+    {
+        ProcessoSeletivo processo = CriarProcesso();
+        IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
+        IDadoCandidatoReader reader = CriarReader();
+        DadoCandidatoView dado = (await reader.ObterPorCodigoAsync("CATEGORIA_RENDA_MEMBRO_FAMILIA", CancellationToken.None))!;
+        reader.ObterPorCodigoAsync(dado.Codigo, Arg.Any<CancellationToken>())
+            .Returns(dado with { Cardinalidade = CodigoComRotulo<QuantidadeDeValores>.De(QuantidadeDeValores.VariosValores) });
+
+        Result resultado = await DefinirOpcoesDoDadoCommandHandler.Handle(
+            new DefinirOpcoesDoDadoCommand(processo.Id, dado.Codigo, [], 0, 1), CriarRepositorio(processo), reader, unitOfWork, CancellationToken.None);
+
+        resultado.Errors.Select(static e => e.Error.Code).Should().Equal(OpcoesDoDadoErrorCodes.QuantidadeMaximaMaiorQueOpcoes);
+        await unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Lista de opções ausente é recusada no campo opcoes, sem ler o catálogo nem gravar")]
     public async Task Handle_ListaAusente_RecusaSemGravar()
     {

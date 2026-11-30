@@ -60,7 +60,19 @@ internal static class CausasQueImpedemCongelar
         De(ContextoDaConferencia.De(configuracao, cadastros));
 
     internal static IReadOnlyList<FieldError> De(ContextoDaConferencia contexto) =>
-        [.. Assuntos.SelectMany(assunto => assunto.Causas(contexto))];
+        [.. Assuntos.SelectMany(assunto => CausasAoCongelar(assunto, contexto))];
+
+    private static IEnumerable<FieldError> CausasAoCongelar(AssuntoDaConferencia assunto, ContextoDaConferencia contexto) =>
+    [
+        .. assunto.Causas(contexto),
+        .. assunto.Nome switch
+        {
+            NomeDoAssunto.Declaracoes => ConferenciaDasOpcoesAoCongelar.Declaracoes(contexto),
+            NomeDoAssunto.Conjunto => ConferenciaDasOpcoesAoCongelar.Conjunto(contexto),
+            NomeDoAssunto.Completude => ConferenciaDasOpcoesAoCongelar.Completude(contexto),
+            _ => [],
+        },
+    ];
 
     private static IEnumerable<FieldError> Identificacao(ConfiguracaoDeclarada configuracao, ContextoDeContagemDePrazos contexto) =>
     [

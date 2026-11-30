@@ -33,7 +33,7 @@ public sealed class NascimentoDoProcessoPublicadoTests
         MotivoDeDecisaoDoProcesso escolha = MotivoDeTeste.Escolhido(emMemoria, MotivoDeTeste.LugarDaPrimeiraFase(emMemoria), cadastro);
         ConfiguracaoLida lida = new(emMemoria.Declaracao(), [new MotivoEscolhidoComOrigem(escolha, cadastro)], new ProvaPresencialLida(null, OrigemNoDocumento.Identidade, 100));
         RascunhoDeProcessoSeletivo rascunho = new CenarioDoRascunho().ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps);
-        PrimeiraPublicacaoDoRascunho origem = new(new(DateTimeOffset.UnixEpoch, new DateOnly(1970, 1, 1)), lida.Configuracao.Origem, lida.MotivosEscolhidos);
+        PrimeiraPublicacaoDoRascunho origem = new(new(DateTimeOffset.UnixEpoch, new DateOnly(1970, 1, 1)), lida.Configuracao.Origem, lida.MotivosEscolhidos, lida.Configuracao.Coleta.OpcoesDosDados);
 
         return (new ConfiguracaoDoRascunho(emMemoria, lida, origem), rascunho);
     }
