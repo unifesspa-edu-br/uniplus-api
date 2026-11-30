@@ -85,10 +85,26 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
         }
     }
 
+    /// <summary>Outra permissão alternativa em alguma unidade, avaliada após a primeira.</summary>
+    public object? OuTambemEmAlgumaUnidade
+    {
+        get => SegundaAlternativaEmUnidade?.Codigo;
+        init
+        {
+            if (AlternativaNoResource is not null)
+            {
+                throw new InvalidOperationException("A alternativa no resource não se combina com outra unidade.");
+            }
+            SegundaAlternativaEmUnidade = Obter(value, nameof(value));
+        }
+    }
+
     /// <summary>Definição da permissão exigida.</summary>
     internal DefinicaoDePermissao Definicao { get; }
 
     private DefinicaoDePermissao? AlternativaEmUnidade { get; init; }
+
+    private DefinicaoDePermissao? SegundaAlternativaEmUnidade { get; init; }
 
     private DefinicaoDePermissao? AlternativaNoResource { get; init; }
 
@@ -103,15 +119,24 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
         IVerificadorDeAcesso acesso = context.HttpContext.RequestServices.GetRequiredService<IVerificadorDeAcesso>();
         CancellationToken cancellationToken = context.HttpContext.RequestAborted;
 
+        List<DecisaoDeAcesso> decisoes = await AvaliarAsync(acesso, cancellationToken).ConfigureAwait(false);
+        await acesso.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        context.Result = RespostaDoAcesso.Para(Desfecho(decisoes), static () => new ForbidResult());
+    }
+
+    private async Task<List<DecisaoDeAcesso>> AvaliarAsync(IVerificadorDeAcesso acesso, CancellationToken cancellationToken)
+    {
         DecisaoDeAcesso principal = await acesso.AvaliarAsync(Definicao.Requisito, ResourceDe(Definicao), cancellationToken).ConfigureAwait(false);
         List<DecisaoDeAcesso> decisoes = [principal];
         if (principal.Resultado == ResultadoDoAcesso.Negado)
         {
             decisoes.AddRange(await AvaliarAlternativaAsync(acesso, cancellationToken).ConfigureAwait(false));
+            if (Desfecho(decisoes) == ResultadoDoAcesso.Negado && SegundaAlternativaEmUnidade is not null)
+            {
+                decisoes.AddRange(await acesso.AvaliarEmAlgumaUnidadeAsync(SegundaAlternativaEmUnidade.Requisito, cancellationToken).ConfigureAwait(false));
+            }
         }
-
-        await acesso.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-        context.Result = RespostaDoAcesso.Para(Desfecho(decisoes), static () => new ForbidResult());
+        return decisoes;
     }
 
     private async Task<IReadOnlyList<DecisaoDeAcesso>> AvaliarAlternativaAsync(IVerificadorDeAcesso acesso, CancellationToken cancellationToken)
@@ -145,7 +170,7 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
 
     private void ExigirUmaSoAlternativa()
     {
-        if (AlternativaEmUnidade is not null || AlternativaNoResource is not null)
+        if (AlternativaEmUnidade is not null || AlternativaNoResource is not null || SegundaAlternativaEmUnidade is not null)
         {
             throw new InvalidOperationException("A exigência aceita uma só alternativa: em alguma unidade ou outra permissão.");
         }

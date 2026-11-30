@@ -194,6 +194,65 @@ public sealed class ExigePermissaoAttributeTests
         criar.Should().Throw<InvalidOperationException>();
     }
 
+    [Fact]
+    public async Task OnAuthorizationAsync_SegundaAlternativaPermitidaEmUnidade_AutorizaERegistraAPermissao()
+    {
+        PrepararAlternativas(ResultadoDoAcesso.Permitido);
+        AuthorizationFilterContext contexto = Contexto();
+
+        await ComDuasAlternativasEmUnidade().OnAuthorizationAsync(contexto);
+
+        contexto.Result.Should().BeNull();
+        await VerificarRequisitosDasAlternativas();
+        DesfechoEntregue().Select(static d => d.Resultado).Should().Equal(ResultadoDoAcesso.Negado, ResultadoDoAcesso.Negado, ResultadoDoAcesso.Permitido);
+        Registrados().Should().ContainSingle().Which.Permissao.Should().Be("autorizacao:concessoes:consultar");
+    }
+
+    [Fact]
+    public async Task OnAuthorizationAsync_ConcessaoGlobalDaSegundaAlternativa_RecusaSemAvaliarGlobalmente()
+    {
+        PrepararAlternativas(ResultadoDoAcesso.Negado);
+        _acesso.AvaliarAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:concessoes:consultar"), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(Decisao(ResultadoDoAcesso.Permitido, PermissaoAutorizacao.ConcessoesConsultar));
+        AuthorizationFilterContext contexto = Contexto();
+
+        await ComDuasAlternativasEmUnidade().OnAuthorizationAsync(contexto);
+
+        contexto.Result.Should().BeOfType<ForbidResult>();
+        await VerificarRequisitosDasAlternativas();
+        await _acesso.DidNotReceive().AvaliarAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:concessoes:consultar"), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+        Registrados().Select(static r => r.Permissao).Should().Equal(Codigo, "autorizacao:perfis:manter", "autorizacao:concessoes:consultar");
+    }
+
+    [Fact]
+    public async Task OnAuthorizationAsync_NenhumaPermissaoConcedida_RecusaERegistraTodasAsTentativas()
+    {
+        PrepararAlternativas(ResultadoDoAcesso.Negado);
+        AuthorizationFilterContext contexto = Contexto();
+
+        await ComDuasAlternativasEmUnidade().OnAuthorizationAsync(contexto);
+
+        contexto.Result.Should().BeOfType<ForbidResult>();
+        await VerificarRequisitosDasAlternativas();
+        Registrados().Select(static r => r.Permissao).Should().Equal(Codigo, "autorizacao:perfis:manter", "autorizacao:concessoes:consultar");
+        Registrados().Select(static r => r.Resultado).Should().OnlyContain(static r => r == ResultadoDoAcesso.Negado);
+    }
+
+    [Fact]
+    public async Task OnAuthorizationAsync_SemSegundaAlternativa_NaoConsultaOutraPermissaoEmUnidade()
+    {
+        Principal(Decisao(ResultadoDoAcesso.Negado));
+        Alternativa(Decisao(ResultadoDoAcesso.Negado, PermissaoAutorizacao.PerfisManter));
+        AuthorizationFilterContext contexto = Contexto();
+
+        await ComAlternativa(PermissaoAutorizacao.ConsultarCatalogo).OnAuthorizationAsync(contexto);
+
+        contexto.Result.Should().BeOfType<ForbidResult>();
+        await _acesso.Received(1).AvaliarEmAlgumaUnidadeAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:perfis:manter"), Arg.Any<CancellationToken>());
+        await _acesso.Received(1).AvaliarEmAlgumaUnidadeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<CancellationToken>());
+        Registrados().Select(static r => r.Permissao).Should().Equal(Codigo, "autorizacao:perfis:manter");
+    }
+
     [Fact(DisplayName = "Permissão operacional registra a negativa")]
     public async Task OnAuthorizationAsync_PermissaoOperacionalNegada_Registra()
     {
@@ -239,6 +298,29 @@ public sealed class ExigePermissaoAttributeTests
 
         criar.Should().Throw<ArgumentException>().WithMessage("*kebab-case*");
     }
+
+    private void PrepararAlternativas(ResultadoDoAcesso resultadoSegunda)
+    {
+        Principal(Decisao(ResultadoDoAcesso.Negado));
+        _acesso.AvaliarEmAlgumaUnidadeAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:perfis:manter"), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<DecisaoDeAcesso>)[Decisao(ResultadoDoAcesso.Negado, PermissaoAutorizacao.PerfisManter)]);
+        _acesso.AvaliarEmAlgumaUnidadeAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:concessoes:consultar"), Arg.Any<CancellationToken>())
+            .Returns((IReadOnlyList<DecisaoDeAcesso>)[Decisao(resultadoSegunda, PermissaoAutorizacao.ConcessoesConsultar)]);
+    }
+
+    private async Task VerificarRequisitosDasAlternativas()
+    {
+        await _acesso.Received(1).AvaliarEmAlgumaUnidadeAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:perfis:manter"), Arg.Any<CancellationToken>());
+        await _acesso.Received(1).AvaliarEmAlgumaUnidadeAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == "autorizacao:concessoes:consultar"), Arg.Any<CancellationToken>());
+        await _acesso.Received(2).AvaliarEmAlgumaUnidadeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<CancellationToken>());
+    }
+
+    private static ExigePermissaoAttribute<PermissaoAutorizacao> ComDuasAlternativasEmUnidade() =>
+        new(PermissaoAutorizacao.ConsultarCatalogo)
+        {
+            OuEmAlgumaUnidade = PermissaoAutorizacao.PerfisManter,
+            OuTambemEmAlgumaUnidade = PermissaoAutorizacao.ConcessoesConsultar,
+        };
 
     private void Principal(DecisaoDeAcesso decisao) =>
         _acesso.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
