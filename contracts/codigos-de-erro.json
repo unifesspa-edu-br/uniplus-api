@@ -827,9 +827,9 @@
       "titulo": "Processo ocupado por outra operação"
     },
     {
-      "codigo": "uniplus.condicao_dnf.fato_obrigatorio",
+      "codigo": "uniplus.condicao_dnf.dado_obrigatorio",
       "status": 422,
-      "titulo": "O fato da condição é obrigatório"
+      "titulo": "O dado da condição é obrigatório"
     },
     {
       "codigo": "uniplus.condicao_dnf.forma_incoerente_com_operador",
@@ -1182,387 +1182,387 @@
       "titulo": "Não é possível remover um curso referenciado por uma oferta de curso ativa"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.agregado_nao_tem_valores_proprios",
+      "codigo": "uniplus.configuracao.dado_candidato.agregado_nao_tem_valores_proprios",
       "status": 422,
-      "titulo": "Os valores do agregado são os do fato de membro"
+      "titulo": "Os valores do agregado são os do dado de membro"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.agregado_sem_fato_de_membro",
+      "codigo": "uniplus.configuracao.dado_candidato.agregado_sem_dado_de_membro",
       "status": 422,
-      "titulo": "O fato de membro do agregado não pertence ao catálogo"
+      "titulo": "O dado de membro do agregado não pertence ao catálogo"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.agregado_sobre_dominio_que_nao_agrega",
+      "codigo": "uniplus.configuracao.dado_candidato.agregado_sobre_dado_que_nao_eh_campo_de_grupo",
       "status": 422,
-      "titulo": "O agregado resume fato de membro booleano ou categórico"
+      "titulo": "O agregado resume dado declarado de membro de grupo"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.agregado_sobre_fato_que_nao_eh_campo_de_grupo",
+      "codigo": "uniplus.configuracao.dado_candidato.agregado_sobre_dominio_que_nao_agrega",
       "status": 422,
-      "titulo": "O agregado resume fato declarado de membro de grupo"
+      "titulo": "O agregado resume dado de membro booleano ou categórico"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.alteracao_quebra_agregado_do_fato",
+      "codigo": "uniplus.configuracao.dado_candidato.alteracao_quebra_agregado_do_dado",
       "status": 422,
-      "titulo": "A alteração deixaria de valer o agregado do fato"
+      "titulo": "A alteração deixaria de valer o agregado do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.alteracao_quebra_modelo_de_formulario",
+      "codigo": "uniplus.configuracao.dado_candidato.alteracao_quebra_modelo_de_formulario",
       "status": 422,
       "titulo": "A alteração deixaria de valer um modelo de formulário"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.alteracao_quebra_regra_de_aplicabilidade",
+      "codigo": "uniplus.configuracao.dado_candidato.alteracao_quebra_regra_de_aplicabilidade",
       "status": 422,
       "titulo": "A alteração deixaria de valer a regra de aplicabilidade de uma modalidade"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.alteracao_quebra_regra_padrao_de_outro_fato",
+      "codigo": "uniplus.configuracao.dado_candidato.alteracao_quebra_regra_padrao_de_outro_dado",
       "status": 422,
-      "titulo": "A alteração deixaria de valer a regra padrão de outro fato"
+      "titulo": "A alteração deixaria de valer a regra padrão de outro dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.binding_formato_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.binding_formato_invalido",
       "status": 422,
-      "titulo": "Binding do fato em formato inválido"
+      "titulo": "Binding do dado em formato inválido"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.binding_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.binding_obrigatorio",
       "status": 422,
-      "titulo": "Binding do fato é obrigatório"
+      "titulo": "Binding do dado é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.binding_prefixo_incoerente_com_origem",
+      "codigo": "uniplus.configuracao.dado_candidato.binding_prefixo_incoerente_com_origem",
       "status": 422,
-      "titulo": "Prefixo do binding incoerente com a origem do fato"
+      "titulo": "Prefixo do binding incoerente com a origem do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.binding_referencia_regra_incoerente",
+      "codigo": "uniplus.configuracao.dado_candidato.binding_referencia_regra_incoerente",
       "status": 422,
-      "titulo": "Binding de regra de derivação referencia outro fato, não o próprio"
+      "titulo": "Binding de regra de derivação referencia outro dado, não o próprio"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.cardinalidade_invalida",
+      "codigo": "uniplus.configuracao.dado_candidato.cardinalidade_invalida",
       "status": 422,
-      "titulo": "Cardinalidade do fato fora do vocabulário fechado"
+      "titulo": "Cardinalidade do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.cardinalidade_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_candidato.cardinalidade_obrigatoria",
       "status": 422,
-      "titulo": "Cardinalidade do fato é obrigatória"
+      "titulo": "Cardinalidade do dado é obrigatória"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.ciclo_entre_derivados",
+      "codigo": "uniplus.configuracao.dado_candidato.ciclo_entre_derivados",
       "status": 422,
       "titulo": "As regras fecham ciclo entre derivados"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.classificacao_abaixo_da_dependencia",
+      "codigo": "uniplus.configuracao.dado_candidato.classificacao_abaixo_da_dependencia",
       "status": 422,
-      "titulo": "O derivado protege menos que um fato que ele cita"
+      "titulo": "O derivado protege menos que um dado que ele cita"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.classificacao_abaixo_do_minimo_do_dominio",
+      "codigo": "uniplus.configuracao.dado_candidato.classificacao_abaixo_do_minimo_do_dominio",
       "status": 422,
-      "titulo": "Classificação de proteção de dados incompatível com o domínio do fato"
+      "titulo": "Classificação de proteção de dados incompatível com o domínio do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.classificacao_protecao_invalida",
+      "codigo": "uniplus.configuracao.dado_candidato.classificacao_protecao_invalida",
       "status": 422,
-      "titulo": "Classificação de proteção de dados do fato fora do vocabulário fechado"
+      "titulo": "Classificação de proteção de dados do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.classificacao_protecao_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_candidato.classificacao_protecao_obrigatoria",
       "status": 422,
-      "titulo": "Classificação de proteção de dados do fato é obrigatória"
+      "titulo": "Classificação de proteção de dados do dado é obrigatória"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.codigo_formato_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.codigo_formato_invalido",
       "status": 422,
-      "titulo": "Código do fato em formato inválido"
+      "titulo": "Código do dado em formato inválido"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.codigo_ja_existe",
+      "codigo": "uniplus.configuracao.dado_candidato.codigo_ja_existe",
       "status": 409,
-      "titulo": "Já existe um fato com o código informado"
+      "titulo": "Já existe um dado com o código informado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.codigo_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.codigo_obrigatorio",
       "status": 422,
-      "titulo": "Código do fato é obrigatório"
+      "titulo": "Código do dado é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.componente_exibicao_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.componente_exibicao_invalido",
       "status": 422,
-      "titulo": "Componente de exibição do fato fora do vocabulário fechado"
+      "titulo": "Componente de exibição do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.conflito_de_concorrencia",
+      "codigo": "uniplus.configuracao.dado_candidato.conflito_de_concorrencia",
       "status": 409,
-      "titulo": "O fato foi alterado concorrentemente"
+      "titulo": "O dado foi alterado concorrentemente"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.definicao_do_fato_de_sistema_travada",
+      "codigo": "uniplus.configuracao.dado_candidato.definicao_do_dado_de_sistema_travada",
       "status": 422,
-      "titulo": "A definição do fato de sistema é travada: só o nome, a descrição e a proteção de dados se editam"
+      "titulo": "A definição do dado de sistema é travada: só o nome, a descrição e a proteção de dados se editam"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.derivado_por_regra_so_booleano_ou_categorico",
+      "codigo": "uniplus.configuracao.dado_candidato.derivado_por_regra_so_booleano_ou_categorico",
       "status": 422,
-      "titulo": "Fato derivado por regra é booleano ou categórico"
+      "titulo": "Dado derivado por regra é booleano ou categórico"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.descricao_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_candidato.descricao_obrigatoria",
       "status": 422,
-      "titulo": "Descrição do fato é obrigatória"
+      "titulo": "Descrição do dado é obrigatória"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.descricao_tamanho",
+      "codigo": "uniplus.configuracao.dado_candidato.descricao_tamanho",
       "status": 422,
-      "titulo": "Tamanho da descrição do fato inválido"
+      "titulo": "Tamanho da descrição do dado inválido"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.dominio_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.dominio_invalido",
       "status": 422,
-      "titulo": "Domínio do fato fora do vocabulário fechado"
+      "titulo": "Domínio do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.dominio_nao_comporta_os_valores",
+      "codigo": "uniplus.configuracao.dado_candidato.dominio_nao_comporta_os_valores",
       "status": 422,
-      "titulo": "O domínio novo não comporta os valores do fato"
+      "titulo": "O domínio novo não comporta os valores do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.dominio_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.dominio_obrigatorio",
       "status": 422,
-      "titulo": "Domínio do fato é obrigatório"
+      "titulo": "Domínio do dado é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.eixo_nao_editavel_no_tipo_do_fato",
+      "codigo": "uniplus.configuracao.dado_candidato.eixo_nao_editavel_no_tipo_do_dado",
       "status": 422,
-      "titulo": "Eixo que o tipo do fato não permite alterar"
+      "titulo": "Eixo que o tipo do dado não permite alterar"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.escopo_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.escopo_invalido",
       "status": 422,
-      "titulo": "Escopo do fato fora do vocabulário fechado"
+      "titulo": "Escopo do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.escopo_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.escopo_obrigatorio",
       "status": 422,
-      "titulo": "Escopo do fato é obrigatório"
+      "titulo": "Escopo do dado é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.filtro_de_origem_invalida",
+      "codigo": "uniplus.configuracao.dado_candidato.filtro_de_origem_invalida",
       "status": 400,
       "titulo": "Origem do filtro de dados do candidato inválida"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.finalidade_tratamento_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_candidato.finalidade_tratamento_obrigatoria",
       "status": 422,
-      "titulo": "Finalidade do tratamento do fato é obrigatória"
+      "titulo": "Finalidade do tratamento do dado é obrigatória"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.finalidade_tratamento_tamanho",
+      "codigo": "uniplus.configuracao.dado_candidato.finalidade_tratamento_tamanho",
       "status": 422,
       "titulo": "Finalidade do tratamento acima do tamanho máximo"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.fonte_nao_comporta_os_valores",
+      "codigo": "uniplus.configuracao.dado_candidato.fonte_nao_comporta_os_valores",
       "status": 422,
-      "titulo": "A fonte nova não comporta os valores do fato"
+      "titulo": "A fonte nova não comporta os valores do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.fonte_valores_fora_de_categorico",
+      "codigo": "uniplus.configuracao.dado_candidato.fonte_valores_fora_de_categorico",
       "status": 422,
-      "titulo": "Só fato categórico declara a fonte dos seus valores"
+      "titulo": "Só dado categórico declara a fonte dos seus valores"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.fonte_valores_invalida",
+      "codigo": "uniplus.configuracao.dado_candidato.fonte_valores_invalida",
       "status": 422,
-      "titulo": "Fonte dos valores do fato fora do vocabulário fechado"
+      "titulo": "Fonte dos valores do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.fonte_valores_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_candidato.fonte_valores_obrigatoria",
       "status": 422,
-      "titulo": "Fato categórico precisa declarar a fonte dos seus valores"
+      "titulo": "Dado categórico precisa declarar a fonte dos seus valores"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.formato_fora_de_texto",
+      "codigo": "uniplus.configuracao.dado_candidato.formato_fora_de_texto",
       "status": 422,
-      "titulo": "Só fato de domínio texto declara formato"
+      "titulo": "Só dado de domínio texto declara formato"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.formato_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.formato_invalido",
       "status": 422,
-      "titulo": "Formato do fato fora do vocabulário fechado"
+      "titulo": "Formato do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.formato_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.formato_obrigatorio",
       "status": 422,
-      "titulo": "Fato de domínio texto precisa declarar o formato"
+      "titulo": "Dado de domínio texto precisa declarar o formato"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.hipotese_legal_incompativel_com_classificacao",
+      "codigo": "uniplus.configuracao.dado_candidato.hipotese_legal_incompativel_com_classificacao",
       "status": 422,
-      "titulo": "A hipótese legal não cabe na classificação de proteção do fato"
+      "titulo": "A hipótese legal não cabe na classificação de proteção do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.hipotese_legal_invalida",
+      "codigo": "uniplus.configuracao.dado_candidato.hipotese_legal_invalida",
       "status": 422,
-      "titulo": "Hipótese legal de tratamento do fato fora do vocabulário fechado"
+      "titulo": "Hipótese legal de tratamento do dado fora do vocabulário fechado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.hipotese_legal_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_candidato.hipotese_legal_obrigatoria",
       "status": 422,
-      "titulo": "Hipótese legal de tratamento do fato é obrigatória"
+      "titulo": "Hipótese legal de tratamento do dado é obrigatória"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.ja_ativo",
+      "codigo": "uniplus.configuracao.dado_candidato.ja_ativo",
       "status": 422,
-      "titulo": "O fato já está ativo"
+      "titulo": "O dado já está ativo"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.ja_desativado",
+      "codigo": "uniplus.configuracao.dado_candidato.ja_desativado",
       "status": 422,
-      "titulo": "O fato já está desativado"
+      "titulo": "O dado já está desativado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.nao_encontrado",
+      "codigo": "uniplus.configuracao.dado_candidato.nao_encontrado",
       "status": 404,
-      "titulo": "Fato do candidato não encontrado"
+      "titulo": "Dado do candidato não encontrado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.nome_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.nome_obrigatorio",
       "status": 422,
-      "titulo": "Nome do fato é obrigatório"
+      "titulo": "Nome do dado é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.nome_tamanho",
+      "codigo": "uniplus.configuracao.dado_candidato.nome_tamanho",
       "status": 422,
-      "titulo": "Tamanho do nome do fato inválido"
+      "titulo": "Tamanho do nome do dado inválido"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.ponto_resolucao_anterior_a_dependencia",
+      "codigo": "uniplus.configuracao.dado_candidato.ponto_resolucao_anterior_a_dependencia",
       "status": 422,
-      "titulo": "O derivado resolve antes de um fato que ele cita"
+      "titulo": "O derivado resolve antes de um dado que ele cita"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.ponto_resolucao_invalido",
+      "codigo": "uniplus.configuracao.dado_candidato.ponto_resolucao_invalido",
       "status": 422,
-      "titulo": "Ponto de resolução do fato fora do conjunto canônico de fases"
+      "titulo": "Ponto de resolução do dado fora do conjunto canônico de fases"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.ponto_resolucao_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_candidato.ponto_resolucao_obrigatorio",
       "status": 422,
-      "titulo": "Ponto de resolução do fato é obrigatório"
+      "titulo": "Ponto de resolução do dado é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.regra_cita_fato_desativado",
+      "codigo": "uniplus.configuracao.dado_candidato.regra_cita_dado_desativado",
       "status": 422,
-      "titulo": "A regra passa a citar fato desativado"
+      "titulo": "A regra passa a citar dado desativado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.regra_cita_fato_nao_citavel",
+      "codigo": "uniplus.configuracao.dado_candidato.regra_cita_dado_nao_citavel",
       "status": 422,
-      "titulo": "A regra cita fato que não entra em predicado"
+      "titulo": "A regra cita dado que não entra em predicado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.regra_cita_valor_desativado",
+      "codigo": "uniplus.configuracao.dado_candidato.regra_cita_valor_desativado",
       "status": 422,
       "titulo": "A regra passa a citar valor desativado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.regra_padrao_malformada",
+      "codigo": "uniplus.configuracao.dado_candidato.regra_padrao_malformada",
       "status": 422,
       "titulo": "A lista de regras, uma regra ou uma condição veio nula"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.regras_padrao_so_em_derivado_por_regra",
+      "codigo": "uniplus.configuracao.dado_candidato.regras_padrao_so_em_derivado_por_regra",
       "status": 422,
-      "titulo": "Só o fato derivado por regra tem regras padrão"
+      "titulo": "Só o dado derivado por regra tem regras padrão"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.varios_valores_fora_de_opcao",
+      "codigo": "uniplus.configuracao.dado_candidato.varios_valores_fora_de_opcao",
       "status": 422,
       "titulo": "Só dado de opção pode ter vários valores"
     },
     {
-      "codigo": "uniplus.configuracao.fato_candidato.vinculo_exclusivo_de_fato_de_sistema",
+      "codigo": "uniplus.configuracao.dado_candidato.vinculo_exclusivo_de_dado_de_sistema",
       "status": 422,
-      "titulo": "Fato do administrador é declarado ou derivado por regra"
+      "titulo": "Dado do administrador é declarado ou derivado por regra"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.codigo_duplicado",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.codigo_duplicado",
       "status": 422,
-      "titulo": "Já existe um valor de domínio com este código neste fato"
+      "titulo": "Já existe um valor de domínio com este código neste dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.codigo_formato_invalido",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.codigo_formato_invalido",
       "status": 422,
       "titulo": "Código do valor do dado fora do formato"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.codigo_obrigatorio",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.codigo_obrigatorio",
       "status": 422,
       "titulo": "Código do valor de domínio é obrigatório"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.descricao_obrigatoria",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.descricao_obrigatoria",
       "status": 422,
-      "titulo": "Descrição do valor de domínio é obrigatória quando a origem do fato é DECLARADO"
+      "titulo": "Descrição do valor de domínio é obrigatória quando a origem do dado é DECLARADO"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.descricao_tamanho",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.descricao_tamanho",
       "status": 422,
       "titulo": "Tamanho da descrição do valor de domínio inválido"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.ja_ativo",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.ja_ativo",
       "status": 422,
       "titulo": "O valor já está ativo"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.ja_desativado",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.ja_desativado",
       "status": 422,
       "titulo": "O valor já está desativado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.nao_encontrado",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.nao_encontrado",
       "status": 404,
-      "titulo": "Valor de domínio não encontrado neste fato"
+      "titulo": "Valor de domínio não encontrado neste dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.nao_permitido_fora_de_categorico",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.nao_permitido_fora_de_categorico",
       "status": 422,
-      "titulo": "Só fato categórico tem valores de domínio próprios"
+      "titulo": "Só dado categórico tem valores de domínio próprios"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.nao_permitido_fora_de_fonte_global",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.nao_permitido_fora_de_fonte_global",
       "status": 422,
       "titulo": "Valores de domínio só são declarados no catálogo quando a fonte dos valores é global"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.ordem_com_codigo_desconhecido",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.ordem_com_codigo_desconhecido",
       "status": 422,
-      "titulo": "A ordem cita um valor que o fato não tem"
+      "titulo": "A ordem cita um valor que o dado não tem"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.ordem_com_codigo_repetido",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.ordem_com_codigo_repetido",
       "status": 422,
       "titulo": "A ordem repete um valor"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.ordem_invalida",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.ordem_invalida",
       "status": 422,
       "titulo": "Ordem do valor de domínio não pode ser negativa"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.ordem_sem_todos_os_valores",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.ordem_sem_todos_os_valores",
       "status": 422,
-      "titulo": "A ordem deve trazer todos os valores do fato"
+      "titulo": "A ordem deve trazer todos os valores do dado"
     },
     {
-      "codigo": "uniplus.configuracao.fato_valor_dominio.orientacao_tamanho",
+      "codigo": "uniplus.configuracao.dado_valor_dominio.orientacao_tamanho",
       "status": 422,
       "titulo": "Tamanho da orientação do valor de domínio inválido"
     },
@@ -1707,19 +1707,19 @@
       "titulo": "Modalidade referenciada (origem/destino/par/fallback) inexistente ou inativa"
     },
     {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_fato_desativado",
+      "codigo": "uniplus.configuracao.modalidade.regra_cita_dado_desativado",
       "status": 422,
-      "titulo": "A regra da modalidade cita fato desativado"
+      "titulo": "A regra da modalidade cita dado desativado"
     },
     {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_fato_nao_citavel",
+      "codigo": "uniplus.configuracao.modalidade.regra_cita_dado_nao_citavel",
       "status": 422,
-      "titulo": "A regra da modalidade cita fato que não pode entrar em regra"
+      "titulo": "A regra da modalidade cita dado que não pode entrar em regra"
     },
     {
-      "codigo": "uniplus.configuracao.modalidade.regra_cita_fato_posterior_a_inscricao",
+      "codigo": "uniplus.configuracao.modalidade.regra_cita_dado_posterior_a_inscricao",
       "status": 422,
-      "titulo": "A regra da modalidade cita fato que só é conhecido depois da inscrição"
+      "titulo": "A regra da modalidade cita dado que só é conhecido depois da inscrição"
     },
     {
       "codigo": "uniplus.configuracao.modalidade.regra_cita_valor_desativado",
@@ -1824,7 +1824,7 @@
     {
       "codigo": "uniplus.configuracao.modelo_formulario.exigencia_por_opcao_invalida",
       "status": 422,
-      "titulo": "O documento só se multiplica pelas opções de fato categórico cujas opções o processo declara"
+      "titulo": "O documento só se multiplica pelas opções de dado categórico cujas opções o processo declara"
     },
     {
       "codigo": "uniplus.configuracao.modelo_formulario.ja_ativo",
@@ -1864,7 +1864,7 @@
     {
       "codigo": "uniplus.configuracao.modelo_formulario.pressuposto_em_branco",
       "status": 422,
-      "titulo": "O pressuposto nomeia um fato"
+      "titulo": "O pressuposto nomeia um dado"
     },
     {
       "codigo": "uniplus.configuracao.modelo_formulario.pressuposto_na_inscricao",
@@ -1874,12 +1874,12 @@
     {
       "codigo": "uniplus.configuracao.modelo_formulario.pressuposto_repetido",
       "status": 422,
-      "titulo": "O fato aparece mais de uma vez entre os pressupostos"
+      "titulo": "O dado aparece mais de uma vez entre os pressupostos"
     },
     {
       "codigo": "uniplus.configuracao.modelo_formulario.pressuposto_tambem_item",
       "status": 422,
-      "titulo": "O fato é item e pressuposto do mesmo modelo"
+      "titulo": "O dado é item e pressuposto do mesmo modelo"
     },
     {
       "codigo": "uniplus.configuracao.modelo_formulario.situacao_da_base_legal_desconhecida",
@@ -2239,7 +2239,7 @@
     {
       "codigo": "uniplus.configuracao.protecao_do_catalogo.conflito_de_concorrencia",
       "status": 409,
-      "titulo": "Um tipo de documento ou fato do candidato foi alterado concorrentemente"
+      "titulo": "Um tipo de documento ou dado do candidato foi alterado concorrentemente"
     },
     {
       "codigo": "uniplus.configuracao.protecao_do_catalogo.dado_da_decisao_nao_cabe",
@@ -2339,12 +2339,12 @@
     {
       "codigo": "uniplus.configuracao.protecao_do_catalogo.sem_permissao",
       "status": 403,
-      "titulo": "Sem permissão sobre a proteção de dados do catálogo de tipos de documento e de fatos do candidato"
+      "titulo": "Sem permissão sobre a proteção de dados do catálogo de tipos de documento e de dados do candidato"
     },
     {
       "codigo": "uniplus.configuracao.protecao_do_catalogo.sem_quem_aprove",
       "status": 422,
-      "titulo": "Ninguém tem a permissão de aprovar a proteção de dados do catálogo de tipos de documento e de fatos do candidato"
+      "titulo": "Ninguém tem a permissão de aprovar a proteção de dados do catálogo de tipos de documento e de dados do candidato"
     },
     {
       "codigo": "uniplus.configuracao.protecao_do_catalogo.sem_recomendacao_para_aceitar",
@@ -3369,32 +3369,32 @@
     {
       "codigo": "uniplus.grafo_formulario.cita_atributo_do_candidato",
       "status": 422,
-      "titulo": "A regra do formulário cita fato calculado de atributos do candidato"
+      "titulo": "A regra do formulário cita dado calculado de atributos do candidato"
     },
     {
-      "codigo": "uniplus.grafo_formulario.cita_fato_de_integracao",
+      "codigo": "uniplus.grafo_formulario.cita_dado_de_integracao",
       "status": 422,
       "titulo": "A regra do formulário cita dado de integração externa"
     },
     {
-      "codigo": "uniplus.grafo_formulario.cita_fato_de_membro_fora_do_grupo",
+      "codigo": "uniplus.grafo_formulario.cita_dado_de_membro_fora_do_grupo",
       "status": 422,
       "titulo": "A regra cita campo de grupo repetível fora do grupo"
     },
     {
-      "codigo": "uniplus.grafo_formulario.cita_fato_nao_conhecido",
+      "codigo": "uniplus.grafo_formulario.cita_dado_nao_conhecido",
       "status": 422,
-      "titulo": "Uma regra do formulário cita fato que ele não conhece"
+      "titulo": "Uma regra do formulário cita dado que ele não conhece"
     },
     {
-      "codigo": "uniplus.grafo_formulario.cita_fato_posterior",
+      "codigo": "uniplus.grafo_formulario.cita_dado_posterior",
       "status": 422,
-      "titulo": "Uma regra do formulário cita fato conhecido só depois dela"
+      "titulo": "Uma regra do formulário cita dado conhecido só depois dela"
     },
     {
-      "codigo": "uniplus.grafo_formulario.fato_duplicado",
+      "codigo": "uniplus.grafo_formulario.dado_duplicado",
       "status": 422,
-      "titulo": "O fato aparece mais de uma vez no formulário"
+      "titulo": "O dado aparece mais de uma vez no formulário"
     },
     {
       "codigo": "uniplus.grafo_formulario.grafo_com_ciclo",
@@ -3492,22 +3492,22 @@
       "titulo": "Ajuda do campo acima do tamanho máximo"
     },
     {
-      "codigo": "uniplus.item_formulario.fato_codigo_obrigatorio",
+      "codigo": "uniplus.item_formulario.dado_codigo_obrigatorio",
       "status": 422,
-      "titulo": "O código do fato do item é obrigatório"
+      "titulo": "O código do dado do item é obrigatório"
     },
     {
-      "codigo": "uniplus.item_formulario.fato_codigo_tamanho",
+      "codigo": "uniplus.item_formulario.dado_codigo_tamanho",
       "status": 422,
-      "titulo": "O código do fato do item excede o tamanho máximo"
+      "titulo": "O código do dado do item excede o tamanho máximo"
     },
     {
-      "codigo": "uniplus.item_formulario.fato_desconhecido",
+      "codigo": "uniplus.item_formulario.dado_desconhecido",
       "status": 422,
       "titulo": "O dado do candidato do item não existe no catálogo"
     },
     {
-      "codigo": "uniplus.item_formulario.fato_nao_coletavel",
+      "codigo": "uniplus.item_formulario.dado_nao_coletavel",
       "status": 422,
       "titulo": "O dado do candidato do item não é coletável num campo"
     },
@@ -3569,7 +3569,7 @@
     {
       "codigo": "uniplus.item_formulario.regra_autorreferente",
       "status": 422,
-      "titulo": "Uma regra do item cita o próprio fato"
+      "titulo": "Uma regra do item cita o próprio dado"
     },
     {
       "codigo": "uniplus.item_formulario.restricao_incoerente",
@@ -3832,14 +3832,14 @@
       "titulo": "O predicado contém uma condição nula"
     },
     {
-      "codigo": "uniplus.predicado_dnf.fato_desconhecido",
+      "codigo": "uniplus.predicado_dnf.dado_desconhecido",
       "status": 422,
-      "titulo": "O fato da condição não pertence ao vocabulário fechado"
+      "titulo": "O dado da condição não pertence ao vocabulário fechado"
     },
     {
-      "codigo": "uniplus.predicado_dnf.fato_nao_coletado_pelo_processo",
+      "codigo": "uniplus.predicado_dnf.dado_nao_coletado_pelo_processo",
       "status": 422,
-      "titulo": "O fato da condição não é coletado por este processo"
+      "titulo": "O dado da condição não é coletado por este processo"
     },
     {
       "codigo": "uniplus.predicado_dnf.forma_json_invalida",
@@ -3849,17 +3849,17 @@
     {
       "codigo": "uniplus.predicado_dnf.operador_incompativel_com_dominio",
       "status": 422,
-      "titulo": "O operador da condição não é compatível com o domínio do fato"
+      "titulo": "O operador da condição não é compatível com o domínio do dado"
     },
     {
       "codigo": "uniplus.predicado_dnf.valor_fora_do_dominio",
       "status": 422,
-      "titulo": "O valor da condição não pertence ao domínio declarado do fato"
+      "titulo": "O valor da condição não pertence ao domínio declarado do dado"
     },
     {
       "codigo": "uniplus.predicado_dnf.valor_incompativel_com_tipo",
       "status": 422,
-      "titulo": "O valor da condição não é compatível com o tipo do fato"
+      "titulo": "O valor da condição não é compatível com o tipo do dado"
     },
     {
       "codigo": "uniplus.publicacoes.anexo_do_ato.hash_invalido",
@@ -4032,14 +4032,14 @@
       "titulo": "Uma regra de derivação precisa contribuir um código"
     },
     {
-      "codigo": "uniplus.regras_derivacao_fato.contribui_fora_do_dominio",
+      "codigo": "uniplus.regras_derivacao_dado.contribui_fora_do_dominio",
       "status": 422,
-      "titulo": "Uma regra contribui um código fora do domínio do fato"
+      "titulo": "Uma regra contribui um código fora do domínio do dado"
     },
     {
-      "codigo": "uniplus.regras_derivacao_fato.derivacao_autorreferente",
+      "codigo": "uniplus.regras_derivacao_dado.derivacao_autorreferente",
       "status": 422,
-      "titulo": "Um fato derivado não pode depender de si mesmo"
+      "titulo": "Um dado derivado não pode depender de si mesmo"
     },
     {
       "codigo": "uniplus.requisicao.caminho_inexistente",
@@ -4077,9 +4077,9 @@
       "titulo": "A requisição traz valor que não corresponde ao tipo declarado"
     },
     {
-      "codigo": "uniplus.restricao_valor.fatos_vazios",
+      "codigo": "uniplus.restricao_valor.dados_vazios",
       "status": 422,
-      "titulo": "As opções formadas pelas respostas precisam citar fatos"
+      "titulo": "As opções formadas pelas respostas precisam citar dados"
     },
     {
       "codigo": "uniplus.restricao_valor.filtro_de_tipo_de_campo_invalido",
@@ -4164,7 +4164,7 @@
     {
       "codigo": "uniplus.selecao.aplicacao_de_modelo.pressuposto_ausente",
       "status": 422,
-      "titulo": "O modelo cita fato que a inscrição do processo não coleta"
+      "titulo": "O modelo cita dado que a inscrição do processo não coleta"
     },
     {
       "codigo": "uniplus.selecao.aplicacao_de_modelo.sem_cota_da_lei_ofertada",
@@ -4822,44 +4822,44 @@
       "titulo": "A classificação baseada em ENEM com cálculo local exige a resolução de Pesos por Área"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.codigo_fato_duplicado",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.codigo_dado_duplicado",
       "status": 422,
-      "titulo": "Um fato tem mais de uma configuração de derivação neste processo"
+      "titulo": "Um dado tem mais de uma configuração de derivação neste processo"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.codigo_fato_obrigatorio",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.codigo_dado_obrigatorio",
       "status": 422,
-      "titulo": "O código do fato derivado é obrigatório"
+      "titulo": "O código do dado derivado é obrigatório"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.contribuicao_incoerente_com_o_dominio",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.contribuicao_incoerente_com_o_dominio",
       "status": 422,
       "titulo": "As regras do derivado booleano não contribuem código, e as do derivado categórico contribuem"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.fato_desconhecido",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.dado_desconhecido",
       "status": 422,
-      "titulo": "O fato derivado não pertence ao vocabulário de fatos do candidato"
+      "titulo": "O dado derivado não pertence ao vocabulário de dados do candidato"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.fato_nao_derivavel",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.dado_nao_derivavel",
       "status": 422,
-      "titulo": "O fato não é um alvo de derivação — só um fato derivado com binding de regra de derivação pode ter regras configuradas"
+      "titulo": "O dado não é um alvo de derivação — só um dado derivado com binding de regra de derivação pode ter regras configuradas"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.ordem_regra_duplicada",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.ordem_regra_duplicada",
       "status": 422,
       "titulo": "Duas regras da mesma derivação têm a mesma ordem"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.regras_com_e_sem_codigo",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.regras_com_e_sem_codigo",
       "status": 422,
       "titulo": "As regras de uma derivação contribuem código todas, ou nenhuma no derivado booleano"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_derivacao_fato.sem_regras",
+      "codigo": "uniplus.selecao.configuracao_derivacao_dado.sem_regras",
       "status": 422,
-      "titulo": "A derivação de um fato precisa de ao menos uma regra"
+      "titulo": "A derivação de um dado precisa de ao menos uma regra"
     },
     {
       "codigo": "uniplus.selecao.configuracao_distribuicao_vagas.ajuste_nao_absorve_o_excesso",
@@ -5087,9 +5087,9 @@
       "titulo": "regra.versao, fator e baseLegal.id são obrigatórios quando regra.codigo é informado"
     },
     {
-      "codigo": "uniplus.selecao.configuracao_do_fada.fato_elegibilidade_invalido",
+      "codigo": "uniplus.selecao.configuracao_do_fada.dado_elegibilidade_invalido",
       "status": 422,
-      "titulo": "O código do fato de elegibilidade do acréscimo é inválido"
+      "titulo": "O código do dado de elegibilidade do acréscimo é inválido"
     },
     {
       "codigo": "uniplus.selecao.configuracao_do_fada.fator_invalido",
@@ -5307,9 +5307,9 @@
       "titulo": "Os parâmetros informados não correspondem à regra referenciada"
     },
     {
-      "codigo": "uniplus.selecao.criterio_desempate.predicado_fato_incompleto",
+      "codigo": "uniplus.selecao.criterio_desempate.predicado_dado_incompleto",
       "status": 422,
-      "titulo": "Fato, Operador e Valor são obrigatórios para a regra DESEMPATE_CONDICAO_SOBRE_DADO"
+      "titulo": "Dado, Operador e Valor são obrigatórios para a regra DESEMPATE_CONDICAO_SOBRE_DADO"
     },
     {
       "codigo": "uniplus.selecao.criterio_desempate.regra_nao_encontrada",
@@ -5325,6 +5325,31 @@
       "codigo": "uniplus.selecao.cronograma.recurso_sem_banca",
       "status": 422,
       "titulo": "O recurso não tem banca que o julgue em 1ª instância"
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.classificacao_protecao_invalida",
+      "status": 422,
+      "titulo": "Classificação de proteção de dados fora do vocabulário fechado"
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.componente_exibicao_invalido",
+      "status": 422,
+      "titulo": "Componente de exibição fora do vocabulário fechado"
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.dado_duplicado",
+      "status": 422,
+      "titulo": "O dado já é coletado por outro formulário do processo"
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.obrigatoriedade_invalida",
+      "status": 422,
+      "titulo": "Obrigatoriedade do campo inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.dado_coletado.precondicao_cita_dado_nao_coletado",
+      "status": 422,
+      "titulo": "A regra de derivação cita um dado que este processo não coleta nem deriva"
     },
     {
       "codigo": "uniplus.selecao.dados_edital.periodo_inscricao_invalido",
@@ -5602,6 +5627,31 @@
       "titulo": "A consequência do descumprimento da exigência é incoerente com a ação declarada na modalidade que ela alcança"
     },
     {
+      "codigo": "uniplus.selecao.documento_exigido.dado_comprovado_fora_do_processo",
+      "status": 422,
+      "titulo": "A exigência comprova um dado que o processo não coleta e que não é derivado do catálogo"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.dado_de_formulario_nao_alcancado",
+      "status": 422,
+      "titulo": "O dado citado na condição de aplicação da exigência não é conhecido no formulário que a entrega"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.dado_de_membro_fora_da_repeticao",
+      "status": 422,
+      "titulo": "O campo de grupo repetível só é citado pela exigência que repete por esse grupo"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.dado_resolvido_em_fase_posterior",
+      "status": 422,
+      "titulo": "O documento é exigido por um dado que só se conhece numa fase posterior"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.dados_comprovados_invalidos",
+      "status": 422,
+      "titulo": "Os dados comprovados pela exigência devem ser códigos de dado não repetidos"
+    },
+    {
       "codigo": "uniplus.selecao.documento_exigido.etapa_nao_pertence_a_fase",
       "status": 422,
       "titulo": "A etapa que coleta o documento não acontece na fase em que ele é exigido"
@@ -5617,31 +5667,6 @@
       "titulo": "A fase informada não pertence ao cronograma deste processo"
     },
     {
-      "codigo": "uniplus.selecao.documento_exigido.fato_comprovado_fora_do_processo",
-      "status": 422,
-      "titulo": "A exigência comprova um fato que o processo não coleta e que não é derivado do catálogo"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.fato_de_formulario_nao_alcancado",
-      "status": 422,
-      "titulo": "O fato citado na condição de aplicação da exigência não é conhecido no formulário que a entrega"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.fato_de_membro_fora_da_repeticao",
-      "status": 422,
-      "titulo": "O campo de grupo repetível só é citado pela exigência que repete por esse grupo"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.fato_resolvido_em_fase_posterior",
-      "status": 422,
-      "titulo": "O documento é exigido por um fato que só se conhece numa fase posterior"
-    },
-    {
-      "codigo": "uniplus.selecao.documento_exigido.fatos_comprovados_invalidos",
-      "status": 422,
-      "titulo": "Os fatos comprovados pela exigência devem ser códigos de fato não repetidos"
-    },
-    {
       "codigo": "uniplus.selecao.documento_exigido.geral_com_condicao",
       "status": 422,
       "titulo": "A exigência geral não pode ter condição de aplicação ativa"
@@ -5654,7 +5679,7 @@
     {
       "codigo": "uniplus.selecao.documento_exigido.ponto_resolucao_fora_do_cronograma",
       "status": 422,
-      "titulo": "A fase em que o fato citado na condição de aplicação é conhecido não pertence ao cronograma deste processo"
+      "titulo": "A fase em que o dado citado na condição de aplicação é conhecido não pertence ao cronograma deste processo"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.tamanho_maximo_bytes_invalido",
@@ -5685,6 +5710,26 @@
       "codigo": "uniplus.selecao.documento_exigido_base_legal.situacao_obrigatoria",
       "status": 422,
       "titulo": "A situação da base legal é obrigatória"
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.ano_da_edicao_invalido",
+      "status": 422,
+      "titulo": "Informe o ano da edição com quatro algarismos"
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.configuracao_nao_permitida",
+      "status": 422,
+      "titulo": "As edições do ENEM exigem inscrição própria e cálculo local das notas do ENEM"
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.edicao_sem_leiaute",
+      "status": 422,
+      "titulo": "Não há leiaute de retorno do INEP disponível para esta edição"
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.quantidade_minima_nao_configuravel",
+      "status": 422,
+      "titulo": "A quantidade mínima de edições do ENEM é sempre 1 e não pode ser configurada"
     },
     {
       "codigo": "uniplus.selecao.efeito_na_analise_do_documento.invalido",
@@ -5940,31 +5985,6 @@
       "codigo": "uniplus.selecao.fase_cronograma.unidade_responsavel_nao_encontrada",
       "status": 422,
       "titulo": "Unidade responsável da fase não encontrada no cadastro ou removida"
-    },
-    {
-      "codigo": "uniplus.selecao.fato_coletado.classificacao_protecao_invalida",
-      "status": 422,
-      "titulo": "Classificação de proteção de dados fora do vocabulário fechado"
-    },
-    {
-      "codigo": "uniplus.selecao.fato_coletado.componente_exibicao_invalido",
-      "status": 422,
-      "titulo": "Componente de exibição fora do vocabulário fechado"
-    },
-    {
-      "codigo": "uniplus.selecao.fato_coletado.fato_duplicado",
-      "status": 422,
-      "titulo": "O fato já é coletado por outro formulário do processo"
-    },
-    {
-      "codigo": "uniplus.selecao.fato_coletado.obrigatoriedade_invalida",
-      "status": 422,
-      "titulo": "Obrigatoriedade do campo inválida"
-    },
-    {
-      "codigo": "uniplus.selecao.fato_coletado.precondicao_cita_fato_nao_coletado",
-      "status": 422,
-      "titulo": "A regra de derivação cita um fato que este processo não coleta nem deriva"
     },
     {
       "codigo": "uniplus.selecao.formatos_permitidos.forma_invalida",
@@ -6342,6 +6362,21 @@
       "titulo": "O CPF da inscrição não pode ser removido"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.dado_fora_do_formulario",
+      "status": 422,
+      "titulo": "A resposta é de um campo que o formulário não coleta"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.dado_fora_do_grupo",
+      "status": 422,
+      "titulo": "A resposta da ocorrência é de um campo que não pertence ao grupo"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.dado_so_de_grupo",
+      "status": 422,
+      "titulo": "A resposta é de um campo que só existe dentro de um grupo"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.data_fora_da_faixa",
       "status": 422,
       "titulo": "A data informada fica fora dos limites que o campo admite"
@@ -6410,21 +6445,6 @@
       "codigo": "uniplus.selecao.inscricao.fase_nao_encontrada",
       "status": 404,
       "titulo": "A fase pedida não está no cronograma da versão da inscrição"
-    },
-    {
-      "codigo": "uniplus.selecao.inscricao.fato_fora_do_formulario",
-      "status": 422,
-      "titulo": "A resposta é de um campo que o formulário não coleta"
-    },
-    {
-      "codigo": "uniplus.selecao.inscricao.fato_fora_do_grupo",
-      "status": 422,
-      "titulo": "A resposta da ocorrência é de um campo que não pertence ao grupo"
-    },
-    {
-      "codigo": "uniplus.selecao.inscricao.fato_so_de_grupo",
-      "status": 422,
-      "titulo": "A resposta é de um campo que só existe dentro de um grupo"
     },
     {
       "codigo": "uniplus.selecao.inscricao.fora_do_periodo",
@@ -6522,6 +6542,11 @@
       "titulo": "A inscrição precisa de uma oferta de curso"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.opcao_nao_permitida",
+      "status": 422,
+      "titulo": "Opção não permitida"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.precondicao_falhou",
       "status": 412,
       "titulo": "O If-Match não corresponde ao estado atual da inscrição"
@@ -6535,6 +6560,16 @@
       "codigo": "uniplus.selecao.inscricao.processo_sem_inscricao",
       "status": 422,
       "titulo": "Este processo seletivo não recebe inscrição pelo sistema"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.quantidade_abaixo_do_minimo",
+      "status": 422,
+      "titulo": "Quantidade abaixo do mínimo"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.quantidade_acima_do_maximo",
+      "status": 422,
+      "titulo": "Quantidade acima do máximo"
     },
     {
       "codigo": "uniplus.selecao.inscricao.rascunho_so_antes_do_envio",
@@ -6570,6 +6605,11 @@
       "codigo": "uniplus.selecao.inscricao.valor_fora_do_tipo",
       "status": 422,
       "titulo": "A resposta não tem o tipo que o campo pede"
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.valor_repetido",
+      "status": 422,
+      "titulo": "Valor repetido"
     },
     {
       "codigo": "uniplus.selecao.item_de_avaliacao.id_duplicado",
@@ -7097,44 +7137,64 @@
       "titulo": "Vigência inválida"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.codigo_invalido",
+      "codigo": "uniplus.selecao.opcoes_do_dado.codigo_invalido",
       "status": 422,
-      "titulo": "O código da opção é obrigatório e respeita o tamanho máximo"
+      "titulo": "Informe um código válido para a opção"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.codigo_repetido",
+      "codigo": "uniplus.selecao.opcoes_do_dado.codigo_repetido",
       "status": 422,
-      "titulo": "Cada opção do fato precisa de um código próprio"
+      "titulo": "Cada opção deve aparecer uma única vez"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.edicao_enem_fora_de_processo_enem",
+      "codigo": "uniplus.selecao.opcoes_do_dado.configuracao_incompleta",
       "status": 422,
-      "titulo": "As edições do ENEM só podem ser declaradas quando a classificação do processo é baseada em ENEM"
+      "titulo": "Complete a configuração de opções e limites deste dado antes de publicar"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.fonte_nao_eh_do_processo",
+      "codigo": "uniplus.selecao.opcoes_do_dado.geridas_pelo_atendimento_especializado",
       "status": 422,
-      "titulo": "Só se declaram opções para um fato cuja fonte dos valores é o processo"
+      "titulo": "As opções deste dado vêm do atendimento especializado"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.geridas_pelo_atendimento_especializado",
+      "codigo": "uniplus.selecao.opcoes_do_dado.limites_nao_permitidos",
       "status": 422,
-      "titulo": "As opções deste fato vêm do atendimento especializado"
+      "titulo": "Os limites de escolhas só se aplicam a dados de vários valores"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.lista_vazia",
+      "codigo": "uniplus.selecao.opcoes_do_dado.opcao_ainda_referenciada",
       "status": 422,
-      "titulo": "Declare ao menos uma opção para o fato"
+      "titulo": "Uma condição ou regra ainda usa uma opção retirada"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.referenciada_por_exigencia_viva",
+      "codigo": "uniplus.selecao.opcoes_do_dado.origem_das_opcoes_incompativel",
       "status": 422,
-      "titulo": "Uma exigência documental cita uma opção que deixaria de existir"
+      "titulo": "Este dado não admite opções declaradas pelo processo"
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.rotulo_invalido",
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_maxima_invalida",
       "status": 422,
-      "titulo": "O rótulo da opção é obrigatório e respeita o tamanho máximo"
+      "titulo": "A quantidade máxima de escolhas deve ser maior que zero"
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_maxima_maior_que_opcoes",
+      "status": 422,
+      "titulo": "A quantidade máxima não pode superar a quantidade de opções disponíveis"
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_minima_invalida",
+      "status": 422,
+      "titulo": "A quantidade mínima de escolhas não pode ser negativa"
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_minima_maior_que_maxima",
+      "status": 422,
+      "titulo": "A quantidade mínima não pode superar a máxima"
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.rotulo_invalido",
+      "status": 422,
+      "titulo": "Informe um rótulo válido para a opção"
     },
     {
       "codigo": "uniplus.selecao.prazo_de_emissao.detalhes_sem_prazo",
@@ -7277,9 +7337,64 @@
       "titulo": "O processo deve ter ao menos uma fase no cronograma"
     },
     {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_coletado_nao_mais_declarado",
+      "status": 422,
+      "titulo": "Dado coletado deixou de ser declarado/vinculado a campo de inscrição no catálogo de dados do candidato"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_coletado_sem_valores_ofertados",
+      "status": 422,
+      "titulo": "O dado coletado é de seleção, mas o processo não declara nenhuma opção para ele"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_com_protecao_pendente",
+      "status": 422,
+      "titulo": "O dado do candidato usado pelo processo aguarda a aprovação do Representante do controlador"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_congelado_nao_encontrado",
+      "status": 422,
+      "titulo": "Dado citado em condição de gatilho não encontrado no catálogo de dados do candidato"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_de_selecao_sem_origem_de_valores",
+      "status": 422,
+      "titulo": "Dado de seleção sem origem conhecida de valores selecionáveis"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_ausente",
+      "status": 422,
+      "titulo": "O processo com inscrição própria que aplica o acréscimo precisa citar o dado que decide quem o recebe"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_conhecido_depois_da_inscricao",
+      "status": 422,
+      "titulo": "O dado que decide quem recebe o acréscimo só é conhecido depois da inscrição"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_da_isencao",
+      "status": 422,
+      "titulo": "O dado que decide quem recebe o acréscimo depende do que só a isenção coleta"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_de_membro_de_grupo",
+      "status": 422,
+      "titulo": "O dado que decide quem recebe o acréscimo é campo de membro de grupo, e o acréscimo é decidido por um dado do candidato"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_fora_do_processo",
+      "status": 422,
+      "titulo": "O dado que decide quem recebe o acréscimo não é coletado na inscrição nem derivado pelo processo"
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.dado_elegibilidade_nao_booleano",
+      "status": 422,
+      "titulo": "O dado que decide quem recebe o acréscimo precisa ser booleano"
+    },
+    {
       "codigo": "uniplus.selecao.processo_seletivo.derivacao_da_oferta",
       "status": 422,
-      "titulo": "O fato é derivado das modalidades que o processo oferta e não se configura no processo"
+      "titulo": "O dado é derivado das modalidades que o processo oferta e não se configura no processo"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.desempate_area_enem_fora_do_quadro",
@@ -7402,9 +7517,9 @@
       "titulo": "A etapa termina depois da fase que a abriga"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.exigencia_menos_protegida_que_fato_comprovado",
+      "codigo": "uniplus.selecao.processo_seletivo.exigencia_menos_protegida_que_dado_comprovado",
       "status": 422,
-      "titulo": "O tipo de documento da exigência é menos protegido que um fato que ela comprova"
+      "titulo": "O tipo de documento da exigência é menos protegido que um dado que ela comprova"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.fada_aplica_sem_configuracao",
@@ -7445,61 +7560,6 @@
       "codigo": "uniplus.selecao.processo_seletivo.fases_com_precedencia_no_mesmo_momento",
       "status": 422,
       "titulo": "Fases ligadas por precedência não podem estar no mesmo momento"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_coletado_nao_mais_declarado",
-      "status": 422,
-      "titulo": "Fato coletado deixou de ser declarado/vinculado a campo de inscrição no catálogo de fatos do candidato"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_coletado_sem_valores_ofertados",
-      "status": 422,
-      "titulo": "O fato coletado é de seleção, mas o processo não declara nenhuma opção para ele"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_com_protecao_pendente",
-      "status": 422,
-      "titulo": "O dado do candidato usado pelo processo aguarda a aprovação do Representante do controlador"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_congelado_nao_encontrado",
-      "status": 422,
-      "titulo": "Fato citado em condição de gatilho não encontrado no catálogo de fatos do candidato"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_de_selecao_sem_origem_de_valores",
-      "status": 422,
-      "titulo": "Fato de seleção sem origem conhecida de valores selecionáveis"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_elegibilidade_ausente",
-      "status": 422,
-      "titulo": "O processo com inscrição própria que aplica o acréscimo precisa citar o fato que decide quem o recebe"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_elegibilidade_conhecido_depois_da_inscricao",
-      "status": 422,
-      "titulo": "O fato que decide quem recebe o acréscimo só é conhecido depois da inscrição"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_elegibilidade_da_isencao",
-      "status": 422,
-      "titulo": "O fato que decide quem recebe o acréscimo depende do que só a isenção coleta"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_elegibilidade_de_membro_de_grupo",
-      "status": 422,
-      "titulo": "O fato que decide quem recebe o acréscimo é campo de membro de grupo, e o acréscimo é decidido por um fato do candidato"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_elegibilidade_fora_do_processo",
-      "status": 422,
-      "titulo": "O fato que decide quem recebe o acréscimo não é coletado na inscrição nem derivado pelo processo"
-    },
-    {
-      "codigo": "uniplus.selecao.processo_seletivo.fato_elegibilidade_nao_booleano",
-      "status": 422,
-      "titulo": "O fato que decide quem recebe o acréscimo precisa ser booleano"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.formulario_sem_fase",
@@ -7592,9 +7652,9 @@
       "titulo": "O conjunto básico de dados do candidato não está todo em formulário obrigatório da fase que coleta inscrição"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.inscricao_sem_edicao_do_enem",
+      "codigo": "uniplus.selecao.processo_seletivo.inscricao_sem_edicoes_do_enem",
       "status": 422,
-      "titulo": "A classificação usa as notas do ENEM, e o formulário de inscrição não pede a edição a todo candidato"
+      "titulo": "A classificação usa as notas do ENEM, e o formulário de inscrição não pede as edições a todo candidato"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.item_do_formulario_fora_de_secao",
@@ -7729,7 +7789,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.pressuposto_sem_cadastro",
       "status": 422,
-      "titulo": "Fato citado pelas regras de um formulário não encontrado no catálogo de fatos do candidato"
+      "titulo": "Dado citado pelas regras de um formulário não encontrado no catálogo de dados do candidato"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.primeira_fase_no_mesmo_momento_da_anterior",
@@ -7742,22 +7802,22 @@
       "titulo": "Existe condição referenciando um código de recurso de acessibilidade que deixaria de ser ofertado"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_ausente",
+      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_dados_ausente",
       "status": 422,
-      "titulo": "Uma regra cita FAIXA_ETARIA, mas nenhuma referência temporal de fatos foi configurada"
+      "titulo": "Uma regra cita FAIXA_ETARIA, mas nenhuma referência temporal de dados foi configurada"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_extremo_ausente",
+      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_dados_extremo_ausente",
       "status": 422,
-      "titulo": "A fase da referência temporal de fatos não tem o extremo (início/fim) definido"
+      "titulo": "A fase da referência temporal de dados não tem o extremo (início/fim) definido"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_fase_inexistente",
+      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_dados_fase_inexistente",
       "status": 422,
-      "titulo": "A fase da referência temporal de fatos não pertence (mais) ao cronograma"
+      "titulo": "A fase da referência temporal de dados não pertence (mais) ao cronograma"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_fatos_fim_inscricao_indisponivel",
+      "codigo": "uniplus.selecao.processo_seletivo.referencia_temporal_dados_fim_inscricao_indisponivel",
       "status": 422,
       "titulo": "FIM_INSCRICAO exige uma fase que colete inscrição com Fim definido"
     },
@@ -7772,9 +7832,9 @@
       "titulo": "A mesma modalidade foi copiada com regras de aplicabilidade diferentes em ofertas do processo"
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.regra_de_modalidade_cita_fato_nao_coletado",
+      "codigo": "uniplus.selecao.processo_seletivo.regra_de_modalidade_cita_dado_nao_coletado",
       "status": 422,
-      "titulo": "A regra de aplicabilidade de uma modalidade ofertada cita um fato que o processo não coleta nem deriva"
+      "titulo": "A regra de aplicabilidade de uma modalidade ofertada cita um dado que o processo não coleta nem deriva"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.regra_incoerente_com_a_natureza",
@@ -8042,27 +8102,27 @@
       "titulo": "Os percentuais demográficos devem estar entre 0 e 100"
     },
     {
-      "codigo": "uniplus.selecao.referencia_temporal_fatos.data_incoerente_com_tipo",
+      "codigo": "uniplus.selecao.referencia_temporal_dados.data_incoerente_com_tipo",
       "status": 422,
       "titulo": "A data só é aceita (e é exigida) quando o tipo é DATA_ESPECIFICA"
     },
     {
-      "codigo": "uniplus.selecao.referencia_temporal_fatos.fase_incoerente_com_tipo",
+      "codigo": "uniplus.selecao.referencia_temporal_dados.fase_incoerente_com_tipo",
       "status": 422,
       "titulo": "A fase de referência só é aceita (e é exigida) quando o tipo é INICIO_FASE ou FIM_FASE"
     },
     {
-      "codigo": "uniplus.selecao.referencia_temporal_fatos.fase_nao_pertence_ao_processo",
+      "codigo": "uniplus.selecao.referencia_temporal_dados.fase_nao_pertence_ao_processo",
       "status": 422,
       "titulo": "A fase de referência não pertence ao cronograma deste processo"
     },
     {
-      "codigo": "uniplus.selecao.referencia_temporal_fatos.tipo_desconhecido",
+      "codigo": "uniplus.selecao.referencia_temporal_dados.tipo_desconhecido",
       "status": 422,
       "titulo": "Tipo de referência temporal fora do catálogo fechado"
     },
     {
-      "codigo": "uniplus.selecao.referencia_temporal_fatos.tipo_obrigatorio",
+      "codigo": "uniplus.selecao.referencia_temporal_dados.tipo_obrigatorio",
       "status": 422,
       "titulo": "O tipo de referência temporal é obrigatório"
     },
@@ -8347,24 +8407,24 @@
       "titulo": "A retificação exige declarar o novo ciclo do resultado preliminar já publicado"
     },
     {
-      "codigo": "uniplus.selecao.retificacao.eixo_do_fato_ja_coletado_alterado",
+      "codigo": "uniplus.selecao.retificacao.dado_ausente_de_versao_publicada",
       "status": 422,
-      "titulo": "A retificação não troca o eixo de fato já coletado por versão publicada"
+      "titulo": "Dado de outro formulário não coletado em todas as versões publicadas"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.dado_ja_coletado_removido",
+      "status": 422,
+      "titulo": "A retificação não retira da inscrição dado que ela já coleta"
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.eixo_do_dado_ja_coletado_alterado",
+      "status": 422,
+      "titulo": "A retificação não troca o eixo de dado já coletado por versão publicada"
     },
     {
       "codigo": "uniplus.selecao.retificacao.fase_concluida_alterada",
       "status": 422,
       "titulo": "A fase concluída não muda o prazo"
-    },
-    {
-      "codigo": "uniplus.selecao.retificacao.fato_ausente_de_versao_publicada",
-      "status": 422,
-      "titulo": "Fato de outro formulário não coletado em todas as versões publicadas"
-    },
-    {
-      "codigo": "uniplus.selecao.retificacao.fato_ja_coletado_removido",
-      "status": 422,
-      "titulo": "A retificação não retira da inscrição fato que ela já coleta"
     },
     {
       "codigo": "uniplus.selecao.retificacao.inicio_de_etapa_iniciada_alterado",
@@ -8582,12 +8642,12 @@
       "titulo": "Campo fora do tamanho permitido"
     },
     {
-      "codigo": "uniplus.vinculo_catalogo.fato_com_protecao_pendente",
+      "codigo": "uniplus.vinculo_catalogo.dado_com_protecao_pendente",
       "status": 422,
       "titulo": "O dado do candidato aguarda a aprovação do Representante do controlador e não aceita vínculo novo"
     },
     {
-      "codigo": "uniplus.vinculo_catalogo.fato_desativado",
+      "codigo": "uniplus.vinculo_catalogo.dado_desativado",
       "status": 422,
       "titulo": "O dado do candidato está desativado no catálogo e não aceita vínculo novo"
     },

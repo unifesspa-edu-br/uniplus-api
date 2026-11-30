@@ -30,8 +30,8 @@ autorizacao.avisos_da_reclassificacao.enviado_em: Interno
 autorizacao.avisos_da_reclassificacao.id: Interno
 autorizacao.avisos_da_reclassificacao.origem: Interno
 autorizacao.avisos_da_reclassificacao.origem_id: Interno
+autorizacao.avisos_emitidos.dado_id: Pessoal
 autorizacao.avisos_emitidos.emitido_em: Pessoal
-autorizacao.avisos_emitidos.fato_id: Pessoal
 autorizacao.avisos_emitidos.mensagem_id: Pessoal
 autorizacao.avisos_emitidos.tipo: Pessoal
 autorizacao.bases_da_permissao_concedida.classificacao: Interno
@@ -1766,6 +1766,13 @@ selecao.lancamentos_de_nota.inscricao_id: Pessoal
 selecao.lancamentos_de_nota.item_codigo: Pessoal
 selecao.lancamentos_de_nota.nota: Pessoal
 selecao.lancamentos_de_nota.situacao: Pessoal
+selecao.limites_de_escolhas_do_dado.codigo_do_dado: Interno
+selecao.limites_de_escolhas_do_dado.created_at: Interno
+selecao.limites_de_escolhas_do_dado.id: Interno
+selecao.limites_de_escolhas_do_dado.processo_seletivo_id: Interno
+selecao.limites_de_escolhas_do_dado.quantidade_maxima_de_escolhas: Interno
+selecao.limites_de_escolhas_do_dado.quantidade_minima_de_escolhas: Interno
+selecao.limites_de_escolhas_do_dado.updated_at: Interno
 selecao.modalidades_selecionadas.acao_quando_indeferido: Interno
 selecao.modalidades_selecionadas.base_legal: Interno
 selecao.modalidades_selecionadas.codigo: Interno
