@@ -1486,7 +1486,7 @@
           ]
         },
         {
-          "name": "Definir opções declaradas de fato gerido pela oferta — 422",
+          "name": "Definir opções de dado gerido pelo atendimento especializado — 422",
           "request": {
             "method": "PUT",
             "header": [
@@ -1528,7 +1528,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"opcoes\": [\n    { \"codigo\": \"PCD\", \"rotulo\": \"Pessoa com deficiência\" }\n  ]\n}",
+              "raw": "{\n  \"opcoes\": [\n    { \"codigo\": \"PCD\", \"rotulo\": \"Pessoa com deficiência\" }\n  ],\n  \"quantidadeMinimaDeEscolhas\": null,\n  \"quantidadeMaximaDeEscolhas\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1544,7 +1544,72 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('422 — as opções vêm da oferta de atendimento', () => pm.response.to.have.status(422));",
-                  "pm.test('code: opções geridas pelo atendimento especializado', () => pm.expect(pm.response.json().code).to.eql('uniplus.selecao.opcao_declarada_fato.geridas_pelo_atendimento_especializado'));"
+                  "pm.test('code: opções geridas pelo atendimento especializado', () => pm.expect(pm.response.json().code).to.eql('uniplus.selecao.opcoes_do_dado.geridas_pelo_atendimento_especializado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Definir opções de EDICOES_DO_ENEM em processo sem classificação por ENEM — 422",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/selecao/processos-seletivos/{{processo_id}}/dados/EDICOES_DO_ENEM/opcoes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "selecao",
+                "processos-seletivos",
+                "{{processo_id}}",
+                "dados",
+                "EDICOES_DO_ENEM",
+                "opcoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opcoes\": [\n    { \"codigo\": \"2024\", \"rotulo\": \"ENEM 2024\" },\n    { \"codigo\": \"2025\", \"rotulo\": \"ENEM 2025\" }\n  ],\n  \"quantidadeMinimaDeEscolhas\": null,\n  \"quantidadeMaximaDeEscolhas\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('code: configuração não permitida', () => pm.expect(pm.response.json().code).to.eql('uniplus.selecao.edicoes_do_enem.configuracao_nao_permitida'));"
                 ]
               }
             }
@@ -2677,6 +2742,52 @@
                   "pm.test('204 No Content — 8 regras de documento aceitas', () => {",
                   "  pm.response.to.have.status(204);",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar leiautes de retorno do INEP (cobertura de edições)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/selecao/leiautes-de-arquivo-do-inep?tipo=Retorno",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "selecao",
+                "leiautes-de-arquivo-do-inep"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "Retorno"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
                 ]
               }
             }

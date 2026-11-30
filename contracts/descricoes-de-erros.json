@@ -19187,6 +19187,79 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.edicoes_do_enem.ano_da_edicao_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Informe o ano da edição com quatro algarismos. O código da opção não apresenta\num ano nesse formato. A resposta aponta `opcoes[i].codigo`; sem um ano válido,\nnão se confere o leiaute dessa opção.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.configuracao_nao_permitida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "As edições do ENEM exigem inscrição própria e cálculo local das notas do ENEM. A\nclassificação ainda não atende a essas condições. A resposta aponta\n`dadoCodigo`.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.edicao_sem_leiaute",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Não há leiaute de retorno do INEP disponível para esta edição. A edição precisa\nser atendida por um leiaute de retorno ativo. A resposta aponta\n`opcoes[i].codigo`; a cobertura é conferida novamente ao publicar ou retificar.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.edicoes_do_enem.quantidade_minima_nao_configuravel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A quantidade mínima de edições do ENEM é sempre 1 e não pode ser configurada. A\nresposta aponta `quantidadeMinimaDeEscolhas`. A inscrição exige ao menos uma\nedição e não aceita que o processo defina outra mínima, mesmo igual a 1.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1.",
+        "Para o ENEM, deixe a quantidade mínima sem valor; a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.efeito_na_analise_do_documento.invalido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -22096,6 +22169,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.opcao_nao_permitida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Escolha uma das opções aceitas para esta inscrição. Uma escolha não consta das\nopções da versão publicada que vale para a inscrição. A resposta aponta a\nposição, como `EDICOES_DO_ENEM[i]`. A conferência vale no rascunho e no envio.",
+        "As opções e quantidades vêm da versão publicada fixada na inscrição. Se o tipo\nda resposta estiver errado, as demais conferências desse campo não são feitas. A\nrecusa não grava a alteração.",
+        "No primeiro envio, se a versão do formulário tiver sido substituída, pode\nocorrer a recusa\n[`precondicao_falhou`](/erros/uniplus.selecao.inscricao.precondicao_falhou).\nRecarregue a inscrição e o formulário antes de tentar novamente.",
+        "A resposta de recusa é 422."
+      ],
+      "comoResolver": [
+        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.precondicao_falhou",
       "requisitos": [],
       "oQueAconteceu": [
@@ -22151,6 +22241,39 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.quantidade_abaixo_do_minimo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Informe a quantidade mínima de escolhas exigida para este dado. No envio, um\ncampo visível respondido tem menos escolhas do que a versão exige. A resposta\naponta o código do dado, como `EDICOES_DO_ENEM`. A lista vazia em campo\nobrigatório recebe a recusa de ausência; em campo opcional é aceita, mesmo com\nmínima positiva. A mínima é conferida só no envio; o rascunho pode ficar abaixo\ndela.",
+        "As opções e quantidades vêm da versão publicada fixada na inscrição. Se o tipo\nda resposta estiver errado, as demais conferências desse campo não são feitas. A\nrecusa não grava a alteração.",
+        "No primeiro envio, se a versão do formulário tiver sido substituída, pode\nocorrer a recusa\n[`precondicao_falhou`](/erros/uniplus.selecao.inscricao.precondicao_falhou).\nRecarregue a inscrição e o formulário antes de tentar novamente.",
+        "A resposta de recusa é 422."
+      ],
+      "comoResolver": [
+        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+      ],
+      "ondeAparece": [
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.quantidade_acima_do_maximo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A quantidade de escolhas supera o máximo permitido para este dado. A resposta\naponta o código do dado, como `EDICOES_DO_ENEM`. A contagem considera a lista\ncomo foi recebida, inclusive as repetições. A conferência vale no rascunho e no\nenvio.",
+        "As opções e quantidades vêm da versão publicada fixada na inscrição. Se o tipo\nda resposta estiver errado, as demais conferências desse campo não são feitas. A\nrecusa não grava a alteração.",
+        "No primeiro envio, se a versão do formulário tiver sido substituída, pode\nocorrer a recusa\n[`precondicao_falhou`](/erros/uniplus.selecao.inscricao.precondicao_falhou).\nRecarregue a inscrição e o formulário antes de tentar novamente.",
+        "A resposta de recusa é 422."
+      ],
+      "comoResolver": [
+        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.rascunho_so_antes_do_envio",
       "requisitos": [
         "UNI-REQ-0023",
@@ -22172,7 +22295,7 @@
         "UNI-REQ-0145"
       ],
       "oQueAconteceu": [
-        "O formulário pode declarar restrições de valor para um campo, como uma faixa\nnumérica ou uma opção entre as da oferta vigente (UNI-REQ-0145). A resposta\ndada viola uma delas, e a recusa indica o campo. A mesma conferência vale na\ngravação do rascunho e no envio, e vale também para o campo dentro de uma\nocorrência de grupo. No envio, a opção que não é da oferta vigente do campo é\nrecusada por esta mesma causa. A faixa de data tem código próprio\n(`uniplus.selecao.inscricao.data_fora_da_faixa`)."
+        "O formulário pode estabelecer restrições para um campo, como uma faixa numérica.\nA resposta não atende a uma delas, e a recusa indica o campo. A conferência vale\nno rascunho e no envio, inclusive em grupo. A opção fora das aceitas tem recusa\nprópria:\n[`opcao_nao_permitida`](/erros/uniplus.selecao.inscricao.opcao_nao_permitida). A\nfaixa de data também tem recusa própria."
       ],
       "comoResolver": [
         "Corrija a resposta do campo indicado, conforme as opções e os limites que o\nformulário apresenta, e salve ou envie de novo. Recarregue o formulário se as\nopções mudaram desde que a tela foi aberta."
@@ -22249,10 +22372,28 @@
       "codigo": "uniplus.selecao.inscricao.valor_fora_do_tipo",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada campo do formulário aceita um tipo de valor: sim ou não, número, texto,\ndata, código de opção, município ou endereço, e um só valor ou uma lista,\nconforme o campo. A resposta enviada não é do tipo que o campo pede, como um\ntexto onde se espera um número, uma data que não existe no calendário, uma\nopção vazia ou longa demais, ou uma lista onde se espera um único valor. A\nrecusa indica o campo. Isso inclui a data de nascimento que não é uma data. É\num erro de forma da resposta, e não de uma regra do processo."
+        "Cada campo do formulário aceita um tipo de valor: sim ou não, número, texto,\ndata, código de opção, município ou endereço, e um só valor ou uma lista,\nconforme o campo. A resposta enviada não é do tipo que o campo pede, como um\ntexto onde se espera um número, uma data que não existe no calendário, uma\nopção vazia ou longa demais, ou uma lista onde se espera um único valor. A\nrecusa indica o campo. Isso inclui a data de nascimento que não é uma data. É\num erro de forma da resposta, e não de uma regra do processo. A mensagem para um dado de vários valores é `Informe as escolhas como uma lista de códigos.`",
+        "A resposta de um dado de vários valores é sempre uma lista, mesmo quando há uma\nsó escolha. Para escolhas, a lista contém códigos. Se o tipo estiver errado, as\noutras conferências desse campo não são feitas."
       ],
       "comoResolver": [
         "Corrija o valor do campo indicado para o tipo que ele pede, e salve ou envie\nde novo. Quem integra deve conferir no formulário atual da inscrição o tipo de\ncada campo antes de montar o corpo."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.inscricao.valor_repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Cada opção deve ser informada uma única vez. A mesma escolha aparece mais de uma\nvez. A resposta aponta cada repetição pela posição, como `EDICOES_DO_ENEM[i]`; a\nrepetição não é retirada nem ignorada na contagem. A conferência vale no\nrascunho e no envio.",
+        "As opções e quantidades vêm da versão publicada fixada na inscrição. Se o tipo\nda resposta estiver errado, as demais conferências desse campo não são feitas. A\nrecusa não grava a alteração.",
+        "No primeiro envio, se a versão do formulário tiver sido substituída, pode\nocorrer a recusa\n[`precondicao_falhou`](/erros/uniplus.selecao.inscricao.precondicao_falhou).\nRecarregue a inscrição e o formulário antes de tentar novamente.",
+        "A resposta de recusa é 422."
+      ],
+      "comoResolver": [
+        "Confira as opções e quantidades apresentadas no formulário da inscrição, corrija\na resposta e salve ou envie novamente."
       ],
       "ondeAparece": [
         "Gravação do rascunho da inscrição",
@@ -23990,120 +24131,219 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.codigo_invalido",
+      "codigo": "uniplus.selecao.opcoes_do_dado.codigo_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O processo declara as opções de um fato cuja fonte dos valores é o próprio\nprocesso, como as edições do ENEM aceitas. Cada opção tem um código, e o código\nde pelo menos uma das opções enviadas não pode ser usado: veio ausente, nulo,\nem branco, só com espaços, ou passou de 60 caracteres. Os espaços do início e do\nfim não contam.",
-        "A conferência percorre a lista inteira antes de recusar. A resposta traz um\nerro por opção com problema, cada um indicando a posição da opção na lista\n(`opcoes[n].codigo`), e nada foi gravado, nem das opções que estavam corretas."
+        "Informe um código válido para a opção. O código está ausente, em branco ou tem\nmais de 60 caracteres, sem contar os espaços nas extremidades. A resposta aponta\n`opcoes[i].codigo`. Sem código válido, não se conferem o ano nem o leiaute dessa\nopção, sua repetição, a contagem para o máximo ou as referências do dado.",
+        "A opção com esse problema é recusada na criação, em qualquer gravação. As recusas\nindependentes são apresentadas juntas e nenhuma parte da configuração é gravada.\nNo salvamento ou na importação do documento de configuração, essa recusa impede salvar.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
       ],
       "comoResolver": [
-        "Informe, em cada opção apontada, um código preenchido com no máximo 60\ncaracteres, e envie a lista completa de novo. O pedido substitui todas as opções\ndo fato, então a lista enviada precisa trazer também as opções que já valiam."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Salvamento e importação do documento de configuração (recusa que impede salvar)"
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.codigo_repetido",
+      "codigo": "uniplus.selecao.opcoes_do_dado.codigo_repetido",
       "requisitos": [],
       "oQueAconteceu": [
-        "A lista de opções enviada para o fato traz duas ou mais opções com o mesmo\ncódigo. O código é o que identifica a opção nas condições do processo, como a\nexigência de um documento para quem escolheu determinada opção. Com códigos\nrepetidos, não haveria como saber a qual das opções a condição se refere, e a\nAPI recusa. Nada foi gravado.",
-        "Os códigos são comparados exatamente como foram escritos, depois de retirados\nos espaços do início e do fim, e letras maiúsculas e minúsculas contam como\ndiferentes."
+        "Cada opção deve aparecer uma única vez. A resposta aponta `opcoes[i].codigo` a\npartir da segunda ocorrência. Os códigos são comparados após retirar os espaços\ndas extremidades, respeitando maiúsculas e minúsculas.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
       ],
       "comoResolver": [
-        "Deixe cada opção com um código diferente das demais, ou remova a opção que\nsobrou em duplicidade, e envie a lista completa de novo."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.edicao_enem_fora_de_processo_enem",
+      "codigo": "uniplus.selecao.opcoes_do_dado.configuracao_incompleta",
       "requisitos": [],
       "oQueAconteceu": [
-        "O pedido tentou declarar as edições do ENEM que o processo aceita, mas a\nclassificação do processo não está configurada como baseada em ENEM. As\nedições só têm sentido quando a classificação lê as notas do ENEM do candidato,\ne a API recusa a declaração em qualquer outro caso. Nada foi gravado.",
-        "A recusa também vale quando o processo ainda não tem classificação definida, já\nque, sem ela, o processo não está configurado como baseado em ENEM."
+        "Complete a configuração de opções e limites deste dado antes de publicar. Faltam\nopções ou uma quantidade necessária para um dado de vários valores. A mínima das\nedições do ENEM é fixa e não é configurável. A resposta aponta cada propriedade\nausente. O rascunho pode ficar incompleto, mas não pode ser publicado ou\nretificado assim.",
+        "A gravação por dado (PUT) aceita a configuração incompleta e não emite este erro.\nA pendência aparece no diagnóstico do rascunho e impede a publicação e a\nretificação.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. Quando a gravação é aceita, retorna 204."
       ],
       "comoResolver": [
-        "Defina primeiro a classificação do processo como baseada em ENEM e declare as\nedições depois. Se o processo não usa o ENEM na classificação, não há edições\na declarar."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.fonte_nao_eh_do_processo",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O fato informado no endereço do pedido não aceita opções declaradas pelo\nprocesso. Isso acontece em dois casos:",
-        "- o fato não é categórico com valores definidos no processo, como as edições do ENEM aceitas. Os valores dos demais fatos vêm de outra origem, como o catálogo, as modalidades ofertadas, os municípios da base legal do Fator de Atenuação das Desigualdades de Acesso (FADA) ou as unidades federativas, e o processo não os redefine por aqui. O mesmo vale para um código de fato que o catálogo não conhece;\n- o fato resume respostas de um grupo repetível. As opções são as do fato de cada membro do grupo, onde são declaradas.",
-        "A mensagem informa qual dos casos ocorreu e, no segundo, qual é o fato de membro usado pelo resumo de grupo. Nada foi gravado."
-      ],
-      "comoResolver": [
-        "Confira o código do fato no endereço do pedido. Para um resumo de grupo, declare as opções no fato de membro. Se o fato tem outra origem, as opções do processo não se aplicam a ele."
-      ],
-      "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.geridas_pelo_atendimento_especializado",
+      "codigo": "uniplus.selecao.opcoes_do_dado.geridas_pelo_atendimento_especializado",
       "requisitos": [
         "UNI-REQ-0012"
       ],
       "oQueAconteceu": [
-        "O pedido tentou declarar, no processo, as opções de um fato cujas opções vêm do atendimento especializado: a condição de atendimento, o recurso de acessibilidade ou o tipo de deficiência. Quem responde por essas opções é o que o processo define no atendimento especializado; declarar uma lista à parte criaria uma segunda, que poderia divergir da primeira, e por isso a API recusa. A recusa sai com **422**, e nada foi gravado."
+        "As opções deste dado são geridas pelo atendimento especializado. As opções de\ncondição de atendimento, recurso de acessibilidade e tipo de deficiência vêm do\natendimento especializado do processo. Uma lista separada poderia divergir dessa\nconfiguração.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
       ],
       "comoResolver": [
-        "Não declare opções para esses fatos. Para mudar as condições, os recursos ou os tipos de deficiência que aparecem como escolha, defina o atendimento especializado do processo (`PUT /api/selecao/processos-seletivos/{id}/atendimento-especializado`)."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1.",
+        "Ajuste as opções na configuração do atendimento especializado."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.lista_vazia",
+      "codigo": "uniplus.selecao.opcoes_do_dado.limites_nao_permitidos",
       "requisitos": [],
       "oQueAconteceu": [
-        "O pedido de declaração das opções de um fato do processo trouxe a lista sem\nnenhuma opção. Declarar as opções substitui por inteiro o que o processo tinha\npara o fato, e uma lista vazia deixaria o fato sem nada a escolher. Por isso a\nAPI recusa, e as opções que o processo já tinha continuam como estavam."
+        "Os limites de escolhas só se aplicam a dados de vários valores. O dado aceita um\núnico valor, mas uma quantidade foi informada. A resposta aponta a propriedade\nda quantidade. As demais conferências que dependem dessas quantidades não são\nfeitas.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
       ],
       "comoResolver": [
-        "Envie ao menos uma opção, com código e rótulo, e lembre que a lista enviada\nvale por inteiro: ela precisa trazer também as opções que o processo já tinha e\nque devem continuar."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.referenciada_por_exigencia_viva",
+      "codigo": "uniplus.selecao.opcoes_do_dado.opcao_ainda_referenciada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Uma condição do processo ainda cita uma opção que a mudança pedida faria\ndesaparecer. Se a mudança fosse aceita, o edital seria congelado com uma\ncondição que cita uma opção inexistente, e por isso a API recusa. Nada\nfoi gravado.",
-        "Conta como condição qualquer exigência que o processo configura sobre o fato:\nas exigências de documentos, as regras de preenchimento dos itens, os critérios\nde desempate por fato, as regras de derivação, os termos exigidos, a exibição das seções do formulário e as condições dos grupos coletados.",
-        "O erro chega em dois pedidos:",
-        "- **ao redefinir as opções de um fato**, quando a nova lista não traz uma opção\n  que uma condição cita;\n- **ao definir a classificação sem base no ENEM**, quando o processo tinha edições\n  do ENEM declaradas e uma condição cita alguma delas. Sem classificação baseada\n  em ENEM as edições deixam de existir, e o erro é apontado no campo\n  `baseadoEmEnem`.",
-        "A mensagem de detalhe indica se a opção citada é de um fato qualquer ou uma\nedição do ENEM."
+        "Uma condição ou regra ainda usa uma opção retirada. A retirada deixaria uma\nreferência sem opção correspondente. A resposta aponta `opcoes`; ao definir\nclassificação sem base no ENEM, aponta `baseadoEmEnem`, pois a mudança retira as\nopções e quantidades das edições.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
       ],
       "comoResolver": [
-        "Antes de remover a opção, ajuste ou retire a condição que a cita, e só então\nrepita o pedido. Se a opção deve continuar a existir, mantenha-a na lista\nenviada; na definição da classificação, mantenha-a baseada em ENEM."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1.",
+        "Ajuste ou retire primeiro a condição ou regra que usa a opção."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)",
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)",
         "Definição de classificação do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/classificacao`)"
       ]
     },
     {
-      "codigo": "uniplus.selecao.opcao_declarada_fato.rotulo_invalido",
+      "codigo": "uniplus.selecao.opcoes_do_dado.origem_das_opcoes_incompativel",
       "requisitos": [],
       "oQueAconteceu": [
-        "O processo declara as opções de um fato cuja fonte dos valores é o próprio\nprocesso, como as edições do ENEM aceitas. Cada opção tem um rótulo, que é o\ntexto com que ela aparece para quem escolhe. O rótulo de pelo menos uma das\nopções enviadas não pode ser usado: veio ausente, nulo, em branco, só com\nespaços, ou passou de 300 caracteres. Os espaços do início e do fim não contam.",
-        "A conferência percorre a lista inteira antes de recusar. A resposta traz um\nerro por opção com problema, cada um indicando a posição da opção na lista\n(`opcoes[n].rotulo`), e nada foi gravado, nem das opções que estavam corretas."
+        "Este dado não admite opções declaradas pelo processo. O catálogo define outra\norigem para as opções, ou o dado resume respostas de um grupo. Nesse caso, as\nopções pertencem ao dado de cada membro. A resposta aponta `dadoCodigo`.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
       ],
       "comoResolver": [
-        "Informe, em cada opção apontada, um rótulo preenchido com no máximo 300\ncaracteres, e envie a lista completa de novo. O pedido substitui todas as opções\ndo fato, então a lista enviada precisa trazer também as opções que já valiam."
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
       ],
       "ondeAparece": [
-        "Declaração das opções de um fato do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`)"
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_maxima_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A quantidade máxima de escolhas deve ser maior que zero. A resposta aponta\n`quantidadeMaximaDeEscolhas`. As comparações com a mínima e com as opções\ndependem de uma máxima válida.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_maxima_maior_que_opcoes",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A quantidade máxima não pode superar a quantidade de opções disponíveis. A\nresposta aponta `quantidadeMaximaDeEscolhas`. A comparação é feita quando a lista\nnão está vazia, contando as opções distintas; código repetido não a impede.\nEla não é feita se houver código de opção inválido, pois a contagem fica\ndesconhecida, se a quantidade máxima for inválida ou se faltar uma das quantidades.\nNesses casos, aparece apenas a outra recusa.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_minima_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A quantidade mínima de escolhas não pode ser negativa. A resposta aponta\n`quantidadeMinimaDeEscolhas`. A comparação entre as quantidades depende de uma\nmínima válida.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.quantidade_minima_maior_que_maxima",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A quantidade mínima não pode superar a máxima. A resposta aponta\n`quantidadeMinimaDeEscolhas`. As duas quantidades precisam ser compatíveis para\nque seja possível atender à configuração.",
+        "Na gravação por dado, as recusas independentes são apresentadas juntas e nenhuma\nparte da configuração é gravada. A publicação e a retificação conferem\nnovamente; ao salvar ou importar o documento de configuração, a pendência\naparece como diagnóstico do rascunho.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único",
+        "Salvamento e importação do documento de configuração (diagnóstico do rascunho)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.opcoes_do_dado.rotulo_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Informe um rótulo válido para a opção. O rótulo está ausente, em branco ou tem\nmais de 300 caracteres, sem contar os espaços nas extremidades. A resposta\naponta `opcoes[i].rotulo`.",
+        "A opção com esse problema é recusada na criação, em qualquer gravação. As recusas\nindependentes são apresentadas juntas e nenhuma parte da configuração é gravada.\nNo salvamento ou na importação do documento de configuração, essa recusa impede salvar.",
+        "Na gravação por dado, é necessária permissão para configurar o processo e ele\ndeve estar em rascunho. A resposta de recusa é 422; quando a gravação é aceita,\nretorna 204."
+      ],
+      "comoResolver": [
+        "Corrija o que foi apontado e envie novamente todas as opções e as duas\nquantidades que devem permanecer. A gravação substitui a configuração inteira:\numa quantidade omitida fica sem valor e apaga a anterior. A lista vazia é aceita\nno rascunho, desde que não deixe referências inválidas. Para o ENEM, a\nquantidade mínima deve ficar sem valor: a mínima aplicada é 1."
+      ],
+      "ondeAparece": [
+        "Definição das opções de um dado do processo seletivo (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`)",
+        "Salvamento e importação do documento de configuração (recusa que impede salvar)"
       ]
     },
     {
@@ -24716,12 +24956,12 @@
       "codigo": "uniplus.selecao.processo_seletivo.edicao_do_enem_sem_classificacao_enem",
       "requisitos": [],
       "oQueAconteceu": [
-        "Algum formulário do processo coleta a edição do ENEM, mas a classificação do processo\nnão usa as notas do ENEM, ou ainda não foi declarada. A edição só tem sentido quando a\nclassificação lê notas do ENEM da pessoa candidata; fora disso o campo pede uma\ninformação que nada no processo usa. A recusa sai com **422** e nada foi gravado.",
+        "Algum formulário do processo coleta as edições do ENEM, mas a classificação do processo\nnão usa as notas do ENEM, ou ainda não foi declarada. As edições só têm sentido quando a\nclassificação lê notas do ENEM da pessoa candidata; fora disso o campo pede uma\ninformação que nada no processo usa. A recusa sai com **422** e nada foi gravado.",
         "O estado é aceito enquanto o processo está em rascunho. Quem o barra é a publicação ou a retificação em ato único, antes de gerar a versão. Essa conferência vem antes da que cobra opções para o campo, porque fora do\nENEM a edição não tem opções a declarar: o que se corrige é o campo ou a classificação."
       ],
       "comoResolver": [
         "Escolha o ajuste que reflete o edital:",
-        "- retire o campo da edição do ENEM dos formulários do processo; ou\n- declare a classificação baseada em ENEM\n  (`PUT /api/selecao/processos-seletivos/{id}/classificacao`).",
+        "- retire o campo das edições do ENEM dos formulários do processo; ou\n- declare a classificação baseada em ENEM\n  (`PUT /api/selecao/processos-seletivos/{id}/classificacao`).",
         "Depois repita a operação recusada."
       ],
       "ondeAparece": [
@@ -25192,7 +25432,7 @@
       ],
       "comoResolver": [
         "Corrija a falta que a mensagem aponta e repita a operação:",
-        "- para opções do processo, declare ao menos uma\n  (`PUT /api/selecao/processos-seletivos/{id}/fatos/{fatoCodigo}/opcoes`); para a\n  condição de atendimento e o recurso de acessibilidade, as opções vêm do atendimento\n  especializado\n  (`PUT /api/selecao/processos-seletivos/{id}/atendimento-especializado`);\n- para os municípios da base legal, declare o Fator de Atenuação das Desigualdades de Acesso (FADA)\n  (`PUT /api/selecao/processos-seletivos/{id}/fada`) ou retire o campo do\n  formulário;\n- para os tipos de deficiência, a gestão do cadastro deve ativar ao menos um tipo.",
+        "- para opções do processo, declare ao menos uma\n  (`PUT /api/selecao/processos-seletivos/{id}/dados/{dadoCodigo}/opcoes`); para a\n  condição de atendimento e o recurso de acessibilidade, as opções vêm do atendimento\n  especializado\n  (`PUT /api/selecao/processos-seletivos/{id}/atendimento-especializado`);\n- para os municípios da base legal, declare o Fator de Atenuação das Desigualdades de Acesso (FADA)\n  (`PUT /api/selecao/processos-seletivos/{id}/fada`) ou retire o campo do\n  formulário;\n- para os tipos de deficiência, a gestão do cadastro deve ativar ao menos um tipo.",
         "Se o campo não é necessário, retire-o do formulário."
       ],
       "ondeAparece": [
@@ -25639,17 +25879,13 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.processo_seletivo.inscricao_sem_edicao_do_enem",
+      "codigo": "uniplus.selecao.processo_seletivo.inscricao_sem_edicoes_do_enem",
       "requisitos": [],
       "oQueAconteceu": [
-        "O processo recebe inscrições pelo sistema e classifica os candidatos pela nota do\nEnem, mas o formulário de inscrição não tem o campo `EDICAO_ENEM` em condições\nde sempre ser respondido. A edição do Enem diz de qual prova vem a nota do\ncandidato, e sem ela a classificação não sabe qual nota buscar.",
-        "O campo é considerado em condições quando todas as condições abaixo valem:",
-        "- é um item avulso, e não um item de grupo que se repete;\n- não tem pré-condição para aparecer;\n- é obrigatório sempre, e não apenas em certos casos;\n- está numa seção que não tem exibição condicional.",
-        "Um campo com `EDICAO_ENEM` que falha em qualquer dessas condições, ou a falta\ndo campo, produz esta recusa. A conferência só acontece quando o processo já\ntem formulário de inscrição."
+        "A inscrição deve pedir as edições do ENEM a todos os candidatos, sem condição e\nfora de grupo repetível. O processo usa as notas do ENEM, mas o formulário não\ngarante essa coleta em um campo de várias escolhas. A publicação ou retificação\né recusada e nenhuma nova versão é gravada."
       ],
       "comoResolver": [
-        "No formulário de inscrição do processo, deixe o item `EDICAO_ENEM` como item\navulso, sem pré-condição, com obrigatoriedade \"sempre\", dentro de uma seção que\nsempre aparece. Se o campo já existe, ajuste o que for apontado acima; se não\nexiste, inclua-o.",
-        "Em processo já publicado, a alteração do formulário é feita numa retificação.\nDepois, repita a operação recusada."
+        "No formulário obrigatório de inscrição, inclua `EDICOES_DO_ENEM` como item\navulso, sem pré-condição, obrigatório sempre, em seção sem exibição condicional\ne com apresentação de várias escolhas. Configure as opções e quantidades do dado\ne repita a operação."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -25834,7 +26070,7 @@
       ],
       "ondeAparece": [
         "PUT /api/selecao/processos-seletivos/`{id}`/etapas",
-        "PUT /api/selecao/processos-seletivos/`{id}`/fatos/`{fatoCodigo}`/opcoes",
+        "PUT /api/selecao/processos-seletivos/`{id}`/dados/`{dadoCodigo}`/opcoes",
         "PUT /api/selecao/processos-seletivos/`{id}`/atendimento-especializado",
         "PUT /api/selecao/processos-seletivos/`{id}`/distribuicao-vagas",
         "PUT /api/selecao/processos-seletivos/`{id}`/criterios-desempate",
@@ -28970,7 +29206,7 @@
         "PUT /api/selecao/processos-seletivos/`{id}`/cadastro-reserva",
         "PUT /api/selecao/processos-seletivos/`{id}`/opcoes-de-curso",
         "PUT /api/selecao/processos-seletivos/`{id}`/atendimento-especializado",
-        "PUT /api/selecao/processos-seletivos/`{id}`/fatos/`{fatoCodigo}`/opcoes",
+        "PUT /api/selecao/processos-seletivos/`{id}`/dados/`{dadoCodigo}`/opcoes",
         "PUT /api/selecao/processos-seletivos/`{id}`/distribuicao-vagas",
         "POST /api/selecao/processos-seletivos/`{id}`/distribuicao-vagas/simulacao",
         "PUT /api/selecao/processos-seletivos/`{id}`/regras-derivacao",

@@ -273,3 +273,13 @@ O prefixo do vínculo do dado (`MECANISMO:REFERENCIA`) passa a ser um enum únic
 ## Emenda pela ADR-0181
 
 Os dados de sistema incluem a data de nascimento, a idade e a maioridade de cada membro da família. A data de nascimento entra em regra por meio de dado calculado relativo à data da fase em que fica conhecido. Veja a [ADR-0181](0181-data-de-referencia-por-fase-e-idade-dos-membros.md).
+
+## Emenda (2026-11-30) — a configuração do dado no processo
+
+**Contexto.** A minuta do edital de Medicina 2027 aceita várias edições do ENEM. A quantidade de edições é uma configuração do processo.
+
+**Decisão.** O código do dado, as opções do processo e as quantidades mínima e máxima de escolhas formam juntos a configuração do dado no processo. Ela é gravada inteira, por substituição, em uma operação só e somente em rascunho. As recusas independentes são apresentadas juntas e não há gravação parcial. A configuração é conferida de novo e congelada na publicação e na retificação, conforme a [ADR-0174](0174-conferencia-unica-da-configuracao-do-processo-com-todas-as-causas.md). O formulário entregue ao candidato apenas apresenta essas informações; a inscrição é conferida pela versão publicada fixada nela.
+
+A quantidade de valores no catálogo decide se o dado aceita quantidades: `ValorUnico` não as aceita; `VariosValores` as admite. `EDICAO_ENEM` é substituído por `EDICOES_DO_ENEM` (“Edições do ENEM”), categórico, declarado pelo candidato, de vários valores e com opções do processo. Cada código de opção é um ano de quatro algarismos, aceito somente se algum leiaute de retorno ativo do INEP lê a edição. A quantidade mínima do ENEM é sempre 1 e não é configurável. Mesmo com máximo 1, a resposta é uma lista.
+
+**Consequência.** Uma tabela filha do processo guarda as quantidades, sem bloco exclusivo do ENEM. A cobertura de edições integra a definição do leiaute de retorno do INEP, com a primeira edição atendida e, quando houver, a última.

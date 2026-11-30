@@ -419,3 +419,11 @@ O bloco `retificacao` do documento congelado ganha `ciclosNovos`, os itens do ed
 A lista entra nos bytes e no resumo (hash) da versão, é gravada com a versão que a retificação congela, sem tabela própria, e é a fonte de quem publica o novo preliminar no ciclo aberto por essa versão. A leitura exige a chave e as do item, o tipo do lugar e o papel conhecidos, e que cada item exista no cronograma ou nas etapas do mesmo documento; fora disso, recusa o documento com o caminho do item. A página pública do certame não mostra a lista. A versão do envelope não muda: segue em `0.0.57`, editado no lugar.
 
 **Consequência:** a retificação que declara ciclo novo muda o resumo da versão. Os três envelopes de referência dos testes não têm retificação e são gerados de novo sem diferença; a forma do bloco é fixada por teste próprio.
+
+## Emenda 15 (2026-11-30) — quantidades de escolhas no documento congelado
+
+O documento congelado guarda, para cada dado com opções do processo, as quantidades mínima e máxima de escolhas no campo coletado, ao lado de `valoresSelecionaveis`. A publicação e a retificação copiam as quantidades da configuração do rascunho. Elas integram os bytes e o resumo da versão, conforme a [ADR-0136](0136-catalogo-de-fatos-do-candidato-administravel.md).
+
+Até a primeira publicação em produção, o envelope segue em `0.0.59`, editado no lugar, sem versão nova.
+
+**Consequência:** o resumo da versão muda para o processo que tem quantidades; os três envelopes de referência dos testes mudam.
