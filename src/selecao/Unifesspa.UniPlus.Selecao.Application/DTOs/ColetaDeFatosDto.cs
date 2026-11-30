@@ -28,7 +28,11 @@ public sealed record FatoColetadoDto(
 public sealed record OpcaoDoProcessoDto(string Codigo, string Rotulo, int Ordem);
 
 /// <summary>As opções que o processo declara para um fato, na ordem declarada.</summary>
-public sealed record OpcoesDeclaradasDoFatoDto(string FatoCodigo, IReadOnlyList<OpcaoDoProcessoDto> Opcoes);
+public sealed record OpcoesDoDadoDto(
+    string DadoCodigo, IReadOnlyList<OpcaoDoDadoDto> Opcoes, int QuantidadeMinimaDeEscolhas, int? QuantidadeMaximaDeEscolhas);
+
+/// <summary>Uma opção na ordem em que foi declarada.</summary>
+public sealed record OpcaoDoDadoDto(string Codigo, string Rotulo);
 
 /// <summary>
 /// DTO de leitura de uma condição do predicado <c>quando</c> de uma regra de derivação. O operador sai com código e

@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Conferencias;
@@ -26,6 +27,28 @@ public sealed class ColetaPublicadaComOpcoesTests
         PerfilCanonicoV1.Instancia.HashHex(repetido.Bytes).Should().Be(PerfilCanonicoV1.Instancia.HashHex(original.Bytes));
     }
 
+    [Fact]
+    public void Canonicalizar_ColetaDaRaizEquivalente_PreservaBytesHashELimites()
+    {
+        EntradaCanonicalizacao entrada = Entrada();
+        SnapshotPublicacaoCanonicalizer canonicalizador = new();
+        SnapshotCanonico esperado = canonicalizador.Canonicalizar(entrada);
+        OpcaoDoDado[] opcoes = [OpcaoDoDado.Criar("DADO", "A", "A", 0).Value!, OpcaoDoDado.Criar("DADO", "B", "B", 1).Value!];
+        entrada.Processo.DefinirOpcoesDoDado("DADO", opcoes, 1, 2, new(true, true, []), CatalogoDeLeiautesDoInep.Padrao).IsSuccess.Should().BeTrue();
+        ConfiguracaoDeclarada declarada = entrada.Processo.Declaracao();
+        ConfiguracaoPublicada publicada = new(declarada.Cronograma, declarada.Avaliacao, declarada.Vagas,
+            declarada.Exigencias, declarada.Coleta, declarada.DivulgacaoETaxa, null);
+
+        SnapshotCanonico obtido = canonicalizador.Canonicalizar(entrada with { ConfiguracaoPublicada = publicada });
+
+        obtido.Bytes.Should().Equal(esperado.Bytes);
+        PerfilCanonicoV1.Instancia.HashHex(obtido.Bytes).Should().Be(PerfilCanonicoV1.Instancia.HashHex(esperado.Bytes));
+        Result<EnvelopeReidratado> lido = new EnvelopeCodec().Reidratar(Versao(obtido, entrada));
+        lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
+        lido.Value!.Configuracao.Coleta.OpcoesDosDados.Single().QuantidadeMinimaDeEscolhas.Should().Be(1);
+        lido.Value.Configuracao.Coleta.OpcoesDosDados.Single().QuantidadeMaximaDeEscolhas.Should().Be(2);
+    }
+
     private static EntradaCanonicalizacao Entrada()
     {
         EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada();
@@ -34,7 +57,7 @@ public sealed class ColetaPublicadaComOpcoesTests
         entrada.Processo.DefinirTaxaInscricao(ConfiguracaoTaxaInscricao.Criar(false, null, null).Value!).IsSuccess.Should().BeTrue();
         ConfiguracaoDeclarada declarada = entrada.Processo.Declaracao();
         OpcaoDoDado opcao = OpcaoDoDado.Criar("DADO", "A", "A", 0).Value!;
-        ColetaDeclarada coleta = ColetaDeclarada.ComOpcoesDosDados([new("DADO", [opcao], 1, 2)], [], [], [], [], [], null);
+        ColetaDeclarada coleta = ColetaDeclarada.ComOpcoesDosDados([new("DADO", [opcao, OpcaoDoDado.Criar("DADO", "B", "B", 1).Value!], 1, 2)], [], [], [], [], [], null);
         ConfiguracaoPublicada publicada = new(declarada.Cronograma, declarada.Avaliacao, declarada.Vagas,
             declarada.Exigencias, coleta, declarada.DivulgacaoETaxa, null);
         return entrada with { ConfiguracaoPublicada = publicada };

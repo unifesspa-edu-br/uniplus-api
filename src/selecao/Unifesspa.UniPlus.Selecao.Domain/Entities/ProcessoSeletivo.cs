@@ -214,7 +214,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
         new AvaliacaoDeclarada(Etapas, CriteriosDesempate, Classificacao),
         new VagasDeclaradas([.. _distribuicaoVagas], NumeroDeOpcoesDeCurso, AplicaFada, Fada, Cascata, AtendimentoEspecializado),
         new ExigenciasDeclaradas([.. _documentosExigidos], RegrasDeComprovacao),
-        new ColetaDeclarada(Campos, GruposColetados, Formularios, TermosExigidos, OpcoesDeclaradas, [.. _regrasDerivacao], ReferenciaTemporalFatos),
+        ColetaDeclarada.ComOpcoesDosDados(OpcoesDosDados, Campos, GruposColetados, Formularios, TermosExigidos, [.. _regrasDerivacao], ReferenciaTemporalFatos),
         new DivulgacaoETaxaDeclaradas(ConfiguracaoDivulgacao, ConfiguracaoTaxaInscricao))
     {
         ProvaPresencial = ProvaPresencial,

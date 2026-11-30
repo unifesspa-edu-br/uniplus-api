@@ -115,11 +115,13 @@ public sealed class OpcoesDoDadoEndpointTests
 
     private static void ConfiraAsEdicoesDeclaradasNaOrdem(JsonDocument processo)
     {
-        JsonElement edicoes = processo.RootElement.GetProperty("opcoesDeclaradas").EnumerateArray()
-            .Single(static o => o.GetProperty("fatoCodigo").GetString() == "EDICOES_DO_ENEM");
+        JsonElement edicoes = processo.RootElement.GetProperty("opcoesDosDados").EnumerateArray()
+            .Single(static o => o.GetProperty("dadoCodigo").GetString() == "EDICOES_DO_ENEM");
         edicoes.GetProperty("opcoes").EnumerateArray()
-            .Select(static o => (o.GetProperty("codigo").GetString(), o.GetProperty("rotulo").GetString(), o.GetProperty("ordem").GetInt32()))
-            .Should().Equal(("2026", "ENEM 2026", 0), ("2025", "ENEM 2025", 1));
+            .Select(static o => (o.GetProperty("codigo").GetString(), o.GetProperty("rotulo").GetString(), o.TryGetProperty("ordem", out _)))
+            .Should().Equal(("2026", "ENEM 2026", false), ("2025", "ENEM 2025", false));
+        edicoes.GetProperty("quantidadeMinimaDeEscolhas").GetInt32().Should().Be(1);
+        edicoes.GetProperty("quantidadeMaximaDeEscolhas").GetInt32().Should().Be(2);
     }
 
     private async Task<Guid> SemearProcessoDoEnemAsync()

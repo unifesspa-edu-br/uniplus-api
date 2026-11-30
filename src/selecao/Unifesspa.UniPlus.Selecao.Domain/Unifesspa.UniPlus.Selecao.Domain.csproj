@@ -25,6 +25,7 @@
   -->
   <ItemGroup>
     <InternalsVisibleTo Include="Unifesspa.UniPlus.Selecao.Domain.UnitTests" />
+    <InternalsVisibleTo Include="Unifesspa.UniPlus.Selecao.Application" />
   </ItemGroup>
 
   <ItemGroup>

@@ -58,7 +58,7 @@ public sealed record ProcessoSeletivoDto(
     // Opções que o processo declara para os fatos cuja fonte de valores é ele, como as edições do
     // ENEM admitidas: read-back administrativo. Declarar e coletar são passos
     // independentes, e o fato coletado só mostra as opções depois que um formulário o coleta.
-    IReadOnlyList<OpcoesDeclaradasDoFatoDto> OpcoesDeclaradas,
+    IReadOnlyList<OpcoesDoDadoDto> OpcoesDosDados,
     // Divulgação pública (UNI-REQ-0050): read-back administrativo pelo mesmo motivo
     // do formulário acima — sem ele, a tela de edição não conseguiria reler a
     // configuração salva e poderia sobrescrevê-la com o default ao reenviar. A regra de

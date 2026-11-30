@@ -37,7 +37,7 @@ internal static class ProjecaoDoProcessoSeletivo
         ProjecaoDaFaseDoCronograma.ProjetarCronograma(processo, quantidades),
         ProjecaoDaColeta.ProjetarDocumentosExigidos(processo, quantidades), ProjecaoDaColeta.ProjetarRegrasDeComprovacaoSemGrupo(processo, quantidades),
         ProjecaoDaColeta.ProjetarReferenciaTemporal(processo.ReferenciaTemporalFatos), ProjecaoDaColeta.ProjetarDerivacoes(processo, quantidades),
-        ProjecaoDaColeta.ProjetarFormularios(processo, quantidades), ProjecaoDaColeta.ProjetarOpcoesDeclaradas(processo),
+        ProjecaoDaColeta.ProjetarFormularios(processo, quantidades), ProjecaoDaColeta.ProjetarOpcoesDosDados(processo.OpcoesDosDados),
         ProjetarDivulgacao(processo.ConfiguracaoDivulgacao), ProjetarTaxaDeInscricao(processo.ConfiguracaoTaxaInscricao),
         processo.AlgoritmoContagemPrazo is { } algoritmo ? Referencia(algoritmo) : null, processo.CreatedAt);
 
@@ -55,7 +55,7 @@ internal static class ProjecaoDoProcessoSeletivo
         Etapas: [], AtendimentoEspecializado: null, DistribuicaoVagas: [], Fada: null, AplicaFada: null, OpcoesDeCurso: null,
         ProvaPresencial: null, ImportacaoDoResultado: null, CadastroDeReserva: [], ManifestacaoDeInteresse: null, Cascata: null,
         CriteriosDesempate: [], Classificacao: null, CronogramaFases: [], DocumentosExigidos: [], RegrasDeComprovacao: [],
-        ReferenciaTemporalFatos: null, RegrasDerivacao: [], Formularios: [], OpcoesDeclaradas: [], ConfiguracaoDivulgacao: null,
+        ReferenciaTemporalFatos: null, RegrasDerivacao: [], Formularios: [], OpcoesDosDados: [], ConfiguracaoDivulgacao: null,
         ConfiguracaoTaxaInscricao: null, AlgoritmoContagemPrazo: null, processo.CreatedAt);
 
     /// <summary>A referência a uma regra versionada, no formato do contrato.</summary>
