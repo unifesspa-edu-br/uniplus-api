@@ -195,7 +195,7 @@ respostas_da_persona() {
         cidade_de_prova=$(jq -r '.[0].codigoIbge' <<< "$MUNICIPIOS_DE_PROVA")
     fi
     jq -nc --argjson p "$pessoa" --argjson g "$geo" --arg edicao "$edicao" \
-        --arg fato_cidade "$FATO_CIDADE_DE_PROVA" --arg cidade_prova "$cidade_de_prova" '
+        --arg dado_cidade "$DADO_CIDADE_DE_PROVA" --arg cidade_prova "$cidade_de_prova" '
         ({"Feminino": "FEMININO", "Masculino": "MASCULINO"}[$p.sexo]) as $sexo | {
         NOME: $p.nome, DESEJA_NOME_SOCIAL: ($p.nome_social != null), NACIONALIDADE: "NATO",
         CPF: ($p.cpf | gsub("\\D"; "")), DATA_NASCIMENTO: ($p.data_nasc | split("/") | reverse | join("-")),
@@ -215,7 +215,7 @@ respostas_da_persona() {
         INDIGENA: false, QUILOMBOLA: false, CONCORRER_PPI: false, CONCORRER_Q: false,
         BAIXA_RENDA: false, CONCORRER_RENDA: false
     } + (if $p.nome_social != null then {NOME_SOCIAL: $p.nome_social} else {} end)
-      + (if $fato_cidade != "" then {($fato_cidade): $cidade_prova, SOLICITA_ATENDIMENTO_ESPECIALIZADO: false} else {} end)'
+      + (if $dado_cidade != "" then {($dado_cidade): $cidade_prova, SOLICITA_ATENDIMENTO_ESPECIALIZADO: false} else {} end)'
 }
 
 # Consulta a inscrição do titular: preserva as já submetidas e retoma rascunhos.

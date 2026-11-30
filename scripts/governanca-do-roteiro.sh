@@ -2,12 +2,12 @@
 # governanca-do-roteiro.sh — prepara, pela API, a governança que o roteiro de
 # processo de teste precisa numa base nova: designa dois Representantes do
 # controlador e faz o primeiro aprovar a proteção de dados do catálogo de tipos
-# de documento e de fatos do candidato. Lido com `source` por
+# de documento e de dados do candidato. Lido com `source` por
 # roteiro-processo-teste-inscricao.sh, depois de acessos-do-roteiro.sh; não
 # roda sozinho.
 #
 # Sem Representante designado, ninguém aprova a proteção do catálogo, e aplicar
-# o modelo de inscrição responde 422 (fato com proteção pendente).
+# o modelo de inscrição responde 422 (dado com proteção pendente).
 #
 # Designação, para cada Representante (ADR-0162):
 #   1. se não há termo de responsabilidade vigente, o primeiro gestor publica um;

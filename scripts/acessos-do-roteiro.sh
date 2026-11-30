@@ -53,7 +53,7 @@ PERMISSOES_INSTITUCIONAIS='[
     "configuracao:condicoes-atendimento:manter", "configuracao:recursos-acessibilidade:manter",
     "configuracao:tipos-deficiencia:manter", "configuracao:base-legal-do-fada:manter",
     "configuracao:calendarios-dias-uteis:manter", "configuracao:pesos-area-enem:manter",
-    "configuracao:fatos-candidato:manter", "configuracao:tipos-documento:manter",
+    "configuracao:dados-candidato:manter", "configuracao:tipos-documento:manter",
     "configuracao:modelos-formulario:consultar"
 ]'
 PERFIL_DA_UNIDADE="Roteiro de teste — processo seletivo da unidade"

@@ -36,7 +36,7 @@
 # gestor conceder a ele os perfis de que precisa, pela API
 # (acessos-do-roteiro.sh). Em seguida designa dois Representantes do
 # controlador e faz o primeiro aprovar a proteção do catálogo de tipos de
-# documento e de fatos do candidato (governanca-do-roteiro.sh). Numa segunda
+# documento e de dados do candidato (governanca-do-roteiro.sh). Numa segunda
 # execução, as concessões, as designações e as aprovações são reaproveitadas.
 #
 # Uso:
@@ -86,7 +86,7 @@ if [ -z "${MUNICIPIOS_DE_PROVA:-}" ]; then
     MUNICIPIOS_DE_PROVA='[{"codigoIbge":"1504208","uf":"PA"}]'
 fi
 MODELO_PEDE_CIDADE_DE_PROVA="false"
-FATO_CIDADE_DE_PROVA=""
+DADO_CIDADE_DE_PROVA=""
 # Um PDF de verdade: o portal abre o edital no navegador, e bytes que só começam
 # com %PDF- abririam uma aba em branco.
 EDITAL_PDF="${EDITAL_PDF:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/edital-de-teste.pdf}"
@@ -366,7 +366,7 @@ setup_configuracao() {
 
     # O modelo com prova coleta CONDICAO_ATENDIMENTO e RECURSO_ACESSIBILIDADE, cujas
     # opções são as que o processo oferta em atendimento especializado; a conformidade
-    # recusa publicar o fato coletável sem ao menos uma opção. O processo sem prova
+    # recusa publicar o dado coletável sem ao menos uma opção. O processo sem prova
     # não oferta atendimento: o TIPO_DEFICIENCIA da reserva de vagas oferece os tipos
     # do cadastro, em qualquer processo (UNI-REQ-0012).
     # As condições são as do atendimento especializado do INEP (Edital ENEM
@@ -397,7 +397,7 @@ setup_configuracao() {
 
     # Os recursos de acessibilidade das etapas presenciais (heteroidentificação,
     # avaliação biopsicossocial e habilitação). O formulário pede o recurso a quem
-    # pede atendimento, e a publicação recusa o fato coletado sem recurso ofertado.
+    # pede atendimento, e a publicação recusa o dado coletado sem recurso ofertado.
     local recursos
     RECURSO_ACESSIBILIDADE_IDS="[]"
     recursos=$(jq -nr '[
@@ -537,28 +537,28 @@ JSON
     ok "fase_inscricao=$FASE_INSCRICAO_ID fase_resultado=$FASE_RESULTADO_ID reserva_demografica=$RESERVA_DEMOGRAFICA_ID tipo_processo=$TIPO_PROCESSO_ID condicoes_atendimento=$CONDICAO_ATENDIMENTO_IDS recursos_acessibilidade=$RECURSO_ACESSIBILIDADE_IDS tipos_deficiencia=$TIPO_DEFICIENCIA_IDS base_legal_fada=$BASE_LEGAL_FADA_ID calendario_dias_uteis=$calendario_id"
 }
 
-# A Seleção reconhece cidade de prova pela fonte dos valores do fato, tanto
-# nos itens quanto nos subitens dos grupos, independentemente do código do fato.
+# A Seleção reconhece cidade de prova pela fonte dos valores do dado, tanto
+# nos itens quanto nos subitens dos grupos, independentemente do código do dado.
 conferir_modelo_inscricao() {
-    log "Conferir os fatos do modelo de inscrição"
-    local modelo codigos codigo fato
+    log "Conferir os dados do modelo de inscrição"
+    local modelo codigos codigo dado
     modelo=$(api_get "/api/configuracao/admin/modelos-formulario/$MODELO_INSCRICAO_ID")
     jq -e '(.conteudo.itens | type == "array") and (.conteudo.grupos | type == "array") and
         all(.conteudo.grupos[]; .subitens | type == "array") and
-        all(.conteudo.itens[], .conteudo.grupos[].subitens[]; .fatoCodigo | type == "string" and length > 0)' \
+        all(.conteudo.itens[], .conteudo.grupos[].subitens[]; .dadoCodigo | type == "string" and length > 0)' \
         <<< "$modelo" >/dev/null || fail "modelo de inscrição sem itens ou grupos válidos"
-    codigos=$(jq -r '[.conteudo.itens[], .conteudo.grupos[].subitens[] | .fatoCodigo] | unique | .[]' <<< "$modelo")
+    codigos=$(jq -r '[.conteudo.itens[], .conteudo.grupos[].subitens[] | .dadoCodigo] | unique | .[]' <<< "$modelo")
     MODELO_PEDE_CIDADE_DE_PROVA="false"
-    FATO_CIDADE_DE_PROVA=""
+    DADO_CIDADE_DE_PROVA=""
     while IFS= read -r codigo; do
         [ -n "$codigo" ] || continue
-        fato=$(api_get "/api/configuracao/fatos-candidato/$codigo")
-        jq -e '.fato.dominio.codigo != null' <<< "$fato" >/dev/null || fail "não foi possível ler o fato $codigo do modelo"
-        if jq -e '.fato.dominio.codigo == "OPCAO" and .fato.fonteValores.codigo == "MUNICIPIOS_PROVA_PRESENCIAL"' <<< "$fato" >/dev/null; then
+        dado=$(api_get "/api/configuracao/dados-candidato/$codigo")
+        jq -e '.dado.dominio.codigo != null' <<< "$dado" >/dev/null || fail "não foi possível ler o dado $codigo do modelo"
+        if jq -e '.dado.dominio.codigo == "OPCAO" and .dado.fonteValores.codigo == "MUNICIPIOS_PROVA_PRESENCIAL"' <<< "$dado" >/dev/null; then
             MODELO_PEDE_CIDADE_DE_PROVA="true"
             # Usado pelo roteiro irmão ao preencher as inscrições.
             # shellcheck disable=SC2034
-            FATO_CIDADE_DE_PROVA="$codigo"
+            DADO_CIDADE_DE_PROVA="$codigo"
             break
         fi
     done <<< "$codigos"
@@ -786,7 +786,7 @@ definir_fada() {
     # pedido.
     api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/fada" "{
         \"aplica\": true, \"regra\": {\"codigo\": \"FADA_MULTIPLICATIVO\", \"versao\": \"v1\"},
-        \"fator\": 1.15, \"teto\": null, \"fatoElegibilidadeCodigo\": \"SOLICITA_FATOR_ATENUACAO\",
+        \"fator\": 1.15, \"teto\": null, \"dadoElegibilidadeCodigo\": \"SOLICITA_FATOR_ATENUACAO\",
         \"baseLegal\": {\"id\": \"$BASE_LEGAL_FADA_ID\"}
     }" >/dev/null
     ok "FADA definido (acréscimo de 15% sobre a média ponderada, itens 1.6 e 5.1)"
@@ -794,7 +794,7 @@ definir_fada() {
 
 definir_referencia_temporal_dos_dados() {
     log "Definir referência temporal dos dados"
-    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/referencia-temporal-fatos" '{
+    api PUT "/api/selecao/processos-seletivos/$PROCESSO_ID/referencia-temporal-dados" '{
         "tipo": "FIM_INSCRICAO", "data": null, "faseId": null
     }' >/dev/null
     ok "referência temporal dos dados definida (fim das inscrições)"
@@ -807,7 +807,7 @@ definir_criterios_desempate() {
         {
             "ordem": 1, "regra": {"codigo": "DESEMPATE_MAIOR_IDADE", "versao": "v1"},
             "parametros": {
-                "etapaRef": null, "idadeMinima": null, "fato": null, "operador": null, "valor": null,
+                "etapaRef": null, "idadeMinima": null, "dado": null, "operador": null, "valor": null,
                 "areas": null
             }
         }
@@ -1107,7 +1107,7 @@ documentos_comuns_da_habilitacao() {
             aplicabilidade: {tipo: "GERAL", condicoes: []},
             indeferimento: {obrigatorio: true, consequenciaDoDescumprimento: "ELIMINA_DO_PROCESSO", basesLegais: $bases},
             requisitos: {formatosPermitidos: "QUALQUER", tamanhoMaximoBytes: null, prazoDeEmissao: $prazo,
-                validade: {escolha: "NAO_EXIGE_DOCUMENTO_VALIDO"}, modelo: null}, fatosComprovados: []}};
+                validade: {escolha: "NAO_EXIGE_DOCUMENTO_VALIDO"}, modelo: null}, dadosComprovados: []}};
         def sem_prazo: {escolha: "SEM_PRAZO"};
         (["FOTO_3X4", "RG", "HISTORICO_ENSINO_MEDIO"] | map(documento(.; sem_prazo))) +
         [documento("COMPROVANTE_RESIDENCIA"; {escolha: "COM_PRAZO", valor: 90, unidade: "DIAS", referencia: {tipo: "DATA_DA_APRESENTACAO"}, efeitoForaDoPrazo: "RECUSAR_DOCUMENTO"}),
@@ -1127,10 +1127,10 @@ documentos_do_fada() {
             tipoDocumento: {id: $tipo}, momento: {faseId: $fase, formularioCodigo: "HABILITACAO"},
             aplicabilidade: {tipo: "CONDICIONAL", condicoes: $condicoes},
             indeferimento: {obrigatorio: true, consequenciaDoDescumprimento: "RETIRA_O_ACRESCIMO", basesLegais: ($bases | map(.observacao = $observacao))},
-            requisitos: {formatosPermitidos: "QUALQUER", tamanhoMaximoBytes: null, prazoDeEmissao: {escolha: "SEM_PRAZO"}, validade: {escolha: "NAO_EXIGE_DOCUMENTO_VALIDO"}, modelo: null}, fatosComprovados: []}};
-        def pedido($clausula): {clausula: $clausula, fato: "SOLICITA_FATOR_ATENUACAO", operador: "IGUAL", valor: "true"};
-        [regra($historico; [pedido(0), {clausula: 0, fato: "FORMA_CONCLUSAO_EM", operador: "ALGUM_DE", valor: "[\"REGULAR\",\"EJA\"]"}, pedido(1), {clausula: 1, fato: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"ENSINO_MEDIO\""}]; null),
-         regra($residencia; [pedido(0), {clausula: 0, fato: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"RESIDENCIA\""}]; "Contas de água ou luz que comprovem residência por pelo menos um ano ininterrupto entre 20/11/2024 e 20/11/2026, em nome da pessoa candidata, de seus pais, cônjuge ou irmãos, com documentos pessoais que comprovem o vínculo com o titular.")]'
+            requisitos: {formatosPermitidos: "QUALQUER", tamanhoMaximoBytes: null, prazoDeEmissao: {escolha: "SEM_PRAZO"}, validade: {escolha: "NAO_EXIGE_DOCUMENTO_VALIDO"}, modelo: null}, dadosComprovados: []}};
+        def pedido($clausula): {clausula: $clausula, dado: "SOLICITA_FATOR_ATENUACAO", operador: "IGUAL", valor: "true"};
+        [regra($historico; [pedido(0), {clausula: 0, dado: "FORMA_CONCLUSAO_EM", operador: "ALGUM_DE", valor: "[\"REGULAR\",\"EJA\"]"}, pedido(1), {clausula: 1, dado: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"ENSINO_MEDIO\""}]; null),
+         regra($residencia; [pedido(0), {clausula: 0, dado: "CAMINHO_FATOR_ATENUACAO", operador: "IGUAL", valor: "\"RESIDENCIA\""}]; "Contas de água ou luz que comprovem residência por pelo menos um ano ininterrupto entre 20/11/2024 e 20/11/2026, em nome da pessoa candidata, de seus pais, cônjuge ou irmãos, com documentos pessoais que comprovem o vínculo com o titular.")]'
 }
 
 definir_documentos_exigidos() {
@@ -1153,7 +1153,7 @@ definir_documentos_exigidos() {
             momento: (.momento | {faseId, etapaId, formularioCodigo}),
             aplicabilidade: (.aplicabilidade | {
                 tipo: (.tipo | codigo),
-                condicoes: [.condicoes[] | {clausula, fato, operador: (.operador | codigo), valor}]
+                condicoes: [.condicoes[] | {clausula, dado, operador: (.operador | codigo), valor}]
             }),
             indeferimento: (.indeferimento | {obrigatorio, consequenciaDoDescumprimento: (.consequenciaDoDescumprimento | codigo), basesLegais: $bases}),
             requisitos: (.requisitos | {
@@ -1167,7 +1167,7 @@ definir_documentos_exigidos() {
                         efeitoDoVencimento: (.efeitoDoVencimento | codigo)} end),
                 modelo: (if .modelo == null then null else .modelo | {modeloId} end)
             }),
-            fatosComprovados, chave
+            dadosComprovados, chave
         })
     }]' <<< "$processo")
     # O modelo com prova sempre traz os documentos do atendimento especializado; sem eles, a
