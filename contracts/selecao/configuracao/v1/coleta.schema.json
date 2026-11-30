@@ -76,24 +76,32 @@
         ],
         "properties": {
           "dadoCodigo": {
+            "title": "Código do dado",
+            "description": "Código do dado cujas opções são declaradas.",
             "type": "string",
             "minLength": 1,
             "maxLength": 50,
             "pattern": "\\S"
           },
           "opcoes": {
+            "title": "Opções",
+            "description": "Opções disponíveis na ordem declarada.",
             "type": "array",
             "items": {
               "$ref": "item-do-formulario.schema.json#/$defs/opcao"
             }
           },
           "quantidadeMinimaDeEscolhas": {
+            "title": "Quantidade mínima de escolhas",
+            "description": "Quantidade mínima de opções que podem ser escolhidas.",
             "type": [
               "integer",
               "null"
             ]
           },
           "quantidadeMaximaDeEscolhas": {
+            "title": "Quantidade máxima de escolhas",
+            "description": "Quantidade máxima de opções que podem ser escolhidas.",
             "type": [
               "integer",
               "null"

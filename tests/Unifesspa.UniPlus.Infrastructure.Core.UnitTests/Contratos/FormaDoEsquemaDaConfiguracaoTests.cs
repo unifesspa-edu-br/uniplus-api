@@ -137,9 +137,9 @@ public sealed class FormaDoEsquemaDaConfiguracaoTests
     public void CodigoDaOpcao_SomenteEspaco_Recusa()
     {
         JsonNode documento = Carregar(Path.Join("exemplos", "inscricao-pelo-sistema.json"));
-        documento["formularios"]![0]!["itens"]![0]!["opcoes"] = new JsonArray(new JsonObject { ["codigo"] = " " });
+        documento["coleta"]!["opcoesDosDados"] = new JsonArray(new JsonObject { ["dadoCodigo"] = "SITUACAO", ["opcoes"] = new JsonArray(new JsonObject { ["codigo"] = " ", ["rotulo"] = "Opção" }) });
 
-        CaminhosComErro(documento).Should().Contain("/formularios/0/itens/0/opcoes/0/codigo");
+        CaminhosComErro(documento).Should().Contain("/coleta/opcoesDosDados/0/opcoes/0/codigo");
     }
 
     private static readonly string[] CaminhosDoCodigoDaUnidade =
